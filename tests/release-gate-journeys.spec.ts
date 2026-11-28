@@ -136,7 +136,13 @@ test("ED referral to bed offer: the ED raises a referral, the coordinator offers
   await expectAccessible(page, testInfo, "ED raise form, filled");
   await page.getByTestId("ward-ed-referral-submit").click();
 
-  // The new row renders after the submit; read the board until it appears.
+  // The new row renders after the submit; read the board until it appears. r10: Board and My list
+  // are two tabs on a desktop too, so step back to the Board, as the Referral raised notice says.
+  const boardTab = page.getByTestId("ward-ed-screen").getByRole("radio", { name: /^Board/u });
+  if ((await boardTab.isVisible()) && (await boardTab.getAttribute("aria-checked")) !== "true") {
+    await boardTab.click();
+    await expect(boardTab).toHaveAttribute("aria-checked", "true");
+  }
   const raisedRows = async () =>
     (
       await page

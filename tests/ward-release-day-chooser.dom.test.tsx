@@ -104,6 +104,6 @@ describe("ward release/leave forms — Today/Tomorrow day chooser", () => {
     );
     expect(screen.queryByTestId("ward-leave-bed-form")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ward-leave-bed-day-hint")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Leave, 14:00–18:00" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Leave, 14:00–18:00,/u })).toBeInTheDocument();
   });
 });

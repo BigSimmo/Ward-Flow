@@ -27,7 +27,9 @@ describe("ward decisions tab keeps the compact queue and not the census form", (
     expect(within(tabReturn as HTMLElement).queryByTestId("ward-capacity-form")).not.toBeInTheDocument();
     expect(within(tabReturn as HTMLElement).queryByTestId("ward-daily-return")).not.toBeInTheDocument();
     expect(within(tabReturn as HTMLElement).queryByText(/Morning Census/i)).not.toBeInTheDocument();
-    expect(within(tabReturn as HTMLElement).getByRole("button", { name: "Staffing, 07:00–09:30" })).toBeInTheDocument();
+    expect(
+      within(tabReturn as HTMLElement).getByRole("button", { name: /^Staffing, 07:00–09:30,/u }),
+    ).toBeInTheDocument();
   });
 
   it("does not offer the allocatable stepper on the decisions queue", () => {
@@ -58,7 +60,9 @@ describe("ward decisions tab keeps the compact queue and not the census form", (
 
     const tabReturn = container.querySelector("#tab-return");
     expect(tabReturn?.getAttribute("data-active")).toBe("true");
-    expect(within(tabReturn as HTMLElement).getByRole("button", { name: "Intake, 09:30–13:00" })).toBeInTheDocument();
+    expect(
+      within(tabReturn as HTMLElement).getByRole("button", { name: /^Intake, 09:30–13:00,/u }),
+    ).toBeInTheDocument();
     expect(within(tabReturn as HTMLElement).queryByTestId("ward-capacity-input")).not.toBeInTheDocument();
   });
 

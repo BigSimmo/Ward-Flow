@@ -99,7 +99,7 @@ describe("the removed census and pipeline are not on the ward page", () => {
         expect(screen.queryByTestId(row.testId)).not.toBeInTheDocument();
       }
       expect(screen.queryByText(/\bof 3 confirmed\b/)).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Staffing, 07:00–09:30" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Staffing, 07:00–09:30,/u })).toBeInTheDocument();
       view.unmount();
     }
   });

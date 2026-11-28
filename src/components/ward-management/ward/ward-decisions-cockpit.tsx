@@ -792,7 +792,6 @@ function Queue({
         {WINDOWS.map((entry) => {
           const count = openCount(entry.id);
           const tone = windowTone(entry.id);
-          const describedBy = `${baseId}-${entry.id}-count`;
           return (
             <button
               key={entry.id}
@@ -800,8 +799,9 @@ function Queue({
               className={styles.windowStep}
               data-on={chosen === entry.id}
               aria-pressed={chosen === entry.id}
-              aria-label={`${entry.title}, ${entry.hours}`}
-              aria-describedby={describedBy}
+              // The name carries every visible word in order, the state last (axe
+              // label-content-name-mismatch): "Staffing, 07:00–09:30, Clear".
+              aria-label={`${entry.title}, ${entry.hours}, ${count > 0 ? `${count} to decide` : "Clear"}`}
               onClick={() => {
                 choose(entry.id);
               }}
@@ -812,7 +812,7 @@ function Queue({
                 <span>{entry.hours}</span>
               </span>
               {/* The window's state in words, never a bare 0. */}
-              <span id={describedBy} className={styles.stepStatus} data-tone={count > 0 ? tone : "success"}>
+              <span className={styles.stepStatus} data-tone={count > 0 ? tone : "success"}>
                 {count > 0 ? `${count} to decide` : "Clear"}
               </span>
             </button>

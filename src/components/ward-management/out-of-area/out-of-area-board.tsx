@@ -1058,6 +1058,8 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
                 ) : undefined
               }
             />
+            {/* The page's counts for screen readers stay on every layout, the empty state included. */}
+            {counts}
           </Card>
         ) : (
           <div className={styles.layout}>

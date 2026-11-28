@@ -57,7 +57,7 @@ describe("ward decision demonstration boundaries", () => {
     expect(screen.queryByText(/Demonstration only/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Declare AWOL/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Aaron K\./)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Staffing, 07:00–09:30" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Staffing, 07:00–09:30,/u })).toBeInTheDocument();
     expect(screen.queryByText("Not wired in this prototype.")).not.toBeInTheDocument();
   });
   it("does not invent a named patient or form deadline when the ward has no supplied alerts", () => {

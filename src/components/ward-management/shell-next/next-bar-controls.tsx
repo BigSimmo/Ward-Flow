@@ -239,9 +239,10 @@ export function WardBarServiceSelector({
           deskPlace
             ? `Your place: ${deskPlace}${activeService ? `, ${activeService}` : ""}`
             : // Audit four #7: when the phone chip shrinks to its short code, the name still holds the
-              // visible words (axe label-content-name-mismatch), so the code follows in brackets.
+              // visible words (axe label-content-name-mismatch), so the code follows. axe drops bracketed
+              // words, so it follows a middle dot.
               `${isFixedJurisdiction ? `Jurisdiction: ${activeService}` : `Service: ${activeServiceBadgeLabel}`}${
-                isPhone && activeService ? ` (${healthServiceAcronym(activeService)})` : ""
+                isPhone && activeService ? ` · ${healthServiceAcronym(activeService)}` : ""
               }`
         }
         onClick={() => {
