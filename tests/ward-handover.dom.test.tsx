@@ -85,10 +85,10 @@ describe("Handover page", () => {
     for (const tab of [/Patients/, /Beds/, /History/]) {
       fireEvent.click(screen.getByRole("tab", { name: tab }));
       // Audit four item 20: the chip says how many checks are open ("Sign off · 4 open"), never "1/5".
-      expect(screen.getByRole("button", { name: /^Sign off, \d+ checks? open$/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Sign off, \d+ open checks?$/ })).toBeInTheDocument();
     }
     const hero = screen.getByTestId("ward-handover-hero-sign-off");
-    const [, openChecks] = /^Sign off, (\d+) checks? open$/.exec(hero.getAttribute("aria-label") ?? "")!;
+    const [, openChecks] = /^Sign off, (\d+) open checks?$/.exec(hero.getAttribute("aria-label") ?? "")!;
     expect(hero).toHaveTextContent(`${openChecks} open`);
     fireEvent.click(hero);
     expect(screen.getByRole("tab", { name: /Patients/ })).toHaveAttribute("aria-selected", "true");
@@ -262,7 +262,7 @@ describe("Handover page", () => {
     const user = userEvent.setup();
     renderHandover();
     // D-179 Question 6 (untested-537 INV-SEQUENCE-005): History records the checks still open.
-    const counted = /Sign off, (\d+) checks? open/.exec(
+    const counted = /Sign off, (\d+) open checks?/.exec(
       screen.getByTestId("ward-handover-hero-sign-off").getAttribute("aria-label") ?? "",
     );
     const open = Number(counted?.[1]);
