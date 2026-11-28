@@ -807,10 +807,11 @@ function Queue({
               }}
             >
               <StatusGlyph tone={tone} />
+              {/* The spaces between the parts keep the visible words apart for axe, which joins
+                  text nodes as written; the flex rows draw no gap for them. */}
               <span className={styles.stepText}>
-                <b>{entry.title}</b>
-                <span>{entry.hours}</span>
-              </span>
+                <b>{entry.title}</b> <span>{entry.hours}</span>
+              </span>{" "}
               {/* The window's state in words, never a bare 0. */}
               <span className={styles.stepStatus} data-tone={count > 0 ? tone : "success"}>
                 {count > 0 ? `${count} to decide` : "Clear"}
