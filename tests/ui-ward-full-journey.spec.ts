@@ -145,10 +145,11 @@ async function ensureToolsClosed(page: Page) {
  *  (10 October 2026; it used to open its own menu), never a typed URL. `pick` narrows to the
  *  statewide tile, the Patient in focus chip or the searched desk the caller wants. */
 async function switchView(page: Page, pick: (drawer: Locator) => Locator | Promise<Locator>, screenTestId: string) {
-  // One door to Go to a desk (A27, 26 Nov 2026, r10): the rail's person button opens it; Tools no
-  // longer repeats Change view.
+  // One door to Go to a desk (A27, 26 Nov 2026, r10): the rail's person button opens the account menu,
+  // whose "Try another desk (demo)" opens the drawer; Tools no longer repeats Change view.
   await ensureToolsClosed(page);
   await page.getByTestId("ward-rail-persona-trigger").click();
+  await page.getByRole("menuitem", { name: "Try another desk (demo)" }).click();
   const drawer = page.getByRole("dialog", { name: "Go to a desk" });
   await expect(drawer).toBeVisible();
   const item = await pick(drawer);

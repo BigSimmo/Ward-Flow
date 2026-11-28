@@ -11,7 +11,7 @@ import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { holdInPlace, returnFocusInPlace, wardScrollBehavior } from "@/components/ward-management/ward-scroll";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Activity,
   ChevronDown,
@@ -289,6 +289,7 @@ export function DelaysBoard({
   // Simplification mock-up: Today's follow-up left the column beside the list; on a laptop it opens
   // from the list head as a side sheet, on Escalated, so the list takes the full width.
   const [followOpen, setFollowOpen] = useState(false);
+  const followSplitId = useId();
 
   const nameOf = useCallback(
     (movement: Movement) => `${patientOf(movement).formalName} ${patientOf(movement).umrn}`,
@@ -1366,16 +1367,19 @@ export function DelaysBoard({
                     aria-expanded={followOpen}
                     onClick={() => setFollowOpen(true)}
                     count={escalated.length + quietCount > 0 ? escalated.length + quietCount : undefined}
-                    aria-label={
-                      escalated.length + quietCount > 0
-                        ? `Follow-up ${escalated.length + quietCount}: ${escalated.length} escalated, ${quietCount} quiet`
-                        : "Follow-up"
-                    }
+                    // The name stays the visible words and count (axe label-content-name-mismatch); the
+                    // split is the description.
+                    aria-describedby={escalated.length + quietCount > 0 ? followSplitId : undefined}
                     data-testid="delays-follow-up"
                   >
                     {/* Audit three #21: one clear name and one count; the sheet splits Escalated and Quiet. */}
                     Follow-up
                   </Button>
+                )}
+                {isPhone || portrait || wardDesk || escalated.length + quietCount === 0 ? null : (
+                  <span hidden id={followSplitId}>
+                    {`${escalated.length} escalated, ${quietCount} quiet`}
+                  </span>
                 )}
                 {/* Audit two B15 (T18): at 820 the follow-up trigger sits in this row with the other list
                     controls, rather than alone in a band of its own above the list. */}

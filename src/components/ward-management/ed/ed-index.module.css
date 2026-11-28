@@ -1484,13 +1484,13 @@
 }
 
 /* Audit four #66: the unselected health service tabs read as available, in the standard unselected tab
-   ink of the Find row above them (they sit on the hero's foot), not a dimmer grey. */
-/* r10: tripled with the role so it outranks the folder row's sheet-tab ink (`folder-tabs` nav rule),
-   which drew these on the navy foot in the page's ink-3. */
+   ink, not a dimmer grey. They sit on the page's canvas (the folder shape), not the navy hero, so the
+   ink is the page's ink-2; the hero's light ink measured 1.3:1 there (axe color-contrast, /ed).
+   Tripled with the role so it outranks the folder row's sheet-tab ink (`folder-tabs` nav rule). */
 .serviceTabs.serviceTabs.serviceTabs > button[role="tab"][aria-selected="false"] {
-  color: var(--wf-hero-ink-2);
+  color: var(--wf-ink-2);
 }
 
 .serviceTabs.serviceTabs.serviceTabs > button[role="tab"][aria-selected="false"]:hover {
-  color: var(--wf-hero-ink);
+  color: var(--wf-ink-1);
 }

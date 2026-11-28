@@ -238,9 +238,11 @@ export function WardBarServiceSelector({
         aria-label={
           deskPlace
             ? `Your place: ${deskPlace}${activeService ? `, ${activeService}` : ""}`
-            : isFixedJurisdiction
-              ? `Jurisdiction: ${activeService}`
-              : `Service: ${activeServiceBadgeLabel}`
+            : // Audit four #7: when the phone chip shrinks to its short code, the name still holds the
+              // visible words (axe label-content-name-mismatch), so the code follows in brackets.
+              `${isFixedJurisdiction ? `Jurisdiction: ${activeService}` : `Service: ${activeServiceBadgeLabel}`}${
+                isPhone && activeService ? ` (${healthServiceAcronym(activeService)})` : ""
+              }`
         }
         onClick={() => {
           if (deskPlace) {

@@ -381,10 +381,11 @@ export async function goToDesk(
     await page.getByTestId("ward-bar-phone-menu").click();
     await page.getByTestId("ward-phone-menu-switch-workstation").click();
   } else {
-    // One door to Go to a desk (A27, 26 Nov 2026, r10): the rail's person button opens it; Tools no
-    // longer repeats Change view.
+    // One door to Go to a desk (A27, 26 Nov 2026, r10): the rail's person button opens the account
+    // menu, whose "Try another desk (demo)" opens the drawer; Tools no longer repeats Change view.
     await ensureToolsClosed(page);
     await page.getByTestId("ward-rail-persona-trigger").click();
+    await page.getByRole("menuitem", { name: "Try another desk (demo)" }).click();
   }
   const drawer = page.getByRole("dialog", { name: "Go to a desk" });
   await expect(drawer).toBeVisible();

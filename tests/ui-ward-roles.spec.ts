@@ -1283,7 +1283,7 @@ test.describe("@mockup Role switcher — the loop", () => {
     expect(destinationUnit, "fixture assumption: rph-adult-secure resolves to a real unit").toBeDefined();
 
     function switcherTrigger() {
-      // r10 (A27): the rail's person button is the one door to Go to a desk.
+      // r10 (A27): the rail's person button opens the account menu, the one door to Go to a desk.
       return page.getByTestId("ward-rail-persona-trigger");
     }
 
@@ -1299,6 +1299,7 @@ test.describe("@mockup Role switcher — the loop", () => {
     async function switchTo(menuItemName: string, afterNavigate?: () => Promise<void>) {
       await ensureToolsOpen(page);
       await switcherTrigger().click();
+      await page.getByRole("menuitem", { name: "Try another desk (demo)" }).click();
       const matches = page
         .getByRole("dialog", { name: "Go to a desk" })
         .getByRole("group", { name: /^(Statewide desks|Patient in focus)$/ })
@@ -1590,7 +1591,7 @@ test.describe("@mockup Live capacity — a ward's own action reaches every scree
     await page.setViewportSize({ width: 1600, height: 1100 });
 
     function switcherTrigger() {
-      // r10 (A27): the rail's person button is the one door to Go to a desk.
+      // r10 (A27): the rail's person button opens the account menu, the one door to Go to a desk.
       return page.getByTestId("ward-rail-persona-trigger");
     }
     // `ensureToolsOpen`/`ensureToolsClosed` bracket the switch: the switcher lives inside
@@ -1598,6 +1599,7 @@ test.describe("@mockup Live capacity — a ward's own action reaches every scree
     async function switchTo(menuItemName: string) {
       await ensureToolsOpen(page);
       await switcherTrigger().click();
+      await page.getByRole("menuitem", { name: "Try another desk (demo)" }).click();
       const matches = page
         .getByRole("dialog", { name: "Go to a desk" })
         .getByRole("group", { name: /^(Statewide desks|Patient in focus)$/ })

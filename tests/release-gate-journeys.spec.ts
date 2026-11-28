@@ -106,8 +106,9 @@ test("ED referral to bed offer: the ED raises a referral, the coordinator offers
   await openEdLists(page);
   await page
     .getByTestId("ward-ed-inbox-row-RF-009")
-    // r10: the My list inbox row's details toggle reads "Open referral" (ed-screen-inbox.tsx).
-    .getByRole("button", { name: /^Open referral/u })
+    // r10: the inbox row's details toggle reads "Open referral" on the phone (ed-screen-inbox.tsx) and
+    // "Show referral" in the desktop table (ed-lists-desktop.tsx).
+    .getByRole("button", { name: /^(?:Open|Show) referral/u })
     .click();
   await page.getByTestId("ward-ed-inbox-raise-RF-009").click();
   await expect(page.getByRole("region", { name: "Ask for a bed" })).toBeVisible();
