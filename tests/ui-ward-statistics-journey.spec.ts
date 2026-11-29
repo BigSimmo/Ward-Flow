@@ -226,12 +226,12 @@ test.describe("@mockup page-specific statistics insights", () => {
     await expect(
       page.getByTestId("capacity-details").getByRole("link", { name: /Mental Health Unit/ }),
     ).toHaveAttribute("href", /statistics\/ward\//);
-    // v6 (7 Oct 2026): placements are a bar list with a Chart and Data switch; travel bands are
-    // a bar list in the Far from home card, labelled as synthetic.
+    // v6 (7 Oct 2026): placements are a bar list with a view switch (r10: Graph and Table); travel
+    // bands are a bar list in the Far from home card, labelled as synthetic.
     const placements = page.getByTestId("ward-statistics-service-placement");
-    await placements.getByRole("radio", { name: "Data" }).click();
+    await placements.getByRole("radio", { name: "Table" }).click();
     await expect(placements.getByRole("rowheader", { name: "North Metro" })).toBeVisible();
-    await placements.getByRole("radio", { name: "Chart" }).click();
+    await placements.getByRole("radio", { name: "Graph" }).click();
     await expect(placements.getByRole("table")).toHaveCount(0);
     const travel = page.getByTestId("ward-statistics-service-out-of-area");
     await expect(travel).toContainText("Synthetic travel bands");
@@ -273,10 +273,10 @@ test("@mockup ward bed figures stay visible and the chart data view preserves re
   const beds = page.getByTestId("ward-statistics-ward-beds-now");
   await expect(beds.locator("details > summary")).toHaveCount(0);
   // v6 (7 Oct 2026): bed figures are tiles in the Beds now card, and the stay chart's exact
-  // counts sit behind a Bands, Days and Data switch (owner polish, 3 Nov 2026).
+  // counts sit behind a Bands and Data switch (owner polish, 3 Nov 2026; r10 names Data "Table").
   await expect(beds.getByTestId("ward-stat-capacity-empty")).toBeVisible();
   const chart = page.getByTestId("statistics-ward-stays-chart");
-  await chart.getByRole("radio", { name: "Data" }).click();
+  await chart.getByRole("radio", { name: "Table" }).click();
   await expect(chart.getByRole("table")).toBeVisible();
   await expect(chart.getByRole("rowheader", { name: "Under 2 weeks" })).toBeVisible();
   await chart.getByRole("radio", { name: "Bands" }).click();

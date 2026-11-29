@@ -16,10 +16,10 @@ describe("ward decisions cockpit", () => {
 
   it("renders four compact decision titles instead of gate numbers", () => {
     render(<WardDecisionsCockpit unit={mockUnit} demonstration />);
-    expect(screen.getByRole("button", { name: "Staffing, 07:00–09:30" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Intake, 09:30–13:00" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Discharges, 11:00–14:00" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Leave, 14:00–18:00" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Staffing, 07:00–09:30,/u })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Intake, 09:30–13:00,/u })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Discharges, 11:00–14:00,/u })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Leave, 14:00–18:00,/u })).toBeInTheDocument();
     expect(screen.queryByText(/GATE 1/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Demonstration only/i)).not.toBeInTheDocument();
   });
@@ -34,8 +34,8 @@ describe("ward decisions cockpit", () => {
         leaves={[{ id: "l1", title: "Bed on leave · back 15:42" }]}
       />,
     );
-    const staffingStep = screen.getByRole("button", { name: "Staffing, 07:00–09:30" });
-    const leaveStep = screen.getByRole("button", { name: "Leave, 14:00–18:00" });
+    const staffingStep = screen.getByRole("button", { name: /^Staffing, 07:00–09:30,/u });
+    const leaveStep = screen.getByRole("button", { name: /^Leave, 14:00–18:00,/u });
 
     expect(staffingStep).toHaveAttribute("aria-pressed", "true");
     expect(leaveStep).toHaveAttribute("aria-pressed", "false");
@@ -45,7 +45,9 @@ describe("ward decisions cockpit", () => {
     expect(screen.queryByRole("region", { name: "Staffing" })).not.toBeInTheDocument();
     expect(leaveStep).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.click(screen.getByRole("button", { name: "Open Staffing window" }));
+    // Audit two #58 (P55, r10): the "Still to decide" side list is gone; the phase strip's cells switch windows.
+    fireEvent.click(staffingStep);
+    expect(staffingStep).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("region", { name: "Staffing" })).toBeInTheDocument();
     expect(screen.queryByText(/Immediate Actions/i)).not.toBeInTheDocument();
   });
@@ -131,7 +133,7 @@ describe("ward decisions cockpit", () => {
 
   it("shows the decision windows on a quiet ward when the screen supplies its rollup action", () => {
     render(<WardDecisionsCockpit unit={mockUnit} onConfirmRollup={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Staffing, 07:00–09:30" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Staffing, 07:00–09:30,/u })).toBeInTheDocument();
     expect(screen.queryByText(/This illustrative cockpit does not record/)).not.toBeInTheDocument();
   });
 
@@ -144,7 +146,7 @@ describe("ward decisions cockpit", () => {
       />,
     );
     expect(screen.getByRole("heading", { level: 2, name: "Decisions, Done" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Leave, 14:00–18:00" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Leave, 14:00–18:00,/u }));
     expect(screen.getByRole("region", { name: "Leave" })).toHaveTextContent("Bed on leave");
     expect(screen.getAllByText("Nothing due").length).toBeGreaterThan(0);
   });
@@ -188,7 +190,7 @@ describe("ward decisions cockpit", () => {
       ["Discharges, 11:00–14:00", "Discharges"],
       ["Leave, 14:00–18:00", "Leave"],
     ] as const) {
-      const step = screen.getByRole("button", { name });
+      const step = screen.getByRole("button", { name: new RegExp(`^${name},`, "u") });
       fireEvent.click(step);
       expect(step).toHaveAttribute("aria-pressed", "true");
       expect(screen.getByRole("region", { name: region })).toBeInTheDocument();

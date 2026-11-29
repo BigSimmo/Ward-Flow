@@ -148,8 +148,9 @@ function DeskSearch(props: WardGlobalSearchProps) {
     Loaded === null || handingOff ? (
       <SearchField
         fieldRef={fieldRef}
+        handoff={Loaded !== null}
         label={props.label ?? "Search"}
-        placeholder={props.placeholder ?? "Search people and movements…"}
+        placeholder={props.placeholder ?? "Search people and movements"}
         scope={props.scope}
         onChange={(value) => {
           setDraft(value);
@@ -177,6 +178,7 @@ function DeskSearch(props: WardGlobalSearchProps) {
 /** The search field as `WardGlobalSearch` first draws it, closed, holding only the typed text. */
 function SearchField({
   fieldRef,
+  handoff,
   label,
   placeholder,
   scope,
@@ -185,6 +187,7 @@ function SearchField({
   onPointerDown,
 }: {
   fieldRef: RefObject<HTMLInputElement | null>;
+  handoff: boolean;
   label: string;
   placeholder: string;
   scope: ReactNode;
@@ -195,7 +198,17 @@ function SearchField({
   const id = useId();
   const hintId = `${id}-hint`;
   return (
-    <div className={styles.root} data-testid="ward-global-search">
+    <div
+      className={styles.root}
+      data-testid="ward-global-search"
+      // The hand-off commit draws both fields, and the second commit that removes this one does not
+      // always land before a frame (release-gate layout shift, 29 Nov 2026: the phone header doubled
+      // in height for a frame and pushed the page down). The real search has already taken the
+      // focus by then, so the outgoing field leaves the flow and is not drawn: the swap moves nothing.
+      // Inline, because the bar's own search rules outrank a module class on this root.
+      style={handoff ? { position: "absolute", visibility: "hidden", pointerEvents: "none" } : undefined}
+      aria-hidden={handoff || undefined}
+    >
       {scope !== undefined ? (
         <span className={styles.scopeChip} data-testid="ward-global-search-scope">
           {scope}

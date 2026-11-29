@@ -7,19 +7,22 @@ import { clearToasts } from "./helpers/clear-toasts";
 import { openWardList } from "./helpers/ward-release-gate";
 
 import { openEdLists } from "./helpers/ward-ed-lists";
-import { homeFlowCard, showAllFlowRows, showEveryoneWaitingOn } from "./helpers/ward-home-page";
+import {
+  homeFlowCard,
+  openPlacementFromWaiting,
+  showAllFlowRows,
+  showEveryoneWaitingOn,
+  waitingRow,
+} from "./helpers/ward-home-page";
 
 /**
- * Home placement redesign (Josh, 19 Oct 2026), then Home flow (Q340, Q345, 3 Nov 2026): each Flow
- * stage lists its oldest 5 and its own "Show all N" reveals the rest in place. Pick a row the way a
- * coordinator would: open the stages first when the row is further down.
+ * Home placement redesign (Josh, 19 Oct 2026), then r10 (28 Nov 2026): Flow folded into Waiting. Pick
+ * a movement the way a coordinator now does: its Waiting row (opening folded groups when it sits
+ * further down), the person's drawer, then the drawer's Open on Home, which opens Placement over Home.
+ * Returns the Placement drawer.
  */
 async function pickQueueRow(queue: Locator, movementId: string): Promise<Locator> {
-  await showEveryoneWaitingOn(queue.page());
-  const row = queue.getByTestId(`ward-queue-row-${movementId}`);
-  if (!(await row.isVisible())) await showAllFlowRows(queue);
-  await row.click();
-  return row;
+  return openPlacementFromWaiting(queue.page(), movementId);
 }
 
 /**
@@ -92,15 +95,10 @@ async function gotoWard(page: Page, unitId: string): Promise<Locator> {
  * rather than leaving that to every call site.
  */
 async function ensureToolsOpen(page: Page): Promise<void> {
-  const trigger = page.getByTestId("ward-bar-tools-trigger");
-  if ((await trigger.getAttribute("aria-expanded")) !== "true") {
-    await trigger.click();
-  }
-  // Tools review (15 Oct 2026): one sheet, Change view at its top, so no tab to pick.
-  await page
-    .getByRole("dialog", { name: "Tools" })
-    .getByRole("button", { name: /^Change view/ })
-    .waitFor();
+  // One door to Go to a desk (A27, 26 Nov 2026, r10): Tools no longer holds Change view; the rail's
+  // person button opens Go to a desk. So "open the switcher's home" now means a closed Tools sheet,
+  // whose backdrop would otherwise cover the rail.
+  await ensureToolsClosed(page);
 }
 
 /**
@@ -184,10 +182,13 @@ test.describe("@mockup Ward screen", () => {
 
     // Its beds reconcile on screen.
     // Integration QA (3 Nov 2026): Ready and Occupied sit once, in the hero; the grid has the rest.
-    const beds = wardScreen.getByTestId("ward-unit-beds");
-    // Wave 4 (D-191): the squares' note counts in words, "1 pulled · 2 closed".
-    await expect(beds).toContainText(/\b\d+\spulled\b/u);
-    await expect(beds).toContainText(/\b\d+\sclosed\b/u);
+    // Simplification 26 Nov 2026 (item 6): off the phone the squares strip is gone and its note
+    // ("1 pulled · 2 closed", D-191) is a quiet line in the Every bed card's head.
+    const beds = wardScreen.getByRole("region", { name: "Every bed", exact: true });
+    // The head line runs into the next control in textContent ("2 closedPlace or move"), so the end
+    // of each count is a lookahead for a lower-case letter rather than \b.
+    await expect(beds).toContainText(/\b\d+\spulled(?![a-z])/u);
+    await expect(beds).toContainText(/\b\d+\sclosed(?![a-z])/u);
 
     // A decline requires a reason from the fixed list, and "Belongs to another service" is offered
     // (the old out of catchment, D-78).
@@ -330,7 +331,8 @@ test.describe("@mockup Ward screen", () => {
       await homeTab.click();
       // v6 ward home: Awaiting your answer is its own card beside Every bed, always shown (no switch).
       await expect(wardScreen.getByRole("region", { name: "Awaiting your answer" })).toBeVisible();
-      await expect(wardScreen.getByTestId("ward-unit-beds")).toBeVisible();
+      // Off the phone the squares strip is gone (26 Nov 2026); the Every bed card carries the beds.
+      await expect(wardScreen.getByRole("region", { name: "Every bed", exact: true })).toBeVisible();
       // Wave 4 (D-191): the ward's figures sit in the hero, the "This ward" region.
       await expect(wardScreen.getByRole("region", { name: "This ward", exact: true })).toBeVisible();
       await decisionsTab.click();
@@ -346,7 +348,7 @@ test.describe("@mockup Ward screen", () => {
     // before print. The bed figures live on Home.
     await homeTab.click();
     await page.emulateMedia({ colorScheme: "light", forcedColors: "none", media: "print" });
-    await expect(wardScreen.getByTestId("ward-unit-beds")).toBeVisible();
+    await expect(wardScreen.getByRole("region", { name: "Every bed", exact: true })).toBeVisible();
     await expect(wardScreen.getByTestId("ward-unit-governance")).toBeVisible();
   });
 });
@@ -646,7 +648,8 @@ test.describe("@mockup Movements — transport panel", () => {
     await expect(tile(/No transport leg$/)).toHaveText("8");
     // The default seed (worked examples off), counted with the screen's own `isOpen`.
     const openInSeed = seedWardFlowState().movements.filter(isOpen).length;
-    await expect(dayMetric(/open movements$/u)).toHaveText(String(openInSeed));
+    // r10: the hero figure reads "Open movements", capitalised as a figure label.
+    await expect(dayMetric(/open movements$/iu)).toHaveText(String(openInSeed));
   });
 });
 
@@ -1088,11 +1091,11 @@ test.describe("@mockup Emergency department screen", () => {
     await expect(page.getByTestId("ward-ed-screen")).toBeVisible({ timeout: 15_000 });
     await page.waitForLoadState("networkidle");
 
+    // r10: Board and My list are two tabs on a desktop too, and the inbox renders only on My list,
+    // so the list is opened before the rows are counted.
+    await openEdLists(page);
     // Exact, not `> 0`: RF-009 is the only referral this department's inbox should hold.
     await expect(page.locator('[data-testid^="ward-ed-inbox-row-"]')).toHaveCount(1);
-
-    // The inbox sits under the board's Lists, folded shut on a desktop (ED board redesign).
-    await openEdLists(page);
     const rphRow = page.getByTestId("ward-ed-inbox-row-RF-009");
     await expect(rphRow).toBeVisible();
     await expect(rphRow).toHaveAttribute("data-ed-id", "rph-ed");
@@ -1117,10 +1120,9 @@ test.describe("@mockup Emergency department screen", () => {
     await expect(page.getByTestId("ward-ed-screen")).toBeVisible({ timeout: 15_000 });
     await page.waitForLoadState("networkidle");
 
+    await openEdLists(page);
     // Exact, not `> 0`: RF-013 is the only referral this department's inbox should hold.
     await expect(page.locator('[data-testid^="ward-ed-inbox-row-"]')).toHaveCount(1);
-
-    await openEdLists(page);
     const peelRow = page.getByTestId("ward-ed-inbox-row-RF-013");
     await expect(peelRow).toBeVisible();
     await expect(peelRow).toHaveAttribute("data-ed-id", "peel-ed");
@@ -1167,12 +1169,13 @@ test.describe("@mockup Emergency department screen", () => {
     await expect(page.getByTestId("ward-ed-screen")).toBeVisible({ timeout: 15_000 });
     await page.waitForLoadState("networkidle");
 
-    await expect(page.locator('[data-testid^="ward-ed-inbox-row-"]')).toHaveCount(1);
-
+    // r10: the inbox renders only on the My list tab, so it is opened before the rows are counted.
     await openEdLists(page);
+    await expect(page.locator('[data-testid^="ward-ed-inbox-row-"]')).toHaveCount(1);
     await page
       .getByTestId("ward-ed-inbox-row-RF-009")
-      .getByRole("button", { name: /View referral/u })
+      // r10: "Open referral" on the phone (ed-screen-inbox.tsx), "Show referral" on a desktop.
+      .getByRole("button", { name: /^(?:Open|Show) referral/u })
       .click();
     await page.getByTestId("ward-ed-inbox-decline-RF-009").click();
     await expect(page.getByTestId("ward-ed-inbox-decline-panel-RF-009")).toBeVisible();
@@ -1285,7 +1288,8 @@ test.describe("@mockup Role switcher — the loop", () => {
     expect(destinationUnit, "fixture assumption: rph-adult-secure resolves to a real unit").toBeDefined();
 
     function switcherTrigger() {
-      return page.getByRole("button", { name: "Change view" });
+      // r10 (A27): the rail's person button opens the account menu, the one door to Go to a desk.
+      return page.getByTestId("ward-rail-persona-trigger");
     }
 
     /**
@@ -1300,6 +1304,7 @@ test.describe("@mockup Role switcher — the loop", () => {
     async function switchTo(menuItemName: string, afterNavigate?: () => Promise<void>) {
       await ensureToolsOpen(page);
       await switcherTrigger().click();
+      await page.getByRole("menuitem", { name: "Try another desk (demo)" }).click();
       const matches = page
         .getByRole("dialog", { name: "Go to a desk" })
         .getByRole("group", { name: /^(Statewide desks|Patient in focus)$/ })
@@ -1551,7 +1556,7 @@ test.describe("@mockup Role switcher — the loop", () => {
     await openAllArrivals(page);
     await page.getByTestId("ward-confirm-arrival-WF-315").click();
     // Walk-through WT-11: the ward checks the name and UMRN before the arrival is recorded.
-    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Confirm arrival" }).click();
+    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record arrival" }).click();
     await expect(page.getByTestId("ward-accepted-WF-315")).toHaveCount(0);
 
     // --- Step 11: Coordinator — the patient has left the system. ---
@@ -1559,9 +1564,10 @@ test.describe("@mockup Role switcher — the loop", () => {
     await expect(page.getByTestId("ward-coordinator")).toBeVisible({ timeout: 15_000 });
     await page.waitForLoadState("networkidle");
     await showEveryoneWaitingOn(page);
-    // Open every Flow stage first, so a missing row means gone, not merely below a stage's top 5.
+    // r10: Flow folded into Waiting. Open every Waiting group first, so a missing row means gone,
+    // not merely folded or below a group's first rows.
     await showAllFlowRows(homeFlowCard(page));
-    await expect(homeFlowCard(page).getByTestId("ward-queue-row-WF-315")).toHaveCount(0);
+    await expect(waitingRow(homeFlowCard(page), "WF-315")).toHaveCount(0);
   });
 });
 
@@ -1590,13 +1596,15 @@ test.describe("@mockup Live capacity — a ward's own action reaches every scree
     await page.setViewportSize({ width: 1600, height: 1100 });
 
     function switcherTrigger() {
-      return page.getByRole("button", { name: "Change view" });
+      // r10 (A27): the rail's person button opens the account menu, the one door to Go to a desk.
+      return page.getByTestId("ward-rail-persona-trigger");
     }
     // `ensureToolsOpen`/`ensureToolsClosed` bracket the switch: the switcher lives inside
     // `WardBar`'s Tools drawer now (Task 8, 2026-09-11) — see those helpers' own header.
     async function switchTo(menuItemName: string) {
       await ensureToolsOpen(page);
       await switcherTrigger().click();
+      await page.getByRole("menuitem", { name: "Try another desk (demo)" }).click();
       const matches = page
         .getByRole("dialog", { name: "Go to a desk" })
         .getByRole("group", { name: /^(Statewide desks|Patient in focus)$/ })
@@ -1618,9 +1626,12 @@ test.describe("@mockup Live capacity — a ward's own action reaches every scree
     // control is therefore fully live: no `aria-disabled`, no `title`. ---
     const wardScreen = await gotoWard(page, "rph-adult-secure");
 
-    const bedGrid = wardScreen.getByTestId("ward-unit-beds");
+    // Off the phone the squares strip is gone (26 Nov 2026); its "1 closed" note is in the Every bed head.
+    // Found by its id, not its role: the capacity dialog below makes the page behind it aria-hidden,
+    // and the card is read again while that dialog is open.
+    const bedGrid = wardScreen.locator("#bed-capacity");
     await expect(wardScreen.getByTestId("ward-hero-ready")).toHaveText("1");
-    await expect(bedGrid).toContainText(/\b1\sclosed\b/u);
+    await expect(bedGrid).toContainText(/\b1\sclosed(?![a-z])/u);
 
     // ⚠️ The testid below is the PULL one, not the older spelling. The merge with main took
     // main's copy of this line, and main predates this line's rename of that control -- so the
@@ -1649,7 +1660,7 @@ test.describe("@mockup Live capacity — a ward's own action reaches every scree
     // ... Currently confirmed 2" — the screen that raised the event never moved. ---
     // Ready sits once, in the hero (#1360); the strip keeps Pulled and Closed.
     await expect(wardScreen.getByTestId("ward-hero-ready").first()).toHaveText("0");
-    await expect(bedGrid).toContainText(/\b2\sclosed\b/u); // the physically-empty pool is unchanged; it is now not offered rather than ready
+    await expect(bedGrid).toContainText(/\b2\sclosed(?![a-z])/u); // the physically-empty pool is unchanged; it is now not offered rather than ready
     await expect(confirmDialog.getByText(/Currently confirmed 0 at/)).toBeVisible();
     await confirmDialog.getByRole("button", { name: "Close capacity confirmation" }).click();
     await expect(confirmDialog).toHaveCount(0);
