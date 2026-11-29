@@ -4252,10 +4252,7 @@
   .scopeBadgeBtn.scopeBadgeBtn {
     font-size: var(--wf-fs-14);
     max-width: 100%;
-    /* Design sweep (r10): squeezed to its dot and caret, the chip still fills its 2.75rem slot,
-       so the target never drops under 40px wide. */
-    min-width: 2.75rem;
-    justify-content: center;
+    min-width: 0;
   }
 
   .scopeBadgeBtn.scopeBadgeBtn .scopeBadgeLabel {
@@ -4300,6 +4297,14 @@
   .bar[data-long-title="dot"] .scopeBadgeShort,
   .bar[data-long-title="dot"] .scopeBadgeBtn.scopeBadgeBtn .scopeBadgeLabel {
     display: none;
+  }
+
+  /* Design sweep (r10): at the dot alone the chip still fills its container's 2.75rem slot, so the
+     target never drops under 40px wide. Only in the dot state: a minimum on the button at every
+     step changes what the fit measures and wrapped the phone header for a frame on load. */
+  .bar[data-long-title="dot"] .scopeBadgeBtn.scopeBadgeBtn {
+    min-width: 2.75rem;
+    justify-content: center;
   }
 
   /* Spec item 9 (13 Nov 2026): the pinned header is solid slate (the band's foot colour), so no row

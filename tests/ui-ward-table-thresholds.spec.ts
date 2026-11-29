@@ -236,14 +236,19 @@ test.describe("@mockup every ward table's threshold still describes the table it
       // meaningless even where it does not double every locator.
       await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0, { timeout: 15_000 });
       if (route === OWNED) {
-        for (const radio of await page.getByRole("radio", { name: "Data" }).all()) await radio.click();
+        for (const radio of await page.getByRole("radio", { name: "Table", exact: true }).all()) await radio.click();
       }
       // Josh 13 Nov 2026: travel times deferred until after the demo. With no checked band the page
       // must say nobody is shown and how many have no travel time, never draw an empty table.
       // Restore: this branch stops applying once checked travel times are added.
       if (route === OUT_OF_AREA_ROUTE && !TRAVEL_BANDS_CHECKED) {
+        // Audit four: the empty state's title says "Nobody is in a bed far from home"; its line keeps the
+        // unrecorded count and when it was checked.
+        await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText(
+          "Nobody is in a bed far from home",
+        );
         await expect(page.getByTestId("ward-out-of-area-empty")).toHaveText(
-          /^Nobody is shown as far from home\. [1-9]\d* (?:person has|people have) no travel time recorded\.$/u,
+          /^[1-9]\d* (?:person has|people have) no travel time recorded\. Checked at .+\.$/u,
         );
         await expect(page.getByTestId(OUT_OF_AREA_TESTID)).toHaveCount(0);
       }
@@ -764,20 +769,37 @@ test.describe("@mockup the ward type floor is met where it is painted, not where
  */
 test("@mockup the Delays hidden-count note keeps Show everyone reachable at every width", async ({ page }) => {
   for (const width of [390, 1440]) {
+    const phone = width < 744;
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/bedchart/waiting", { waitUntil: "networkidle" });
+    // Audit four item 54: the desk's list head shows "N of M" only while the list is narrowed, so an
+    // unfiltered table has no count and Show everyone must take it away again. A phone has no list
+    // head, so there the hidden-people note alone carries the count.
     const count = page.getByTestId("delays-shown-count");
-    const everyone = await count.textContent();
-    // Plan item 2i: a phone's hero folds its figures away and keeps the next step, which narrows the
-    // table to the desk's own people. Desktop still narrows by the Over 8h figure, whose label is its
-    // button since the shared hero (page tops, 9 Nov 2026).
-    const narrow = width < 744 ? page.getByTestId("delays-next-action") : page.getByTestId("delays-stat-over8-filter");
-    await narrow.click();
-    await expect(count, `${width}px: narrowing did not narrow the table`).not.toHaveText(everyone ?? "");
     const note = page.getByTestId("delays-hidden-note");
-    await expect(note).toContainText(/hidden by the filters above/u);
+    await expect(count, `${width}px: an unfiltered list shows no count`).toHaveCount(0);
+    await expect(note, `${width}px: an unfiltered list hides nobody`).toHaveCount(0);
+    // A phone narrows by its hero's Whose move band (the hero's next step now opens a person);
+    // desktop narrows by the Over 8h figure, whose label is its button since the shared hero
+    // (page tops, 9 Nov 2026).
+    const narrow = phone
+      ? page
+          .getByTestId("delays-whose-move")
+          .getByTestId(/^delays-owner-/u)
+          .first()
+      : page.getByTestId("delays-stat-over8-filter");
+    await narrow.click();
+    if (!phone) {
+      await expect(count, `${width}px: narrowing did not narrow the table`).toHaveText(/^\d+ of [1-9]\d*$/u);
+      const [shownCount, totalCount] = ((await count.textContent()) ?? "").split(" of ").map(Number);
+      expect(shownCount, `${width}px: narrowing did not narrow the table`).toBeLessThan(totalCount);
+    }
+    await expect(note, `${width}px: narrowing did not narrow the table`).toContainText(
+      /^[1-9]\d* more (?:person is|people are) waiting, hidden by the filters above\./u,
+    );
     await note.getByRole("button", { name: "Show everyone" }).click({ timeout: 5_000 });
-    await expect(count, `${width}px: Show everyone did not restore the table`).toHaveText(everyone ?? "");
+    await expect(note, `${width}px: Show everyone did not restore the table`).toHaveCount(0);
+    await expect(count, `${width}px: Show everyone did not restore the table`).toHaveCount(0);
   }
 });
 
