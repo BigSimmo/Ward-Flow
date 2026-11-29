@@ -4299,12 +4299,13 @@
     display: none;
   }
 
-  /* Design sweep (r10): at the dot alone the chip still fills its container's 2.75rem slot, so the
-     target never drops under 40px wide. Only in the dot state: a minimum on the button at every
-     step changes what the fit measures and wrapped the phone header for a frame on load. */
+  /* Design sweep (r10): at the dot alone the chip's target still reaches 44px wide. The extra 7px
+     each side is padding taken back by an equal negative margin, so the chip's place in the row,
+     and everything usePhoneChipFit measures, is unchanged. Any real growth here (a min-width or a
+     width) wrapped the phone header for a frame while web fonts landed (release-gate layout shift). */
   .bar[data-long-title="dot"] .scopeBadgeBtn.scopeBadgeBtn {
-    min-width: 2.75rem;
-    justify-content: center;
+    padding-inline: 7px;
+    margin-inline: -7px;
   }
 
   /* Spec item 9 (13 Nov 2026): the pinned header is solid slate (the band's foot colour), so no row
