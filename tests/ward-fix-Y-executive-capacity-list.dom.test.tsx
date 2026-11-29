@@ -17,9 +17,10 @@ import { seedWardFlowState } from "@/components/ward-management/ward-flow-reduce
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /*
- * F-51 (C01, design critique v2, Josh 13 Nov 2026): the Executive desk's Capacity table listed every
- * ward in one long table. The kit's list rule is eight rows, then Show more (DESIGN-SYSTEM.md). The
- * totals row still adds up every ward. Synthetic seed only.
+ * F-51 (C01, design critique v2, Josh 13 Nov 2026) once cut the executive's long ward table to eight
+ * rows, then Show more. Role desk check (29 Nov 2026, D-285): the table is gone; the executive sees the
+ * coordinator's Bed map, which shows every ward as a card in its service group (each group folds), so
+ * no ward hides behind a Show more. Synthetic seed only.
  */
 afterEach(() => cleanup());
 
@@ -49,20 +50,21 @@ function show() {
   return data.network.wards.length;
 }
 
-describe("F-51: executive Capacity follows the kit's list rule", () => {
-  it("shows eight wards, then Show more, then Show fewer; the total counts every ward", () => {
+describe("F-51 superseded (D-285): executive Capacity shows every ward on the Bed map", () => {
+  it("draws a card for every ward, with no Show more, and a folded service hides only its own cards", () => {
     const wards = show();
     expect(wards, "the seed network has more than nine wards").toBeGreaterThan(9);
-    const table = screen.getByRole("table", { name: /Beds by ward/u });
-    // Wave 4 (C7, PR F): the rows are grouped by service, one body per service; count ward rows.
-    const bodyRows = () => table.querySelectorAll('tbody th[scope="row"]').length;
-    expect(bodyRows()).toBe(8);
-    expect(screen.getByTestId("ward-capacity-executive-total")).toHaveTextContent(`All ${wards} wards`);
-    const more = screen.getByRole("button", { name: `Show ${wards - 8} more` });
-    expect(more).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(more);
-    expect(bodyRows()).toBe(wards);
-    fireEvent.click(screen.getByRole("button", { name: "Show fewer" }));
-    expect(bodyRows()).toBe(8);
+    const list = screen.getByTestId("ward-capacity-executive-list");
+    const cards = () => [...list.querySelectorAll("ul:not([hidden]) > li")].length;
+    expect(cards()).toBe(wards);
+    expect(screen.queryByRole("button", { name: /^Show \d+ more$/u })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Bed map" })).toHaveTextContent(`${wards} wards`);
+    const first = screen.getAllByRole("button", { expanded: true })[0]!;
+    const own = document.getElementById(first.getAttribute("aria-controls") ?? "")!.children.length;
+    fireEvent.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(cards()).toBe(wards - own);
+    fireEvent.click(first);
+    expect(cards()).toBe(wards);
   });
 });

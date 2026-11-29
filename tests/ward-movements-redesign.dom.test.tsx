@@ -153,7 +153,7 @@ describe("Movements redesign: the community clinician desk (D-76)", () => {
   it("names the team, and leaves out the officers' Transport board and the coordinator's queue", () => {
     desk.access = { role: "community", scope: { kind: "team", teamName: "Midland" } };
     renderScreen();
-    expect(screen.getByText("Movements · Midland team")).toBeInTheDocument();
+    expect(screen.getByText("Midland movements", { exact: false })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Transport" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Next in my queue/ })).not.toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Stages" })).toBeInTheDocument();
@@ -164,7 +164,7 @@ describe("Movements redesign: the community clinician desk (D-76)", () => {
     desk.noMovements = true;
     renderScreen();
     expect(screen.getByRole("heading", { level: 1, name: "Movements" })).toBeInTheDocument();
-    expect(screen.getByText("No movements for the team")).toBeInTheDocument();
+    expect(screen.getByText("No movements for Midland team")).toBeInTheDocument();
     expect(screen.getByText("Shows once a ward accepts a team referral")).toBeInTheDocument();
     const panel = screen.getByRole("region", { name: "The team's movements" });
     expect(within(panel).getByRole("link", { name: "Refer from team" })).toBeInTheDocument();

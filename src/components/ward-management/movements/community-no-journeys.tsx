@@ -22,11 +22,7 @@ export function CommunityNoJourneys({ teamName }: { teamName: string }) {
       <main id="main-content" className={styles.main}>
         <h1 className="sr-only">Movements</h1>
         <div className={local.body}>
-          <Hero
-            eyebrow={`Movements · ${teamName} team`}
-            title="No movements for the team"
-            aside={<LiveChip state="live" onHero />}
-          />
+          <Hero title={`No movements for ${teamName} team`} aside={<LiveChip state="live" onHero />} />
           {/* The kit's empty state on its own (it carries its border), with no card head repeating
               the title above it. */}
           <section aria-label="The team's movements">

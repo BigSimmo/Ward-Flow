@@ -12,7 +12,18 @@ import {
 } from "react";
 import { Download, type LucideIcon } from "lucide-react";
 
-import { Button, Card, CardHead, Hero, LiveChip, SrOnly, cx, folderTabClasses, useIsPhone } from "@/components/wf";
+import {
+  Button,
+  Card,
+  CardHead,
+  Hero,
+  HeroTop,
+  LiveChip,
+  SrOnly,
+  cx,
+  folderTabClasses,
+  useIsPhone,
+} from "@/components/wf";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import {
   formatInstant,
@@ -213,6 +224,7 @@ function StatisticsHeroView({
   exportFigures,
   phone,
   top,
+  plainTop,
   frame,
 }: {
   section: StatisticsNavSection;
@@ -240,6 +252,11 @@ function StatisticsHeroView({
   phone?: StatisticsPhoneHero;
   /** The page-top redesign (9 Nov 2026), on every size; `eyebrow`, `stats`, `chips` and `phone` are then unused. */
   top?: StatisticsHeroTop;
+  /**
+   * Role desks, desktop: the plain page top (title, Live pill, figure row, tool chips; no eyebrow),
+   * built from the page's own `title`, `stats` and tools. A phone keeps its own hero.
+   */
+  plainTop?: boolean;
   frame: { wardCount: number; dayZero: Date; liveNow: Instant };
 }) {
   const { wardCount, dayZero, liveNow } = frame;
@@ -274,6 +291,52 @@ function StatisticsHeroView({
         Export the figures
       </Button>
     ) : null;
+  if (plainTop && !isPhone && !top) {
+    // Role desks: the demo's plain page top, with the page's own figures as the figure row and its
+    // tools as the chip row beside them.
+    const toolRow =
+      exportButton || tools || !shareHosted ? (
+        <div className={styles.heroToolRow}>
+          {exportButton}
+          {tools ? <span className={styles.heroTools}>{tools}</span> : null}
+          <StatisticsSamplesChip />
+        </div>
+      ) : undefined;
+    return (
+      <>
+        <Hero
+          level={1}
+          className={cx(topTitle.hero, folderTabClasses.hero)}
+          // The eyebrow's words (section, "Counts only, so people are not listed") stay for a screen reader.
+          title={
+            <>
+              <SrOnly>{eyebrow} · </SrOnly>
+              {title}
+            </>
+          }
+          titleMeta={titleAction ? <span className={styles.titleAction}>{titleAction}</span> : undefined}
+          aside={
+            <LiveChip
+              state={paused ? "paused" : "live"}
+              onHero
+              age={formatInstant(now)}
+              onTogglePause={onTogglePause}
+            />
+          }
+        >
+          <HeroTop figures={stats} chips={toolRow} />
+        </Hero>
+        <StatisticsNav
+          currentSection={section}
+          activeSlug={slug}
+          withSamples={false}
+          wardCount={wardCount}
+          variant="folder"
+          testId={navTestId}
+        />
+      </>
+    );
+  }
   if (top) {
     return (
       <>
@@ -471,6 +534,7 @@ export function StatisticsPage({
   exportFigures,
   phone,
   top,
+  plainTop,
   children,
 }: {
   section: StatisticsSection;
@@ -494,6 +558,8 @@ export function StatisticsPage({
   phone?: StatisticsPhoneHero;
   /** The page-top redesign (see `StatisticsHeroTop`). */
   top?: StatisticsHeroTop;
+  /** Role desks: the plain page top without the eyebrow (see `StatisticsHero`). */
+  plainTop?: boolean;
   children: ReactNode;
 }) {
   const isPhone = useIsPhone();
@@ -557,6 +623,7 @@ export function StatisticsPage({
           exportFigures={exportFigures}
           phone={phone}
           top={top}
+          plainTop={plainTop}
         />
         {children}
         <WardPrototypeFooter testId="ward-statistics-section-footer" />

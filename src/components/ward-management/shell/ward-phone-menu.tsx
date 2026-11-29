@@ -110,7 +110,7 @@ const DOCK: Record<WardChromeRole, { readonly left: readonly DockPage[]; readonl
   // Nurse in charge: who is arriving and leaving all shift beats Handover.
   ward: {
     left: [page("wards", "My ward"), page("referrals", "Referrals")],
-    right: [{ kind: "alerts" }, page("movements", "Coming and going")],
+    right: [{ kind: "alerts" }, page("movements", "Movements")],
   },
   ed: {
     left: [page("ed", "My ED"), page("referrals", "Referrals")],
@@ -127,7 +127,7 @@ const DOCK: Record<WardChromeRole, { readonly left: readonly DockPage[]; readonl
   },
   // Site bed manager: the site's people waiting in ED for a bed beat Handover.
   bed_manager: {
-    left: [page("capacity", "Capacity"), page("wards", "Wards")],
+    left: [page("capacity", "Capacity"), page("hub", "Find")],
     right: [{ kind: "alerts" }, page("delays", "Waiting")],
   },
   // Executive: the overview. Its Alerts list is the bed coordinator's and is empty here, so the slot

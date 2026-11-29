@@ -646,6 +646,7 @@ function EdPresentation({
       }
       // Role view (as ED clinician): the eyebrow says where this is in the app and that the desk
       // reads counts only; the title already names the site, so the eyebrow no longer repeats it.
+      plainTop={edCountsDesk}
       eyebrowLabel={edCountsDesk ? "Statistics" : "Emergency department"}
       eyebrowDetail={
         edCountsDesk ? (

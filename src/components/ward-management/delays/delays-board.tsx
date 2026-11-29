@@ -1112,11 +1112,11 @@ export function DelaysBoard({
     <>
       <Hero
         level={1}
-        // Role views: a ward desk's list is only the people coming to its ward.
-        eyebrow={wardDesk ? (desk.ownWardName ? `Waiting · coming to ${desk.ownWardName}` : "Waiting") : undefined}
+        // Role views: a ward desk's list is only the people coming to its ward; the title says so.
         title={
           <>
-            ED waits <span className={pageTop.titleSoft}>right now</span>
+            {wardDesk && desk.ownWardName ? `Waiting for ${desk.ownWardName}` : "ED waits"}{" "}
+            <span className={pageTop.titleSoft}>right now</span>
           </>
         }
         testId="delays-hero"

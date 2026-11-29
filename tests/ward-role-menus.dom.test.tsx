@@ -39,6 +39,7 @@ import { WardPhoneMenu } from "@/components/ward-management/shell/ward-phone-men
 import { NextRailBody as WardRail } from "@/components/ward-management/shell-next/next-rail-body";
 import {
   OUT_OF_SIDEBAR_IDS,
+  heldByMenuFind,
   ROLE_MENUS,
   railEntries,
   roleMenu,
@@ -108,18 +109,21 @@ describe("role menus split every page into the menu or More, never both or neith
       const expected = entries
         .map((entry) => entry.id)
         .filter((id) => role !== "coordinator" || id !== "alerts")
-        .filter((id) => !OUT_OF_SIDEBAR_IDS.has(id) || ownMain.has(id));
+        .filter((id) => !OUT_OF_SIDEBAR_IDS.has(id) || ownMain.has(id))
+        // D-285: Find is one entry; the menu's Find holds the other Find address.
+        .filter((id) => !heldByMenuFind(ownMain, id));
       expect(ids.toSorted(), role).toEqual(expected.toSorted());
     }
   });
 });
 
 describe("the rail shows the desk's own menu (B1)", () => {
-  it("gives the ward desk My ward, Coming and going, Referrals to answer and Handover", () => {
+  it("gives the ward desk My ward, Coming and going, Referrals to answer, Find and Handover (D-285)", () => {
     expect(roleMenu(railEntries(), "ward").main.map((item) => item.label)).toEqual([
       "My ward",
       "Coming and going",
       "Referrals to answer",
+      "Find",
       "Handover",
     ]);
     atDesk(WARD_DESK);
@@ -129,6 +133,7 @@ describe("the rail shows the desk's own menu (B1)", () => {
       "My ward",
       expect.stringMatching(/^Coming and going/u),
       expect.stringMatching(/^Referrals to answer/u),
+      expect.stringMatching(/^Find\b/u),
     ]);
     expect(handoverCard()).toHaveAttribute("href", "/bedchart/handover");
     expect(screen.getByTestId("ward-rail-role-menu")).toHaveAccessibleName("Nurse in charge menu");
@@ -179,6 +184,7 @@ describe("the rail shows the desk's own menu (B1)", () => {
       expect.stringMatching(/^My ED board/u),
       expect.stringMatching(/^My referrals/u),
       "Find a bed",
+      expect.stringMatching(/^Find\b/u),
     ]);
     expect(screen.getByTestId("ward-rail-bed-finder")).toHaveAttribute("type", "button");
     // The narrow strip keeps the first three items, so Find a bed, now the third, stays in it.
@@ -387,14 +393,14 @@ function renderDock() {
 describe("the phone bar follows the desk (C2)", () => {
   // A phone dock per desk (Josh, 31 Oct 2026): who is arriving and leaving all shift beats Handover,
   // which stays on My ward and in the Menu.
-  it("gives the ward nurse My ward, Referrals, +, Alerts and Coming and going", () => {
+  it("gives the ward nurse My ward, Referrals, +, Alerts and Movements (one-line label, D-285)", () => {
     atDesk(WARD_DESK);
     expect(renderDock().map((name) => name.replace(/^\d+\s*/u, ""))).toEqual([
       expect.stringMatching(/^My ward/u),
       expect.stringMatching(/Referrals/u),
       "+",
       "Alerts",
-      expect.stringMatching(/Coming and going/u),
+      expect.stringMatching(/Movements/u),
     ]);
   });
 

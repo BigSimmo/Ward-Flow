@@ -29,6 +29,7 @@ import { wardPlaceLookup } from "@/components/ward-management/ward-access-places
 import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { referralQueueOrder } from "@/components/ward-management/ward-referrals";
+import { wardOffersOutsideQueue } from "@/components/ward-management/referrals/home-ward-offers";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import { NOW_ANCHOR, siteByCode } from "@/components/ward-management/ward-sites";
 import { WorkedExamplesOn } from "./helpers/ward-worked-examples-on";
@@ -40,16 +41,24 @@ import { WorkedExamplesOn } from "./helpers/ward-worked-examples-on";
 const SEED = seedWardFlowState("standard", { workedExamples: true });
 const QUEUED_IDS = new Set(referralQueueOrder(SEED.referrals).map(({ id }) => id));
 const bedManagerAt = (siteCode: string): WardAccess => ({ role: "bed_manager", scope: { kind: "site", siteCode } });
-const linesAt = (siteCode: string) =>
+const scopedAt = (siteCode: string) =>
   scopeWardFlowState(SEED, bedManagerAt(siteCode), {
     now: NOW_ANCHOR,
     places: wardPlaceLookup(SEED.units),
-  }).state.referrals;
+  }).state;
+const linesAt = (siteCode: string) => scopedAt(siteCode).referrals;
+// D-285: a bed offered straight to one of the site's wards is a row in its Queue tab and counts.
+const offersAt = (siteCode: string) =>
+  wardOffersOutsideQueue(scopedAt(siteCode).movements, scopedAt(siteCode).referrals).length;
 const queuedAt = (siteCode: string) => linesAt(siteCode).filter(({ id }) => QUEUED_IDS.has(id)).length;
 const SITES = [...new Set(SEED.units.map((unit) => unit.siteCode))];
 // A site with a referral still queued, and one whose own lines are all decided.
 const QUEUED_SITE = SITES.find((siteCode) => queuedAt(siteCode) > 0)!;
-const EMPTY_SITE = SITES.find((siteCode) => queuedAt(siteCode) === 0 && linesAt(siteCode).length > 0)!;
+const EMPTY_SITE = SITES.find(
+  (siteCode) => queuedAt(siteCode) === 0 && offersAt(siteCode) === 0 && linesAt(siteCode).length > 0,
+)!;
+// A site with nothing queued but a bed offered straight to one of its wards.
+const OFFER_SITE = SITES.find((siteCode) => queuedAt(siteCode) === 0 && offersAt(siteCode) > 0);
 const RECIPIENT_HIGHLIGHTS = ["ward", "ed", "both", "community", "refused"];
 const ACTION = /accept|decline|decide|assign|take this|log a call|place|pull/i;
 
@@ -106,7 +115,10 @@ describe("the site bed manager's Referrals desk", () => {
     renderAs(bedManagerAt(QUEUED_SITE));
     await settled("queued");
     const hero = screen.getByTestId("ward-referral-kpis");
-    expect(hero).toHaveTextContent(`Referrals · ${siteByCode(QUEUED_SITE)!.name} wards`);
+    // D-285: the plain title carries the site; no uppercase label above it.
+    expect(within(hero).getByRole("heading")).toHaveTextContent(`at ${siteByCode(QUEUED_SITE)!.name} wards`);
+    expect(within(hero).queryByText(/^Referrals · /)).not.toBeInTheDocument();
+    expect(hero).toHaveTextContent("Read only");
     for (const key of RECIPIENT_HIGHLIGHTS) {
       expect(screen.queryByTestId(`ward-referral-highlight-${key}`)).not.toBeInTheDocument();
     }
@@ -139,8 +151,10 @@ describe("the site bed manager's Referrals desk", () => {
     const hero = screen.getByTestId("ward-referral-kpis");
     expect(hero).toHaveTextContent("Nothing awaiting a decision");
     expect(hero).not.toHaveTextContent(/Oldest/);
-    // The figures group now holds only the Bed meeting link; no zero highlight sits over an empty queue.
+    // No zero figure or highlight sits over an empty queue; the Bed meeting chip stays.
     expect(within(hero).queryByTestId("ward-referral-figure-overdue")).not.toBeInTheDocument();
+    expect(within(hero).getByTestId("ward-referral-meeting")).toBeInTheDocument();
+    expect(document.querySelector("[data-kbd-hint]")).toBeNull();
     expect(within(hero).queryByTestId("ward-referral-highlight-ward")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ward-referral-board-order-note")).not.toBeInTheDocument();
     // Drawer review (6 Nov 2026): no empty detail column; the note sits under the full-width queue.
@@ -150,14 +164,29 @@ describe("the site bed manager's Referrals desk", () => {
     expect(screen.queryByText(/Select a queued referral/)).not.toBeInTheDocument();
   });
 
-  it("on the phone, names its site code and read only, with no Beds ready figure", async () => {
+  it("counts the beds offered to its wards in the title and the Queue tab, with no empty queue line (D-285)", async () => {
+    expect(OFFER_SITE).toBeDefined();
+    layout("desk");
+    renderAs(bedManagerAt(OFFER_SITE!));
+    await screen.findByTestId("ward-referral-board-ward-offers");
+    const offers = offersAt(OFFER_SITE!);
+    const hero = screen.getByTestId("ward-referral-kpis");
+    expect(within(hero).getByRole("heading")).toHaveTextContent(`${offers} awaiting decision at`);
+    expect(screen.getByRole("tab", { name: new RegExp(`^Queue\\D*${offers}`) })).toBeInTheDocument();
+    expect(screen.queryByText("No referrals queued.")).not.toBeInTheDocument();
+  });
+
+  it("on the phone, names its site and read only, with no Beds ready figure", async () => {
     layout("phone");
     renderAs(bedManagerAt(QUEUED_SITE));
     await settled("queued");
     const hero = screen.getByTestId("ward-referral-phone-hero");
-    expect(hero).toHaveTextContent(`Referrals · ${QUEUED_SITE} wards · read only`);
+    expect(within(hero).getByRole("heading")).toHaveTextContent(`at ${siteByCode(QUEUED_SITE)!.name} wards`);
+    expect(hero).toHaveTextContent("Read only");
     expect(within(hero).queryByTestId("ward-referral-phone-beds")).not.toBeInTheDocument();
-    expect(within(hero).getByRole("group", { name: "Highlight referrals" })).toBeInTheDocument();
+    expect(within(hero).queryByTestId("ward-referral-beds-ready")).not.toBeInTheDocument();
+    expect(within(hero).getByTestId("ward-referral-figure-overdue")).toBeInTheDocument();
+    expect(within(hero).getByTestId("ward-referral-meeting")).toBeInTheDocument();
   });
 
   it("on the phone with nothing queued, shows no zero figures", async () => {
@@ -166,7 +195,8 @@ describe("the site bed manager's Referrals desk", () => {
     await settled("decided");
     const hero = screen.getByTestId("ward-referral-phone-hero");
     expect(hero).toHaveTextContent("Nothing awaiting a decision");
-    expect(within(hero).queryByRole("group", { name: "Highlight referrals" })).not.toBeInTheDocument();
+    expect(within(hero).queryByTestId("ward-referral-figure-overdue")).not.toBeInTheDocument();
+    expect(within(hero).queryAllByTestId(/^ward-referral-highlight-/)).toEqual([]);
     // The second line stays only for the median of decided referrals; nothing is "Oldest".
     expect(hero).not.toHaveTextContent(/Oldest/);
   });

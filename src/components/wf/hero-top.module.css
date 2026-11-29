@@ -889,6 +889,19 @@ a.cellBody {
 /* Tablet: a band too long for the width (the bed board's eight cells at 820px) scrolls sideways,
    as on a phone, rather than overflowing the hero. */
 @media (min-width: 46.5rem) and (max-width: 63.99rem) {
+  /* The act row (or chips) sits beside the figures only when it keeps a readable width; otherwise it
+     drops below them at full width, never crushed to a word per line (audit four item 8). */
+  .answer:not([data-solo]) {
+    display: flex;
+    flex-flow: row wrap;
+    gap: 12px 28px;
+  }
+
+  .answer:not([data-solo]) > :last-child {
+    flex: 1 1 22rem;
+    min-width: 0;
+  }
+
   .cells {
     overflow-x: auto;
     overflow-y: hidden;

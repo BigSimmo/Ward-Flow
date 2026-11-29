@@ -3219,4 +3219,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the r10 phone size trim loads the kit menu late (`menu-early.tsx`) and reads the phone sheet from its leaf, which keeps every phone page under its script budget with no limit raised. All three sit inside the already-approved kit folder, so the cost of extracting Ward Flow does not change.
 - **Boundary:** no visible change. The guard still refuses any other new shared import.
 
-The next free number is D-285.
+## D-285. Every role login calls the patient finder "Find" and matches the full-access demo (29 November 2026)
+
+- **Date:** 29 November 2026, 4:12 PM AWST (08:12 UTC). **Decided by:** Josh, in the project thread "Check role logins match the demo standard", answering "Yes to both recommendations and fix all issues".
+- **Decision:** every role login names its patient finder "Find" (rail, phone dock and page title) and shows only the Find tabs that role may open. The site bed manager's "Wards" entry becomes "Find". The role-only screens found behind the full-access demo (desk Referrals, the scoped page tops with an uppercase label, the executive's Capacity) are brought to the demo's look, mock-up first. The wrong facts found (Referrals counts, Referrals history times, the transport officer's "Every pulled bed has transport logged") are fixed.
+- **Why:** the full-access demo is the visual standard (Josh, 26 November 2026); audit four covered the coordinator's screens, so the role-only screens lagged.
+- **Boundary:** each role's access scope, counts-only rules and actions are unchanged. Synthetic data only.
+
+The next free number is D-286.

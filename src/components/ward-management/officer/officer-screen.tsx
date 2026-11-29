@@ -7,6 +7,7 @@ import { confirmLeavingShell } from "../shell/ward-leave-guard";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { useOfficerAwaitingBooking } from "@/components/ward-management/shell/ward-access";
 import { isOfficerJob, officerCancellationNotices } from "./officer-jobs";
 import { useOfficerDiversionSave } from "./use-officer-diversion-save";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
@@ -783,6 +784,13 @@ export function OfficerScreen() {
   const togglePill = (which: HighlightPill) => setPill((current) => (current === which ? null : which));
   const firstNeed = needing[0];
   const firstHeld = firstNeed ? heldClock(firstNeed, now) : undefined;
+  // Role desk check (29 Nov 2026, D-285): the officer books nothing (only the sending place may), so
+  // `needing` is always empty on the officer's desk. The hero says the real count of pulled beds with
+  // no transport booked yet and who books them: the scoped desk's count (the journeys themselves stay
+  // out of its view), or, unscoped, the pulled beds in view.
+  const officerAwaiting = useOfficerAwaitingBooking();
+  const awaitingOnly = officerDesk && needing.length === 0;
+  const needCount = awaitingOnly ? (officerAwaiting ?? booking.waitingCount) : needing.length;
   const escortCount = jobs.filter((job) => job.transport?.escortRequired).length;
   const involuntaryCount = jobs.filter(jobIsInvoluntary).length;
   // Audit two #108: the provider highlights join Escort and Involuntary in the tab row.
@@ -819,8 +827,10 @@ export function OfficerScreen() {
           items={[
             {
               id: "need",
-              value: needing.length,
+              value: needCount,
               label: "need transport",
+              // A phone has no act line: the figure's quiet note says who books them.
+              sub: awaitingOnly && isPhone && needCount > 0 ? "sender books" : undefined,
               onClick:
                 needing.length > 0
                   ? () => {
@@ -863,6 +873,12 @@ export function OfficerScreen() {
               onClick: () => openBooking(firstNeed.id),
               testId: "ward-officer-hero-log-booking",
             }}
+          />
+        ) : awaitingOnly && needCount > 0 ? (
+          <HeroAct
+            tone="warning"
+            testId="ward-officer-act"
+            title={`${needCount} pulled ${needCount === 1 ? "bed has" : "beds have"} no transport booked yet · the sending ED, ward or team books`}
           />
         ) : (
           <HeroAct tone="calm" testId="ward-officer-act" title="Every pulled bed has transport logged" />

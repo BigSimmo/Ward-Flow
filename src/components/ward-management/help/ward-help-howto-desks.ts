@@ -330,49 +330,34 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "See beds ready across the network",
     keywords: "occupancy beds ready free in use closed wards counts executive",
     answer:
-      "Open Capacity. It shows beds ready of the total, being made ready, in use and closed, then each health service, then Beds by ward grouped by service, with a row of bed squares. Bed counts only, with no patient details, as at the time shown.",
+      "Open Capacity. It shows beds ready of the total, being made ready, in use and closed, then the Bed map: each ward's ready beds and a row of bed squares, grouped by health service. Bed counts only, with no patient details, as at the time shown.",
     desks: ["executive"],
     go: "capacity",
     showMe: [
-      {
-        target: { sel: '[data-testid="ward-capacity-executive-as-at"]' },
-        title: "As at",
-        body: "The time the counts were taken.",
-      },
       {
         target: { sel: '[data-testid="ward-capacity-executive-figures"]' },
         title: "Network beds",
         body: "Ready of the total, being made ready, in use and closed, across your view.",
       },
       {
-        target: { sel: '[data-testid="ward-capacity-executive-services"]' },
-        title: "By service",
-        body: "Each health service: beds ready, in use and closed.",
-      },
-      {
-        target: [
-          { sel: '[data-testid="ward-capacity-executive"] table' },
-          { sel: '[data-testid="ward-capacity-executive-list"]' },
-        ],
-        title: "Beds by ward",
-        body: "Ready, being made ready, in use, closed and beds for each ward, grouped by service.",
+        target: { sel: '[data-testid="ward-capacity-executive-as-at"]' },
+        title: "As at",
+        body: "The time the counts were taken.",
       },
       {
         target: { sel: '[data-testid="ward-capacity-executive-key"]' },
-        title: "Bed squares key",
+        title: "Bed map key",
         body: "What each colour of bed square means.",
       },
       {
-        device: "desk",
-        target: { sel: '[data-testid="ward-capacity-executive-total"]' },
-        title: "Totals",
-        body: "The foot of the table adds up every ward, including those under Show all.",
+        target: { sel: '[data-testid="ward-capacity-executive-list"]' },
+        title: "Bed map",
+        body: "Each ward's ready beds, its bed squares and what is closed, pulled or on leave, grouped by service.",
       },
       {
-        device: "phone",
         target: { sel: '[data-testid="ward-capacity-executive-list"] h3 button' },
         title: "Open a service",
-        body: "Tap a service to open or fold its wards. Later services start folded.",
+        body: "Fold or open a service's wards. On a phone, later services start folded.",
       },
     ],
   },

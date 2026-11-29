@@ -20,6 +20,7 @@ import { readyBedsByWard } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { referralsAwaitingDecision } from "@/components/ward-management/figures/decision-counts";
 import { wardDeskAnswerCount } from "@/components/ward-management/referrals/home-ward-offers";
+import { openRaisedFromEd } from "@/components/ward-management/referrals/referral-ed-raised";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { unitInScope, type WardAccessScope } from "@/components/ward-management/ward-role-access";
 
@@ -235,10 +236,14 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
       value:
         scope?.kind === "team" && input.teamReferrals !== undefined
           ? input.teamReferrals
-          : scope?.kind === "ward"
-            ? wardDeskAnswerCount(referralQueueOrder(referrals).length, movements, referrals)
-            : queued,
-      noun: "awaiting a decision",
+          : scope?.kind === "ward" || scope?.kind === "site"
+            ? // D-285: a site desk's board also counts the beds offered to its wards, so the badge does too.
+              wardDeskAnswerCount(referralQueueOrder(referrals).length, movements, referrals)
+            : scope?.kind === "ed"
+              ? // D-285: the ED desk's board lists what it raised and is still open, plus ED reviews asked of it.
+                openRaisedFromEd(movements, scope.edId).length + queued
+              : queued,
+      noun: scope?.kind === "ed" ? "open" : "awaiting a decision",
       urgent: false,
     },
   };

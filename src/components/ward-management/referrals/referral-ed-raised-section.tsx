@@ -61,7 +61,16 @@ export function EdNextOverdue({ overdueCount, onNextOverdue }: { overdueCount: n
  * (`edReferralStatus`). Each row opens the journey, where the steps are recorded. The coordinator
  * places people; this list only reads.
  */
-export function ReferralEdRaisedSection({ view, now }: { view: EdDeskView; now: Instant }) {
+export function ReferralEdRaisedSection({
+  view,
+  now,
+  bare = false,
+}: {
+  view: EdDeskView;
+  now: Instant;
+  /** D-285: drawn inside the Open tab's card, so it is a plain section rather than a card of its own. */
+  bare?: boolean;
+}) {
   const { raised, departmentName } = view;
   const {
     referrals,
@@ -75,8 +84,9 @@ export function ReferralEdRaisedSection({ view, now }: { view: EdDeskView; now: 
   const resolverState = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
   const unitName = (unitId: string) => units.find((unit) => unit.id === unitId)?.name;
   const shown = showAll ? raised : raised.slice(0, FIRST_ROWS);
+  const Frame = bare ? "div" : Card;
   return (
-    <Card className={styles.card} data-testid="ward-referral-ed-raised">
+    <Frame className={bare ? styles.bare : styles.card} data-testid="ward-referral-ed-raised">
       <section aria-labelledby={titleId}>
         <h2 id={titleId} className={styles.title}>
           {/* The page title already counts what this ED raised, so the card names the list. */}
@@ -156,6 +166,6 @@ export function ReferralEdRaisedSection({ view, now }: { view: EdDeskView; now: 
           </ShowMoreRow>
         ) : null}
       </section>
-    </Card>
+    </Frame>
   );
 }

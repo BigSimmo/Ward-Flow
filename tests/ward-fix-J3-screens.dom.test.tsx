@@ -94,7 +94,7 @@ describe("A9-16 (Q12): a site bed manager's TV is that site's bed meeting", () =
 });
 
 describe("A9-17: the Executive desk's Capacity is drawn with the kit", () => {
-  it("has the page wrapper, the hero, the kit table and a totals row that adds up", () => {
+  it("has the page wrapper, the hero, and a kit Bed map whose ward cards add up", () => {
     const state = seedWardFlowState();
     const data = projectExecutiveReportingFoundation(
       state,
@@ -121,30 +121,23 @@ describe("A9-17: the Executive desk's Capacity is drawn with the kit", () => {
     // A styled page: inside Capacity's page wrapper, with a class on main and the band hero.
     expect(main.className).not.toBe("");
     expect(main.parentElement?.getAttribute("data-ward-design")).toBe("redesign-2026-10");
-    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/Beds ready and in use/u);
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(/Beds right now/u);
     expect(screen.getByTestId("ward-capacity-executive-figures")).toHaveTextContent(String(data.network.beds.ready));
-    const table = screen.getByRole("table", { name: /Beds by ward/u });
-    expect(table.className).not.toBe("");
-    const total = screen.getByTestId("ward-capacity-executive-total");
-    // Wave 4 (C7, PR F): the first cell is the bed-picture column, empty on the totals row; the
-    // figures then read Ready, Being made ready, In use, Closed, Beds.
-    const cells = within(total)
-      .getAllByRole("cell")
-      .slice(1)
-      .map((cell) => Number(cell.textContent));
+    // Role desk check (D-285): the coordinator's Bed map in place of the old table, styled by the kit.
+    const list = screen.getByTestId("ward-capacity-executive-list");
+    expect(list.className).not.toBe("");
     const sum = (pick: (beds: (typeof data.network.wards)[number]["beds"]) => number) =>
       data.network.wards.reduce((acc, ward) => acc + pick(ward.beds), 0);
-    expect(cells).toEqual([
-      sum((b) => b.ready),
-      sum((b) => b.beingMadeReady),
-      sum((b) => b.inUse),
-      sum((b) => b.closed),
-      sum((b) => b.total),
-    ]);
-    // The totals agree with the report's own network figures (Statistics' totals).
-    expect(cells[0]).toBe(data.network.beds.ready);
-    expect(cells[2]).toBe(data.network.beds.inUse);
-    expect(cells[3]).toBe(data.network.beds.closed);
-    expect(cells[4]).toBe(data.network.beds.total);
+    // Each card leads with its ward's ready figure; the cards add up to the report's own network figure.
+    const readyOnCards = data.wards.reduce((acc, ward) => {
+      const card = screen.getByTestId(`ward-capacity-executive-ward-${ward.id}`);
+      return acc + Number(/^(\d+) ready of/u.exec(card.textContent ?? "")?.[1]);
+    }, 0);
+    expect(readyOnCards).toBe(sum((b) => b.ready));
+    // The ward totals agree with the report's own network figures (Statistics' totals).
+    expect(sum((b) => b.ready)).toBe(data.network.beds.ready);
+    expect(sum((b) => b.inUse)).toBe(data.network.beds.inUse);
+    expect(sum((b) => b.closed)).toBe(data.network.beds.closed);
+    expect(sum((b) => b.total)).toBe(data.network.beds.total);
   });
 });

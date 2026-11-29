@@ -171,9 +171,8 @@ describe("the site bed manager's seclusion view (D-80)", () => {
     // D-218 (Josh, 14 Nov 2026): the operational-only scope note is gone.
     expect(screen.queryByTestId("seclusion-scope-note")).toBeNull();
     // One secure ward at the site: the page is headed for the site and opens on that ward's record.
-    expect(screen.getByText(/^Restrictive practice · /u)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /Seclusion and restraint/u })).toBeInTheDocument();
     expect(screen.queryByTestId("seclusion-ward-table")).not.toBeInTheDocument();
-    expect(screen.getByText(/the one secure ward of \d+ at the site$/u)).toBeInTheDocument();
     expect(screen.getByTestId("seclusion-room-available")).toBeInTheDocument();
     expect(screen.queryByTestId("seclusion-start")).not.toBeInTheDocument();
     expect(screen.queryByTestId("seclusion-start-form")).not.toBeInTheDocument();

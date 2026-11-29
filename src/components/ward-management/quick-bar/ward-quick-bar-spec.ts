@@ -76,5 +76,6 @@ export const QUICK_BAR: Record<WardAccessRole, readonly QuickControl[]> = {
     tool("messages", "Bed summary", "Copy text"),
     tool("contacts", "On-call", "Who is on"),
   ],
-  admin: [tool("contacts", "On-call", "Who is on"), tool("catchment", "Suburb lookup", "Team by suburb")],
+  // The access admin cannot open On-call or the suburb lookup, so no chips on its desk home.
+  admin: [],
 };

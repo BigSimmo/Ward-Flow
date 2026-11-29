@@ -578,6 +578,7 @@ function CommunityView({ model, slots }: { model: CommunityModel; slots: Communi
       }
       // Role view (community clinician): the eyebrow says where this is and that the desk reads
       // counts only, as on the ED desk; the card no longer repeats "Counts only".
+      plainTop={ownTeamDesk}
       eyebrowLabel={ownTeamDesk ? "Statistics" : "Community team"}
       eyebrowDetail={
         ownTeamDesk ? (

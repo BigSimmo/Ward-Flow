@@ -130,7 +130,7 @@ describe("Capacity for a site bed manager", () => {
     const totals = networkTotals(rows);
     const siteName = siteByCode(siteCode)!.name;
     expect(screen.getByRole("group", { name: `${siteName} beds` })).toBeInTheDocument();
-    expect(screen.getAllByText(siteName).length).toBeGreaterThan(0);
+    // The site is named by the header place chip and the figure group, not an eyebrow (page tops, 29 Nov 2026).
     expect(screen.getByTestId("capacity-hero-ready")).toHaveTextContent(
       // D-179 item 8: the beds still being made ready are said beside Ready.
       new RegExp(

@@ -98,11 +98,13 @@ export function useNeedsTransport(movements: readonly Movement[], access: WardAc
       if (place) acting.set(movement.id, place);
     }
   }
-  const needing = movementsNeedingTransport(movements).filter((movement) => acting.has(movement.id));
+  const waiting = movementsNeedingTransport(movements);
+  const needing = waiting.filter((movement) => acting.has(movement.id));
   const crewLimit = crewLimitFor(access);
   // A desk raises the crew's steps as itself, so the reducer refuses them even if a control slips.
   const crewRaise = useWardRaise(crewLimit && bookingRole ? bookingRole : "officer");
-  return { needing, acting, raise, crewLimit, crewRaise };
+  // D-285: every pulled bed in view with no transport booked, whoever books it (the officer's hero).
+  return { needing, waitingCount: waiting.length, acting, raise, crewLimit, crewRaise };
 }
 
 /** The crew's next step with the desk's limit laid over any reason of its own. */

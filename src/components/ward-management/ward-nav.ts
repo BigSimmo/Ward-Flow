@@ -308,7 +308,7 @@ export const WARD_NAV: readonly WardNavItem[] = [
    * — and the `escalation` id stays a member of `WardNavId` even though nothing in this array
    * uses it any more, for the same reason `queue`/`exceptions` stay in `WardMode`: nothing else
    * in this file depends on removing it, and leaving it costs nothing. */
-  { id: "search", href: "/bedchart/search", label: "Patients", group: "board" },
+  { id: "search", href: "/bedchart/search", label: "Find", group: "board" },
   /*
    * THE MASTER SEARCH HUB, added 2026-09-06 from the owner-approved mockup.
    *

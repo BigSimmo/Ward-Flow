@@ -110,6 +110,12 @@ export type ScopedWorkspace<T extends ScopableWorkspace> = T & {
    * time, and nothing else; the ED stay itself stays out of `movements`.
    */
   readonly communityEdArrivals?: readonly HomeTeamHeadsUp[];
+  /**
+   * Role desk check (29 Nov 2026, D-285): on a transport officer's desk, how many pulled beds in the
+   * officer's service have no transport booked yet. A count only: the journeys themselves stay out
+   * of `movements` until the sending place books them. Present only on an officer desk.
+   */
+  readonly officerAwaitingBooking?: number;
 };
 
 function activeGrantIds(grants: readonly BreakGlassGrant[] | undefined, now: Instant): Set<string> {
@@ -773,6 +779,15 @@ function officerJobInService(
     unitIn(movement.collectionFromUnitId);
 }
 
+/**
+ * A pulled bed with no transport booked yet: the journeys `bookTransportBlockedReason` lets a
+ * sending place book (a bed pulled or at handover, no job), kept here so the scope reads no screen
+ * module. A diverted journey is `moving`, so it is never counted.
+ */
+function awaitsTransportBooking(movement: Movement): boolean {
+  return (movement.stage === "pulled" || movement.stage === "handover_ready") && movement.transport === undefined;
+}
+
 /** A patient with only what a transport officer needs: who to collect and how to keep them safe. */
 function officerPatient(patient: Patient): Patient {
   return {
@@ -1046,6 +1061,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
   let communityEdArrivals: HomeTeamHeadsUp[] | undefined;
   let anonymise = false;
   let officer = false;
+  let officerAwaitingBooking: number | undefined;
 
   switch (access.role) {
     case "coordinator":
@@ -1336,6 +1352,10 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           movement.sourceAdmissionId === undefined ? undefined : admissionUnits.get(movement.sourceAdmissionId),
         ),
       );
+      // A count only (D-285): pulled beds with no transport booked yet, the sending place's to book.
+      officerAwaitingBooking = workspace.movements.filter(
+        (movement) => movement.closure === undefined && awaitsTransportBooking(movement) && inService(movement),
+      ).length;
       officer = true;
       break;
     }
@@ -1467,6 +1487,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     breakGlassPatientIds: visibleOnlyByGrant,
     datesOnlyAdmissionIds,
     ...(communityEdArrivals ? { communityEdArrivals } : {}),
+    ...(officerAwaitingBooking === undefined ? {} : { officerAwaitingBooking }),
   };
 }
 

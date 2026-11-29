@@ -1,10 +1,8 @@
-/* Audit two B21: every table cell rule here starts with `html`, one element more than the kit's
-   `.table td` and `.table th`, so the page's own cell rules win in the production build as in dev,
-   whatever order the two style sheets load in. Order among this file's own rules is unchanged. */
 /*
- * Capacity for the Executive desk (wave 4, C7, notes item 7, D-191): the slate hero, then the kit
- * table "Beds by ward" grouped by service, or a read-only bed-squares list on a phone. Tokens only;
- * nothing under 12 px; no coloured side edges and no health-service colours.
+ * Capacity for the Executive desk (role desk check, 29 Nov 2026, D-285): the coordinator's slate hero
+ * and Bed map, counts only. The map's service heads, body and empty lines reuse Capacity's own
+ * classes (`capacity-page.module.css`); this file holds the page frame, the as-at line, the key and
+ * the ward cards, which open nothing. Tokens only; nothing under 12 px; no health-service colours.
  */
 
 .screen {
@@ -21,25 +19,28 @@
 .main {
   display: flex;
   flex-direction: column;
-  gap: var(--wf-s-4);
+  gap: var(--wf-s-3);
   min-width: 0;
   padding: var(--wf-s-4);
 }
 
-/* The title's quiet second words, as Capacity's hero. */
-.titleSoft {
-  color: var(--wf-hero-ink-3);
-  font-weight: 500;
+@media (max-width: 46.4375rem) {
+  .main {
+    padding: var(--wf-s-3);
+    padding-bottom: calc(var(--wf-s-8) + var(--wf-s-8));
+  }
 }
 
-/* "Label · window": the window word in quiet hero ink (count labels, shared spec 2). */
-.win[data-wf-window] {
+/* The hero's one quiet line: the time the counts were taken (not a pill). */
+.asAt {
+  margin: 0;
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
   color: var(--wf-hero-ink-3);
 }
 
-.bandWord {
-  font-family: var(--wf-font);
-  font-weight: 500;
+.hero {
+  min-width: 0;
 }
 
 .card {
@@ -47,12 +48,7 @@
   overflow: hidden;
 }
 
-.ink3 {
-  color: var(--wf-ink-3);
-  font-weight: 400;
-}
-
-/* Key: one swatch and word per state, under the card head. */
+/* Key: one swatch and word per state, at the top of the map (the coordinator's place for it). */
 .key {
   display: flex;
   flex-wrap: wrap;
@@ -72,197 +68,39 @@
   white-space: nowrap;
 }
 
-.keyItem > i {
-  width: 10px;
-  height: 8px;
-}
-
-/* Table (tablet and desktop). */
-.tableWrap {
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-.tableWrap:focus-visible {
-  outline: 2px solid var(--wf-focus-ring);
-  outline-offset: -2px;
-}
-
-.table.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--wf-fs-13);
-}
-
-html .table.table th,
-html .table.table td {
-  padding: var(--wf-s-2) var(--wf-s-4);
-  border-bottom: 1px solid var(--wf-line);
-  text-align: left;
-  vertical-align: middle;
-  text-transform: none;
-  letter-spacing: normal;
-}
-
-/* Sentence-case heads, not uppercase mono (notes self-critique round 1). */
-html .table.table thead th {
-  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  color: var(--wf-ink-2);
-  white-space: nowrap;
-}
-
-html .table.table tbody th,
-html .table.table tfoot th {
-  font-family: var(--wf-font);
-  font-size: var(--wf-fs-13);
-  font-weight: 600;
-  color: var(--wf-ink-1);
-}
-
-/* A figure sits under its head: `.table.table td` above sets every cell left, so the figure cell's
-   selector must out-rank it (check B3: the numbers sat about 50 px left of their heads). */
-html .table.table th[class*="num"],
-.table.table .num {
-  text-align: right;
-  font-family: var(--wf-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-html .table.table thead th[class*="num"] {
-  font-family: var(--wf-font);
-}
-
-.wardName {
-  display: block;
-  font-weight: 600;
-  overflow-wrap: break-word;
-}
-
-.wardTag {
-  display: block;
-  font-size: var(--wf-fs-12);
-  font-weight: 400;
-  color: var(--wf-ink-3);
-}
-
-.squaresCell {
-  width: 34%;
-  min-width: 160px;
-}
-
-html .groupRow th {
-  background: var(--wf-surface-2);
-  font: 650 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
-}
-
-html .totalRow th,
-html .totalRow td {
-  font-weight: 700;
-  border-bottom: 0;
-  border-top: 1px solid var(--wf-line-3);
-}
-
-html .table.table .totalRow th,
-html .table.table .totalRow td {
-  border-bottom: 0;
-}
-
-/* Phone list: service groups with the bed-squares phone form. */
-.group + .group {
-  border-top: 1px solid var(--wf-line);
-}
-
-.groupHead {
+/* The ward cards: the coordinator's two across in its map column; with no rail beside it the
+   executive's full-width map takes as many as fit, never under about 20 rem each. No card borders
+   (boxes inside a box). */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   margin: 0;
-}
-
-.groupHead > button {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wf-s-2);
-  width: 100%;
-  min-height: var(--wf-row-touch, 52px);
-  padding: var(--wf-s-2) var(--wf-s-4);
-  border: 0;
-  background: transparent;
-  color: var(--wf-ink-1);
-  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
-  text-align: left;
-  cursor: pointer;
-}
-
-.groupHead > button:focus-visible {
-  outline: 2px solid var(--wf-focus-ring);
-  outline-offset: -2px;
-}
-
-.groupHead svg {
-  flex: none;
-  color: var(--wf-ink-3);
-}
-
-.groupName {
-  font-weight: 650;
-}
-
-.groupHead .ink3 {
-  font-size: var(--wf-fs-12);
-}
-
-.groupFigs {
-  margin-left: auto;
-  font-weight: 400;
-  color: var(--wf-ink-2);
-  white-space: nowrap;
-}
-
-.groupFigs b {
-  color: var(--wf-ink-1);
-}
-
-.wards {
-  margin: 0;
-  padding: 0;
+  padding: 0 0 var(--wf-s-2);
   list-style: none;
 }
 
+.grid[hidden] {
+  display: none;
+}
+
+/* The coordinator's ward card, as a plain block: nothing to press, so no hover or pointer. */
 .ward {
   display: flex;
   flex-direction: column;
   gap: var(--wf-s-1);
   min-width: 0;
-  padding: var(--wf-s-3) var(--wf-s-4);
-  border-top: 1px solid var(--wf-line);
-}
-
-.ward .wardName {
-  font-size: var(--wf-fs-14);
-  line-height: var(--wf-lh-14);
-}
-
-/* Phone layout (wave 4 mock-up, Executive desk at 390): the four figures share the row and their labels
-   wrap, and By service sits two across instead of scrolling sideways. Wider screens keep the kit's
-   own layout. */
-.execFigs,
-.execBand {
-  display: contents;
+  padding: var(--wf-s-2) var(--wf-s-2) var(--wf-s-3);
+  color: var(--wf-ink-1);
 }
 
 @media (max-width: 46.4375rem) {
-  .execFigs [role="group"] {
-    grid-auto-columns: minmax(0, 1fr);
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 0;
   }
 
-  .execFigs [role="group"] * {
-    white-space: normal;
-  }
-
-  .execBand ul[data-variant="wrap"] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--wf-s-4);
-    row-gap: var(--wf-s-3);
+  .ward {
+    padding: var(--wf-s-3) var(--wf-s-4);
+    border-top: 1px solid var(--wf-line);
   }
 }

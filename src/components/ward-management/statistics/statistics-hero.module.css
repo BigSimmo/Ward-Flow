@@ -256,3 +256,10 @@
     justify-content: flex-start;
   }
 }
+
+/* The route announcer moves focus to the page title after a redirect into a per-desk statistics page
+   (a screen-reader cue). The title is never a tab stop, so it draws no ring there, as in Find. */
+.page :global([data-wf-hero]) :is(h1, h2)[tabindex="-1"]:focus {
+  outline: none;
+  box-shadow: none;
+}

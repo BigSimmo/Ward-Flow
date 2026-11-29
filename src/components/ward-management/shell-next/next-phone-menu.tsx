@@ -121,7 +121,7 @@ const DOCK: Record<WardChromeRole, { readonly left: readonly DockPage[]; readonl
   // My ward and in the Menu.
   ward: {
     left: [page("wards", "My ward"), page("referrals", "Referrals")],
-    right: [{ kind: "alerts" }, page("movements", "Coming and going")],
+    right: [{ kind: "alerts" }, page("movements", "Movements")],
   },
   // ED clinician: its board, its referrals and finding a bed are the whole job. Unchanged.
   ed: {
@@ -141,7 +141,7 @@ const DOCK: Record<WardChromeRole, { readonly left: readonly DockPage[]; readonl
   },
   // Site bed manager: the site's people waiting in ED for a bed beat Handover, which stays in the Menu.
   bed_manager: {
-    left: [page("capacity", "Capacity"), page("wards", "Wards")],
+    left: [page("capacity", "Capacity"), page("hub", "Find")],
     right: [{ kind: "alerts" }, page("delays", "Waiting")],
   },
   // Executive: the overview. The Alerts list is the bed coordinator's and is empty here, so its slot
