@@ -3233,4 +3233,10 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** knip lists them as new unused items, so the PR checks fail while they stay.
 - **Boundary:** no visible change. Synthetic data only.
 
-The next free number is D-287.
+## D-287. The role-login look in the before, after and demo shots is approved (29 November 2026)
+
+- **Date:** 29 November 2026, 6:07 PM AWST (10:07 UTC). **Decided by:** Josh, in the project thread "Check role logins match the demo standard", answering "Yes" to "say whether the look is right" for the shots in `role-desk-check-29-nov/mockup-before-after-demo/`.
+- **Decision:** the D-285 role-login changes match the approved look, so the PR may be marked ready and auto-merge armed once its checks pass.
+- **Boundary:** no further visual change. Synthetic data only.
+
+The next free number is D-288.

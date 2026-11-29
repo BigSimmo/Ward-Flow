@@ -2265,8 +2265,8 @@
         },
         {
           "path": "src/components/ward-management/officer/officer-needs-transport.tsx",
-          "line": 369,
-          "sha256": "bf8a88e1bb8a84670e0363c7ce455372d09cd73b6fa8646b0be45187a875c4cd"
+          "line": 371,
+          "sha256": "670e3db24dd757f1681c26a85e6e85774475fa7a4a8c945060f96f8552146f3b"
         },
         {
           "path": "src/components/ward-management/community/use-community-screen-overlays.ts",
@@ -2438,8 +2438,8 @@
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 513,
-          "sha256": "054ab44038d8b8417bc49b75cb8aad8f45e4063a1f59c05cfbab6ff42dbac908"
+          "line": 514,
+          "sha256": "c2428cc59f16da746b247bbb00a7770d3c8971c9b4ec250b59bfece420da9c63"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2507,8 +2507,8 @@
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 524,
-          "sha256": "054ab44038d8b8417bc49b75cb8aad8f45e4063a1f59c05cfbab6ff42dbac908"
+          "line": 525,
+          "sha256": "c2428cc59f16da746b247bbb00a7770d3c8971c9b4ec250b59bfece420da9c63"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2584,8 +2584,8 @@
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 532,
-          "sha256": "054ab44038d8b8417bc49b75cb8aad8f45e4063a1f59c05cfbab6ff42dbac908"
+          "line": 533,
+          "sha256": "c2428cc59f16da746b247bbb00a7770d3c8971c9b4ec250b59bfece420da9c63"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2661,8 +2661,8 @@
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 577,
-          "sha256": "054ab44038d8b8417bc49b75cb8aad8f45e4063a1f59c05cfbab6ff42dbac908"
+          "line": 578,
+          "sha256": "c2428cc59f16da746b247bbb00a7770d3c8971c9b4ec250b59bfece420da9c63"
         },
         {
           "path": "src/components/ward-management/tools/ward-tool-feed.tsx",

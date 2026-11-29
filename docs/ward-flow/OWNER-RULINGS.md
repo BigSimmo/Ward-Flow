@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**839 rulings/items extracted, across 43 of 44 files.**
+**840 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 589 distinct IDs
+## ID index — 590 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -448,6 +448,7 @@ safe global key across 30 files.
 | `D-284` | `decisions.md`:3215 | D-284. Three kit leaf imports join the Ward Flow seam's approved list (28 November 2026) |
 | `D-285` | `decisions.md`:3222 | D-285. Every role login calls the patient finder "Find" and matches the full-access demo (29 November 2026) |
 | `D-286` | `decisions.md`:3229 | D-286. The Referrals parts the role-login fix left unused are deleted (29 November 2026) |
+| `D-287` | `decisions.md`:3236 | D-287. The role-login look in the before, after and demo shots is approved (29 November 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -756,7 +757,7 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-277 item(s):
+278 item(s):
 
 - `D-1` — line 304, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
 - `D-2` — line 314, heading: "D-2. Railway is disconnected"
@@ -1035,6 +1036,7 @@ safe global key across 30 files.
 - `D-284` — line 3215, heading: "D-284. Three kit leaf imports join the Ward Flow seam's approved list (28 November 2026)"
 - `D-285` — line 3222, heading: "D-285. Every role login calls the patient finder "Find" and matches the full-access demo (29 November 2026)"
 - `D-286` — line 3229, heading: "D-286. The Referrals parts the role-login fix left unused are deleted (29 November 2026)"
+- `D-287` — line 3236, heading: "D-287. The role-login look in the before, after and demo shots is approved (29 November 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
