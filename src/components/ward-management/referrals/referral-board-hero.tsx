@@ -3,14 +3,11 @@
 // The Referrals board's desktop hero words and highlight pills, one place for every desk's
 // branches (Josh, 31 Oct 2026): the coordinator, the nurse in charge (ward), the ED clinician, the
 // community clinician and the site bed manager. Moved out of `referral-board.tsx` for its line cap.
-import Link from "next/link";
-import { ListOrdered, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { dayOf, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral } from "@/components/ward-management/ward-model";
-import { StatusGlyph, cx } from "@/components/wf";
-import { BED_MEETING_REFERRALS_HREF } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
+import { cx } from "@/components/wf";
 
 import { communityEyebrow, communityQueueTitle, type CommunityDesk } from "./referral-community-desk";
 import { EdHeroMeta } from "./referral-ed-raised-section";
@@ -78,75 +75,6 @@ export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: s
     );
   }
   return { eyebrow, title, titleMeta };
-}
-
-/**
- * Simplification 26 Nov 2026 (Referrals plan): the bed meeting agenda as the chip row's first quick
- * link, as on the coordinator's top, in place of a second on-hero button. It opens the agenda's
- * Referrals list; the count is the referrals waiting in the header's service.
- */
-export function MeetingPill({ count }: { count: number }) {
-  return (
-    <Link
-      href={BED_MEETING_REFERRALS_HREF}
-      className={cx(a.pill, a.pillLink, panel.pill)}
-      data-testid="ward-referral-meeting"
-      aria-label={count > 0 ? `Bed meeting agenda, ${count} waiting` : "Bed meeting agenda"}
-    >
-      {count > 0 ? <span className={a.pillCount}>{count}</span> : null}
-      <ListOrdered size={14} strokeWidth={1.75} aria-hidden="true" />
-      Bed meeting
-    </Link>
-  );
-}
-
-export type HighlightPill<K extends string> = { key: K; label: string; count: number };
-
-/**
- * Review fix 3: every highlight in one place. Refused once joins the set, and a highlight with
- * nobody in it hides unless it is the one pressed.
- */
-export function HighlightPills<K extends string>({
-  pills,
-  highlight,
-  onToggle,
-  lead,
-}: {
-  pills: readonly HighlightPill<K>[];
-  highlight: K | null;
-  onToggle: (key: K) => void;
-  /** A quick link before the highlights (the bed meeting agenda), as the coordinator's chip row leads. */
-  lead?: ReactNode;
-}) {
-  return (
-    <div className={cx(a.pills, panel.pills)} role="group" aria-label="Highlight referrals">
-      {lead}
-      {pills.map(({ key, label, count }) => {
-        if (count === 0 && highlight !== key) return null;
-        return (
-          <button
-            key={key}
-            type="button"
-            className={cx(a.pill, panel.pill)}
-            aria-pressed={highlight === key}
-            data-tone={count === 0 ? undefined : key === "overdue" ? "danger" : key === "tier1" ? "warning" : undefined}
-            data-empty={count === 0 ? "true" : undefined}
-            data-testid={`ward-referral-highlight-${key}`}
-            onClick={() => onToggle(key)}
-          >
-            <span className={a.pillCount}>{count}</span>
-            {key === "overdue" ? <StatusGlyph tone="danger" size={12} /> : null}
-            {label}
-            {highlight === key ? (
-              <span className={panel.pillX} aria-hidden="true">
-                <X size={12} aria-hidden="true" />
-              </span>
-            ) : null}
-          </button>
-        );
-      })}
-    </div>
-  );
 }
 
 /** Decision times across every decided referral: the sorted minutes, the median and today's by hour. */

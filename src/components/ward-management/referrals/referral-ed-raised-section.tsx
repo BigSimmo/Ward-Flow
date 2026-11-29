@@ -3,7 +3,6 @@
 // ED desk view (Josh, 31 Oct 2026): the open journeys this ED raised, shown on Referrals, and the
 // hero pieces that say them. Only the ED desk renders anything from this file.
 import Link from "next/link";
-import { TriangleAlert } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import type { Instant } from "@/components/ward-management/ward-clock";
@@ -13,7 +12,7 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { edReferralStatus, edStageLabel } from "@/components/ward-management/ed/ed-referral-status";
 import { openWardReferralFor, referredToLabel } from "@/components/ward-management/ed/ed-bed-search-step";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
-import { Button, Card, ShowMoreRow, StatusGlyph, TierTile, buttonClass, durMinutes } from "@/components/wf";
+import { Card, ShowMoreRow, StatusGlyph, TierTile, buttonClass, durMinutes } from "@/components/wf";
 
 import type { EdDeskView } from "./referral-ed-desk";
 import { ReferralRecordButton } from "./referral-sheet-button";
@@ -35,24 +34,6 @@ export function EdHeroMeta({ className, oldest, asked }: { className?: string; o
       ) : null}
       <b>{asked}</b> ED {asked === 1 ? "review" : "reviews"} asked of you
     </span>
-  );
-}
-
-/** The ED desk's hero tool: Next overdue only (the bed meeting list is the coordinator's). */
-export function EdNextOverdue({ overdueCount, onNextOverdue }: { overdueCount: number; onNextOverdue: () => void }) {
-  return (
-    <Button
-      variant="onHero"
-      size="sm"
-      icon={TriangleAlert}
-      count={overdueCount > 0 ? overdueCount : undefined}
-      disabledReason={overdueCount > 0 ? undefined : "Nothing is overdue."}
-      reasonDisplay="tooltip"
-      onClick={onNextOverdue}
-      data-testid="ward-referral-next-overdue"
-    >
-      Next overdue
-    </Button>
   );
 }
 

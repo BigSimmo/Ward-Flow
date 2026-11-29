@@ -3226,4 +3226,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the full-access demo is the visual standard (Josh, 26 November 2026); audit four covered the coordinator's screens, so the role-only screens lagged.
 - **Boundary:** each role's access scope, counts-only rules and actions are unchanged. Synthetic data only.
 
-The next free number is D-286.
+## D-286. The Referrals parts the role-login fix left unused are deleted (29 November 2026)
+
+- **Date:** 29 November 2026, 5:54 PM AWST (09:54 UTC). **Decided by:** Josh, in the project thread "Check role logins match the demo standard", answering "Please go ahead with all recommendations" to "May I delete them in one owner-approved run?" One owner-approved dead-code deletion, as D-283.
+- **Decision:** delete the code the D-285 desk Referrals change left with no user: the files `referrals/referral-board-phone.tsx` and `referrals/referral-phone-chips.tsx`, and `HighlightPills`, `MeetingPill`, `HighlightPill`, `CommunityTeamLink`, `EdNextOverdue`, `HeroTools` and `BedsStrip`, with the imports only they used. The dead-code check refused them only because they are under 30 days old.
+- **Why:** knip lists them as new unused items, so the PR checks fail while they stay.
+- **Boundary:** no visible change. Synthetic data only.
+
+The next free number is D-287.

@@ -7,14 +7,13 @@
 // itself, logs a call, adds a correction and withdraws a referral it sent (all in its own role),
 // and answers a referral's community arm. Those stay; this file adds wording and a link only.
 
-import Link from "next/link";
 import { UsersRound } from "lucide-react";
 
 import { useDeskNavCounts } from "@/components/ward-management/use-desk-nav-counts";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { homeHrefFor } from "@/components/ward-management/ward-role-access";
-import { HeroAct, buttonClass, cx, type HeroChipItem } from "@/components/wf";
+import { HeroAct, type HeroChipItem } from "@/components/wf";
 
 export type CommunityDesk = {
   /** "Midland team", or the name as given when it already says team. Undefined when unscoped. */
@@ -77,30 +76,5 @@ export function communityTeamAct(desk: CommunityDesk) {
       title={`${count} ${count === 1 ? "referral" : "referrals"} to answer on the team page`}
       action={{ label: "Open team page", href: desk.teamHref, testId: "ward-referral-team-referrals" }}
     />
-  );
-}
-
-/**
- * The way to the team page's Waiting list. It stands where the coordinator's Next overdue and Bed
- * meeting list sit: the bed meeting list is not a screen this desk opens.
- */
-export function CommunityTeamLink({
-  desk,
-  phone = false,
-  className,
-}: {
-  desk: CommunityDesk;
-  /** The phone hero's pill size (Home's hero pills), not the desktop hero's small tool. */
-  phone?: boolean;
-  className?: string;
-}) {
-  return (
-    <Link
-      href={desk.teamHref}
-      className={cx(buttonClass({ variant: "onHero", size: phone ? "md" : "sm" }), className)}
-      data-testid="ward-referral-team-page"
-    >
-      Open the team&rsquo;s Waiting list
-    </Link>
   );
 }

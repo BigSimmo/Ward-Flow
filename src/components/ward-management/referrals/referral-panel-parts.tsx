@@ -6,9 +6,6 @@
 // tick marks the end of the tier's window. The drawer head carries the pager; it replaced the panel's footer row (Summary, Next)
 // with one compact row under the header: previous and next with "n of N", then Summary and Patient.
 
-import Link from "next/link";
-import { BedSingle, Clock3, Lock, TriangleAlert } from "lucide-react";
-
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { referralClocks } from "@/components/ward-management/ward-referrals";
@@ -16,12 +13,12 @@ import {
   OVERDUE_AFTER_ANY_TIER_MINUTES,
   OVERDUE_AFTER_MINUTES_BY_TIER,
 } from "@/components/ward-management/ward-operational-defaults";
-import { isOverdue, wardArm, type BedsReadySummary } from "./referral-board-parts";
+import { isOverdue, wardArm } from "./referral-board-parts";
 import { demographicLabel } from "./referral-board-model";
 import { ReferralWorkedOn } from "./referral-worked-on-note";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { referralPresentation } from "@/components/ward-management/ward-partial-view-presenters";
-import { Button, StatusGlyph, durMinutes } from "@/components/wf";
+import { StatusGlyph, durMinutes } from "@/components/wf";
 
 import s from "./referral-panel.module.css";
 
@@ -100,75 +97,9 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
 }
 
 /**
- * Fork of HeroTools (referral-board-parts.tsx). MU1 (Josh, 5 Nov 2026): Next overdue is the hero's one
- * button. Simplification 26 Nov 2026 (Referrals plan): the bed meeting agenda is a quick-link chip
- * again, first in the chip row (`MeetingPill`), as on the coordinator's top.
- */
-export function HeroTools({ overdueCount, onNextOverdue }: { overdueCount: number; onNextOverdue: () => void }) {
-  return (
-    <div className={s.heroTools}>
-      <Button
-        variant="onHero"
-        size="sm"
-        icon={TriangleAlert}
-        count={overdueCount > 0 ? overdueCount : undefined}
-        disabledReason={overdueCount > 0 ? undefined : "Nothing is overdue."}
-        reasonDisplay="tooltip"
-        onClick={onNextOverdue}
-        data-testid="ward-referral-next-overdue"
-      >
-        Next overdue
-      </Button>
-    </div>
-  );
-}
-
-/**
  * Review fix 6 (31 Oct 2026): the line under a name. A referral that asks for no ward bed has no
  * recorded sex cell, which printed "not a ward referral" beside the age; Asking for already says it.
  */
 export function personLine(referral: Referral): string {
   return wardArm(referral) ? demographicLabel(referral) : referral.ageBand;
-}
-
-/**
- * Review fix 1 and 2 (Josh, 31 Oct 2026): beds ready as one slim "at a glance" line under the
- * runway, the approved Waiting header strip, in place of the tall two-row block. Cohorts add up to
- * the total; locked is a part of them, so it sits after a divider with its own icon.
- */
-export function BedsStrip({ summary }: { summary: BedsReadySummary }) {
-  const cohorts = summary.cells.filter((cell) => cell.label !== "Locked");
-  const locked = summary.cells.find((cell) => cell.label === "Locked")?.value ?? 0;
-  return (
-    <div className={s.bedsStrip} data-testid="ward-referral-beds-ready">
-      <Link
-        href="/bedchart/hub"
-        className={s.bedsLead}
-        title="Beds ready statewide for your desk's admissions. Open Places"
-      >
-        <BedSingle size={14} aria-hidden="true" />
-        <b>{summary.total}</b> beds ready
-      </Link>
-      {cohorts.map((cell) => (
-        <span key={cell.label} className={s.bedsItem}>
-          {cell.label} <b>{cell.value}</b>
-        </span>
-      ))}
-      <span className={s.bedsItem} aria-label={`${locked} of these beds are locked`}>
-        <Lock size={13} aria-hidden="true" />
-        <b>{locked}</b> locked
-      </span>
-      {summary.preparing > 0 ? (
-        <span className={s.bedsItem} data-tone="warning" data-testid="ward-referral-beds-preparing">
-          <b>{summary.preparing}</b> being made ready
-        </span>
-      ) : null}
-      {summary.oldestUpdateMinutes !== undefined ? (
-        <span className={s.bedsItem} title="Oldest ward bed confirmation">
-          <Clock3 size={13} aria-hidden="true" />
-          updated <b>{durMinutes(summary.oldestUpdateMinutes)}</b> ago
-        </span>
-      ) : null}
-    </div>
-  );
 }
