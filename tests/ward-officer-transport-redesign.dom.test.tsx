@@ -203,4 +203,23 @@ describe("M3: check in arrives from Movements (Josh, 3 Nov 2026)", () => {
     renderDesk();
     expect(screen.queryByTestId("ward-officer-detail")).toBeNull();
   });
+
+  it("says on the officer's own desk how many pulled beds have no transport booked, and who books them (D-285)", () => {
+    asOfficerDesk();
+    renderDesk();
+    const awaiting = state.movements.filter(
+      (movement) =>
+        !movement.closure &&
+        (movement.stage === "pulled" || movement.stage === "handover_ready") &&
+        movement.transport === undefined,
+    ).length;
+    expect(awaiting, "the seed has pulled beds waiting for a booking").toBeGreaterThan(0);
+    expect(screen.getByTestId("ward-officer-figure-need")).toHaveTextContent(`${awaiting} need transport`);
+    expect(screen.getByTestId("ward-officer-act")).toHaveTextContent(
+      `${awaiting} pulled beds have no transport booked yet · the sending ED, ward or team books`,
+    );
+    // The officer books nothing: no booking button anywhere on the desk.
+    expect(screen.queryByRole("button", { name: /Record booking|Log/u })).toBeNull();
+    expect(screen.queryByTestId("ward-officer-hero-log-booking")).toBeNull();
+  });
 });

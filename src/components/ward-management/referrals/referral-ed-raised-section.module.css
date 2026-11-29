@@ -3,6 +3,10 @@
   margin-block-end: var(--wf-s-4);
   overflow: hidden;
 }
+/* D-285: inside the Open tab's card, above any ED review asked of this ED. */
+.bare {
+  overflow: hidden;
+}
 .title {
   display: flex;
   flex-wrap: wrap;

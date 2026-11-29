@@ -49,12 +49,6 @@ const KNOWN: readonly Known[] = [
     reason: "Waiting rows (table and portrait) mark every wait over 24 hours with the triangle",
   },
   {
-    file: "src/components/ward-management/referrals/referral-board-hero.tsx",
-    kind: "raw",
-    sites: ['key === "overdue"'],
-    reason: "referrals hero: the Overdue highlight pill draws a TriangleAlert on a count",
-  },
-  {
     file: "src/components/ward-management/restrictive-practice/seclusion-forms-view.tsx",
     kind: "raw",
     sites: ['<StatusGlyph tone="danger" size={8} />'],

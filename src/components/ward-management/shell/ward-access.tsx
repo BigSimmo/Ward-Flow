@@ -166,6 +166,17 @@ export function useCommunityEdArrivals(): readonly HomeTeamHeadsUp[] | undefined
   return useContext(CommunityEdArrivalsContext);
 }
 
+/** D-285: an officer desk's count of pulled beds with no transport booked yet, or `undefined` elsewhere. */
+const OfficerAwaitingBookingContext = createContext<number | undefined>(undefined);
+
+/**
+ * How many pulled beds in the officer's service have no transport booked yet (a count only; the
+ * sending place books them), or `undefined` when this desk is not a transport officer's.
+ */
+export function useOfficerAwaitingBooking(): number | undefined {
+  return useContext(OfficerAwaitingBookingContext);
+}
+
 /**
  * Whether a movement or stay belongs to a person this desk sees only through break glass. The
  * patient link is read here, inside the archived D-14 allowlist, so callers never touch it themselves.
@@ -342,6 +353,7 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
     glass: ReadonlySet<string>;
     datesOnly: ReadonlySet<string>;
     edArrivals?: readonly HomeTeamHeadsUp[];
+    awaitingBooking?: number;
   }>(() => {
     if (accessIsWholeNetwork(access) && activeGrants.length === 0)
       return { scoped: context, glass: NO_IDS, datesOnly: NO_IDS };
@@ -488,6 +500,7 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
       glass: breakGlassPatientIds,
       datesOnly: scoped.datesOnlyAdmissionIds,
       edArrivals: baseScoped.communityEdArrivals,
+      awaitingBooking: baseScoped.officerAwaitingBooking,
       scoped: {
         ...rest,
         dispatch,
@@ -581,7 +594,9 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
           <BreakGlassContext.Provider value={value.glass}>
             <DatesOnlyStayContext.Provider value={value.datesOnly}>
               <CommunityEdArrivalsContext.Provider value={value.edArrivals}>
-                <DowntimePackBoundary identity={packIdentity}>{children}</DowntimePackBoundary>
+                <OfficerAwaitingBookingContext.Provider value={value.awaitingBooking}>
+                  <DowntimePackBoundary identity={packIdentity}>{children}</DowntimePackBoundary>
+                </OfficerAwaitingBookingContext.Provider>
               </CommunityEdArrivalsContext.Provider>
             </DatesOnlyStayContext.Provider>
           </BreakGlassContext.Provider>

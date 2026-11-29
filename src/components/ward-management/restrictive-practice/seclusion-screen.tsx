@@ -14,15 +14,18 @@ import {
   DisabledReason,
   Field,
   Hero,
+  folderTabClasses,
   HeroFigures,
+  HeroTop,
   Select,
   SrOnly,
   StatusGlyph,
   tableClasses,
   TextInput,
-  useIsPhone,
   type WfTone,
 } from "@/components/wf";
+
+import pageTop from "@/components/ward-management/page-top-title.module.css";
 
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { WardPrototypeFooter } from "../shell/ward-prototype-footer";
@@ -94,7 +97,6 @@ export function SeclusionScreen() {
   const role: WardFlowRole =
     access.role === "ward" ? "ward" : access.role === "bed_manager" ? "bed_manager" : "coordinator";
   const patientOf = usePatientOf();
-  const isPhone = useIsPhone();
   const [chosen, setChosen] = useState<string>("");
   const recordRef = useRef<HTMLDivElement>(null);
   // Only the wards this desk may see: a ward or site desk never lists another ward's episodes.
@@ -170,84 +172,70 @@ export function SeclusionScreen() {
         recordRef.current?.scrollIntoView({ block: "start", behavior: wardScrollBehavior() }),
       );
   };
-  const asAt = formatInstantWithDay(now, now);
-  const available = plural(counts.available, "room", "rooms");
-  const titleMeta =
-    view === "ward"
-      ? // ROLE BRANCH (ward): the room's state is the first line of the record below, so only the time here.
-        `As at ${asAt}`
-      : view === "site"
-        ? // ROLE BRANCH (bed_manager): no "as at" time; the top bar's clock already says it.
-          `${own!.row.unit.name}, the one secure ward of ${visible.length} at the site`
-        : siteName
-          ? `${plural(rows.length, "secure ward", "secure wards")} of ${visible.length} at the site${isPhone ? ` · ${available} available` : ""}`
-          : isPhone
-            ? `${plural(rows.length, "secure ward", "secure wards")} · ${available} available · as at ${asAt}`
-            : `Seclusion rooms on ${plural(rows.length, "secure ward", "secure wards")} · as at ${asAt}`;
-
   return (
     <main id="main-content" className={styles.main} data-testid="seclusion-screen">
       {/* C3 (25 Oct 2026 design re-score): the shared header band every other screen opens with. */}
       <Hero
         level={1}
-        eyebrow={
-          view === "ward"
-            ? `Restrictive practice · ${own!.row.unit.name}`
-            : siteName
-              ? `Restrictive practice · ${siteName}`
-              : "Restrictive practice"
+        className={cx(pageTop.hero, folderTabClasses.hero)}
+        // Page tops (Josh, 9 Nov 2026): the coordinator's plain title and figure row, no eyebrow; the
+        // site or ward is in the header's place chip.
+        title={
+          <>
+            Seclusion <span className={pageTop.soft}>and restraint</span>
+          </>
         }
-        title="Seclusion, restraint and incidents"
-        titleMeta={titleMeta}
-        stats={
-          // #109 (audit two): the kit's equal-column figures, with the same figures as before.
-          <HeroFigures
-            label="Seclusion figures"
-            items={
-              own
-                ? // One ward: what is in use on it; the room's state opens the record.
-                  [
-                    {
-                      id: "seclusion",
-                      value: own.row.inUse.filter((episode) => episode.practice === "seclusion").length,
-                      label: "Seclusion in use",
-                      tone: own.row.inUse.some((episode) => episode.practice === "seclusion")
-                        ? ("danger" as const)
-                        : undefined,
-                    },
-                    {
-                      id: "restraint",
-                      value: restraint,
-                      label: "Restraint in use",
-                      tone: restraint > 0 ? ("danger" as const) : undefined,
-                    },
-                    { id: "incidents", value: own.row.incidents, label: "Incidents, last day" },
-                  ]
-                : ROOM_STATES.map((entry) => ({
-                    id: entry.id,
-                    value: counts[entry.id],
-                    // Short labels that stay on one line; "Seclusion rooms" is spoken before each.
-                    label: (
-                      <>
-                        <SrOnly>Seclusion rooms </SrOnly>
-                        {entry.label}
-                      </>
-                    ),
-                    tone:
-                      counts[entry.id] > 0 && entry.id !== "not_recorded"
-                        ? entry.tone === "danger"
+      >
+        <HeroTop
+          figures={
+            <HeroFigures
+              label="Seclusion figures"
+              items={
+                own
+                  ? // One ward: what is in use on it; the room's state opens the record.
+                    [
+                      {
+                        id: "seclusion",
+                        value: own.row.inUse.filter((episode) => episode.practice === "seclusion").length,
+                        label: "Seclusion in use",
+                        tone: own.row.inUse.some((episode) => episode.practice === "seclusion")
                           ? ("danger" as const)
-                          : entry.tone === "warning"
-                            ? ("warning" as const)
-                            : entry.tone === "success"
-                              ? ("ok" as const)
-                              : undefined
-                        : undefined,
-                  }))
-            }
-          />
-        }
-      />
+                          : undefined,
+                      },
+                      {
+                        id: "restraint",
+                        value: restraint,
+                        label: "Restraint in use",
+                        tone: restraint > 0 ? ("danger" as const) : undefined,
+                      },
+                      { id: "incidents", value: own.row.incidents, label: "Incidents, last day" },
+                    ]
+                  : ROOM_STATES.map((entry) => ({
+                      id: entry.id,
+                      value: counts[entry.id],
+                      // Short labels that stay on one line; "Seclusion rooms" is spoken before each.
+                      label: (
+                        <>
+                          <SrOnly>Seclusion rooms </SrOnly>
+                          {entry.label}
+                        </>
+                      ),
+                      tone:
+                        counts[entry.id] > 0 && entry.id !== "not_recorded"
+                          ? entry.tone === "danger"
+                            ? ("danger" as const)
+                            : entry.tone === "warning"
+                              ? ("warning" as const)
+                              : entry.tone === "success"
+                                ? ("ok" as const)
+                                : undefined
+                          : undefined,
+                    }))
+              }
+            />
+          }
+        />
+      </Hero>
 
       <div className={styles.layout} data-one-ward={own ? own.view : undefined}>
         {own ? null : (

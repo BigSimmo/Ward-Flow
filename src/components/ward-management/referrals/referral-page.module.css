@@ -11,6 +11,11 @@
   margin: var(--wf-s-3) 0 0;
   border-top: 1px solid var(--wf-line);
 }
+/* D-285: on a ward or site desk with nothing queued the offers lead the Queue tab, so no gap or rule. */
+.offers:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
 .offersTitle {
   display: flex;
   flex-wrap: wrap;

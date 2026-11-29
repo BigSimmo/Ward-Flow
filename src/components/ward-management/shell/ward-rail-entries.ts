@@ -55,7 +55,7 @@ export const RAIL_GROUPS = [
   {
     label: "Work",
     entries: [
-      ["search", "Patients"],
+      ["search", "Find"],
       ["referrals", "Referrals"],
       ["handover", "Handover"],
       ["discharges", "Discharges"],
@@ -151,6 +151,8 @@ const ROLE_MENU_DEFINITIONS: Record<WardChromeRole, RoleMenuDefinition> = {
       ["wards", "My ward"],
       ["movements", "Coming and going"],
       ["referrals", "Referrals to answer"],
+      // D-285: the patient finder is "Find" on every login.
+      ["search", "Find"],
       ["handover", "Handover"],
     ],
     // A nurse in charge wants their beds and who is coming to them first, then the other places,
@@ -174,6 +176,8 @@ const ROLE_MENU_DEFINITIONS: Record<WardChromeRole, RoleMenuDefinition> = {
       ["ed", "My ED board"],
       ["referrals", "My referrals"],
       [BED_FINDER_MENU_ID, "Find a bed"],
+      // D-285: the patient finder is "Find" on every login. After Find a bed, which keeps the narrow strip.
+      ["search", "Find"],
     ],
     // An ED is waiting on other people: where its patients have got to and what holds them up come
     // before capacity, which it cannot act on.
@@ -205,13 +209,15 @@ const ROLE_MENU_DEFINITIONS: Record<WardChromeRole, RoleMenuDefinition> = {
     main: [
       ["community", "My team"],
       ["referrals", "Referrals"],
+      ["search", "Find"],
     ],
     moreFirst: [],
   },
   bed_manager: {
     main: [
       ["capacity", "Capacity"],
-      ["wards", "Wards"],
+      // D-285 (Josh, 29 Nov 2026): "Find" on every login, as on the full-access demo; Wards is its tab.
+      ["hub", "Find"],
       ["movements", "Movements"],
       ["delays", "Waiting"],
       // #821 (multi-account test, 26 Oct 2026): its own wards' incoming referrals, read only (D-80),
@@ -250,7 +256,8 @@ export function isRoleMenuAction(item: RoleMenuItemEntry): item is RoleMenuActio
  * tabs, so its All EDs and All wards rows are not listed again.
  */
 export function findHolds(role: WardChromeRole, entryId: string): boolean {
-  return role === "coordinator" && (entryId === "ed" || entryId === "wards");
+  // D-285: the coordinator's Find also holds People, so its old Patients address is not listed again.
+  return role === "coordinator" && (entryId === "ed" || entryId === "wards" || entryId === "search");
 }
 
 /**
@@ -302,6 +309,15 @@ export function roleMenu(entries: readonly RailEntry[], role: WardChromeRole, ac
   };
 }
 
+/**
+ * D-285 (Josh, 29 Nov 2026): Find is one entry on every login. A menu that lists Find (`hub`, which
+ * holds People) does not list the old Patients address (`search`) again under More, and a desk whose
+ * Find is its People page (`search`) does not list `hub` again.
+ */
+export function heldByMenuFind(mainIds: ReadonlySet<string>, id: string): boolean {
+  return (id === "search" && mainIds.has("hub")) || (id === "hub" && mainIds.has("search"));
+}
+
 function deskRoleMenu(entries: readonly RailEntry[], role: WardChromeRole): RoleMenu {
   const { main: mainItems, moreFirst } = ROLE_MENU_DEFINITIONS[role];
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
@@ -312,6 +328,7 @@ function deskRoleMenu(entries: readonly RailEntry[], role: WardChromeRole): Role
   });
   const inMain = new Set(main.map((item) => item.id));
   if (wardTasksAreActionableForRole(role)) inMain.add("alerts");
+  for (const id of ["hub", "search"]) if (heldByMenuFind(inMain, id)) inMain.add(id);
   const rank = (id: string) => {
     const at = moreFirst.indexOf(id);
     return at === -1 ? Number.MAX_SAFE_INTEGER : at;

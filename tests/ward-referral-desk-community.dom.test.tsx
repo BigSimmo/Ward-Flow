@@ -18,7 +18,7 @@ vi.mock("next/link", () => ({
 
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
-import { ReferralPhoneHero } from "@/components/ward-management/referrals/referral-board-phone";
+import { TEAM_REFERRAL_IDS } from "@/components/ward-management/community/team-2026/team-referral-count";
 import { DecidedSection } from "@/components/ward-management/referrals/referral-board-sections";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -54,6 +54,8 @@ const QUIET_TEAM = TEAMS.find((team) => {
   const own = scopedReferrals(team);
   return own.length > 0 && !own.some(({ id }) => QUEUED_IDS.has(id));
 });
+/** The heading's name ends with the title; a screen reader hears "Referrals" first. */
+const endsWith = (title: string) => (name: string) => name.endsWith(title);
 const teamWords = (team: string) => (/\bteam\b/i.test(team) ? team : `${team} team`);
 
 function deskAs(access: WardAccess) {
@@ -108,8 +110,11 @@ describe("the community clinician's Referrals board", () => {
     deskAs(teamDesk(BUSY_TEAM));
     renderBoard({ refer: true });
     const hero = await screen.findByTestId("ward-referral-kpis");
-    expect(await within(hero).findByRole("heading", { name: "1 waiting on the team" })).toBeInTheDocument();
-    expect(within(hero).getByText(`Referrals · ${teamWords(BUSY_TEAM)}`)).toBeInTheDocument();
+    // D-285: the title carries the team; no uppercase label above it.
+    expect(
+      await within(hero).findByRole("heading", { name: endsWith(`1 waiting on the ${teamWords(BUSY_TEAM)}`) }),
+    ).toBeInTheDocument();
+    expect(within(hero).queryByText(/^Referrals · /)).not.toBeInTheDocument();
     expect(within(hero).getByTestId("ward-referral-team-page")).toHaveAttribute(
       "href",
       `/bedchart/community/${communityTeamSlug(BUSY_TEAM)}`,
@@ -152,8 +157,12 @@ describe("the community clinician's Referrals board", () => {
     expect(QUIET_TEAM).toBeDefined();
     deskAs(teamDesk(QUIET_TEAM!));
     renderBoard();
-    expect(screen.getByRole("heading", { name: "Nothing waiting on the team" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: endsWith(`Nothing waiting on the ${teamWords(QUIET_TEAM!)}`) }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /^History/ })).toHaveAttribute("aria-selected", "true");
+    // D-285: no key hint row on a desk; the demo's own list has none.
+    expect(document.querySelector("[data-kbd-hint]")).toBeNull();
     const decided = screen.getByTestId("ward-referral-board-decided");
     expect(within(decided).queryByTestId("ward-referral-board-decided-note")).not.toBeInTheDocument();
   });
@@ -170,54 +179,41 @@ describe("the community clinician's Referrals board", () => {
   });
 });
 
-describe("the community clinician's phone hero", () => {
-  const hero = (count: number) => (
-    <ReferralPhoneHero
-      count={count}
-      oldest={count > 0 ? "2 h 0 min" : undefined}
-      median={
-        <>
-          decided in <b>6 h 38 min</b> (median)
-        </>
-      }
-      overdue={0}
-      tier1={0}
-      bedsReady={4}
-      highlight={null}
-      onHighlight={vi.fn()}
-      onBeds={vi.fn()}
-      bedsOpen={false}
-      onNextOverdue={vi.fn()}
-    />
-  );
-
-  it("over an empty list keeps only the team link and the median", () => {
-    deskAs(teamDesk("Midland"));
-    render(hero(0));
-    expect(screen.getByText("Referrals · Midland team")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Nothing waiting on the team" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open the team’s Waiting list" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Next overdue|Beds ready|Tier 1/ })).toBeNull();
-    expect(screen.queryByTestId("ward-referral-meeting")).toBeNull();
-    expect(screen.queryByText("No referral waiting")).toBeNull();
-  });
-
-  it("with referrals waiting shows Overdue and Tier 1, never Beds ready", () => {
-    deskAs(teamDesk("Midland"));
-    render(hero(2));
-    expect(screen.getByRole("heading", { name: "2 waiting on the team" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Tier 1/ })).toBeInTheDocument();
-    expect(screen.queryByTestId("ward-referral-phone-beds")).toBeNull();
-    expect(screen.queryByRole("link", { name: /^Bed meeting/ })).toBeNull();
-  });
-
-  it("is unchanged for the coordinator", () => {
-    deskAs({ role: "coordinator", scope: { kind: "statewide" } });
-    render(hero(2));
-    expect(screen.getByText("Referrals · statewide")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-referral-phone-beds")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Bed meeting/ })).toBeInTheDocument();
-    expect(screen.queryByTestId("ward-referral-team-page")).toBeNull();
+describe("the community clinician's top on the phone", () => {
+  it("names the team, says where the team's own referrals are answered and keeps the team link", async () => {
+    // D-285: the rail's team count reads the team page's list, so the act card points there.
+    window.localStorage.removeItem("ward-flow:midland-decisions:v1");
+    const before = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: (media: string) => ({
+        matches: media === "(max-width: 46.4375rem)",
+        media,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+      }),
+    });
+    try {
+      deskAs(teamDesk("Midland"));
+      renderBoard();
+      const hero = await screen.findByTestId("ward-referral-phone-hero");
+      expect(within(hero).getByRole("heading", { name: endsWith("Nothing waiting on the Midland team") })).toBeTruthy();
+      expect(within(hero).getByTestId("ward-referral-team-act")).toHaveTextContent(
+        `${TEAM_REFERRAL_IDS.length} referrals to answer on the team page`,
+      );
+      expect(within(hero).getByTestId("ward-referral-team-page")).toHaveAttribute(
+        "href",
+        `/bedchart/community/${communityTeamSlug("Midland")}`,
+      );
+      expect(within(hero).queryByTestId("ward-referral-next-overdue")).toBeNull();
+      expect(within(hero).queryByTestId("ward-referral-meeting")).toBeNull();
+      expect(within(hero).queryByText(/Beds ready/)).toBeNull();
+    } finally {
+      Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: before });
+    }
   });
 });
 
@@ -244,6 +240,28 @@ describe("the community clinician's decided list", () => {
     fireEvent.click(screen.getByRole("button", { name: `Show ${decided.length - 8} more` }));
     expect(within(cards).getAllByRole("listitem")).toHaveLength(decided.length);
     expect(screen.getByRole("button", { name: "Show fewer" })).toBeInTheDocument();
+  });
+
+  it("shows each decision's day, not a clock time every row would share (D-285)", () => {
+    // The clock face carries "am" or "pm" now, which the day-only trim used to miss, so every row
+    // read "10:42 am, 30 days ago". The full time stays in the spoken label and the tooltip.
+    deskAs(teamDesk("Midland"));
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <DecidedSection
+          decided={decided}
+          decidedTotal={decided.length}
+          units={SEED.units}
+          now={NOW_ANCHOR}
+          onSelect={vi.fn()}
+        />
+      </WardFlowProvider>,
+    );
+    const cards = screen.getByTestId("ward-referral-board-decided-cards");
+    const shown = [...cards.querySelectorAll('[title] > span[aria-hidden="true"]')].map((el) => el.textContent ?? "");
+    expect(shown.length).toBeGreaterThan(0);
+    for (const day of shown) expect(day).not.toMatch(/^\d{1,2}:\d{2}.*(ago|yesterday)/u);
+    expect(shown.some((day) => /days ago|yesterday/u.test(day))).toBe(true);
   });
 
   it("lists every row with the note for the coordinator", () => {

@@ -6,38 +6,20 @@
  * operational Capacity screen had no workspace to read and fell to the error boundary. This view
  * draws Capacity from that report instead: bed counts only, no patient and no action.
  *
- * Wave 4 (C7, notes item 7, D-191): the same slate hero as Capacity ("Beds ready and in use", four
- * count labels, an as-at pill and a By service band in neutral words), then the kit table "Beds by
- * ward" grouped by service with a bed-squares strip per ward and a totals row. No buttons: the
- * desk never sees an action it cannot use (shared spec 6). On a phone the table is a read-only
- * list in the bed-squares phone form, with the later service groups folded.
+ * Role desk check (29 Nov 2026, D-285): the executive's Capacity takes the coordinator's look. The
+ * slate hero "Beds right now" with the same figure row, one quiet "as at" line, then the coordinator's
+ * Bed map: a card per ward with its ready figure and bed squares, grouped by service. It stays counts
+ * only: no Held up, bed meeting, forecast or bed finder, and a ward card opens nothing. The squares
+ * and notes are the shared bed-squares kit, from the report's own counts.
  */
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
-import {
-  Card,
-  CardHead,
-  Hero,
-  HeroBand,
-  HeroFigures,
-  HeroPill,
-  HeroTop,
-  LiveChip,
-  ShowMoreRow,
-  SrOnly,
-  WindowWord,
-  cx,
-  foldHidden,
-  foldLimit,
-  tableClasses,
-  useIsPhone,
-} from "@/components/wf";
+import { Card, CardHead, Hero, HeroFigures, HeroTop, LiveChip, SrOnly, cx, useIsPhone } from "@/components/wf";
 import {
   BED_SQUARE_LABELS,
   BedSquare,
   BedSquares,
-  BedSquaresStrip,
   bedSquareCounts,
   bedSquaresNotes,
   type BedSquareState,
@@ -53,8 +35,10 @@ import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-pro
 import { formatInstant, formatSheetMoment } from "@/components/ward-management/ward-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import pageTop from "@/components/ward-management/page-top-title.module.css";
 
+import cap from "./capacity-page.module.css";
 import styles from "./capacity-executive.module.css";
 
 const FOOTER_NOTE = "Synthetic prototype · bed counts only · Not approved for clinical use";
@@ -62,23 +46,11 @@ const FOOTER_NOTE = "Synthetic prototype · bed counts only · Not approved for 
 type ExecutiveWard = ExecutiveReportingFoundation["wards"][number];
 type ExecutiveService = ExecutiveReportingFoundation["services"][number];
 
-/** The executive's squares say only what the table says: ready, being made ready, in use, closed. */
+/** The executive's squares say only what the counts say: ready, being made ready, in use, closed. */
 const EXECUTIVE_KEY: readonly BedSquareState[] = ["ready", "prep", "use", "closed"];
 
-/** Phone: the first two service groups open, the rest folded (notes item 7). */
+/** Phone: the first two services open, the rest folded, as the coordinator's bed map. */
 const PHONE_OPEN_GROUPS = 2;
-/** F-51 (C01, design critique v2, PR C): the kit's list rule, eight ward rows then Show more (DESIGN-SYSTEM.md). */
-const WARDS_FIRST = 8;
-
-/** "Label · window": the kit's window word in the hero's quiet ink (count labels, shared spec 2). */
-function CountLabel({ label, window }: { label: string; window: Parameters<typeof WindowWord>[0]["word"] }) {
-  return (
-    <>
-      {label}
-      <WindowWord word={window} className={styles.win} />
-    </>
-  );
-}
 
 /** The neutral cohort and lock tag, from the record ("Adult · Locked"). */
 function executiveWardTag(ward: Pick<ExecutiveWard, "cohort" | "lockedBeds" | "beds">): string {
@@ -111,8 +83,7 @@ const serviceRank = (service: ExecutiveService) => {
 function serviceGroups(data: ExecutiveReportingFoundation): ServiceGroup[] {
   return [...data.services]
     .sort((a, b) => serviceRank(a) - serviceRank(b))
-    .map((service) => ({ service, wards: data.wards.filter((ward) => ward.service === service.service) }))
-    .filter((group) => group.wards.length > 0);
+    .map((service) => ({ service, wards: data.wards.filter((ward) => ward.service === service.service) }));
 }
 
 function inUseText(beds: { total: number; inUse: number }): string {
@@ -138,7 +109,7 @@ export function ExecutiveCapacityScreen() {
   const { network } = data;
   // The counts are as at the report's time, which a held report keeps while the board clock moves.
   const asAt = formatInstant(network.asAt.now);
-  // The pill takes PR C's time words (C owns time wording): day, year and the clock's zone label.
+  // PR C's time words (C owns time wording): day, year and the clock's zone label.
   const asAtMoment = formatSheetMoment(network.asAt.now, new Date(network.asAt.dayZero), {
     includeYearAndZone: true,
     zone,
@@ -147,19 +118,20 @@ export function ExecutiveCapacityScreen() {
   // PR C's scope words: a service-scoped report names its service, as the Capacity hero names a site.
   const scopeService = network.scope.kind === "service" ? network.scope.service : null;
   const groups = serviceGroups(data);
-  const wardCount = data.wards.length;
+  const prep = beds.beingMadeReady;
   return (
     <div className={styles.screen} data-ward-design="redesign-2026-10" data-testid="ward-capacity-executive-screen">
       <main id="main-content" className={styles.main} data-testid="ward-capacity-executive">
         <Hero
           level={1}
-          className={pageTop.hero}
+          className={cx(pageTop.hero, styles.hero)}
           eyebrow={scopeService ?? undefined}
           phoneEyebrow={scopeService ? "show" : undefined}
+          // The coordinator's title (D-270, pattern A): the bar names the page; the hero says what it shows.
           title={
             <>
               <SrOnly>Capacity, </SrOnly>
-              Beds <span className={styles.titleSoft}>ready and in use</span>
+              Beds <span className={pageTop.soft}>right now</span>
             </>
           }
           aside={<LiveChip state={paused ? "paused" : "live"} onHero onTogglePause={togglePause ?? undefined} />}
@@ -167,101 +139,54 @@ export function ExecutiveCapacityScreen() {
           <HeroTop
             quickBar={false}
             figures={
-              // On a phone the four figures share the row and their labels wrap (local style, `.execFigs`).
-              <div className={styles.execFigs}>
-                <HeroFigures
-                  label={scopeService ? `${scopeService} beds` : "Network beds"}
-                  testId="ward-capacity-executive-figures"
-                  items={[
-                    {
-                      id: "ready",
-                      value: beds.ready,
-                      unit: `/ ${beds.total}`,
-                      label: <CountLabel label="Ready" window="now" />,
-                      testId: "ward-capacity-executive-ready",
-                    },
-                    {
-                      id: "prep",
-                      value: beds.beingMadeReady,
-                      label: <CountLabel label="Being made ready" window="now" />,
-                      testId: "ward-capacity-executive-prep",
-                    },
-                    {
-                      id: "in-use",
-                      value: inUseText(beds),
-                      label: <CountLabel label="In use" window="now" />,
-                      testId: "ward-capacity-executive-in-use",
-                    },
-                    {
-                      id: "closed",
-                      value: beds.closed,
-                      label: <CountLabel label="Closed" window="now" />,
-                      testId: "ward-capacity-executive-closed",
-                    },
-                  ]}
-                />
-              </div>
-            }
-            pill={
-              <HeroPill
-                testId="ward-capacity-executive-as-at"
-                text={`As at ${asAtMoment} · bed counts only, no patient details${paused ? " · report paused" : ""}`}
+              <HeroFigures
+                label={scopeService ? `${scopeService} beds` : "Network beds"}
+                testId="ward-capacity-executive-figures"
+                items={[
+                  {
+                    id: "ready",
+                    value: beds.ready,
+                    unit: `/ ${beds.total}`,
+                    // As the coordinator's Ready: beds being made ready are said beside it, and a
+                    // phone sets them as the figure's quiet second line.
+                    label: prep && !isPhone ? `Ready, ${prep} being made ready` : "Ready",
+                    sub: prep && isPhone ? `${prep} being made ready` : undefined,
+                    testId: "ward-capacity-executive-ready",
+                  },
+                  {
+                    id: "in-use",
+                    value: inUseText(beds),
+                    label: "In use",
+                    testId: "ward-capacity-executive-in-use",
+                  },
+                  {
+                    id: "closed",
+                    value: beds.closed,
+                    label: "Closed",
+                    testId: "ward-capacity-executive-closed",
+                  },
+                ]}
               />
             }
-            band={
-              groups.length > 0 ? (
-                // On a phone By service sits two across rather than scrolling sideways (local style,
-                // `.execBand`).
-                <div className={styles.execBand}>
-                  <HeroBand
-                    variant="wrap"
-                    title={
-                      <>
-                        By service
-                        <WindowWord word="now" className={styles.win} />
-                      </>
-                    }
-                    testId="ward-capacity-executive-services"
-                    cells={groups.map(({ service }) => ({
-                      id: service.service,
-                      label: service.service,
-                      value: (
-                        <>
-                          {service.beds.ready} <span className={styles.bandWord}>ready</span>
-                        </>
-                      ),
-                      note: `${inUseText(service.beds)} in use · ${service.beds.closed} closed`,
-                      testId: `ward-capacity-executive-service-${service.service}`,
-                    }))}
-                  />
-                </div>
-              ) : undefined
+            pill={
+              // One quiet line, not a pill: the time the counts were taken.
+              <p className={styles.asAt} data-testid="ward-capacity-executive-as-at">
+                As at {asAtMoment} · bed counts only{paused ? " · report paused" : ""}
+              </p>
             }
           />
         </Hero>
-        <Card aria-labelledby="ward-capacity-executive-beds" className={styles.card}>
-          <CardHead
-            id="ward-capacity-executive-beds"
-            title="Beds by ward"
-            meta={`${wardCount} ${wardCount === 1 ? "ward" : "wards"} · counts as at ${asAt}`}
-          />
-          <ExecutiveKey />
-          {isPhone ? (
-            <ExecutivePhoneList groups={groups} />
-          ) : (
-            <ExecutiveTable groups={groups} total={beds} wardCount={wardCount} />
-          )}
-        </Card>
+        <ExecutiveBedMap groups={groups} asAt={asAt} foldLater={isPhone} showEmpty={scopeService === null} />
         <WardPrototypeFooter testId="ward-capacity-executive-footer" note={FOOTER_NOTE} />
       </main>
     </div>
   );
 }
 
-/** The key for the four states the executive squares draw. PR E swap: kit bed-squares key. */
+/** The key for the four states the executive squares draw, at the top of the map. */
 function ExecutiveKey() {
   return (
-    <p className={styles.key} aria-label="Bed squares key" data-testid="ward-capacity-executive-key">
+    <p className={styles.key} aria-label="Bed map key" data-testid="ward-capacity-executive-key">
       {EXECUTIVE_KEY.map((state) => (
         <span key={state} className={styles.keyItem}>
           <BedSquare state={state} />
@@ -272,172 +197,85 @@ function ExecutiveKey() {
   );
 }
 
-function Num({ children }: { children: ReactNode }) {
-  return <td className={cx(tableClasses.num, styles.num)}>{children}</td>;
-}
-
-/** The service groups holding only the first `rows` wards, in order; a group left empty is dropped. */
-function cutGroups(groups: readonly ServiceGroup[], rows: number): ServiceGroup[] {
-  const out: ServiceGroup[] = [];
-  let left = rows;
-  for (const group of groups) {
-    if (left <= 0) break;
-    const wards = group.wards.slice(0, left);
-    left -= wards.length;
-    out.push({ ...group, wards });
-  }
-  return out;
-}
-
-function ExecutiveTable({
+/**
+ * The coordinator's Bed map, counts only: services as folding heads with their ready, in use and
+ * closed figures, and a card per ward with its ready figure, squares, tag and note line. A ward card
+ * is not a button: the executive opens no ward drawer.
+ */
+function ExecutiveBedMap({
   groups,
-  total,
-  wardCount,
+  asAt,
+  foldLater,
+  showEmpty,
 }: {
-  groups: ServiceGroup[];
-  total: ExecutiveReportingFoundation["network"]["beds"];
-  wardCount: number;
+  groups: readonly ServiceGroup[];
+  asAt: string;
+  /** Phone: only the first two services with wards start open. A tablet or desktop opens every one. */
+  foldLater: boolean;
+  /** A service-scoped report holds its own service only, so it names no empty service. */
+  showEmpty: boolean;
 }) {
-  // F-51 (PR C): eight ward rows, then Show more; the totals row still adds up every ward. The cut
-  // runs across the service groups in order, and a group with no row left is not drawn.
-  const [allWards, setAllWards] = useState(false);
-  const shown = allWards ? wardCount : foldLimit(wardCount, WARDS_FIRST);
-  const hidden = foldHidden(wardCount, WARDS_FIRST);
-  const shownGroups = cutGroups(groups, shown);
+  const withWards = groups.filter((group) => group.wards.length > 0);
+  const firstOpen = new Set<string>(withWards.slice(0, PHONE_OPEN_GROUPS).map((group) => group.service.service));
+  // Only the reader's own folds are kept; the starting state follows the layout.
+  const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const startsOpen = (service: string) => !foldLater || firstOpen.has(service);
+  const isOpen = (service: string) => chosen.get(service) ?? startsOpen(service);
+  const toggle = (service: string) => setChosen((current) => new Map([...current, [service, !isOpen(service)]]));
+  const wardCount = withWards.reduce((sum, group) => sum + group.wards.length, 0);
   return (
-    <>
-      {/* The table may be wider than a tablet's column: it scrolls sideways and is reachable by keyboard. */}
-      <div className={styles.tableWrap} role="region" aria-label="Beds by ward, scrolls sideways" tabIndex={0}>
-        <table
-          id="ward-capacity-executive-rows"
-          className={cx(tableClasses.table, styles.table)}
-          aria-labelledby="ward-capacity-executive-beds"
-        >
-          <thead>
-            <tr>
-              <th scope="col">Ward</th>
-              <th scope="col" className={styles.squaresCell}>
-                <SrOnly>Bed picture</SrOnly>
-              </th>
-              <th scope="col" className={tableClasses.num}>
-                Ready
-              </th>
-              <th scope="col" className={tableClasses.num}>
-                Being made ready
-              </th>
-              <th scope="col" className={tableClasses.num}>
-                In use
-              </th>
-              <th scope="col" className={tableClasses.num}>
-                Closed
-              </th>
-              <th scope="col" className={tableClasses.num}>
-                Beds
-              </th>
-            </tr>
-          </thead>
-          {shownGroups.map(({ service, wards }) => (
-            <tbody key={service.service} data-testid={`ward-capacity-executive-group-${service.service}`}>
-              <tr className={styles.groupRow}>
-                <th scope="rowgroup" colSpan={7}>
-                  {service.service}{" "}
-                  <span className={styles.ink3}>
-                    · {wards.length} {wards.length === 1 ? "ward" : "wards"} · {inUseText(service.beds)} in use
+    <Card aria-labelledby="ward-capacity-executive-beds" className={cx(cap.mapCard, styles.card)}>
+      <CardHead
+        id="ward-capacity-executive-beds"
+        title="Bed map"
+        meta={`${wardCount} ${wardCount === 1 ? "ward" : "wards"} · counts as at ${asAt}`}
+      />
+      <ExecutiveKey />
+      <div className={cap.mapBody} data-testid="ward-capacity-executive-list">
+        {withWards.map(({ service, wards }) => {
+          const name = service.service;
+          const open = isOpen(name);
+          const panelId = `ward-capacity-executive-map-${name.replace(/\W+/gu, "-").toLowerCase()}`;
+          const Chevron = open ? ChevronDown : ChevronRight;
+          return (
+            <section
+              key={name}
+              className={cap.mapGroup}
+              aria-label={`${name} bed map`}
+              data-testid={`ward-capacity-executive-group-${name}`}
+            >
+              <h3 className={cap.mapGroupHead}>
+                <button
+                  type="button"
+                  className={cap.mapGroupToggle}
+                  aria-expanded={open}
+                  aria-controls={panelId}
+                  onClick={() => toggle(name)}
+                >
+                  <Chevron strokeWidth={1.75} size={14} aria-hidden="true" />
+                  <span className={cap.mapGroupName}>
+                    <SpelledCodes text={name} />
                   </span>
-                </th>
-              </tr>
-              {wards.map((ward) => (
-                <tr key={ward.id}>
-                  <th scope="row">
-                    <span className={styles.wardName}>{ward.name}</span>
-                    <span className={styles.wardTag}>{executiveWardTag(ward)}</span>
-                  </th>
-                  <td className={styles.squaresCell}>
-                    <BedSquaresStrip counts={wardSquares(ward)} />
-                  </td>
-                  <Num>{ward.beds.ready}</Num>
-                  <Num>{ward.beds.beingMadeReady}</Num>
-                  <Num>{ward.beds.inUse}</Num>
-                  <Num>{ward.beds.closed}</Num>
-                  <Num>{ward.beds.total}</Num>
-                </tr>
-              ))}
-            </tbody>
-          ))}
-          <tfoot>
-            <tr className={styles.totalRow} data-testid="ward-capacity-executive-total">
-              <th scope="row">
-                All {wardCount} {wardCount === 1 ? "ward" : "wards"}
-              </th>
-              <td />
-              <Num>{total.ready}</Num>
-              <Num>{total.beingMadeReady}</Num>
-              <Num>{total.inUse}</Num>
-              <Num>{total.closed}</Num>
-              <Num>{total.total}</Num>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      {hidden > 0 ? (
-        <ShowMoreRow
-          onClick={() => setAllWards((was) => !was)}
-          expanded={allWards}
-          controls="ward-capacity-executive-rows"
-        >
-          {allWards ? "Show fewer" : `Show ${hidden} more`}
-        </ShowMoreRow>
-      ) : null}
-    </>
-  );
-}
-
-/** Phone: a read-only list in the bed-squares phone form, later service groups folded. */
-function ExecutivePhoneList({ groups }: { groups: ServiceGroup[] }) {
-  const [open, setOpen] = useState<ReadonlySet<string>>(
-    () => new Set(groups.slice(0, PHONE_OPEN_GROUPS).map((group) => group.service.service)),
-  );
-  const toggle = (service: string) =>
-    setOpen((current) => {
-      const next = new Set(current);
-      if (next.has(service)) next.delete(service);
-      else next.add(service);
-      return next;
-    });
-  return (
-    <div data-testid="ward-capacity-executive-list">
-      {groups.map(({ service, wards }) => {
-        const expanded = open.has(service.service);
-        const listId = `ward-capacity-executive-list-${service.service.replace(/\W+/gu, "-")}`;
-        const Chevron = expanded ? ChevronDown : ChevronRight;
-        return (
-          <section key={service.service} className={styles.group} aria-label={`${service.service} beds`}>
-            <h3 className={styles.groupHead}>
-              <button
-                type="button"
-                aria-expanded={expanded}
-                aria-controls={expanded ? listId : undefined}
-                onClick={() => toggle(service.service)}
-              >
-                <Chevron size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span className={styles.groupName}>{service.service}</span>
-                <span className={styles.ink3}>
-                  {wards.length} {wards.length === 1 ? "ward" : "wards"}
-                </span>
-                <span className={styles.groupFigs}>
-                  <b>{service.beds.ready}</b> ready · {inUseText(service.beds)} in use
-                </span>
-              </button>
-            </h3>
-            {expanded ? (
-              <ul className={styles.wards} id={listId}>
+                  <span className={cap.muted}>
+                    {wards.length} {wards.length === 1 ? "ward" : "wards"}
+                  </span>
+                  <span className={cap.mapGroupFigures} data-testid={`ward-capacity-executive-service-${name}`}>
+                    <b>{service.beds.ready}</b> ready · <b>{inUseText(service.beds)}</b> in use · {service.beds.closed}{" "}
+                    closed
+                  </span>
+                </button>
+              </h3>
+              <ul id={panelId} hidden={!open} className={styles.grid}>
                 {wards.map((ward) => (
                   <li key={ward.id} className={styles.ward}>
-                    <span className={styles.wardName}>{ward.name}</span>
+                    <span className={cap.wardName}>
+                      <SpelledCodes text={ward.name} />
+                    </span>
                     <BedSquares
+                      figure="lg"
                       counts={wardSquares(ward)}
                       tag={executiveWardTag(ward)}
-                      // Counts only (notes item 7): no admit windows, staff requests or review dates.
+                      // Counts only: no admit windows, staff requests, held up or review dates.
                       notes={bedSquaresNotes({
                         pulled: ward.beds.pulled,
                         prep: ward.beds.beingMadeReady,
@@ -449,10 +287,20 @@ function ExecutivePhoneList({ groups }: { groups: ServiceGroup[] }) {
                   </li>
                 ))}
               </ul>
-            ) : null}
-          </section>
-        );
-      })}
-    </div>
+            </section>
+          );
+        })}
+        {/* An empty service is said in words, never dropped, at the map's foot (the coordinator's rule). */}
+        {showEmpty
+          ? groups
+              .filter((group) => group.wards.length === 0)
+              .map(({ service }) => (
+                <p key={service.service} className={cap.mapEmpty}>
+                  <SpelledCodes text={`${service.service} has no inpatient unit reporting to this board.`} />
+                </p>
+              ))
+          : null}
+      </div>
+    </Card>
   );
 }

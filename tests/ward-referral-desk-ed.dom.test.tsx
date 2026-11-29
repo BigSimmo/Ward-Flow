@@ -43,6 +43,7 @@ import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/wa
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { isOverdue } from "@/components/ward-management/referrals/referral-board-parts";
 
 const seed = seedWardFlowState();
 const peelOpen = seed.movements.filter(
@@ -72,13 +73,20 @@ describe("Referrals, ED desk", () => {
     expect(peelOpen.length).toBeGreaterThan(0);
     renderBoard([]);
     const hero = screen.getByTestId("ward-referral-kpis");
-    expect(within(hero).getByText("Referrals · Peel ED")).toBeTruthy();
-    expect(within(hero).getByText(`${peelOpen.length} raised from this ED`)).toBeTruthy();
+    // D-285: a plain title that carries the department; no uppercase label above it.
+    expect(
+      within(hero).getByRole("heading", { name: new RegExp(`${peelOpen.length} raised from Peel ED$`) }),
+    ).toBeTruthy();
+    expect(within(hero).queryByText(/^Referrals · /)).toBeNull();
     expect(hero.textContent).toContain("ED reviews asked of you");
     expect(hero.textContent).not.toContain("median");
     expect(screen.queryByTestId("ward-referral-meeting")).toBeNull();
     expect(screen.queryByTestId("ward-referral-next-overdue")).toBeNull();
-    expect(screen.queryByRole("group", { name: "Highlight referrals" })).toBeNull();
+    expect(screen.queryAllByTestId(/^ward-referral-highlight-/)).toEqual([]);
+    // D-285: one set. The Open tab counts the rows it lists; no empty queue list sits under them.
+    expect(screen.getByRole("tab", { name: new RegExp(`^Open\\D*${peelOpen.length}`) })).toBeTruthy();
+    expect(screen.queryByText("No referrals queued.")).toBeNull();
+    expect(document.querySelector("[data-kbd-hint]")).toBeNull();
 
     const raised = screen.getByTestId("ward-referral-ed-raised");
     expect(within(raised).getByRole("heading", { name: /Open referrals/ })).toBeTruthy();
@@ -94,9 +102,10 @@ describe("Referrals, ED desk", () => {
     renderBoard(oneQueued);
     const hero = screen.getByTestId("ward-referral-kpis");
     expect(hero.textContent).toContain("1 ED review asked of you");
-    expect(screen.getByTestId("ward-referral-next-overdue")).toBeTruthy();
+    // D-285: Next overdue is the act card, shown while an ED review asked of this ED is overdue.
+    expect(screen.queryByTestId("ward-referral-next-overdue") !== null).toBe(isOverdue(oneQueued[0]!, NOW_ANCHOR));
     expect(screen.queryByTestId("ward-referral-meeting")).toBeNull();
-    expect(screen.getByRole("group", { name: "Highlight referrals" })).toBeTruthy();
+    expect(screen.getAllByTestId(/^ward-referral-highlight-/).length).toBeGreaterThan(0);
     // Drawer review (6 Nov 2026): the review opens in the drawer once chosen.
     fireEvent.click(screen.getAllByTestId(/^ward-referral-board-select-(?!decided)/)[0]!);
     expect(screen.getByTestId("ward-referral-detail")).toBeInTheDocument();
@@ -116,7 +125,7 @@ describe("Referrals, ED desk", () => {
     desk.phone = true;
     renderBoard([]);
     const hero = screen.getByTestId("ward-referral-phone-hero");
-    expect(within(hero).getByText("Referrals · Peel ED")).toBeTruthy();
+    expect(within(hero).getByRole("heading", { name: /raised from Peel ED/ })).toBeTruthy();
     expect(within(hero).getByText("Finding a ward")).toBeTruthy();
     expect(within(hero).getByText("Accepted")).toBeTruthy();
     const noWard = peelOpen.filter((movement) => movement.acceptedUnitId === undefined).length;
@@ -128,6 +137,13 @@ describe("Referrals, ED desk", () => {
 });
 
 describe("Referrals, coordinator desk is unchanged by the ED branches", () => {
+  it("keeps its Queue tab and the key hint row under the queue (D-285 changes the desks only)", () => {
+    desk.role = "coordinator";
+    renderBoard(oneQueued);
+    expect(screen.getByRole("tab", { name: /^Queue\D*1/ })).toBeTruthy();
+    expect(document.querySelector("[data-kbd-hint]")).not.toBeNull();
+  });
+
   it("keeps the statewide hero, the bed meeting list and no raised section", () => {
     desk.role = "coordinator";
     renderBoard(oneQueued);

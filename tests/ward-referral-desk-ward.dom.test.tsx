@@ -34,7 +34,6 @@ vi.mock("@/components/ward-management/ward-sender-presentation", () => ({
 }));
 
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
-import { ReferralPhoneHero } from "@/components/ward-management/referrals/referral-board-phone";
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -133,31 +132,13 @@ describe("Referrals as the nurse in charge", () => {
     expect(screen.queryByTestId("ward-referral-board-order-note")).not.toBeInTheDocument();
   });
 
-  it("keeps the phone hero to the ward's title", () => {
-    const props = {
-      count: 2,
-      oldest: "1h",
-      median: undefined,
-      overdue: 1,
-      tier1: 1,
-      bedsReady: 3,
-      highlight: null,
-      onHighlight: () => {},
-      onBeds: () => {},
-      bedsOpen: false,
-      onNextOverdue: () => {},
-    };
-    const view = render(<ReferralPhoneHero {...props} />);
-    expect(screen.getByText("Referrals · statewide")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-referral-phone-beds")).toBeInTheDocument();
-    view.rerender(<ReferralPhoneHero {...props} placeName="Synthetic Ward" />);
-    const phoneHero = screen.getByTestId("ward-referral-phone-hero");
-    expect(within(phoneHero).getByText("Referrals")).toBeInTheDocument();
-    expect(within(phoneHero).getByRole("heading")).toHaveTextContent("2 for Synthetic Ward to answer");
-    expect(screen.queryByTestId("ward-referral-phone-beds")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /^Bed meeting/ })).not.toBeInTheDocument();
-    view.rerender(<ReferralPhoneHero {...props} count={0} oldest={undefined} placeName="Synthetic Ward" />);
-    expect(within(phoneHero).getByRole("heading")).toHaveTextContent("Nothing for Synthetic Ward to answer");
-    expect(screen.queryByText("No referral waiting")).not.toBeInTheDocument();
+  it("counts one set: the title, the Queue tab and the rows, with the ward's offers in it", () => {
+    // D-285 (Josh, 29 Nov 2026): a bed offered straight to the ward is a row in its Queue tab, so the
+    // tab counts it as the title and the rail do. No key hint row sits under the desk's list.
+    renderBoardAs("ward", [TO_WARD]);
+    expect(screen.getByRole("tab", { name: /^Queue\D*1/ })).toBeInTheDocument();
+    expect(within(hero()).getByText(`1 for ${WARD.name} to answer`)).toBeInTheDocument();
+    expect(within(hero()).queryByText(/^Referrals · /)).not.toBeInTheDocument();
+    expect(document.querySelector("[data-kbd-hint]")).toBeNull();
   });
 });

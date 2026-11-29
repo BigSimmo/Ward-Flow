@@ -6,6 +6,7 @@ import { useMemo } from "react";
 
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { openRaisedFromEd } from "./referral-ed-raised";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { durMinutes } from "@/components/wf";
@@ -25,16 +26,6 @@ export type EdDeskHero = {
   asked: number;
 };
 
-/** The journeys this ED raised that are still open (no closure, no ED outcome), longest since referral first. */
-function openRaisedFromEd(movements: readonly Movement[], edId: string | undefined): Movement[] {
-  if (edId === undefined) return [];
-  return movements
-    .filter(
-      (movement) => movement.originEdId === edId && movement.closure === undefined && movement.edOutcome === undefined,
-    )
-    .sort((a, b) => (a.referredAt ?? a.openedAt) - (b.referredAt ?? b.openedAt));
-}
-
 /**
  * `edDesk` is true only on an ED desk. Its scoped copy holds only its own department's journeys,
  * so `raised` is what this ED asked for and is still open.
@@ -49,7 +40,11 @@ export function useEdDeskReferrals(movements: readonly Movement[], now: Instant)
   const oldestWait =
     oldest === undefined ? undefined : durMinutes(Math.max(now - (oldest.referredAt ?? oldest.openedAt), 0));
   const eyebrow = `Referrals · ${departmentName}`;
-  const heroTitle = raised.length > 0 ? `${raised.length} raised from this ED` : "Nothing raised from this ED is open";
+  // D-285: the title carries the department, as the eyebrow used to.
+  const heroTitle =
+    raised.length > 0
+      ? `${raised.length} raised from ${departmentName}`
+      : `Nothing raised from ${departmentName} is open`;
   const phoneHero = (asked: number): EdDeskHero | undefined =>
     edDesk
       ? {

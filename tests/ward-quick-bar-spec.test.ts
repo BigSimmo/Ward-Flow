@@ -8,6 +8,11 @@ import { ROLE_SCREENS } from "@/components/ward-management/ward-role-access";
 describe("Quick bar (Josh, 8 Nov 2026)", () => {
   it("gives every desk at least two controls, none repeated", () => {
     for (const [role, controls] of Object.entries(QUICK_BAR)) {
+      // The access admin cannot open On-call or the suburb lookup, so its desk home has no chips.
+      if (role === "admin") {
+        expect(controls, role).toEqual([]);
+        continue;
+      }
       expect(controls.length, role).toBeGreaterThanOrEqual(2);
       const keys = controls.map((control) => (control.kind === "tool" ? control.tool : "referral"));
       expect(new Set(keys).size, role).toBe(keys.length);

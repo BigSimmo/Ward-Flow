@@ -973,11 +973,12 @@ export function MovementsScreen() {
         <section className={styles.daySection} aria-label="The day" data-ward-primitive="panel">
           <Hero
             className={cx(styles.dayHero, pageTop.hero, folderTabClasses.hero)}
-            // Page tops (Josh, 9 Nov 2026): one plain title; the community desk still names its team.
-            eyebrow={community && teamName ? `Movements · ${teamName} team` : undefined}
+            // Page tops (Josh, 9 Nov 2026): one plain title, no eyebrow; the community desk names its
+            // team in the title.
             title={
               <>
-                Movements <span className={pageTop.titleSoft}>in progress</span>
+                {community && teamName ? `${teamName} movements` : "Movements"}{" "}
+                <span className={pageTop.titleSoft}>in progress</span>
               </>
             }
             aside={<LiveChip state="live" onHero />}

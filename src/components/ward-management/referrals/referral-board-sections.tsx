@@ -874,9 +874,13 @@ export function DecidedSection({
 /** Community desk: decided rows shown before Show more (owner rule). */
 const FIRST_DECIDED = 8;
 
-/** "10:42, 30 days ago" read as "30 days ago": the clock time of a decision weeks ago is noise on a row. */
+/**
+ * "10:42 am, 30 days ago" read as "30 days ago": the clock time of a decision weeks ago is noise on a
+ * row. D-285: the clock face now carries "am" or "pm", which the old pattern missed, so every row
+ * showed its time; "10:42 am yesterday" reads "yesterday". A decision today keeps its clock time.
+ */
 function dayOnly(when: string): string {
-  return when.replace(/^\d{1,2}:\d{2}, /, "");
+  return when.replace(/^\d{1,2}:\d{2}(?:\s?[ap]\.?m\.?)?,? (?=\d|yesterday|tomorrow|in )/iu, "");
 }
 
 /**

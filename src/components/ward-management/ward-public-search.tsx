@@ -185,7 +185,8 @@ function PublicSearchPalette({
           }}
         />
         {!query ? (
-          <kbd className={styles.shortcut} aria-hidden="true">
+          // The bar hides a marked hint on a phone and tablet, as the full search's (role desk check, 29 Nov 2026).
+          <kbd className={styles.shortcut} aria-hidden="true" data-ward-search-shortcut="">
             /
           </kbd>
         ) : (

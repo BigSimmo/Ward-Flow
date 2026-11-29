@@ -150,7 +150,7 @@ async function openMorePages() {
 }
 
 describe("assertion 1 — owner-selected rail destinations", () => {
-  it("renders the coordinator's menu on the rail and the owner-selected groups under More, with Patients only in Work", async () => {
+  it("renders the coordinator's menu on the rail and the owner-selected groups under More, with Discharges only in Work (D-285: Find holds Patients)", async () => {
     renderShell();
     const menu = screen.getByTestId("ward-rail-role-menu");
     expect(
@@ -171,11 +171,12 @@ describe("assertion 1 — owner-selected rail destinations", () => {
     // P116 (Josh, 27 Oct 2026): 21, because the coordinator's Alerts lives in the header bell only.
     // 18 since Community, New referral and Seclusion left the sidebar (Josh, 3 Nov 2026).
     // 19 with Privacy and data under Reports and reference (D-260, 16 Nov 2026).
-    expect(links).toHaveLength(19);
+    // 18 since the menu's Find holds Patients (D-285, 29 Nov 2026).
+    expect(links).toHaveLength(18);
     const groups = [
       ["Today", ["Bed meeting TV"]],
       ["Where", ["All EDs", "All wards", "Transport"]],
-      ["Work", ["Patients", "Discharges"]],
+      ["Work", ["Discharges"]],
       [
         "Reports and reference",
         ["Governance", "Privacy and data", "Statistics", "Legal forms", "Out of area", "On-call"],
@@ -186,7 +187,7 @@ describe("assertion 1 — owner-selected rail destinations", () => {
       expect(groupLinks.map((link) => link.getAttribute("aria-label")?.split(",")[0])).toEqual(labels);
     }
     const destinations = links.map((link) => link.getAttribute("href"));
-    expect(new Set(destinations).size).toBe(19);
+    expect(new Set(destinations).size).toBe(18);
     // On-call is reachable from the rail; the coordinator reaches Alerts from the header bell (P116).
     expect(destinations).not.toContain("/bedchart/alerts");
     expect(destinations).toContain("/bedchart/on-call");
@@ -198,7 +199,7 @@ describe("assertion 1 — owner-selected rail destinations", () => {
       renderShell();
       await openMorePages();
       const links = screen.getAllByTestId("ward-rail-link");
-      expect(links).toHaveLength(18);
+      expect(links).toHaveLength(17);
       expect(links.some((link) => link.getAttribute("href") === "/bedchart/bed-meeting")).toBe(false);
     } finally {
       act(() => setWardFeatureFlagOnDevice("bed-meeting-tv", null));

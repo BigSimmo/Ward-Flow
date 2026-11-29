@@ -298,6 +298,9 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-282](#d-282-leaving-a-ward-is-record-discharge-28-november-2026)                                                                                            | Leaving a ward is "Record discharge"                                                                          | Active                                           |
 | [D-283](#d-283-code-the-audit-four-cuts-left-unused-is-deleted-28-november-2026)                                                                               | Code the audit four cuts left unused is deleted                                                               | Active                                           |
 | [D-284](#d-284-three-kit-leaf-imports-join-the-ward-flow-seams-approved-list-28-november-2026)                                                                 | Three kit leaf imports join the Ward Flow seam's approved list                                                | Active                                           |
+| [D-285](#d-285-every-role-login-calls-the-patient-finder-find-and-matches-the-full-access-demo-29-november-2026)                                               | Every role login calls the patient finder "Find" and matches the full-access demo                             | Active                                           |
+| [D-286](#d-286-the-referrals-parts-the-role-login-fix-left-unused-are-deleted-29-november-2026)                                                                | The Referrals parts the role-login fix left unused are deleted                                                | Active                                           |
+| [D-287](#d-287-the-role-login-look-in-the-before-after-and-demo-shots-is-approved-29-november-2026)                                                            | The role-login look in the before, after and demo shots is approved                                           | Active                                           |
 
 ---
 
@@ -3219,4 +3222,24 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the r10 phone size trim loads the kit menu late (`menu-early.tsx`) and reads the phone sheet from its leaf, which keeps every phone page under its script budget with no limit raised. All three sit inside the already-approved kit folder, so the cost of extracting Ward Flow does not change.
 - **Boundary:** no visible change. The guard still refuses any other new shared import.
 
-The next free number is D-285.
+## D-285. Every role login calls the patient finder "Find" and matches the full-access demo (29 November 2026)
+
+- **Date:** 29 November 2026, 4:12 PM AWST (08:12 UTC). **Decided by:** Josh, in the project thread "Check role logins match the demo standard", answering "Yes to both recommendations and fix all issues".
+- **Decision:** every role login names its patient finder "Find" (rail, phone dock and page title) and shows only the Find tabs that role may open. The site bed manager's "Wards" entry becomes "Find". The role-only screens found behind the full-access demo (desk Referrals, the scoped page tops with an uppercase label, the executive's Capacity) are brought to the demo's look, mock-up first. The wrong facts found (Referrals counts, Referrals history times, the transport officer's "Every pulled bed has transport logged") are fixed.
+- **Why:** the full-access demo is the visual standard (Josh, 26 November 2026); audit four covered the coordinator's screens, so the role-only screens lagged.
+- **Boundary:** each role's access scope, counts-only rules and actions are unchanged. Synthetic data only.
+
+## D-286. The Referrals parts the role-login fix left unused are deleted (29 November 2026)
+
+- **Date:** 29 November 2026, 5:54 PM AWST (09:54 UTC). **Decided by:** Josh, in the project thread "Check role logins match the demo standard", answering "Please go ahead with all recommendations" to "May I delete them in one owner-approved run?" One owner-approved dead-code deletion, as D-283.
+- **Decision:** delete the code the D-285 desk Referrals change left with no user: the files `referrals/referral-board-phone.tsx` and `referrals/referral-phone-chips.tsx`, and `HighlightPills`, `MeetingPill`, `HighlightPill`, `CommunityTeamLink`, `EdNextOverdue`, `HeroTools` and `BedsStrip`, with the imports only they used. The dead-code check refused them only because they are under 30 days old.
+- **Why:** knip lists them as new unused items, so the PR checks fail while they stay.
+- **Boundary:** no visible change. Synthetic data only.
+
+## D-287. The role-login look in the before, after and demo shots is approved (29 November 2026)
+
+- **Date:** 29 November 2026, 6:07 PM AWST (10:07 UTC). **Decided by:** Josh, in the project thread "Check role logins match the demo standard", answering "Yes" to "say whether the look is right" for the shots in `role-desk-check-29-nov/mockup-before-after-demo/`.
+- **Decision:** the D-285 role-login changes match the approved look, so the PR may be marked ready and auto-merge armed once its checks pass.
+- **Boundary:** no further visual change. Synthetic data only.
+
+The next free number is D-288.

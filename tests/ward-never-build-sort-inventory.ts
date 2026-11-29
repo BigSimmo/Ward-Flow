@@ -736,7 +736,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     reason: "Home ward offers in referral order.",
   },
   {
-    file: "referrals/referral-ed-desk.ts",
+    file: "referrals/referral-ed-raised.ts",
     match: "(a.referredAt ?? a.openedAt) - (b.referredAt ?? b.openedAt)",
     list: "patients",
     key: "time referred, oldest first",

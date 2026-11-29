@@ -244,7 +244,7 @@ function QueueSide({ awaiting, people }: { awaiting: readonly AwaitingTriage[]; 
               ))}
             </ul>
           ) : (
-            <p className={styles.sideEmpty}>No referral is waiting for a triage.</p>
+            <p className={styles.sideEmpty}>No sources to show.</p>
           )}
         </CardBody>
       </Card>

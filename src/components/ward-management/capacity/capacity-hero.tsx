@@ -238,9 +238,10 @@ export function CapacityHero({
     <Hero
       level={1}
       className={`${pageTop.hero} ${folderTabClasses.hero} ${styles.capHero}`}
-      // A chosen service or a site: say whose figures these are; otherwise the header says it.
-      eyebrow={site || service !== null ? (site ? place : `${place}, not only ${service}`) : undefined}
-      phoneEyebrow={site || service !== null ? "show" : undefined}
+      // A chosen service says the figures are not only that service's; a site desk's place is in the
+      // header's place chip, so no eyebrow then.
+      eyebrow={service !== null ? `${place}, not only ${service}` : undefined}
+      phoneEyebrow={service !== null ? "show" : undefined}
       // Design lane A (14 Nov 2026): one short page title, the sidebar's name for the page.
       // UX review (D-270, pattern A): the bar names the page; the hero says what it shows.
       title={

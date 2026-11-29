@@ -6,7 +6,7 @@
  * Decision overdue and Beds ready figures, Next overdue as the act row, the bed meeting and type
  * chips, the since-referral runway on a desktop (a quiet due-times line on a phone) and Beds ready as
  * one slim band. Every figure comes from the board; nothing here counts or decides. The other desks
- * (ward, ED, community, site bed manager) keep their own tops in `referral-board.tsx`.
+ * (ward, ED, community, site bed manager) take the same structure through `ReferralDeskTop` (D-285).
  */
 import type { ReactNode } from "react";
 import { ChevronRight, ListOrdered } from "lucide-react";
@@ -23,6 +23,7 @@ import {
   cx,
   folderTabClasses,
   type HeroChipItem,
+  type HeroFigureItem,
 } from "@/components/wf";
 import { BED_MEETING_REFERRALS_HREF } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
@@ -226,4 +227,148 @@ export function ReferralCoordinatorTop({
       {children}
     </div>
   );
+}
+
+/**
+ * D-285 (Josh, 29 Nov 2026): the ward, ED, community and site bed manager desks take the
+ * coordinator's top structure. A plain title that carries the desk's scope (no uppercase label),
+ * the kit figures, at most one act card when something needs doing, the desk's chips, an optional
+ * band and the Queue and History folder tabs. The board words and counts every part; each desk's
+ * scope, permissions and actions are unchanged.
+ */
+export function ReferralDeskTop({
+  isPhone,
+  title,
+  titleMeta,
+  figures,
+  act,
+  chips,
+  band,
+  viewSwitch,
+  view,
+  tabsAside,
+  className,
+  testId,
+  children,
+}: {
+  isPhone: boolean;
+  title: ReactNode;
+  titleMeta?: ReactNode;
+  figures: HeroFigureItem[];
+  /** The one next step, only when something needs doing. */
+  act?: ReactNode;
+  chips?: HeroChipItem[];
+  band?: ReactNode;
+  viewSwitch: (className: string) => ReactNode;
+  view: string;
+  tabsAside: ReactNode;
+  className?: string;
+  testId?: string;
+  children?: ReactNode;
+}) {
+  "use no memo";
+  return (
+    <div className={top.wrap} data-testid={testId}>
+      <Hero
+        level={2}
+        className={cx(pageTop.hero, folderTabClasses.hero, top.hero, className)}
+        title={
+          <>
+            <span className="sr-only">Referrals </span>
+            {title}
+          </>
+        }
+        titleMeta={titleMeta}
+        aside={<LiveChip state="live" onHero />}
+        testId={isPhone ? "ward-referral-phone-hero" : undefined}
+      >
+        <HeroTop
+          className={top.heroTop}
+          testId="ward-referral-top"
+          quickBar={false}
+          figures={figures.length > 0 ? <HeroFigures label="Referral figures" items={figures} /> : undefined}
+          act={act}
+          chips={chips && chips.length > 0 ? <HeroQuickChips label="Referral highlights" items={chips} /> : undefined}
+          band={band}
+        />
+      </Hero>
+      <FolderTabs className={top.tabs} label="Referral views" value={view} testId="ward-referral-tabs" more={tabsAside}>
+        {viewSwitch(folderTabClasses.switch)}
+      </FolderTabs>
+      {children}
+    </div>
+  );
+}
+
+/** The bed meeting agenda as the chip row's first quick link, as on the coordinator's top. */
+export function bedMeetingChip(): HeroChipItem {
+  return {
+    id: "meeting",
+    label: "Bed meeting",
+    icon: <ListOrdered {...CHIP_ICON} />,
+    href: BED_MEETING_REFERRALS_HREF,
+    testId: "ward-referral-meeting",
+  };
+}
+
+/** ROLE BRANCH (bed_manager): the title carries the site, as the coordinator's carries the count. */
+export function siteDeskTitle(count: number, siteName: string | undefined): string {
+  const where = siteName ? ` at ${siteName} wards` : "";
+  return count === 0 ? `Nothing awaiting a decision${where}` : `${count} awaiting decision${where}`;
+}
+
+/** The coordinator's Beds ready band, for a desk that places (the ED desk). */
+export function ReferralBedsBand({ beds }: { beds: BedsReadySummary }) {
+  "use no memo";
+  const updated = beds.oldestUpdateMinutes;
+  return (
+    <HeroBand
+      title="Beds ready"
+      aside={updated === undefined ? undefined : `oldest ward count confirmed ${durMinutes(updated)} ago`}
+      testId="ward-referral-beds-ready"
+      cells={[
+        ...beds.cells.map((cell) => ({ id: cell.label, label: cell.label, value: cell.value })),
+        ...(beds.preparing > 0
+          ? [{ id: "preparing", label: "Being made ready", value: beds.preparing, tone: "warning" as const }]
+          : []),
+      ]}
+    />
+  );
+}
+
+/** Phone: the due-times line that opens the waiting-time sheet, as on the coordinator's top. */
+function ReferralDueLine({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  "use no memo";
+  return (
+    <button
+      type="button"
+      className={top.dueLine}
+      aria-expanded={open}
+      onClick={onOpen}
+      data-testid="ward-referral-phone-axis"
+    >
+      <span>
+        Due T1 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60}h</b> · T2 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60}h</b> · T3{" "}
+        <b>{OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60}h</b>
+      </span>
+      <span className="sr-only">, waiting time against due times</span>
+      <ChevronRight size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** The runway (desktop) or the due-times line (phone), as the coordinator's band leads. */
+export function ReferralRunwayBand({
+  isPhone,
+  runway,
+  axisOpen,
+  onAxis,
+}: {
+  isPhone: boolean;
+  runway: ReactNode;
+  axisOpen: boolean;
+  onAxis: () => void;
+}) {
+  "use no memo";
+  return isPhone ? <ReferralDueLine open={axisOpen} onOpen={onAxis} /> : <div className={top.runway}>{runway}</div>;
 }

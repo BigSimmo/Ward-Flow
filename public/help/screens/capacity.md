@@ -20,7 +20,7 @@ Each ward's confirmed beds, what is ready, pulled or closed, and when it was las
 
 ## Jobs done here
 
-- See beds ready across the network. Open Capacity. It shows beds ready of the total, being made ready, in use and closed, then each health service, then Beds by ward grouped by service, with a row of bed squares. Bed counts only, with no patient details, as at the time shown.
+- See beds ready across the network. Open Capacity. It shows beds ready of the total, being made ready, in use and closed, then the Bed map: each ward's ready beds and a row of bed squares, grouped by health service. Bed counts only, with no patient details, as at the time shown.
 - Close a bed or a ward to admissions. On Capacity, open the ward, then press Close a bed or ward at the foot of its panel. To close a bed, choose a bed nobody is in and why, then Close bed. To close the ward, choose a reason under Close the whole ward to admissions and confirm. When ready, press Reopen ward in the same place.
 - Book a planned admission. On Capacity, open the Planned tab and press Book. Choose an existing patient or enter initials, age group and sex, then the reason, ward, day, arrival time, expected stay and legal status. Press Book. The booking shows in the list; its More menu holds Change booking and Cancel booking.
 - Reopen a closed ward to admissions. On Capacity, open the ward and press Reopen ward. Press Reopen to admissions and confirm. The ward is offered for new patients again straight away. Anything still pointed at it is listed so you can mark each one dealt with.

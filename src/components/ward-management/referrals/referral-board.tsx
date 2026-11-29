@@ -42,14 +42,12 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { acceptedAddressing, referralClocks } from "@/components/ward-management/ward-referrals";
-import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
 import {
   Button,
   Card,
-  Hero,
+  HeroAct,
   JourneyStrip,
   Kbd,
-  LiveChip,
   Sheet,
   TabPanel,
   Tabs,
@@ -57,12 +55,13 @@ import {
   buttonClass,
   cx,
   durMinutes,
+  type HeroChipItem,
+  type HeroFigureItem,
 } from "@/components/wf";
 
 import { ReferralHistoryAndCorrections } from "./referral-history-corrections-lazy";
 import { ReferralMatchView } from "./referral-match-lazy";
 import { HistoryFoldProvider } from "./folded-history-context";
-import { ReferralPhoneChips } from "./referral-phone-chips";
 import { allClinicalValuesSigned } from "@/components/ward-management/ward-clinical-values";
 import { useReferralDecisionUndo } from "./use-referral-decision-undo";
 import { WardOffersTable } from "./ward-offers-table";
@@ -95,17 +94,24 @@ import { demographicLabel, journeyDuration, referralJourneyStages } from "./refe
 import { DecidedSection, QueuedSection } from "./referral-board-sections";
 import { WaitRunway } from "./wait-runway";
 import { ReferralAlerts } from "./referral-alerts";
-import { BedsStrip, HeroTools, LiveDecisionClock, personLine } from "./referral-panel-parts";
-import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
+import { LiveDecisionClock, personLine } from "./referral-panel-parts";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { WardDeskEmptyQueue, useWardDeskPlace } from "./referral-ward-desk";
-import { wardDeskAnswerCount } from "./home-ward-offers";
+import { WardDeskEmptyQueue, useWardDeskPlace, wardDeskTitle } from "./referral-ward-desk";
+import { wardDeskAnswerCount, wardOffersOutsideQueue } from "./home-ward-offers";
+import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import desk from "./referral-desk.module.css";
 import panel from "./referral-panel.module.css";
 import { PatientTab, TimelineTab } from "./referral-panel-tabs";
-import { CommunityTeamLink, useCommunityDesk } from "./referral-community-desk";
-import { HighlightPills, MeetingPill, decisionStats, deskHeroWords } from "./referral-board-hero";
-import { ReferralCoordinatorTop } from "./referral-board-top";
+import { communityQueueTitle, communityTeamAct, communityTeamChip, useCommunityDesk } from "./referral-community-desk";
+import { decisionStats, deskHeroWords } from "./referral-board-hero";
+import {
+  ReferralBedsBand,
+  ReferralCoordinatorTop,
+  ReferralDeskTop,
+  ReferralRunwayBand,
+  bedMeetingChip,
+  siteDeskTitle,
+} from "./referral-board-top";
 import { HIGHLIGHT_KEYS, HIGHLIGHT_LABELS, highlightTest, type HighlightKey } from "./referral-highlights";
 
 // Phone script budget (28 Nov 2026): the detail drawer opens only once a referral is chosen, and the
@@ -140,10 +146,8 @@ const PullAcceptedReferral = dynamic(
 );
 import a from "./referral-board.module.css";
 import p from "./referral-board-phone.module.css";
-import wardPin from "@/components/ward-management/ward-pinned-switch.module.css";
-import { ReferralPhoneCard, ReferralPhoneHero, ReferralPhoneTop } from "./referral-board-phone";
 import { edSingleColumn, useEdDeskReferrals } from "./referral-ed-desk";
-import { EdNextOverdue, ReferralEdRaisedSection } from "./referral-ed-raised-section";
+import { ReferralEdRaisedSection } from "./referral-ed-raised-section";
 import { focusIsLost, rememberOpener, returnFocusToOpener, useIsPhone, type FocusOpener } from "@/components/wf";
 import { focusAfterDecision, focusQueueFallback, nextQueuedId } from "./referral-focus-fallback";
 import mph from "./referral-match-phone.module.css";
@@ -249,7 +253,9 @@ export function ReferralBoard({
     admissions = [],
     bedReleases = [],
     dayZero,
+    configuration,
   } = useWardFlowSelect(
+    "configuration",
     "referrals",
     "units",
     "dispatch",
@@ -484,6 +490,15 @@ export function ReferralBoard({
   // A9-30 (F-27): the ward's one "to answer" count, offers straight to the ward included.
   const wardAnswerCount = wardDesk ? wardDeskAnswerCount(queued.length, movements, referrals) : queued.length;
   const emptyWardQueue = wardEmpty && selectedReferral === undefined && !leftNotice;
+  // D-285 (Josh, 29 Nov 2026): one set per desk for the rail, the tab, the hero and the rows. On the
+  // ward and site desks the beds offered straight to a ward are rows in the Queue tab, so they count.
+  const deskOffers = useMemo(
+    () => (wardDesk || siteManager ? wardOffersOutsideQueue(movements, referrals) : []),
+    [wardDesk, siteManager, movements, referrals],
+  );
+  const deskOverdueOffers = deskOffers.filter((movement) =>
+    movementOfferNoReplyWaits(movement, now, configuration, units).some((wait) => wait.pastLimit),
+  ).length;
   // WS-03: an accepted referral with no bed pulled, which the coordinator can pull here in one step.
   const awaitingPull = useMemo(
     () => (readOnly ? [] : acceptedReferralsAwaitingPull(referrals, units, movements)),
@@ -524,12 +539,6 @@ export function ReferralBoard({
     () => bedsReadySummary(bedUnits, admissions, bedReleases, now, [...movements, ...referrals]),
     [bedUnits, admissions, bedReleases, now, movements, referrals],
   );
-  // R5 fold (Josh, 3 Nov 2026): the bed meeting's referrals live on the agenda now. The button
-  // counts those waiting in the header's service, as the agenda's Referrals list does.
-  const serviceScope = useServiceScope();
-  const meetingCount = queued.filter(
-    (referral) => serviceScope === null || siteByCode(referral.originSiteCode)?.service === serviceScope,
-  ).length;
   const selectedPriority = selectedReferral ? getReferralPriority(selectedReferral, now) : undefined;
   // Audit 1 (CS-15, Josh 20 Oct): the toast names the person decided on, and the detail stays on
   // them. A default "first in queue" detail used to slide to the next person, Accept showing, as
@@ -762,6 +771,148 @@ export function ReferralBoard({
   const siteName = siteScope ? (siteByCode(siteScope.siteCode)?.name ?? siteScope.siteCode) : undefined;
   const siteEmpty = siteManager && queued.length === 0;
 
+  // Page tops (Josh, 9 Nov 2026): the coordinator's top is the shared page top (`referral-board-top`).
+  // D-285 (Josh, 29 Nov 2026): the ward, ED, community and site desks take the same structure
+  // (`ReferralDeskTop`), worded and counted for the desk; their scope and actions are unchanged.
+  const coordinatorTop = !community && !wardDesk && !edDesk && !siteManager;
+  const edHero = edDeskView.phoneHero(queued.length);
+  // One set per desk: the rail's count, the Queue tab, the title and the rows under the tab.
+  const deskCount = edDesk ? edDeskView.raised.length + queued.length : queued.length + deskOffers.length;
+  const deskOldestMinutes = Math.max(
+    oldestClocks ? oldestClocks.sinceReferral : -1,
+    deskOffers[0] ? now - (deskOffers[0].referredAt ?? deskOffers[0].openedAt) : -1,
+  );
+  const deskOldest = edDesk
+    ? edDeskView.oldestWait
+    : deskOldestMinutes >= 0
+      ? durMinutes(deskOldestMinutes)
+      : undefined;
+  const deskOverdue = overdueQueued.length + deskOverdueOffers;
+  // Highlights dim queue rows; the ward and community desks keep none (Josh, 31 Oct 2026).
+  const deskHighlights = (edDesk && !edQueueEmpty) || (siteManager && !siteEmpty);
+  const deskTitle = edDesk
+    ? edDeskView.heroTitle
+    : community
+      ? communityQueueTitle(queued.length, community.teamLabel)
+      : wardDesk
+        ? (wardDeskTitle(ownWardName, wardAnswerCount) ?? `${wardAnswerCount} awaiting decision`)
+        : siteDeskTitle(deskCount, siteName);
+  const oldestLine =
+    phoneLayout && deskOldest !== undefined ? (
+      <>
+        Oldest <b>{deskOldest}</b>
+      </>
+    ) : null;
+  // ROLE BRANCH (bed_manager): read only is said under the title, unless the note under an empty
+  // queue says it already (each fact once).
+  const readOnlyMeta = siteManager && queued.length > 0;
+  const deskTitleMeta =
+    readOnlyMeta || oldestLine ? (
+      <span className={cx(a.heroMeta, panel.heroMeta)}>
+        {readOnlyMeta ? "Read only" : null}
+        {readOnlyMeta && oldestLine ? " · " : null}
+        {oldestLine}
+      </span>
+    ) : undefined;
+  const overdueFigure = {
+    id: "overdue",
+    value: deskOverdue,
+    label: "Decision overdue",
+    tone: deskOverdue > 0 ? ("danger" as const) : undefined,
+    onClick:
+      deskHighlights && (overdueQueued.length > 0 || highlight === "overdue")
+        ? () => setHighlight((current) => (current === "overdue" ? null : "overdue"))
+        : undefined,
+    pressed: deskHighlights ? highlight === "overdue" : undefined,
+    testId: "ward-referral-figure-overdue",
+  };
+  const longestFigure =
+    !phoneLayout && deskOldest !== undefined
+      ? [{ id: "oldest", value: deskOldest, label: "Longest wait", testId: "ward-referral-figure-oldest" }]
+      : [];
+  const deskFigures: HeroFigureItem[] = edHero
+    ? [
+        { id: "no-ward", value: edHero.noWardYet, label: "Finding a ward", testId: "ward-referral-phone-ed-no-ward" },
+        { id: "accepted", value: edHero.accepted, label: "Accepted", testId: "ward-referral-figure-accepted" },
+        {
+          id: "asked",
+          value: queued.length,
+          label: queued.length === 1 ? "ED review asked of you" : "ED reviews asked of you",
+          testId: "ward-referral-figure-asked",
+        },
+        ...longestFigure,
+      ]
+    : deskCount > 0
+      ? [overdueFigure, ...longestFigure]
+      : [];
+  const nextOverdueAct = nextOverdueReferral ? (
+    <HeroAct
+      tone="danger"
+      testId="ward-referral-next"
+      title={
+        phoneLayout
+          ? `Overdue by ${waitWords(nextOverdueReferral, now).due.replace(/ overdue$/u, "")}`
+          : `Overdue by ${waitWords(nextOverdueReferral, now).due.replace(/ overdue$/u, "")} · ${nameOf(nextOverdueReferral)}`
+      }
+      action={{ label: "Next overdue", onClick: selectNextOverdue, testId: "ward-referral-next-overdue" }}
+    />
+  ) : undefined;
+  // The one act card, only when something needs doing. ROLE BRANCH (ward): none, as before.
+  const deskAct = wardDesk
+    ? undefined
+    : community
+      ? community.teamToAnswer > 0
+        ? communityTeamAct(community)
+        : undefined
+      : edDesk && edQueueEmpty
+        ? undefined
+        : nextOverdueAct;
+  const highlightChip = (key: HighlightKey): HeroChipItem => ({
+    id: key,
+    label: key === "refused" ? "Declined once" : HIGHLIGHT_LABELS.find(([k]) => k === key)![1],
+    count: queued.filter((r) => highlightTest(key, r, now)).length,
+    countTone: "quiet",
+    pressed: highlight === key,
+    onClick: () => setHighlight((current) => (current === key ? null : key)),
+    testId: `ward-referral-highlight-${key}`,
+  });
+  // ROLE BRANCH (bed_manager): only Tier 1 beside the bed meeting; the type chips sort lines it never holds.
+  const deskChipKeys: HighlightKey[] = !deskHighlights
+    ? []
+    : siteManager || !recipientFiltersAvailable
+      ? ["tier1"]
+      : ["tier1", "ward", "ed", "both", "community", "refused"];
+  const deskChips: HeroChipItem[] = [
+    ...(siteManager ? [bedMeetingChip()] : []),
+    ...(community ? [communityTeamChip(community)] : []),
+    ...deskChipKeys.map(highlightChip).filter((chip) => (chip.count ?? 0) > 0 || chip.pressed),
+  ];
+  const deskRunway =
+    queued.length > 0 && deskHighlights ? (
+      <ReferralRunwayBand
+        isPhone={phoneLayout}
+        axisOpen={phoneSheet === "axis"}
+        onAxis={() => setPhoneSheet("axis")}
+        runway={
+          <WaitRunway
+            {...runwayProps}
+            onSelect={(id) => {
+              setView("queue");
+              handleSelect(id);
+            }}
+          />
+        }
+      />
+    ) : null;
+  // ROLE BRANCH (bed_manager): no Beds ready (the coordinator's placing figure); its beds are on Capacity.
+  const deskBand =
+    edDesk || deskRunway ? (
+      <>
+        {deskRunway}
+        {edDesk ? <ReferralBedsBand beds={bedsSummary} /> : null}
+      </>
+    ) : undefined;
+
   const viewSwitchWith = (className: string) => (
     <Tabs
       label="Referral views"
@@ -770,12 +921,12 @@ export function ReferralBoard({
       value={view}
       onChange={setView}
       items={[
-        { id: "queue", label: "Queue", count: queued.length },
+        // D-285: the desk's tab counts the rows its Queue tab lists, the same set as its title and rail.
+        { id: "queue", label: edDesk ? "Open" : "Queue", count: coordinatorTop ? queued.length : deskCount },
         { id: "history", label: "History", count: decidedTotal },
       ]}
     />
   );
-  const viewSwitch = viewSwitchWith(a.viewTabs);
   const toolbarNote = (
     <span className={a.toolbarNote}>
       {anyHighlight && view === "queue" ? (
@@ -792,7 +943,7 @@ export function ReferralBoard({
             Clear
           </Button>
         </>
-      ) : view === "queue" && !siteEmpty && !emptyWardQueue ? (
+      ) : view === "queue" && !siteEmpty && !emptyWardQueue && !edQueueEmpty ? (
         // Redesign (Josh, 30 Oct 2026): History is newest decision first, so the queue's
         // order note shows on the queue only. ROLE BRANCH (ward): none on an empty ward queue.
         <span
@@ -811,9 +962,6 @@ export function ReferralBoard({
     !phoneLayout && view === "queue" && queued.length > 0 ? (
       <ListExportButton load={exportQueue} testId="ward-referral-export" />
     ) : null;
-  // Page tops (Josh, 9 Nov 2026): the coordinator's top is the shared page top (`referral-board-top`);
-  // the ward, ED, community and site desks keep their own tops below.
-  const coordinatorTop = !community && !wardDesk && !edDesk && !siteManager;
   const phoneSheetNode = (
     <Sheet
       open={phoneSheet !== null}
@@ -919,144 +1067,29 @@ export function ReferralBoard({
           >
             {phoneLayout ? phoneSheetNode : null}
           </ReferralCoordinatorTop>
-        ) : phoneLayout ? (
-          <ReferralPhoneTop>
-            <ReferralPhoneHero
-              // ROLE BRANCH (bed_manager): the site code fits the phone eyebrow, read only is said here,
-              // and no Beds ready (a figure for placing, which this desk does not do).
-              eyebrow={siteScope ? `Referrals · ${siteScope.siteCode} wards · read only` : undefined}
-              showBeds={!siteManager}
-              count={wardAnswerCount}
-              oldest={oldestClocks ? durMinutes(oldestClocks.sinceReferral) : undefined}
-              median={undefined}
-              overdue={overdueQueued.length}
-              tier1={queued.filter((r) => highlightTest("tier1", r, now)).length}
-              bedsReady={bedsSummary.total}
-              highlight={highlight}
-              onHighlight={(key) => {
-                setHighlight((current) => (current === key ? null : key));
-              }}
-              bedsOpen={phoneSheet === "beds"}
-              onBeds={() => setPhoneSheet("beds")}
-              onNextOverdue={selectNextOverdue}
-              placeName={ownWardName}
-              edHero={edDeskView.phoneHero(queued.length)}
-            />
-            {/* Community desk: no bed-type chips on the team's own list.
-                ROLE BRANCH (bed_manager): no recipient-type chips; every line is its own site's ward's.
-                ROLE BRANCH (ward): no destination-type chips, every line is to this ward. */}
-            {recipientFiltersAvailable && !siteManager && !community && !wardDesk && !edQueueEmpty ? (
-              <ReferralPhoneChips
-                chips={(["ward", "ed", "both", "community", "refused"] as const)
-                  .map((key) => ({
-                    key,
-                    label: key === "refused" ? "Declined once" : HIGHLIGHT_LABELS.find(([k]) => k === key)![1],
-                    count: queued.filter((r) => highlightTest(key, r, now)).length,
-                  }))
-                  // Review fix 3: an empty highlight hides unless it is the one pressed.
-                  .filter((chip) => chip.count > 0 || highlight === chip.key)}
-                highlight={highlight}
-                onHighlight={(key) => {
-                  const chosen = HIGHLIGHT_KEYS.find((k) => k === key);
-                  if (!chosen) return;
-                  setHighlight((current) => (current === chosen ? null : chosen));
-                }}
-              />
-            ) : null}
-            {queued.length > 0 ? (
-              <ReferralPhoneCard
-                title="Waiting time against due times"
-                meta={`${queued.filter((r) => highlightTest("overdue", r, now)).length} overdue · due T1 ${OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60}h · T2 ${OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60}h · T3 ${OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60}h`}
-                expanded={phoneSheet === "axis"}
-                onOpen={() => setPhoneSheet("axis")}
-              />
-            ) : null}
-            {phoneSheetNode}
-          </ReferralPhoneTop>
         ) : (
-          <div className={styles.v6HeroWrap} data-testid="ward-referral-kpis">
-            <Hero
-              {...deskHeroWords({
-                queuedCount: wardDesk ? wardAnswerCount : queued.length,
-                ed: edDesk ? edDeskView : undefined,
-                community,
-                ward: wardDesk ? { name: ownWardName, empty: wardAnswerCount === 0 } : undefined,
-                site: siteManager ? { name: siteName, empty: siteEmpty } : undefined,
-                oldest: oldestClocks ? durMinutes(oldestClocks.sinceReferral) : undefined,
-                medianDecision,
-                decidedCount: decisionMinutes.length,
-              })}
-              className={a.heroA}
-              // v10: no New referral in the hero. The header's New referral is the page's one primary.
-              aside={<LiveChip state="live" onHero />}
-              // ROLE BRANCH (ward): a ward's short queue marks overdue and tier on each row, and its queue
-              // and meeting list are the same few people, so no pills, Next overdue, meeting list or runway.
-              bar={
-                // Community desk: the bed-type highlights sort a coordinator's queue; the team's own list needs none.
-                // ROLE BRANCH (bed_manager): the bed meeting agenda leads the row, even over an empty queue.
-                siteEmpty && siteManager ? (
-                  <HighlightPills
-                    pills={[]}
-                    highlight={null}
-                    onToggle={() => {}}
-                    lead={<MeetingPill count={meetingCount} />}
-                  />
-                ) : siteEmpty || community || wardDesk || edQueueEmpty ? undefined : (
-                  <HighlightPills
-                    lead={siteManager ? <MeetingPill count={meetingCount} /> : undefined}
-                    pills={[...HIGHLIGHT_LABELS, ["refused", "Declined once"] as const]
-                      // ROLE BRANCH (bed_manager): only Overdue and Tier 1; the type chips sort lines it never holds.
-                      .filter(
-                        ([key]) => (recipientFiltersAvailable && !siteManager) || key === "overdue" || key === "tier1",
-                      )
-                      .map(([key, label]) => ({
-                        key,
-                        label,
-                        count: queued.filter((r) => highlightTest(key, r, now)).length,
-                      }))}
-                    highlight={highlight}
-                    onToggle={(key) => setHighlight((current) => (current === key ? null : key))}
-                  />
-                )
-              }
-              barAside={
-                community ? (
-                  <CommunityTeamLink desk={community} />
-                ) : wardDesk ? undefined : edDesk ? (
-                  // ED desk view: no bed meeting list; Next overdue only while an ED review waits here.
-                  edQueueEmpty ? undefined : (
-                    <EdNextOverdue overdueCount={overdueQueued.length} onNextOverdue={selectNextOverdue} />
-                  )
-                ) : (
-                  <HeroTools overdueCount={overdueQueued.length} onNextOverdue={selectNextOverdue} />
-                )
-              }
-              foot={
-                // Community desk: no waiting runway over the team's short list and no statewide
-                // beds-ready figure (the team places nobody); the title and tabs carry the counts.
-                siteEmpty || community || wardDesk ? undefined : (
-                  <div className={cx(a.heroBand, redesign.heroBand, panel.heroBandStack)}>
-                    {edQueueEmpty ? null : (
-                      <WaitRunway
-                        {...runwayProps}
-                        onSelect={(id) => {
-                          setView("queue");
-                          handleSelect(id);
-                        }}
-                      />
-                    )}
-                    {/* ROLE BRANCH (bed_manager): no Beds ready. It counts beds for placing these referrals,
-                      the coordinator's job; the site's own beds are on its Capacity page. */}
-                    {siteManager ? null : <BedsStrip summary={bedsSummary} />}
-                  </div>
-                )
-              }
-            />
-          </div>
+          <ReferralDeskTop
+            isPhone={phoneLayout}
+            testId={phoneLayout ? undefined : "ward-referral-kpis"}
+            className={a.heroA}
+            title={deskTitle}
+            titleMeta={deskTitleMeta}
+            figures={deskFigures}
+            act={deskAct}
+            chips={deskChips}
+            band={deskBand}
+            viewSwitch={viewSwitchWith}
+            view={view}
+            tabsAside={
+              <>
+                {toolbarNote}
+                {exportButton}
+              </>
+            }
+          >
+            {phoneLayout ? phoneSheetNode : null}
+          </ReferralDeskTop>
         )}
-
-        {/* ED desk view: what this ED raised comes first, above the ED reviews asked of it. */}
-        {edDesk ? <ReferralEdRaisedSection view={edDeskView} now={now} /> : null}
 
         {/* ROLE BRANCH (ward): an empty ward queue has no decision to show, so the queue takes the width. */}
         <div
@@ -1069,21 +1102,7 @@ export function ReferralBoard({
         >
           <div className={styles.registerQueue} role="region" aria-label="Referral queues" tabIndex={0}>
             <Card className={cx(styles.v6QueueCard, a.queueCard, redesign.wrapRows)}>
-              {/* Phone (Josh, 12 Oct 2026): Queue and History pin under the phone header, as Home's
-                  queue switch does. The row sits in the queue card beside the list it pins over. */}
-              {phoneLayout && !coordinatorTop ? (
-                <div className={cx(a.phoneViewRow, wardPin.pinnedSwitch)}>{viewSwitch}</div>
-              ) : null}
-              {/* Page tops (9 Nov 2026): the coordinator's tabs and notes sit under the hero. */}
-              {coordinatorTop ? null : (
-                <div className={cx(a.toolbar, redesign.toolbarDesk)}>
-                  {phoneLayout ? null : viewSwitch}
-                  {/* Redesign (Josh, 30 Oct 2026): no Filter queue box. Seven rows need no search, and the
-                      highlights and the app search cover finding one person. */}
-                  {toolbarNote}
-                  {exportButton}
-                </div>
-              )}
+              {/* D-285: every desk's Queue and History are folder tabs under its top, as the coordinator's are. */}
               <TabPanel idPrefix="ward-referral-view" id="queue" hidden={view !== "queue"}>
                 {presentationLists.unavailable.length > 0 ? (
                   <div role="status">
@@ -1100,8 +1119,11 @@ export function ReferralBoard({
                     ))}
                   </div>
                 ) : null}
-                {/* ROLE BRANCH (ward): an empty ward queue shows one line, below, not two. */}
-                {wardEmpty ? null : (
+                {/* ED desk view: what this ED raised leads its Open tab, above any ED review asked of it. */}
+                {edDesk ? <ReferralEdRaisedSection view={edDeskView} now={now} bare /> : null}
+                {/* ROLE BRANCH (ward): an empty ward queue shows one line, below, not two. D-285: an empty
+                    ED queue or a site queue with ward offers below says nothing more, so each fact shows once. */}
+                {wardEmpty || edQueueEmpty || (siteEmpty && deskOffers.length > 0) ? null : (
                   <QueuedSection
                     dayZero={dayZero}
                     progressUnavailable={presentationLists.unavailable.length > 0}
@@ -1162,8 +1184,9 @@ export function ReferralBoard({
                   </div>
                 ) : null}
               </TabPanel>
-              {/* ROLE BRANCH (ward): no list to move through in an empty ward queue. */}
-              {wardEmpty ? null : (
+              {/* ROLE BRANCH (ward): no list to move through in an empty ward queue. D-285: the desks show no
+                  key hint row, as the demo's desk does not. */}
+              {wardEmpty || !coordinatorTop ? null : (
                 <div className={a.queueFoot}>
                   <span className={a.keyHint} data-kbd-hint="">
                     <Kbd>J</Kbd>
