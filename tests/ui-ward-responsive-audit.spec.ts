@@ -179,8 +179,7 @@ test.describe("@mockup Ward phone scrolling", () => {
     expect(trigger).not.toBeNull();
     await page.touchscreen.tap(trigger!.x + trigger!.width / 2, trigger!.y + trigger!.height / 2);
     await expect.poll(() => columnScrollTop(page)).toBeGreaterThan(0);
-    await page.getByTestId("ward-phone-menu-search").fill("On-call");
-    // The menu's own On-call row; Help answers about on-call (2 Nov 2026) also match the search.
+    // r10: the menu has no search box; its own On-call row (Reports and reference) is tapped directly.
     await page.getByTestId("ward-phone-menu").getByRole("link", { name: "On-call", exact: true }).click();
     await expect(page).toHaveURL(/\/on-call$/);
     await expect.poll(() => columnScrollTop(page)).toBe(0);
@@ -570,9 +569,10 @@ test.describe("@mockup phone navigation follows the stable header", () => {
     ["Patients", "/search", "census-top_folder__", 0],
     ["Capacity", "/capacity", "capacity-page_pageTabs__", 0],
     ["Home", "", "home-flow_nav__", 0],
-    // Next's webpack build names a class in `community-index.module.css` after its folder, as it does
-    // for any file ending `index.module.css`: `community_paneTabs__<hash>`.
-    ["Catchments", "/hub/catchments", "community_paneTabs__", 0],
+    // Audit four #63 (r10): Catchments opens as Find's Suburbs tab, which has no pane row of its own;
+    // its pinned strip is the Find row (pinned and recent places), drawn once a place was opened, so
+    // the test opens one first (see below). Matched by its test id rather than a class prefix.
+    ["Catchments", "/hub/catchments", '[data-testid="find-suburbs-track"]', 0],
     ["ED", "/ed/rph-ed", "ed-phone-fold_pageTabs__", 0],
     ["Ward statistics", "/statistics/ward/rph-adult-secure", "statistics-phone-body_stickySeg__", 0],
     ["Out-of-area", "/out-of-area", "out-of-area-board_phoneFolder__", 0],
@@ -580,12 +580,22 @@ test.describe("@mockup phone navigation follows the stable header", () => {
   for (const [label, route, classPrefix, collar] of strips) {
     test(`${label} keeps its navigation aligned while crossing the scroll threshold`, async ({ page }, testInfo) => {
       test.setTimeout(120_000);
+      if (label === "Catchments") {
+        // A recently opened ward (a synthetic id, this browser only) makes Find draw its row.
+        await page.addInitScript(() => {
+          try {
+            window.localStorage.setItem("ward-hub-recent", JSON.stringify(["scgh-adult-open"]));
+          } catch {
+            // Storage blocked: the strip assertion below reports it.
+          }
+        });
+      }
       await page.goto(`/bedchart${route}`, { waitUntil: "networkidle" });
       const bar = page.getByTestId("ward-bar");
       await expect(bar).toHaveAttribute("data-band", /ink|light/);
       // Home flow (Josh, 3 Nov 2026): the "Home lists" nav pins under the header (r10: Needs you and
       // Later today; Flow folded into Waiting), so Home is checked as it opens.
-      const strip = page.locator(`[class*="${classPrefix}"]`);
+      const strip = page.locator(classPrefix.startsWith("[") ? classPrefix : `[class*="${classPrefix}"]`);
       await expect(strip).toBeVisible();
       for (const offset of [0, 12, 80, 500]) {
         await scrollColumn(page, offset);

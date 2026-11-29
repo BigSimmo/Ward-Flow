@@ -139,7 +139,8 @@ test.describe("@mockup Ward patient search", () => {
     await page.setViewportSize({ width: 1024, height: 900 });
     await gotoSearch(page);
     await expect(typeaheadInput(page)).toBeVisible();
-    await expect(page.getByTestId("ward-patient-search-results")).toBeVisible();
+    // r10: the hidden legacy results panel is gone; the census console is the one results panel.
+    await expect(page.getByTestId("ward-patient-search-results-console")).toBeVisible();
   });
 
   /**
@@ -389,16 +390,13 @@ test.describe("@mockup Ward patient search", () => {
     const console_ = page.getByTestId("ward-patient-search-results-console");
     const controls: Array<readonly [Locator, string]> = [
       [input, "the search input"],
-      [form.getByRole("button", { name: "DOB" }), "the DOB switch"],
+      // Audit three #62 (r10): the date of birth is typed into the same box, so the DOB switch is gone.
       [form.getByRole("button", { name: "Clear" }), "the Clear button"],
-      // v10 phone (11 Oct 2026): the Highlight sheet button became a row of highlight chips, so
-      // each chip is measured. PS1 (3 Nov 2026): the History tab left the header; Closed today
+      // Audit four #107 (r10): on a phone the highlight chips became one Highlight menu button, so
+      // that button is measured. PS1 (3 Nov 2026): the History tab left the header; Closed today
       // opens from a row at the foot of the list.
+      [console_.getByRole("button", { name: /^Highlight/u }), "the Highlight menu button"],
     ];
-    const chips = console_.getByRole("group", { name: "Highlight" }).getByRole("button");
-    const chipCount = await chips.count();
-    expect(chipCount, "the phone census shows its highlight chips").toBeGreaterThan(0);
-    for (let i = 0; i < chipCount; i += 1) controls.push([chips.nth(i), `highlight chip ${i + 1}`]);
     // PS1 (3 Nov 2026): the six group pills became the register's state switch (Everyone and
     // five states), so each of its options is measured instead. Page tops (Josh, 9 Nov 2026): the
     // switch is the page's folder tabs under the hero, outside the results console.
@@ -430,14 +428,15 @@ test.describe("@mockup Ward patient search", () => {
    * centre asks every control for the same 48px. The same rule covers the record's 28px Watch and
    * flow pills, which share the stylesheet block.
    */
-  test("the compact desktop DOB and Clear controls keep a 48px-tall hit area at 1440px", async ({ page }) => {
+  test("the compact desktop Clear control keeps a 48px-tall hit area at 1440px", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await gotoSearch(page);
     await typeUntilClearShows(page);
 
     const form = page.locator('form[role="search"]');
+    // Audit three #62 (r10): the DOB switch left the composer (the date is typed into the box), so
+    // Clear is the one compact control left beside the field.
     const controls: Array<readonly [Locator, string]> = [
-      [form.getByRole("button", { name: "DOB" }), "the DOB switch"],
       [form.getByRole("button", { name: "Clear" }), "the Clear button"],
     ];
     const failures: string[] = [];

@@ -178,6 +178,12 @@ test.describe("@mockup BedChart coordinator screen", () => {
     const bedsFit = page.getByTestId("home-beds-fit");
     await expect(bedsFit).toBeVisible();
     await expect(bedsFit.getByRole("heading", { name: "Beds that fit" })).toBeVisible();
+    // r10 (simplification area 2 item 5): the card rests folded on its one line on every width; the
+    // table still opens in place from its chevron.
+    await expect(bedsFit).toHaveAttribute("data-folded", "true");
+    await expect(bedsFit.getByRole("columnheader", { name: "Bed type" })).toHaveCount(0);
+    await bedsFit.getByRole("button", { name: "Show the beds that fit table" }).click();
+    await expect(bedsFit).not.toHaveAttribute("data-folded", "true");
     await expect(bedsFit.getByRole("columnheader", { name: "Bed type" })).toBeVisible();
     await expect(bedsFit.getByRole("columnheader", { name: "Tomorrow" })).toBeVisible();
     await expect(bedsFit.getByTestId("home-beds-gap-forecast-link")).toBeVisible();
@@ -442,7 +448,9 @@ test.describe("@mockup BedChart coordinator screen", () => {
     const rows = waitingRows(queue);
     await expect(rows.first()).toBeVisible();
     await showAllFlowRows(queue);
-    await expect(queue.getByRole("button", { name: /^Show all \d+/u })).toHaveCount(0);
+    // r10: the Delay graphs region sits inside the same page and keeps its own "Show all" for its
+    // next-4-hours list, so the check is held to the table's rows, the ones the count compares.
+    await expect(queue.locator('tr[role="row"]').getByRole("button", { name: /^Show all \d+/u })).toHaveCount(0);
     const filtered = await rows.count();
     // The tile counts people physically waiting in the department, the same people the filter keeps.
     expect(filtered).toBeGreaterThan(0);

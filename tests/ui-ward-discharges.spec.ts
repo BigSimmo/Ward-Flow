@@ -275,38 +275,44 @@ test.describe("@mockup Ward discharges — a bed release's whole lifecycle reach
     expect(unitName, `fixture assumption: ${UNIT_ID} is a seeded unit`).toBeDefined();
     await clickRailLink(page, "/bedchart/wards");
     await expect(page.getByTestId("ward-index")).toBeVisible({ timeout: 15_000 });
-    // The ward card's name opens its side panel, which links to the Bed board (#1360).
+    // The ward card's name opens its side panel. Simplification 26 Nov 2026 folded the Bed board into
+    // the Ward page as its Grid view of Every bed (`/bedchart/board/<unit>` now redirects there), so
+    // the panel's "Open <ward>" link leads to the board, and Grid shows it.
+    const shortName = unitName!.split(" — ")[0];
+    await page.getByRole("button", { name: shortName, exact: true }).first().click();
     await page
-      .getByRole("button", { name: unitName!.split(" — ")[0], exact: true })
-      .first()
+      .getByRole("dialog")
+      .getByRole("link", { name: `Open ${shortName}`, exact: true })
       .click();
-    await page.getByRole("dialog").getByRole("link", { name: "Bed board", exact: true }).click();
-    await page.waitForURL(`**/bedchart/board/${UNIT_ID}`);
+    await page.waitForURL((url) => url.pathname === `/bedchart/ward/${UNIT_ID}`);
     await expect(
       page.locator('div[hidden][id^="S:"]'),
       "React's streamed content is still staged, so the whole screen is duplicated in the document",
     ).toHaveCount(0, { timeout: 15_000 });
-    // The board settles its layout just after it first paints, which can drop a click made in
-    // that moment; choose the tile until the board shows it chosen.
+    await expect(page.getByTestId("ward-unit-screen")).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("radiogroup", { name: "Bed view" }).getByRole("radio", { name: "Grid", exact: true }).click();
     // While the page streams in, the board can briefly exist twice (the streamed copy and the
-    // swapped-in one); wait for the stream to settle on one before the strict lookup.
+    // swapped-in one); wait for it to settle on one before the strict lookup.
     await expect(page.getByTestId("ward-board")).toHaveCount(1, { timeout: 15_000 });
     await expect(page.getByTestId("ward-board")).toBeVisible({ timeout: 15_000 });
     const tile = page.locator(`#ward-board-tile-${release.admissionId}`);
-    const leavingSubmit = page.getByTestId("ward-board-record-leaving-submit");
-    // Retry until the record's own button is on screen, not merely until the tile reads chosen:
-    // the tile can read chosen on a copy of the board that is then replaced, which loses the choice
-    // and leaves no button to press (this step timed out at 60s on CI, on branches that never touch
-    // the board). A tile that is already chosen is not pressed again, because pressing it closes it.
+    // In the Ward page the board's tile opens that person's bed record; its main step records leaving.
+    const bedDrawer = page.getByTestId("bed-telemetry-drawer");
+    const leavingSubmit = bedDrawer.getByRole("button", { name: "Record discharge", exact: true });
+    // The board settles its layout just after it first paints, which can drop a click made in that
+    // moment; retry until the record's own button is on screen. An open record is not pressed again.
     await expect(async () => {
-      if ((await tile.getAttribute("aria-pressed")) !== "true") await tile.click({ timeout: 2_000 });
+      if (!(await bedDrawer.isVisible())) await tile.click({ timeout: 2_000 });
       await expect(leavingSubmit).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
     await leavingSubmit.click();
-    const departureDialog = page.getByRole("dialog", { name: "Confirm discharge" });
+    const departureDialog = page.getByRole("dialog", { name: "Record discharge" });
     await expect(departureDialog).toBeVisible();
     // Audit CS3-07: where they went starts blank and must be chosen.
-    await departureDialog.getByLabel("Where are they going?").selectOption("discharged-to-the-community");
+    await departureDialog
+      .getByRole("group", { name: "Where are they going?" })
+      .getByRole("button", { name: "Discharged to the community", exact: true })
+      .click();
     await departureDialog.getByRole("button", { name: "Record discharge", exact: true }).click();
     await expect(departureDialog).toHaveCount(0);
 
@@ -475,12 +481,18 @@ test.describe("@mockup WA disposition pathways", () => {
       // The destination chips live on the bed drawer's Leaving tab (WH1, Josh 3 Nov 2026).
       const drawer = page.getByTestId("bed-telemetry-drawer");
       await drawer.getByRole("tab", { name: "Leaving" }).click();
-      await drawer.getByRole("button", { name: /^All \d+ places$/ }).click();
+      await drawer.getByRole("button", { name: /^Show all \d+$/ }).click();
       const picker = drawer.getByRole("group", { name: "Where are they going?" });
       await expect(picker.getByRole("button")).toHaveCount(LEAVING_DESTINATIONS.length);
       await picker.getByRole("button", { name: destination.label, exact: true }).click();
-      await page.getByRole("button", { name: /Record that they have left/ }).click();
-      await page.getByRole("button", { name: "Record discharge", exact: true }).click();
+      // Audit four: the drawer's leaving step is now named Record discharge and asks once in its own
+      // confirm. This stay is not due yet, so its filled step is the hold-up and leaving is under More.
+      await drawer.getByRole("button", { name: "More", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Record discharge", exact: true }).click();
+      await page
+        .getByRole("dialog", { name: "Record discharge" })
+        .getByRole("button", { name: "Record discharge", exact: true })
+        .click();
       await expect(page.locator(`[data-admission-id="${admission.id}"]`)).toHaveCount(0);
       await clickRailLink(page, "/bedchart/discharges");
       await page.waitForURL((url) => url.pathname === "/bedchart/discharges");

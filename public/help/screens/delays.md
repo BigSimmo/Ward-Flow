@@ -13,7 +13,7 @@ Why each waiting patient is still waiting, grouped by cause.
 5. Filters. Due soon or on you, Form due, For handover, Locked bed and No update 2h+ each narrow the list. Show everyone clears them.
 6. The waiting list. Longest wait first. Open a row to deal with what is holding it up.
 7. Export. Saves the list as a spreadsheet.
-8. Today's follow-up. Attention, Escalated and Done today. Open a person to act or to read the reply.
+8. Today's follow-up. Follow-up opens Attention, Escalated and Done today. Open a person to act or to read the reply.
 9. Delay graphs. The waits as graphs: the next hours, where and whose move, and the spread of waits.
 
 In BedChart, open Help and choose Show me around this screen to see each part lit in turn.

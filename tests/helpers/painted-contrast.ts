@@ -165,7 +165,9 @@ export async function scanPaintedContrast(page: Page, options: { includeText?: b
         const sizes = backgroundSize.split(",").map((size) => size.trim());
         for (const [partIndex, part] of parts.entries()) {
           const size = sizes[partIndex % sizes.length] ?? "auto";
-          if (!/^(auto|auto auto|cover|100% 100%|100%)$/.test(size)) continue;
+          // A band that stops a few px short of its foot, under the lip (r10 Home hero band:
+          // `100% calc(100% - 4px)`), still paints behind its text, so it counts as a full layer.
+          if (!/^(auto|auto auto|cover|100% 100%|100%|100% calc\(100% - [0-8](\.\d+)?px\))$/.test(size)) continue;
           const stops = (part.match(/rgba?\([^)]*\)|color\([^)]*\)|#[0-9a-f]{3,8}\b/gi) ?? [])
             .map(parse)
             .filter((stop): stop is Rgba => stop !== null);

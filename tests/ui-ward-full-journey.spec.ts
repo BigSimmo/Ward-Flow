@@ -238,6 +238,10 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await sheet.getByLabel("Recorded sex", { exact: true }).selectOption("Female");
     await sheet.getByLabel("Gender identity", { exact: true }).selectOption("Female");
     await expect(sheet.getByRole("switch", { name: "High-acuity nursing" })).toHaveAttribute("aria-checked", "false");
+    // r10: the patient story sits in the "More clinical detail" fold, closed until something is in it.
+    const moreClinical = sheet.getByTestId("ward-referral-fold-clinical");
+    if (!(await moreClinical.evaluate((fold) => (fold as HTMLDetailsElement).open)))
+      await moreClinical.locator("summary").click();
     await sheet
       .getByLabel("Patient story", { exact: true })
       .fill("Known to the community team; family reports declining self-care over one week.");
@@ -315,7 +319,9 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await openEdLists(page);
     await page
       .getByTestId("ward-ed-inbox-row-RF-009")
-      .getByRole("button", { name: /View referral/u })
+      // r10: the inbox row's details toggle reads "Open referral" on the phone (ed-screen-inbox.tsx) and
+      // "Show referral" in the desktop table (ed-lists-desktop.tsx).
+      .getByRole("button", { name: /^(?:Open|Show) referral/u })
       .click();
     await page.getByTestId("ward-ed-inbox-raise-RF-009").click();
     await expect(page.getByRole("region", { name: "Ask for a bed" })).toBeVisible();
@@ -331,11 +337,23 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await page.getByTestId("ward-ed-referral-high-acuity-not-required").click();
     await page.getByTestId("ward-ed-referral-submit").click();
 
-    const patientRowsAfter = await page
-      .locator('[data-testid^="ward-ed-patient-"]')
-      .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-testid") ?? ""));
-    const raisedPatientIds = patientRowsAfter.filter((id) => !patientRowsBefore.has(id));
-    expect(raisedPatientIds, "exactly one new movement must appear on the ED's own patient board").toHaveLength(1);
+    // r10: Board and My list are two tabs on a desktop too, so step back to the Board, as the
+    // Referral raised notice says, and read it until the new row renders.
+    const boardTab = page.getByTestId("ward-ed-screen").getByRole("radio", { name: /^Board/u });
+    if ((await boardTab.isVisible()) && (await boardTab.getAttribute("aria-checked")) !== "true") {
+      await boardTab.click();
+      await expect(boardTab).toHaveAttribute("aria-checked", "true");
+    }
+    const raisedRows = async () =>
+      (
+        await page
+          .locator('[data-testid^="ward-ed-patient-"]')
+          .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-testid") ?? ""))
+      ).filter((id) => !patientRowsBefore.has(id));
+    await expect
+      .poll(raisedRows, { message: "exactly one new movement must appear on the ED's own patient board" })
+      .toHaveLength(1);
+    const raisedPatientIds = await raisedRows();
     // `ward-ed-patient-${id}` — the movement id is everything after the last hyphen-joined prefix;
     // recovered by stripping the known prefix rather than assumed from position.
     const movementId = raisedPatientIds[0]!.replace("ward-ed-patient-", "");
@@ -495,7 +513,8 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     const jobCard = officerScreen.getByTestId(`ward-officer-job-${movementId}`);
     // The officer's desk opens on its first 8 jobs, then "Show all" (Josh, 31 Oct 2026); the new
     // booking can sit past the cut on a busy synthetic board, so the officer opens the full list.
-    const showAllJobs = officerScreen.getByRole("button", { name: /^Show all \d+ jobs$/ });
+    // r10: the kit ShowMoreRow reads "Show all 14", without the word "jobs".
+    const showAllJobs = officerScreen.getByRole("button", { name: /^Show all \d+(?: jobs)?$/u });
     await expect(officerScreen.locator('[data-testid^="ward-officer-job-"]').first()).toBeVisible();
     if ((await jobCard.count()) === 0 && (await showAllJobs.count()) > 0) await showAllJobs.click();
     await expect(jobCard, "the booked job must appear in the officer's own list").toBeVisible();

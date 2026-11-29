@@ -1566,7 +1566,8 @@ html .moreList > :is(a, button) > svg {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  /* Design sweep (r10): the 40px target floor. */
+  min-height: 40px;
   padding: 0 12px 0 14px;
   border: 1px solid var(--wf-on-hero-line);
   border-radius: var(--wf-r-pill);

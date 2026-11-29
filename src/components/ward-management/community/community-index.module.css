@@ -466,6 +466,10 @@
 }
 
 .familyLink {
+  /* Design sweep (r10): a column-head link on its own is a control, so it keeps the 40px target. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
   color: var(--wf-ink-1);
   font-weight: 600;
   text-decoration: none;

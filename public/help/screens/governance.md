@@ -9,9 +9,8 @@ Recorded decisions to review, gaps by site and the audit trail for this session.
 1. What to review. Recorded decisions waiting for review, such as overrides and refusals, for this session.
 2. Newest to review. The newest event waiting for review. Open newest opens it.
 3. Governance actions. PIR chronology opens the patient chronology report. Repeat break glass highlights repeated openings when there are any.
-4. Views. Review, Forms to chase, Audit trail, Registers and Reports.
-5. Show. All, Overrides, Steps not saved, or Record access.
-6. Waiting for review. Newest first. Choose an event and its detail opens beside the list.
+4. Views. Review, Forms to chase, Audit trail and Registers.
+5. Waiting for review. Newest first. Choose an event and its detail opens beside the list.
 
 ## On a phone
 

@@ -14,7 +14,7 @@ What is addressed to this desk right now, across every movement and referral.
 6. Show open alerts. Act now, Waiting, Notices or Yours. All shows every one again.
 7. Group by. Urgency lists act now first. Owner groups the alerts by who has them.
 8. Open an alert. Each alert opens the record it is about.
-9. Expected from recorded dates. Lines set in Settings: beds expected to be short tomorrow, the ED access target and expected beds that got worse.
+9. Expected from recorded dates. Lines set in Settings: beds expected to be short tomorrow, the ED access target and expected beds that got worse. They join this list when one is crossed.
 10. Notices. For information only, such as an arrival running late.
 11. The order. How the list is ordered: act now first, then waiting, oldest first in each.
 

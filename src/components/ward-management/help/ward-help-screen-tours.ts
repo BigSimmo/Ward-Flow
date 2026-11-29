@@ -66,13 +66,11 @@ const MORE_SCREENS: readonly Around[] = [
         title: "Every ED at a glance",
         body: "One tile per emergency department, with how many are waiting and the longest wait. Choose a tile to narrow the list to that ED, and again to clear it.",
       }),
-      step(
-        { sel: '#main-content [role="radiogroup"][aria-label="Home list"]' },
-        {
-          title: "Needs you and Flow",
-          body: "Needs you is what needs a person. Flow lists every open movement, and its tabs narrow it by stage. On a phone, Later today is the third list.",
-        },
-      ),
+      // On a computer Home holds one list, Needs you, with no switch; a phone or tablet keeps the switch.
+      step([{ sel: '#main-content [role="radiogroup"][aria-label="Home list"]' }, id("home-lists")], {
+        title: "Needs you",
+        body: "Needs you is what needs a person, with More at its right. On a phone, Later today is the second list.",
+      }),
       step(id("ward-home-more"), { title: "More", body: "Today's review, Night view and Alerts history." }),
       step(id("home-since-banner"), {
         title: "Since the time shown",
@@ -154,49 +152,23 @@ const MORE_SCREENS: readonly Around[] = [
     ],
   },
   {
+    // Find (mock-up, 26 Nov 2026): the Places address became Find, one page with a tab each for People,
+    // Wards, EDs, Community teams and Suburbs. It opens on People, so the walk round starts there.
     screen: "hub",
-    name: "Places",
-    keywords: "places hub network wards eds teams pin catchments",
+    name: "Find",
+    keywords: "find places hub network wards eds teams suburbs people search",
     steps: [
-      step([id("hub-top"), HERO], {
-        title: "What needs a check",
-        body: "The band names the wards whose bed count is old, with the ward to ask first.",
+      step(named("Find", "nav"), {
+        title: "One tab each",
+        body: "People, Wards, EDs, Community teams and Suburbs. Words typed in one tab's search box carry to the next tab.",
       }),
-      step(id("hub-ask-stale"), { title: "Ask the ward", body: "Sends that ward a request to confirm its beds." }),
-      step(id("hub-glance-trigger"), {
-        title: "At a glance",
-        body: "Opens wards that need a bed check, wards by service, and the places you pinned or opened lately.",
+      step(id("ward-patient-typeahead-input"), {
+        title: "Find a person",
+        body: "Type a name, UMRN, place or date of birth. Choose another tab to find a ward, ED or team.",
       }),
-      step(
-        { sel: 'nav[aria-label="Places views"]' },
-        {
-          title: "Places and Catchments",
-          body: "Places lists the network. Catchments finds which community team covers a suburb.",
-        },
-      ),
-      step(named("Search wards, EDs and community teams", "input"), {
-        title: "Search places",
-        body: "Type a ward, hospital, ED, team or service.",
-      }),
-      // The phone has one button that switches between By service and A to Z.
-      step([named("Sort", '[role="radiogroup"]'), { sel: '[data-testid="hub-top"] button[aria-pressed]' }], {
-        title: "Sort",
-        body: "Sets how the places are listed: by service or A to Z.",
-      }),
-      step(named("Show", '[role="radiogroup"]'), {
-        title: "Show",
-        body: "All, Wards, EDs or Teams, with how many of each.",
-      }),
-      step(
-        { sel: "#hub-results" },
-        {
-          title: "The network",
-          body: "Every place, grouped by service. Choose one to see who is heading or waiting there, then refer or open it.",
-        },
-      ),
-      step(id("hub-teams-fold"), {
-        title: "Community teams",
-        body: "Teams are folded to keep the list short. Open the fold to list them.",
+      step(named("Where people are now", '[role="radiogroup"]'), {
+        title: "Where people are now",
+        body: "Everyone in the system by where they are now. Choose one to narrow the list.",
       }),
     ],
   },
@@ -401,10 +373,11 @@ const AROUND: readonly Around[] = [
         body: "All shows the open movements and today's resolved ones. Resolved today shows only those closed since midnight.",
       }),
       // D-265: the timeline shows by default; light the Graph or Table bar when Table is chosen.
-      step([id("ward-movement-horizon"), id("movements-timeline-switch")], {
+      // Simplification (26 Nov 2026): the graph shows only once Graph is chosen on the list head.
+      step([id("ward-movement-horizon"), named("Show today’s traffic as", '[role="radiogroup"]')], {
         device: "desk",
         title: "The timeline",
-        body: "What is coming up for each receiving ward. Graph or Table above it swaps it for the people list.",
+        body: "What is coming up for each receiving ward. Graph on the list head shows it above the list; Table hides it.",
       }),
       step(named("Transport right now", "section"), {
         device: "desk",
@@ -506,10 +479,18 @@ const AROUND: readonly Around[] = [
         title: "Start meeting",
         body: "Starts the meeting clock. Press it again to stop; History records how long the meeting took.",
       }),
-      step([id("ward-handover-digest-open"), id("ward-handover-phone-digest")], {
-        title: "Digest",
-        body: "The shift digest: a short summary of this shift to read or copy.",
-      }),
+      // Audit three #28: the Shift digest sits under the hero's Share chip, on a computer and a phone.
+      step(
+        [
+          id("ward-handover-digest-open"),
+          id("ward-handover-phone-digest"),
+          { sel: 'button[aria-haspopup="menu"]', text: "Share" },
+        ],
+        {
+          title: "Digest",
+          body: "Share holds the Shift digest: a short summary of this shift to read or copy.",
+        },
+      ),
       step([id("ward-handover-hero-sign-off"), id("ward-handover-phone-sign-off")], {
         acts: ["RECORD_HANDOVER_SIGN_OFF", "RECORD_SITE_HANDOVER_SIGN_OFF"],
         title: "Sign off",
@@ -567,7 +548,9 @@ const AROUND: readonly Around[] = [
         title: "Who the wait is on",
         body: "Split by who can move it on next: you, the ED, the wards, transport or someone else. Press one to show only theirs.",
       }),
+      // Final look (26 Nov 2026): a phone has no list head, so Filters is on a computer only.
       step(id("delays-filters"), {
+        device: "desk",
         title: "Filters",
         body: `Due soon or on you, Form due, For handover, Locked bed and No update ${SILENT_WARD_FIRST_REMINDER_MINUTES / 60}h+ each narrow the list. Show everyone clears them.`,
       }),
@@ -576,10 +559,11 @@ const AROUND: readonly Around[] = [
         body: "Longest wait first. Open a row to deal with what is holding it up.",
       }),
       step(id("delays-export"), { device: "desk", title: "Export", body: "Saves the list as a spreadsheet." }),
-      step(named("Escalations and resolved", "section"), {
+      // The follow-up opens beside the list from Follow-up on its head (Audit three #21).
+      step([named("Escalations and resolved", "section"), id("delays-follow-up")], {
         device: "desk",
         title: "Today's follow-up",
-        body: "Attention, Escalated and Done today. Open a person to act or to read the reply.",
+        body: "Follow-up opens Attention, Escalated and Done today. Open a person to act or to read the reply.",
       }),
       step(named("Delay graphs", "section"), {
         device: "desk",
@@ -608,10 +592,11 @@ const AROUND: readonly Around[] = [
         title: "Discharge actions",
         body: "Ask wards about dates that have passed. Share holds Copy counts, Export list and Print list. On a phone, Per day and Filter sit here too.",
       }),
-      step(id("ward-discharge-barrier-bars"), {
+      // Audit three #61: on a computer the reasons strip shows with Held up, so Held up stands in for it.
+      step([id("ward-discharge-barrier-bars"), id("ward-discharge-kpi-blocked")], {
         device: "desk",
         title: "Held up by reason",
-        body: "What is holding discharges up, counted by reason. Press a reason to highlight its discharges.",
+        body: "Held up shows what is holding discharges up, counted by reason. Press a reason to highlight its discharges.",
       }),
       step(id("ward-discharge-tabs"), {
         title: "Now and History",
@@ -626,7 +611,11 @@ const AROUND: readonly Around[] = [
         title: "Held up first",
         body: "Discharges with something in the way come first. Open one to see what is holding it up and which bed it frees.",
       }),
-      step(id("ward-discharge-export"), { device: "desk", title: "Export", body: "Saves the list as a spreadsheet." }),
+      step([id("ward-discharge-export"), id("ward-discharge-share")], {
+        device: "desk",
+        title: "Export",
+        body: "Share holds Export list, which saves the list as a spreadsheet.",
+      }),
     ],
   },
   {
@@ -738,14 +727,14 @@ const AROUND: readonly Around[] = [
       }),
       step([id("ward-out-of-area-tabs"), id("ward-out-of-area-phone-tabs")], {
         title: "Views",
-        body: "Away now and History. On a phone: My list, Everyone and Beds.",
+        body: "Away now and History, on a computer and on a phone.",
       }),
       step(
-        { sel: "#ward-out-of-area-phone-panel-needs" },
+        { sel: "#ward-out-of-area-phone-panel-now" },
         {
           device: "phone",
-          title: "My list",
-          body: "Leaving today, Ready to go home, then the people whose return date is in the next 2 days. Open a person for their return plan.",
+          title: "Away now",
+          body: "Leaving today first, then everyone away from home. Open a person for their return plan.",
         },
       ),
       // An empty list draws one line saying why in place of the table (D-193: only checked travel times show).
@@ -754,10 +743,11 @@ const AROUND: readonly Around[] = [
         title: "The list",
         body: "Each person's home region, placement and discharge date. When nobody is listed, one line says why.",
       }),
-      step(id("ward-out-of-area-subject"), {
+      // Audit three #68: nobody away gives one empty state, with no side cards, so it stands in.
+      step([id("ward-out-of-area-subject"), id("ward-out-of-area-empty-state")], {
         device: "desk",
         title: "Return plan",
-        body: "Choose a person and their return plan opens in a side panel: receiving bed, transport and dispatch.",
+        body: "Choose a person and their return plan opens in a side panel: receiving bed, transport and dispatch. With nobody away, this says why.",
       }),
     ],
   },
@@ -826,12 +816,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("ward-governance-tabs"), {
         title: "Views",
-        body: "Review, Forms to chase, Audit trail, Registers and Reports.",
-      }),
-      step(named("Show in the review list", '[role="radiogroup"]'), {
-        device: "desk",
-        title: "Show",
-        body: "All, Overrides, Steps not saved, or Record access.",
+        body: "Review, Forms to chase, Audit trail and Registers.",
       }),
       step(id("wf-group-head"), {
         device: "phone",
@@ -929,9 +914,9 @@ const AROUND: readonly Around[] = [
         title: "Views and services",
         body: "Cards, Table or Lanes, and one health service's EDs.",
       }),
-      step(id("ed-index-match-count"), {
+      step([named("Emergency department filters", "section"), id("ed-index-match-count")], {
         title: "Filter and Sort",
-        body: "Filter by status, and Sort by longest wait or most waiting. The count says how many EDs show.",
+        body: "Filter by status, and Sort by longest wait or most waiting. Once a filter is on, a count says how many EDs show.",
       }),
       step([starts("ed-index-card-"), HERO], {
         title: "Each ED",
@@ -995,12 +980,22 @@ const AROUND: readonly Around[] = [
         title: "Sort and highlight",
         body: "Sort by longest wait, tier or name. Highlight marks rows without hiding anyone.",
       }),
-      step(named("Highlight", '[role="group"]'), {
-        device: "phone",
-        title: "Highlight",
-        body: "Lights the people who match, such as Tier 1, without hiding anyone.",
-      }),
-      step([id("ward-patient-search-share"), id("ward-census-export")], {
+      // Audit four #107: on a phone the highlight chips are one Highlight menu.
+      step(
+        [
+          named("Highlight", '[role="group"]'),
+          {
+            sel: '[data-testid="ward-patient-search-results-console"] button[aria-haspopup="menu"]',
+            text: "Highlight",
+          },
+        ],
+        {
+          device: "phone",
+          title: "Highlight",
+          body: "Lights the people who match, such as Tier 1, without hiding anyone.",
+        },
+      ),
+      step([id("ward-patient-search-share"), id("ward-census-export"), id("ward-census-share")], {
         device: "desk",
         title: "Share",
         body: "Copy list copies the rows as text. Export saves them as a spreadsheet. Print is here too.",
@@ -1039,10 +1034,10 @@ const AROUND: readonly Around[] = [
         body: "Urgency lists act now first. Owner groups the alerts by who has them.",
       }),
       step(id("ward-alerts-open"), { title: "Open an alert", body: "Each alert opens the record it is about." }),
-      // With no forecast line today the group is not drawn, so the Forecast filter stands in.
-      step(id("ward-alerts-forecast"), {
+      // With no forecast line today the group is not drawn, so the open alerts list it joins stands in.
+      step([id("ward-alerts-forecast"), named("Alerts", "section")], {
         title: "Expected from recorded dates",
-        body: "Lines set in Settings: beds expected to be short tomorrow, the ED access target and expected beds that got worse.",
+        body: "Lines set in Settings: beds expected to be short tomorrow, the ED access target and expected beds that got worse. They join this list when one is crossed.",
       }),
       step(id("ward-alerts-notices"), {
         title: "Notices",

@@ -812,8 +812,12 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
 
     // --- Step 2: raise the referral. R2.1: nothing arrives answered — the footer names how many
     // answers are still needed until every one of them is given. Audit 11 Oct 2026: the footer now
-    // counts in the Ready to send checklist's own unit ("5 of 9 items still needed"), so the two agree. ---
-    await expect(sheet).toContainText(/[1-9][0-9]* of [0-9]+ items still needed/u);
+    // counts in the Ready to send checklist's own unit ("5 of 9 items still needed"), so the two agree.
+    // Audit three #40 (r10): the foot now names only who it goes to; the stepper says how many each
+    // step still needs ("6 needed") and the foot's line names what is missing. ---
+    // The stepper's figures run into their neighbours in textContent ("urgency6 needed6"), so no \\b.
+    await expect(sheet).toContainText(/[1-9][0-9]* needed/u);
+    await expect(sheet).toContainText(/Needs [A-Z]/u);
     // High-acuity nursing answered "no" here and "yes" in the far-placement journey below, so the
     // acuity gate is exercised both ways somewhere in this file rather than only ever seeing "no".
     // Transport is needed (Mental Health Transport), as it was on the retired form.
@@ -1134,8 +1138,11 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
     // list says that is for want of a travel time, never that nobody is far.
     await expect(page.locator('[data-testid^="ward-out-of-area-card-"]')).toHaveCount(0);
     await page.setViewportSize({ width: 769, height: 900 });
+    // Audit three #68 (r10): nobody away gives one empty state, titled "Nobody is in a bed far from
+    // home", whose line still says how many have no travel time recorded (D-174).
+    await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText("Nobody is in a bed far from home");
     await expect(page.getByTestId("ward-out-of-area-empty")).toHaveText(
-      /^Nobody is shown as far from home\. \d+ (?:person has|people have) no travel time recorded\.$/u,
+      /^[1-9]\d* (?:person has|people have) no travel time recorded\. Checked at .+\.$/u,
     );
     await expect(page.locator('[data-testid^="ward-out-of-area-row-"]')).toHaveCount(0);
     await expect(page.getByTestId("ward-out-of-area-table")).toHaveCount(0);

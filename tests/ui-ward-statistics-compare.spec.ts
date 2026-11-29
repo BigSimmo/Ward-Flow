@@ -46,8 +46,11 @@ test.describe("@mockup the comparisons screen keeps every row's identity on scre
     await expect(page.getByTestId("ward-statistics-compare-phone")).toBeVisible({ timeout: 15_000 });
     await page.setViewportSize({ width: NARROW_WIDTHS[0], height: 812 });
     await expect(page.getByTestId("ward-statistics-compare-phone")).toHaveCount(0);
-    // v6: each comparison card opens on its chart; its Data view is the table measured below.
-    for (const radio of await page.getByRole("radio", { name: "Data" }).all()) await radio.click();
+    // v6: each comparison card opens on its chart; its Table view (r10's name for Data) is the
+    // table measured below. Both cards have one, so the floor below still needs both tables.
+    const tableViews = page.getByRole("radio", { name: "Table", exact: true });
+    await expect(tableViews).toHaveCount(2);
+    for (const radio of await tableViews.all()) await radio.click();
 
     // The streamed-content guard the discharges spec uses, for the same reason: React leaves a
     // hidden staging copy of the screen in the document for a moment, so every testid resolves

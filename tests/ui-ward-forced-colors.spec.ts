@@ -119,7 +119,8 @@ test("@mockup forced colours is actually active, or nothing below means anything
 });
 
 // The wave 4 Ward page (PR #1659) draws no WardPanel or WardChip, so these three checks read the
-// screens that still do: Movements has panels and chips, Search has panels with headers.
+// screens that still do: Movements has panels, its Resolved today tab has chips, Community has a panel
+// with a header.
 test("@mockup a panel's border survives forced colours", async ({ page }) => {
   await open(page, "/bedchart/movements");
   const panel = await measure(page, '[data-ward-primitive="panel"]', "border");
@@ -133,7 +134,9 @@ test("@mockup a panel's border survives forced colours", async ({ page }) => {
 });
 
 test("@mockup a chip's border survives forced colours, and its words carry the state either way", async ({ page }) => {
-  await open(page, "/bedchart/movements");
+  // Audit four (r10): open Movements rows no longer carry chips; the Resolved today tab's rows still
+  // carry each movement's outcome chip ("Arrived", "Did not proceed").
+  await open(page, "/bedchart/movements?tab=resolved");
   const chip = await measure(page, '[data-ward-primitive="chip"]', "border");
 
   expect(chip.found, "no chip on this screen — the assertion below would be vacuous").toBeGreaterThan(0);
@@ -174,7 +177,8 @@ test("@mockup a chip's border survives forced colours, and its words carry the s
  * the message says which colours, so the fix arrives with evidence attached.
  */
 test("@mockup a panel's outline and its header rule agree under forced colours", async ({ page }) => {
-  await open(page, "/bedchart/search");
+  // Audit four (r10): Search's panels lost their headers; the Community A–Z card keeps one.
+  await open(page, "/bedchart/community");
 
   const pair = await page.evaluate(() => {
     const panel = document.querySelector('[data-ward-primitive="panel"]');

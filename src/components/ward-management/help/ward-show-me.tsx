@@ -78,9 +78,13 @@ export function WardShowMe({ id, onClose, onBack }: { id: string; onClose: () =>
   useEffect(() => {
     if (!permitted || went.current || !href || offline) return;
     const [path, tab] = href.split("#");
+    // Find (26 Nov 2026) holds People, Wards, EDs and teams at one address, one `?tab=` each, so the
+    // same path on another tab is still somewhere else: Find's walk round from its Wards tab opens People.
+    const [bare, query = ""] = path.split("?");
+    const otherTab = new URLSearchParams(query).get("tab") !== new URLSearchParams(window.location.search).get("tab");
     navigateWithDirtyGuard(() => {
       went.current = true;
-      if (pathname !== path) router.push(href);
+      if (pathname !== bare || otherTab) router.push(href);
       else if (tab && window.location.hash !== `#${tab}`) window.location.hash = tab;
     });
   }, [href, pathname, router, permitted, offline]);

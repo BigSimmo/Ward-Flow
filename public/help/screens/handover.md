@@ -11,7 +11,7 @@ A point-in-time handover sheet for the next shift, ready to print.
 3. Since the last handover. What is new since the last handover, such as new referrals and moves.
 4. Ward replies due. Times a ward said it would ring back. Chase the overdue ones first.
 5. Start meeting. Starts the meeting clock. Press it again to stop; History records how long the meeting took.
-6. Digest. The shift digest: a short summary of this shift to read or copy.
+6. Digest. Share holds the Shift digest: a short summary of this shift to read or copy.
 7. Sign off. Sign off shows how many checks are clear. Open it, work through the Before you sign checks, then choose Sign off.
 8. Patients, Beds and History. Patients is the handover sheet. Beds lists the beds ready, and History the handovers signed before.
 9. Set up the sheet. Show filters the sheet to a ward or service. Arrange the sheet sets Group, Sort and Detail, and the other controls highlight rows.

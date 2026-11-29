@@ -377,8 +377,13 @@ test.describe("@mockup Ward shell bar", () => {
     const before = await readChrome();
     const graph = page.getByRole("region", { name: "Delay graphs", exact: true });
     const graphWidth = (await graph.boundingBox())!.width;
-    const rail = page.getByRole("region", { name: "Escalations and resolved", exact: true });
-    const person = page.getByRole("region", { name: "Why this person is waiting", exact: true });
+    // r10: the registers left the page column for a side sheet opened from the list's Follow-up
+    // button, so that opener is what must stay put under the drawer; the registers are opened last.
+    const rail = page.getByTestId("delays-follow-up");
+    const registers = page.getByRole("region", { name: "Escalations and resolved", exact: true });
+    // Simplification mock-up (26 Nov 2026): on a laptop the coordinator's person opens in the
+    // Movement drawer, named for the person and "what is recorded".
+    const person = page.getByRole("dialog", { name: /— what is recorded$/u });
     await expect(rail).toBeVisible();
     await page
       .getByTestId(/^delays-select-/u)
@@ -392,6 +397,9 @@ test.describe("@mockup Ward shell bar", () => {
     await expect(person).toHaveCount(0);
     await expect(rail).toBeVisible();
     await expect.poll(readChrome).toEqual(before);
+    await rail.click();
+    await expect(registers).toBeVisible();
+    await expect(registers).toHaveCount(1);
   });
 
   /**

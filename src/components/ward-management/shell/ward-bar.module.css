@@ -4252,7 +4252,10 @@
   .scopeBadgeBtn.scopeBadgeBtn {
     font-size: var(--wf-fs-14);
     max-width: 100%;
-    min-width: 0;
+    /* Design sweep (r10): squeezed to its dot and caret, the chip still fills its 2.75rem slot,
+       so the target never drops under 40px wide. */
+    min-width: 2.75rem;
+    justify-content: center;
   }
 
   .scopeBadgeBtn.scopeBadgeBtn .scopeBadgeLabel {
