@@ -767,35 +767,22 @@ export function PatientTransitOperations({
               because a hold is a bed kept while a patient is on leave. */}
           {open && movement.stage === "accepted_awaiting_bed" && destination && (
             <>
-              <dl className={styles.pullFacts} data-testid="ward-transit-pull-facts">
-                <div>
+              {/* U8 fix: one two-row label and value grid; where the facts came from is said once. */}
+              <div className={styles.pullFactsBlock}>
+                <dl className={styles.pullFacts} data-testid="ward-transit-pull-facts">
                   <dt>Legal status</dt>
-                  <dd>
-                    {movement.legalStatus}
-                    <small>
-                      {pullFactSourceText(pullFactSource(true, false, "Recorded on the journey", "coordinator"))}
-                    </small>
-                  </dd>
-                </div>
-                {pullFormAsked ? null : (
-                  <div>
-                    <dt>Legal form</dt>
-                    <dd>
-                      {movement.legalForm ? legalFormName(movement.legalForm) : "Not recorded"}
-                      <small>
-                        {pullFactSourceText(
-                          pullFactSource(
-                            movement.legalForm !== undefined,
-                            false,
-                            "Recorded on the journey",
-                            "coordinator",
-                          ),
-                        )}
-                      </small>
-                    </dd>
-                  </div>
-                )}
-              </dl>
+                  <dd>{movement.legalStatus}</dd>
+                  {pullFormAsked ? null : (
+                    <>
+                      <dt>Legal form</dt>
+                      <dd>{movement.legalForm ? legalFormName(movement.legalForm) : "Not recorded"}</dd>
+                    </>
+                  )}
+                </dl>
+                <p className={styles.pullFactsSource}>
+                  {pullFactSourceText(pullFactSource(true, false, "Recorded on the journey", "coordinator"))}
+                </p>
+              </div>
               {pullFormAsked ? (
                 <div data-testid="ward-transit-pull-form" data-value={pullForm}>
                   <ChipGroup label="Legal form">

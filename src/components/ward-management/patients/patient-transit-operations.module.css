@@ -1007,17 +1007,18 @@
   gap: var(--wf-s-2);
 }
 
-/* U8 (30 Nov 2026): what the pull carries, as two read lines with where each came from. */
-.pullFacts {
+/* U8 (30 Nov 2026): what the pull carries, as one two-row label and value grid, with where it came
+   from said once under it. */
+.pullFactsBlock {
   display: grid;
-  gap: var(--wf-s-1);
-  margin: 0;
+  gap: 2px;
 }
 
-.pullFacts > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--wf-s-2);
+.pullFacts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px var(--wf-s-3);
+  margin: 0;
   font: 400 var(--wf-fs-13) / 20px var(--wf-font);
 }
 
@@ -1026,16 +1027,14 @@
 }
 
 .pullFacts dd {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0 var(--wf-s-2);
+  min-width: 0;
   margin: 0;
   color: var(--wf-ink-1);
   font-weight: 600;
 }
 
-.pullFacts small {
+.pullFactsSource {
+  margin: 0;
   color: var(--wf-ink-2);
-  font-size: var(--wf-fs-12);
-  font-weight: 400;
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
