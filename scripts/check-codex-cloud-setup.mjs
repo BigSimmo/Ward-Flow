@@ -8,10 +8,7 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // Split foreign identifiers so static repository greps do not self-match the guard list.
-const FORBIDDEN_FOREIGN_REFS = [
-  "sjrfecxgysuk" + "kwxsowpy",
-  "rail" + "way",
-];
+const FORBIDDEN_FOREIGN_REFS = ["sjrfecxgysuk" + "kwxsowpy", "rail" + "way"];
 
 const FORBIDDEN_MCP_KEYS = new Set([
   "bearer_token_env_var",
