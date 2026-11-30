@@ -33,6 +33,8 @@ import {
 import { crewLimitFor } from "@/components/ward-management/officer/officer-crew-only";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { usePermit } from "@/components/ward-management/shell/use-permit";
+import type { Change } from "@/components/ward-management/ward-permit";
 import { edById } from "@/components/ward-management/ward-sites";
 import { transportRouteLabels } from "./movements-screen-helpers";
 import s from "./movement-check-in-drawer.module.css";
@@ -69,6 +71,16 @@ export function MovementCheckInDrawer({
   const accessLifetime = useWardShellPublic()?.accessLifetime;
   const [identityChecked, setIdentityChecked] = useState<ReadonlySet<string>>(() => new Set());
   const [collectCheck, setCollectCheck] = useState(false);
+
+  // Item 31 (30 Nov 2026 rulings, Fable S1): only the receiving side records an arrival. A desk the
+  // server's place rule would refuse for this journey (the sending side) is not offered the step.
+  // The rule is a coordinator's place rule; a desk following along keeps its disabled step and reason.
+  const arrivalPermit = usePermit({
+    type: "PATIENT_ARRIVED",
+    role: actingRole,
+    movementId: movementId ?? "",
+  } as Change);
+  const arrivalHidden = access.role === "coordinator" && arrivalPermit.kind === "never";
 
   const movement = movementId ? movements.find((candidate) => candidate.id === movementId) : undefined;
   if (!movement) return null;
@@ -126,7 +138,7 @@ export function MovementCheckInDrawer({
               void recordCollected();
             },
           }
-        : leg === "Collected"
+        : leg === "Collected" && !arrivalHidden
           ? {
               verb: "Record arrival",
               heading: `Record arrival at ${destinationLabel}`,
