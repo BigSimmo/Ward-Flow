@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 207 CURRENT ENGINE EVENTS
-Source-contract SHA256: 9b81b0d1346412b026134a53338f0ef5a7f024838bceece8488e2524115d0e07
+Source-contract SHA256: 55a139810e26dc81c799faf7786e6d06408706ec459fd8086189302c0df8654b
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -67,7 +67,7 @@ Source-contract SHA256: 9b81b0d1346412b026134a53338f0ef5a7f024838bceece8488e2524
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:65
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1786
-  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:468
+  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:471
 - RECORD_LEGAL_FORM_EXPIRY — diagram-reviewed; event roles: ed, coordinator, ward
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:75
@@ -94,7 +94,7 @@ Source-contract SHA256: 9b81b0d1346412b026134a53338f0ef5a7f024838bceece8488e2524
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:85
   Event/dispatch reference: src/components/ward-management/ward-flow-overridable-events.ts:24
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1788
-  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:713
+  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:716
 - ACCEPT_IN_PRINCIPLE — diagram-reviewed; event roles: ward, coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:86
@@ -190,12 +190,12 @@ Source-contract SHA256: 9b81b0d1346412b026134a53338f0ef5a7f024838bceece8488e2524
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:114
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1792
-  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:1216
+  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:1219
 - CHANGE_LEGAL_STATUS — diagram-reviewed; event roles: coordinator, ed, ward, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:115
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1793
-  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:1257
+  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:1260
 - RELEASE_PULL — diagram-reviewed; event roles: coordinator, ward
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:116
@@ -272,7 +272,7 @@ Source-contract SHA256: 9b81b0d1346412b026134a53338f0ef5a7f024838bceece8488e2524
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:197
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1787
-  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:516
+  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:519
 - RECORD_LEFT_DEPARTMENT — diagram-reviewed; event roles: ed, coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:198
@@ -1054,7 +1054,7 @@ Source-contract SHA256: 9b81b0d1346412b026134a53338f0ef5a7f024838bceece8488e2524
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:381
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1789
-  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:921
+  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:924
 - REQUEST_CAPACITY_REFRESH — diagram-reviewed; event roles: coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:384
@@ -1158,7 +1158,7 @@ Source-contract SHA256: 9b81b0d1346412b026134a53338f0ef5a7f024838bceece8488e2524
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:494
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1791
-  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:1162
+  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:1165
 - STEP_BACK_STAGE — diagram-reviewed; event roles: coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:501
@@ -1173,7 +1173,7 @@ Source-contract SHA256: 9b81b0d1346412b026134a53338f0ef5a7f024838bceece8488e2524
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:505
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1790
-  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:1107
+  Event/dispatch reference: src/components/ward-management/ward-flow-referral-send-events.ts:1110
 - MARK_NOTICE_READ — diagram-reviewed; event roles: coordinator, ed, ward, officer, community, bed_manager
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:515

@@ -825,7 +825,7 @@ export function ReferralMatchView({
                 data-testid="ward-referral-match-confirm-accept-emergency_department"
                 onClick={handleEdAccept}
               >
-                Confirm ED review
+                Confirm: accept ED review
               </Button>
               <button
                 type="button"

@@ -317,7 +317,7 @@ describe("item 2: the ED 24 hour clock starts at the recorded ED arrival", () =>
     legalFormCode: null,
   } as const;
 
-  it("a bed request with no arrival recorded says so and is never past 24 hours", () => {
+  it("a bed request with no arrival recorded keeps its clock for now, and the guard holds a flagged one", () => {
     const seed = seedWardFlowState();
     const next = wardFlowReducer(seed, {
       type: "RAISE_REFERRAL",
@@ -327,8 +327,11 @@ describe("item 2: the ED 24 hour clock starts at the recorded ED arrival", () =>
       draft,
     } as never);
     expect(next.rejections.slice(seed.rejections.length)).toEqual([]);
-    const raised = next.movements.at(-1)!;
-    expect(raised.edArrivalNotRecorded).toBe(true);
+    const unflagged = next.movements.at(-1)!;
+    // Fable review (30 Nov 2026): the flag waits for an ED arrival field, so the clock still runs.
+    expect(unflagged.edArrivalNotRecorded).toBeUndefined();
+    expect(minutesInEd(unflagged, NOW + 30)).toBe(30);
+    const raised = { ...unflagged, edArrivalNotRecorded: true as const };
     const later = NOW + 30 * 60;
     expect(edWaitStart(raised)).toBeUndefined();
     expect(minutesInEd(raised, later)).toBeUndefined();
@@ -337,7 +340,7 @@ describe("item 2: the ED 24 hour clock starts at the recorded ED arrival", () =>
     expect(ED_ARRIVAL_NOT_RECORDED).toBe("ED arrival time not recorded");
   });
 
-  it("a bed request raised from a referral counts from the recorded arrival, not the raise", () => {
+  it("a bed request raised from a referral that was not continued keeps the raise time for now", () => {
     let state = seedWardFlowState();
     state = wardFlowReducer(state, {
       type: "RECEIVE_REFERRAL",
@@ -373,8 +376,9 @@ describe("item 2: the ED 24 hour clock starts at the recorded ED arrival", () =>
     expect(next.rejections.slice(state.rejections.length).map((rejection) => rejection.reason)).toEqual([]);
     const raised = next.movements.at(-1)!;
     expect(raised.edArrivalNotRecorded).toBeUndefined();
-    expect(raised.openedAt).toBe(arrivedAt);
-    expect(minutesInEd(raised, NOW)).toBe(480);
+    // Fable review (30 Nov 2026): back-dating this path broke the missed-request and handover checks.
+    expect(raised.openedAt).toBe(NOW);
+    expect(arrivedAt).toBeLessThan(NOW);
   });
 
   it("seeded and older records keep counting from openedAt", () => {

@@ -151,7 +151,7 @@ function median(values: number[]): number | undefined {
  */
 function acceptanceDurationMinutes(movement: Movement): number | undefined {
   if (movement.acceptedUnitId === undefined) return undefined;
-  if (movement.acceptedAt !== undefined) return movement.acceptedAt - movement.openedAt;
+  if (movement.acceptedAt !== undefined) return Math.max(0, movement.acceptedAt - movement.openedAt);
   if (movement.withdrawnReferrals.length === 0) return undefined;
   return movement.withdrawnReferrals[0].at - movement.openedAt;
 }

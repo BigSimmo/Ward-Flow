@@ -320,16 +320,18 @@ export function reduceReferralSendEvent(
       const edReferral = department && continuedAcceptance ? raisedFrom : undefined;
       /**
        * Item 2 (30 Nov 2026 rulings, CLIN Q2): the ED 24 hour clock starts at the recorded ED
-       * arrival, on every path. The arrival is the linked referral's earliest recorded presence:
+       * arrival. The arrival is the linked referral's earliest recorded presence:
        * `inDepartmentAt` or `triagedAt`, whichever came first (triage implies presence, as
-       * `hasArrivedInDepartment` reads it; the earlier one never hides time already waited). A journey at a department with no recorded arrival opens as before and is
-       * marked `edArrivalNotRecorded`, so its row says so and it is never counted past 24 hours
-       * (the D-210 item 4 pattern).
+       * `hasArrivedInDepartment` reads it; the earlier one never hides time already waited). A journey with no recorded arrival opens as before. Marking it
+       * `edArrivalNotRecorded` (the D-210 item 4 pattern) waits for an ED arrival field.
        */
       const presence = [raisedFrom?.inDepartmentAt, raisedFrom?.triagedAt].filter(
         (at): at is Instant => at !== undefined,
       );
-      const recordedEdArrival = department && presence.length > 0 ? Math.min(...presence) : undefined;
+      // Fable review (30 Nov 2026): only a continued ED acceptance starts at the arrival for now. A
+      // raise from a referral that was not continued keeps the raise time, which the missed-request,
+      // handover and since-last-look checks read as when the request was made.
+      const recordedEdArrival = edReferral && presence.length > 0 ? Math.min(...presence) : undefined;
       const openedAt =
         recordedEdArrival !== undefined
           ? Math.min(recordedEdArrival, event.now)
@@ -354,7 +356,8 @@ export function reduceReferralSendEvent(
                 : { transportNeed: { needed: false, at: event.now } }),
             }),
         openedAt,
-        ...(department && recordedEdArrival === undefined ? { edArrivalNotRecorded: true as const } : {}),
+        // `edArrivalNotRecorded` is not written yet (Fable review, 30 Nov 2026): the ED form has no
+        // arrival field, so every ordinary request would lose its clock. Its readers stay in place.
         patientId,
         // `undefined` when nobody referred this person, a real answer. Never a manufactured id: the
         // guard above refuses anything that does not resolve.

@@ -621,6 +621,6 @@ export function waitingOrderLine(flat: boolean): string {
   // Item 16 (30 Nov 2026 rulings, psychology P10): Needs attention is pinned above the longest
   // waits, so "Longest wait first" was true inside each group only. Words only.
   return flat
-    ? "Urgent first, then longest wait"
+    ? "Form times first, then longest wait"
     : "Form times first, then every other reason. Longest wait first in each.";
 }
