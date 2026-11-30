@@ -63,7 +63,34 @@ export function waitingInEds(
  * used to count every open journey for "Over 8h", so it read 19 against Waiting's 15.
  */
 export function inEdOver(movement: Movement, now: Instant, minutes: number): boolean {
-  return isOpen(movement) && isWaitingInEd(movement) && Math.max(0, now - movement.openedAt) >= minutes;
+  return isOpen(movement) && isWaitingInEd(movement) && edWaitPast(movement, now, minutes);
+}
+
+/**
+ * Item 2 (30 Nov 2026 rulings): when the ED wait clock starts, the recorded ED arrival. A journey
+ * that started at an ED with no arrival time recorded (`Movement.edArrivalNotRecorded`) has no
+ * start: undefined, never `openedAt` (the raise time) dressed as arrival. Every seeded and older
+ * record's `openedAt` is its ED arrival.
+ */
+export function edWaitStart(movement: Pick<Movement, "openedAt" | "edArrivalNotRecorded">): Instant | undefined {
+  return movement.edArrivalNotRecorded ? undefined : movement.openedAt;
+}
+
+/** The words a row shows in place of an in-ED wait when no ED arrival time is recorded (item 2). */
+export const ED_ARRIVAL_NOT_RECORDED = "ED arrival time not recorded";
+
+/**
+ * Whether the ED wait has reached `minutes` (24 hours, 8 hours, the access target). False when no
+ * ED arrival time is recorded: such a person is never shown past a wait limit (item 2, the D-210
+ * item 4 pattern). The one test every "over 24h" figure and row reads.
+ */
+export function edWaitPast(
+  movement: Pick<Movement, "openedAt" | "edArrivalNotRecorded">,
+  now: Instant,
+  minutes: number,
+): boolean {
+  const start = edWaitStart(movement);
+  return start !== undefined && Math.max(0, now - start) >= minutes;
 }
 
 /**
@@ -79,9 +106,17 @@ export function minutesSinceReferral(movement: Pick<Movement, "referredAt">, now
   return movement.referredAt === undefined ? undefined : Math.max(0, now - movement.referredAt);
 }
 
-/** Time in the department, counted up from `openedAt`. Always labelled "in ED" where printed. */
-export function minutesInEd(movement: Pick<Movement, "openedAt">, now: Instant): number {
-  return Math.max(0, now - movement.openedAt);
+/**
+ * Time in the department, counted up from the recorded ED arrival (`edWaitStart`). Always labelled
+ * "in ED" where printed. Undefined when no ED arrival time is recorded: the row shows
+ * `ED_ARRIVAL_NOT_RECORDED` instead (item 2, 30 Nov 2026 rulings).
+ */
+export function minutesInEd(
+  movement: Pick<Movement, "openedAt" | "edArrivalNotRecorded">,
+  now: Instant,
+): number | undefined {
+  const start = edWaitStart(movement);
+  return start === undefined ? undefined : Math.max(0, now - start);
 }
 
 /** All ED-origin journeys remain open during transport; this is not physical ED occupancy. */

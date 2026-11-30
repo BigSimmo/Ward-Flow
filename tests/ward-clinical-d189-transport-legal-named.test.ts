@@ -84,6 +84,7 @@ describe("D-189 item 9(a): the invented flag no longer steers the held-bed steps
     });
     state = wardFlowReducer(state, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: NOW_ANCHOR + 4,
       movementId: movement.id,

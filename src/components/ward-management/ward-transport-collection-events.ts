@@ -16,10 +16,16 @@ export type PatientCollectedEvent = {
   exception?: TransportExceptionInput;
   /**
    * Form friction audit #236 (Josh, 27 Oct 2026): the crew checked the name, UMRN and date of
-   * birth with the sending team. A one-tap confirmation, never a gate: absent collects as before.
+   * birth with the sending team. Item 5 (30 Nov 2026 rulings): now required; absent is refused
+   * with `COLLECTION_IDENTITY_REFUSAL`. Optional in the type so an older caller is refused, not
+   * a type error.
    */
   identityChecked?: true;
 };
+
+/** Item 5 (30 Nov 2026 rulings): the engine's refusal of a collection with no identity check. */
+export const COLLECTION_IDENTITY_REFUSAL =
+  "Check the person's name, UMRN and date of birth with the sending team before collection";
 
 /**
  * Form friction audit (Josh, 27 Oct 2026): a dispatched job booked with "CAD to follow" gets its

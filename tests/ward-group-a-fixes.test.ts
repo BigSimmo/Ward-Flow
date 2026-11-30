@@ -363,6 +363,7 @@ describe("Group A Defect Remediation — Clinical, Legal & Operational Fixes", (
       });
       state = wardFlowReducer(state, {
         type: "PATIENT_COLLECTED",
+        identityChecked: true,
         role: "officer",
         now: NOW + 10,
         movementId,

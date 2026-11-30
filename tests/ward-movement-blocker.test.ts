@@ -357,7 +357,7 @@ describe("Movement.blocker — the staleness that made it wrong on screen", () =
       STAGE_TRANSITION_BLOCKERS.transportEnRoute,
     );
     step(
-      { type: "PATIENT_COLLECTED", role: "officer", now: NOW + 70, movementId },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer", now: NOW + 70, movementId },
       STAGE_TRANSITION_BLOCKERS.collected,
     );
     step(

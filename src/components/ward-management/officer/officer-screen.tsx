@@ -586,7 +586,12 @@ export function OfficerScreen() {
       return { leg, verb: "En route", blocked: enRouteBlockedReason(movement, who), run: runEnRoute };
     }
     if (leg === "En route") {
-      return { leg, verb: "Collected", blocked: collectedBlockedReason(movement, who), run: runCollected };
+      return {
+        leg,
+        verb: "Collected",
+        blocked: collectedBlockedReason(movement, who, identityCheckedIds.has(identityCheckKey(movement))),
+        run: runCollected,
+      };
     }
     return {
       leg,

@@ -112,7 +112,13 @@ function startEpisode(
 }
 
 function collect(state: WardFlowState, movementId: string) {
-  return wardFlowReducer(state, { type: "PATIENT_COLLECTED", role: "officer", now: NOW, movementId });
+  return wardFlowReducer(state, {
+    type: "PATIENT_COLLECTED",
+    identityChecked: true,
+    role: "officer",
+    now: NOW,
+    movementId,
+  });
 }
 
 describe("collection rechecks the sending stay's restrictive practice", () => {

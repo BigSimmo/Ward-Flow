@@ -21,6 +21,7 @@ import {
   type Highlight,
 } from "./ed-index-parts";
 import styles from "./ed-index.module.css";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 
 /** The ED preview's body: facts, the 12 hour trend and who is waiting, longest first. */
 export function EdPreview({
@@ -136,7 +137,9 @@ export function EdLaneFacts({ person }: { person: EdPerson }) {
             value: (
               <span className={styles.longest}>
                 {person.clock !== "in" ? <StatusGlyph tone={CLOCK_TONE[person.clock]} size={9} /> : null}
-                <b className={styles.num}>{splitDuration(person.wait)}</b>
+                <b className={styles.num}>
+                  {person.arrivalNotRecorded ? ED_ARRIVAL_NOT_RECORDED : splitDuration(person.wait)}
+                </b>
               </span>
             ),
           },
@@ -251,12 +254,24 @@ export function EdPreviewFoot({ row }: { row: EdRow }) {
  * figure leads in the body face, coloured by its clock, with its label in small type underneath.
  */
 function EdWaitFigures({ person }: { person: EdPerson }) {
+  // Item 2 (30 Nov 2026 rulings): with no recorded ED arrival the in-ED figure is never shown.
+  if (person.arrivalNotRecorded && person.sinceReferral === undefined) {
+    return (
+      <span className={styles.previewWait}>
+        <span className={styles.previewWaitLabel}>{ED_ARRIVAL_NOT_RECORDED}</span>
+      </span>
+    );
+  }
   const main = person.sinceReferral ?? person.wait;
   return (
     <span className={styles.previewWait}>
       <b className={styles.previewWaitNum}>{splitDuration(main)}</b>
       <span className={styles.previewWaitLabel}>
-        {person.sinceReferral === undefined ? "in ED" : `since referral · ${splitDuration(person.wait)} in ED`}
+        {person.sinceReferral === undefined
+          ? "in ED"
+          : person.arrivalNotRecorded
+            ? `since referral · ${ED_ARRIVAL_NOT_RECORDED}`
+            : `since referral · ${splitDuration(person.wait)} in ED`}
       </span>
     </span>
   );

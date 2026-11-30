@@ -6,7 +6,7 @@
 import { durMinutes } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
-import { minutesInEd } from "@/components/ward-management/ward-shared-figures";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { movementHref, wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 
@@ -26,7 +26,9 @@ export function movementBreakdownRows(
   return movements.map((movement) => {
     const ed = edById(movement.originEdId);
     const href = movementHref(movement.id);
-    const parts = [ed?.name, `open ${durMinutes(minutesInEd(movement, now))}`].filter(Boolean);
+    const inEd = minutesInEd(movement, now);
+    // Item 2 (30 Nov 2026 rulings): the row says so when no ED arrival time is recorded.
+    const parts = [ed?.name, inEd === undefined ? ED_ARRIVAL_NOT_RECORDED : `open ${durMinutes(inEd)}`].filter(Boolean);
     return {
       id: movement.id,
       label: personOf(movement).name,

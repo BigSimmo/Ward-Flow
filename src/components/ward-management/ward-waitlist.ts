@@ -53,3 +53,15 @@ export function waitlistStands(movement: WaitlistSubject, unitId: string): boole
   // ordinary decline removes it, so the referral still being live means the waitlist came last.
   return (movement.referredUnitIds ?? []).includes(unitId);
 }
+
+/**
+ * The declines that are refusals: every decline row except a "no bed yet" (wait list) answer that
+ * still stands. The patient status card's count (A9-05); item 33 (30 Nov 2026 rulings, MECH-4)
+ * makes the coordinator queue and shortlist count the same way, so a waitlisting ward is never
+ * read as a decline in one place and not in another.
+ */
+export function refusalDeclines<T extends WaitlistSubject>(movement: T): T["declines"] {
+  return movement.declines.filter(
+    (decline) => !isWaitlistReason(decline.reason) || !waitlistStands(movement, decline.unitId),
+  );
+}

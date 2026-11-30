@@ -5,7 +5,7 @@ import { roleOfRecordedLabel, WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { WardFlowState } from "./ward-flow-reducer";
 import type { Movement, Notice } from "./ward-model";
 import { currentLegalDueAt } from "./ward-legal-form-progression";
-import { isOnOrder, stayLegalStatus } from "./ward-stay-legal";
+import { isOnOrder, leaveReturnPassedApplies, stayLegalStatus } from "./ward-stay-legal";
 import { SILENT_WARD_SECOND_REMINDER_MINUTES, SNOOZE_MAX_MINUTES } from "./ward-operational-defaults";
 import { ARRIVAL_LATE_GRACE_MINUTES, expectedArrival } from "./ward-arrival-timing";
 import { duplicateBedRequestSince } from "./ward-duplicate-bed-requests";
@@ -108,6 +108,10 @@ export const INBOX_CATEGORIES = {
   /** Audit A3-1 (13 Oct 2026): a person on an order recorded absent without leave. Act now. Leaves
    *  when the return is recorded. Remainder is the stay's admission id (`ward-absence-tasks.ts`). */
   absent_without_leave: { idPrefix: "awol-", kind: "fact" },
+  /** Item 3 (30 Nov 2026 rulings): a person on an order (or with no legal status recorded) whose
+   *  typed leave return time has passed with no return or absence recorded. Act now. Leaves when the
+   *  return or the absence is recorded. Remainder is the stay's admission id (`ward-absence-tasks.ts`). */
+  leave_return_passed: { idPrefix: "leave-return-passed-", kind: "fact" },
   /** Clinical owner ruling (14 Oct 2026): an open, unplaced movement with no eligible bed anywhere
    *  in the network. The patient stays on the waitlist with a visible flag and the bed coordinator
    *  is notified; nothing drops or releases them. Act now. Remainder is the movement id. */
@@ -202,6 +206,11 @@ export function inboxRowExists(state: WardFlowState, inboxItemId: string): boole
     if (!admission || admission.state === "departed" || !isOnOrder(stayLegalStatus(admission, state))) return false;
     return state.leaveBeds.some((bed) => bed.admissionId === admissionId && Boolean(bed.absentWithoutLeave));
   }
+  // Item 3 (30 Nov 2026 rulings): a return-passed row exists while its leave bed is held for a stay
+  // the row applies to (`leaveReturnPassedApplies`).
+  if (inboxItemId.startsWith(INBOX_CATEGORIES.leave_return_passed.idPrefix)) {
+    return leaveReturnPassedBed(state, inboxItemId) !== undefined;
+  }
   // Audit F-19: a duplicate row names a person, and exists while they still have two active requests.
   const duplicatePrefix = INBOX_CATEGORIES.duplicate_bed_request.idPrefix;
   if (inboxItemId.startsWith(duplicatePrefix)) {
@@ -233,6 +242,14 @@ function silentReminderAskedAt(state: WardFlowState, inboxItemId: string): Insta
   const referralId = inboxItemId.slice(INBOX_CATEGORIES.silent_ward_reminder.idPrefix.length);
   const referral = (state.referrals ?? []).find((candidate) => candidate.id === referralId);
   return referral ? silentWardAskedAt(referral, state.configuration, state.units) : undefined;
+}
+
+/** The leave bed a return-passed row names (by its stay), while the row applies (item 3, 30 Nov 2026 rulings). */
+function leaveReturnPassedBed(state: WardFlowState, inboxItemId: string) {
+  const admissionId = inboxItemId.slice(INBOX_CATEGORIES.leave_return_passed.idPrefix.length);
+  const admission = state.admissions.find((stay) => stay.id === admissionId);
+  const bed = state.leaveBeds.find((candidate) => candidate.admissionId === admissionId);
+  return bed && leaveReturnPassedApplies(bed, admission, state) ? bed : undefined;
 }
 
 /** The leave bed a reminder row id names, while it is held and not an absence. */
@@ -322,6 +339,11 @@ function inboxRowSince(state: WardFlowState, inboxItemId: string): Instant | und
     const admissionId = inboxItemId.slice(absencePrefix.length);
     return state.leaveBeds.find((bed) => bed.admissionId === admissionId)?.absentWithoutLeave?.since;
   }
+  // Item 3: a return-passed row's occurrence starts at the typed return time, so a new typed time
+  // starts a new occurrence and an earlier snooze or owner no longer applies.
+  if (inboxItemId.startsWith(INBOX_CATEGORIES.leave_return_passed.idPrefix)) {
+    return leaveReturnPassedBed(state, inboxItemId)?.expectedReturn;
+  }
   // Audit F-19: a duplicate row's occurrence starts when the second active request was raised.
   const duplicatePrefix = INBOX_CATEGORIES.duplicate_bed_request.idPrefix;
   if (inboxItemId.startsWith(duplicatePrefix)) {
@@ -410,6 +432,7 @@ export function reduceInboxEvent(
       // id cannot impersonate a booking.
       const namesRecord =
         inboxCategory === INBOX_CATEGORIES.absent_without_leave ||
+        inboxCategory === INBOX_CATEGORIES.leave_return_passed ||
         inboxCategory === INBOX_CATEGORIES.duplicate_bed_request ||
         inboxCategory === INBOX_CATEGORIES.bed_held_elsewhere ||
         inboxCategory === INBOX_CATEGORIES.bed_meeting_action ||

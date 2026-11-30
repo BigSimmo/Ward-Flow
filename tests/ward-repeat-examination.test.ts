@@ -93,6 +93,7 @@ describe("PATIENT_COLLECTED — refused while examinationRevokedWhileBedHeld (T9
 
     const collected = wardFlowReducer(flagged, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: NOW + 2,
       movementId: TARGET,
@@ -124,6 +125,7 @@ describe("PATIENT_COLLECTED — refused while examinationRevokedWhileBedHeld (T9
 
     const collected = wardFlowReducer(repeat, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: NOW + 3,
       movementId: TARGET,
@@ -147,6 +149,7 @@ describe("PATIENT_COLLECTED — refused while examinationRevokedWhileBedHeld (T9
     // Collection is refused while examination was revoked
     const collectedAttempt = wardFlowReducer(flagged, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: NOW + 2,
       movementId: TARGET,

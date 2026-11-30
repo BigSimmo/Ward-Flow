@@ -69,7 +69,7 @@ const WALK_EVENTS = [
   { type: "HANDOVER_READY", role: "ed" },
   { type: "TRANSPORT_ACCEPTED", role: "officer" },
   { type: "TRANSPORT_EN_ROUTE", role: "officer" },
-  { type: "PATIENT_COLLECTED", role: "officer" },
+  { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
   { type: "PATIENT_ARRIVED", role: "coordinator" },
 ] as const;
 

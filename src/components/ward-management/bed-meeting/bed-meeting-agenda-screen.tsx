@@ -1106,7 +1106,8 @@ function urgencyOf(sectionId: string, item: AgendaItem, now: Instant): { tag: st
   const record = item.record;
   if (!("stage" in record)) return null;
   if (sectionId === "holds" && isTimePassed(record.pullExpiresAt, now)) return { tag: null };
-  if (sectionId === "ed-waits" && now - record.openedAt >= LONG_WAIT_MINUTES)
+  // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past 24 hours.
+  if (sectionId === "ed-waits" && !record.edArrivalNotRecorded && now - record.openedAt >= LONG_WAIT_MINUTES)
     return { tag: LONG_WAIT_TEXT.charAt(0).toUpperCase() + LONG_WAIT_TEXT.slice(1) };
   return null;
 }

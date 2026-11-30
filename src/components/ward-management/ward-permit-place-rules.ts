@@ -382,6 +382,27 @@ export const PLACE_RULES: readonly PlaceRule[] = [
     fixed: false,
   },
   {
+    // Item 31 (30 Nov 2026 rulings, MECH-2): only the receiving side records a cross-service
+    // arrival, and only it takes one back. A service coordinator records or undoes an arrival only
+    // when the accepting ward is inside its service, so a desk never fills or empties a bed it
+    // cannot see. The receiving ward (its own acting-unit claim), the statewide coordinator (whole
+    // network, never asked here) and transport (officer) are unchanged.
+    id: "arrival-receiving-side",
+    types: ["PATIENT_ARRIVED", "UNDO_TRANSPORT_STEP"],
+    check: ({ access, command, places, state }) => {
+      if (access.role !== "coordinator") return null;
+      const movement = state.movements.find((candidate) => candidate.id === command.movementId);
+      if (!movement) return null;
+      // An Undo asks only when it would take back an arrival; earlier transport steps are unchanged.
+      const arrived = movement.stage === "arrived" || movement.closure?.outcome === "arrived";
+      if (command.type === "UNDO_TRANSPORT_STEP" && !arrived) return null;
+      return typeof movement.acceptedUnitId === "string" && unitInScope(access.scope, movement.acceptedUnitId, places)
+        ? null
+        : OUTSIDE_PLACE;
+    },
+    fixed: false,
+  },
+  {
     // Every desk names its own place when it adds a patient (review on PR #606).
     id: "add-patient-own-place",
     types: ["ADD_PATIENT"],

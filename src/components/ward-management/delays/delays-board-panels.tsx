@@ -49,6 +49,7 @@ import { typedTimeStanding } from "@/components/ward-management/legal-forms/lega
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import redesign from "./waiting.module.css";
 import polish from "./waiting-polish.module.css";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import {
   escalationHistory,
   escalationNextLabel,
@@ -259,8 +260,15 @@ export function PersonPanel({
             data-testid="delays-panel-clock"
             data-urgent={cause === "legal_expiring" || cause === "legal_breached"}
           >
-            <Glyph tone={waitTone(row.waited)} />
-            {`${splitDuration(row.waited)} in ED`}
+            {/* Item 2 (30 Nov 2026 rulings): no recorded ED arrival says so, never a wait. */}
+            {row.arrivalNotRecorded ? (
+              ED_ARRIVAL_NOT_RECORDED
+            ) : (
+              <>
+                <Glyph tone={waitTone(row.waited)} />
+                {`${splitDuration(row.waited)} in ED`}
+              </>
+            )}
           </span>
         </div>
 

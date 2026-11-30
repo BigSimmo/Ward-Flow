@@ -26,7 +26,13 @@ const ID = "WF-005"; // seeded at handover_ready with transport accepted
 function collected(): WardFlowState {
   let state = seedWardFlowState();
   state = wardFlowReducer(state, { type: "TRANSPORT_EN_ROUTE", role: "officer", now: NOW + 5, movementId: ID });
-  state = wardFlowReducer(state, { type: "PATIENT_COLLECTED", role: "officer", now: NOW + 10, movementId: ID });
+  state = wardFlowReducer(state, {
+    type: "PATIENT_COLLECTED",
+    identityChecked: true,
+    role: "officer",
+    now: NOW + 10,
+    movementId: ID,
+  });
   expect(state.rejections).toHaveLength(0);
   return state;
 }

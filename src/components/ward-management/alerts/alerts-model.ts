@@ -52,6 +52,9 @@ export { alertsNowFigures };
 const KIND_PREFIXES: [AlertKind, string][] = [
   // Audit A3-1 (13 Oct 2026): a person on an order absent without leave. Its remainder is a stay.
   ["awol", INBOX_CATEGORIES.absent_without_leave.idPrefix],
+  // Item 3 (30 Nov 2026 rulings): a typed leave return time passed for a person on an order. Its
+  // remainder is a stay, and it opens the Patient page as an absence row does.
+  ["awol", INBOX_CATEGORIES.leave_return_passed.idPrefix],
   ["legal", INBOX_CATEGORIES.legal_timing_breached.idPrefix],
   ["declines", INBOX_CATEGORIES.destinations_declined.idPrefix],
   ["unsuitable", INBOX_CATEGORIES.destination_unlawful.idPrefix],
@@ -156,6 +159,7 @@ export function admissionIdOfInboxId(id: string): string | undefined {
   for (const prefix of [
     INBOX_CATEGORIES.support_notification_discharge.idPrefix,
     INBOX_CATEGORIES.absent_without_leave.idPrefix,
+    INBOX_CATEGORIES.leave_return_passed.idPrefix,
   ])
     if (id.startsWith(prefix)) return id.slice(prefix.length) || undefined;
   return undefined;
@@ -219,6 +223,7 @@ export function alertKindLabel(id: string): string | undefined {
   if (id.startsWith(INBOX_CATEGORIES.arrival_late.idPrefix)) return "Late arrival";
   if (id.startsWith(INBOX_CATEGORIES.transport_diverted.idPrefix)) return "Transport diverted";
   if (id.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)) return "Leave bed still held";
+  if (id.startsWith(INBOX_CATEGORIES.leave_return_passed.idPrefix)) return "Return time has passed";
   return ALERT_KIND_LABELS[kind];
 }
 

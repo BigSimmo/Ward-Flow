@@ -61,7 +61,13 @@ describe("RECORD_DIVERSION: has no transport job to divert (line 7358)", () => {
     let state = seedWardFlowState();
     for (const step of [
       { type: "TRANSPORT_EN_ROUTE", role: "officer", now: NOW + 1, movementId: MOVEMENT_WITH_TRANSPORT },
-      { type: "PATIENT_COLLECTED", role: "officer", now: NOW + 2, movementId: MOVEMENT_WITH_TRANSPORT },
+      {
+        type: "PATIENT_COLLECTED",
+        identityChecked: true,
+        role: "officer",
+        now: NOW + 2,
+        movementId: MOVEMENT_WITH_TRANSPORT,
+      },
     ] as const) {
       const before = state;
       state = wardFlowReducer(state, step as never);
@@ -116,7 +122,7 @@ describe("RECORD_DIVERSION: 'already arrived' and 'already stopped or cancelled'
     let state = seedWardFlowState();
     const steps = [
       { type: "TRANSPORT_EN_ROUTE", role: "officer", now: NOW + 1, movementId: MOVEMENT },
-      { type: "PATIENT_COLLECTED", role: "officer", now: NOW + 2, movementId: MOVEMENT },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer", now: NOW + 2, movementId: MOVEMENT },
       ...(stop === "arrived"
         ? [{ type: "PATIENT_ARRIVED", role: "coordinator", now: NOW + 3, movementId: MOVEMENT }]
         : []),
@@ -193,7 +199,7 @@ describe("RECORD_DIVERSION: place must be chosen from TRANSPORT_WHEREABOUTS (lin
     let state = seedWardFlowState();
     for (const step of [
       { type: "TRANSPORT_EN_ROUTE", role: "officer", now: NOW + 1, movementId: MOVEMENT },
-      { type: "PATIENT_COLLECTED", role: "officer", now: NOW + 2, movementId: MOVEMENT },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer", now: NOW + 2, movementId: MOVEMENT },
     ] as const) {
       const before = state;
       state = wardFlowReducer(state, step as never);

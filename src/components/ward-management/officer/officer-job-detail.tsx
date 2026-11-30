@@ -113,7 +113,16 @@ export const DIVERTED_END_LINE = "Nothing more for you on this job. The coordina
 /** v10 phone: the job sheet's four stage buttons, pinned to its foot; the next one is primary and
  * an unavailable one is greyed with its reason (build guide: "the four stage buttons pinned"). */
 export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailContext) {
-  const { blockedNote, resolvedPatientName, runAccepted, runCollected, runDelivered, runEnRoute, unitFor } = ctx;
+  const {
+    blockedNote,
+    identityChecked,
+    resolvedPatientName,
+    runAccepted,
+    runCollected,
+    runDelivered,
+    runEnRoute,
+    unitFor,
+  } = ctx;
   const transport = movement.transport;
   if (!transport || movement.closure) return null;
   const leg = officerLeg(transport);
@@ -147,7 +156,7 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
       label: "Collected",
       testId: "ward-officer-collect",
       run: () => runCollected(movement),
-      blocked: () => collectedBlockedReason(movement, patientName),
+      blocked: () => collectedBlockedReason(movement, patientName, identityChecked(movement)),
     },
     {
       label: "Arrived at ward",

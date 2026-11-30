@@ -61,7 +61,7 @@ function journeySteps(ending: "diverted" | "stopped"): { movementId: string; uni
     { type: "HANDOVER_READY", role: "ed", movementId },
     { type: "TRANSPORT_ACCEPTED", role: "officer", movementId },
     { type: "TRANSPORT_EN_ROUTE", role: "officer", movementId },
-    { type: "PATIENT_COLLECTED", role: "officer", movementId },
+    { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer", movementId },
     ending === "diverted"
       ? {
           type: "RECORD_DIVERSION",

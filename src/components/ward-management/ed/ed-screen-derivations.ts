@@ -352,8 +352,9 @@ export function deriveEdScreen({
     return fieldsMatchEveryWord(patientQuery, [person.displayName, person.formalName, person.umrn]);
   };
   const heroHighlightMatch: Record<string, (m: Movement) => boolean> = {
-    past: (m) => isWaitingInEd(m) && now - m.openedAt >= accessTarget,
-    severe: (m) => isWaitingInEd(m) && now - m.openedAt >= ED_SEVERE_PRESSURE_WAIT_MINUTES,
+    // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past a wait line.
+    past: (m) => isWaitingInEd(m) && !m.edArrivalNotRecorded && now - m.openedAt >= accessTarget,
+    severe: (m) => isWaitingInEd(m) && !m.edArrivalNotRecorded && now - m.openedAt >= ED_SEVERE_PRESSURE_WAIT_MINUTES,
     no_bed: edHasNoBedYet,
     under_form: (m) => isUnderAForm(m) && !isEdInitiatedWithdrawal(m),
   };

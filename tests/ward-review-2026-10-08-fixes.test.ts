@@ -110,7 +110,7 @@ function collectedRepatriation(h: Harness, admissionId: string, sendingUnitId: s
   h.ok({ type: "HANDOVER_READY", role: "ed", movementId: movement.id });
   h.ok({ type: "TRANSPORT_ACCEPTED", role: "officer", movementId: movement.id });
   h.ok({ type: "TRANSPORT_EN_ROUTE", role: "officer", movementId: movement.id });
-  h.ok({ type: "PATIENT_COLLECTED", role: "officer", movementId: movement.id });
+  h.ok({ type: "PATIENT_COLLECTED", identityChecked: true, role: "officer", movementId: movement.id });
   return movement;
 }
 

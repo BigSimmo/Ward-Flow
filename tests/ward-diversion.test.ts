@@ -86,6 +86,7 @@ function collected(state: WardFlowState) {
   expect(enRoute.rejections).toHaveLength(0);
   const patientCollected = wardFlowReducer(enRoute, {
     type: "PATIENT_COLLECTED",
+    identityChecked: true,
     role: "officer",
     now: NOW + 6,
     movementId: open.id,

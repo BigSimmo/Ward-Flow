@@ -195,6 +195,10 @@ export function PatientTransitOperations({
   const enRouteGate = gate("TRANSPORT_EN_ROUTE");
   const collectedGate = gate("PATIENT_COLLECTED");
   const arrivedGate = gate("PATIENT_ARRIVED");
+  // Item 31 (30 Nov 2026 rulings): only the receiving side records a cross-service arrival. A desk
+  // the server's place rule would refuse for this journey is not offered the button.
+  const arrivalOffered =
+    usePermit({ type: "PATIENT_ARRIVED", role: routeRole, movementId: movement.id } as Change).kind !== "never";
   // PERF-03 (H-0341): the audit read copies the whole log, so it runs when the state changes, not
   // on every keystroke in this panel (`readAuditEvents` changes identity only with the state).
   const auditEvents = useMemo(() => {
@@ -235,6 +239,8 @@ export function PatientTransitOperations({
   const overrideSave = useWardFormSave(`${movement.id}:override`);
   // Walk-through WT-11: an arrival with nothing open still checks the name and UMRN first.
   const [arriveConfirm, setArriveConfirm] = useState(false);
+  // Item 5 (30 Nov 2026 rulings): collection asks the arrival identity check first.
+  const [collectIdentity, setCollectIdentity] = useState(false);
   const [releaseReason, setReleaseReason] = useState<ReleasePullReason | "">("");
   const [cancelReason, setCancelReason] = useState<CancelTransportReason | "">("");
   const [backTo, setBackTo] = useState<MovementStage | "">("");
@@ -1072,17 +1078,37 @@ export function PatientTransitOperations({
                     ignoreUnavailableActivation(e);
                     return;
                   }
+                  setCollectIdentity(true);
+                }}
+              >
+                Mark moving · patient collected
+              </button>
+              <ArrivalIdentityDialog
+                open={collectIdentity}
+                step="collection"
+                person={subjectPatient.patient}
+                identity={identity}
+                wardName={destination?.name ?? "the ward"}
+                comingFrom={sourceWardName(movement, admissions, units) ?? originName(movement)}
+                onClose={() => setCollectIdentity(false)}
+                onConfirm={() => {
+                  setCollectIdentity(false);
                   // Audit S-2 / A4-11: no Form 4A or no fit to travel warns and records a reason.
                   if (collectionGaps(movement, units).length > 0) {
                     setCollectCheck(true);
                     return;
                   }
                   noteAttempt();
-                  dispatch({ type: "PATIENT_COLLECTED", role: routeRole, now, movementId: movement.id });
+                  dispatch({
+                    type: "PATIENT_COLLECTED",
+                    role: routeRole,
+                    now,
+                    movementId: movement.id,
+                    identityChecked: true,
+                  });
                 }}
-              >
-                Mark moving · patient collected
-              </button>
+                testId="ward-patient-collect-identity"
+              />
               <TransportExceptionDialog
                 open={collectCheck}
                 who={identity}
@@ -1098,6 +1124,8 @@ export function PatientTransitOperations({
                     now,
                     movementId: movement.id,
                     exception: { gaps: collectionGaps(movement, units), reason },
+                    // Reached only after the identity check above (item 5, 30 Nov 2026 rulings).
+                    identityChecked: true,
                   });
                 }}
                 testId="ward-patient-collect-check"
@@ -1109,7 +1137,8 @@ export function PatientTransitOperations({
           )}
           {open &&
             (movement.stage === "moving" || (noTransport && ["pulled", "handover_ready"].includes(movement.stage))) &&
-            destination && (
+            destination &&
+            arrivalOffered && (
               <>
                 <button
                   type="button"

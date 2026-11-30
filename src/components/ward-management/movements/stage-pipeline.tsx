@@ -56,7 +56,9 @@ export function StagePipeline({
   const worstStageId = worst !== undefined && longest(worst) >= accessTarget ? worst.id : undefined;
   const totalOpen = stages.reduce((sum, stage) => sum + stage.movements.length, 0);
   const pastOf = (stage: JourneyStage) =>
-    stage.movements.filter((movement) => now - movement.openedAt >= accessTarget).length;
+    // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past the target.
+    stage.movements.filter((movement) => !movement.edArrivalNotRecorded && now - movement.openedAt >= accessTarget)
+      .length;
   const targetLabel = accessTarget % 60 === 0 ? `${accessTarget / 60}h` : durMinutes(accessTarget);
   return (
     <nav className={styles.pipeline} aria-label="Stages">
