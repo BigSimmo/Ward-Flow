@@ -334,6 +334,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-318](#d-318-migration-019-is-applied-a-day-after-this-work-is-live-and-steady-30-november-2026)                                                                       | Migration 019 applied a day after this work is live and steady                                                | Active                                           |
 | [D-319](#d-319-fable-designs-item-28s-engine-shape-first-it-is-built-next-round-30-november-2026)                                                                        | Item 28: Fable designs the engine shape first, built next round                                               | Active                                           |
 | [D-320](#d-320-the-real-build-refuses-a-critical-broadcast-with-no-reason-30-november-2026)                                                                              | Critical broadcast with no reason refused                                                                     | Active                                           |
+| [D-321](#d-321-item-28-routing-and-the-ed-arrival-time-six-design-rulings-mock-ups-first-30-november-2026)                                                               | Item 28 routing and ED arrival time: six design rulings                                                       | Active                                           |
 
 ---
 
@@ -3509,4 +3510,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the composer already asks for the reason (item 22); the engine now holds the rule whatever sends the broadcast.
 - **Boundary:** no look change. Synthetic data only.
 
-The next free number is D-321.
+## D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026)
+
+- **Date:** 30 November 2026, 17:28 UTC. **Decided by:** Josh, chat, answering six questions from Fable's design for item 28 and the ED arrival time (`FABLE-ITEM28-ED-ARRIVAL-DESIGN.md`, project files, challenge 51).
+- **Decision:** (1) item 28 routing keeps the existing coordinator access rule: the statewide coordinator sees every referral, a service coordinator also sees one from an ED in its service, and a community referral goes to the statewide coordinator only. (2) A ward closed to admissions counts as "no ward fits". (3) With no ward fitting, the referral goes to the bed coordinator automatically, with no tick box, and the screens say so. (4) ED arrival time is required on the ED "Ask for a bed" form and is not prefilled. (5) An ED referral accepted with no arrival time reads "ED arrival time not recorded" until the ED desk adds it (D-296 applied to the WT-04 case). (6) The ED desk or a coordinator may correct the arrival time until the request closes, and earlier times are kept.
+- **Why:** settles the engine shape D-319 asked Fable to design, and the field D-315 asked to mock up.
+- **Boundary:** design rulings only. Items 28 and 2 are not built here; each gets a mock-up first. D-296 stands. Synthetic data only.
+
+The next free number is D-322.
