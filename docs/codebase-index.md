@@ -20,7 +20,9 @@ governs appearance; current engine/source/tests govern behaviour. Start with the
 
 | Path            | Current role                                                           |
 | --------------- | ---------------------------------------------------------------------- |
+| `.agents/`      | Ward Flow agent skills; no runtime access grant                        |
 | `.claude/`      | Cloud-only memory hook reminders; connector admission remains separate |
+| `.codex/`       | Synthetic-only Codex config and hooks; remote connections disabled     |
 | `.design/`      | Design briefs, reviews and screenshot evidence; not runtime modules    |
 | `.githooks/`    | Local commit/push hooks                                                |
 | `.github/`      | Ward Flow CI workflows and repository metadata                         |
