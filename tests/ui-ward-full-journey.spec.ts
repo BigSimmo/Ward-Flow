@@ -534,6 +534,8 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await enRoute.click();
 
     const collected = jobPanel.getByTestId(`ward-officer-collect-${movementId}`);
+    // Item 5 (30 Nov 2026 rulings): collection needs the identity check first.
+    await page.getByTestId(`ward-officer-identity-check-${movementId}`).click();
     await expect(collected).not.toHaveAttribute("aria-disabled", "true");
     await clearToasts(page);
     await collected.click();

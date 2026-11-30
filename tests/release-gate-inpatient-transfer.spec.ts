@@ -381,6 +381,8 @@ test("Inpatient transfer: a stay on one ward is referred, accepted and held at a
   await expectAccessible(page, testInfo, "officer transfer job detail");
   for (const stage of ["accept", "enroute", "collect", "arrive"] as const) {
     const button = detail.getByTestId(`ward-officer-${stage}-${movementId}`);
+    // Item 5 (30 Nov 2026 rulings): collection needs the identity check first.
+    if (stage === "collect") await page.getByTestId(`ward-officer-identity-check-${movementId}`).click();
     await expect(button).not.toHaveAttribute("aria-disabled", "true");
     await clearToasts(page);
     await button.click();
