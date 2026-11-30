@@ -3464,9 +3464,9 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 ## D-314. Ticked mock-up items are built; U52 is not (30 November 2026)
 
 - **Date:** 30 November 2026. **Decided by:** Josh, tick page, ticking YES on every item of the approved mock-up branch except U52.
-- **Decision:** the ticked items become a product change. Round 2: 17, 18, 19, 20, 21, 22, 26, 27, 29, 39, 42, 44, 46, 47, 50, C, P15, P18, P27, P31. Round 1: G1, U7, U8, U8b, U9, U10, U12, U13, U17, U18, U19, U20, U21, U22, U23, U25, U26, U27, U28, U28b, U29, U30, U31, U32, U33, U34, U35, U36, U37, U39, U40, U43, U46, U48, U50, U51, U53, U55, U56, U58, U59, U60, U61, U62, U64, U65, U68, U69. U52 was not ticked, so it is not built: the referral list keeps "More than one", "Fit" and "Not a bed".
+- **Decision:** the ticked items become a product change. Round 2: 17, 18, 19, 20, 21, 22, 25 and 48 (built together), 26, 27, 29, 39, 42, 43, 44, 45, 46, 47, 50, C, P15, P18, P26, P27, P31. Round 1: G1, U7, U8, U8b, U9, U10, U12, U13, U17, U18, U19, U20, U21, U22, U23, U25, U26, U27, U28, U28b, U29, U30, U31, U32, U33, U34, U35, U36, U37, U39, U40, U43, U46, U48, U50, U51, U53, U55, U56, U58, U59, U60, U61, U62, U64, U65, U68, U69. U52 was not ticked, so it is not built: the referral list keeps "More than one", "Fit" and "Not a bed".
 - **Why:** Josh reviewed each item on the mock-up and ticked it.
-- **Boundary:** look and wording only, with the engine fixes of D-299 and D-300 kept. Nothing here approves a merge, a release, spending or real data. Synthetic data only.
+- **Boundary:** behaviour and wording, not look alone. Behaviour changes include: (27) a repeat sender skips the Confirm and send screen only when nothing is missing; (26) the 4 h pull limit is pre-selected; (44) transport works out the day from the time; (45) the Ward page pull asks a required question; (U20) the site bed manager gets a New menu. The engine fixes of D-299 and D-300 are kept. Nothing here approves a merge, a release, spending or real data. Synthetic data only.
 
 ## D-315. The raise stands in for ED arrival for now; an "ED arrival time" field is mocked up next (30 November 2026)
 
@@ -3508,7 +3508,7 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Date:** 30 November 2026. **Decided by:** Josh, tick page (n6).
 - **Decision:** the engine refuses a Critical broadcast that has no reason, on every save, local or hosted. Warning and Advisory broadcasts still need none.
 - **Why:** the composer already asks for the reason (item 22); the engine now holds the rule whatever sends the broadcast.
-- **Boundary:** no look change. Synthetic data only.
+- **Boundary:** no look change from the engine refusal; the composer already asked for the reason (item 22). Synthetic data only.
 
 ## D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026)
 
