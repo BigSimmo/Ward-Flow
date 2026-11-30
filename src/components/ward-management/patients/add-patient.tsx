@@ -1058,11 +1058,12 @@ export function AddPatientForm() {
                   </div>
                 </div>
                 {/* Item 20 (30 Nov 2026 rulings, psychology audit P43): Sex and Gender stay two
-                    questions. Gender is a closed "if different" row under Sex, never required. */}
+                    questions. Gender is a closed row under Sex, never required. Fable SF2: bed
+                    matching reads gender and never falls back to sex, so the row says so. */}
                 <div className={cx(styles.spanAll, styles.genderFold)}>
                   <AddPatientFold
-                    title="Gender, if different"
-                    holds="Only when it differs from sex"
+                    title="Gender"
+                    holds="Used for ward matching"
                     added={genderChoice !== GENDER_UNCHOSEN ? 1 : 0}
                     open={genderOpen}
                     onToggle={setGenderOpen}

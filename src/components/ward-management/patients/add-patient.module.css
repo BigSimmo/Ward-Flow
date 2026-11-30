@@ -946,7 +946,7 @@
   }
 }
 
-/* Item 20 nits (Fable, 30 Nov 2026): the "Gender, if different" fold sits in the core card's body, so
+/* Item 20 nits (Fable, 30 Nov 2026): the Gender fold sits in the core card's body, so
    it takes the same card-edge bleed as the folds below (their chevrons line up) and indents its title
    by the body's own padding, so the title starts under the "Sex" label. */
 .genderFold {

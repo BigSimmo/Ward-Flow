@@ -74,15 +74,17 @@ describe("Add a patient redesign", () => {
     }
   });
 
-  // Item 20 (30 Nov 2026 rulings, P43): Sex and Gender stay two questions; Gender is a closed
-  // "if different" row straight under Sex, no longer in Optional details.
-  it("keeps Gender as its own closed 'if different' row under Sex", () => {
+  // Item 20 (30 Nov 2026 rulings, P43): Sex and Gender stay two questions; Gender is a closed row
+  // straight under Sex, no longer in Optional details. Fable SF2: it says it is used for matching.
+  it("keeps Gender as its own closed row under Sex, saying it is used for ward matching", () => {
     renderForm();
     const sex = screen.getByRole("radiogroup", { name: "Sex" });
     const fold = screen.getByTestId("ward-add-patient-fold-gender");
     expect(fold.tagName).toBe("DETAILS");
     expect(fold).not.toHaveAttribute("open");
-    expect(fold).toHaveTextContent("Gender, if different");
+    expect(fold).toHaveTextContent("Gender");
+    expect(fold).toHaveTextContent("Used for ward matching");
+    expect(fold).not.toHaveTextContent("Only when it differs from sex");
     expect(sex.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
       within(screen.getByTestId("ward-add-patient-more-details")).queryByRole("radiogroup", { name: "Gender" }),
