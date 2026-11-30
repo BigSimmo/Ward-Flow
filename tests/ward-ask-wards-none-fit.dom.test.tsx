@@ -64,7 +64,10 @@ describe("Ask wards when no ward fits", () => {
     fireEvent.click(boxes[0]!);
     const ask = within(region).getByRole("button", { name: /^Ask 1 ward with a reason/u });
     expect(ask).toHaveAttribute("aria-disabled", "true");
-    fireEvent.change(within(region).getByTestId("ward-ask-reason"), { target: { value: OVERRIDE_REASONS[0] } });
+    fireEvent.click(within(region).getByTestId("ward-ask-reason"));
+    const option = document.querySelector(`[role="option"][data-value="${OVERRIDE_REASONS[0]}"]`);
+    if (!option) throw new Error("no reason option");
+    fireEvent.click(option);
     expect(ask).not.toHaveAttribute("aria-disabled");
     fireEvent.click(ask);
 
