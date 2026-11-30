@@ -114,7 +114,7 @@ export function standingWord(standing: ClockStanding, thresholds: DueSoonThresho
   if (standing === "urgent") return `Within ${formatReminderHours(reminderHours("within-urgent", thresholds))}`;
   if (standing === "soon") return `Within ${formatReminderHours(reminderHours("within-soon", thresholds))}`;
   if (standing === "later") return "Later";
-  return "Time not written";
+  return "No end time recorded";
 }
 
 /**

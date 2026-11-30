@@ -30,3 +30,19 @@ export function usePhoneCreateOptions(byId: ReadonlyMap<string, RailEntry>) {
   if (canOpen(WARD_ADD_PERSON_HREF) && gate("ADD_PATIENT").allowed) ids.push("add-patient");
   return { canRefer, canTriage, ids, any: canRefer || canTriage || ids.length > 0 };
 }
+
+/**
+ * C4 (30 Nov 2026): the + button's spoken name lists only what this desk's sheet holds, from the same
+ * gated list, so a bed manager is never told it can start a referral or a triage.
+ */
+export function phoneCreateLabel(options: { canRefer: boolean; canTriage: boolean; ids: readonly PhoneCreateId[] }) {
+  const words: string[] = [];
+  if (options.canRefer) words.push("new referral");
+  if (options.canTriage) words.push("triage");
+  if (options.ids.includes("delays")) words.push("delay");
+  if (options.ids.includes("wards")) words.push("bed");
+  if (options.ids.includes("add-patient")) words.push("patient");
+  if (words.length === 0) return "Create";
+  const last = words.pop();
+  return `Create: ${words.length > 0 ? `${words.join(", ")} or ${last}` : last}`;
+}

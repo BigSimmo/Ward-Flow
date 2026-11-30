@@ -331,7 +331,7 @@ describe("Forms v10 pass (10 Oct 2026)", () => {
 
   it("keeps the record-and-tell tasks one button away on desktop, and steps aside for a task", () => {
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: /^Record and tell/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Forms to record/ }));
     const drawer = screen.getByTestId("ward-legal-tasks-sheet");
     for (const heading of ["Forms in force", "Record on the form", "Tell people"]) {
       expect(within(drawer).getByRole("heading", { name: heading })).toBeInTheDocument();
@@ -347,7 +347,7 @@ describe("Forms v10 pass (10 Oct 2026)", () => {
     renderScreen();
     const region = screen.getByRole("region", { name: "Legal forms list" });
     expect(region.querySelectorAll("[data-record-key]").length).toBe(rows.length);
-    expect(screen.getAllByText("Time not written").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("No end time recorded").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /more with no time written/ })).toBeNull();
   });
 

@@ -262,7 +262,7 @@ test("Community referral: a community team refers from its own desk, the ward it
   const placement = page.getByTestId(`ward-referral-placement-${referralId}`);
   await expect(placement).toBeVisible();
   // H7 (Josh, 3 Nov 2026): Referral placement is the patient drawer; its head carries the UMRN.
-  await expect(page.getByRole("complementary", { name: "Referral placement", exact: true })).toContainText(PERSON.umrn);
+  await expect(page.getByRole("complementary", { name: "Decide referral", exact: true })).toContainText(PERSON.umrn);
   await expectAccessible(page, testInfo, "coordinator referral placement");
   // The drawer sits over the page on every screen size; close it, as a coordinator would.
   await page.getByRole("button", { name: "Close placement and clear selection" }).click();

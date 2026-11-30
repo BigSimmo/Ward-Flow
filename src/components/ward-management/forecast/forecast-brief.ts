@@ -17,10 +17,10 @@ export function forecastBrief(
   edName: (edId: string) => string,
 ): BriefLine[] {
   return [
-    { label: "Tightest", text: tightest(tomorrow) },
-    { label: "Biggest blocker", text: biggestBlocker(levers) },
+    { label: "Tightest bed type", text: tightest(tomorrow) },
+    { label: "Most held-up discharges", text: biggestBlocker(levers) },
     { label: "ED waits", text: edRisk(risk, edName) },
-    { label: "Biggest lever", text: bestAction(levers) },
+    { label: "What would free most beds", text: bestAction(levers) },
   ];
 }
 

@@ -103,18 +103,18 @@ describe("deferred acknowledgements stay in their original world", () => {
       </WardFlowProvider>
     );
     const { rerender } = render(tree());
-    const offered = screen.getByRole("button", { name: /^Acknowledge visible/ });
-    const count = Number(offered.textContent?.match(/(\d+)\s*$/)?.[1]);
+    const offered = screen.getByRole("button", { name: /^Acknowledge \d+ alerts?$/ });
+    const count = Number(offered.textContent?.match(/(\d+) alerts?$/)?.[1]);
     fireEvent.click(offered);
     fireEvent.click(screen.getByRole("button", { name: `Acknowledge ${count}` }));
-    expect(screen.queryByRole("button", { name: /^Acknowledge visible/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Acknowledge \d+ alerts?$/ })).toBeNull();
     for (const context of ["b", "a"]) {
       fake.connection = {
         ...fake.connection,
         snapshot: { ...fake.connection.snapshot!, accessContext: context.repeat(64) },
       };
       rerender(tree());
-      expect(screen.getByRole("button", { name: /^Acknowledge visible/ })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /^Acknowledge \d+ alerts?$/ })).toBeTruthy();
     }
     act(() => vi.advanceTimersByTime(UNDO_TOAST_MS + 1000));
     expect(fake.connection.dispatch).not.toHaveBeenCalled();
@@ -128,8 +128,8 @@ describe("deferred acknowledgements stay in their original world", () => {
         </ToastProvider>
       </WardFlowProvider>,
     );
-    const offered = screen.getByRole("button", { name: /^Acknowledge visible/ });
-    const count = Number(offered.textContent?.match(/(\d+)\s*$/)?.[1]);
+    const offered = screen.getByRole("button", { name: /^Acknowledge \d+ alerts?$/ });
+    const count = Number(offered.textContent?.match(/(\d+) alerts?$/)?.[1]);
     fireEvent.click(offered);
     fireEvent.click(screen.getByRole("button", { name: "Reset with drawer open" }));
     fireEvent.click(screen.getByRole("button", { name: `Acknowledge ${count}` }));
@@ -146,8 +146,8 @@ describe("deferred acknowledgements stay in their original world", () => {
       </WardFlowProvider>,
     );
     function confirmVisible() {
-      const offered = screen.getByRole("button", { name: /^Acknowledge visible/ });
-      const count = Number(offered.textContent?.match(/(\d+)\s*$/)?.[1]);
+      const offered = screen.getByRole("button", { name: /^Acknowledge \d+ alerts?$/ });
+      const count = Number(offered.textContent?.match(/(\d+) alerts?$/)?.[1]);
       fireEvent.click(offered);
       fireEvent.click(screen.getByRole("button", { name: `Acknowledge ${count}` }));
       return count;
@@ -158,7 +158,7 @@ describe("deferred acknowledgements stay in their original world", () => {
     const count = confirmVisible();
     act(() => vi.advanceTimersByTime(UNDO_TOAST_MS / 2 + 10));
     expect(screen.getByTestId("acknowledgements")).toHaveTextContent("0");
-    expect(screen.queryByRole("button", { name: /^Acknowledge visible/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Acknowledge \d+ alerts?$/ })).toBeNull();
     act(() => vi.advanceTimersByTime(UNDO_TOAST_MS / 2));
     expect(screen.getByTestId("acknowledgements")).toHaveTextContent(String(count));
   });
@@ -171,8 +171,8 @@ describe("deferred acknowledgements stay in their original world", () => {
         </ToastProvider>
       </WardFlowProvider>,
     );
-    const offered = screen.getByRole("button", { name: /^Acknowledge visible/ });
-    const count = Number(offered.textContent?.match(/(\d+)\s*$/)?.[1]);
+    const offered = screen.getByRole("button", { name: /^Acknowledge \d+ alerts?$/ });
+    const count = Number(offered.textContent?.match(/(\d+) alerts?$/)?.[1]);
     expect(count).toBeGreaterThan(0);
     fireEvent.click(offered);
     fireEvent.click(screen.getByRole("button", { name: `Acknowledge ${count}` }));
@@ -183,6 +183,6 @@ describe("deferred acknowledgements stay in their original world", () => {
     act(() => vi.advanceTimersByTime(UNDO_TOAST_MS + 1000));
     expect(screen.getByTestId("acknowledgements")).toHaveTextContent("0");
     fireEvent.click(screen.getByRole("button", { name: "Open tasks" }));
-    expect(screen.getByRole("button", { name: /^Acknowledge visible/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Acknowledge \d+ alerts?$/ })).toBeTruthy();
   });
 });

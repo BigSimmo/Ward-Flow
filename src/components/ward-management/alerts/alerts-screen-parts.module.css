@@ -221,6 +221,13 @@
   margin-inline-start: auto;
   display: flex;
   align-items: center;
+  gap: var(--wf-s-2);
+}
+
+.viewSwitchLabel {
+  color: var(--wf-ink-2);
+  font: 500 var(--wf-fs-12) / 16px var(--wf-font);
+  white-space: nowrap;
 }
 
 /* A lane's own region: its children sit in the lane's column as before (review on #1238). */

@@ -26,7 +26,7 @@ export const MOVEMENT_ROW: TourTarget[] = [
 ];
 /** The name on a Movements row, which opens the movement's drawer beside the list. */
 export const MOVEMENT_DRAWER_OPEN: TourTarget[] = [
-  { sel: '#main-content button[aria-label^="What is recorded for"]' },
+  { sel: "#main-content button[data-movement-name]" },
   { sel: '[data-testid^="movements-group-toggle-"]' },
 ];
 export const WORKFLOW_CONTROLS: TourTarget = { sel: "summary, button", text: "Additional workflow controls" };

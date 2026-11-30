@@ -81,6 +81,7 @@ import {
   RailOccupancyRing,
   RailReadyLine,
   RailLiveClock,
+  readyScopeShown,
 } from "../shell-next/next-rail-parts";
 import { useTrainingMode } from "../demo-reset/ward-training-mode";
 import { useBarScrolled, useBandScrolled } from "./ward-bar-scroll";
@@ -226,7 +227,7 @@ export function executiveCapacity(report: ExecutiveReportingFoundation) {
     metroFoot,
     readyBeds,
     readyScope,
-    readyLabel: `${readyScope} ${readyBeds} ready`,
+    readyLabel: `${readyScopeShown(readyScope)} ${readyBeds} ready`,
     note: scope.kind === "service" ? `for ${scope.service}` : "across the whole network",
   };
 }
@@ -276,10 +277,10 @@ function ExecutiveMenuCapacityCard({
       <span className={rail.capacityReady}>
         {metroFoot === null ? null : (
           <>
-            Metro <b>{formatOccupancyPercent(metroFoot)}</b>,{" "}
+            Metro wards <b>{formatOccupancyPercent(metroFoot)}</b>,{" "}
           </>
         )}
-        {readyScope} <b>{readyBeds}</b> ready
+        {readyScopeShown(readyScope)} <b>{readyBeds}</b> ready
       </span>
     </>
   );
@@ -322,7 +323,7 @@ function ExecutiveBedAlerts({ report }: { report: ExecutiveReportingFoundation }
   // with their meters and the 85% tick, the count over the line in words, then the ready beds.
   // R1-N01 (axe label-content-name-mismatch): the name reads the card's visible words in order
   // first, then which places are over the line, as the other desks' card does (CB-3).
-  const metroSpoken = metroFoot === null ? "" : `, Metro ${formatOccupancyPercent(metroFoot)}`;
+  const metroSpoken = metroFoot === null ? "" : `, Metro wards ${formatOccupancyPercent(metroFoot)}`;
   const spoken = `Bed alerts: ${overLine.label}. ${capacityRowsSpoken(rows)}${metroSpoken}, ${readyLabel}, ${note}.${capacityRowsOver(rows)}`;
   return (
     <div className={rail.alertsContainer} ref={container}>

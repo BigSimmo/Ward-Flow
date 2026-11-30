@@ -80,6 +80,7 @@ import {
   TRANSPORT_WHEREABOUTS,
   URGENT_MARK_REASONS,
   changeReasonLabels,
+  escalationContactLabel,
   withdrawalReasonLabels,
   type CancelTransportReason,
   type DiversionReason,
@@ -365,7 +366,7 @@ export function MovementWorkspaceCockpit({
     ...(patient.examination
       ? [{ at: patient.examination.at, label: `Examined · ${examinationOutcomeShort(patient.examination.outcome)}` }]
       : []),
-    ...escalations.map((entry) => ({ at: entry.at, label: `Escalated to ${entry.contact}` })),
+    ...escalations.map((entry) => ({ at: entry.at, label: `Escalated to ${escalationContactLabel(entry.contact)}` })),
     ...(patient.acceptedAt !== undefined && patient.acceptedUnitId !== undefined
       ? [{ at: patient.acceptedAt, label: `Accepted by ${unitName(patient.acceptedUnitId)}` }]
       : []),

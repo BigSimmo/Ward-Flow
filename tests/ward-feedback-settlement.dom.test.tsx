@@ -379,7 +379,7 @@ describe("clipboard feedback", () => {
         <LegalFormsScreen />
       </WardFlowProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Copy for handover/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Copy forms for handover/ }));
     await act(async () => {});
     expect(screen.queryByText("Copied") !== null).toBe(false);
     expect(screen.queryByText(/Could not copy/) !== null).toBe(true);
@@ -395,7 +395,7 @@ describe("clipboard feedback", () => {
         <LegalFormsScreen />
       </WardFlowProvider>,
     );
-    const button = screen.getByRole("button", { name: /Copy for handover/ });
+    const button = screen.getByRole("button", { name: /Copy forms for handover/ });
     fireEvent.click(button);
     expect(screen.queryByText("Copied") !== null).toBe(false);
     await act(async () => clipboard.resolve());
@@ -415,7 +415,7 @@ describe("clipboard feedback", () => {
         <LegalFormsScreen />
       </WardFlowProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Copy for handover/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Copy forms for handover/ }));
     await act(async () => {});
     expect(screen.queryByText("Copied") !== null).toBe(false);
     expect(screen.queryByText(/Could not copy/) !== null).toBe(true);
@@ -430,7 +430,7 @@ describe("clipboard feedback", () => {
           <LegalFormsScreen />
         </WardFlowProvider>,
       );
-      const button = screen.getByRole("button", { name: /Copy for handover/ });
+      const button = screen.getByRole("button", { name: /Copy forms for handover/ });
       // Browsers move focus to a selected textarea; jsdom does not, so model it.
       const select = vi.spyOn(HTMLTextAreaElement.prototype, "select").mockImplementation(function (
         this: HTMLTextAreaElement,
@@ -458,7 +458,7 @@ describe("clipboard feedback", () => {
         </WardFlowProvider>
       </ToastProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Copy for handover/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Copy forms for handover/ }));
     await act(async () => {});
     expect(screen.getAllByTestId("toast").some((toast) => toast.textContent?.includes("Could not copy"))).toBe(true);
   });

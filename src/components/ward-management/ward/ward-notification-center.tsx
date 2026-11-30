@@ -760,7 +760,7 @@ export function WardNotificationCenter({
               <div className={drawer.sectionHead}>
                 <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
                 <h3 id={`${baseId}-heading-attention`} className={drawer.sectionTitle}>
-                  Needs attention
+                  Act now
                 </h3>
                 <span className={drawer.count}>
                   {attentionShown}

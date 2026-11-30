@@ -84,7 +84,8 @@ export function coordinatorQueueWords(
   coordinatorDesk: boolean,
 ): { title: string; sub: string; action: string } {
   return coordinatorDesk
-    ? { title: `${count} in your queue`, sub: "Waiting on you", action: "Next in my queue" }
+    ? // U21 (Q4, Josh 30 Nov 2026): the figure says whose it is.
+      { title: `${count} waiting on you`, sub: "In your queue", action: "Next in my queue" }
     : {
         title: `${count} waiting on the bed coordinator`,
         sub: "Next steps for the bed coordinator",

@@ -314,6 +314,45 @@
   }
 }
 
+/* U40 (30 Nov 2026, option 1 for Josh): at tablet widths the departments wrap onto a second row
+   rather than run off the right edge, so every ED is in view with no cue to find. */
+@media (min-width: 46.5rem) and (max-width: 63.9375rem) {
+  .edStrip.edStrip {
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    grid-auto-flow: row;
+    row-gap: var(--wf-s-2);
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
+}
+
+/* U40: on a small desktop (1280) the columns never run into each other: each is at least as wide as
+   its words, and a strip too long for the width scrolls under the same edge fade as the tablet. */
+@media (min-width: 64rem) and (max-width: 89.9375rem) {
+  .edStrip {
+    grid-auto-columns: minmax(max-content, 1fr);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, black calc(100% - var(--wf-strip-fade)), transparent);
+    mask-image: linear-gradient(90deg, black calc(100% - var(--wf-strip-fade)), transparent);
+  }
+
+  .edStrip::-webkit-scrollbar {
+    display: none;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .edStrip {
+      animation: stripFadeEnd 1ms linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+
 /* Page tops v6 (Josh, 9 Nov 2026): the strip reads as one slim band; desktop cells breathe a little. */
 @media (min-width: 64rem) {
   .edButton {
@@ -361,9 +400,36 @@
 }
 
 @container home-hero-top (max-width: 56rem) {
+  /* U39 (30 Nov 2026): the kit's tablet rule lays this row out as a wrapping flex, which kept the act
+     box beside the figures at 820 and cut its lines; here it is its own full-width row, as drawn. */
   .heroTop > div:has(> [data-wf-hero-next]) {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--wf-s-3);
+  }
+
+  /* U39: the act box's lines read in full, left aligned, never ending in "…" at this width. */
+  .heroTop [data-wf-hero-next] p + p {
+    display: block;
+    overflow: visible;
+    text-align: start;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
+  }
+}
+
+/* U39: on a phone the Home chips wrap onto a second line, so "Call and contacts" is never cut at the
+   screen's edge. Home only; the kit's sideways row stays on every other page. */
+@media (max-width: 46.4375rem) {
+  .heroTop ul:has(> li [data-wf-hero-chip]) {
+    flex-wrap: wrap;
+    row-gap: var(--wf-s-2);
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
   }
 }
 

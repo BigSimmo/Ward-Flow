@@ -587,7 +587,7 @@ export function DelaysBoardGraphs(props: Props) {
               onFilters({ cause: null, owner: null });
             }}
           >
-            Held up by
+            Why waiting
           </button>
         </div>
       </>

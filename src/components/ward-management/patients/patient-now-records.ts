@@ -186,7 +186,7 @@ export const PATIENT_NOW_RECORDS: Record<string, PatientNowRecord> = {
         {
           label: "A locked adult bed",
           verdict: "None found",
-          detail: "5/5 adult locked wards declined. Escalated to State bed coordination desk (awaiting response).",
+          detail: "5/5 adult locked wards declined. Escalated to State bed desk (awaiting response).",
         },
         {
           label: "Fit to travel",
@@ -199,7 +199,7 @@ export const PATIENT_NOW_RECORDS: Record<string, PatientNowRecord> = {
       "Brought in by police under a Form 1A after neighbours reported shouting in the street and an attempt to enter a property that was not theirs. Known to the Peel Community Mental Health Team. Prescribed medication not taken for about three weeks, per a family member. No injuries. Voluntary admission declined.",
     ring: [
       {
-        who: "State bed coordination desk",
+        who: "State bed desk",
         role: "Escalated to at {{escalated}}",
         note: "No reply is recorded either way.",
         tone: null,

@@ -25,6 +25,7 @@ import {
   CANCEL_TRANSPORT_REASONS,
   changeReasonLabels,
   ESCALATION_CONTACTS,
+  escalationContactLabel,
   LEGAL_STATUS_CHANGE_REASONS,
   RELEASE_PULL_REASONS,
   URGENCY_CHANGE_REASONS,
@@ -319,7 +320,7 @@ export function ReferralPlacementPanel({
               area and never an address (PD-3), in the wording every reader uses. Never a filter (Q-2). */}
           <Fact label="Suburb" value={referralSuburbLabel(referral.suburb)} testId="ward-referral-placement-suburb" />
         </dl>
-        <HomeReferralNote className={shortlistStyles.listNote} />
+        <HomeReferralNote className={shortlistStyles.listNote} referral={referral} />
       </div>
       <HomeReferralDecision
         referral={referral}
@@ -2742,7 +2743,7 @@ export function ShortlistPanel({
               data-testid="ward-shortlist-escalation-record"
             >
               {/* Appraisal, 3 Nov 2026: plain sentences, no dashes or quotes. */}
-              {`Escalated at ${formatInstantWithDay(movement.escalation.at, now)}, tried ${movement.escalation.triedUnitIds.length} unit${movement.escalation.triedUnitIds.length === 1 ? "" : "s"}. Contact: ${movement.escalation.contact}.`}
+              {`Escalated at ${formatInstantWithDay(movement.escalation.at, now)}, tried ${movement.escalation.triedUnitIds.length} unit${movement.escalation.triedUnitIds.length === 1 ? "" : "s"}. Contact: ${escalationContactLabel(movement.escalation.contact)}.`}
             </p>
           ) : null}
           {!hasEligible && !movement.acceptedUnitId ? (
@@ -2780,7 +2781,7 @@ export function ShortlistPanel({
                     <option value="">Choose who is being contacted</option>
                     {ESCALATION_CONTACTS.map((contact) => (
                       <option key={contact} value={contact}>
-                        {contact}
+                        {escalationContactLabel(contact)}
                       </option>
                     ))}
                   </select>

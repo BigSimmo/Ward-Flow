@@ -218,7 +218,7 @@ describe("the Alerts drawer redesign (pop-alerts, approved 31 Oct 2026)", () => 
     const pull = items.find((item) => /pulls? expired/iu.test(item.title));
     if (!pull) throw new Error("fixture drifted: the seeded inbox has no bed pull alert");
     const drawer = renderDrawer([pull]);
-    expect(drawer).toHaveTextContent("Past pull limit");
+    expect(drawer).toHaveTextContent("Pull expired");
     expect(drawer).not.toHaveTextContent(/Overdue/u);
   });
 

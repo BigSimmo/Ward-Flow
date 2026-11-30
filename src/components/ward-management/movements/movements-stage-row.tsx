@@ -389,7 +389,8 @@ export function StageRow({
             className={flow.name}
             data-ward-primitive="record-id"
             onClick={() => onOpenDetail(movement.id)}
-            aria-label={`What is recorded for ${patientInfo.formalName}`}
+            // U43 (30 Nov 2026): the button's name is the person's name, the words it shows.
+            data-movement-name=""
           >
             <FormalName name={patientInfo.formalName} />
           </button>
@@ -535,6 +536,8 @@ export function StageRow({
         href={movementHref(movement.id)}
         aria-label={`Review patient ${patientInfo.formalName}`}
         title="Open the Patient page"
+        // U43: the row and its next step are the keyboard's stops; this repeat leaves the tab order.
+        tabIndex={-1}
       >
         <ChevronRight size={16} aria-hidden="true" />
       </Link>
