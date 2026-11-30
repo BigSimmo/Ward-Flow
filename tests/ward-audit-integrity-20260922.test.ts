@@ -80,7 +80,13 @@ function ready(now = NOW_ANCHOR) {
 function collected() {
   let state = ready();
   for (const type of ["TRANSPORT_ACCEPTED", "TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED"] as const) {
-    state = apply(state, { type, role: "officer", now: NOW_ANCHOR + 1, movementId });
+    state = apply(state, {
+      type,
+      role: "officer",
+      now: NOW_ANCHOR + 1,
+      movementId,
+      ...(type === "PATIENT_COLLECTED" ? { identityChecked: true as const } : {}),
+    });
   }
   return state;
 }
@@ -128,6 +134,7 @@ describe("WFA-002: midnight is a recorded transport milestone", () => {
           role: "officer",
           now: type === zeroEvent ? 0 : type === "PATIENT_COLLECTED" ? 1 : -1,
           movementId,
+          ...(type === "PATIENT_COLLECTED" ? { identityChecked: true as const } : {}),
         });
       }
       const next = apply(state, { type: "PATIENT_ARRIVED", role: "ward", actingUnitId: unitId, now: 2, movementId });
