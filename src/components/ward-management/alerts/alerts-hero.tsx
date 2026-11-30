@@ -343,10 +343,10 @@ export function AlertsHero({
                 label: "Acted on",
                 // Psychology audit P26 (group C, 30 Nov 2026 mock-up): a bare 0 read as nobody did
                 // anything, so the slot says "none yet today" in calm ink until work is done. On a
-                // phone the short "none" keeps the third figure on screen (Fable fix A).
+                // phone the slot keeps its 0 in calm ink, so the third figure stays whole (Fable fix A).
                 value:
                   today.acted === 0 ? (
-                    <span className={styles.bandWords}>{isPhone ? "none" : "none yet today"}</span>
+                    <span className={styles.bandWords}>{isPhone ? "0" : "none yet today"}</span>
                   ) : (
                     today.acted
                   ),

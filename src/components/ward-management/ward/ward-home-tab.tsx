@@ -1632,9 +1632,9 @@ export function WardHomeTab({
                         <CriteriaLedTag
                           chip={row.criteriaTag}
                           // Fable fix C (30 Nov 2026): beside a status glyph a ready tag reads
-                          // "CLD 4/4" (its tick still says ready), so it fits; the title keeps the words.
-                          short={row.glyph != null && row.criteriaTag.tone === "success"}
-                          title={row.criteriaTag.label}
+                          // "CLD" with its tick, so it fits whole; the title keeps the words and the count.
+                          bare={row.glyph != null && row.criteriaTag.tone === "success"}
+                          title={`${row.criteriaTag.label} (${row.criteriaTag.short})`}
                           className={styles.bedTileTag}
                         />
                       ) : null}
