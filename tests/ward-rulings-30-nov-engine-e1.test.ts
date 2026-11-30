@@ -29,6 +29,7 @@ import { acceptedAddressing } from "@/components/ward-management/ward-referrals"
 import { COLLECTION_IDENTITY_REFUSAL } from "@/components/ward-management/ward-transport-collection-events";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { toHandoverRow } from "@/components/ward-management/handover/handover-model";
+import { buildActionInbox } from "@/components/ward-management/ward-derivations";
 import { createUndoTapLockout, UNDO_TAP_LOCKOUT_MS } from "@/components/wf/undo-tap-lockout";
 import { GENERAL_OBSERVATION } from "@/components/ward-management/ward-observation";
 import {
@@ -131,6 +132,36 @@ describe("item 33: a ward's 'no bed yet' is not a decline, and a repeat answer c
     const twice = waitlist(once, movement.id, unitId);
     expect(twice.rejections.at(-1)?.reason).toMatch(/already answered "no bed yet"/);
     expect(twice.movements.find((candidate) => candidate.id === movement.id)!.declines).toHaveLength(rowsAfterOne);
+  });
+
+  it("Fable M1: three standing 'no bed yet' answers raise no declined alert; three refusals do", () => {
+    const seed = seedWardFlowState();
+    const base = seed.movements.find(
+      (candidate) => candidate.stage === "destination_review" && !candidate.closure && !candidate.acceptedUnitId,
+    )!;
+    const wards = seed.units.slice(0, 3).map((unit) => unit.id);
+    const waitlisted: Movement = {
+      ...base,
+      acceptedUnitId: undefined,
+      referredUnitIds: wards,
+      waitlistedUnitIds: wards,
+      declines: wards.map((unitId) => ({ unitId, at: NOW, reason: "no_suitable_bed" as const })),
+      referralAnswerHistory: wards.map((unitId) => ({ unitId, at: NOW, answer: "waitlisted" as const })),
+    } as Movement;
+    const refused: Movement = {
+      ...waitlisted,
+      referredUnitIds: [],
+      waitlistedUnitIds: [],
+      referralAnswerHistory: [],
+      declines: wards.map((unitId) => ({ unitId, at: NOW, reason: "acuity_mix" as const })),
+    } as Movement;
+    const declinedRow = (movement: Movement) =>
+      buildActionInbox([movement], NOW, seed.units).some(
+        (item) => item.id === `${INBOX_CATEGORIES.destinations_declined.idPrefix}${movement.id}`,
+      );
+    expect(refusalDeclines(waitlisted)).toHaveLength(0);
+    expect(declinedRow(waitlisted)).toBe(false);
+    expect(declinedRow(refused)).toBe(true);
   });
 
   it("Fable S4: the handover row leaves out a standing waitlist answer", () => {

@@ -13,6 +13,7 @@ import {
   type Movement,
   type UrgencyLevel,
 } from "@/components/ward-management/ward-model";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 /** One plain reason a wait is long. Audit 1, Josh 20 Oct (CS-05): no points and no total. */
 export type WaitFactor = { label: string; detail: string };
@@ -166,11 +167,13 @@ export function waitFactors(
     });
   }
 
-  if (movement.declines.length > 0) {
-    // `declines.length` is a cumulative historical count, not a fraction of live referrals.
+  // Fable M1 (item 33): a cumulative count of refusals, not a fraction of live referrals; a standing
+  // "no bed yet" answer is not a refusal.
+  const declined = refusalDeclines(movement).length;
+  if (declined > 0) {
     factors.push({
       label: "Destinations declined",
-      detail: `${movement.declines.length} destination${movement.declines.length === 1 ? " has" : "s have"} declined`,
+      detail: `${declined} destination${declined === 1 ? " has" : "s have"} declined`,
     });
   }
 

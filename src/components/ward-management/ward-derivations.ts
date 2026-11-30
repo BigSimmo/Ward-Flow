@@ -103,6 +103,7 @@ export {
 } from "./ward-derivations-shortlist";
 import { plannedInitialsLabel } from "./ward-flow-demo-storage-constants";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 export type { ShortlistCandidate } from "./ward-derivations-shortlist";
 export { changeAudit, MINIMUM_EFFECTIVENESS_SAMPLE, effectivenessNumbers } from "./ward-derivations-records";
 export type { ChangeAuditEntry } from "./ward-derivations-records";
@@ -705,8 +706,9 @@ export function buildActionInbox(
   // entirely — a movement declined by three wards and then accepted by a fourth kept warning the
   // coordinator that destinations had declined it, past the point where that fact still needed
   // acting on. A ward already accepted is not a movement to widen the search for.
+  // Fable M1 (item 33): a standing "no bed yet" answer is not a refusal, so it never raises this.
   const heavilyDeclined = movements.filter(
-    (movement) => movement.declines.length >= PARALLEL_REFERRAL_CAP && movement.acceptedUnitId === undefined,
+    (movement) => refusalDeclines(movement).length >= PARALLEL_REFERRAL_CAP && movement.acceptedUnitId === undefined,
   );
   for (const movement of heavilyDeclined) {
     items.push({
@@ -715,7 +717,7 @@ export function buildActionInbox(
       tone: "danger",
       icon: CircleAlert,
       title: "Multiple destinations declined",
-      detail: `${movement.id} · ${movement.declines.length} destinations have declined`,
+      detail: `${movement.id} · ${refusalDeclines(movement).length} destinations have declined`,
       owner: movement.owner,
       movementId: movement.id,
     });
