@@ -210,7 +210,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-185](#d-185-design-critique-v2-answers-and-the-brand-mark-for-the-demo-13-november-2026)                                                                    | Design critique v2 answers and the brand mark for the demo                                                    | Active                                           |
 | [D-186](#d-186-clinical-sign-off-sitting-part-1-timing-and-the-audit-backed-recommendations-13-november-2026)                                                  | Clinical sign-off sitting, part 1: timing and the audit-backed recommendations                                | Active                                           |
 | [D-187](#d-187-clinical-sign-off-sitting-part-2-the-recommendations-for-q17-to-q44-13-november-2026)                                                           | Clinical sign-off sitting, part 2: the recommendations for Q17 to Q44                                         | Active                                           |
-| [D-188](#d-188-the-home-pull-form-is-filled-from-the-record-and-can-be-changed-13-november-2026)                                                               | The Home pull form is filled from the record and can be changed                                               | Active                                           |
+| [D-188](#d-188-the-home-pull-form-is-filled-from-the-record-and-can-be-changed-13-november-2026)                                                               | The Home pull form is filled from the record and can be changed                                               | Active; widened by D-289                         |
 | [D-189](#d-189-handling-the-open-sitting-questions-and-how-the-remaining-items-are-built-13-november-2026)                                                     | Handling the open sitting questions, and how the remaining items are built                                    | Partly replaced by D-209                         |
 | [D-190](#d-190-the-six-pr-fix-plan-13-november-2026)                                                                                                           | The six-PR fix plan                                                                                           | Active                                           |
 | [D-191](#d-191-home-ward-and-capacity-mock-ups-approved-13-november-2026)                                                                                      | Home, Ward and Capacity mock-ups approved                                                                     | Active                                           |
@@ -301,6 +301,14 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-285](#d-285-every-role-login-calls-the-patient-finder-find-and-matches-the-full-access-demo-29-november-2026)                                               | Every role login calls the patient finder "Find" and matches the full-access demo                             | Active                                           |
 | [D-286](#d-286-the-referrals-parts-the-role-login-fix-left-unused-are-deleted-29-november-2026)                                                                | The Referrals parts the role-login fix left unused are deleted                                                | Active                                           |
 | [D-287](#d-287-the-role-login-look-in-the-before-after-and-demo-shots-is-approved-29-november-2026)                                                            | The role-login look in the before, after and demo shots is approved                                           | Active                                           |
+| [D-288](#d-288-the-30-november-friction-review-faults-are-fixed-now-look-changes-go-on-a-mock-up-page-first-30-november-2026)                                  | 30 November friction review: faults now, look changes mocked up first                                         | Active                                           |
+| [D-289](#d-289-pull-the-bed-asks-for-a-missing-legal-status-and-form-from-the-waiting-drawer-too-30-november-2026)                                             | Pull the bed asks a missing legal status and form from the Waiting drawer too                                 | Active; widens D-188                             |
+| [D-290](#d-290-transport-bookings-legal-status-prefill-is-held-for-joshs-confirmation-triage-is-untouched-30-november-2026)                                    | Transport legal status prefill held for Josh; triage untouched                                                | Held                                             |
+| [D-291](#d-291-one-name-each-waiting-on-you-for-my-work-act-now-for-the-urgent-group-to-decide-on-the-coordinators-referrals-tab-30-november-2026)             | "Waiting on you", "Act now", "To decide"                                                                      | Active                                           |
+| [D-292](#d-292-the-ward-rail-says-movements-the-right-now-hero-titles-stay-30-november-2026)                                                                   | Ward rail says "Movements"; "right now" hero titles stay                                                      | Active                                           |
+| [D-293](#d-293-the-site-bed-managers-desktop-gets-the-phones-short-new-menu-for-delay-and-capacity-entries-only-30-november-2026)                              | Site bed manager's desktop New menu, delay and capacity only                                                  | Active                                           |
+| [D-294](#d-294-workflows-are-simplified-and-low-value-questions-removed-inside-the-clinical-and-legal-guards-30-november-2026)                                 | Workflows simplified inside the clinical and legal guards                                                     | Active                                           |
+| [D-295](#d-295-questions-7-and-8-of-the-30-november-friction-review-are-deferred-30-november-2026)                                                             | Friction review questions 7 and 8 deferred                                                                    | Deferred                                         |
 
 ---
 
@@ -3242,4 +3250,63 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Decision:** the D-285 role-login changes match the approved look, so the PR may be marked ready and auto-merge armed once its checks pass.
 - **Boundary:** no further visual change. Synthetic data only.
 
-The next free number is D-288.
+## D-288. The 30 November friction review: faults are fixed now, look changes go on a mock-up page first (30 November 2026)
+
+- **Date:** 30 November 2026, 4:33 PM AWST (08:33 UTC). **Decided by:** Josh, in the project chat, answering "Yes to all recommendations and simplify workflows where you can and removing low value questions or requirements also" to the eight questions of the 30 November friction review (question 1).
+- **Decision:** the review's plain faults (wrong counts, dead ends, clipped text) are built now in one pull request with no mock-up, because they change no look. The simplify and reword items go on one mock-up page, each with a before and after shot, and are built into the app only after Josh ticks them.
+- **Narrowed the same day by the build threads:** seven items tagged as faults change what is drawn (U13, U17, U19, U40, U41, U48, U49), so they go on the mock-up page too. Three are held and not built as written: U1 (the diagnosis may be the wrong way round), U3 (its fix reverses D-280) and U14 (its fix reverses D-24 and D-194 item 3). This is more cautious than the ruling, not less.
+- **Why:** the review is new scope after audit four (D-278), and Josh's standing rule is that big visible changes are mocked up first (D-276).
+- **Boundary:** approves no merge or release. No clinical rule, signed value, permission or saved record changes. Synthetic data only.
+
+## D-289. Pull the bed asks for a missing legal status and form from the Waiting drawer too (30 November 2026)
+
+- **Date:** 30 November 2026, 4:33 PM AWST (08:33 UTC). **Decided by:** Josh, in the project chat, "Yes to all recommendations" (question 2 of the 30 November friction review). **Widens D-188.**
+- **Decision:** Pull the bed asks the same things from every door. The Waiting drawer's Pull the bed also asks for a legal status and a legal form when the journey has none recorded, with the same choices and "Not recorded" line as the Home pull form. When the record holds them, the drawer shows them and the pull stays one tap (D-262).
+- **Why:** the Home form locked on three facts and the drawer asked at most one, under one button name. D-188's 14 November tightening covered the observation level only.
+- **Boundary:** the question is asked only when nothing is recorded. The engine's refusal stays as D-188 set it (observation level only); no new refusal is added. A choice made on the pull stays on the pull and does not update the patient record (D-188 point b). The Ward page's pull sheet is not covered until Josh says so. No clinical value or legal rule changes. Synthetic data only.
+
+## D-290. Transport booking's legal status prefill is held for Josh's confirmation; triage is untouched (30 November 2026)
+
+- **Date:** 30 November 2026, 4:33 PM AWST (08:33 UTC). **Decided by:** Josh, in the project chat, "Yes to all recommendations" (question 3 of the 30 November friction review). Held the same day by the coordinating thread after the challenge review.
+- **Decision:** the recommendation was "yes for transport legal status, leave triage to the clinical sitting". The triage form is not changed. The transport prefill is **not built yet**: it would replace Josh's 31 October 2026 rule that the booking form starts with neither legal answer chosen and shows Legal now as plain text to check against, and the question put to him did not name that rule. It goes back to Josh as one question.
+- **Why:** today the person booking states the status independently, and an answer that differs from Legal now records an exception. Prefilled, an out-of-date record could pass into a booking unnoticed. A ruling should not be replaced by a general "yes" that did not name it.
+- **Boundary:** nothing in the transport booking form changes under this entry except the wording of its jump button ("Go to provider"). Carrying answers forward between forms stays not approved. Synthetic data only.
+
+## D-291. One name each: "Waiting on you" for my work, "Act now" for the urgent group, "To decide" on the coordinator's Referrals tab (30 November 2026)
+
+- **Date:** 30 November 2026, 4:33 PM AWST (08:33 UTC). **Decided by:** Josh, in the project chat, "Yes to all recommendations" (question 4 of the 30 November friction review).
+- **Decision:** a desk's own work is "Waiting on you" everywhere (Movements' "in your queue" changes). A pinned red urgent group is "Act now" everywhere (Waiting's and the bell drawer's "Needs attention" change). The coordinator's Referrals tab "Queue" becomes "To decide".
+- **Why:** one idea had five names across Home, Alerts, Waiting, Ward, Movements and Referrals, which is what slows a new user most.
+- **Boundary:** wording only, after a tick on the mock-up page. The ward's amber "Needs a look" keeps its name, because red alone means act now (D-43). The ED desk's Referrals tab stays "Open". A ward desk's tab stays "Queue" until the ward referral count (U1) is settled. Help, the word list and the tours use the same terms. No count or rule changes.
+
+## D-292. The ward rail says "Movements"; the "right now" hero titles stay (30 November 2026)
+
+- **Date:** 30 November 2026, 4:33 PM AWST (08:33 UTC). **Decided by:** Josh, in the project chat, "Yes to all recommendations" (question 5 of the 30 November friction review).
+- **Decision:** the ward desk's rail entry "Coming and going" becomes "Movements", matching the dock and the page. The ward home card keeps its title "Coming and going". The hero titles that say "right now" ("Beds right now", "ED waits right now") stay as they are.
+- **Why:** one page had two names, and the rail word also pointed at a card of the same name on ward home. The hero titles were kept on purpose (audit two item 12) and the demo script quotes them (D-270).
+- **Boundary:** wording only. No route, access or count changes.
+
+## D-293. The site bed manager's desktop gets the phone's short New menu, for delay and capacity entries only (30 November 2026)
+
+- **Date:** 30 November 2026, 4:33 PM AWST (08:33 UTC). **Decided by:** Josh, in the project chat, "Yes to all recommendations" (question 6 of the 30 November friction review).
+- **Decision:** on a desktop the site bed manager's bar has a "New" menu holding the same entries its phone sheet offers: log a delay and update a bed count. It is fed from the same gated list as the phone sheet. The phone button's spoken label is built from that list too.
+- **Why:** the phone offered a create button the desktop did not, and its spoken label named things this desk cannot start.
+- **Boundary:** the menu never offers a referral, a triage or Add patient on this desk. No role gains an action it did not have (D-80). Built after a tick on the mock-up page.
+
+## D-294. Workflows are simplified and low-value questions removed, inside the clinical and legal guards (30 November 2026)
+
+- **Date:** 30 November 2026, 4:33 PM AWST (08:33 UTC). **Decided by:** Josh, in the project chat: "simplify workflows where you can and removing low value questions or requirements also".
+- **Decision:** forms and flows are swept for questions, required fields and steps that can be removed, folded, made optional or filled from what the app already holds. Fifteen such cuts go on the mock-up page (New referral: clearance checklist folded under its one required question, Catchment folded to a line, the rail cut to open items, the phone opening on the first question, the arrival plan and contact details folded; Add patient's foot; Start a triage; the transport form's jump button; one notice after a pull; Record discharge in the drawer foot; the phone bed sheet opening at Leaving; optional handover checks marked optional; Log a delay starting on the person in view).
+- **Not changed:** Mental Health Act legal status and form, the observation level on every pull (D-188), bed security, urgency, gender on a ward referral, the medical clearance answer, the wristband check on arrival, the identity check and destination on discharge, the decline reason, escort, fit to travel, and legal form times as typed (D-93).
+- **Left for Josh, each as its own question:** the transport legal prefill (D-290), working out Today or Tomorrow from the time, the fit to travel reason, filling region and age band on a legal form's "Add the time", and the triage form.
+- **Why:** Josh asked for the app to be as easy as possible; a question whose answer is already on screen, or which nobody needs yet, is friction.
+- **Boundary:** carrying answers forward between forms stays not approved. Nothing is built into the app until ticked on the mock-up page. No clinical value, threshold, legal rule or permission changes. Synthetic data only.
+
+## D-295. Questions 7 and 8 of the 30 November friction review are deferred (30 November 2026)
+
+- **Date:** 30 November 2026, 4:33 PM AWST (08:33 UTC). **Decided by:** Josh, in the project chat: "8. Defer this", then "7. Defer this also".
+- **Decision:** question 7 (changing three GitHub settings: private repository, protecting `live`, the Actions policy) and question 8 (which paid items to approve first: penetration test, regulatory adviser, database point-in-time recovery, a staging copy) are deferred. Nothing is changed or bought under either.
+- **Why:** Josh's call. For when they return: the challenge review found question 7 partly out of date (the Actions policy was set on 13 November, D-114), and question 8 names no cost or cap, which the spending rule needs.
+- **Boundary:** no repository, branch protection, deployment, billing or provider setting changes. No spending is approved.
+
+The next free number is D-296.

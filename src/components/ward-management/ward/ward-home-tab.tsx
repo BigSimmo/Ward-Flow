@@ -46,6 +46,7 @@ import { collectedStep } from "../board/ward-board-collected-step";
 import { WardPlaceOrMove } from "./ward-place-or-move";
 import { pulledTileNote, tileStateLine, WardHomeTileText } from "./ward-home-tab-today";
 import { WardComingAndGoing } from "./ward-coming-and-going";
+import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
 import {
   arrivalRows,
   arrivalsExpectedToday,
@@ -1096,7 +1097,7 @@ export function WardHomeTab({
       // Screens send the route's role; the shell's desk stamp decides (D-222).
       { type: "PATIENT_ARRIVED", role: routeRole, now, movementId: movement.id, actingUnitId: unit.id },
       {
-        success: `Arrival recorded for ${who}`,
+        success: arrivalRecordedWords(who, movement, bedsList ?? []),
         who,
         undo: (at) => ({
           type: "UNDO_TRANSPORT_STEP",

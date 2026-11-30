@@ -194,13 +194,14 @@
   color: var(--wf-ink-2);
 }
 
-/* KIT-03 (layout sweep, 25 Oct 2026): a longer next step takes a second line before it is cut. */
+/* KIT-03 (layout sweep, 25 Oct 2026): a longer next step wraps in full, never cut. A shared legal
+   mismatch warning leads some steps ("Legal status does not match this ward. Check before moving.")
+   and must read to its end (friction review U15). */
 .rowButton .next {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  overflow: visible;
+  text-overflow: clip;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .chevron {

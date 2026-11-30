@@ -16,7 +16,7 @@ import {
   staleCountWords,
 } from "../ward-eligibility";
 import { shortlistVerdict, stageCopy } from "../ward-derivations";
-import { lockedForOpenBedNeed } from "@/components/ward-management/ward-bed-designation";
+import { lockedBedsFree, lockedForOpenBedNeed } from "@/components/ward-management/ward-bed-designation";
 import { useSharedReadyLookup } from "../use-shared-ready";
 import { legalFormName } from "../ward-legal-forms";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "../ward-legal-form-progression";
@@ -47,7 +47,7 @@ import {
 import { MovementWorkspaceCockpit } from "../movements/movement-workspace-cockpit";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import { ChipGroup, FilterChip, StateLine, StatusGlyph, buttonClass, RowUndo } from "@/components/wf";
+import { ChipGroup, FilterChip, ListPicker, StateLine, StatusGlyph, buttonClass, RowUndo } from "@/components/wf";
 import { undoWindowEnds } from "../ward-undo-until";
 import { useUndoableStep } from "../use-undoable-step";
 import { referToUnitsUndoStep } from "../coordinator/shortlist-release-undo";
@@ -70,7 +70,8 @@ import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-iden
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import ph from "../referrals/referral-match-phone.module.css";
 import styles from "./patient-transit-operations.module.css";
-import { FindAWard, wardMatchesQuery } from "@/components/ward-management/referrals/find-a-ward";
+import { FindAWard, noWardFitsLine, wardMatchesQuery } from "@/components/ward-management/referrals/find-a-ward";
+import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import { calendarDateOf, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
@@ -351,9 +352,20 @@ export function PatientTransitOperations({
       ? { stageIndex: pullIndex, unitId: destination.id, endsAt: undoWindowEnds(movement.stageChanges[pullIndex].at) }
       : undefined;
   const searchStage = ["placement_requested", "destination_review", "accepted_awaiting_bed"].includes(movement.stage);
-  const selectedTargets = selected.filter(
-    (id) => candidates.some((c) => c.unit.id === id && c.verdict.eligible) && !movement.referredUnitIds.includes(id),
-  );
+  // U5 (friction review, 30 Nov 2026): when no ward fits, the list says why once, and a ward that
+  // needs a recorded reason can be ticked and asked with that reason (the engine's own override,
+  // `REFER_TO_UNITS` with `overrideReason`). The eligibility rules are unchanged.
+  const noFitLine = noWardFitsLine(notAskedRows, {
+    needed: movement.security === "Secure",
+    anyFree: notAskedRows.some((row) => lockedBedsFree(row.unit) > 0),
+  });
+  const askWithReason = noFitLine !== undefined;
+  const selectedTargets = askWithReason
+    ? selected.filter((id) => notAskedRows.some((row) => row.unit.id === id && !row.unsuitable && !row.noBed))
+    : selected.filter(
+        (id) =>
+          candidates.some((c) => c.unit.id === id && c.verdict.eligible) && !movement.referredUnitIds.includes(id),
+      );
   // Finding 188 (Josh, 27 Oct 2026): the cap is a warning everywhere. More wards than the usual
   // limit, counting wards already asked, may still be asked, and the screen says so.
   const referralCap = configuration.parallelReferralCap;
@@ -499,6 +511,7 @@ export function PatientTransitOperations({
     !canRefer ||
     selectedTargets.length === 0 ||
     (needsGenderPlacement && (!genderReason || !wardChecked)) ||
+    (askWithReason && !overrideReason) ||
     askSave.pending;
   const candidatePanel = (
     <section className={styles.card} aria-labelledby={`${baseId}-candidate-title`}>
@@ -511,6 +524,21 @@ export function PatientTransitOperations({
       </div>
       {/* D-91: the one Find a ward list, shared with Referrals' Ask more wards. Asked wards keep
           their own Accept bed action; the cap stays a warning, never a limit on ticking (finding 188). */}
+      {canRefer && noFitLine ? (
+        <div className={styles.cardBody}>
+          <p className={styles.deckHint} data-testid="ward-ask-none-fit">
+            {noFitLine}
+          </p>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
+            data-testid="ward-ask-find-elsewhere"
+          >
+            Find a bed elsewhere
+          </button>
+        </div>
+      ) : null}
       <div className={styles.askList}>
         <FindAWard
           query={wardQuery}
@@ -519,6 +547,7 @@ export function PatientTransitOperations({
           chosen={selectedTargets}
           onToggle={(unitId, on) => setSelected(on ? [...selected, unitId] : selected.filter((id) => id !== unitId))}
           disabled={!canRefer}
+          reasonTickable={askWithReason}
           asked={{
             count: askedRows.length,
             rows: askedRows.map(({ unit, verdict }) => {
@@ -594,6 +623,19 @@ export function PatientTransitOperations({
           </label>
         </div>
       )}
+      {canRefer && askWithReason && selectedTargets.length > 0 ? (
+        <div className={styles.cardBody}>
+          {/* Q36: a kit choice, not the browser's own drop-down. */}
+          <ListPicker
+            label="Reason for asking"
+            placeholder="Choose reason"
+            value={overrideReason === "" ? null : overrideReason}
+            options={OVERRIDE_REASONS.map((reason) => ({ value: reason, label: reason }))}
+            onChange={(next) => setOverrideReason((next ?? "") as OverrideReason | "")}
+            testId="ward-ask-reason"
+          />
+        </div>
+      ) : null}
       {referAllowed ? (
         <div className={styles.cardFooter}>
           <span data-testid="ward-ask-count">
@@ -606,7 +648,9 @@ export function PatientTransitOperations({
           ) : null}
           {selectedTargets.length === 0 ? (
             <span id={`${baseId}-refer-wards-disabled-guidance`} className="sr-only">
-              Tick at least one ward that fits before asking.
+              {askWithReason
+                ? "Tick a ward and choose a reason before asking."
+                : "Tick at least one ward that fits before asking."}
             </span>
           ) : null}
           <button
@@ -620,6 +664,7 @@ export function PatientTransitOperations({
                 : () => {
                     setOverrideUnitIds(selectedTargets);
                     noteAttempt();
+                    const reason = askWithReason && overrideReason ? overrideReason : undefined;
                     askSave.submit(
                       () =>
                         dispatch({
@@ -628,12 +673,14 @@ export function PatientTransitOperations({
                           now,
                           movementId: movement.id,
                           unitIds: selectedTargets,
+                          ...(reason ? { overrideReason: reason } : {}),
                           ...(needsGenderPlacement && genderReason && wardChecked
                             ? { genderPlacementReason: genderReason, genderPlacementChecked: true as const }
                             : {}),
                         }),
                       (outcome) => {
                         setSelected([]);
+                        if (reason) setOverrideReason("");
                         // INV-ACTION-195 (14 Nov 2026, D-217): asking wards offers Undo, as the shortlist does. The
                         // accepted outcome ties the toast to this request's own record, not a later one.
                         offerStep(referToUnitsUndoStep(movement.id, patientName), { completion: outcome });
@@ -646,7 +693,7 @@ export function PatientTransitOperations({
               ? askSlots === 0
                 ? "Pick a ward"
                 : `Pick up to ${askSlots} ward${askSlots === 1 ? "" : "s"}`
-              : `Ask ${selectedTargets.length} ward${selectedTargets.length === 1 ? "" : "s"}`}{" "}
+              : `Ask ${selectedTargets.length} ward${selectedTargets.length === 1 ? "" : "s"}${askWithReason ? " with a reason" : ""}`}{" "}
             <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>

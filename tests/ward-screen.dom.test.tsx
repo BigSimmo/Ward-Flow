@@ -545,7 +545,7 @@ describe("ward screen incoming patient arrival confirmation", () => {
     // WF-014 is seeded at rph-adult-secure with stage: "moving" and transport collected
     const arrivalBtn = screen.getByTestId("ward-confirm-arrival-WF-014");
     expect(arrivalBtn).toBeInTheDocument();
-    expect(arrivalBtn).toHaveTextContent("Confirm arrival");
+    expect(arrivalBtn).toHaveTextContent("Record arrival");
     expect(arrivalBtn).not.toHaveAttribute("aria-disabled");
 
     fireEvent.click(arrivalBtn);

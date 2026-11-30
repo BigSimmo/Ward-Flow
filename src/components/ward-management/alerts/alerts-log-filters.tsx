@@ -160,15 +160,12 @@ export function OpenFilters({
   lens,
   end,
   omit = [],
-  allCount,
   inTabs = false,
 }: {
   lens: OpenFilterLens;
   end?: ReactNode;
   /** Page tops (9 Nov 2026): chips the top already offers (Yours, and Act now on a phone). */
   omit?: readonly OpenFilter[];
-  /** All's count, the Open view's own, when the chips sit in the tab row. */
-  allCount?: number;
   /** Drawn as the tab row's quieter second level (desktop) rather than a row over the list. */
   inTabs?: boolean;
 }) {
@@ -181,7 +178,10 @@ export function OpenFilters({
             key={id}
             pressed={lens.filter === id}
             onPressedChange={(pressed) => lens.setFilter(pressed ? id : "all")}
-            count={id === "all" ? allCount : lens.counts[id]}
+            // U11 (friction review, 30 Nov 2026): All carries no count. It showed the Open tab's
+            // figure (Act now plus Waiting) while it also lists the notices, so "All 16" sat beside
+            // Act now 7, Waiting 9 and Notices 2. The Open tab just before it already gives the 16.
+            count={id === "all" ? undefined : lens.counts[id]}
           >
             {FILTER_LABEL[id]}
           </FilterChip>
@@ -294,7 +294,7 @@ export function AlertsViewTabs({
         <>
           <span className={folderTabClasses.rule} aria-hidden="true" />
           <div className={folderTabClasses.filters}>
-            <OpenFilters lens={lens} allCount={tabs.find((tab) => tab.id === "now")?.count} inTabs />
+            <OpenFilters lens={lens} inTabs />
           </div>
         </>
       ) : null}

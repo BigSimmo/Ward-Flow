@@ -73,6 +73,25 @@ export function isCoordinatorStep(step: MovementNextStep | null): step is Moveme
   return step !== null && step.owner === COORDINATOR_OWNER;
 }
 
+/**
+ * The Movements act card's words for the bed coordinator's next steps (`isCoordinatorStep`).
+ * U4 (friction review, 30 Nov 2026): the figure counts the coordinator's steps on every desk, so
+ * only the coordinator's own desk calls it "your queue". A ward desk read "1 in your queue, waiting
+ * on you" beside its own Referrals count; another desk now reads whose steps they are.
+ */
+export function coordinatorQueueWords(
+  count: number,
+  coordinatorDesk: boolean,
+): { title: string; sub: string; action: string } {
+  return coordinatorDesk
+    ? { title: `${count} in your queue`, sub: "Waiting on you", action: "Next in my queue" }
+    : {
+        title: `${count} waiting on the bed coordinator`,
+        sub: "Next steps for the bed coordinator",
+        action: "Open the next",
+      };
+}
+
 /** The Patient page with its Ask wards list open, for one movement (`taskAction=refer`). */
 export function askWardsHref(movementId: string): string {
   return `${movementHref(movementId)}?taskAction=refer`;

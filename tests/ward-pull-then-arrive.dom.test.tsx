@@ -97,7 +97,7 @@ describe("Ward: Confirm arrival with no pulled bed (F-2)", () => {
 
   it("asks which ready bed, never offers a closed bed, pulls into it, then opens the arrival with an inline Undo", async () => {
     const { movement, row } = renderWard();
-    fireEvent.click(within(row).getByRole("button", { name: /^Confirm arrival/u }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Record arrival/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     // Nothing happens to the record until a bed is chosen.
     expect(current!.movements.find((candidate) => candidate.id === movement.id)!.stage).toBe("accepted_awaiting_bed");
@@ -151,7 +151,7 @@ describe("Ward: Confirm arrival with no pulled bed (F-2)", () => {
 
   it("draws the bed lock line once: the kit draws no second touch copy (check B4)", () => {
     const { row } = renderWard();
-    fireEvent.click(within(row).getByRole("button", { name: /^Confirm arrival/u }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Record arrival/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     expect(within(step).getByRole("button", { name: /^Pull the bed/u })).toHaveAttribute("aria-disabled", "true");
     // The sheet's own lock line says it; the kit's touch-only copy would say it again on a phone.
@@ -164,7 +164,7 @@ describe("Ward: Confirm arrival with no pulled bed (F-2)", () => {
 
   it("never lists a closed bed and sends nothing on Cancel", () => {
     const { movement, row } = renderWard();
-    fireEvent.click(within(row).getByRole("button", { name: /^Confirm arrival/u }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Record arrival/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     const unit = current!.units.find((candidate) => candidate.id === UNIT)!;
     const offered = within(step)
@@ -282,7 +282,7 @@ describe("Ward pulls ask for an observation level the record does not hold (D-18
       movement.observation = { ...NOT_RECORDED_OBSERVATION };
     });
     const { movement, row } = renderWard();
-    fireEvent.click(within(row).getByRole("button", { name: /^Confirm arrival/u }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Record arrival/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     const group = within(step).getByTestId("ward-pull-then-arrive-observation");
     const beds = within(step)
@@ -322,7 +322,7 @@ describe("Ward pull step keeps a bed already held for the person (review P4-3)",
   it("offers the held bed first, chosen and marked Held for them, and pulls them into it", async () => {
     // First learn a ready bed that fits, then hold it for this person in a fresh world.
     const first = renderWard();
-    fireEvent.click(within(first.row).getByRole("button", { name: /^Confirm arrival/u }));
+    fireEvent.click(within(first.row).getByRole("button", { name: /^Record arrival/u }));
     const offered = within(screen.getByTestId("ward-pull-then-arrive"))
       .getAllByRole("radio")
       .map((bed) => Number((bed as HTMLInputElement).value));
@@ -336,7 +336,7 @@ describe("Ward pull step keeps a bed already held for the person (review P4-3)",
 
     const { movement, row } = renderWard();
     expect(movement.heldBedNumber).toBe(heldBed);
-    fireEvent.click(within(row).getByRole("button", { name: /^Confirm arrival/u }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Record arrival/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     const beds = within(step).getAllByRole("radio") as HTMLInputElement[];
     expect(Number(beds[0]!.value)).toBe(heldBed);
