@@ -416,9 +416,10 @@ export function formatTimeRemaining(expiresAt: Instant, now: Instant): string {
   if (remaining <= 0) return "Expired";
   const hours = Math.floor(remaining / 60);
   const minutes = remaining % 60;
-  if (hours === 0) return `${minutes}m remaining`;
-  if (minutes === 0) return `${hours}h remaining`;
-  return `${hours}h ${minutes}m remaining`;
+  // Item 47 (30 Nov 2026 rulings): one duration format, "10 h 56 min", from `splitDuration`.
+  if (hours === 0) return `${minutes} min remaining`;
+  if (minutes === 0) return `${hours} h remaining`;
+  return `${hours} h ${String(minutes).padStart(2, "0")} min remaining`;
 }
 
 export interface WardBroadcastAlert {

@@ -6,7 +6,7 @@ import {
   type AlertGroup,
 } from "@/components/ward-management/ward-alerts-figures";
 import { eligibleCandidatesAmong, isOpen, type InboxItem } from "@/components/ward-management/ward-derivations";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
@@ -378,12 +378,12 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
   }
 }
 
-/** A duration in whole minutes: `5m`, `52m`, `6h 50m`, `1d 3h`. The engine clock has no seconds. */
+/**
+ * A duration in whole minutes: `5 min`, `52 min`, `6 h 50 min`, `1 d 3 h`. The engine clock has no seconds.
+ * Item 47 (30 Nov 2026 rulings): one duration format, "10 h 56 min", from `splitDuration`.
+ */
 export function minutesText(minutes: number): string {
-  const value = Math.max(0, Math.round(minutes));
-  if (value < 60) return `${value}m`;
-  if (value < 1440) return `${Math.floor(value / 60)}h ${String(value % 60).padStart(2, "0")}m`;
-  return `${Math.floor(value / 1440)}d ${Math.floor((value % 1440) / 60)}h`;
+  return splitDuration(Math.max(0, Math.round(minutes)));
 }
 
 /** The whole overdue duration the engine wrote into a row's detail, such as `1d 3h overdue`. */

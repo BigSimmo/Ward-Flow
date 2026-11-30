@@ -26,7 +26,7 @@ describe("broadcast banner preview mode", () => {
         <WardBroadcastBannerPreview activeAlert={alert(NOW_ANCHOR + 90)} />
       </WardFlowProvider>,
     );
-    expect(screen.getByTestId("ward-broadcast-banner")).toHaveTextContent("1h 30m remaining");
+    expect(screen.getByTestId("ward-broadcast-banner")).toHaveTextContent("1 h 30 min remaining");
   });
 
   // H-0221: an ISO expiry is read against the board clock's calendar moment, not the device's real time.
@@ -38,7 +38,7 @@ describe("broadcast banner preview mode", () => {
         <WardBroadcastBannerPreview activeAlert={alert(expiresAt)} />
       </WardFlowProvider>,
     );
-    expect(screen.getByTestId("ward-broadcast-banner")).toHaveTextContent("45m remaining");
+    expect(screen.getByTestId("ward-broadcast-banner")).toHaveTextContent("45 min remaining");
   });
 
   it("shows nothing for a calendar expiry with no board clock, whatever the device's real time", () => {
@@ -53,7 +53,7 @@ describe("broadcast banner preview mode", () => {
         <WardBroadcastBanner activeAlert={alert(NOW_ANCHOR + 90)} />
       </WardFlowProvider>,
     );
-    expect(await screen.findByTestId("ward-broadcast-banner")).toHaveTextContent("1h 30m remaining");
+    expect(await screen.findByTestId("ward-broadcast-banner")).toHaveTextContent("1 h 30 min remaining");
   });
 
   it("shows nothing for a board-minute expiry with no board clock to read it against", () => {
