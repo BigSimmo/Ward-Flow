@@ -132,6 +132,7 @@ const addedColumns = [
   [8, "audit", "actor_scope:jsonb"],
   [9, "memberships", "kind:text!='role',last_used_at:timestamp with time zone"],
   [9, "push_subscriptions", "membership_id:uuid"],
+  [19, "record_access", "snapshot_revision:bigint"],
 ];
 
 /** The migration that created each table; a table missing from here has been there since 1. */
@@ -400,14 +401,17 @@ function expectedConstraints(version, tables) {
     for (const check of [
       ...((version >= 8 && table === "audit" ? auditChecksFrom8 : checks[table]) ?? []),
       ...(version >= 9 && table === "memberships" ? membershipChecksFrom9 : []),
-      // Migration 13 added the referral detail to the screens a record view names, 15 the list and TV.
+      // Migration 13 added the referral detail to the screens a record view names, 15 the list and TV,
+      // 19 a print, copy and download.
       ...(table === "record_access"
         ? [
-            version >= 15
-              ? "surface = ANY (ARRAY['patient','movement','referral','list','tv'])"
-              : version >= 13
-                ? "surface = ANY (ARRAY['patient','movement','referral'])"
-                : "surface = ANY (ARRAY['patient','movement'])",
+            version >= 19
+              ? "surface = ANY (ARRAY['patient','movement','referral','list','tv','print','copy','download'])"
+              : version >= 15
+                ? "surface = ANY (ARRAY['patient','movement','referral','list','tv'])"
+                : version >= 13
+                  ? "surface = ANY (ARRAY['patient','movement','referral'])"
+                  : "surface = ANY (ARRAY['patient','movement'])",
           ]
         : []),
     ])

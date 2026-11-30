@@ -9,6 +9,8 @@
  */
 
 /** The first line of every text Ward Flow puts on the clipboard (Audit 1, CS-12, Josh 20 Oct). */
+import { reportWardExport } from "./ward-export-log";
+
 export const SYNTHETIC_COPY_LINE = "Synthetic prototype.";
 
 /** A line whose whole job is an identifier, such as the letter's "UMRN: UM100001" or "DOB: …". */
@@ -66,6 +68,7 @@ export async function copyTextToClipboard(value: string): Promise<void> {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
+      reportWardExport("copy"); // Item 39 (30 Nov 2026 rulings): each copy is logged.
       return;
     } catch {
       // Fall through to the legacy selection path.
@@ -85,6 +88,7 @@ export async function copyTextToClipboard(value: string): Promise<void> {
     // Only an explicit true means the fallback copied; a missing execCommand is a failure.
     const copied = typeof document.execCommand === "function" && document.execCommand("copy");
     if (!copied) throw new Error("copy command rejected");
+    reportWardExport("copy");
   } finally {
     document.body.removeChild(textArea);
     returnFocus?.focus({ preventScroll: true });
@@ -97,4 +101,5 @@ export async function copyTextToClipboard(value: string): Promise<void> {
  */
 export async function copyPngToClipboard(picture: Blob): Promise<void> {
   await navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]);
+  reportWardExport("copy");
 }

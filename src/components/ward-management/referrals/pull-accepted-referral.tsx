@@ -469,7 +469,8 @@ export function PullAcceptedReferral({
           {/* FS-7: the place in words ("Royal Perth ED"), as the Home row that opened this says it. */}
           <dd>{withSendingTeam(originPlace(referral), referral)}</dd>
           <dt>Bed</dt>
-          <dd className={styles.nr}>Not recorded</dd>
+          {/* Item 16 (30 Nov 2026 rulings, psychology P7), words only: the ward picks the bed later. */}
+          <dd className={styles.nr}>Ward to choose the bed</dd>
         </dl>
       </section>
       {reopened ? (

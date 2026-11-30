@@ -1,13 +1,19 @@
 "use client";
 import { forgetDowntimePack } from "./reports/downtime-pack";
 import { useEffect, useRef, useState } from "react";
-import { setActNowAppBadge } from "./shell/ward-act-now-notifications";
+import { getActNowNotificationPreference, setActNowAppBadge } from "./shell/ward-act-now-notifications";
 import { releasePhonePush, rememberPhonePushOwnership } from "./shell/ward-phone-push";
 import type { SharedView, SharedWorkspaceClient } from "./ward-shared-client";
-import { endWardFlowBrowserSession, endWardFlowTabSession, onWardSessionEnd } from "./ward-browser-data";
+import {
+  beginWardDeviceAccount,
+  endWardFlowBrowserSession,
+  endWardFlowTabSession,
+  onWardSessionEnd,
+} from "./ward-browser-data";
 import { setDraftAccount } from "./ward-session-drafts";
 import { clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
 import { startWardPolling } from "./ward-shared-polling";
+import { setWardExportReporter } from "./ward-export-log";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
 
 /** Every Ward Flow tab in this browser hears a deliberate sign-out (Audit 5 PS-08, Audit 4 A4-06). */
@@ -129,6 +135,8 @@ export type WardCredentialForm = {
   updatePassword: (password: string) => Promise<void>;
   cancel: () => void;
 };
+/** Item 15 (30 Nov 2026 rulings): a hidden tab's read cadence while desktop act-now alerts are on. */
+const HIDDEN_TAB_ALERTS_POLL_MS = 60_000;
 /** P191 (Josh, 27 Oct 2026): a blocked saved sign-in is retried quietly after these waits first. */
 const RESTORE_RETRY_MS = [2_000, 5_000, 10_000];
 const restoreBlocked = (error: unknown) => !(error instanceof WardAuthError) || error.kind === "unavailable";
@@ -266,11 +274,14 @@ export function useWardSupabaseShared(
         asked = { id, answer: () => done(true) };
         channel.postMessage({ ask: id, userId: auth.userId, within: CLINICAL_VALUES.idleLock.value * 60_000 });
       });
+    let stopExportLog: (() => void) | undefined;
     const disconnect = (forgetDrafts = true) => {
       forgetDowntimePack();
       // Invalidate outgoing autosaves before React unmounts the old account's drawers.
       if (forgetDrafts) clearReferralDraftSession();
       connectedActorId = null;
+      stopExportLog?.();
+      stopExportLog = undefined;
       polling?.stop();
       polling = undefined;
       if (onVisibilityChange && typeof document !== "undefined") {
@@ -312,6 +323,8 @@ export function useWardSupabaseShared(
       loadedClient = SharedWorkspaceClient;
       if (closed || !auth?.userId || auth.isRecovery) return;
       const actorId = auth.userId;
+      // Item 13 (30 Nov 2026 rulings): a different person at this device starts with empty pins and reminders.
+      beginWardDeviceAccount(actorId);
       disconnect(connectedActorId !== null && connectedActorId !== actorId);
       setDraftAccount(actorId);
       connectedActorId = actorId;
@@ -428,6 +441,10 @@ export function useWardSupabaseShared(
         return true;
       };
       connection.current = client;
+      // Item 39 (30 Nov 2026 rulings): each print, copy and download on this board is logged.
+      stopExportLog = setWardExportReporter((kind) => {
+        if (connection.current === client) void client.logExport(kind);
+      });
       try {
         await client.refresh();
       } finally {
@@ -464,6 +481,8 @@ export function useWardSupabaseShared(
       }
       polling = startWardPolling({
         visible: () => typeof document === "undefined" || document.visibilityState !== "hidden",
+        // Item 15 (30 Nov 2026 rulings, R10): with desktop alerts on, a background tab reads once a minute.
+        hiddenDelay: () => (getActNowNotificationPreference() ? HIDDEN_TAB_ALERTS_POLL_MS : undefined),
         refresh: async () => {
           if (sessionEnded()) return false;
           const before = lastRead;

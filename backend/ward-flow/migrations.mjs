@@ -102,6 +102,11 @@ export const MIGRATIONS = Object.freeze([
     file: "018-read-path-indexes.sql",
     sha256: "0933f754748b844e32a019e1ca2678a68a9e88412dc21e1c9b1ef0bc5587d7e1",
   },
+  {
+    version: 19,
+    file: "019-list-revision-and-exports.sql",
+    sha256: "dbaa2da14cbdcb99e37e5cfb8dbfcb1291b4d28f7ad16910598db0b0566cd681",
+  },
 ]);
 
 export const LATEST_MIGRATION = MIGRATIONS[MIGRATIONS.length - 1].version;
@@ -109,7 +114,7 @@ export const LATEST_MIGRATION = MIGRATIONS[MIGRATIONS.length - 1].version;
 /**
  * The oldest schema the running backend accepts. Row-level security (6), the prototype-only check
  * (7), role access (8), cover with requests (9), records saved one by one (10) and the record access
- * log with sign-outs (11) are applied to a live database separately, so the backend runs on 5 to 18:
+ * log with sign-outs (11) are applied to a live database separately, so the backend runs on 5 to 19:
  * it can deploy before those migrations, and keeps running if their infra/rollback-*.sql scripts take
  * the database back. Before 8 only the WARD_COORDINATOR_USER_IDS accounts can sign in. Before 9 there
  * is no cover, no request for access, no "not used" switch-off and no phone alert by role. Before 10
@@ -120,7 +125,8 @@ export const LATEST_MIGRATION = MIGRATIONS[MIGRATIONS.length - 1].version;
  * the live workspace keeps growing towards its 8 MB limit. Before 15 list and TV reads are not
  * logged. Before 16 there is no shared forecast history, so each browser keeps its own. Before 17
  * Help is remembered by each browser only, not by the account. Migration 18 adds read-path indexes
- * only, so nothing behaves differently before it.
+ * only, so nothing behaves differently before it. Before 19 a list read is logged once a window
+ * with no board revision, and prints, copies and downloads are not logged.
  */
 export const MINIMUM_RUNTIME_MIGRATION = 5;
 
@@ -150,6 +156,12 @@ export const FORECAST_HISTORY_MIGRATION = 16;
 
 /** The first schema that remembers each account's Help: tours, tips and What's new (migration 17). */
 export const PREFERENCES_MIGRATION = 17;
+
+/**
+ * Items 38 and 39 (30 Nov 2026 rulings): the first schema whose record access log names the board
+ * revision a list read sent, and takes a print, copy or download (migration 19).
+ */
+export const EXPORT_LOG_MIGRATION = 19;
 
 /** Reads one migration's SQL and refuses it when the file no longer matches its recorded checksum. */
 export async function readMigration(migration) {

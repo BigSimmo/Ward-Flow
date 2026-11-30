@@ -5,8 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Printer, X } from "lucide-react";
 
+import { useLiveFreshness } from "@/components/wf";
 import {
   downtimePackHandled,
+  heldDowntimePackUnprinted,
   lastDowntimePack,
   markDowntimePackHandled,
   subscribeDowntimePack,
@@ -104,6 +106,27 @@ export function WardDowntimePackLine() {
     take({ shiftChangeAt: shiftChangeCrossed(pack.generatedAt, now) ?? unhandledShiftChange });
     return undefined;
   }, [canOpen, ready, online, pack, handled, now, take, owner, worldGeneration]);
+
+  // Item 14 (30 Nov 2026 rulings, R9): while the board cannot be reached (offline, or the shared
+  // refresh failing) and the pack held here has never been printed, a reload or close would lose it
+  // and no new one can be taken. The browser asks its own "Leave site?" then. Nothing is drawn, and
+  // the pack is still never stored (D-18).
+  const freshness = useLiveFreshness();
+  const unprinted = useSyncExternalStore(
+    subscribeDowntimePack,
+    () => heldDowntimePackUnprinted(owner, worldGeneration),
+    () => false,
+  );
+  const guardLeave = unprinted && freshness.state !== "live";
+  useEffect(() => {
+    if (!guardLeave) return undefined;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [guardLeave]);
 
   if (!canOpen || !ready || pack === null || handled || !online || pathname === DOWNTIME_PACK_HREF) return null;
   if (pack.shiftChangeAt === undefined) return null;

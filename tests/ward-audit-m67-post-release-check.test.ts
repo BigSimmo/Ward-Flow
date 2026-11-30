@@ -1,6 +1,7 @@
 // Audit M67 and M52 (10 November 2026): the post-release check, run offline against local stand-ins
 // for the two sites, the backend and Supabase sign-in. The run against live needs Josh's yes.
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -10,7 +11,9 @@ import {
   CSP_PARTS,
   EXPECTED_HEADERS,
   SERVICES,
+  buildIdCheck,
   postReleaseCheck,
+  readBuildIds,
   waitForDeployments,
 } from "../scripts/ward-flow/post-release-check.mjs";
 
@@ -179,5 +182,87 @@ describe("M67: post-release check", () => {
     );
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("needs Josh's yes");
+  });
+});
+
+// Item 12 (30 Nov 2026 rulings, reliability R1): each service reports its build on its health check,
+// and the daily release compares them with live, keyless and read-only.
+describe("item 12: the keyless build id check", () => {
+  const healthWith =
+    (builds: Record<string, string | undefined>, calls: string[] = []) =>
+    async (input: URL | string, init: RequestInit = {}) => {
+      const url = new URL(String(input));
+      calls.push(`${init.method ?? "GET"} ${url.host}${url.pathname}`);
+      const build = builds[url.host];
+      const body =
+        url.pathname === "/healthz" ? { service: "ward-flow-backend", status: "ok", build } : { status: "ok", build };
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    };
+
+  it("reads each service's build from its own health check, and leaves out one with none", async () => {
+    const found = await readBuildIds(
+      healthWith({ "demo.test": live, "shared.test": older, "backend.test": undefined }),
+      urls,
+    );
+    expect(found).toEqual({ "ward-flow": live, "ward-flow-shared": older });
+  });
+
+  it("passes when all three report live, and reads only the three health checks", async () => {
+    const calls: string[] = [];
+    const record = await buildIdCheck({
+      fetcher: healthWith({ "demo.test": live, "shared.test": live, "backend.test": live }, calls),
+      liveSha: live,
+      urls,
+      wait: { attempts: 1 },
+    });
+    expect(record.pass).toBe(true);
+    expect(record.checks.map((check: { name: string }) => check.name)).toEqual([
+      "railway-runs-live-commit",
+      "demo-health",
+      "shared-health",
+      "backend-health",
+    ]);
+    expect(calls.every((call) => call.startsWith("GET ") && /\/(api\/health|healthz)$/u.test(call))).toBe(true);
+  });
+
+  it("fails and names the service still on an older build", async () => {
+    const record = await buildIdCheck({
+      fetcher: healthWith({ "demo.test": live, "shared.test": live, "backend.test": older }),
+      liveSha: live,
+      urls,
+      wait: { attempts: 2, sleep: async () => {} },
+    });
+    expect(record.pass).toBe(false);
+    expect(record.checks[0]).toEqual({
+      name: "railway-runs-live-commit",
+      pass: false,
+      detail: "not on aaaaaaa: ward-flow-backend",
+    });
+  });
+
+  it("runs against hosted HTTPS addresses without --yes-live, and refuses plain HTTP ones", () => {
+    const script = path.resolve(import.meta.dirname, "../scripts/ward-flow/post-release-check.mjs");
+    const plain = spawnSync(
+      process.execPath,
+      [
+        script,
+        ...["--build-ids", "--live-sha", live],
+        ...["--demo-url", "http://example.invalid", "--shared-url", "http://example.invalid"],
+        ...["--backend-url", "http://example.invalid"],
+      ],
+      { encoding: "utf8" },
+    );
+    expect(plain.status).toBe(1);
+    expect(plain.stderr).toContain("HTTPS only");
+    expect(plain.stderr).not.toContain("needs Josh's yes");
+  });
+
+  it("the daily release runs it only after live moved, with no secret", () => {
+    const workflow = readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/daily-release.yml"), "utf8");
+    const job = workflow.split("\n  check-live:\n")[1]!;
+    expect(job).toContain("needs.release.outputs.released != ''");
+    expect(job).toContain("post-release-check.mjs --build-ids");
+    expect(job).not.toMatch(/secrets\.|--yes-live/u);
+    expect(job).toMatch(/^ {4}permissions:\n {6}contents: read\n {6}issues: write\n/mu);
   });
 });

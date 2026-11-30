@@ -1,6 +1,7 @@
 import { isOpen, referralForMovement } from "@/components/ward-management/ward-derivations";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { referralQueueOrder } from "@/components/ward-management/ward-referrals";
+import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
 
 /**
  * S-8 (audit 13 Oct 2026): ward offers made straight from Home (`REFER_TO_UNITS`: Offer on a
@@ -32,6 +33,24 @@ export function wardOffersOutsideQueue(movements: readonly Movement[], referrals
  * above "Offered to your ward 1, waiting on your answer". Off the ward desk an offer waits on a
  * ward, not on the reader, so other desks keep the queue count alone.
  */
-export function wardDeskAnswerCount(queued: number, movements: readonly Movement[], referrals: Referral[]): number {
-  return queued + wardOffersOutsideQueue(movements, referrals).length;
+export function wardDeskAnswerCount(
+  queued: number,
+  movements: readonly Movement[],
+  referrals: Referral[],
+  deskUnitIds?: readonly string[],
+): number {
+  const offers = wardOffersOutsideQueue(movements, referrals);
+  return queued + (deskUnitIds === undefined ? offers : offersAwaitingDeskAnswer(offers, deskUnitIds)).length;
+}
+
+/**
+ * Items 24 and 41 (30 Nov 2026 rulings, C2): on a ward desk an offer is the ward's to answer only
+ * while it still awaits one of the desk's own wards (`awaitingWardAnswer`), the rule the ward page's
+ * Referrals tab counts by. A ward that put the person on its wait list has answered, so the offer
+ * leaves the rail, dock and title figure. The row stays in the offers table; only the count changes.
+ */
+export function offersAwaitingDeskAnswer(offers: readonly Movement[], deskUnitIds: readonly string[]): Movement[] {
+  return offers.filter((movement) =>
+    movement.referredUnitIds.some((unitId) => deskUnitIds.includes(unitId) && awaitingWardAnswer(movement, unitId)),
+  );
 }
