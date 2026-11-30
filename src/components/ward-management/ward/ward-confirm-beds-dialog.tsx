@@ -188,6 +188,15 @@ export function WardConfirmBedsDialog({
           ) : null}
         </div>
 
+        {/* Psychology audit P15 (group B, 30 Nov 2026 mock-up): while the filled button also confirms
+            the morning numbers, the dialog shows what those numbers are and when they were due. */}
+        {isRollupConfirmedToday ? null : (
+          <p className={styles.now} data-testid="ward-capacity-rollup-line">
+            Morning numbers, due {morningRollupTimeLabel}:{" "}
+            <b>{plural(releasesTodayCount, "discharge", "discharges")} planned today</b>.
+          </p>
+        )}
+
         <button
           type="button"
           data-testid="ward-capacity-review-discharges-btn"
