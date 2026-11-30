@@ -205,11 +205,18 @@ async function raiseReferralInSlideOut(page: Page, referral: SlideOutReferral) {
   for (const unitId of referral.unitIds) {
     await tapChoice(wards.getByRole("checkbox", { name: wardChoiceName(unitId) }));
   }
+  // Mock-up R5 (30 Nov 2026): the arrival plan opens on its own button.
+  await sheet.getByRole("button", { name: "Add arrival plan", exact: true }).click();
   await sheet.getByLabel("Transport", { exact: true }).selectOption(referral.transport);
 
   // Send, then confirm with the sender's contact details. Nothing is sent before Confirm and send.
   await sheet.getByRole("button", { name: "Review and send", exact: true }).click();
   await expect(sheet.getByRole("heading", { name: "Confirm and send" })).toBeVisible();
+  // Mock-up R6 (30 Nov 2026): profile details show as one line; Change opens the boxes.
+  const changeContact = sheet
+    .getByTestId("ward-referral-contact-line")
+    .getByRole("button", { name: "Change", exact: true });
+  if (await changeContact.count()) await changeContact.click();
   await sheet.getByLabel("Your name", { exact: true }).fill("Synthetic Referrer");
   await sheet.getByLabel("Email address", { exact: true }).fill("referrer@example.org");
   await sheet.getByLabel("Phone number", { exact: true }).fill("0412345678");
