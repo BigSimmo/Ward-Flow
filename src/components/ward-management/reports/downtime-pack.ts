@@ -96,6 +96,11 @@ export type DowntimePack = {
    * as fresh. `lastSyncAt` is null when this tab has not been online since it opened.
    */
   offline?: { lastSyncAt: Instant | null };
+  /**
+   * Codex P2 on item 39: the shared board revision the pack was frozen at, so its print is logged
+   * against what is on the paper. Absent on the demo board, which has no revision.
+   */
+  revision?: number;
 };
 
 export type DowntimePackInput = {

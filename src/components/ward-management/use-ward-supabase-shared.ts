@@ -442,9 +442,12 @@ export function useWardSupabaseShared(
       };
       connection.current = client;
       // Item 39 (30 Nov 2026 rulings): each print, copy and download on this board is logged.
-      stopExportLog = setWardExportReporter((kind) => {
-        if (connection.current === client) void client.logExport(kind);
-      });
+      stopExportLog = setWardExportReporter(
+        (kind, revision) => {
+          if (connection.current === client) void client.logExport(kind, revision);
+        },
+        () => (connection.current === client ? client.heldRevision() : null),
+      );
       try {
         await client.refresh();
       } finally {
