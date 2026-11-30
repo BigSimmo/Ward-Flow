@@ -252,7 +252,7 @@
 }
 
 /* U13 (30 Nov 2026, option 1 for Josh): at tablet widths (820) all six stages show at once in one row,
-   left to right as the pipeline reads, with tighter tiles; percentages stay. The sideways scroll and
+   left to right as the pipeline reads, with tighter tiles; percentages stay, under each count. The sideways scroll and
    fade above stay as the fallback for a narrower window. */
 @media (min-width: 46.5rem) and (max-width: 64rem) {
   .flow {
@@ -264,9 +264,18 @@
     padding: var(--wf-s-2);
   }
 
+  /* U13 fix: the percentage sits under the count, so every stage name ("Referred", "Accepted",
+     "Handover") has the room to read whole at 820, never cut to "…". */
   .stageName {
-    gap: var(--wf-s-1);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 var(--wf-s-1);
     font-size: var(--wf-fs-12);
+  }
+
+  .share {
+    grid-column: 3;
+    line-height: 16px;
   }
 
   .foot {
