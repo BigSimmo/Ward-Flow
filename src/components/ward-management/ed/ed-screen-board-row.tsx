@@ -37,6 +37,7 @@ import {
   outstandingItem,
 } from "./ed-screen-model";
 import { renderEdPersonSheet } from "./ed-screen-person-sheet";
+import { EdArrivalCorrection } from "./ed-arrival-correction";
 import { renderEdBoardPhoneRow } from "./ed-screen-phone";
 import { renderEdRowControls, renderEdRowExpandedCards, renderEdRowFacts } from "./ed-screen-row-facts";
 import { renderEdRowForms } from "./ed-screen-row-forms";
@@ -390,7 +391,13 @@ export function renderEdBoardRow(
     : null;
   // D-187 item 10: the row's Mark handover ready reason dialog. It renders nothing until asked, and
   // then into the page's overlay layer, so it may sit beside a table row.
-  const handoverCheck = <EdHandoverCheck row={row} ctx={ctx} />;
+  // Item 2 (D-296): the row's "Change ED arrival time" dialog sits beside it the same way.
+  const handoverCheck = (
+    <>
+      <EdHandoverCheck row={row} ctx={ctx} />
+      <EdArrivalCorrection movement={movement} who={row.patientInfo.formalName} umrn={row.patientInfo.umrn} ctx={ctx} />
+    </>
+  );
   if (boardTable) {
     if (sheetOpen) onTableSheet(personSheet);
     return (

@@ -4893,7 +4893,7 @@
           "sha256": "beab37c9b21e9aa3fdb98e06b2b6b00c38a55733b9b88a35e00f3c96a3be6d49"
         }
       ],
-      "tests": ["tests/ward-ed-arrival-time.test.ts"]
+      "tests": ["tests/ward-ed-arrival-time.test.ts", "tests/ward-ed-arrival-correction.dom.test.tsx"]
     }
   }
 ]

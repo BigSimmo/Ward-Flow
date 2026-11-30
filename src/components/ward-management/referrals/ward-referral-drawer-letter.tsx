@@ -84,6 +84,7 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
     destType,
     legalStatus,
     currentPatient,
+    unidentifiedName,
     recipientLabels,
     confirmAndSend,
     tier,
@@ -272,7 +273,8 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
               <dl className={styles.factGrid}>
                 <div>
                   <dt>Patient</dt>
-                  <dd>{currentPatient.name}</dd>
+                  {/* The side rail's words: a person not yet identified is named by the description. */}
+                  <dd>{unidentifiedName || currentPatient.name}</dd>
                 </div>
                 <div>
                   <dt>Catchment</dt>

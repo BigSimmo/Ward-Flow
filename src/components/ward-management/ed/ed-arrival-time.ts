@@ -27,6 +27,9 @@ export const ED_ARRIVAL_EARLIER_DAY = "Earlier day";
 
 /** Refusals, one constant each so the form, the reducer and the tests cannot spell them apart. */
 export const ED_ARRIVAL_FUTURE_REFUSAL = "ED arrival time cannot be in the future.";
+/** The form's line by its buttons, in the form's own "before raising this referral" wording. */
+export const ED_ARRIVAL_MISSING_BLOCK = "Type the ED arrival time before raising this referral.";
+export const ED_ARRIVAL_FUTURE_BLOCK = "Change the ED arrival time before raising this referral.";
 export const ED_ARRIVAL_NEEDS_ED_REFUSAL =
   "An ED arrival time is recorded only on a request raised at an emergency department.";
 export const ED_ARRIVAL_NOT_ED_REFUSAL = "Only a request raised at an emergency department has an ED arrival time.";

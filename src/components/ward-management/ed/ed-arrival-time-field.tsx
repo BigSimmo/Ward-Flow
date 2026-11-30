@@ -71,12 +71,12 @@ export function EdArrivalTimeField({
         ) : null}
       </div>
       <p
-        className={reading.kind === "future" ? missingStyles.note : arrivalStyles.helper}
+        className={`${arrivalStyles.helperRow} ${reading.kind === "future" ? missingStyles.note : arrivalStyles.helper}`}
         data-state={reading.kind === "ok" ? "read" : undefined}
         data-testid="ward-ed-referral-ed-arrival-helper"
         aria-live="polite"
       >
-        {helper}
+        <span>{helper}</span>
         {answer.edArrivalEarlierDay ? null : (
           <button
             type="button"

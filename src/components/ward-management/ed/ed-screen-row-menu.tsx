@@ -15,6 +15,7 @@ import { handoverReadyGaps, type FitToTravelClearance } from "@/components/ward-
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
 import type { EdRowFacts } from "./ed-screen-row-facts";
+import { ED_ARRIVAL_CHANGE_LABEL, canChangeEdArrival, openEdArrivalCorrection } from "./ed-arrival-correction";
 import styles from "./ed.module.css";
 
 /**
@@ -637,6 +638,18 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
         Refer to a community team
       </button>
       {note("cmht", unavailable.cmht)}
+      {/* Item 2, step B1 (D-296, question 6): correct when the person reached this ED. */}
+      {canChangeEdArrival(movement) ? (
+        <button
+          type="button"
+          data-testid={`ward-ed-change-arrival-${movement.id}`}
+          aria-haspopup="dialog"
+          className={styles.declineButton}
+          onClick={() => openEdArrivalCorrection(movement.id)}
+        >
+          {ED_ARRIVAL_CHANGE_LABEL}
+        </button>
+      ) : null}
     </>
   );
 }

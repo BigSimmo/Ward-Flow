@@ -161,13 +161,18 @@ export function EdScreen({ edId }: EdScreenProps) {
   function recordEdStep(event: EdStepEvent) {
     const subject = "referralId" in event ? { referralId: event.referralId } : { movementId: event.movementId };
     const who = patientOf(subject).formalName;
+    const previousArrival =
+      event.type === "RECORD_ED_ARRIVAL_TIME" ? movements.find((m) => m.id === event.movementId)?.openedAt : undefined;
     runStep(event, {
       success: edStepSaid(event, who),
       // Audit 1 CS-07: a Form 1A receipt is taken back by the legal form undo, as on Legal forms.
       undo: (at) =>
         event.type === "RECORD_LEGAL_FORM_RECEIVED" || event.type === "RECORD_LEGAL_FORM_CODE"
           ? { type: "UNDO_LEGAL_FORM_RECORD", role: "ed", now: at, movementId: event.movementId }
-          : { type: "UNDO_ED_STEP", role: "ed", now: at, ...subject },
+          : event.type === "RECORD_ED_ARRIVAL_TIME" && previousArrival !== undefined
+            ? // Item 2 (D-296): Undo sends the previous time back, kept in the history like any change.
+              { ...event, now: at, arrivedAt: previousArrival }
+            : { type: "UNDO_ED_STEP", role: "ed", now: at, ...subject },
       undone: edStepUndone(who, event),
     });
   }

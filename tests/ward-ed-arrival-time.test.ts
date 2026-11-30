@@ -211,8 +211,10 @@ describe("item 2: the form's day logic and required field", () => {
       legalFormDueAtTime: "",
       edArrival: "missing" as const,
     };
-    expect(referralDraftBlockedReason(answers)).toBe(
-      "Type the ED arrival time before asking for a bed. None is filled in for you.",
+    expect(referralDraftBlockedReason(answers)).toBe("Type the ED arrival time before raising this referral.");
+    // A future time is said once, under the field; the line by the buttons says what to do.
+    expect(referralDraftBlockedReason({ ...answers, edArrival: "future" })).toBe(
+      "Change the ED arrival time before raising this referral.",
     );
     expect(referralDraftMissingFields(answers)[0]).toBe("edArrivalTime");
     // Other callers that do not ask it are unchanged.

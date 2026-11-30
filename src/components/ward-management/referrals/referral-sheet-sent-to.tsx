@@ -30,6 +30,9 @@ function placeName(addressing: ReferralAddressing, units: readonly Unit[]): stri
 /** What kind of place, and what it was asked for. */
 function placeKind(addressing: ReferralAddressing): string {
   const label = referralDestinationLabel(addressing.destination);
+  // Item 28 (D-305): under "Bed coordinator to place", the word the list and the check step use.
+  if (addressing.destination.kind === "psychiatric_ward" && addressing.destination.coordinatorToPlace)
+    return "Ward bed";
   return addressing.destination.kind === "psychiatric_ward" ? "Psychiatric ward" : label;
 }
 

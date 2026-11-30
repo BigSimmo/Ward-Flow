@@ -11,6 +11,15 @@
   min-inline-size: 0;
 }
 
+.helperRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.375rem;
+  row-gap: 0.125rem;
+  margin: 0;
+}
+
 .helper {
   margin: 0;
   color: var(--wf-ink-3);
@@ -25,7 +34,6 @@
 }
 
 .earlier {
-  margin-inline-start: 0.375rem;
   padding: 0;
   border: 0;
   background: none;

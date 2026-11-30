@@ -6,6 +6,7 @@ import { transportLeg } from "@/components/ward-management/ward-derivations";
 import {
   type DueSoonThresholds,
   formatElapsed,
+  formatInstant,
   type Instant,
   perthCalendarDay,
   perthMidnight,
@@ -727,7 +728,8 @@ export type EdStepEvent = Extract<
       | "RECORD_ED_PRESENTATION"
       | "HANDOVER_READY"
       | "REQUEST_PSYCH_REVIEW"
-      | "RECORD_PSYCH_REVIEW_SEEN";
+      | "RECORD_PSYCH_REVIEW_SEEN"
+      | "RECORD_ED_ARRIVAL_TIME";
   }
 >;
 
@@ -757,6 +759,9 @@ function edStepFact(event: EdStepEvent): string {
   switch (event.type) {
     case "RECORD_ARRIVED_IN_DEPARTMENT":
       return "Marked arrived in department";
+    case "RECORD_ED_ARRIVAL_TIME":
+      // Item 2 (D-296): "ED arrival time changed to 2:20 pm", on the screen's am/pm face.
+      return `ED arrival time changed to ${formatInstant(event.arrivedAt)}`;
     case "RECORD_EXAMINATION":
       return "Examination recorded";
     case "RECORD_MEDICAL_CLEARANCE":

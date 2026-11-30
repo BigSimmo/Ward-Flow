@@ -270,12 +270,14 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
       {destType === "ward" ? (
         <section className={styles.refCard}>
           <CardHead icon={Users} title="Wards to refer">
-            <span className={styles.asideText}>Up to {configuration.parallelReferralCap}</span>
-            {/* Item 28 (D-305): no count of nothing when the bed coordinator places it. */}
+            {/* Item 28 (D-305): no cap or count of nothing when the bed coordinator places it. */}
             {coordinatorToPlace ? null : (
-              <span className={styles.chip}>
-                <span className={styles.mono}>{selectedUnitIds.length}</span> selected
-              </span>
+              <>
+                <span className={styles.asideText}>Up to {configuration.parallelReferralCap}</span>
+                <span className={styles.chip}>
+                  <span className={styles.mono}>{selectedUnitIds.length}</span> selected
+                </span>
+              </>
             )}
           </CardHead>
           <div className={styles.cardBody} data-tight="true">

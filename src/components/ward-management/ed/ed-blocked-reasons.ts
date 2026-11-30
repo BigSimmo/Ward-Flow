@@ -9,7 +9,7 @@ import type {
 } from "@/components/ward-management/ward-model";
 import { NO_INTERVAL_ERROR, type ObservationLevel } from "@/components/ward-management/ward-observation";
 import { minuteOfDayFromClockText } from "@/components/ward-management/ward-clock";
-import { ED_ARRIVAL_FUTURE_REFUSAL, type EdArrivalReading } from "./ed-arrival-time";
+import { ED_ARRIVAL_FUTURE_BLOCK, ED_ARRIVAL_MISSING_BLOCK, type EdArrivalReading } from "./ed-arrival-time";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
 import {
@@ -146,9 +146,10 @@ export function referralDraftBlockedReason(draft: ReferralDraftAnswers): string 
 
 /** Item 2 (D-296): the ED arrival time, second on the form, after the patient. */
 function edArrivalBlockedReason(arrival: ReferralDraftAnswers["edArrival"]): string | undefined {
-  if (arrival === "missing") return "Type the ED arrival time before asking for a bed. None is filled in for you.";
+  if (arrival === "missing") return ED_ARRIVAL_MISSING_BLOCK;
   if (arrival === "unreadable") return "Type the ED arrival time as a clock time, for example 2:30 pm or 14:30.";
-  if (arrival === "future") return ED_ARRIVAL_FUTURE_REFUSAL;
+  // The field already says why in red; the line by the buttons says what to do, so it shows once.
+  if (arrival === "future") return ED_ARRIVAL_FUTURE_BLOCK;
   return undefined;
 }
 
