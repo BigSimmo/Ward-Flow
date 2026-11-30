@@ -79,6 +79,11 @@ export function reduceBroadcastAlertEvent(
       if (severity === null) {
         return reject(state, event, "DISPATCH_BROADCAST_ALERT severity must be chosen from BROADCAST_SEVERITIES");
       }
+      // D-320 (30 Nov 2026, Josh): a Critical broadcast says why. The composer already asks for the
+      // one line; this refusal holds the rule for every save, local or hosted, whatever sends it.
+      if (severity === "critical" && (typeof event.criticalReason !== "string" || !event.criticalReason.trim())) {
+        return reject(state, event, "DISPATCH_BROADCAST_ALERT a Critical broadcast needs a reason");
+      }
       const category = enumValue(BROADCAST_CATEGORIES, event.category);
       if (category === null) {
         return reject(state, event, "DISPATCH_BROADCAST_ALERT category must be chosen from BROADCAST_CATEGORIES");

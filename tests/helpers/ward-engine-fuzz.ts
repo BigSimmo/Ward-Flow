@@ -2323,6 +2323,7 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       title: "Synthetic alert",
       message: SYNTHETIC_NOTE,
       severity: pick(random, BROADCAST_SEVERITIES),
+      criticalReason: "Synthetic reason",
       category: pick(random, BROADCAST_CATEGORIES),
       targetScope: pick(random, BROADCAST_TARGET_SCOPES),
       targetScopeLabel: "Synthetic scope",

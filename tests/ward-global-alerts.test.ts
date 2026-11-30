@@ -223,6 +223,7 @@ describe("Bed call replies", () => {
       title: "Directive",
       message: "Review discharges.",
       severity: "critical",
+      criticalReason: "Synthetic reason",
       category: "capacity_gridlock",
       targetScope: "all",
       targetScopeLabel: "All units",

@@ -139,6 +139,7 @@ const M = {
   uploadFormName: "Form-name-marker-71c8",
   alertTitle: "Alert-title-marker-58be",
   alertMessage: "Alert-message-marker-0e3f",
+  alertCriticalReason: "Alert-reason-marker-7c1d",
   alertTargetScopeLabel: "Alert-scope-label-marker-a62c",
   alertDispatchedByName: "Alert-dispatcher-marker-4d17",
   // One to three letters, already in the stored (upper case, no dots or spaces) form.
@@ -527,13 +528,14 @@ export const TYPED_TEXT_FIXTURES: readonly TypedTextFixture[] = [
       title: M.alertTitle,
       message: M.alertMessage,
       severity: "critical",
+      criticalReason: M.alertCriticalReason,
       category: "capacity_gridlock",
       targetScope: "all",
       targetScopeLabel: M.alertTargetScopeLabel,
       durationMinutes: 240,
       dispatchedByName: M.alertDispatchedByName,
     })),
-    markers: [M.alertTitle, M.alertMessage, M.alertTargetScopeLabel, M.alertDispatchedByName],
+    markers: [M.alertTitle, M.alertMessage, M.alertCriticalReason, M.alertTargetScopeLabel, M.alertDispatchedByName],
   },
   {
     label: "BOOK_PLANNED_ADMISSION with initials",
