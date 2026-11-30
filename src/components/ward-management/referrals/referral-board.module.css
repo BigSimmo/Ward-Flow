@@ -2105,3 +2105,10 @@ ul:has(.decidedActions) > .decidedItem > .decidedActions {
   max-width: none;
   transform: none;
 }
+
+/* Mock-up U48 (30 Nov 2026): on a tablet the wait stays on one line, never three. */
+@media (min-width: 46.5rem) and (max-width: 64rem) {
+  .numCell.numCell[data-testid^="ward-referral-board-wait-"] {
+    white-space: nowrap;
+  }
+}
