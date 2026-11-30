@@ -1762,7 +1762,7 @@
       {
         "path": "src/components/ward-management/patients/add-patient.tsx",
         "line": 80,
-        "sha256": "645984e28700cf1746979e508c9693762bafc530951cf35e6d4bce76c4502484"
+        "sha256": "bcd0fa4a73e3cee04df6eb84081bb580383ca6f149e6095e99c6cee4bd34c69e"
       },
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -1802,7 +1802,7 @@
       {
         "path": "src/components/ward-management/ward-derivations.ts",
         "line": 1,
-        "sha256": "2bd79fd39ff67cd479a50f52c141d185697e26247436677629889e8f8a4b907a"
+        "sha256": "b7f87005d34228f856ea9f571af8128d274358a167e3f5de8404263ac1ec2c67"
       },
       {
         "path": "src/components/ward-management/ward-duplicate-bed-requests.ts",
