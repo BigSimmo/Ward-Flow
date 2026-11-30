@@ -326,6 +326,18 @@
     mask-image: none;
     animation: none;
   }
+
+  /* U40 fix: every cell starts at its column's edge, as the first one does, so row two lines up
+     under row one; the wrapped grid's own columns do the work the dividers did in one row. */
+  .edStrip.edStrip .edButton,
+  .edStrip.edStrip .edClearCell {
+    padding: 0 14px 0 0;
+    border-left: 0;
+  }
+
+  .edStrip.edStrip .edButton[aria-pressed="true"] {
+    padding-left: 10px;
+  }
 }
 
 /* U40: on a small desktop (1280) the columns never run into each other: each is at least as wide as
