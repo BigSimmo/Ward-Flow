@@ -47,7 +47,7 @@ import {
 import { MovementWorkspaceCockpit } from "../movements/movement-workspace-cockpit";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import { ChipGroup, FilterChip, StateLine, StatusGlyph, buttonClass, RowUndo } from "@/components/wf";
+import { ChipGroup, FilterChip, ListPicker, StateLine, StatusGlyph, buttonClass, RowUndo } from "@/components/wf";
 import { undoWindowEnds } from "../ward-undo-until";
 import { useUndoableStep } from "../use-undoable-step";
 import { referToUnitsUndoStep } from "../coordinator/shortlist-release-undo";
@@ -625,21 +625,15 @@ export function PatientTransitOperations({
       )}
       {canRefer && askWithReason && selectedTargets.length > 0 ? (
         <div className={styles.cardBody}>
-          <label>
-            Reason for asking
-            <select
-              value={overrideReason}
-              onChange={(e) => setOverrideReason(e.target.value as OverrideReason | "")}
-              data-testid="ward-ask-reason"
-            >
-              <option value="">Choose reason</option>
-              {OVERRIDE_REASONS.map((reason) => (
-                <option key={reason} value={reason}>
-                  {reason}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/* Q36: a kit choice, not the browser's own drop-down. */}
+          <ListPicker
+            label="Reason for asking"
+            placeholder="Choose reason"
+            value={overrideReason === "" ? null : overrideReason}
+            options={OVERRIDE_REASONS.map((reason) => ({ value: reason, label: reason }))}
+            onChange={(next) => setOverrideReason((next ?? "") as OverrideReason | "")}
+            testId="ward-ask-reason"
+          />
         </div>
       ) : null}
       {referAllowed ? (
