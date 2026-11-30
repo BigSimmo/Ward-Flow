@@ -91,7 +91,7 @@ test(
         // A rollback may refuse once the new backend has written history it cannot drop (019 keeps
         // logged list revisions and exports). The refusal must name that reason and change nothing.
         await admin.query("ROLLBACK");
-        assert.match(String(error?.message), /cannot be removed; keep migration/);
+        assert.match(error instanceof Error ? error.message : String(error), /cannot be removed; keep migration/);
         assert.equal(
           (await admin.query("SELECT max(version) AS v FROM ward_flow.migrations")).rows[0].v,
           LATEST_MIGRATION,
