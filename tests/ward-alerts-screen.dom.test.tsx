@@ -529,3 +529,12 @@ describe("opening a chosen alert from the drawer (change 7, D-77)", () => {
     }
   });
 });
+
+describe("Alerts All filter carries no count of its own (U11, 30 Nov 2026)", () => {
+  it("names All alone on the desktop row, so its figure never leaves out the notices it lists", () => {
+    renderScreen();
+    const filters = screen.getByTestId("ward-alerts-filters");
+    expect(within(filters).getByRole("button", { name: /^All/u }).textContent?.trim()).toBe("All");
+    expect(within(filters).getByRole("button", { name: /^Act now/u }).textContent).toMatch(/\d/u);
+  });
+});
