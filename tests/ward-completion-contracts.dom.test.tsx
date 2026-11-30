@@ -349,7 +349,7 @@ describe("completion does not dismiss a newer placement or bed visit", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Leaving" }));
     chooseChip("Where are they going?", "Discharged to the community");
     fireEvent.click(getBedStep(/Record discharge/u));
-    fireEvent.click(screen.getByRole("button", { name: "Record discharge" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Record discharge" })).getByRole("button", { name: "Record discharge" }));
     expect(recordDeparture).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Next bed" }));
     const nextTitle = document.getElementById("drawer-bed-title")!.textContent;
