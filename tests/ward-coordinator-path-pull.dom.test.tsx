@@ -174,8 +174,11 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     const sheet = await screen.findByTestId(`ward-pull-accepted-${first!.referral.id}`);
     expect(sheet).toBeInTheDocument();
     // Audit 1 Nov 2026: Pull the bed is a placement decision, so it keeps the 48px phone and touch
-    // size the kit gives `data-placement-action`.
-    expect(within(sheet).getByTestId("ward-pull-accepted-confirm")).toHaveAttribute("data-placement-action");
+    // size the kit gives `data-placement-action`. Item 17 (30 Nov 2026 rulings, P2): it sits in the
+    // sheet's pinned foot, submitting the form by its id.
+    const confirm = within(screen.getByTestId("home-pull-accepted-foot")).getByTestId("ward-pull-accepted-confirm");
+    expect(confirm).toHaveAttribute("data-placement-action");
+    expect(confirm).toHaveAttribute("form", sheet.id);
   });
 
   // Q111 (Josh, 1 Nov 2026): Alerts lists the same rows in Act now, so Alerts and Home agree.

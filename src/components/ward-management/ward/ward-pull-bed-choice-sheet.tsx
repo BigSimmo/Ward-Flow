@@ -20,7 +20,18 @@ import {
   type Observation,
 } from "@/components/ward-management/ward-observation";
 import { CHOOSE_INTERVAL_LINE } from "@/components/ward-management/pull-bed-facts";
-import { chooseFactsLine, pullFactSource, pullFactSourceText } from "@/components/ward-management/pull-bed-facts";
+import { legalFormName, SELECTABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
+import {
+  legalFormChoicesByFit,
+  legalFormStatusWarning,
+  NO_LEGAL_FORM_CHOICE,
+} from "@/components/ward-management/ward-legal-form-fit";
+import {
+  chooseFactsLine,
+  pullAsksLegalForm,
+  pullFactSource,
+  pullFactSourceText,
+} from "@/components/ward-management/pull-bed-facts";
 import { boardBedFits, fitReason, type BoardBed, type BoardPick } from "./ward-bed-board-logic";
 import styles from "./ward-pull-then-arrive.module.css";
 
@@ -31,6 +42,12 @@ export const CHOOSE_BED_LINE = "Choose a bed first";
 const HELD_FOR_THEM = "Held for them";
 
 const pad = (bed: number) => String(bed).padStart(2, "0");
+
+/** The legal form answers, "No form" first, in the picker's own order. */
+const FORM_CHOICES: readonly { value: string; label: string }[] = [
+  { value: NO_LEGAL_FORM_CHOICE, label: "No form" },
+  ...SELECTABLE_LEGAL_FORMS.map((form) => ({ value: form.code, label: legalFormName(form) })),
+];
 
 /** A level a person can choose ("not recorded" is not a level). */
 type ChosenLevel = (typeof OBSERVATION_LEVELS)[number];
@@ -63,6 +80,16 @@ export function PullBedChoiceSheet({
   onCancel: () => void;
 }) {
   const askLevel = !observationIsRecorded(movement.observation);
+  const askForm = pullAsksLegalForm(movement);
+  const [form, setForm] = useState("");
+  const formChoices = legalFormChoicesByFit(movement.legalStatus, FORM_CHOICES);
+  const formGroups = [
+    { label: `Fits ${movement.legalStatus}`, choices: formChoices.fitting },
+    { label: formChoices.fitting.length > 0 ? "Other choices" : undefined, choices: formChoices.rest },
+  ].filter((group) => group.choices.length > 0);
+  // Finding 78: a form that does not fit the status warns and never blocks.
+  const formWarning =
+    form === "" ? null : legalFormStatusWarning(movement.legalStatus, form === NO_LEGAL_FORM_CHOICE ? null : form);
   const pick: BoardPick = {
     kind: "movement",
     movementId: movement.id,
@@ -99,15 +126,16 @@ export function PullBedChoiceSheet({
         : `${closed.length} closed beds are not listed.`;
   const bedReady = !askBed || (bed !== undefined && offered.some((candidate) => Number(candidate.bedNumber) === bed));
   const bedLine = offered.length === 0 ? `No ready bed fits at ${unitName}.` : CHOOSE_BED_LINE;
-  const lockLine = askLevel
-    ? (chooseFactsLine(level === "" ? ["observation"] : []) ??
-      (level === "intermittent" && intervalMinutes === "" ? CHOOSE_INTERVAL_LINE : undefined) ??
-      (bedReady ? undefined : bedLine))
-    : bedReady
-      ? undefined
-      : bedLine;
+  const lockLine =
+    chooseFactsLine([
+      ...(askForm && form === "" ? (["legalForm"] as const) : []),
+      ...(askLevel && level === "" ? (["observation"] as const) : []),
+    ]) ??
+    (askLevel && level === "intermittent" && intervalMinutes === "" ? CHOOSE_INTERVAL_LINE : undefined) ??
+    (bedReady ? undefined : bedLine);
   const ready = lockLine === undefined;
   const levelSource = pullFactSourceText(pullFactSource(false, level !== "", "", "ward"));
+  const formSource = pullFactSourceText(pullFactSource(false, form !== "", "", "ward"));
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -121,13 +149,45 @@ export function PullBedChoiceSheet({
     onChoose({ ...(askBed ? { bedNumber: bed } : {}), ...(observation ? { observation } : {}) });
   }
 
+  const missingWords = [...(askForm ? ["legal form"] : []), ...(askLevel ? ["observation level"] : [])];
   const description = askBed
-    ? `No bed is pulled for ${name} at ${unitName}. Choose ${askLevel ? "their observation level and " : ""}the bed they are going into, then confirm the arrival.`
-    : `No observation level is recorded for ${name}. Choose one before the bed is pulled at ${unitName}.`;
+    ? `No bed is pulled for ${name} at ${unitName}. Choose ${missingWords.map((words) => `their ${words} and `).join("")}the bed they are going into, then confirm the arrival.`
+    : `No ${missingWords.join(" or ")} is recorded for ${name}. Choose ${missingWords.length > 1 ? "them" : "one"} before the bed is pulled at ${unitName}.`;
 
   return (
     <Sheet open onClose={onCancel} title="Pull the bed" description={description} testId="ward-pull-then-arrive">
       <form onSubmit={submit} className={styles.form}>
+        {askForm ? (
+          <fieldset className={styles.fieldset} data-testid="ward-pull-then-arrive-legal-form">
+            <legend className={styles.legend}>
+              Legal form <span className={styles.source}>{formSource}</span>
+            </legend>
+            {/* Item 19 (30 Nov 2026 rulings, P42): the forms that fit the status first, the rest below. */}
+            {formGroups.map((group) => (
+              <div key={group.label ?? "all"} {...(group.label ? { role: "group", "aria-label": group.label } : {})}>
+                {group.label ? <p className={styles.note}>{group.label}</p> : null}
+                <div className={styles.choices}>
+                  {group.choices.map((choice) => (
+                    <Radio
+                      key={choice.value}
+                      className={styles.choice}
+                      name={`ward-pull-form-${movement.id}`}
+                      value={choice.value}
+                      checked={form === choice.value}
+                      onChange={() => setForm(choice.value)}
+                      label={choice.label}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+            {formWarning ? (
+              <p className={styles.note} role="alert">
+                {formWarning} You can still pull the bed.
+              </p>
+            ) : null}
+          </fieldset>
+        ) : null}
         {askLevel ? (
           <fieldset className={styles.fieldset} data-testid="ward-pull-then-arrive-observation">
             <legend className={styles.legend}>

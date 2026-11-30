@@ -3,7 +3,7 @@
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, BedSingle, Check, Hospital, Info, ShieldCheck, Ambulance } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { wardRaise } from "../ward-flow-raise";
@@ -19,7 +19,8 @@ import { shortlistVerdict, stageCopy } from "../ward-derivations";
 import { lockedBedsFree, lockedForOpenBedNeed } from "@/components/ward-management/ward-bed-designation";
 import { useSharedReadyLookup } from "../use-shared-ready";
 import { legalFormName, SELECTABLE_LEGAL_FORMS } from "../ward-legal-forms";
-import { chooseFactsLine, pullFactSource, pullFactSourceText } from "../pull-bed-facts";
+import { legalFormChoicesByFit, legalFormStatusWarning, NO_LEGAL_FORM_CHOICE } from "../ward-legal-form-fit";
+import { chooseFactsLine, pullAsksLegalForm, pullFactSource, pullFactSourceText } from "../pull-bed-facts";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "../ward-legal-form-progression";
 import { typedClock } from "../ward-legal-time-as-typed";
 import { CAD_TO_FOLLOW, cadNumberLine, cadNumberToFollow } from "../ward-cad-number";
@@ -253,10 +254,25 @@ export function PatientTransitOperations({
   // U8 (Q2, Josh 30 Nov 2026): Pull the bed here asks for a missing legal form, as the Home form does,
   // with the same "Not recorded" source line; recorded, legal status and form are two read lines and
   // the pull stays one tap (D-262). The journey always holds a legal status, so only the form can be
-  // missing. The coordinator records it (the engine takes a ward's form only once admitted).
-  const pullFormAsked = movement.legalForm === undefined && routeRole === "coordinator";
+  // missing. Item 46 (30 Nov 2026 rulings): the chosen form stays on the pull and is never saved to
+  // the journey (D-188 point b, D-289), so nothing is recorded and every pulling desk is asked.
+  const pullFormAsked = pullAsksLegalForm(movement);
   const [pullForm, setPullForm] = useState<string>("");
-  const formSave = useWardFormSave(`${movement.id}:pull-form`);
+  const pullFormChoices = legalFormChoicesByFit(
+    movement.legalStatus,
+    [{ value: NO_LEGAL_FORM_CHOICE, label: "No form" }].concat(
+      SELECTABLE_LEGAL_FORMS.map((form) => ({ value: form.code, label: legalFormName(form) })),
+    ),
+  );
+  // Finding 78: a form that does not fit the status warns and never blocks, as on the Home form.
+  const pullFormWarning =
+    pullForm === ""
+      ? null
+      : legalFormStatusWarning(movement.legalStatus, pullForm === NO_LEGAL_FORM_CHOICE ? null : pullForm);
+  const pullFormGroups = [
+    { label: `Legal form · fits ${movement.legalStatus}`, choices: pullFormChoices.fitting },
+    { label: pullFormChoices.fitting.length > 0 ? "Other choices" : "Legal form", choices: pullFormChoices.rest },
+  ].filter((group) => group.choices.length > 0);
   // U61 (30 Nov 2026): while the pull's toast shows, it is the one notice and the one Undo; the kept
   // row's Undo and the "Recorded" banner return once the toast has gone.
   const [pullToastShowing, setPullToastShowing] = useState(false);
@@ -785,25 +801,40 @@ export function PatientTransitOperations({
               </div>
               {pullFormAsked ? (
                 <div data-testid="ward-transit-pull-form" data-value={pullForm}>
-                  <ChipGroup label="Legal form">
-                    {[{ value: "none", label: "No form" }]
-                      .concat(SELECTABLE_LEGAL_FORMS.map((form) => ({ value: form.code, label: legalFormName(form) })))
-                      .map((choice) => (
-                        <FilterChip
-                          key={choice.value}
-                          pressed={pullForm === choice.value}
-                          unavailable={formSave.pending}
-                          onPressedChange={() => {
-                            if (formSave.pending) return;
-                            setPullForm(choice.value);
-                            setPullLevelError(null);
-                          }}
-                        >
-                          {choice.label}
-                        </FilterChip>
-                      ))}
-                  </ChipGroup>
-                  <p className={styles.deckHint}>{pullFactSourceText({ kind: "not-recorded" })}</p>
+                  {/* Item 19 (30 Nov 2026 rulings, P42): the forms that fit the status first, the rest below. */}
+                  {pullFormGroups.map((group) => (
+                    <Fragment key={group.label}>
+                      <p className={styles.deckHint} aria-hidden="true">
+                        {group.label}
+                      </p>
+                      <ChipGroup label={group.label}>
+                        {group.choices.map((choice) => (
+                          <FilterChip
+                            key={choice.value}
+                            pressed={pullForm === choice.value}
+                            unavailable={levelSave.pending}
+                            onPressedChange={() => {
+                              if (levelSave.pending) return;
+                              setPullForm(choice.value);
+                              setPullLevelError(null);
+                            }}
+                          >
+                            {choice.label}
+                          </FilterChip>
+                        ))}
+                      </ChipGroup>
+                    </Fragment>
+                  ))}
+                  <p className={styles.deckHint}>
+                    {pullFactSourceText(
+                      pullFactSource(false, pullForm !== "", "", routeRole === "ward" ? "ward" : "coordinator"),
+                    )}
+                  </p>
+                  {pullFormWarning ? (
+                    <p className={styles.deckHint} role="alert" data-testid="ward-transit-pull-form-mismatch">
+                      {pullFormWarning} You can still pull the bed.
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
               {levelAsked ? (
@@ -857,9 +888,9 @@ export function PatientTransitOperations({
                 className={buttonClass({ variant: "pri" })}
                 data-placement-action
                 {...holdGate.buttonProps}
-                aria-disabled={levelSave.pending || formSave.pending ? "true" : undefined}
+                aria-disabled={levelSave.pending ? "true" : undefined}
                 onClick={() => {
-                  if (!holdGate.allowed || levelSave.pending || formSave.pending) return;
+                  if (!holdGate.allowed || levelSave.pending) return;
                   // D-188: the pull itself, sent once any level asked for here has been recorded.
                   const pullBed = () => {
                     setOverrideUnitId(destination.id);
@@ -902,21 +933,10 @@ export function PatientTransitOperations({
                     );
                     return;
                   }
-                  // U8: the chosen form is recorded first (never "No form", which records nothing).
-                  const withForm = (next: () => void) =>
-                    pullFormAsked && pullForm !== "none"
-                      ? formSave.submit(
-                          () =>
-                            wardRaise(
-                              dispatch,
-                              routeRole,
-                              now,
-                            )("RECORD_LEGAL_FORM_CODE", { movementId: movement.id, formCode: pullForm }),
-                          next,
-                        )
-                      : next();
+                  // Item 46 (30 Nov 2026 rulings): the chosen form stays on the pull; nothing records it
+                  // to the journey, so the pull goes ahead once it is chosen.
                   if (!levelAsked) {
-                    withForm(pullBed);
+                    pullBed();
                     return;
                   }
                   if (pullLevel === "") return;
@@ -929,29 +949,27 @@ export function PatientTransitOperations({
                     pullLevel === "intermittent"
                       ? { ...observationAt(pullLevel), intervalMinutes: pullInterval }
                       : observationAt(pullLevel);
-                  withForm(() =>
-                    levelSave.submit(
-                      () =>
-                        wardRaise(
-                          dispatch,
-                          routeRole,
-                          now,
-                        )("RECORD_OBSERVATION_LEVEL", {
-                          target: {
-                            kind: "movement",
-                            movementId: movement.id,
-                            ...(routeRole === "ward" ? { actingUnitId: destination.id } : {}),
-                          },
-                          observation,
-                          expected: observationEditingToken(
-                            "movement",
-                            movement.id,
-                            movement.observation,
-                            movement.observationChanges?.length ?? 0,
-                          ),
-                        }),
-                      pullBed,
-                    ),
+                  levelSave.submit(
+                    () =>
+                      wardRaise(
+                        dispatch,
+                        routeRole,
+                        now,
+                      )("RECORD_OBSERVATION_LEVEL", {
+                        target: {
+                          kind: "movement",
+                          movementId: movement.id,
+                          ...(routeRole === "ward" ? { actingUnitId: destination.id } : {}),
+                        },
+                        observation,
+                        expected: observationEditingToken(
+                          "movement",
+                          movement.id,
+                          movement.observation,
+                          movement.observationChanges?.length ?? 0,
+                        ),
+                      }),
+                    pullBed,
                   );
                 }}
               >
@@ -959,12 +977,12 @@ export function PatientTransitOperations({
                 Pull the bed
               </button>
               {holdGate.note}
-              {levelSave.error || formSave.error || pullLevelError ? (
+              {levelSave.error || pullLevelError ? (
                 <StateLine
                   kind="error"
                   compact
                   data-testid="ward-transit-pull-level-failure"
-                  title={pullLevelError ?? `The bed is not pulled. ${levelSave.error ?? formSave.error}`}
+                  title={pullLevelError ?? `The bed is not pulled. ${levelSave.error}`}
                 />
               ) : null}
             </>

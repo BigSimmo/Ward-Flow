@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 
-import { Badge, Button, DisabledReason, Field, Radio, Select, useOptionalToast } from "@/components/wf";
+import { Badge, Button, DisabledReason, Field, Radio, Select, cx, useOptionalToast } from "@/components/wf";
 
 import { minutesText } from "../alerts/alerts-model";
 import { originPlace } from "../origin-place";
@@ -11,7 +12,7 @@ import { movementHref } from "../shell/ward-facade";
 import { usePatientNameDisplay } from "../settings/discreet-names";
 import { useWardCommandCompletion, wardCommandFailure } from "../ward/use-ward-command-completion";
 import { legalStatusMismatchWarning } from "../ward-eligibility";
-import { legalFormStatusWarning } from "../ward-legal-form-fit";
+import { legalFormChoicesByFit, legalFormStatusWarning, NO_LEGAL_FORM_CHOICE } from "../ward-legal-form-fit";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { BED_PULL_UNDO_TOAST_MS } from "../ward-operational-defaults";
 import { STARTED_JOURNEY_UNDONE, bedPullUndoEvent, nextPullTarget, startedJourneyPull } from "../ward-bed-pull-undo";
@@ -62,7 +63,21 @@ import { withSendingTeam } from "./referral-sending-team";
 import styles from "./pull-accepted-referral.module.css";
 
 /** The form's own "No form" answer, kept apart from "not answered yet" (""). */
-const NO_FORM = "none";
+const NO_FORM = NO_LEGAL_FORM_CHOICE;
+
+/** The legal form answers, "No form" first, in the picker's own order. */
+const FORM_CHOICES: readonly { value: string; label: string }[] = [
+  { value: NO_FORM, label: "No form" },
+  ...SELECTABLE_LEGAL_FORMS.map((form) => ({ value: form.code, label: legalFormName(form) })),
+];
+
+function formOption(choice: { value: string; label: string }) {
+  return (
+    <option key={choice.value} value={choice.value}>
+      {choice.label}
+    </option>
+  );
+}
 
 /** Review G-1: an undone journey with no level recorded has the level chosen on the movement first. */
 const REOPENED_NO_LEVEL_LINE = "Choose an observation level on the movement first";
@@ -141,6 +156,7 @@ export function PullAcceptedReferral({
   onDone,
   onPulled,
   onCancel,
+  footSlot,
 }: {
   item: AcceptedAwaitingPull;
   /** Closes the step. */
@@ -152,6 +168,12 @@ export function PullAcceptedReferral({
   onPulled?: (pulled: PulledBed) => void;
   /** Shows a Cancel beside Pull the bed. */
   onCancel?: () => void;
+  /**
+   * Item 17 (30 Nov 2026 rulings, psychology audit P2): the host sheet's pinned foot. Pull the bed,
+   * Cancel, the lock line and the status line draw there, so they stay in reach while the questions
+   * scroll; without it they end the form as before.
+   */
+  footSlot?: HTMLElement | null;
 }) {
   const { referral, unitId, unitName } = item;
   const baseId = useId();
@@ -231,6 +253,7 @@ export function PullAcceptedReferral({
     legalForm === "" ? undefined : legalForm === NO_FORM ? null : legalForm,
   );
 
+  const formChoices = legalFormChoicesByFit(legalStatus, FORM_CHOICES);
   // D-188: the source each fact names. "Not recorded" also covers an ED board that records the
   // observation level as not recorded, which must then be chosen (D-188 (tightened 13 Nov)).
   // `fromEdBoard` is only ever true when the referral's own ED site code found the board.
@@ -429,8 +452,47 @@ export function PullAcceptedReferral({
 
   const decidedAt = acceptedDecisionAt(item);
   const formId = `${baseId}-form`;
+  const formElementId = `${baseId}-pull`;
+  const foot = (
+    <>
+      <div className={cx(styles.actions, footSlot ? styles.actionsPinned : undefined)}>
+        <Button
+          type="submit"
+          form={formElementId}
+          variant="pri"
+          data-placement-action
+          aria-disabled={refusal !== undefined ? "true" : undefined}
+          aria-describedby={refusal ? `${baseId}-why` : undefined}
+          data-testid="ward-pull-accepted-confirm"
+        >
+          Pull the bed
+        </Button>
+        {pullRefused && !journeyStarted ? (
+          <Button type="button" variant="sec" onClick={() => start(false)} data-testid="ward-pull-accepted-start-only">
+            Start the movement without the bed
+          </Button>
+        ) : null}
+        {onCancel ? (
+          <Button type="button" variant="ghost" onClick={onCancel} data-testid="ward-pull-accepted-cancel">
+            Cancel
+          </Button>
+        ) : null}
+        {refusal ? <DisabledReason id={`${baseId}-why`}>{refusal}</DisabledReason> : null}
+      </div>
+      <p role="status" className={styles.status} data-testid="ward-pull-accepted-status">
+        {message}
+        {message && journeyId ? (
+          <>
+            {" "}
+            <Link href={movementHref(journeyId)}>Open the movement</Link>
+          </>
+        ) : null}
+      </p>
+    </>
+  );
   return (
     <form
+      id={formElementId}
       className={styles.form}
       onSubmit={pull}
       data-testid={`ward-pull-accepted-${referral.id}`}
@@ -518,12 +580,16 @@ export function PullAcceptedReferral({
                 disabled={journeyStarted}
               >
                 <option value="">Choose a form, or No form</option>
-                <option value={NO_FORM}>No form</option>
-                {SELECTABLE_LEGAL_FORMS.map((form) => (
-                  <option key={form.code} value={form.code}>
-                    {legalFormName(form)}
-                  </option>
-                ))}
+                {/* Item 19 (30 Nov 2026 rulings, P42): with a status chosen, the forms that fit it come
+                    first and every other choice follows. Order only; nothing is removed. */}
+                {formChoices.fitting.length > 0 ? (
+                  <>
+                    <optgroup label={`Fits ${legalStatus}`}>{formChoices.fitting.map(formOption)}</optgroup>
+                    <optgroup label="Other choices">{formChoices.rest.map(formOption)}</optgroup>
+                  </>
+                ) : (
+                  formChoices.rest.map(formOption)
+                )}
               </Select>
             </Field>
             {recorded.endedForm ? (
@@ -566,38 +632,7 @@ export function PullAcceptedReferral({
           ) : null}
         </section>
       )}
-      <div className={styles.actions}>
-        <Button
-          type="submit"
-          variant="pri"
-          data-placement-action
-          aria-disabled={refusal !== undefined ? "true" : undefined}
-          aria-describedby={refusal ? `${baseId}-why` : undefined}
-          data-testid="ward-pull-accepted-confirm"
-        >
-          Pull the bed
-        </Button>
-        {pullRefused && !journeyStarted ? (
-          <Button type="button" variant="sec" onClick={() => start(false)} data-testid="ward-pull-accepted-start-only">
-            Start the movement without the bed
-          </Button>
-        ) : null}
-        {onCancel ? (
-          <Button type="button" variant="ghost" onClick={onCancel} data-testid="ward-pull-accepted-cancel">
-            Cancel
-          </Button>
-        ) : null}
-        {refusal ? <DisabledReason id={`${baseId}-why`}>{refusal}</DisabledReason> : null}
-      </div>
-      <p role="status" className={styles.status} data-testid="ward-pull-accepted-status">
-        {message}
-        {message && journeyId ? (
-          <>
-            {" "}
-            <Link href={movementHref(journeyId)}>Open the movement</Link>
-          </>
-        ) : null}
-      </p>
+      {footSlot ? createPortal(foot, footSlot) : foot}
     </form>
   );
 }

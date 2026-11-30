@@ -277,6 +277,35 @@ describe("Ward pulls ask for an observation level the record does not hold (D-18
     expect(screen.queryByTestId("ward-pull-then-arrive")).toBeNull();
   });
 
+  // Item 45 (30 Nov 2026 rulings): the Ward page asks for a missing legal form by the Home and
+  // Waiting rule; item 46: the chosen form stays on the pull and nothing records it to the journey.
+  it("a row's Pull the bed asks for a missing legal form, fitting forms first, and records nothing", async () => {
+    patchAwaiting((movement) => {
+      delete movement.legalForm;
+    });
+    const { movement, row } = renderWard();
+    expect(movement.legalForm).toBeUndefined();
+    fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
+    const step = screen.getByTestId("ward-pull-then-arrive");
+    const group = within(step).getByTestId("ward-pull-then-arrive-legal-form");
+    expect(group).toHaveTextContent("Not recorded");
+    const forms = within(group).getAllByRole("radio") as HTMLInputElement[];
+    expect(forms.every((form) => !form.checked)).toBe(true);
+    // Every choice is still offered once; the fitting ones come first.
+    expect(forms).toHaveLength(9);
+    expect(new Set(forms.map((form) => form.value)).size).toBe(9);
+    const pull = () => within(step).getByRole("button", { name: /^Pull the bed/u });
+    expect(pull()).toHaveAttribute("aria-disabled", "true");
+    expect(step).toHaveTextContent("Choose legal form");
+    fireEvent.click(forms[0]!);
+    await act(async () => {
+      fireEvent.click(pull());
+    });
+    const pulled = stored(movement.id);
+    expect(pulled.stage).toBe("pulled");
+    expect(pulled.legalForm).toBeUndefined();
+  });
+
   it("Confirm arrival asks for the level and the bed, and the pull carries the chosen level", async () => {
     patchAwaiting((movement) => {
       movement.observation = { ...NOT_RECORDED_OBSERVATION };

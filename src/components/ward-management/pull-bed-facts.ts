@@ -58,6 +58,15 @@ const FACT_WORDS: Record<PullFact, string> = {
   observation: "observation level",
 };
 
+/**
+ * Whether Pull the bed on an open journey asks for the legal form: only when the journey holds none
+ * (D-289). Item 46 (30 Nov 2026 rulings): the chosen form stays on the pull and is never recorded
+ * to the journey (D-188 point b). Item 45: the Ward page asks by this rule too, as Waiting does.
+ */
+export function pullAsksLegalForm(movement: Pick<Movement, "legalForm">): boolean {
+  return movement.legalForm === undefined;
+}
+
 /** The lock line under Pull the bed while "Check every" is blank (D-188 (tightened 13 Nov), D-187). */
 export const CHOOSE_INTERVAL_LINE = "Choose how often to check";
 
