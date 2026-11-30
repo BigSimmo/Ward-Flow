@@ -66,7 +66,7 @@ export function TourRow({ role, onTour }: { role: WardTourRole; onTour: () => vo
               onClick={() => setWelcome(true)}
               data-testid="ward-help-tour-welcome"
             >
-              Welcome
+              Welcome tour
             </button>
           )}
         </span>
