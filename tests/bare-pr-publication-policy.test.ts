@@ -31,10 +31,13 @@ describe("bare PR publication policy", () => {
   });
 
   it("prevents the release workflow from being selected for bare publication", () => {
-    if (!existsSync(releasePath) && !existsSync(handoverPath)) {
-      expect(existsSync(join(repoRoot, ".agents"))).toBe(false);
-      return;
-    }
+    // A checkout can track other skills without shipping the release and handover pair.
+    // If either of those two skill directories exists, still require both complete skill files.
+    const releaseDir = join(repoRoot, ".agents", "skills", "release");
+    const handoverDir = join(repoRoot, ".agents", "skills", "handover");
+    if (!existsSync(releaseDir) && !existsSync(handoverDir)) return;
+    expect(existsSync(releasePath)).toBe(true);
+    expect(existsSync(handoverPath)).toBe(true);
     const releaseSkill = readFileSync(releasePath, "utf8");
     const handoverSkill = readFileSync(handoverPath, "utf8");
     expect(releaseSkill).toContain("Do not use this skill merely because the user asks to open or publish a PR.");

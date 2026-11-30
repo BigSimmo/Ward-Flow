@@ -86,7 +86,7 @@ function validateIsolationAndLifecycle(errors) {
     const lower = content.toLowerCase();
     for (const token of FORBIDDEN_FOREIGN_REFS) {
       if (lower.includes(token)) {
-        errors.push(`${rel} contains forbidden PsychSift reference (${token}).`);
+        errors.push(`${rel} contains a forbidden external clinical reference.`);
       }
     }
   }
