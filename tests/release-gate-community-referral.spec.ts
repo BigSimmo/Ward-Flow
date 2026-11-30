@@ -148,8 +148,12 @@ test("Community referral: a community team refers from its own desk, the ward it
   await expect(sheet).toBeVisible({ timeout: 15_000 });
   expect(page.url(), "opening the referral slide-out must not leave the team page").toBe(teamUrl);
 
-  await sheet.getByTestId("ward-referral-refer-to-ward").click();
-  await expect(sheet.getByTestId("ward-referral-refer-to-ward")).toHaveAttribute("aria-pressed", "true");
+  // U62: on a phone the Ward, Community or ED choice sits in the sheet's own head on step 1.
+  const referToWard = sheet.getByTestId(
+    isPhoneLayout(page) ? "ward-referral-sheet-refer-to-ward" : "ward-referral-refer-to-ward",
+  );
+  await referToWard.click();
+  await expect(referToWard).toHaveAttribute("aria-pressed", "true");
 
   await openReferralStep(sheet, "Patient");
   await sheet.getByTestId("ward-referral-new-patient-toggle").click();
