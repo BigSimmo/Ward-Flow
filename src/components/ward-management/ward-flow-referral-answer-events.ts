@@ -54,6 +54,7 @@ import {
 } from "@/components/ward-management/ward-referrals";
 import { scenarioEmergencyDepartments, scenarioSite } from "@/components/ward-management/ward-scenarios";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
+import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import type { ReferralAnswerEventHelpers, WardFlowState } from "./ward-flow-reducer";
 
 /**
@@ -266,6 +267,15 @@ export function reduceReferralAnswerEvent(
         );
       }
       if ((WAITLIST_INSTEAD_OF_DECLINE_REASONS as readonly string[]).includes(reason)) {
+        // Item 33 (30 Nov 2026 rulings, MECH-4): a ward's "no bed yet" counts once. A repeat answer
+        // while its wait list answer still stands adds no second row, so it cannot read as two.
+        if (waitlistStands(movement, event.unitId)) {
+          return reject(
+            state,
+            event,
+            `${unitName(state, event.unitId)} has already answered "no bed yet" for this request`,
+          );
+        }
         const waitlistedUnitIds = [...(movement.waitlistedUnitIds ?? [])];
         if (!waitlistedUnitIds.includes(event.unitId)) {
           if (waitlistedUnitIds.length >= state.configuration.parallelReferralCap) {

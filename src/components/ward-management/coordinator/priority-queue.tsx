@@ -62,6 +62,7 @@ import flowStyles from "./home-flow.module.css";
 
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 /** "Offered to BTY Adult Secure", or "Offered to 2 wards". */
 function offeredToLabel(unitIds: readonly string[], units: readonly { id: string; name: string }[]): string {
   if (unitIds.length === 1) {
@@ -324,12 +325,16 @@ export function PriorityQueue({
             ) : (
               <span className={styles.queueMark}>{`ATS ${movement.atsCategory}`}</span>
             )}
-            {movement.declines.length > 0 ? (
-              <span className={styles.queueMark}>
-                <StatusGlyph tone="closed" size={9} />
-                {movement.declines.length === 1 ? "1 decline" : `${movement.declines.length} declines`}
-              </span>
-            ) : null}
+            {/* Item 33 (30 Nov 2026 rulings): a standing "no bed yet" is not a decline. */}
+            {(() => {
+              const declined = refusalDeclines(movement).length;
+              return declined > 0 ? (
+                <span className={styles.queueMark}>
+                  <StatusGlyph tone="closed" size={9} />
+                  {declined === 1 ? "1 decline" : `${declined} declines`}
+                </span>
+              ) : null;
+            })()}
             {legalBreached ? (
               <span className={styles.queueMark}>
                 <StatusGlyph tone="danger" size={9} />

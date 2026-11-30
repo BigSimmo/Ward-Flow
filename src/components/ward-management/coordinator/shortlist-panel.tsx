@@ -2,6 +2,7 @@
 
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import {
   currentLegalDueAt,
   FORM_RECORDED_ENDED,
@@ -2240,14 +2241,13 @@ export function ShortlistPanel({
         // Less clutter (Home placement redesign, Josh 19 Oct 2026): no "Declines · 0" disclosure
         // when nothing has been declined.
         if (movement.declines.length === 0) return null;
+        // Item 33 (30 Nov 2026 rulings): the count leaves out a standing "no bed yet" answer, as the
+        // patient status card does; the rows below still list every answer.
+        const declined = refusalDeclines(movement).length;
         return (
           <details className={`${shortlistStyles.detailDisclosure} source-print`} aria-label="Declines">
-            <summary
-              className={shortlistStyles.tabularNum}
-              data-badge={`${movement.declines.length} declined`}
-              data-badge-tone="warn"
-            >
-              Declines · {movement.declines.length}
+            <summary className={shortlistStyles.tabularNum} data-badge={`${declined} declined`} data-badge-tone="warn">
+              Declines · {declined}
             </summary>
             <ul className={styles.shortlistDeclineList}>
               {movement.declines.map((decline, index) => {
