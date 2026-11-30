@@ -585,12 +585,16 @@ export function OnCallScreen() {
   // and Teams), unless that would leave one tab, and never the tab in view.
   const filledTabs = tabItems.filter((item) => item.count > 0 || item.id === tab);
   const shownTabs = filledTabs.length > 1 ? filledTabs : tabItems;
+  // Item 50 (30 Nov 2026 rulings): when only the tab in view has anything (an officer's State tab),
+  // the tab row offers no choice, so it is left out. Mine always keeps the row, as its way back.
+  const tabsWithRows = tabItems.filter((item) => item.count > 0);
+  const showTabRow = !(tabsWithRows.length === 1 && tabsWithRows[0]?.id === tab && tab !== "mine");
 
   const hero = (
     <div data-testid="ward-on-call-hud-island" className={styles.hudIsland}>
       <Hero
         level={1}
-        className={cx(titles.hero, folderTabClasses.hero)}
+        className={cx(titles.hero, showTabRow && folderTabClasses.hero)}
         // H-0887: the page heading names the page, not only the time.
         title={
           <>
@@ -635,15 +639,17 @@ export function OnCallScreen() {
         />
       </Hero>
       {/* Page tops (9 Nov 2026): the directory's tabs are the folder tabs under the top. */}
-      <FolderTabs label="Directory views" value={tab} testId="ward-on-call-tabs">
-        <PillTabs
-          className={folderTabClasses.switch}
-          label="Directory"
-          items={shownTabs}
-          value={tab}
-          onChange={setTab}
-        />
-      </FolderTabs>
+      {showTabRow ? (
+        <FolderTabs label="Directory views" value={tab} testId="ward-on-call-tabs">
+          <PillTabs
+            className={folderTabClasses.switch}
+            label="Directory"
+            items={shownTabs}
+            value={tab}
+            onChange={setTab}
+          />
+        </FolderTabs>
+      ) : null}
     </div>
   );
 
