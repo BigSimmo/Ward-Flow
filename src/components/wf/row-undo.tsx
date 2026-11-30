@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "./button";
 import { SrOnly } from "./primitives";
 import { undoUntilClock } from "./toast-timing";
+import { claimUndoTap } from "./undo-tap-lockout";
 import { useMinuteNow } from "./use-minute-now";
 
 export type RowUndoProps = {
@@ -45,7 +46,17 @@ export function RowUndo({ verb, until, onUndo, now, who, className }: RowUndoPro
   const current = now ?? minuteNow;
   if (current >= untilMs || (now === undefined && endedAt === untilMs)) return null;
   return (
-    <Button variant="ghost" size="sm" icon={Undo2} className={className} data-wf-row-undo="" onClick={onUndo}>
+    <Button
+      variant="ghost"
+      size="sm"
+      icon={Undo2}
+      className={className}
+      data-wf-row-undo=""
+      // Item 30 (30 Nov 2026 rulings): a second Undo within half a second is ignored.
+      onClick={() => {
+        if (claimUndoTap()) onUndo();
+      }}
+    >
       {`Undo ${verb} · until ${undoUntilClock(until)}`}
       {/* The space sits outside the hidden span, so the heard name keeps it. */}
       {who ? (
