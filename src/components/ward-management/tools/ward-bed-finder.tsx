@@ -294,7 +294,9 @@ function ExecutiveBedFinder({ onNavigate }: { onNavigate: () => void }) {
             ))}
           </ul>
           {rows.length === 0 && (
-            <p className={styles.empty}>No open ward is left by these filters. Try Any for Bed or Patient&apos;s gender.</p>
+            <p className={styles.empty}>
+              No open ward is left by these filters. Try Any for Bed or Patient&apos;s gender.
+            </p>
           )}
         </>
       ) : (
@@ -416,7 +418,9 @@ function OperationalBedFinder({ onNavigate }: { onNavigate: () => void }) {
               ))}
             </ul>
           ) : (
-            <p className={styles.empty}>No open ward is left by these filters. Try Any for Bed or Patient&apos;s gender.</p>
+            <p className={styles.empty}>
+              No open ward is left by these filters. Try Any for Bed or Patient&apos;s gender.
+            </p>
           )}
         </>
       ) : (

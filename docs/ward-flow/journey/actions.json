@@ -397,7 +397,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1336,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/referrals/referral-match.tsx",
@@ -1045,7 +1045,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1298,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/ward/ward-answer-view.tsx",
@@ -1137,7 +1137,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1389,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/ward/ward-answer-view.tsx",
@@ -1859,7 +1859,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1435,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/ward/ward-answer-view.tsx",
@@ -1974,7 +1974,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1834,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -3462,7 +3462,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1731,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/tools/ward-tool-feed.tsx",
@@ -3768,7 +3768,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1757,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -3909,7 +3909,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1666,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
@@ -4122,7 +4122,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1685,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/discharges/discharge-board.tsx",
@@ -4255,7 +4255,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1574,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/ward/ward-answer-view.tsx",
@@ -4792,7 +4792,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1137,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -6897,7 +6897,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
           "line": 1117,
-          "sha256": "f7288e6ca0e5d4f509969d3ff29dc79ed4bf4ee355db55eb281d432979df0772"
+          "sha256": "aec141844fbc5dd69d39dc27c247a55b1563967e80dbc5e6ba10ab6c5bf023a5"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
