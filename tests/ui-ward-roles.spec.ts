@@ -1671,7 +1671,7 @@ test.describe("@mockup Live capacity — a ward's own action reaches every scree
     await openAllArrivals(page);
     await expect(pullButton).toHaveAttribute("aria-disabled", "true");
     // The wf Button carries the reason as an accessible description plus tooltip, not `title`.
-    await expect(pullButton).toHaveAccessibleDescription(/No allocatable bed remains at Dabakarn/);
+    await expect(pullButton).toHaveAccessibleDescription(/No bed ready on this ward/);
 
     // --- Step 5: click through to the coordinator — the role switcher's real <Link>, never a
     // goto. Coordinator is never ambiguous (spec §9: "Statewide — no ward or department"). ---

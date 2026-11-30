@@ -158,7 +158,7 @@ describe("canonical placement actions", () => {
     expectPlacement(pull, "pri");
     expect(pull).not.toBeDisabled();
     expect(pull).toHaveAttribute("aria-disabled", "true");
-    expect(pull).toHaveAccessibleDescription(`No allocatable bed remains at ${unit.name}.`);
+    expect(pull).toHaveAccessibleDescription("No bed ready on this ward.");
     fireEvent.click(pull);
     expect(onPullPatient).not.toHaveBeenCalled();
     expect(dispatch).not.toHaveBeenCalled();
