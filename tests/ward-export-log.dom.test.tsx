@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { downloadBlob } from "@/components/ward-management/ward-download";
 import {
+  currentWardExportRevision,
+  holdWardPrintRevision,
   reportWardExport,
   setWardExportReporter,
   type WardExportKind,
@@ -53,5 +55,26 @@ describe("the print, copy and download log", () => {
     reportWardExport("download");
     expect(kinds).toEqual(["download"]);
     stopNew();
+  });
+
+  it("Codex P2: a print while a frozen pack is held logs the pack's revision, and the latest otherwise", () => {
+    const seen: [WardExportKind, number | undefined][] = [];
+    let latest = 42;
+    const stop = setWardExportReporter(
+      (kind, revision) => seen.push([kind, revision]),
+      () => latest,
+    );
+    expect(currentWardExportRevision()).toBe(42);
+    const release = holdWardPrintRevision(40);
+    latest = 45;
+    window.dispatchEvent(new Event("beforeprint"));
+    release();
+    window.dispatchEvent(new Event("beforeprint"));
+    expect(seen).toEqual([
+      ["print", 40],
+      ["print", undefined],
+    ]);
+    stop();
+    expect(currentWardExportRevision()).toBeNull();
   });
 });

@@ -1324,17 +1324,25 @@ export class SharedWorkspaceClient {
   }
   /**
    * Item 39 (30 Nov 2026 rulings): log a print, copy or download best-effort, with the board revision
-   * on screen, so the server can rebuild what was taken out. Sends the kind and revision only.
+   * on screen, so the server can rebuild what was taken out. Sends the kind and revision only. A
+   * frozen pack's print passes the revision it was taken at (Codex P2), not the latest one.
    */
-  async logExport(kind: WardExportKind): Promise<boolean> {
+  async logExport(kind: WardExportKind, revision?: number): Promise<boolean> {
     const held = this.view.snapshot;
     if (this.disposed || this.view.executiveSnapshot || !held) return false;
     try {
-      const { response, value } = await this.request("/v1/workspace/export", { kind, revision: held.revision });
+      const { response, value } = await this.request("/v1/workspace/export", {
+        kind,
+        revision: revision ?? held.revision,
+      });
       return response.ok && (value as { logged?: unknown } | null)?.logged === true;
     } catch {
       return false; // The export already happened; the log is best effort.
     }
+  }
+  /** The board revision on screen, or null before the first read (a frozen pack captures it). */
+  heldRevision(): number | null {
+    return this.disposed || this.view.executiveSnapshot ? null : (this.view.snapshot?.revision ?? null);
   }
   /** D-80 item 14: the last 7 days' record views, break glass openings and covers given (M58). */
   async readRecordAccess(): Promise<SharedRecordAccess> {

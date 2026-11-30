@@ -1,6 +1,7 @@
 "use client";
 
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import { holdWardPrintRevision } from "@/components/ward-management/ward-export-log";
 import {
   Fragment,
   useCallback,
@@ -247,6 +248,10 @@ export function DowntimePackScreen() {
       setTaking(false);
     }, TAKING_MS);
   };
+
+  // Codex P2 on item 39: while this frozen pack is on screen, a print logs the revision it was
+  // taken at, not the latest board revision.
+  useEffect(() => holdWardPrintRevision(pack?.revision ?? null), [pack]);
 
   // A print started from the browser's own menu counts as well as the Print button.
   useEffect(() => {
