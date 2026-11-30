@@ -31,6 +31,7 @@ vi.mock("@/components/ward-management/ward-role-gate", () => ({
 }));
 vi.mock("@/components/ward-management/shell/ward-access", () => ({
   useCanOpenHref: () => () => true,
+  WardPrintFooter: () => null,
 }));
 
 const { PatientTriageCard } = await import("@/components/ward-management/triage/patient-triage-card");

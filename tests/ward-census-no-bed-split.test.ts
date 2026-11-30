@@ -7,8 +7,8 @@ import { seedWardFlowState } from "@/components/ward-management/ward-flow-reduce
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
- * P027 (Josh, 27 Oct 2026): Patients' "No bed yet" group splits in two, "No ward asked yet" and
- * "Ward asked, waiting for answer", and the groups still add up to every row on the census.
+ * P027 (Josh, 27 Oct 2026): Patients' "No bed yet" group splits in two, "Referred" and
+ * "Review", and the groups still add up to every row on the census.
  */
 const state = seedWardFlowState();
 const census = buildCensus({
@@ -25,16 +25,14 @@ const labelOf = (id: string) => CENSUS_GROUPS.find((group) => group.id === id)?.
 describe('Patients splits "No bed yet" by whether a ward has been asked', () => {
   it("names the two groups and drops the old one", () => {
     const labels = CENSUS_GROUPS.map((group) => group.label);
-    expect(labels).toContain("No ward asked yet");
-    expect(labels).toContain("Ward asked, waiting for answer");
+    expect(labels).toContain("Referred");
+    expect(labels).toContain("Review");
     expect(labels).not.toContain("No bed yet");
   });
 
   it("puts a bed request with no ward asked in one group and one with a ward asked in the other", () => {
-    const notAsked = census.rows.filter((row) => row.kind === "movement" && labelOf(row.group) === "No ward asked yet");
-    const asked = census.rows.filter(
-      (row) => row.kind === "movement" && labelOf(row.group) === "Ward asked, waiting for answer",
-    );
+    const notAsked = census.rows.filter((row) => row.kind === "movement" && labelOf(row.group) === "Referred");
+    const asked = census.rows.filter((row) => row.kind === "movement" && labelOf(row.group) === "Review");
     expect(notAsked.length, "the seed has a bed request with no ward asked").toBeGreaterThan(0);
     expect(asked.length, "the seed has a bed request waiting for a ward's answer").toBeGreaterThan(0);
     for (const row of notAsked) expect(byId.get(row.key)!.referredUnitIds).toHaveLength(0);

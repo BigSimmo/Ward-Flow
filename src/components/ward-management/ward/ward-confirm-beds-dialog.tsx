@@ -83,18 +83,13 @@ export function WardConfirmBedsDialog({
     const base = isNaN(parsedValue) ? unit.allocatable.value : parsedValue;
     setCapacityValue(String(Math.min(unit.beds, Math.max(0, base + by))));
   };
-  // One filled button. With the morning numbers still due, it confirms both together and "Confirm
-  // beds only" sits beside Cancel; once they are in, it confirms the beds alone.
+  // One filled button. With the morning numbers still due, it confirms both together; once they are
+  // in, it confirms the beds alone. Item 29 (30 Nov 2026 rulings, friction challenge Q6): "Confirm
+  // beds only" leaves the footer for a small link under the bed count, and the due time moves there.
   const primary: DialogAction = isRollupConfirmedToday
     ? { label: "Confirm beds", onAction: onConfirmBeds }
-    : {
-        label: `Confirm beds and morning numbers (${morningRollupTimeLabel})`,
-        onAction: onConfirmBedsAndRollup,
-      };
-  const secondary: DialogAction[] = [
-    { label: "Cancel", onAction: onClose },
-    ...(isRollupConfirmedToday ? [] : [{ label: "Confirm beds only", onAction: onConfirmBeds }]),
-  ];
+    : { label: "Confirm beds and morning numbers", onAction: onConfirmBedsAndRollup };
+  const secondary: DialogAction[] = [{ label: "Cancel", onAction: onClose }];
   const facts = [
     { label: "Staffed beds", value: String(unit.beds), sub: null },
     { label: "In use", value: `${occupancy.inUse} of ${unit.beds}`, sub: formatWardOccupancy(occupancy) },
@@ -187,6 +182,25 @@ export function WardConfirmBedsDialog({
             </button>
           ) : null}
         </div>
+
+        {/* Psychology audit P15 (group B, 30 Nov 2026 mock-up): while the filled button also confirms
+            the morning numbers, the dialog shows what those numbers are and when they were due. */}
+        {isRollupConfirmedToday ? null : (
+          <p className={styles.now} data-testid="ward-capacity-rollup-line">
+            <span data-testid="ward-capacity-rollup-due">
+              Morning numbers, due {morningRollupTimeLabel}:{" "}
+              <b>{plural(releasesTodayCount, "discharge", "discharges")} planned today</b>.
+            </span>{" "}
+            <button
+              type="button"
+              className={styles.linkish}
+              onClick={onConfirmBeds}
+              data-testid="ward-capacity-beds-only"
+            >
+              Confirm beds only
+            </button>
+          </p>
+        )}
 
         <button
           type="button"

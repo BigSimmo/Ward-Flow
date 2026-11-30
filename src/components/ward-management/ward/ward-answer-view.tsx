@@ -66,7 +66,6 @@ import {
   Stepper,
   StatusGlyph,
   buttonClass,
-  DisabledReason,
   useIsPhone,
   PhoneSheet,
   ShowMoreRow,
@@ -125,7 +124,6 @@ export interface WardAnswerViewProps {
 
 /** A decline reason in the one list's wording (D-78); a value off the list shows as written. */
 /** Why Accept waits: the pull time limit starts with nothing chosen (Josh, 31 Oct 2026). */
-const HOLD_CHOICE_REASON = "Choose a pull time limit first";
 
 function declineReasonLabel(reason: DeclineReason): string {
   return DECLINE_REASON_LABELS[reason] ?? reason.replace(/_/g, " ");
@@ -211,8 +209,8 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
   const extendedHoldFor = (movementId: string | undefined) =>
     movementId !== undefined && holdChoice?.movementId === movementId && holdChoice.extended;
   const chooseHold = (movementId: string, extended: boolean) => setHoldChoice({ movementId, extended });
-  // Nothing pre-selected (Josh, 31 Oct 2026): Accept waits until the ward picks a pull time limit.
-  const holdChosenFor = (movementId: string) => holdChoice?.movementId === movementId;
+  // Item 26 (30 Nov 2026 rulings): the standard pull time limit starts chosen for every request,
+  // amending the 31 Oct 2026 "nothing pre-selected" rule for this choice only.
   const holdChoices = [
     { extended: false, label: `${pullHoldText(configuration.pullHoldMinutes)} standard` },
     {
@@ -841,8 +839,6 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                 // Owner, 26 Sept 2026: no WF journey number. Josh, 22 Oct 2026: the ward does see the
                 // patient's name and UMRN before it answers, never where else they were referred.
                 const blocked = referralAnswerBlocked(activeMovement, unit);
-                // The desk's one-step accept waits for a pull time limit; the phone sheet asks for its own.
-                const holdPending = !isPhone && !blocked && !holdChosenFor(activeMovement.id);
                 // The kit's phone button (40px, with its 48px invisible cover); the desk keeps the small one.
                 const decisionSize = isPhone ? "md" : "sm";
                 const notice = restrictionNotice(activeMovement, unit);
@@ -1322,7 +1318,6 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                             secondary={{ label: "Cancel", onAction: () => setPhoneSheet(null) }}
                             primary={{
                               label: "Accept in principle",
-                              disabledReason: holdChosenFor(activeMovement.id) ? undefined : HOLD_CHOICE_REASON,
                               onAction: () => {
                                 setPhoneSheet(null);
                                 handleAccept(activeMovement.id, extendedHoldFor(activeMovement.id));
@@ -1358,10 +1353,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                                     <button
                                       key={choice.label}
                                       type="button"
-                                      aria-pressed={
-                                        holdChosenFor(activeMovement.id) &&
-                                        extendedHoldFor(activeMovement.id) === choice.extended
-                                      }
+                                      aria-pressed={extendedHoldFor(activeMovement.id) === choice.extended}
                                       onClick={() => chooseHold(activeMovement.id, choice.extended)}
                                     >
                                       {choice.label}
@@ -1389,18 +1381,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                               <select
                                 id={`ward-accept-hold-${activeMovement.id}`}
                                 className={styles.formSelect}
-                                value={
-                                  holdChosenFor(activeMovement.id)
-                                    ? extendedHoldFor(activeMovement.id)
-                                      ? "extended"
-                                      : "standard"
-                                    : ""
-                                }
+                                value={extendedHoldFor(activeMovement.id) ? "extended" : "standard"}
                                 onChange={(e) => chooseHold(activeMovement.id, e.target.value === "extended")}
                               >
-                                <option value="" disabled>
-                                  Choose a time limit
-                                </option>
                                 {holdChoices.map((choice) => (
                                   <option key={choice.label} value={choice.extended ? "extended" : "standard"}>
                                     {choice.label}
@@ -1424,28 +1407,17 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                               Decline
                             </button>
                           ) : null}
-                          {holdPending && mayAccept ? (
-                            <DisabledReason id={`ward-accept-hold-reason-${activeMovement.id}`}>
-                              {HOLD_CHOICE_REASON}
-                            </DisabledReason>
-                          ) : null}
                           {mayAccept ? (
                             <button
                               type="button"
                               data-testid={`ward-accept-${activeMovement.id}`}
                               data-placement-action
-                              aria-disabled={blocked || holdPending ? "true" : undefined}
-                              aria-describedby={
-                                blocked
-                                  ? `ward-accept-unavailable-${activeMovement.id}`
-                                  : holdPending
-                                    ? `ward-accept-hold-reason-${activeMovement.id}`
-                                    : undefined
-                              }
+                              aria-disabled={blocked ? "true" : undefined}
+                              aria-describedby={blocked ? `ward-accept-unavailable-${activeMovement.id}` : undefined}
                               title={blocked ?? undefined}
                               className={buttonClass({ variant: "pri", size: decisionSize })}
                               onClick={() => {
-                                if (blocked || holdPending) return;
+                                if (blocked) return;
                                 if (isPhone) {
                                   openPhoneAccept();
                                   return;

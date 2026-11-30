@@ -219,8 +219,15 @@ describe("the bed meeting TV view", () => {
     expect(screen.getByTestId("bed-meeting-tv-longest")).toHaveTextContent(
       `longest ${splitDuration(longest.waitMinutes)}`,
     );
-    // A long wait says so in words as well as the red mark.
-    expect(screen.getByTestId("bed-meeting-tv-act")).toHaveTextContent(`${sheet.ed.overLongWait} waiting`);
+    // A long wait says so in words. Items 21, 25 and 48 (30 Nov 2026 rulings): it is neutral (D-24, D-194
+    // item 3), so the act row carries the grey ring, never the act-now triangle, and the count is bold.
+    const act = screen.getByTestId("bed-meeting-tv-act");
+    expect(sheet.ed.overLongWait).toBeGreaterThan(0);
+    expect(act).toHaveTextContent(`${sheet.ed.overLongWait} waiting`);
+    expect(act).toHaveAttribute("data-tone", "neutral");
+    expect(act.querySelector('[data-wf-glyph="danger"]')).toBeNull();
+    expect(act.querySelector('[data-wf-glyph="neutral"]')).not.toBeNull();
+    expect(act.querySelector("b")).toHaveTextContent(String(sheet.ed.overLongWait));
   });
 
   it("shows each health service on the state screen, from that service's own bed meeting sheet", () => {

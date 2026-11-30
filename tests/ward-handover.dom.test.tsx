@@ -62,7 +62,7 @@ describe("Handover page", () => {
   it("opens on the next handover with the counts, the tabs and the table", () => {
     renderHandover();
     expect(screen.getByTestId("ward-handover-page")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: /to hand over/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /to hand over|flagged of/ })).toBeInTheDocument();
     // 1 Nov 2026 redesign: the handover is chosen from one menu that names it.
     expect(screen.getByTestId("ward-handover-shift")).toHaveTextContent(/^3:00 pm/);
     // Page tops (9 Nov 2026): the top's figures replace the count strip.
@@ -312,11 +312,11 @@ describe("Handover page", () => {
     renderHandover();
     await user.click(screen.getByTestId("ward-handover-shift"));
     await user.click(screen.getByRole("menuitemradio", { name: /7:00 am/ }));
-    expect(screen.getByRole("heading", { level: 1, name: /to hand over/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /to hand over|flagged of/ })).toBeInTheDocument();
     expect(screen.getByTestId("ward-handover-shift")).toHaveTextContent(/^7:00 am/);
     expect(screen.getByText(/The 7:00 am handover has passed/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Go to 3:00 pm handover" }));
-    expect(screen.getByRole("heading", { level: 1, name: /to hand over/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /to hand over|flagged of/ })).toBeInTheDocument();
     expect(screen.getByTestId("ward-handover-shift")).toHaveTextContent(/^3:00 pm/);
   });
 

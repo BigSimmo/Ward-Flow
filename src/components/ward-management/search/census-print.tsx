@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { StatusGlyph, SrOnly, cx, tableClasses } from "@/components/wf";
+import { WardPrintFooter } from "@/components/ward-management/shell/ward-access";
 import type { CensusRow } from "./patient-census";
 import type { CensusSection } from "./patient-states";
 import styles from "./census.module.css";
@@ -166,6 +167,8 @@ export function EdPlacementPrintSheet({
       <CensusPrintTitle id="ward-ed-placement-print-title" title="ED and placement" printedAt={printedAt} />
       <CensusPrintGroups sections={sections} renderRow={(row) => <ShortPrintRow key={row.key} row={row} />} />
       <p data-census-short-foot>BedChart prototype · Synthetic data only</p>
+      {/* Item 39 (30 Nov 2026 rulings): this document prints alone, without the shell footer, so it carries its own "printed by, when" line. Names are not removed (D-83). */}
+      <WardPrintFooter clock24 />
     </section>
   );
 }

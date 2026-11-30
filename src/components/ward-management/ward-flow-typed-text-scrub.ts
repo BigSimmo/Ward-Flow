@@ -140,6 +140,8 @@ export const HUMAN_ONLY_TEXT_FIELDS: readonly string[] = [
   "^patients[].carePlans[].helpsExtra",
   "^patients[].tribunalHearing.date",
   "^patients[].tribunalHearing.time",
+  // Item 22 (30 Nov 2026 rulings): the sender's one line on why a Critical broadcast is Critical.
+  "^broadcastAlerts[].criticalReason",
 ];
 
 /**

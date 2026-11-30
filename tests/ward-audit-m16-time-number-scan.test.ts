@@ -91,14 +91,12 @@ const ALLOWED: readonly Allowed[] = [
     n: 1,
     why: "drawing: a booking made within 12 h shows on the same track",
   },
-  { file: "alerts/alerts-model.ts", expr: "value < 1440", n: 1, why: "formatting: hours and minutes under a day" },
   {
     file: "shell/ward-sign-in-ending.tsx",
     expr: "10 * 60_000",
     n: 1,
     why: "notice: the sign-in ending strip shows for the last 10 minutes (R-STRUCT-43, 51)",
   },
-  { file: "alerts/alerts-model.ts", expr: "value < 60", n: 1, why: "formatting: minutes under an hour" },
   { file: "alerts/alerts-today-band.tsx", expr: "2 * 60", n: 1, why: "drawing: the today band window" },
   { file: "alerts/alerts-today-band.tsx", expr: "3 * 60", n: 1, why: "drawing: the today band window" },
   { file: "alerts/alerts-today-band.tsx", expr: "6 * 60", n: 1, why: "drawing: the today band width" },
@@ -201,7 +199,6 @@ const ALLOWED: readonly Allowed[] = [
     n: 1,
     why: "chart window (CHART_WINDOW_MINUTES, already on the not-clinical list)",
   },
-  { file: "legal-forms/legal-forms-view.ts", expr: "v < 60", n: 1, why: "formatting: minutes under an hour" },
   {
     file: "officer/officer-jobs.ts",
     expr: "12 * 60",

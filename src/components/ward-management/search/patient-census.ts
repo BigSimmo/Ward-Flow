@@ -73,8 +73,9 @@ export const CENSUS_GROUPS: readonly { id: CensusGroup; label: string; short: st
   // P027 (Josh, 27 Oct 2026): "No bed yet" splits by whether a ward has been asked. A bed request
   // with no ward asked is "ask"; one sent to a ward, a queued referral and a ward waiting list stay
   // "wait".
-  { id: "ask", label: "No ward asked yet", short: "No ward asked", glyph: "wait" },
-  { id: "wait", label: "Ward asked, waiting for answer", short: "Waiting for answer", glyph: "wait" },
+  // Mock-up U22 (30 Nov 2026): the same stage names as Movements (Referred, Review, Accepted).
+  { id: "ask", label: "Referred", short: "Referred", glyph: "wait" },
+  { id: "wait", label: "Review", short: "Review", glyph: "wait" },
   { id: "found", label: "Accepted", short: "Accepted", glyph: "done" },
   { id: "move", label: "Moving", short: "Moving", glyph: "move" },
   { id: "ward", label: "On a ward", short: "On a ward", glyph: "done" },

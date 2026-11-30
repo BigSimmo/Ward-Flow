@@ -297,3 +297,21 @@ Held is only for a patient's own leave or away bed (D-85). Held up is for delays
 | Current broadcast              | active statewide directive              |
 | Release pulled bed             | Release bed (for a pulled bed)          |
 | Error reference                | Digest                                  |
+
+## Mock-up terms (30 November 2026, on the tick page, not yet ruled)
+
+Builder A's mock-up words. Each stands only if Josh ticks its item; an unticked item's row comes out.
+
+| Say                            | Means                                                                                                         | Do not say                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **Why waiting**                | The column naming what keeps a person waiting, on Movements and Waiting (U10). Discharges keeps "Held up by". | Held up by (on those two lists)   |
+| **Missed requests**            | Bed requests across the network that may have been missed or sent twice (U27).                                | Daily check                       |
+| **End time recorded**          | A legal form whose end time is typed on the record (U25).                                                     | Expiry typed                      |
+| **No end time recorded**       | A legal form with no end time on the record yet (U25).                                                        | Time not written, no expiry typed |
+| **Forms to record**            | The legal form items still to record and tell (U53).                                                          | Record and tell                   |
+| **Most held-up discharges**    | The bed meeting line on what holds discharges up most (U30).                                                  | Biggest blocker                   |
+| **What would free most beds**  | The bed meeting line on the step that frees the most beds (U30).                                              | Biggest lever                     |
+| **Tightest bed type**          | The bed type shortest tomorrow, on the bed meeting (U30).                                                     | Tightest                          |
+| **State bed desk**             | The office on screen; the person is the bed coordinator (U29). Saved values keep their old words.             | State bed coordination desk       |
+| **Metro wards**, **All wards** | The rail card's two figures: metro occupancy, and beds ready on every ward (U31).                             | Metro, Network (in that card)     |
+| **Decide referral**            | The Home drawer for a referral decision (U34).                                                                | Referral placement                |

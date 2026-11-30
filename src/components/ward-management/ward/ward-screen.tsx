@@ -81,7 +81,7 @@ import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { stepToastTitle, undoneToastTitle } from "@/components/ward-management/use-undoable-step";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { plural } from "@/components/ward-management/ward-plural";
-import { CheckingFoot, StatusGlyph, type MenuItem, useIsPhone, useOptionalToast } from "@/components/wf";
+import { CheckingFoot, DisabledReason, StatusGlyph, type MenuItem, useIsPhone, useOptionalToast } from "@/components/wf";
 import { EarlyMenu } from "@/components/ward-management/menu-early";
 import { savedAtToast } from "@/components/ward-management/ward-saved-at-toast";
 import { useActionToast } from "@/components/ward-management/use-action-toast";
@@ -219,7 +219,23 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
 
   // Feature 11: New referral is the ward's own act (role access plan, 15 Oct 2026). The reducer
   // takes it from a ward only as source `psychiatric_ward` with this ward as the sender.
-  const raiseReferralGate = useRoleGate()("RECEIVE_REFERRAL");
+  const referralGate = useRoleGate()("RECEIVE_REFERRAL");
+  // Mock-up U17 (30 Nov 2026): the site bed manager confirms numbers and asks for staff here, but
+  // never raises a referral or places a patient, so its one lock line says so in short words: the
+  // kit's small quiet lock line with its icon, the one copy on the page (Place or move points to it).
+  const raiseReferralGate =
+    routeRole === "bed_manager" && !referralGate.allowed
+      ? {
+          ...referralGate,
+          note: (
+            <span className="lockline" data-testid="ward-bed-manager-lockline">
+              <DisabledReason id={referralGate.buttonProps["aria-describedby"] ?? "ward-bed-manager-lock"}>
+                The ward or the bed coordinator raises referrals and places patients.
+              </DisabledReason>
+            </span>
+          ),
+        }
+      : referralGate;
   const [notificationCenterOpen, setNotificationCenterOpen] = useState(false);
   // Phone (v10): This shift and Ward flow sit behind a chip and open as bottom sheets.
   const tvViewsOn = useWardFeatureFlag("bed-meeting-tv");

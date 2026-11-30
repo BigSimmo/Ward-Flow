@@ -166,6 +166,18 @@
   color: var(--wf-ink-1);
 }
 
+/* Item 24 C3 (30 Nov 2026 rulings): in dark the past-24h cell takes the strongest neutral step, so it
+   reads as firmly as light's does without turning a hue. */
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .cell[data-band="3"]:not([data-empty="true"]) {
+    background: color-mix(in srgb, var(--wf-ink-2) calc(18% + var(--heat, 0) * 34%), var(--wf-surface));
+  }
+}
+
+:global(:root[data-theme="dark"]) .cell[data-band="3"]:not([data-empty="true"]) {
+  background: color-mix(in srgb, var(--wf-ink-2) calc(18% + var(--heat, 0) * 34%), var(--wf-surface));
+}
+
 @media (hover: hover) {
   .cell:hover:not(:disabled) {
     box-shadow:
@@ -594,6 +606,22 @@
 .actChip[data-band="3"] b {
   background: color-mix(in srgb, var(--wf-neutral) 16%, var(--wf-surface));
   color: var(--wf-ink-1);
+}
+
+/* Items 21, 25 and 48 (30 Nov 2026 rulings): the past-24h count is neutral and bold, the strongest
+   neutral step in dark. */
+.actChip[data-band="3"] b {
+  font-weight: 800;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .actChip[data-band="3"] b {
+    background: color-mix(in srgb, var(--wf-ink-2) 22%, var(--wf-surface));
+  }
+}
+
+:global(:root[data-theme="dark"]) .actChip[data-band="3"] b {
+  background: color-mix(in srgb, var(--wf-ink-2) 22%, var(--wf-surface));
 }
 
 .actChip[data-band="2"] b {

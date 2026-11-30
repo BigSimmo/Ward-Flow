@@ -11,6 +11,7 @@ import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen"
 import { WardBroadcastBanner } from "@/components/ward-management/shell/ward-broadcast-banner";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { allEmergencyDepartments, allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { authoriseBroadcast } from "./helpers/broadcast-authorise";
 
 const NOW = NOW_ANCHOR;
 
@@ -103,8 +104,7 @@ describe("Ward Flow Statewide Broadcast Alerts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Broadcast alert" }));
     fireEvent.click(screen.getByRole("radio", { name: /Tell desks something/ }));
 
-    const safeguard = screen.getByLabelText(/I'm authorised to send this to/i);
-    fireEvent.click(safeguard);
+    authoriseBroadcast();
 
     const confirmBtn = screen.getByTestId("ward-alerts-broadcast-confirm");
     fireEvent.click(confirmBtn);
@@ -139,7 +139,7 @@ describe("Ward Flow Statewide Broadcast Alerts", () => {
     // Dispatch alert first
     fireEvent.click(screen.getByRole("button", { name: "Broadcast alert" }));
     fireEvent.click(screen.getByRole("radio", { name: /Tell desks something/ }));
-    fireEvent.click(screen.getByLabelText(/I'm authorised to send this to/i));
+    authoriseBroadcast(/I'm authorised to send this to/i);
     fireEvent.click(screen.getByTestId("ward-alerts-broadcast-confirm"));
 
     // Before ack: nobody has acknowledged yet.

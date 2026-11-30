@@ -475,6 +475,7 @@ function ChangeRow({ line, now, links }: { line: ChangeLine; now: Instant; links
 
 function ReviewFoot({ review, now }: { review: Review; now: Instant }) {
   const count = review.shown.length;
+  const escalations = review.shown.filter((line) => line.group === "escalations").length;
   const [copyNote, setCopyNote] = useState<string | undefined>();
   const copyHandover = () => {
     const text = changesHandoverText(review.shown, changesSinceLabel(review, now), (at) =>
@@ -498,8 +499,12 @@ function ReviewFoot({ review, now }: { review: Review; now: Instant }) {
       ) : null}
       {count > 0 ? (
         <>
+          {/* Psychology audit P27 (group C, 30 Nov 2026 mock-up): the button names the serious items it
+              clears, at the moment of dismissal. The one press is kept. */}
           <Button variant="pri" onClick={review.markReviewed}>
-            Mark these {count} seen
+            {escalations > 0
+              ? `Mark these ${count} seen, including ${plural(escalations, "escalation", "escalations")}`
+              : `Mark these ${count} seen`}
           </Button>
           <p className={styles.reviewNote}>
             <button type="button" className={styles.textButton} onClick={copyHandover}>

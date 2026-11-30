@@ -75,13 +75,13 @@ describe("P148 the drawer cleans referral text before it sends", () => {
     );
     chooseSampleReferralPerson();
     confirmCatchment();
-    next("Next, referral");
+    next("Next");
     fireEvent.click(screen.getByRole("button", { name: "Emergency" }));
     fireEvent.change(screen.getByLabelText("Referring emergency department"), { target: { value: "RPH" } });
     fireEvent.change(screen.getByLabelText(/Patient story/), {
       target: { value: `  Synthetic story${BIDI_OVERRIDE} kept inner text  ` },
     });
-    next("Next, clearance");
+    next("Next");
     answer("Has the patient been medically cleared?", "No");
     typeDate(screen.getByLabelText("Expected clearance"), "2026-10-07T18:00");
     fireEvent.change(screen.getByLabelText("Contact name"), {
@@ -98,7 +98,7 @@ describe("P148 the drawer cleans referral text before it sends", () => {
     await waitFor(() => expect(screen.getAllByRole("button", { name: "Replace" })).toHaveLength(2), {
       timeout: 10_000,
     });
-    next("Next, wards");
+    next("Next");
     const locations = screen.getByRole("list", { name: "Destinations" });
     fireEvent.click(within(locations).getByRole("checkbox", { name: /Dabakarn/ }));
     fireEvent.click(screen.getByRole("button", { name: "Review and send" }));

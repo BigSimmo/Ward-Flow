@@ -8,7 +8,6 @@ import { type WardHeroTopInput, wardHeroTopParts } from "./ward-hero-top-parts";
 import { Bed, Check, Presentation, Zap } from "lucide-react";
 import { plural } from "@/components/ward-management/ward-plural";
 import { bedMeetingTvHref } from "@/components/ward-management/ward-nav";
-import Link from "next/link";
 import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import {
   buttonClass,
@@ -220,17 +219,6 @@ export function WardScreenTopBar({
             {/* Josh, 4 Nov 2026: the find box is the search icon that opens in place, so the tab row
                   keeps its room (page tops: at every desktop width). */}
             <WardPhoneFind value={bedQuery} onChange={findBed} iconClassName={folderTabClasses.more} />
-            {/* This ward's own TV screen, behind the `bed-meeting-tv` flag. Desktop only. */}
-            {tvViewsOn ? (
-              <Link
-                className={`${buttonClass({ variant: "ghost", size: "sm" })} ${styles.toolSolo}`}
-                href={bedMeetingTvHref({ ward: unit.id })}
-                data-testid="ward-open-tv"
-              >
-                <Presentation strokeWidth={1.75} size={16} aria-hidden="true" />
-                Open on TV
-              </Link>
-            ) : null}
             {/* Approved 31 Oct 2026: Notices, Shift brief and Handover sit in the More menu. */}
             {wardMoreMenu(cx(buttonClass({ variant: "ghost", size: "sm" }), folderTabClasses.more), true)}
           </div>
@@ -291,6 +279,19 @@ export function WardScreenTopBar({
                     testId: "ward-updates",
                   },
                   ...staffContact.chips,
+                  // Mock-up U65 (30 Nov 2026): this ward's own TV screen is a hero chip, as on ED, not a
+                  // tab-row button. Behind the `bed-meeting-tv` flag; desktop only.
+                  ...(tvViewsOn && !isPhone
+                    ? [
+                        {
+                          id: "tv",
+                          label: "Open on TV",
+                          icon: <Presentation strokeWidth={1.75} aria-hidden="true" />,
+                          href: bedMeetingTvHref({ ward: unit.id }),
+                          testId: "ward-open-tv",
+                        },
+                      ]
+                    : []),
                   // Simplification 26 Nov 2026 (item 5): header New is the one way to a new referral;
                   // the bed drawer keeps "Raise ward referral" for the bed's context.
                   ...(wardSwitch

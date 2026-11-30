@@ -318,9 +318,15 @@ export function DocumentationPanel({
   onChange,
   clearanceOnly = false,
   idBase,
+  checklist,
 }: {
   draft: DocumentationDraft;
   onChange: Dispatch<SetStateAction<DocumentationDraft>>;
+  /**
+   * Mock-up U9 and C6 (30 Nov 2026): the optional clearance checklist, folded under the one required
+   * question. It opens by itself when the answer is No; otherwise it is one tap away.
+   */
+  checklist?: { summary: ReactNode; body: ReactNode };
   /** D-77: the community short form asks clearance only, with no triage or charts. */
   clearanceOnly?: boolean;
   /** Fixed field ids, so `documentationProblems` can link to them. Generated when omitted. */
@@ -328,6 +334,8 @@ export function DocumentationPanel({
 }) {
   const generatedId = useId();
   const id = idBase ?? generatedId;
+  const [checklistOpen, setChecklistOpen] = useState(false);
+  const showChecklist = checklistOpen || draft.medical === "no";
   // Audit F-01: the shared board keeps each file's name, type and size, never the file itself.
   const shared = useWardDataMode()?.shared === true;
   function changeChart(kind: ReferralChart["kind"], chart?: ReferralChart) {
@@ -423,6 +431,28 @@ export function DocumentationPanel({
               </p>
             </>
           )}
+          {checklist ? (
+            <div className={styles.clearanceFold} data-testid="ward-referral-clearance-checklist">
+              {showChecklist ? (
+                <>
+                  <p className={styles.clearanceFoldHead}>
+                    <strong>Checklist detail</strong> {checklist.summary}
+                  </p>
+                  {checklist.body}
+                </>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={false}
+                  onClick={() => setChecklistOpen(true)}
+                  data-testid="ward-referral-clearance-checklist-open"
+                >
+                  Add checklist detail {checklist.summary}
+                </Button>
+              )}
+            </div>
+          ) : null}
         </div>
       </section>
       {clearanceOnly ? null : (

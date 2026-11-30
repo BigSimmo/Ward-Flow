@@ -812,9 +812,9 @@ function PastTarget({ count }: { count: number }) {
   );
 }
 
-/** The ED access target as people say it: `24h`, or `5h 30m` when it is not whole hours. */
+/** The ED access target as people say it: `24 h`, or `5 h 30 min` when it is not whole hours (item 47). */
 function targetLabel(minutes: number): string {
-  return minutes % 60 === 0 ? `${minutes / 60}h` : durMinutes(minutes);
+  return minutes % 60 === 0 ? `${minutes / 60} h` : durMinutes(minutes);
 }
 
 function DeskGroup({ label, children }: { label: string; service: string; children: ReactNode }) {

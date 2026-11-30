@@ -1665,3 +1665,15 @@ button.sinceLine:focus-visible {
   white-space: normal;
   overflow-wrap: normal;
 }
+
+/* U26 (30 Nov 2026): an optional sign-off check says so quietly. */
+.checkOptional {
+  color: var(--wf-ink-3);
+}
+
+/* U26: the one line saying the sign-off comes before the handover's own time. */
+.signEarly {
+  margin: var(--wf-s-2) 0 0;
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-13) / 20px var(--wf-font);
+}

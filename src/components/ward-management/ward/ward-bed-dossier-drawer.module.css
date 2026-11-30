@@ -1138,6 +1138,9 @@
   flex-direction: column;
   gap: var(--wf-s-3);
   padding: var(--wf-s-3) var(--wf-s-4) var(--wf-s-4);
+  /* Mock-up U7 follow-up (30 Nov 2026): with Record discharge filled the foot is a row taller, so a
+     row scrolled or tabbed into view (the first Discharge checklist row) stops a row clear of it. */
+  scroll-padding-block: var(--wf-s-3) calc(var(--wf-h-md, 40px) + var(--wf-s-4));
 }
 
 .kitNav {

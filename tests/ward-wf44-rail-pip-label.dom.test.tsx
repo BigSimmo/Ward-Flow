@@ -39,8 +39,8 @@ describe("WF-44 live rail occupancy labels", () => {
     const { container } = render(<RailReadyLine metro={74.6} ready={3} scope="Network" />);
     const stack = container.firstElementChild!;
     expect(stack.children).toHaveLength(2);
-    expect(stack.children[0]).toHaveTextContent(/^Metro 75%$/u);
-    expect(stack.children[1]).toHaveTextContent("Network 3 ready");
+    expect(stack.children[0]).toHaveTextContent(/^Metro wards 75%$/u);
+    expect(stack.children[1]).toHaveTextContent("All wards 3 ready");
     expect(stack.className).not.toBe("");
     expect(stack.children[0]!.className).not.toBe("");
   });

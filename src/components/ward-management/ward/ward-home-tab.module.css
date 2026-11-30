@@ -334,16 +334,28 @@
 .bedTileTag {
   margin-left: auto;
   flex: 0 1 auto;
-  white-space: normal;
+  /* One line, as main shows it: "normal" here only lost to the tag's own nowrap by CSS load order. */
+  white-space: nowrap;
+  /* Fable fix C (30 Nov 2026): the tag keeps inside its own box, so on a narrow tile its words end in
+     "…" (the whole label is its title) and never run under the status glyph after it. */
+  overflow: hidden;
 }
 
 .bedTileTag span:last-child {
-  overflow: visible;
-  text-overflow: clip;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* Fable fix C: a tile with a tag lends the row 8px of its right padding, so the tag, a clear step and
+   the status glyph fit on one line; the glyph still sits inside the tile's edge. */
 .bedTileTop:has(.bedTileTag) {
   gap: 4px;
+  margin-right: -8px;
+}
+
+/* The glyph after a tag keeps a clear step from it ("CLD 2/4" sat against its ring). */
+.bedTileTag + svg {
+  margin-left: 2px;
 }
 
 /* The bed number is the tile's label, a step quieter than the person it holds. */

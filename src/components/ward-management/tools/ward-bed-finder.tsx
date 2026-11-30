@@ -16,7 +16,7 @@ import { authorisationBlocksPlacement } from "../ward-authorisation";
 import { unitHealthService } from "../ward-service-scope";
 import { siteByCode } from "../ward-sites";
 import { COHORTS, HEALTH_SERVICES, type BedRelease, type Cohort, type HealthService, type Unit } from "../ward-model";
-import { REFERRAL_GENDERS, type ReferralGender } from "../ward-model-vocabulary";
+import { REFERRAL_GENDERS, genderLabel, type ReferralGender } from "../ward-model-vocabulary";
 import { GENDER_PLACEMENT_REFUSAL } from "../ward-change-reasons";
 import { unitHref } from "../shell/ward-facade";
 import { useCanOpenHref } from "../shell/ward-access";
@@ -34,7 +34,7 @@ export type BedFinderWardFor = "any" | ReferralGender;
 
 export const BED_FINDER_WARD_FOR: readonly { value: BedFinderWardFor; label: string }[] = [
   { value: "any", label: "Any" },
-  ...REFERRAL_GENDERS.map((gender) => ({ value: gender, label: gender })),
+  ...REFERRAL_GENDERS.map((gender) => ({ value: gender, label: genderLabel(gender) })),
 ];
 
 /** D-187 item 14 (R7): a gender other than Female or Male needs a coordinator's review on every ward. */
@@ -233,7 +233,7 @@ function ExecutiveBedFinder({ onNavigate }: { onNavigate: () => void }) {
         ]}
         onChange={set("bed")}
       />
-      <Choice label="Ward for" value={filters.sex} options={BED_FINDER_WARD_FOR} onChange={set("sex")} />
+      <Choice label="Patient's gender" value={filters.sex} options={BED_FINDER_WARD_FOR} onChange={set("sex")} />
       {wardForNeedsReview(filters.sex) ? (
         <p className={styles.note} role="note" data-testid="ward-bed-finder-gender-review">
           {BED_FINDER_GENDER_REVIEW}
@@ -294,7 +294,7 @@ function ExecutiveBedFinder({ onNavigate }: { onNavigate: () => void }) {
             ))}
           </ul>
           {rows.length === 0 && (
-            <p className={styles.empty}>No open ward is left by these filters. Try Any for Bed or Ward for.</p>
+            <p className={styles.empty}>No open ward is left by these filters. Try Any for Bed or Patient&apos;s gender.</p>
           )}
         </>
       ) : (
@@ -363,7 +363,7 @@ function OperationalBedFinder({ onNavigate }: { onNavigate: () => void }) {
         ]}
         onChange={set("bed")}
       />
-      <Choice label="Ward for" value={filters.sex} options={BED_FINDER_WARD_FOR} onChange={set("sex")} />
+      <Choice label="Patient's gender" value={filters.sex} options={BED_FINDER_WARD_FOR} onChange={set("sex")} />
       {wardForNeedsReview(filters.sex) ? (
         <p className={styles.note} role="note" data-testid="ward-bed-finder-gender-review">
           {BED_FINDER_GENDER_REVIEW}
@@ -416,7 +416,7 @@ function OperationalBedFinder({ onNavigate }: { onNavigate: () => void }) {
               ))}
             </ul>
           ) : (
-            <p className={styles.empty}>No open ward is left by these filters. Try Any for Bed or Ward for.</p>
+            <p className={styles.empty}>No open ward is left by these filters. Try Any for Bed or Patient&apos;s gender.</p>
           )}
         </>
       ) : (

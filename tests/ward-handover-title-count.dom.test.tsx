@@ -32,7 +32,7 @@ function renderAt() {
 }
 
 const titleCount = (testId: string) => {
-  const match = /(\d+) to hand over/.exec(screen.getByTestId(testId).textContent ?? "");
+  const match = /(\d+) (?:to hand over|flagged of)/.exec(screen.getByTestId(testId).textContent ?? "");
   expect(match, `${testId} has no "N to hand over" title`).not.toBeNull();
   return Number(match![1]);
 };

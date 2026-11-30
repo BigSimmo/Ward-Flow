@@ -217,7 +217,7 @@ describe("Messages (Q318, Q324)", () => {
 });
 
 describe("Find a bed (Q317)", () => {
-  it("asks for a legal status before listing, then links each ward", () => {
+  it("lists wards before a legal status is chosen, then filters and links each ward", () => {
     let wardHrefs: string[] = [];
     function Probe() {
       wardHrefs = useWardFlow().units.map((unit) => unitHref(unit.id));
@@ -234,11 +234,13 @@ describe("Find a bed (Q317)", () => {
     expect(summary).toHaveTextContent("Adult · Any bed · Any ward · Legal status?");
     const legal = within(tool).getByRole("radiogroup", { name: "Legal status" });
     for (const radio of within(legal).getAllByRole("radio")) expect(radio).toHaveAttribute("aria-checked", "false");
-    expect(within(tool).getByRole("status")).toHaveTextContent("Choose a legal status to list wards.");
-    expect(within(tool).queryByRole("list", { name: "Ready beds by ward" })).toBeNull();
+    // Item 18 (30 Nov 2026 rulings): the wards list at once, with a quiet line to pick a status.
+    expect(within(tool).getByTestId("ward-bed-finder-legal-unset")).toHaveTextContent("Pick a legal status to filter");
+    expect(within(tool).getByRole("list", { name: "Ready beds by ward" })).toBeInTheDocument();
 
     fireEvent.click(within(legal).getByRole("radio", { name: "Voluntary" }));
     expect(summary).toHaveTextContent("Adult · Any bed · Any ward · Voluntary");
+    expect(within(tool).queryByTestId("ward-bed-finder-legal-unset")).toBeNull();
     expect(within(tool).getByRole("status")).toHaveTextContent(/\d+ ready synthetic beds in \d+ wards?/u);
     const links = within(within(tool).getByRole("list", { name: "Ready beds by ward" })).getAllByRole("link");
     expect(links.length).toBeGreaterThan(0);

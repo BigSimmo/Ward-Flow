@@ -92,7 +92,8 @@ async function openActivity() {
   return screen.findByTestId("ward-bar-activity-sheet");
 }
 /** The panel's review button, which names how many changes it would mark. */
-const reviewButton = () => within(panel()).getByRole("button", { name: /^Mark these \d+ seen$/u });
+const reviewButton = () =>
+  within(panel()).getByRole("button", { name: /^Mark these \d+ seen(, including \d+ escalations?)?$/u });
 const closePanel = () => fireEvent.click(within(panel()).getByRole("button", { name: "Close" }));
 
 describe("Home's Activity panel: explicit review", () => {
@@ -211,7 +212,7 @@ describe("Home's Activity panel: explicit review", () => {
     await openActivity();
     await waitFor(() => expect(activityTrigger()).toHaveAttribute("aria-expanded", "true"));
     expect(panel()).toHaveTextContent("Since you marked seen at 10:42");
-    expect(reviewButton()).toHaveAccessibleName("Mark these 1 seen");
+    expect(reviewButton()).toHaveAccessibleName("Mark these 1 seen, including 1 escalation");
     const saved = parseLastLookSnapshot(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY));
     expect(saved?.escalatedMovementIds).not.toContain(target.id);
   });

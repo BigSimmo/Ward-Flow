@@ -56,7 +56,7 @@ const MORE_SCREENS: readonly Around[] = [
       ),
       step(id("home-next-checking"), {
         title: "Checking",
-        body: "Bed counts gone stale, wards not reporting and outage packs never printed. Open a part to see which.",
+        body: "Bed counts gone stale, wards not reporting and downtime packs never printed. Open a part to see which.",
       }),
       step(id("ward-quick-bar"), {
         title: "Quick controls",
@@ -1080,7 +1080,7 @@ const AROUND: readonly Around[] = [
       // UX review (D-270): Checking left the hero for the checks card; on a phone that card is folded.
       step([id("ward-checks-foot"), FOLDED_CHECKS], {
         title: "Checking",
-        body: "What the figures cannot vouch for, when the capacity was last confirmed, and whether the outage pack has been printed.",
+        body: "What the figures cannot vouch for, when the capacity was last confirmed, and whether the downtime pack has been printed.",
       }),
       step([id("ward-intake-window"), FOLDED_CHECKS], {
         title: "Tonight's intake",

@@ -653,6 +653,16 @@
     inset 0 0 0 4px var(--wf-focus-ring);
 }
 
+/* Mock-up U64: Reset is a quiet link at the start of the foot. */
+.resetLink.resetLink {
+  margin-inline-end: auto;
+  border-color: transparent;
+  background: none;
+  color: var(--wf-ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Redesign: greyed, not dashed, so an unavailable button never reads as a placeholder. */
 .submitOff.submitOff {
   border: 1px solid var(--wf-line);
@@ -933,5 +943,31 @@
   /* Sex and gender each need a row of chips, so that fold is two across. */
   .fold[data-fold="about"] .foldBody {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Item 20 nits (Fable, 30 Nov 2026): the "Gender, if different" fold sits in the core card's body, so
+   it takes the same card-edge bleed as the folds below (their chevrons line up) and indents its title
+   by the body's own padding, so the title starts under the "Sex" label. */
+.genderFold {
+  margin-inline: calc(-1 * var(--wf-s-4));
+}
+
+.genderFold .fold,
+.genderFold .fold .foldHead {
+  border-radius: 0;
+}
+
+.genderFold .foldHead {
+  padding-inline-start: var(--wf-s-4);
+}
+
+/* Item 20 nits: the Sex and Gender choices keep the kit standard size on a laptop (30px at 13px,
+   choice.module.css). Which rule won used to hang on CSS load order; this states it. */
+@media (min-width: 46.5rem) {
+  :global(html) .segmented.segmented > button {
+    min-height: max(30px, var(--wf-tablet-tap, 0px));
+    height: auto;
+    font-size: var(--wf-fs-13);
   }
 }

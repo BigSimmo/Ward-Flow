@@ -583,6 +583,22 @@
   background: var(--wf-danger);
 }
 
+/* Items 21, 25 and 48 (30 Nov 2026 rulings): past the ED target the meter takes the same neutral as
+   the Over 24h legend swatch (light --wf-neutral, dark --wf-ink-2), never red. */
+.meter[data-tone="over"] > i {
+  background: var(--wf-neutral);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .meter[data-tone="over"] > i {
+    background: var(--wf-ink-2);
+  }
+}
+
+:global(:root[data-theme="dark"]) .meter[data-tone="over"] > i {
+  background: var(--wf-ink-2);
+}
+
 .next {
   display: flex;
   flex-direction: column;

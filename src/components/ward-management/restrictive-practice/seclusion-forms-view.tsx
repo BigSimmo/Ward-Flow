@@ -36,6 +36,7 @@ import { usePatientOf } from "../ward-patient-name";
 import { wardScrollBehavior } from "../ward-scroll";
 import { ROLE_SCREENS } from "../ward-role-access";
 import { useWardFormSave, type WardFormSave } from "../use-ward-form-save";
+import { useUndoableStep } from "../use-undoable-step";
 import {
   RESTRICTIVE_PRACTICES,
   WARD_INCIDENT_CATEGORIES,
@@ -187,6 +188,21 @@ export function SeclusionFormsView({
   const { now, admissions, role, visible, mayRecord, mayRecordIncident, live, rooms, lastDay } = useSeclusionSummary();
   const raise = useWardRaise(role);
   const acting = (unit: Unit) => ({ unitId: unit.id, ...(role === "ward" ? { actingUnitId: unit.id } : {}) });
+  // Item 29 (30 Nov 2026 rulings, friction challenge Q6): a marked room changes to its other state in
+  // one tap with Undo, which marks it back. Room availability only: an episode's start and end stay
+  // deliberate entries in their own dialogs. A room nobody has marked keeps the two-choice dialog.
+  const { dispatch, rejections } = useWardFlowSelect("dispatch", "rejections");
+  const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
+  const markRoom = (unit: Unit, from: SeclusionRoomStatus) => {
+    const to: SeclusionRoomStatus = from === "available" ? "out_of_service" : "available";
+    const mark = (status: SeclusionRoomStatus, at: number) =>
+      ({ type: "SET_SECLUSION_ROOM_STATUS", role, now: at, ...acting(unit), status }) as const;
+    runStep(mark(to, now), {
+      success: `${unit.name} seclusion room marked ${ROOM_STATE[to].label.toLowerCase()}`,
+      undo: (at) => mark(from, at),
+      undone: `${unit.name} seclusion room marked ${ROOM_STATE[from].label.toLowerCase()} again`,
+    });
+  };
 
   const startable = startFor ? admissions.find((stay) => stay.id === startFor && stay.state === "occupied") : undefined;
   const [startOpen, setStartOpen] = useState(startable !== undefined && mayRecord);
@@ -282,14 +298,32 @@ export function SeclusionFormsView({
                   <span className={styles.tag} data-state={row.state}>
                     <StatusGlyph tone={ROOM_STATE[row.state].tone} size={8} /> {ROOM_STATE[row.state].label}
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setRoomFor(row.unit)}
-                    aria-label={`${row.recorded ? "Change" : "Mark"} ${row.unit.name} seclusion room`}
-                  >
-                    {row.recorded ? "Change" : "Mark"}
-                  </Button>
+                  {(() => {
+                    const marked = row.unit.restrictivePractice?.seclusionRoom?.status;
+                    if (marked === undefined)
+                      return (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setRoomFor(row.unit)}
+                          aria-label={`Mark ${row.unit.name} seclusion room`}
+                        >
+                          Mark
+                        </Button>
+                      );
+                    const other = marked === "available" ? "out_of_service" : "available";
+                    return (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => markRoom(row.unit, marked)}
+                        aria-label={`Mark ${row.unit.name} seclusion room ${ROOM_STATE[other].label.toLowerCase()}`}
+                        data-testid={`seclusion-room-toggle-${row.unit.id}`}
+                      >
+                        {`Mark ${ROOM_STATE[other].label.toLowerCase()}`}
+                      </Button>
+                    );
+                  })()}
                 </li>
               ))}
             </ul>

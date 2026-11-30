@@ -71,8 +71,8 @@ export function countPatientStates(rows: readonly CensusRow[]): Record<PatientSt
 type CensusSectionKey = CensusGroup | "team" | "ask-list" | "wait-list";
 
 const LIST_LABELS: Partial<Record<CensusGroup, { key: CensusSectionKey; label: string }>> = {
-  ask: { key: "ask-list", label: "No ward asked yet, waiting list or referral" },
-  wait: { key: "wait-list", label: "Ward asked, waiting list or referral" },
+  // Mock-up U22: one list split, under the Movements stage name; the Review list rows join Review.
+  ask: { key: "ask-list", label: "Referred, from a waiting list or referral" },
 };
 
 export type CensusSection = {

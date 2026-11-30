@@ -22,6 +22,7 @@ import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { observationEditingToken } from "@/components/ward-management/ward-flow-observation-events";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { pullAsksLegalForm } from "@/components/ward-management/pull-bed-facts";
 import { observationIsRecorded, type Observation } from "@/components/ward-management/ward-observation";
 import { UNDO_WINDOW_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import type { BoardBed } from "./ward-bed-board-logic";
@@ -252,7 +253,10 @@ export function useWardPullThenArrive(unitId: string, raise: WardRaise, screen: 
     onPullThenArrive: (movementId) => setAsking({ movementId, askBed: true }),
     pullAndKeep: (movementId) => {
       const movement = movements.find((candidate) => candidate.id === movementId);
-      if (movement && !observationIsRecorded(movement.observation)) setAsking({ movementId, askBed: false });
+      // D-188: a missing observation level is asked first; item 45 (30 Nov 2026 rulings): so is a
+      // missing legal form, which stays on the pull and is not recorded.
+      if (movement && (!observationIsRecorded(movement.observation) || pullAsksLegalForm(movement)))
+        setAsking({ movementId, askBed: false });
       else send(movementId);
     },
     choose: ({ bedNumber, observation }) => {

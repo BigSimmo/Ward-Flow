@@ -26,7 +26,7 @@ export const HIGHLIGHT_LABELS: readonly (readonly [Exclude<HighlightKey, "refuse
   ["tier1", "Tier 1"],
   ["ward", "Ward bed"],
   ["ed", "ED review"],
-  ["both", "More than one"],
+  ["both", "More than one type"],
   ["community", "Community"],
 ];
 

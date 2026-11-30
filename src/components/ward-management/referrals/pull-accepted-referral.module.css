@@ -164,6 +164,12 @@
   border-top: 1px solid var(--wf-line);
 }
 
+/* Item 17 (30 Nov 2026 rulings, P2): in the sheet's pinned foot, which draws its own top line. */
+.actionsPinned {
+  padding-top: 0;
+  border-top: 0;
+}
+
 /* The lock line takes its own line under the buttons (PR E spec 6). */
 .actions > :last-child:not(button) {
   flex-basis: 100%;

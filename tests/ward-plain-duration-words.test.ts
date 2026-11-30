@@ -9,7 +9,7 @@ describe("plain duration words", () => {
     [45, "45 min"],
     [15 * 60 + 52, "15 h 52 min"],
     [2 * 1440 + 14 * 60, "2 d 14 h"],
-    [3 * 60, "3 h 00 min"],
+    [3 * 60, "3 h"],
   ])("splitDuration(%i) reads %s", (minutes, text) => {
     expect(splitDuration(minutes)).toBe(text);
   });

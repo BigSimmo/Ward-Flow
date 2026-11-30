@@ -1,3 +1,4 @@
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { transportLeg, transportNeedState } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
@@ -28,7 +29,7 @@ export function movementNextStep(movement: Movement): MovementNextStep | null {
       return { label: "Ask wards", owner: COORDINATOR_OWNER, kind: "refer" };
     case "destination_review": {
       if (movement.escalation !== undefined) {
-        return { label: "Escalated", owner: movement.escalation.contact, kind: "wait" };
+        return { label: "Escalated", owner: escalationContactLabel(movement.escalation.contact), kind: "wait" };
       }
       // A live request means a ward still owes an answer, whatever earlier wards said. With none
       // left, every ward asked has declined (or the request was withdrawn): the coordinator escalates.
@@ -82,9 +83,11 @@ export function isCoordinatorStep(step: MovementNextStep | null): step is Moveme
 export function coordinatorQueueWords(
   count: number,
   coordinatorDesk: boolean,
-): { title: string; sub: string; action: string } {
+): { title: string; sub?: string; action: string } {
   return coordinatorDesk
-    ? { title: `${count} in your queue`, sub: "Waiting on you", action: "Next in my queue" }
+    ? // U21 (Q4, Josh 30 Nov 2026): the figure says whose it is. No sub-line: "In your queue" only
+      // repeated the button, "Next in my queue".
+      { title: `${count} waiting on you`, action: "Next in my queue" }
     : {
         title: `${count} waiting on the bed coordinator`,
         sub: "Next steps for the bed coordinator",

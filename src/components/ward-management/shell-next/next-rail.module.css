@@ -248,7 +248,9 @@
   inset: 0;
   border-radius: 50%;
   background: color-mix(in srgb, var(--wf-success) 45%, transparent);
-  animation: railLivePulse 2.4s ease-out infinite;
+  /* Psychology audit P31 (group C, 30 Nov 2026 mock-up): motion is kept for news, so the ring pulses
+     three times when the rail loads, then rests. The green dot stays. */
+  animation: railLivePulse 2.4s ease-out 3 forwards;
 }
 
 @keyframes railLivePulse {

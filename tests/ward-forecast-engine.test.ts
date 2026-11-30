@@ -293,7 +293,12 @@ describe("brief and alerts", () => {
 
   it("writes the four brief lines from fixed templates", () => {
     const brief = forecastBrief(tomorrow, levers, risk, (id) => `ED ${id}`);
-    expect(brief.map((line) => line.label)).toEqual(["Tightest", "Biggest blocker", "ED waits", "Biggest lever"]);
+    expect(brief.map((line) => line.label)).toEqual([
+      "Tightest bed type",
+      "Most held-up discharges",
+      "ED waits",
+      "What would free most beds",
+    ]);
     for (const line of brief) expect(line.text).toMatch(/\.$/);
   });
 

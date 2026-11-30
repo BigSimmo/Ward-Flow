@@ -858,7 +858,7 @@ describe("the Corridors strip", () => {
 describe("the movement detail drawer", () => {
   function openFirstDrawer() {
     renderScreen();
-    const triggers = screen.getAllByRole("button", { name: /What is recorded/u });
+    const triggers = Array.from(document.querySelectorAll<HTMLElement>("button[data-movement-name]"));
     expect(triggers.length, "no row offers the drawer — every assertion below would prove nothing").toBeGreaterThan(0);
     fireEvent.click(triggers[0]);
     return screen.getByRole("dialog");
@@ -935,7 +935,7 @@ describe("the movement drawer's one action — the urgent flag", () => {
     for (const node of rowNodes) {
       const row = node;
       if (!row) continue;
-      const trigger = within(row as HTMLElement).queryByRole("button", { name: /What is recorded/u });
+      const trigger = (row as HTMLElement).querySelector<HTMLElement>("button[data-movement-name]");
       if (trigger) {
         fireEvent.click(trigger);
         return screen.getByRole("dialog");
@@ -1026,7 +1026,7 @@ describe("the movement drawer resets its urgent-flag reason between patients (P2
     for (const node of rowNodes) {
       const row = node;
       if (!row) continue;
-      const trigger = within(row as HTMLElement).queryByRole("button", { name: /What is recorded/u });
+      const trigger = (row as HTMLElement).querySelector<HTMLElement>("button[data-movement-name]");
       if (trigger) {
         fireEvent.click(trigger);
         return screen.getByRole("dialog");
@@ -1260,7 +1260,7 @@ describe("movement detail browser history", () => {
     window.history.replaceState(nextState, "", "/bedchart/movements");
     renderScreen();
     const row = findRecordRow(screen.getByRole("region", { name: /Movement worklist/u }), "WF-001");
-    fireEvent.click(within(row).getByRole("button", { name: /What is recorded/u }));
+    fireEvent.click(row.querySelector<HTMLElement>("button[data-movement-name]")!);
     const detailState = window.history.state;
     expect(detailState).toMatchObject({ ...nextState, wardMovementDetail: "WF-001" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();

@@ -143,7 +143,13 @@ describe("an instant carries a day as well as a clock face", () => {
     for (const minutes of [0, 1, 59, 60, 61, 239, 240, MINUTES_PER_DAY - 1]) {
       const hours = Math.floor(minutes / 60);
       const remainder = minutes % 60;
-      const expected = hours > 0 ? `${hours} h ${String(remainder).padStart(2, "0")} min` : `${remainder} min`;
+      // Item 47 (30 Nov 2026 rulings): a whole hour reads "4 h", never "4 h 00 min".
+      const expected =
+        hours > 0
+          ? remainder === 0
+            ? `${hours} h`
+            : `${hours} h ${String(remainder).padStart(2, "0")} min`
+          : `${remainder} min`;
       expect(splitDuration(minutes), `${minutes} minutes must render unchanged`).toBe(expected);
     }
   });

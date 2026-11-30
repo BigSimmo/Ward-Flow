@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -81,37 +81,15 @@ describe("Undo pull stays on the card for the whole window", () => {
       fireEvent.click(screen.getByRole("button", { name: "Pull the bed" }));
     });
     expect(screen.getByTestId("stage")).toHaveTextContent("pulled");
-    const rowUndo = document.querySelector<HTMLElement>("[data-wf-row-undo]");
-    expect(rowUndo).not.toBeNull();
-    expect(rowUndo).toHaveTextContent(/^Undo pull · until \d{1,2}:\d{2} [ap]m$/u);
-    // The toast names the same clock time.
-    const time = rowUndo!.textContent!.replace("Undo pull · until ", "");
+    // U61 (30 Nov 2026): while the toast shows it is the one Undo; the card's own returns after it goes.
+    expect(document.querySelector("[data-wf-row-undo]")).toBeNull();
     const toast = screen.getAllByTestId("toast").find((candidate) => candidate.textContent?.startsWith("Bed pulled"));
-    expect(toast).toHaveTextContent(`Bed pulled for Keira Pellingworth · Undo until ${time}`);
+    expect(toast).toHaveTextContent(/Bed pulled for Keira Pellingworth · Undo until \d{1,2}:\d{2} [ap]m/u);
     expect(toast).not.toHaveTextContent("Undo within");
     await act(async () => {
-      fireEvent.click(rowUndo!);
+      fireEvent.click(within(toast!).getByRole("button", { name: /Undo/u }));
     });
     expect(screen.getByTestId("stage")).not.toHaveTextContent("pulled");
-    expect(document.querySelector("[data-wf-row-undo]")).toBeNull();
-  });
-
-  it("goes once the Undo window has passed", async () => {
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <ToastProvider>
-          <Clock />
-          <Deck />
-        </ToastProvider>
-      </WardFlowProvider>,
-    );
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Pull the bed" }));
-    });
-    expect(document.querySelector("[data-wf-row-undo]")).not.toBeNull();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Move the clock on" }));
-    });
     expect(document.querySelector("[data-wf-row-undo]")).toBeNull();
   });
 });

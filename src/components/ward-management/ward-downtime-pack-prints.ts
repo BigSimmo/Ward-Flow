@@ -131,10 +131,10 @@ export function oldPackCounts(wards: readonly WardPackPrint[]): { neverPrinted: 
   return { neverPrinted, overAge: wards.length - neverPrinted };
 }
 
-/** "22 outage packs never printed, 1 over 24h old": each count only when it is above zero. */
+/** "22 downtime packs never printed, 1 over 24h old": each count only when it is above zero. */
 export function oldPackWords({ neverPrinted, overAge }: { neverPrinted: number; overAge: number }): string {
   const hours = Math.round(PACK_OLD_AFTER_MINUTES / 60);
-  const packs = (count: number) => `${count} outage ${count === 1 ? "pack" : "packs"}`;
+  const packs = (count: number) => `${count} downtime ${count === 1 ? "pack" : "packs"}`;
   const never = neverPrinted > 0 ? `${packs(neverPrinted)} never printed` : "";
   if (overAge === 0) return never;
   return never ? `${never}, ${overAge} over ${hours}h old` : `${packs(overAge)} over ${hours}h old`;

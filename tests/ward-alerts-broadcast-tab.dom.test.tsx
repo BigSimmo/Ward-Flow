@@ -9,6 +9,7 @@ import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen"
 import { audienceGroups } from "@/components/ward-management/alerts/broadcast-audience";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { authoriseBroadcast } from "./helpers/broadcast-authorise";
 
 afterEach(() => {
   cleanup();
@@ -36,7 +37,7 @@ describe("Broadcasts view: live, then earlier", () => {
     mount();
     const metro = audienceGroups(allUnits())[0].desks.length;
     fireEvent.click(screen.getByRole("button", { name: "Broadcast alert" }));
-    fireEvent.click(screen.getByLabelText(`I'm authorised to send this to ${metro} desks.`));
+    authoriseBroadcast(`I'm authorised to send this to ${metro} desks.`);
     fireEvent.click(screen.getByTestId("ward-alerts-broadcast-confirm"));
 
     const card = screen.getByLabelText("Current broadcast");

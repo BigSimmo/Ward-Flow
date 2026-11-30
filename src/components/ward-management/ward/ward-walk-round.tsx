@@ -422,7 +422,7 @@ export function WardWalkRound({
           <div className={styles.actions}>
             {current.confirmReleaseId && onConfirmRelease ? (
               <Button variant="sec" onClick={() => onConfirmRelease(current.confirmReleaseId!)}>
-                Confirm discharge
+                Confirm discharge date
               </Button>
             ) : null}
             <button

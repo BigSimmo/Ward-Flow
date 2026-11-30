@@ -133,6 +133,19 @@
     scroll-snap-align: start;
   }
 
+  /* U39 (30 Nov 2026): on Home (the only page that shows this row) the phone chips wrap onto a second
+     line, left aligned, so "Call and contacts" is never cut at the screen's edge and nothing scrolls
+     sideways. The 4px block padding still holds each chip's 48px tap band. */
+  .bar[data-in-hero] .list {
+    flex-wrap: wrap;
+    row-gap: var(--wf-s-2);
+    margin: -4px 0;
+    padding: 4px 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
   /* While a chip's menu is open it is pinned to the window below the row (wf/menu usePanelFit). The
      fade comes off meanwhile: a mask would hide the menu and trap it under the page's pinned tabs. */
   .list:has([aria-expanded="true"]) {

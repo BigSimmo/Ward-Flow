@@ -15,7 +15,7 @@ import {
   unclearedCount,
   waitingSplit,
 } from "@/components/ward-management/delays/delays-derivations";
-import { ESCALATION_CONTACTS } from "@/components/ward-management/ward-change-reasons";
+import { ESCALATION_CONTACTS, escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { referrals, wardMovements } from "@/components/ward-management/ward-movements";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -555,7 +555,8 @@ describe("lastRecordedActivity", () => {
     ).toContain(wf009!.escalation!.contact);
     expect(lastRecordedActivity(wf009!, NOW)).toEqual({
       at: wf009!.escalation!.at,
-      what: `escalated to ${wf009!.escalation!.contact}`,
+      // U29: the field, shown through its display label ("State bed desk"); the saved value stays.
+      what: `escalated to ${escalationContactLabel(wf009!.escalation!.contact)}`,
     });
   });
 

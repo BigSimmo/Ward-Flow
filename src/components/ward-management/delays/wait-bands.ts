@@ -63,14 +63,10 @@ export function originCode(movement: Movement): string {
   return ed ? edShortName(ed) || originLabel(movement) : originLabel(movement);
 }
 
-/** "1h", not "1 h": the hours read as the header's "8h" does (Josh, 30 Oct 2026). */
+/** "1 h": item 47 (30 Nov 2026 rulings) puts one duration format in sentences, replacing the closed-up
+ *  "1h" of 30 Oct 2026. */
 export function windowText(minutes: number): string {
-  return minutes % 60 === 0 ? `${minutes / 60}h` : `${minutes} min`;
-}
-
-/** Shared view words with their hour figures closed up the same way ("within 3h"). */
-export function tightHours(text: string): string {
-  return text.replace(/(\d) h\b/g, (_match, digit: string) => `${digit}h`);
+  return minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`;
 }
 
 /**

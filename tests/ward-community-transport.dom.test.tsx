@@ -172,8 +172,7 @@ function fillAndConfirmBooking(movementId: string, fitReason: string | null = "p
   fireEvent.change(within(dialog).getByTestId(`ward-community-transport-estimated-time-${movementId}`), {
     target: { value: "14:30" },
   });
-  // Josh, 31 Oct 2026: neither Today nor Tomorrow starts chosen.
-  fireEvent.click(within(dialog).getByTestId(`ward-community-transport-estimated-day-today-${movementId}`));
+  // Item 44 (30 Nov 2026 rulings): 14:30 is still to come today, so the day is worked out.
   // D-187 item 10: no medical clearance is recorded, so the booking asks for a reason. D-189 item
   // 9(e): it may save without one.
   const reason = within(dialog).getByTestId(`ward-community-transport-legal-reason-${movementId}`);

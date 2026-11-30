@@ -777,6 +777,14 @@
   outline-offset: 2px;
 }
 
+/* U50: the Tours row's two quiet links, side by side, wrapping under the title on a narrow sheet. */
+.tourLinks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-left: auto;
+}
+
 /* The welcome cards, played again inside the row under a hairline. */
 .tourWelcome {
   padding-top: 12px;

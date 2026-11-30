@@ -1,6 +1,6 @@
 "use client";
 
-import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
+import { genderLabel, securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { useState, type ReactNode } from "react";
 import {
   Activity,
@@ -703,7 +703,9 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                         <option value="">Choose a gender</option>
                         <option value={REFERRAL_GENDER_NOT_RECORDED}>Not yet recorded</option>
                         {REFERRAL_GENDERS.map((gender) => (
-                          <option key={gender}>{gender}</option>
+                          <option key={gender} value={gender}>
+                            {genderLabel(gender)}
+                          </option>
                         ))}
                       </select>
                     </SelectBox>

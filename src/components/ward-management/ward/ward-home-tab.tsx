@@ -373,7 +373,7 @@ export function WardHomeTab({
       key: "inbound",
       at: now,
       timeLabel: "Now",
-      title: "Inbound accepted",
+      title: "Accepted, bed not pulled",
       detail: `${resolvePatientIdentity(accepted[0]).formalName}${accepted.length > 1 ? ` and ${accepted.length - 1} more` : ""}`,
       status: "En route",
     });
@@ -460,7 +460,7 @@ export function WardHomeTab({
         : delivered
           ? "Record arrival"
           : awayAtEd
-            ? `At ED ${bed.awayAtEdHours}h`
+            ? `At ED ${bed.awayAtEdHours} h`
             : bed.blockReason
               ? "Held up"
               : bed.pastDate
@@ -1628,7 +1628,16 @@ export function WardHomeTab({
                         <b>{row.number}</b>
                       </span>
                       {row.criteriaTag ? " " : null}
-                      {row.criteriaTag ? <CriteriaLedTag chip={row.criteriaTag} className={styles.bedTileTag} /> : null}
+                      {row.criteriaTag ? (
+                        <CriteriaLedTag
+                          chip={row.criteriaTag}
+                          // Fable fix C (30 Nov 2026): beside a status glyph a ready tag reads
+                          // "CLD" with its tick, so it fits whole; the title keeps the words and the count.
+                          bare={row.glyph != null && row.criteriaTag.tone === "success"}
+                          title={`${row.criteriaTag.label} (${row.criteriaTag.short})`}
+                          className={styles.bedTileTag}
+                        />
+                      ) : null}
                       {row.glyph ? <StatusGlyph tone={row.glyph} size={10} /> : null}
                     </span>{" "}
                     <WardHomeTileText

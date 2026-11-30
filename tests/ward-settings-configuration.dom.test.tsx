@@ -332,7 +332,7 @@ describe("settings screen configuration draft", () => {
     expect(Number(edStepper().getAttribute("aria-valuemax"))).toBe(ED_ACCESS_TARGET_RANGE_MINUTES.max);
     expect(Number(edStepper().getAttribute("aria-valuemin"))).toBe(ED_ACCESS_TARGET_RANGE_MINUTES.min);
     // The range is written out in words beside the rule instead.
-    expect(screen.getByTestId("setting-ed-threshold-range")).toHaveTextContent("Range 12h to 36h");
+    expect(screen.getByTestId("setting-ed-threshold-range")).toHaveTextContent("Range 12 h to 36 h");
     // And no rule carries a slider as well as its stepper.
     expect(document.querySelector('input[type="range"]')).toBeNull();
   });
@@ -371,7 +371,7 @@ describe("settings screen configuration draft", () => {
     const row = screen.getByTestId("ward-settings-screen").querySelector<HTMLElement>('[data-setting="ed-target"]')!;
     // Final round: the ED count reads "past target", as the referral, transfer and booking counts do.
     expect(row).toHaveTextContent(/past target if saved/);
-    expect(row).toHaveTextContent("saved value 24h");
+    expect(row).toHaveTextContent("saved value 24 h");
     expect(row).not.toHaveTextContent("saved value 1440");
   });
 

@@ -86,12 +86,12 @@ describe("D-187 item 14 (Q36): Ward for in the bed finder", () => {
     fireEvent.click(
       within(within(tool).getByRole("radiogroup", { name: "Legal status" })).getByRole("radio", { name: "Voluntary" }),
     );
-    const wardFor = within(tool).getByRole("group", { name: "Ward for" });
+    const wardFor = within(tool).getByRole("group", { name: "Patient's gender" });
     expect(
       within(wardFor)
         .getAllByRole("button")
         .map((chip) => chip.textContent),
-    ).toEqual(["Any", "Female", "Male", "Non-binary", "Different term"]);
+    ).toEqual(["Any", "Female", "Male", "Non-binary", "Another term"]);
     const total = () => within(tool).getByRole("status").textContent;
     const anyTotal = total();
     expect(screen.queryByTestId("ward-bed-finder-gender-review")).toBeNull();
@@ -117,13 +117,13 @@ describe("D-187 item 14 (Q36): Ward for in the bed finder", () => {
       </WardFlowProvider>,
     );
     const finder = screen.getByTestId("ward-tools-bed-finder");
-    const wardFor = within(finder).getByRole("group", { name: "Ward for" });
+    const wardFor = within(finder).getByRole("group", { name: "Patient's gender" });
     expect(
       within(wardFor)
         .getAllByRole("button")
         .map((chip) => chip.textContent),
-    ).toEqual(["Any", "Female", "Male", "Non-binary", "Different term"]);
-    fireEvent.click(within(wardFor).getByRole("button", { name: "Different term" }));
+    ).toEqual(["Any", "Female", "Male", "Non-binary", "Another term"]);
+    fireEvent.click(within(wardFor).getByRole("button", { name: "Another term" }));
     expect(screen.getByTestId("ward-bed-finder-gender-review")).toHaveTextContent(BED_FINDER_GENDER_REVIEW);
   });
 });

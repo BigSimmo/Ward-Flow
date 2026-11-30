@@ -101,6 +101,9 @@ describe("ward capacity draft world and unit identity", () => {
     expect(freshInput).toHaveValue(replacementValue);
     const freshValue = replacementValue === 0 ? 1 : 0;
     fireEvent.change(freshInput, { target: { value: String(freshValue) } });
+    // Psychology audit P15 (30 Nov 2026 mock-up): the morning numbers being confirmed are shown.
+    if (confirmation !== "beds only")
+      expect(screen.getByTestId("ward-capacity-rollup-line")).toHaveTextContent(/planned today/u);
     const revision = Number(screen.getByTestId("capacity-world-revision").textContent);
     await act(async () => {
       fireEvent.click(

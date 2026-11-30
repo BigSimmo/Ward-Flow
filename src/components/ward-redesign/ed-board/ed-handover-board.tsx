@@ -206,7 +206,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
         <HandoverPreviewProvider>
           {boardMatchCount === 0 ? (
             <p className={styles.noPatientMatches}>
-              No one matches this search and filter. Everyone stays below, dimmed.
+              Nobody matches this search and filter. Everyone stays below, dimmed.
             </p>
           ) : null}
           <div className={redesign.handoverScroll}>

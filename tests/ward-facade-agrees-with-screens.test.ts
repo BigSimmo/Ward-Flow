@@ -457,7 +457,7 @@ const READERS: Record<ShellFigureId, ScreenReader> = {
       const group = document.querySelector<HTMLElement>("[data-testid='delays-attention-group']");
       expect(group, "the Waiting screen rendered no Needs attention group").not.toBeNull();
       const label = (group!.getAttribute("aria-label") ?? "").replace(/\s+/gu, " ").trim();
-      const match = /^Needs attention, (\d+),/u.exec(label);
+      const match = /^Act now, (\d+),/u.exec(label);
       expect(match, `the Needs attention group must read its name then its count, and reads "${label}"`).not.toBeNull();
       const count = Number(match![1]);
       const visibleSevere = [...document.querySelectorAll<HTMLElement>("tr[data-severe='true']")].filter((row) =>

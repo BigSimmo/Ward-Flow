@@ -2,7 +2,7 @@
 
 import type { WardCommandDispatch } from "../ward-shared-client";
 
-import React, { type ReactNode } from "react";
+import React, { type ReactNode, useEffect, useRef } from "react";
 import styles from "./ward-bed-dossier-drawer.module.css";
 import { type BedItem } from "./ward-bed-tone";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
@@ -138,6 +138,17 @@ export function PhoneBedSheet({
   readyTool,
 }: PhoneBedSheetProps) {
   const admissionId = bedItem?.admissionId;
+  // Mock-up U37 (30 Nov 2026): when this stay is due to leave within a day (or is past its date, or
+  // its discharge is confirmed), the sheet opens at Leaving rather than at the diagnosis.
+  const leavingRef = useRef<HTMLHeadingElement>(null);
+  const leavingSoon =
+    bedItem?.dischargeConfirmed === true ||
+    bedItem?.pastDate === true ||
+    (bedItem?.expectedDays != null && bedItem.expectedDays <= 1);
+  useEffect(() => {
+    if (!leavingSoon || !admissionId) return;
+    leavingRef.current?.scrollIntoView?.({ block: "start" });
+  }, [admissionId, leavingSoon]);
   const timelineList = (
     <ul className={styles.timeline}>
       {timeline.map((event) => (
@@ -230,7 +241,9 @@ export function PhoneBedSheet({
           <dl className={styles.phoneKv}>{personRows}</dl>
         </>
       ) : null}
-      <h3 className={styles.phoneSec}>Leaving</h3>
+      <h3 ref={leavingRef} className={styles.phoneSec} data-testid="ward-phone-leaving-head">
+        Leaving
+      </h3>
       <dl className={styles.phoneKv}>
         <Row label="Expected">{expectedPlan}</Row>
         <Row label="Confirmed">{confirmation}</Row>

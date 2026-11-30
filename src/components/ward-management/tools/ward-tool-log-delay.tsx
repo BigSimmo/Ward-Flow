@@ -13,6 +13,8 @@ import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-rol
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
+import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
+import { usePathname } from "next/navigation";
 import { Button, Radio, ShowMoreRow, TextInput, foldHidden, foldLimit } from "@/components/wf";
 import remind from "./ward-tool-remind-me.module.css";
 import styles from "./ward-tool-call-log.module.css";
@@ -35,7 +37,10 @@ export function ToolLogDelay() {
   const save = useWardFormSave("tools-log-delay");
   const baseId = useId();
 
-  const [personId, setPersonId] = useState<string | null>(null);
+  const pathname = usePathname() ?? "";
+  // Mock-up G1 (30 Nov 2026): opened over a person's page or movement, that person starts chosen.
+  // It is the page in view, not an answer carried from another form; the pick can still change.
+  const [pickedId, setPersonId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   const [draft, setDraft] = useState("");
@@ -49,6 +54,12 @@ export function ToolLogDelay() {
         .map((movement) => ({ movement, who: resolveSubjectPatient(movement, { patients, referrals, movements }) })),
     [movements, patients, referrals, canOpen],
   );
+  const inView = people.find(
+    ({ movement, who }) =>
+      pathname.startsWith(movementHref(movement.id)) ||
+      (who.patient !== undefined && pathname.startsWith(patientHref(who.patient.id))),
+  );
+  const personId = pickedId ?? (saved === null ? (inView?.movement.id ?? null) : null);
   const needle = query.trim().toLowerCase();
   const matches = needle
     ? people.filter(

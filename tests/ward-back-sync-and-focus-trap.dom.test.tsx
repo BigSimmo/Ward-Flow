@@ -47,7 +47,7 @@ describe("Issue 3: Movement Drawer Browser Back Sync", () => {
     for (const node of rowNodes) {
       const row = node;
       if (!row) continue;
-      const trigger = within(row as HTMLElement).queryByRole("button", { name: /What is recorded/u });
+      const trigger = (row as HTMLElement).querySelector<HTMLElement>("button[data-movement-name]");
       if (trigger) {
         fireEvent.click(trigger);
         return screen.getByRole("dialog");

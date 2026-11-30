@@ -334,9 +334,9 @@ describe("task workspace state filters and actions", () => {
       },
     });
     fireEvent.click(within(drawer).getByRole("button", { name: /^Critical/u }));
-    expect(within(drawer).queryByRole("button", { name: /Acknowledge visible/ })).toBeNull();
+    expect(within(drawer).queryByRole("button", { name: /^Acknowledge \d+ alerts?$/ })).toBeNull();
     fireEvent.click(within(drawer).getByRole("button", { name: /^All/u }));
-    fireEvent.click(within(drawer).getByRole("button", { name: /Acknowledge visible/ }));
+    fireEvent.click(within(drawer).getByRole("button", { name: /^Acknowledge \d+ alerts?$/ }));
     expect(dispatch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: `Acknowledge ${review.length - 1}` }));
     expect(dispatch).toHaveBeenCalledTimes(review.length - 1);
@@ -363,7 +363,7 @@ describe("task workspace state filters and actions", () => {
     expect(within(drawer).queryByTestId(`ward-task-${item.id}`)).toBeNull();
     fireEvent.change(filter, { target: { value: "acknowledged" } });
     expect(within(drawer).getByTestId(`ward-task-${item.id}`)).toBeVisible();
-    expect(within(drawer).queryByRole("button", { name: /Acknowledge visible/ })).toBeNull();
+    expect(within(drawer).queryByRole("button", { name: /^Acknowledge \d+ alerts?$/ })).toBeNull();
     fireEvent.change(filter, { target: { value: "all" } });
     expect(within(drawer).getAllByRole("button", { name: "Acknowledge" })).toHaveLength(items.length);
   });

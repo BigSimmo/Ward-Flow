@@ -54,7 +54,7 @@ describe("A9-04 (a): held-up discharges say 'discharges' and their span", () => 
       edAccessRisk([], [], [], [], NOW, 24 * 60, []),
       (id) => id,
     );
-    const blocker = brief.find((line) => line.label === "Biggest blocker")!.text;
+    const blocker = brief.find((line) => line.label === "Most held-up discharges")!.text;
     expect(blocker).toMatch(/^\d+ held-up discharges? due by tomorrow, /u);
     expect(brief.map((line) => line.text).join(" ")).not.toMatch(/\breleases?\b/u);
     const none = forecastBrief(
@@ -63,7 +63,7 @@ describe("A9-04 (a): held-up discharges say 'discharges' and their span", () => 
       edAccessRisk([], [], [], [], NOW, 24 * 60, []),
       (id) => id,
     );
-    expect(none.find((line) => line.label === "Biggest blocker")!.text).toBe(
+    expect(none.find((line) => line.label === "Most held-up discharges")!.text).toBe(
       "No discharge due by tomorrow is held up.",
     );
   });

@@ -136,7 +136,7 @@ describe("ward patient page — declines, changes, and escalation", () => {
     );
 
     const escalation = screen.getByTestId("ward-patient-escalation");
-    expect(escalation).toHaveTextContent("State bed coordination desk");
+    expect(escalation).toHaveTextContent("State bed desk");
     expect(escalation).toHaveTextContent(unitById("rph-adult-secure")?.name ?? "");
     expect(escalation).toHaveTextContent(unitById("rgh-adult-secure")?.name ?? "");
   });

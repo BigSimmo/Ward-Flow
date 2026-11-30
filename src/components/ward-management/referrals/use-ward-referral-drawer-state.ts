@@ -260,7 +260,9 @@ export function useWardReferralDrawerState({
   const [inboxUnitId, setInboxUnitId] = useState<string | null>(null);
   // v10 phone: the four steps are a list, and the chosen step opens as a tall sheet over it.
   const isPhone = useIsPhone();
-  const [phoneStepOpen, setPhoneStepOpen] = useState(false);
+  // Mock-up U62 / R4 (30 Nov 2026): a phone opens on step 1, with the sheet head's step dots as a
+  // slim stepper; Back or Close on step 1 shows the step list.
+  const [phoneStepOpen, setPhoneStepOpen] = useState(true);
   const sampleProfiles = useMemo(
     () =>
       Object.fromEntries(
@@ -937,9 +939,29 @@ export function useWardReferralDrawerState({
     setConfirmationOpen(true);
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
     requestAnimationFrame(() => confirmationHeadingRef.current?.focus());
+    // Item 27 (30 Nov 2026 rulings): the second "Confirm and send" screen is kept for a first referral
+    // or when something is missing. A sender whose details went with an earlier referral in this tab,
+    // unchanged, with the catchment and urgency recorded, sends from Review and send in one press; the
+    // sent panel then shows every submitted detail as before.
+    if (confirmCanBeSkipped()) sendReferral();
+  }
+  function confirmCanBeSkipped(): boolean {
+    const lastSent = readLastReferrerContact<ReferralContact>();
+    if (lastSent === null || !sendGate.allowed) return false;
+    const current = cleanReferralContact(contact);
+    const before = cleanReferralContact(lastSent);
+    const unchanged = (["name", "role", "phone", "email", "location"] as const).every(
+      (key) => (current[key] ?? "") === (before[key] ?? ""),
+    );
+    const catchmentRecorded = catchmentNotKnown || catchmentTeam.trim() !== "";
+    const tierRecorded = URGENCY_LEVELS.some((level) => String(level) === shownUrgency);
+    return unchanged && referralContactSendError(current) === null && catchmentRecorded && tierRecorded;
   }
   function confirmAndSend(event: React.FormEvent) {
     event.preventDefault();
+    sendReferral();
+  }
+  function sendReferral() {
     if (sendPending || submissionRef.current || sentReferralId || !sendGate.allowed) return;
     const validation =
       patientError() ??
@@ -1191,6 +1213,7 @@ export function useWardReferralDrawerState({
     sentAt,
     now,
     recipientLabels,
+    destType,
     submissionAwaitingRecord,
     flowError,
     confirmationOpen,

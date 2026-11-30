@@ -155,6 +155,12 @@ export function BroadcastLiveCard({
       <div className={css.body}>
         <h3>{alert.title}</h3>
         <p>{alert.message}</p>
+        {/* Item 22 (30 Nov 2026 rulings): a Critical send says why, in the sender's one line. */}
+        {alert.criticalReason ? (
+          <p className={css.left} data-testid="ward-broadcast-critical-reason">
+            Why Critical: {alert.criticalReason}
+          </p>
+        ) : null}
         {board ? (
           <>
             <AnswerStack

@@ -193,7 +193,7 @@ const FOLDS: readonly FoldSpec[] = [
 ];
 
 /** One fold: a title, a few words on what it holds, how many are added, and its fields. */
-function AddPatientFold({
+export function AddPatientFold({
   title,
   holds,
   added,
@@ -317,8 +317,6 @@ export function AddPatientMoreDetails({
   onExtra,
   indigenousStatus,
   onIndigenousStatus,
-  aboutPerson,
-  aboutAdded,
   suburbHelp,
   openFolds,
   onFold,
@@ -327,9 +325,6 @@ export function AddPatientMoreDetails({
   onExtra: (key: keyof PatientExtras) => (value: string) => void;
   indigenousStatus: IndigenousStatusChoice;
   onIndigenousStatus: (status: IndigenousStatusChoice) => void;
-  /** Gender, drawn by the page that holds their state. */
-  aboutPerson: ReactNode;
-  aboutAdded: number;
   suburbHelp?: ReactNode;
   openFolds: ReadonlySet<string>;
   onFold: (id: string, open: boolean) => void;
@@ -342,9 +337,6 @@ export function AddPatientMoreDetails({
   });
   return (
     <div id={ADD_PATIENT_FOLDS_ID} className={styles.folds} data-testid="ward-add-patient-more-details">
-      <AddPatientFold title="Gender" holds="Gender is used for bed matching" added={aboutAdded} {...foldProps("about")}>
-        {aboutPerson}
-      </AddPatientFold>
       {FOLDS.map((fold) => {
         const keys = fold.fields.map((field) => ("choice" in field ? field.choice : field.key));
         const added =
@@ -396,4 +388,5 @@ export function AddPatientMoreDetails({
 /** The folds' wrapper, which the Open all button controls. */
 export const ADD_PATIENT_FOLDS_ID = "ward-add-patient-folds";
 
-export const FOLD_IDS = ["about", ...FOLDS.map((fold) => fold.id)] as const;
+// Item 20 (30 Nov 2026 rulings): Gender left these folds for its own row under Sex.
+export const FOLD_IDS = FOLDS.map((fold) => fold.id);

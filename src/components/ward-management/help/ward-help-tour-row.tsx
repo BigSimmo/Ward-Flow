@@ -19,8 +19,8 @@ const WardTourWelcome = dynamic(
 );
 
 /**
- * The tour as one row in Help's How to: where this desk stopped, its chapters (a tick on those
- * walked), Start or Resume, and the welcome cards again, played inline in the row.
+ * Tours, one row in Help's How to (U50): where this desk's tour stopped, its chapters (a tick on those
+ * walked), the desk tour, and the welcome cards again, played inline in the row.
  */
 export function TourRow({ role, onTour }: { role: WardTourRole; onTour: () => void }) {
   const device = useTourDevice();
@@ -46,16 +46,30 @@ export function TourRow({ role, onTour }: { role: WardTourRole; onTour: () => vo
           <Compass aria-hidden="true" strokeWidth={1.75} />
         </span>
         <div className={s.tourText}>
-          <b>Tour of your desk</b>
+          <b>Tours</b>
           <span>
-            {at > 0 ? `Stopped at ${at + 1} of ${total}` : `${total} short steps`} · about {minutes} min
+            Your desk: {at > 0 ? `stopped at ${at + 1} of ${total}` : `${total} short steps`} · about {minutes} min
           </span>
         </div>
         {/* Audit three #2 (Josh, 28 Nov 2026): Help has one filled Start, Show me around this screen
-            (D-248). The desk tour starts from a quiet link in the same place. */}
-        <button type="button" className={s.tourLink} onClick={onTour} data-testid="ward-help-view-tour">
-          {at > 0 ? "Resume tour" : "Start tour"}
-        </button>
+            (D-248). U50 (30 Nov 2026): the desk tour and the welcome cards start from one Tours row,
+            two quiet links side by side, in place of a second start further down. */}
+        <span className={s.tourLinks}>
+          <button type="button" className={s.tourLink} onClick={onTour} data-testid="ward-help-view-tour">
+            {at > 0 ? "Resume desk tour" : "Desk tour"}
+          </button>
+          {welcome ? null : (
+            <button
+              ref={linkRef}
+              type="button"
+              className={s.tourLink}
+              onClick={() => setWelcome(true)}
+              data-testid="ward-help-tour-welcome"
+            >
+              Welcome tour
+            </button>
+          )}
+        </span>
       </div>
       <ol className={s.tourChapters} aria-label="Chapters" data-testid="ward-help-tour-chapters">
         {chapters.map((span) => {
@@ -85,17 +99,7 @@ export function TourRow({ role, onTour }: { role: WardTourRole; onTour: () => vo
         <div className={s.tourWelcome}>
           <WardTourWelcome inline onStart={onTour} onClose={() => setWelcome(false)} />
         </div>
-      ) : (
-        <button
-          ref={linkRef}
-          type="button"
-          className={s.tourLink}
-          onClick={() => setWelcome(true)}
-          data-testid="ward-help-tour-welcome"
-        >
-          See the welcome again
-        </button>
-      )}
+      ) : null}
     </div>
   );
 }

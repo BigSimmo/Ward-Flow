@@ -227,7 +227,14 @@ export function StatisticsWardsCard({
               <SortTh id="name" label="Ward" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} />
               <SortTh id="occ" label="Occupancy" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} numeric />
               <SortTh id="ready" label="Ready" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} numeric />
-              <SortTh id="ref" label="Awaiting" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} numeric />
+              <SortTh
+                id="ref"
+                label="Waiting for a ward answer"
+                sort={wardSortCol}
+                asc={wardSortAsc}
+                onSort={handleWardSort}
+                numeric
+              />
               <SortTh id="beds" label="Beds" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} numeric />
             </tr>
           </thead>

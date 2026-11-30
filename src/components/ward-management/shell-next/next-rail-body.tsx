@@ -38,6 +38,7 @@ import { formatInstant, minuteOfDay } from "@/components/ward-management/ward-cl
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import {
   ACCESS_ADMIN_PERSONA,
+  DEMO_DESK_ROLE,
   DESK_PERSONAS,
   SIGNED_IN_DESK_ROLE,
   useDeskPersona,
@@ -98,6 +99,7 @@ import {
   RailLiveClock,
   RailOccupancyRing,
   RailReadyLine,
+  readyScopeShown,
   readyScopeWord,
   usePinnedPages,
 } from "@/components/ward-management/shell-next/next-rail-parts";
@@ -348,7 +350,10 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
         pathname,
         personaRole,
         units,
-        currentPersona.role === SIGNED_IN_DESK_ROLE ? personaName : currentPersona.role,
+        // U56: a desk with no drawn persona is viewed as its role ("as Site bed manager"), never "as Demo desk".
+        currentPersona.role === SIGNED_IN_DESK_ROLE || currentPersona.role === DEMO_DESK_ROLE
+          ? personaName
+          : currentPersona.role,
       )
     : null;
   // shell-next: whose figures these are, the bed alert rows for the desk's own place, and pins.
@@ -388,10 +393,10 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
   const metroSpoken =
     metroShown || bedAlerts.metroOccupancyPercent === null
       ? ""
-      : `, Metro ${formatOccupancyPercent(bedAlerts.metroOccupancyPercent)}`;
+      : `, Metro wards ${formatOccupancyPercent(bedAlerts.metroOccupancyPercent)}`;
   // CB-3 (axe 4.14 label-content-name-mismatch): the name reads the card's visible words in order
   // first ("East Metro 87%, North Metro 86%, ..."), then which places are over the line.
-  const capacityCardLabel = `Bed alerts: ${overLine.label}. ${capacityRowsLabel}${metroSpoken}, ${readyScope} ${readyBeds} ready, ${cardScopeNote(capacityRows, deskAccess, service)}.${capacityRowsOver(capacityRows)}`;
+  const capacityCardLabel = `Bed alerts: ${overLine.label}. ${capacityRowsLabel}${metroSpoken}, ${readyScopeShown(readyScope)} ${readyBeds} ready, ${cardScopeNote(capacityRows, deskAccess, service)}.${capacityRowsOver(capacityRows)}`;
   const handoverText = shiftProgress.handoverDue ? null : durMinutes(shiftProgress.remainingMinutes);
   // Feature 15 (9 Nov 2026): within 30 minutes of handover the open rail's card offers the Shift digest.
   const digestSoon = !shiftProgress.handoverDue && shiftProgress.remainingMinutes <= 30;
@@ -798,7 +803,8 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
             <span className={styles.shiftMeta}>
               <RailLiveClock clock={boardClock} shift={shiftProgress.shiftName} classes={styles} />
               <span className={`${styles.shiftSub} ${railParts.shiftSubWrap}`}>
-                {personaName} · {currentPersona.role}
+                {/* U56: a desk with no drawn persona shows its role as its name alone, never "· Demo desk". */}
+                {currentPersona.role === DEMO_DESK_ROLE ? personaName : `${personaName} · ${currentPersona.role}`}
               </span>
               {viewing ? (
                 <span className={styles.shiftViewing} data-testid="ward-rail-viewing-desk">
@@ -953,7 +959,8 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                   </p>
                 </div>
                 <span className={styles.alertsTotalBadge} data-testid="ward-rail-bed-alerts-free">
-                  {NETWORK_SCOPE_WORD} <span className={styles.alertsTotalValue}>{bedAlerts.totalFreeBeds}</span> ready
+                  {readyScopeShown(NETWORK_SCOPE_WORD)}{" "}
+                  <span className={styles.alertsTotalValue}>{bedAlerts.totalFreeBeds}</span> ready
                   <InfoTip about="Ready">{READY_NOW_FIGURE.rule}</InfoTip>
                 </span>
               </div>

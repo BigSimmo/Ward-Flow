@@ -22,6 +22,7 @@ import {
   StatusGlyph,
   tableClasses,
   TextInput,
+  TimePresets,
   type WfTone,
 } from "@/components/wf";
 
@@ -623,17 +624,33 @@ function aheadOfNowBeforeStart(at: Instant, now: Instant, after?: Instant): bool
   return after !== undefined && at < after && at + MINUTES_PER_DAY - now < now - at;
 }
 
-function TimeField({ label, time, testId }: { label: string; time: ReturnType<typeof useTypedTime>; testId: string }) {
+function TimeField({
+  label,
+  time,
+  testId,
+  now,
+}: {
+  label: string;
+  time: ReturnType<typeof useTypedTime>;
+  testId: string;
+  /** Item 26 (30 Nov 2026 rulings): with the board clock, a one-tap Now beside the box (never prefilled). */
+  now?: Instant;
+}) {
   return (
     <Field label={label}>
-      <TextInput
-        value={time.text}
-        onChange={(event) => time.setText(event.target.value)}
-        inputMode="text"
-        autoComplete="off"
-        placeholder="HH:MM"
-        data-testid={testId}
-      />
+      <div className={now === undefined ? undefined : styles.timeRow}>
+        <TextInput
+          value={time.text}
+          onChange={(event) => time.setText(event.target.value)}
+          inputMode="text"
+          autoComplete="off"
+          placeholder="HH:MM"
+          data-testid={testId}
+        />
+        {now === undefined ? null : (
+          <TimePresets label={label} boardMinuteOfDay={now % MINUTES_PER_DAY} onPick={time.setText} legal />
+        )}
+      </div>
     </Field>
   );
 }
@@ -832,7 +849,9 @@ function IncidentForm({
           ))}
         </Select>
       </Field>
-      <TimeField label="Happened at" time={time} testId="seclusion-incident-time" />
+      {/* Item 26: the incident time gets a one-tap Now; seclusion and restraint start and end
+          times stay a deliberate typed entry. */}
+      <TimeField label="Happened at" time={time} testId="seclusion-incident-time" now={now} />
       <Button
         variant="pri"
         aria-disabled={refusal || save.pending ? "true" : undefined}

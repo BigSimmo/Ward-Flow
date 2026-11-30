@@ -59,7 +59,8 @@ export function StagePipeline({
     // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past the target.
     stage.movements.filter((movement) => !movement.edArrivalNotRecorded && now - movement.openedAt >= accessTarget)
       .length;
-  const targetLabel = accessTarget % 60 === 0 ? `${accessTarget / 60}h` : durMinutes(accessTarget);
+  // Item 47 (30 Nov 2026 rulings): one duration format, "24 h".
+  const targetLabel = accessTarget % 60 === 0 ? `${accessTarget / 60} h` : durMinutes(accessTarget);
   return (
     <nav className={styles.pipeline} aria-label="Stages">
       <div className={styles.head}>

@@ -104,7 +104,7 @@ describe("Waiting export", () => {
       "North Metro",
       "No suitable bed",
       "Wards",
-      "10 h 00 min",
+      "10 h",
       "Not recorded",
       "30 min",
       1,

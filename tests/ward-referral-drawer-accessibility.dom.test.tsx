@@ -85,7 +85,7 @@ describe("referral step recovery and keyboard focus", () => {
     chooseSampleReferralPerson("UM100005");
     fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "" } });
     fireEvent.click(section(action === "next" ? "Clearance" : "Wards"));
-    fireEvent.click(screen.getByRole("button", { name: action === "next" ? "Next, wards" : "Review and send" }));
+    fireEvent.click(screen.getByRole("button", { name: action === "next" ? "Next" : "Review and send" }));
     expect(section("Patient")).toHaveAttribute("aria-pressed", "true");
     const ageBand = screen.getByLabelText("Age band");
     expect(ageBand).toHaveAttribute("aria-invalid", "true");
@@ -119,7 +119,7 @@ describe("referral step recovery and keyboard focus", () => {
     fireEvent.change(screen.getByLabelText("Community team"), { target: { value: "Inner City Clinic" } });
     fireEvent.change(screen.getByLabelText("Home region"), { target: { value: "Perth Metropolitan" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm catchment" }));
-    screen.getByRole("button", { name: "Next, referral" }).focus();
+    screen.getByRole("button", { name: "Next" }).focus();
     await user.keyboard("{Enter}");
     const referralHeading = screen.getByRole("heading", { level: 3, name: "From" });
     await waitFor(() => expect(referralHeading).toHaveFocus());

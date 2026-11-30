@@ -1,3 +1,4 @@
+import { openFollowUp } from "./helpers/delays-interactions";
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
@@ -48,7 +49,7 @@ describe("W3: Today's follow-up", () => {
     inProvider(<DelaysScreen />);
     // Simplification mock-up (26 Nov 2026): the rail left the page; Follow-up opens it as a side sheet
     // that already carries the title, so the rail itself has no second heading.
-    fireEvent.click(screen.getByTestId("delays-follow-up"));
+    openFollowUp();
     const sheet = screen.getByRole("dialog", { name: "Today's follow-up" });
     const rail = within(sheet).getByRole("region", { name: "Escalations and resolved" });
     fireEvent.click(within(rail).getByRole("tab", { name: /Escalated$/u }));
@@ -61,7 +62,7 @@ describe("W4: the daily check by reason", () => {
   it("says what the check is and heads each reason with what to do", () => {
     inProvider(<Laptop />);
     fireEvent.click(screen.getByRole("button", { name: "Show list" }));
-    const list = screen.getByRole("region", { name: "Daily check" });
+    const list = screen.getByRole("region", { name: "Missed requests" });
     expect(list).toHaveTextContent("may have been missed or sent twice");
     const reasons = within(list).getAllByRole("heading", { level: 3 });
     expect(reasons.length).toBeGreaterThan(0);

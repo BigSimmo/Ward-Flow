@@ -56,15 +56,15 @@ describe("the wait figure the referral board and match view print", () => {
   it("stops the clock at triage, and says so in different words from a wait still being served", () => {
     const reached: Referral = { ...base, raisedAt: NOW - 300, triagedAt: NOW - 120 };
 
-    expect(referralWaitLine(reached, NOW)).toBe("3 h 00 min referral to triage");
+    expect(referralWaitLine(reached, NOW)).toBe("3 h referral to triage");
 
     // The old figure, asserted as the thing this no longer prints. If `referralWaitLine` ever
     // returns to counting to `now`, this line names exactly what went wrong rather than reporting a
     // string mismatch and leaving the reader to work out which of the two numbers is right.
     expect(
       referralWaitLabel(reached, NOW),
-      "the never-stopping label no longer prints 5 h 00 min; re-read this test before trusting the fix",
-    ).toBe("5 h 00 min waiting");
+      "the never-stopping label no longer prints 5 h; re-read this test before trusting the fix",
+    ).toBe("5 h waiting");
     expect(
       referralWaitLine(reached, NOW),
       "the wait figure went back to counting past triage, so a finished wait is being shown as live",

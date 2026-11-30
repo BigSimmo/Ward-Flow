@@ -1,7 +1,7 @@
 "use client";
 
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
-import { Stethoscope, Ambulance, Users, BedSingle } from "lucide-react";
+import { Ambulance, Users, BedSingle } from "lucide-react";
 import { useState } from "react";
 import {
   arrivalEtaLabel,
@@ -135,36 +135,40 @@ export function ReferralDocumentationStep({ s }: { s: WardReferralDrawerState })
       hidden={previewOpen || confirmationOpen || activeSection !== "documentation"}
     >
       <ErrorSummary items={problems} action="before the next step" />
-      {destType === "ward" && (
-        <section className={styles.refCard} data-testid="ward-referral-clearance-checklist">
-          <CardHead icon={Stethoscope} title="Medical clearance checklist">
-            <span className={styles.chip}>
-              {/* A2-9: recorded for the letter, not counted in the items left. */}
-              Optional · <span className={styles.mono}>{checksDone ?? 0}</span> of {CLEARANCE_CHECKS.length} done
-            </span>
-          </CardHead>
-          <div className={styles.cardBody} data-tight="true">
-            <div className={styles.checkList}>
-              {CLEARANCE_CHECKS.map((check) => (
-                <Choice
-                  key={check}
-                  legend={CLEARANCE_CHECK_LABELS[check]}
-                  name={`${sectionId}-clearance-${check}`}
-                  options={CLEARANCE_STATUSES}
-                  labels={CLEARANCE_STATUS_LABELS}
-                  value={clearanceChecks[check]}
-                  onChange={(status) => setClearanceChecks((c) => ({ ...c, [check]: status }))}
-                />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      {/* Mock-up U9 and C6 (30 Nov 2026): one Medical clearance card. The required question comes
+          first; the optional checklist folds under it and still prints in the letter. */}
       <DocumentationPanel
         key={activePatientKey}
         draft={documentation}
         onChange={setDocumentation}
         idBase={`${sectionId}-docs`}
+        checklist={
+          destType === "ward"
+            ? {
+                summary: (
+                  <span className={styles.chip}>
+                    {/* A2-9: recorded for the letter, not counted in the items left. */}
+                    Optional · <span className={styles.mono}>{checksDone ?? 0}</span> of {CLEARANCE_CHECKS.length} done
+                  </span>
+                ),
+                body: (
+                  <div className={styles.checkList}>
+                    {CLEARANCE_CHECKS.map((check) => (
+                      <Choice
+                        key={check}
+                        legend={CLEARANCE_CHECK_LABELS[check]}
+                        name={`${sectionId}-clearance-${check}`}
+                        options={CLEARANCE_STATUSES}
+                        labels={CLEARANCE_STATUS_LABELS}
+                        value={clearanceChecks[check]}
+                        onChange={(status) => setClearanceChecks((c) => ({ ...c, [check]: status }))}
+                      />
+                    ))}
+                  </div>
+                ),
+              }
+            : undefined
+        }
       />
     </div>
   );
@@ -225,6 +229,9 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
   });
   const [teamSearch, setTeamSearch] = useState("");
   const [allTeams, setAllTeams] = useState(false);
+  // Mock-up R5 (30 Nov 2026): sending reserves no bed and transport is booked later on its own form,
+  // so the optional arrival fields fold behind one link until used.
+  const [arrivalFieldsOpen, setArrivalFieldsOpen] = useState(false);
   const community = destType === "community";
   const teams = community
     ? Array.from(new Set([catchmentTeam, ...communityTeamOptions()].filter(Boolean))).sort(
@@ -528,48 +535,60 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
             <span className={styles.chip}>Proposed</span>
           </CardHead>
           <div className={styles.cardBody}>
-            <div className={styles.fieldGrid} data-layout="three">
-              <Field label="Transport" htmlFor={`${sectionId}-refTransportSelect`}>
-                <SelectBox>
-                  <select
-                    className={styles.fieldSelect}
-                    id={`${sectionId}-refTransportSelect`}
-                    value={transport}
-                    onChange={(e) => setTransport(e.target.value)}
-                  >
-                    {/* WT-13: opens blank; nothing is chosen for the person. */}
-                    <option value="">Not chosen</option>
-                    {TRAVEL_MODES.map((mode) => (
-                      <option key={mode} value={mode}>
-                        {mode}
-                      </option>
-                    ))}
-                  </select>
-                </SelectBox>
-              </Field>
-              <Field label={`Arrival, ${zone}`} htmlFor={`${sectionId}-eta`}>
-                <DateTimeField
-                  id={`${sectionId}-eta`}
-                  label="Arrival"
-                  value={arrivalEta}
-                  onValueChange={setArrivalEta}
-                />
-              </Field>
-              <Field label="Dispatch ref" htmlFor={`${sectionId}-refTransitInput`}>
-                <input
-                  type="text"
-                  className={styles.fieldInput}
-                  id={`${sectionId}-refTransitInput`}
-                  placeholder="Dispatch or staging bay"
-                  value={transitNote}
-                  onChange={(e) => setTransitNote(e.target.value)}
-                  data-gramm="false"
-                  data-enable-grammarly="false"
-                  spellCheck={false}
-                  autoComplete="off"
-                />
-              </Field>
-            </div>
+            {arrivalFieldsOpen || transport || arrivalEta || transitNote ? (
+              <div className={styles.fieldGrid} data-layout="three">
+                <Field label="Transport" htmlFor={`${sectionId}-refTransportSelect`}>
+                  <SelectBox>
+                    <select
+                      className={styles.fieldSelect}
+                      id={`${sectionId}-refTransportSelect`}
+                      value={transport}
+                      onChange={(e) => setTransport(e.target.value)}
+                    >
+                      {/* WT-13: opens blank; nothing is chosen for the person. */}
+                      <option value="">Not chosen</option>
+                      {TRAVEL_MODES.map((mode) => (
+                        <option key={mode} value={mode}>
+                          {mode}
+                        </option>
+                      ))}
+                    </select>
+                  </SelectBox>
+                </Field>
+                <Field label={`Arrival, ${zone}`} htmlFor={`${sectionId}-eta`}>
+                  <DateTimeField
+                    id={`${sectionId}-eta`}
+                    label="Arrival"
+                    value={arrivalEta}
+                    onValueChange={setArrivalEta}
+                  />
+                </Field>
+                <Field label="Dispatch ref" htmlFor={`${sectionId}-refTransitInput`}>
+                  <input
+                    type="text"
+                    className={styles.fieldInput}
+                    id={`${sectionId}-refTransitInput`}
+                    placeholder="Dispatch or staging bay"
+                    value={transitNote}
+                    onChange={(e) => setTransitNote(e.target.value)}
+                    data-gramm="false"
+                    data-enable-grammarly="false"
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                </Field>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className={styles.textLink}
+                aria-expanded={false}
+                data-testid="ward-referral-arrival-fields-open"
+                onClick={() => setArrivalFieldsOpen(true)}
+              >
+                Add arrival plan
+              </button>
+            )}
             {liveMovement && canSetArrivalPlan(liveMovement) ? (
               <div className={styles.suggestion} data-testid="ward-referral-arrival-plan-card">
                 <StatusGlyph tone="info" size={9} />

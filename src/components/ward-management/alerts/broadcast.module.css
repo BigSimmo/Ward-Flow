@@ -495,6 +495,8 @@
   display: flex;
   align-items: center;
   gap: var(--wf-s-2);
+  /* Item 22 (30 Nov 2026 mock-up): with no authorised tick the buttons stay on the right. */
+  margin-left: auto;
 }
 .why {
   display: flex;

@@ -693,6 +693,9 @@ export function CoordinatorScreen() {
       alertHandlers.onSelect(firstAlert);
     }
   };
+  // U39 (30 Nov 2026): Open next says what it opens, the first Act now row's own step.
+  const firstActStep = toPull[0] ? "Pull the bed" : actEntries[0]?.action.label;
+  const openNextLabel = firstActStep ? `Open next: ${firstActStep}` : "Open next";
   const decidePressed = shownView === "needs" && needsFocus === "decide";
   // Simplification mock-up (area 2 item 1): past-target waits open Waiting, longest wait first.
   const showOverdue = () => router?.push("/bedchart/waiting?order=longest");
@@ -725,7 +728,7 @@ export function CoordinatorScreen() {
                 onClick: () => toggleFocus("act"),
               }
             : {
-                label: "Open next",
+                label: openNextLabel,
                 testId: "home-next-action",
                 onClick: openFirstActNow,
               },
@@ -947,7 +950,7 @@ export function CoordinatorScreen() {
                           // #18: never a bare "Open"; it says what opens.
                           phoneLabel: heroNext.action.pressed
                             ? undefined
-                            : heroNext.action.label === "Open next"
+                            : heroNext.action.label.startsWith("Open next")
                               ? "Open next"
                               : "Show",
                           pressed: heroNext.action.pressed,

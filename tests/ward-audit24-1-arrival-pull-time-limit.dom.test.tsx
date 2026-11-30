@@ -58,7 +58,7 @@ describe("Patient page arrival plan: the pull time limit stays (A-02)", () => {
     const banner = screen.getByTestId("ward-patient-pulled-banner");
     expect(banner).not.toHaveTextContent(/\b4h\b/);
     expect(screen.getByTestId("ward-patient-pull-time-limit")).toHaveTextContent(
-      /^Until .+ demo time\. Pull 5 h 00 min left\.$/,
+      /^Until .+ demo time\. Pull 5 h left\.$/,
     );
   });
 

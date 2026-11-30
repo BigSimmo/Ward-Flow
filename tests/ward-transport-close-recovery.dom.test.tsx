@@ -100,7 +100,7 @@ function answerBooking(prefix: "ed" | "community") {
     target: { value: "CAD-48213" },
   });
   fireEvent.change(field(prefix, "transport-estimated-time"), { target: { value: "11:15" } });
-  fireEvent.click(field(prefix, "transport-estimated-day-today"));
+  // Item 44 (30 Nov 2026 rulings): the time is still to come today, so the day is worked out.
   fireEvent.click(field(prefix, "transport-escort-no"));
   fireEvent.click(
     field(prefix, prefix === "ed" ? "transport-legal-status-involuntary" : "transport-legal-involuntary"),

@@ -353,7 +353,14 @@ export function HandoverFlowPanel({
   );
 }
 
-export type SignOffCheck = { id: string; done: boolean; text: string; action?: { label: string; onClick: () => void } };
+export type SignOffCheck = {
+  id: string;
+  done: boolean;
+  text: string;
+  action?: { label: string; onClick: () => void };
+  /** U26 (30 Nov 2026): a check that never blocks sign-off, drawn without the amber weight. */
+  optional?: true;
+};
 
 /** Who a sign-off names: the role on its record once signed (as History does), else the viewer. */
 export function signOffSignerLabel(
@@ -383,8 +390,11 @@ function SignOffChecks({ checks }: { checks: SignOffCheck[] }) {
       <ul className={styles.checks} data-testid="ward-handover-sign-off-checks">
         {checks.map((check) => (
           <li key={check.id}>
-            <StatusGlyph tone={check.done ? "success" : "warning"} size={9} />
-            <span>{check.text}</span>
+            <StatusGlyph tone={check.done ? "success" : check.optional ? "neutral" : "warning"} size={9} />
+            <span>
+              {check.text}
+              {!check.done && check.optional ? <span className={styles.checkOptional}> · optional</span> : null}
+            </span>
             {check.action ? (
               <Button variant="ghost" size="sm" onClick={check.action.onClick}>
                 {check.action.label}

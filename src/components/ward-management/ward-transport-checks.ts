@@ -6,7 +6,12 @@
  * ahead records which checks were open and a coded reason (`TransportException`).
  */
 import { cadNumberProblem, providerNeedsCadNumber } from "@/components/ward-management/ward-cad-number";
-import { minuteOfDayFromClockText, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  minuteOfDay as boardMinuteOfDay,
+  minuteOfDayFromClockText,
+  MINUTES_PER_DAY,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { legalFormNowWords } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { originSiteCode } from "@/components/ward-management/ward-movement-origin";
@@ -270,6 +275,25 @@ export function instantFromEstimatedTimeInputs(
 }
 
 /**
+ * Item 44 (30 Nov 2026 rulings): the booking works the day out from the typed time. A time still to
+ * come today is today, and nothing is asked; a time that has already passed today (or this minute)
+ * asks Today or Tomorrow, with nothing chosen (Josh, 31 Oct 2026, kept for that case). Returns the
+ * day the booking uses, or `undefined` while it is still to be chosen.
+ */
+export function transportBookingDay(
+  draft: Pick<TransportBookingAnswers, "estimatedTime" | "estimatedDay">,
+  now: Instant,
+): "today" | "tomorrow" | undefined {
+  return transportDayIsWorkedOut(draft.estimatedTime, now) ? "today" : draft.estimatedDay;
+}
+
+/** Item 44: whether the typed time is still to come today, so the day needs no question. */
+export function transportDayIsWorkedOut(timeValue: string, now: Instant): boolean {
+  const minute = minutesFromTimeInput(timeValue);
+  return minute !== undefined && minute > boardMinuteOfDay(now);
+}
+
+/**
  * The patient page's free-text arrival estimate. Up to three digits is minutes from now ("45",
  * "~45m", "+30", "45 min"). Anything else is a clock time read by the same rule as every other
  * time box on the site, with "tomorrow" and "AWST" allowed around it ("0930", "9:30 tomorrow").
@@ -347,7 +371,8 @@ export function transportAnswersMissing(draft: TransportBookingAnswers, now: Ins
   if (draft.estimatedTime.trim()) {
     if (instantFromEstimatedTimeInputs(draft.estimatedTime, draft.estimatedDay ?? "today", now) === undefined)
       missing.push("time");
-    if (draft.estimatedDay === undefined) missing.push("day");
+    // Item 44: asked only when a readable typed time has already passed today.
+    else if (transportBookingDay(draft, now) === undefined) missing.push("day");
   }
   if (draft.escortRequired === undefined) missing.push("escort");
   if (draft.transportLegalStatus === undefined) missing.push("legalStatus");
