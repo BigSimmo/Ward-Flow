@@ -9,8 +9,8 @@ import { coordinatorQueueWords } from "@/components/ward-management/movements/mo
 describe("the Movements act card names whose steps it counts", () => {
   it("keeps the coordinator's own words", () => {
     expect(coordinatorQueueWords(4, true)).toEqual({
-      title: "4 in your queue",
-      sub: "Waiting on you",
+      title: "4 waiting on you",
+      sub: "In your queue",
       action: "Next in my queue",
     });
   });
