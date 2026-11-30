@@ -1,6 +1,7 @@
 "use client";
 
-import { buttonClass } from "@/components/wf";
+import { Button, buttonClass } from "@/components/wf";
+import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import styles from "./ward-home-tab.module.css";
 
 /**
@@ -20,7 +21,22 @@ export function WardPlaceOrMove({
   /** Without it, nothing renders. */
   onOpen: (() => void) | undefined;
 }) {
+  // Mock-up U17 (30 Nov 2026): a desk that can never place a patient (the site bed manager) sees the
+  // button in the kit's disabled style with its reason, not as a live button and not hidden.
+  const placeGate = useRoleGate()("PLACE_IN_BED");
   if (!onOpen) return null;
+  if (!placeGate.allowed && placeGate.never) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        disabledReason={placeGate.reason ?? "The ward or the bed coordinator places patients."}
+        data-testid="ward-open-bed-board"
+      >
+        Place or move
+      </Button>
+    );
+  }
   if (variant === "phone") {
     return (
       <p className={styles.phoneBoardHint}>

@@ -1454,8 +1454,7 @@ export function WardBoard({
                 <TransportWaitConfirmText who={pendingConfirm.who} destination={confirmDestination} />
               ) : pendingConfirm.kind === "leaving" ? (
                 <>
-                  Are you sure you want to record that <strong>{pendingConfirm.who}</strong> has left the ward? This
-                  will record their discharge and make this bed available for new admissions.
+                  Record that <strong>{pendingConfirm.who}</strong> has left the ward? The bed goes to Being made ready.
                   {confirmDestination ? (
                     <span data-testid="ward-board-confirm-destination-text">
                       {" "}

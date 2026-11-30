@@ -5,6 +5,8 @@
 // the Board's controls and send the same events (SET_CLINICALLY_READY, RECORD_WARD_DIAGNOSIS), so
 // the two pages record one fact the same way until /board folds into Ward home.
 
+import { useState } from "react";
+import { Button } from "@/components/wf/button";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { Unit } from "@/components/ward-management/ward-model";
@@ -43,6 +45,9 @@ export function WardBedBoardTool({
     "resolvePatientIdentity",
   );
   const now = useWardFlowClock();
+  // Mock-up U37 (30 Nov 2026): the diagnosis picker folds behind its button, so the bed's own steps
+  // are not pushed below an open list of blocks.
+  const [diagnosisOpen, setDiagnosisOpen] = useState(false);
   const roleGate = useRoleGate();
   const permitFor = usePermitFor();
   const may = (eventType: "SET_CLINICALLY_READY" | "RECORD_WARD_DIAGNOSIS") =>
@@ -59,13 +64,25 @@ export function WardBedBoardTool({
     if (!may("RECORD_WARD_DIAGNOSIS")) return null;
     return (
       <div className={`${styles.cardInner} ${styles.boardTool}`} data-testid="ward-drawer-ward-diagnosis">
-        <WardDiagnosisControl
-          key={occupant.key}
-          occupant={occupant}
-          unitId={unit.id}
-          raise={tools.raise}
-          dispatchAndReport={report}
-        />
+        {diagnosisOpen ? (
+          <WardDiagnosisControl
+            key={occupant.key}
+            occupant={occupant}
+            unitId={unit.id}
+            raise={tools.raise}
+            dispatchAndReport={report}
+          />
+        ) : (
+          <Button
+            variant="sec"
+            size="sm"
+            aria-expanded={false}
+            onClick={() => setDiagnosisOpen(true)}
+            data-testid="ward-drawer-ward-diagnosis-open"
+          >
+            {occupant.wardDiagnosis ? "Change the ward's diagnosis" : "Record the ward's diagnosis"}
+          </Button>
+        )}
       </div>
     );
   }

@@ -18,10 +18,10 @@ export function WardPackPrintedLine({ unitId, now, lead = "" }: { unitId: string
     <span data-testid="ward-hero-pack-printed">
       {lead}
       {at === null ? (
-        "Outage pack never printed"
+        "Downtime pack never printed"
       ) : (
         <>
-          Outage pack last printed <b>{formatInstantWithDay(at, now)}</b>
+          Downtime pack last printed <b>{formatInstantWithDay(at, now)}</b>
         </>
       )}
     </span>
