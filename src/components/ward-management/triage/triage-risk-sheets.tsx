@@ -27,6 +27,7 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
+import { WardPrintFooter } from "@/components/ward-management/shell/ward-access";
 
 import {
   AREA_NAME,
@@ -284,6 +285,8 @@ export function SummaryDocument({
           ))}
         </section>
         <p className={styles.docFoot}>{model.foot.join(" · ")}</p>
+        {/* Item 39 (30 Nov 2026 rulings): this document prints alone, without the shell footer, so it carries its own "printed by, when" line. Names are not removed (D-83). */}
+        <WardPrintFooter clock24 />
       </article>
       {signed ? null : (
         <Button

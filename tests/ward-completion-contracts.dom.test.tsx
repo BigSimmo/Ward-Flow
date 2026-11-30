@@ -456,7 +456,7 @@ describe("broadcast composer stays closed after accepted send", () => {
     fireEvent.click(screen.getByRole("button", { name: /^ED desks/u }));
     fireEvent.change(screen.getByLabelText(/^Title$/u), { target: { value: "Synthetic sent directive" } });
     fireEvent.change(screen.getByLabelText(/^Message$/u), { target: { value: "Synthetic test only" } });
-    fireEvent.click(screen.getByLabelText(/^I'm authorised to send this to /u));
+    authoriseBroadcast(/^I'm authorised to send this to /u);
     fireEvent.click(screen.getByTestId("ward-alerts-broadcast-confirm"));
     expect(document.querySelector('[aria-labelledby="broadcast-title"]')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Extend /u }));
@@ -466,6 +466,7 @@ describe("broadcast composer stays closed after accepted send", () => {
 
 import { WardShellPublicProvider } from "@/components/ward-management/shell/ward-shell-public-context";
 import { ConfirmHost } from "@/components/wf/confirm-dialog";
+import { authoriseBroadcast } from "./helpers/broadcast-authorise";
 describe("returning scopes and delayed discard ownership", () => {
   it("does not resurrect success when returning to an earlier access lifetime", () => {
     const places = {

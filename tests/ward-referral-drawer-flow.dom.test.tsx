@@ -9,6 +9,7 @@ import {
   discardReferralDraft,
   forgetReferrerContact,
   readLastReferrerContact,
+  rememberReferrerContact,
 } from "@/components/ward-management/referrals/referral-draft-store";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { chooseSampleReferralPerson } from "./helpers/referral-drawer-person";
@@ -188,6 +189,54 @@ describe("approved four-tab referral drawer journey", () => {
     const drawer = screen.getByTestId("ward-referral-detail");
     fireEvent.click(within(drawer).getByRole("tab", { name: "Patient" }));
     expect(drawer).toHaveTextContent("Synthetic patient story for inbox review");
+  }, 90_000);
+});
+
+describe("a later referral from the same sender (item 27, 30 Nov 2026 rulings)", () => {
+  afterEach(() => forgetReferrerContact());
+
+  it("sends from Review and send without the second Confirm and send screen", async () => {
+    // Synthetic sender details, as if an earlier referral in this tab had sent them.
+    rememberReferrerContact({
+      name: "Demo Sender",
+      role: "Nurse",
+      phone: "0412345678",
+      email: "sender@example.com",
+      location: "Royal Perth ED",
+    });
+    setup(true);
+    confirmCatchment();
+    next("Next");
+    fireEvent.click(screen.getByRole("button", { name: "Emergency" }));
+    fireEvent.change(screen.getByLabelText("Referring emergency department"), { target: { value: "RPH" } });
+    fireEvent.change(screen.getByLabelText(/Patient story/), {
+      target: { value: "Synthetic patient story for a repeat sender" },
+    });
+    next("Next");
+    answer("Has the patient been medically cleared?", "No");
+    typeDate(screen.getByLabelText("Expected clearance"), "2026-10-07T18:00");
+    fireEvent.change(screen.getByLabelText("Contact name"), { target: { value: "Demo Doctor" } });
+    fireEvent.change(screen.getByLabelText("Contact phone"), { target: { value: "0412345678" } });
+    answer("Triage and RAMP completed", "Yes");
+    answer("Anything else to attach?", "No");
+    for (const label of ["Medication chart", "Observation chart"]) {
+      fireEvent.change(screen.getByLabelText(label, { selector: 'input[type="file"]' }), {
+        target: { files: [new File(["%PDF-1.7\nSynthetic demo chart"], `${label}.pdf`, { type: "application/pdf" })] },
+      });
+    }
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Replace" })).toHaveLength(2), {
+      timeout: 10_000,
+    });
+    next("Next");
+    fireEvent.click(
+      within(screen.getByRole("list", { name: "Destinations" })).getByRole("checkbox", { name: /Dabakarn/ }),
+    );
+    const baseline = Number(screen.getByTestId("submitted-count").textContent);
+    fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Referral sent" })).toBeVisible());
+    expect(screen.queryByRole("heading", { name: "Confirm and send" })).toBeNull();
+    expect(screen.getByTestId("submitted-count")).toHaveTextContent(String(baseline + 1));
+    expect(screen.getByTestId("referral-errors")).toBeEmptyDOMElement();
   }, 90_000);
 });
 

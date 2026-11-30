@@ -70,6 +70,12 @@
   color: var(--wf-danger-ink);
 }
 
+/* Items 21, 25 and 48 (30 Nov 2026 rulings): a wait past 24 hours is neutral and bold (D-24, D-194). */
+.figureLong .figureValue {
+  font-weight: 700;
+  color: var(--wf-ink-1);
+}
+
 .addAction {
   position: relative;
   flex: none;

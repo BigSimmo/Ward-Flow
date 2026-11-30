@@ -13,6 +13,7 @@ import {
 } from "@/components/ward-management/alerts/broadcast-audience";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { allEmergencyDepartments, allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { authoriseBroadcast } from "./helpers/broadcast-authorise";
 
 const open = () => {
   render(
@@ -85,10 +86,36 @@ describe("broadcast composer", () => {
     fireEvent.change(screen.getByLabelText(/^Message$/i), { target: { value: "Synthetic message" } });
     expect(screen.getByText("Tick the box to send")).toBeInTheDocument();
     const eds = allEmergencyDepartments().length;
-    fireEvent.click(screen.getByLabelText(`I'm authorised to send this to ${eds} desks.`));
+    authoriseBroadcast(`I'm authorised to send this to ${eds} desks.`);
     const send = screen.getByTestId("ward-alerts-broadcast-confirm");
     expect(send).not.toHaveAttribute("aria-disabled");
     expect(send).toHaveTextContent(`Send to ${eds} desks`);
+  });
+
+  it("keeps the tick for Critical and wide sends only, and asks Critical for one line why (item 22)", () => {
+    open();
+    const first = audienceGroups(allUnits())[0].desks[0];
+    fireEvent.click(radio("Audience", "Choose desks"));
+    fireEvent.click(
+      within(screen.getByRole("group", { name: /Metro adult wards/ })).getByRole("button", { name: /^Clear/ }),
+    );
+    fireEvent.click(within(screen.getByRole("group", { name: /Metro adult wards/ })).getByLabelText(first.name));
+    // A Warning bed call to one ward: no tick, Send is ready.
+    expect(screen.queryByLabelText(/I'm authorised to send this to/u)).toBeNull();
+    expect(screen.getByTestId("ward-alerts-broadcast-confirm")).not.toHaveAttribute("aria-disabled");
+    // Critical asks for its reason, then the tick.
+    fireEvent.click(radio("Severity", "Critical"));
+    expect(screen.getByText("Say in one line why it is Critical")).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("ward-alerts-broadcast-critical-reason"), {
+      target: { value: "Synthetic reason: two EDs over capacity" },
+    });
+    expect(screen.getByText("Tick the box to send")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("I'm authorised to send this to 1 desk."));
+    fireEvent.click(screen.getByTestId("ward-alerts-broadcast-confirm"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByTestId("ward-broadcast-critical-reason")).toHaveTextContent(
+      "Why Critical: Synthetic reason: two EDs over capacity",
+    );
   });
 
   it("chooses units by group with All and Clear, and counts each group", () => {
@@ -111,7 +138,7 @@ describe("broadcast composer", () => {
       within(screen.getByRole("group", { name: /Metro adult wards/ })).getByRole("button", { name: /^Clear/ }),
     );
     fireEvent.click(within(screen.getByRole("group", { name: /Metro adult wards/ })).getByLabelText(first.name));
-    fireEvent.click(screen.getByLabelText("I'm authorised to send this to 1 desk."));
+    authoriseBroadcast("I'm authorised to send this to 1 desk.");
     fireEvent.click(screen.getByTestId("ward-alerts-broadcast-confirm"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Current broadcast")).toHaveTextContent("Chosen desks");

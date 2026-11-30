@@ -139,8 +139,11 @@ type HeroActAction = Press & {
 };
 
 export type HeroActProps = {
-  /** `danger` = act now (red triangle), `warning` = amber dot, `calm` = no glyph. */
-  tone: "danger" | "warning" | "calm";
+  /**
+   * `danger` = act now (red triangle), `warning` = amber dot, `neutral` = grey ring (a count worth
+   * seeing that is not act-now, such as waits over 24 hours, D-24 and D-194), `calm` = no glyph.
+   */
+  tone: "danger" | "warning" | "neutral" | "calm";
   title: ReactNode;
   /** One quiet line under the title; it ends in an ellipsis rather than wrap. */
   sub?: ReactNode;
@@ -176,9 +179,7 @@ export function HeroAct({ tone, title, sub, action, testId, titleTestId, kind }:
     : undefined;
   return (
     <div className={styles.act} data-tone={tone} data-testid={testId} data-kind={kind} data-wf-hero-next="">
-      {tone === "calm" ? null : (
-        <StatusGlyph tone={tone === "danger" ? "danger" : "warning"} size={tone === "danger" ? 14 : 8} />
-      )}
+      {tone === "calm" ? null : <StatusGlyph tone={tone} size={tone === "danger" ? 14 : tone === "neutral" ? 10 : 8} />}
       <div className={styles.actText}>
         <p className={styles.actTitle} data-testid={titleTestId}>
           {title}

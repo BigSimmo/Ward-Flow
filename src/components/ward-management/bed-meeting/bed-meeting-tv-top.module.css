@@ -38,6 +38,12 @@
   max-inline-size: 100%;
 }
 
+/* Items 21, 25 and 48 (30 Nov 2026 rulings): the over-24-hour count reads in bold, beside the neutral ring. */
+.actCount {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The longest wait gives way first: it truncates rather than squeezing the words onto one word per line. */
 .actRight {
   flex: 0 1 auto;

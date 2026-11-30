@@ -129,14 +129,22 @@ export function MeetingTvTop({
           }
           act={
             <HeroAct
-              tone={ed.overLongWait > 0 ? "danger" : "calm"}
+              // Items 21, 25 and 48 (30 Nov 2026 rulings): waits over 24 hours are Josh's default, never a
+              // limit (D-24, D-194 item 3), so the TV's own act row takes the neutral ring and a bold count,
+              // as its lists already do, instead of the act-now red triangle.
+              tone={ed.overLongWait > 0 ? "neutral" : "calm"}
               testId="bed-meeting-tv-act"
               title={
                 <span className={styles.actLine}>
                   <span className={styles.actWords}>
-                    {ed.overLongWait > 0
-                      ? `${ed.overLongWait} waiting ${LONG_WAIT_TEXT}`
-                      : `None waiting ${LONG_WAIT_TEXT}`}
+                    {ed.overLongWait > 0 ? (
+                      <>
+                        <b className={styles.actCount}>{ed.overLongWait}</b>
+                        {` waiting ${LONG_WAIT_TEXT}`}
+                      </>
+                    ) : (
+                      `None waiting ${LONG_WAIT_TEXT}`
+                    )}
                   </span>
                   <span className={styles.actRight} data-testid="bed-meeting-tv-longest">
                     {longest ? (

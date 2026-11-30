@@ -861,7 +861,9 @@ export function ReferralBoard({
   const deskAct = wardDesk
     ? undefined
     : community
-      ? community.teamToAnswer > 0
+      ? // Item 42 (30 Nov 2026 rulings): with the queue empty the title already says "N to answer on
+        // the team page", so the act line that repeated it is dropped; the Team Waiting list chip opens it.
+        community.teamToAnswer > 0 && queued.length > 0
         ? communityTeamAct(community)
         : undefined
       : edDesk && edQueueEmpty

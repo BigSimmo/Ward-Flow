@@ -28,12 +28,12 @@ export function settingsClock(minutesFromMidnight: number): string {
   return formatInstant(minutesFromMidnight);
 }
 
-/** Compact duration for rule values: "45m", "4h", "1h 15m". */
+/** Duration for rule values in the change summary: "45 min", "4 h", "1 h 15 min". Item 47 (30 Nov 2026 rulings): one duration format, "10 h 56 min", from `splitDuration`. */
 export function shortDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${String(rest).padStart(2, "0")} min`;
 }
 
 export function wardsText(count: number): string {
@@ -71,12 +71,12 @@ export function fullRules(value: WardConfiguration) {
   };
 }
 
-/** One phrase per rule that moved, in page order ("ED target 24h to 20h"). */
+/** One phrase per rule that moved, in page order ("ED target 24 h to 20 h", item 47 of 30 Nov 2026). */
 export function ruleDiffs(before: WardConfiguration, after: WardConfiguration): string[] {
   const a = fullRules(before);
   const b = fullRules(after);
   const parts: string[] = [];
-  if (a.ed !== b.ed) parts.push(`ED target ${a.ed / 60}h to ${b.ed / 60}h`);
+  if (a.ed !== b.ed) parts.push(`ED target ${a.ed / 60} h to ${b.ed / 60} h`);
   if (a.cap !== b.cap) parts.push(`Wards asked ${a.cap} to ${b.cap}`);
   if (a.hold !== b.hold) parts.push(`Pull time limit ${shortDuration(a.hold)} to ${shortDuration(b.hold)}`);
   if (a.morning !== b.morning)

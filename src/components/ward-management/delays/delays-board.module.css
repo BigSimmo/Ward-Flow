@@ -3147,6 +3147,20 @@ button.legalChip {
   background: color-mix(in srgb, var(--wf-neutral) 55%, var(--wf-data-3));
 }
 
+/* Item 24 C3 with items 21, 25 and 48 (30 Nov 2026 rulings): the "Over 24h" band stays neutral (D-24,
+ * D-194 item 3) but takes the strongest neutral step in dark, as light's #6b7f93 already is the darkest
+ * band on a light card. Dark's own --wf-neutral sat next to the lifted "Under 8h" slate above, so the
+ * two longest and shortest bands read alike. Dark only; no hue, so no hint of a limit. */
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .band3 {
+    background: var(--wf-ink-2);
+  }
+}
+
+:global(:root[data-theme="dark"]) .band3 {
+  background: var(--wf-ink-2);
+}
+
 /* U48 (30 Nov 2026): on the tablet's portrait list the person's line (transit note, UMRN, where from)
    wraps onto a second line rather than cutting the place to "…". The kit's row: lead, who, figure. */
 .portraitBody button > span:nth-child(2) > span:last-child {

@@ -338,7 +338,13 @@ export function AlertsHero({
                 onClick: isPhone ? onToday : undefined,
                 ariaLabel: isPhone ? `Raised ${today.raised}, open the Today timeline` : undefined,
               },
-              { id: "acted", label: "Acted on", value: today.acted },
+              {
+                id: "acted",
+                label: "Acted on",
+                // Psychology audit P26 (group C, 30 Nov 2026 mock-up): a bare 0 read as nobody did
+                // anything, so the slot says "none yet today" in calm ink until work is done.
+                value: today.acted === 0 ? <span className={styles.bandWords}>none yet today</span> : today.acted,
+              },
               ...(checks
                 ? [
                     {
