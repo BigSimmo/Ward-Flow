@@ -35,8 +35,8 @@ function renderDrawer(dispatch: ReturnType<typeof vi.fn> = vi.fn()) {
       />
     </ToastProvider>,
   );
-  const button = screen.getByRole("button", { name: /^Acknowledge visible/ });
-  const n = Number(button.textContent?.match(/(\d+)\s*$/)?.[1]);
+  const button = screen.getByRole("button", { name: /^Acknowledge \d+ alerts?/ });
+  const n = Number(button.textContent?.match(/Acknowledge (\d+)/)?.[1]);
   return { dispatch, button, n };
 }
 
@@ -73,7 +73,7 @@ describe("Tasks drawer: Acknowledge visible asks first and offers Undo (P017)", 
     fireEvent.click(screen.getByRole("button", { name: /^Undo/ }));
     act(() => vi.advanceTimersByTime(UNDO_TOAST_MS * 2));
     expect(acks(dispatch)).toHaveLength(0);
-    expect(screen.getByRole("button", { name: /^Acknowledge visible/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Acknowledge \d+ alerts?/ })).toBeTruthy();
   });
 
   it("records every confirmed row once the Undo window ends", () => {
@@ -100,12 +100,14 @@ describe("Tasks drawer: Acknowledge visible asks first and offers Undo (P017)", 
       />
     );
     const { rerender } = render(<ToastProvider>{drawer}</ToastProvider>);
-    const n = Number(screen.getByRole("button", { name: /^Acknowledge visible/ }).textContent?.match(/(\d+)\s*$/)?.[1]);
-    fireEvent.click(screen.getByRole("button", { name: /^Acknowledge visible/ }));
+    const n = Number(
+      screen.getByRole("button", { name: /^Acknowledge \d+ alerts?/ }).textContent?.match(/Acknowledge (\d+)/)?.[1],
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Acknowledge \d+ alerts?/ }));
     fireEvent.click(screen.getByRole("button", { name: `Acknowledge ${n}` }));
     rerender(<ToastProvider>{null}</ToastProvider>);
     rerender(<ToastProvider>{drawer}</ToastProvider>);
-    expect(screen.queryByRole("button", { name: /^Acknowledge visible/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Acknowledge \d+ alerts?/ })).toBeNull();
     act(() => vi.advanceTimersByTime(UNDO_TOAST_MS + 1000));
     expect(acks(dispatch)).toHaveLength(n);
   });
@@ -125,7 +127,7 @@ describe("Acknowledge visible says one alert in the singular (CL-7, 5 Nov 2026)"
         />
       </ToastProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /^Acknowledge visible/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Acknowledge \d+ alerts?/ }));
     const dialog = screen.getByRole("dialog", { name: "Acknowledge 1 alert?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Acknowledge 1" }));
     expect(screen.getByText("1 alert acknowledged.")).toBeTruthy();

@@ -6,7 +6,7 @@
 // the two pages record one fact the same way until /board folds into Ward home.
 
 import { useState } from "react";
-import { Button } from "@/components/wf/button";
+import { Button } from "@/components/wf";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { Unit } from "@/components/ward-management/ward-model";

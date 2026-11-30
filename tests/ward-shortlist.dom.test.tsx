@@ -5,7 +5,11 @@ import { WF_PHONE_QUERY } from "@/components/wf/use-is-phone";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 
-import { ESCALATION_CONTACTS, URGENT_MARK_REASONS } from "@/components/ward-management/ward-change-reasons";
+import {
+  ESCALATION_CONTACTS,
+  URGENT_MARK_REASONS,
+  escalationContactLabel,
+} from "@/components/ward-management/ward-change-reasons";
 import { ShortlistPanel } from "@/components/ward-management/coordinator/shortlist-panel";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { URGENCY_LEVELS } from "@/components/ward-management/ward-model";
@@ -93,7 +97,8 @@ describe("ShortlistPanel escalation contact", () => {
     const optionValues = Array.from((select as HTMLSelectElement).options).map((option) => option.value);
     expect(optionValues).toEqual(["", ...ESCALATION_CONTACTS]);
     const optionText = Array.from((select as HTMLSelectElement).options).map((option) => option.textContent);
-    expect(optionText).toEqual(["Choose who is being contacted", ...ESCALATION_CONTACTS]);
+    // U29 (30 Nov 2026): the saved value is unchanged; the screen says "State bed desk".
+    expect(optionText).toEqual(["Choose who is being contacted", ...ESCALATION_CONTACTS.map(escalationContactLabel)]);
 
     // The decisive proof this task exists for: no textarea and no free-text input anywhere in
     // the escalation form, scoped so the unrelated override-reason textarea elsewhere on this
@@ -150,7 +155,7 @@ describe("ShortlistPanel escalation contact", () => {
     expect(submit).not.toHaveAttribute("aria-disabled");
     fireEvent.click(submit);
     expect(screen.getByTestId("ward-shortlist-escalation-record").textContent).toContain(
-      `Contact: ${ESCALATION_CONTACTS[0]}.`,
+      `Contact: ${escalationContactLabel(ESCALATION_CONTACTS[0])}.`,
     );
   });
 });

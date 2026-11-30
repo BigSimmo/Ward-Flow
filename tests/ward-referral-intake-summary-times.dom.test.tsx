@@ -109,6 +109,9 @@ describe("referral drawer submitted details", () => {
         referrer: { name: "Synthetic Referrer", role: "Registrar", phone: "0400 000 001" },
       },
       sentDetails: intake,
+      // Mock-up R6: the confirm reads the desk's profile to fold a matching contact to one line.
+      myProfile: { status: "unavailable", reason: "No synthetic profile" },
+      contact: {},
     } as unknown as WardReferralDrawerState;
     render(<ReferralConfirmation s={s} />);
     const arrival = screen.getByText("Proposed arrival").parentElement!;

@@ -9,7 +9,7 @@ What needs the coordinator now, across every ward, ED and movement.
 1. Bed flow right now. Open movements, Ready beds and the share in use across the network. Press Open movements or Ready for its breakdown.
 2. How full the network is. The share of network beds in use, with At risk once it passes the line. Open it for Capacity.
 3. What needs you. How many need you now, split into act now and to decide. Open next opens the first act now item; Show to decide narrows the list to referrals.
-4. Checking. Bed counts gone stale, wards not reporting and outage packs never printed. Open a part to see which.
+4. Checking. Bed counts gone stale, wards not reporting and downtime packs never printed. Open a part to see which.
 5. Quick controls. The tools you use most, such as Check counts and Find a bed. Each opens in the Tools panel on this page.
 6. Every ED at a glance. One tile per emergency department, with how many are waiting and the longest wait. Choose a tile to narrow the list to that ED, and again to clear it.
 7. Needs you. Needs you is what needs a person, with More at its right. On a phone, Later today is the second list.

@@ -103,6 +103,19 @@ const UNENFORCED: Readonly<Record<string, string>> = {
   "Add a patient": "No pattern yet; the 'New patient' line covers only that phrase.",
   dossier: "No pattern in the word-list test yet.",
   Digest: "Banned only for an error's reference; Handover's Digest tab and sheet use the word on purpose.",
+  // Mock-up A terms (U10 to U53, word list 30 Nov 2026). Each is wrong only in one place, or keeps a use.
+  "Held up by": "Wrong only on Movements and Waiting; Discharges keeps Held up by (U10).",
+  "Expiry typed": "No pattern yet; expiry is still a right word for a legal form elsewhere (U25).",
+  "Time not written, no expiry typed": "Old legal form wording; its parts are fine words elsewhere (U25).",
+  "State bed coordination desk": "Saved values keep the old words; only the on-screen office name changed (U29).",
+  "Metro, Network": "Wrong only in the rail card's two figures; both words are right elsewhere (U31).",
+  Tightest: "Tightest bed type is the new right term; only the bare word is wrong (U30).",
+  // No pattern yet. Each is a candidate for a new BANNED line once Josh agrees (mock-up A, 30 Nov 2026).
+  "Daily check": "No pattern yet; daily check is plain English in running text (U27).",
+  "Record and tell": "No pattern in the word-list test yet (U53).",
+  "Biggest blocker": "No pattern in the word-list test yet (U30).",
+  "Biggest lever": "No pattern in the word-list test yet (U30).",
+  "Referral placement": "No pattern in the word-list test yet (U34).",
 };
 
 describe("M102: every 'Do not say' phrase is enforced or has a reason", () => {
