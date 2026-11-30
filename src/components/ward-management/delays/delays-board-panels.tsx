@@ -57,6 +57,7 @@ import {
   escalationSentence,
   escalationRecords,
 } from "@/components/ward-management/movements/escalation-history";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 /** Round 7: candidate wards shown before Show more. */
 const CANDIDATE_LIMIT = 5;
@@ -159,13 +160,13 @@ export function PersonPanel({
   // so the Wards tab's count says Accepted rather than "N to ask" (the ward desk's count is unchanged). The candidate list below is unchanged
   // (hiding it changes what is drawn, so it waits for the mock-up).
   const wardsCount = wardDesk
-    ? movement.declines.length === 0
+    ? refusalDeclines(movement).length === 0
       ? undefined
-      : `${movement.declines.length} declined`
+      : `${refusalDeclines(movement).length} declined`
     : movement.acceptedUnitId !== undefined
       ? "Accepted"
-      : movement.declines.length > 0
-        ? `${movement.declines.length} declined · ${candidates.offerable.length} to ask`
+      : refusalDeclines(movement).length > 0
+        ? `${refusalDeclines(movement).length} declined · ${candidates.offerable.length} to ask`
         : `${candidates.offerable.length} to ask`;
 
   // Drawer review (6 Nov 2026): the person opens in the kit drawer at every width, as Transport, Out
@@ -405,8 +406,8 @@ export function PersonPanel({
             <div className={`${styles.sec} ${polish.pSec}`}>
               <h4 className={styles.h4r}>
                 Asked
-                {movement.declines.length > 0 ? (
-                  <span className={styles.mut}>{`${movement.declines.length} declined`}</span>
+                {refusalDeclines(movement).length > 0 ? (
+                  <span className={styles.mut}>{`${refusalDeclines(movement).length} declined`}</span>
                 ) : null}
               </h4>
               {lines.length === 0 ? (
@@ -444,7 +445,7 @@ export function PersonPanel({
                 Open {pullHolder.name} to release the bed or set a new pull time limit
               </Link>
             ) : null}
-            {movement.declines.length > 0 && !wardDesk && canOpen("/bedchart") ? (
+            {refusalDeclines(movement).length > 0 && !wardDesk && canOpen("/bedchart") ? (
               <Link
                 className={styles.inlineAction}
                 href="/bedchart"
@@ -582,7 +583,7 @@ export function WaitingCandidates({
                 setFocusMovementId(movement.id);
               }}
             >
-              {movement.declines.length > 0
+              {refusalDeclines(movement).length > 0
                 ? "Override a refusal on the coordinator screen"
                 : "Open on coordinator Home"}
             </Link>

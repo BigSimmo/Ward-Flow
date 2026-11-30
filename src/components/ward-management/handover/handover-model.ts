@@ -48,6 +48,7 @@ import { hasCurrentLegalMismatch, LEGAL_MISMATCH_WARNING } from "@/components/wa
 import type { SenderMovementPartialView } from "@/components/ward-management/ward-partial-view-contract";
 import { SHIFT_PATTERN } from "@/components/ward-management/ward-operational-defaults";
 import { coordinatorOwnsAcceptedAwaitingBed } from "@/components/ward-management/ward-shared-figures";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 /* ------------------------------------------------------------------ shifts */
 
@@ -320,7 +321,8 @@ export function toHandoverRow(
     to: accepted === undefined ? undefined : { unitId: accepted, name: unitName(units, accepted) },
     asked:
       accepted === undefined ? movement.referredUnitIds.map((id) => ({ unitId: id, name: unitName(units, id) })) : [],
-    declines: movement.declines.map((decline) => ({
+    // Fable S4 (item 33): a standing "no bed yet" answer is not a decline.
+    declines: refusalDeclines(movement).map((decline) => ({
       unitId: decline.unitId,
       name: unitName(units, decline.unitId),
       reason: (decline.reason && declineReasonLabels[decline.reason]) || "Reason not recorded",

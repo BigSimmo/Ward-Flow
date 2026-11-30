@@ -72,6 +72,7 @@ import { AcknowledgeVisibleButton, acknowledgeVisibleRow } from "./tasks-acknowl
 import styles from "./ward-tasks-drawer.module.css";
 import { AlertKindGroupRow, groupByTitle } from "./ward-tasks-drawer-group";
 import { originName, originSiteCode } from "@/components/ward-management/ward-movement-origin";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 type WardTasksDrawerProps = {
   items: InboxItem[];
@@ -243,7 +244,7 @@ function rowTiming(
   }
   if (movement && /declined/i.test(item.title)) {
     return {
-      value: String(movement.declines.length),
+      value: String(refusalDeclines(movement).length),
       word: "wards",
       // pop-alerts: the row's title already says "declined", so the right side keeps the figure only.
       state: "",

@@ -28,6 +28,7 @@ import { startsAcceptedJourneyAtEd } from "@/components/ward-management/referral
 import { acceptedAddressing } from "@/components/ward-management/ward-referrals";
 import { COLLECTION_IDENTITY_REFUSAL } from "@/components/ward-management/ward-transport-collection-events";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { toHandoverRow } from "@/components/ward-management/handover/handover-model";
 import { createUndoTapLockout, UNDO_TAP_LOCKOUT_MS } from "@/components/wf/undo-tap-lockout";
 import { GENERAL_OBSERVATION } from "@/components/ward-management/ward-observation";
 import {
@@ -130,6 +131,15 @@ describe("item 33: a ward's 'no bed yet' is not a decline, and a repeat answer c
     const twice = waitlist(once, movement.id, unitId);
     expect(twice.rejections.at(-1)?.reason).toMatch(/already answered "no bed yet"/);
     expect(twice.movements.find((candidate) => candidate.id === movement.id)!.declines).toHaveLength(rowsAfterOne);
+  });
+
+  it("Fable S4: the handover row leaves out a standing waitlist answer", () => {
+    const { state, movement, unitId } = referred();
+    const once = waitlist(state, movement.id, unitId);
+    const after = once.movements.find((candidate) => candidate.id === movement.id)!;
+    const row = toHandoverRow(after, once.units, once.patients, once.referrals, once.admissions);
+    expect(row.declines).toHaveLength(refusalDeclines(movement).length);
+    expect(row.declines.some((decline) => decline.unitId === unitId)).toBe(false);
   });
 
   it("the coordinator counts leave out a standing waitlist answer, as the status card does", () => {

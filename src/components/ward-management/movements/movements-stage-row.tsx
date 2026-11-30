@@ -59,6 +59,7 @@ import {
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 /** The ED wait cue's words on a Movements row (P099): wait time, never a form deadline. */
 const WAIT_FLAG_WORDS = { soon: "Long wait", over: "Over target" };
@@ -289,8 +290,8 @@ export function StageRow({
           : need === "needed"
             ? "Bed allocated · no transport booked"
             : "Bed allocated";
-  } else if (movement.declines.length > 0) {
-    routeSub = `${movement.declines.length} decline${movement.declines.length === 1 ? "" : "s"} recorded${
+  } else if (refusalDeclines(movement).length > 0) {
+    routeSub = `${refusalDeclines(movement).length} decline${refusalDeclines(movement).length === 1 ? "" : "s"} recorded${
       movement.escalation ? " · state desk escalated" : ""
     }`;
   } else {
