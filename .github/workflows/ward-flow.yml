@@ -22,7 +22,7 @@ env:
 # filling the 40 shared job slots (Josh, 4 Nov 08:20Z). Main runs always finish, and a newer main
 # push replaces any main run still waiting. Daily-release takes the newest CI-passed main.
 concurrency:
-  group: ward-flow-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && 'main' || format('{0}-{1}', github.event_name, github.run_id) }}
+  group: ward-flow-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && format('main-{0}', github.run_id) || format('{0}-{1}', github.event_name, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   plan:

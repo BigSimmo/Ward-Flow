@@ -35,6 +35,7 @@ type State = {
   contentsError?: string;
   staffIds?: string[];
   staffEntryError?: string;
+  backendDown?: boolean;
 };
 const directories: string[] = [];
 afterEach(() =>
@@ -117,6 +118,8 @@ else if (route.startsWith('git/ref/tags/')) {
   finish(sha);
 } else if (route.startsWith('releases?') && method === 'GET') {
   inject('listFailures'); finish(args.includes('--slurp') ? [state.records] : state.records);
+} else if (route.startsWith('issues?')) {
+  finish(state.backendDown ? [{ number: 999 }] : []);
 } else if (route === 'git/refs/heads/live' && method === 'PATCH') {
   if (fields.force !== 'false') fail('Ref rewrite was requested');
   inject('updateFailures'); state.current = fields.sha; inject('lostUpdateAck'); finish({});

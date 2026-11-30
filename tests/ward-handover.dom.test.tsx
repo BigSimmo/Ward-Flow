@@ -325,7 +325,7 @@ describe("Handover page", () => {
     renderHandover();
     await user.click(screen.getByTestId("ward-handover-share"));
     await user.click(screen.getByTestId("ward-handover-print"));
-    const sheet = screen.getByTestId("ward-handover-print-sheet");
+    const sheet = await screen.findByTestId("ward-handover-print-sheet");
     expect(sheet).toBeInTheDocument();
     expect(sheet.textContent ?? "").not.toMatch(/Government of Western Australia|NSQHS/);
     expect(sheet.textContent ?? "").not.toMatch(/WF-\d/);

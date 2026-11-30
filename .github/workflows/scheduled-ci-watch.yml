@@ -1,0 +1,51 @@
+name: Ward Flow scheduled workflow failure watch
+
+# Surfaces failures of silent scheduled workflows ("Ward Flow CI", "Ward Flow dependency audit",
+# "Ward Flow receipt clean-up") into one rolling GitHub issue mentioning @BigSimmo, while keeping
+# those source workflows read-only and M80-compliant. ("Ward Flow daily release" notifies via its
+# own notify job.)
+on:
+  workflow_run:
+    workflows:
+      - "Ward Flow CI"
+      - "Ward Flow dependency audit"
+      - "Ward Flow receipt clean-up"
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ward-scheduled-watch
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    name: Report scheduled workflow failure
+    if: ${{ github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or comment on scheduled failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: BigSimmo
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+          [ "$GH_REPO" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected repository" >&2; exit 1; }
+          LABEL="scheduled-workflow-failure"
+          day="$(TZ=Australia/Perth date +%Y-%m-%d)"
+          body="$(printf '@%s Scheduled workflow **%s** finished as `%s` on %s (Perth).\n\nRun: %s\n\nClose this issue once investigated or superseded by a green scheduled run.\n' "$OWNER" "$WORKFLOW_NAME" "$CONCLUSION" "$day" "$RUN_URL")"
+          gh label create "$LABEL" --color D93F0B --description "A scheduled Ward Flow workflow did not succeed" --force
+          open="$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --label "$LABEL" --title "Scheduled Ward Flow failure: $WORKFLOW_NAME ($day)" --body "$body"
+          fi

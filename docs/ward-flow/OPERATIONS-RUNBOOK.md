@@ -167,8 +167,7 @@ Railway deployment, and it never touches the database.
    such run shows as finished, then read `live` again and note where it is.
 3. Check that the earlier release still works with the current database schema and settings. Pair
    the site and backend versions. An older build may lack a later fix.
-4. Move `live` back to the commit of that `live-*` release. This is the only time `live` is moved
-   by hand, and only with Josh's yes:
+4. Move `live` back to the commit of that `live-*` release (either via `.github/workflows/rollback-live.yml` after setting `WARD_RELEASE_PAUSED=true` and typing `ROLLBACK_LIVE`, or directly with Josh's yes):
    `gh api -X PATCH repos/BigSimmo/Ward-Flow/git/refs/heads/live -f sha=<that commit> -F force=true`.
    The "Live protections" ruleset blocks this force move (D-121 status, 13 November 2026), so Josh
    first switches that ruleset off in the repository's Rules settings, the move is made, and Josh

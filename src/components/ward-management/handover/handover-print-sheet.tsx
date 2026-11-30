@@ -55,26 +55,11 @@ import {
 } from "./handover-print-pagination";
 import styles from "./handover-print-sheet.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+import { DEFAULT_PRINT_OPTIONS, type PrintOptions } from "./handover-print-options";
+
+export { DEFAULT_PRINT_OPTIONS, type PrintOptions };
 
 /* ------------------------------------------------------------------ options */
-
-export type PrintOptions = {
-  isbar: boolean;
-  beds: boolean;
-  holds: boolean;
-  signatures: boolean;
-  highlightFirst: boolean;
-  orientation: "landscape" | "portrait";
-};
-
-export const DEFAULT_PRINT_OPTIONS: PrintOptions = {
-  isbar: false,
-  beds: true,
-  holds: true,
-  signatures: true,
-  highlightFirst: false,
-  orientation: "landscape",
-};
 
 /** A4 in CSS pixels at 96 dpi. */
 const PAPER = {
@@ -295,7 +280,7 @@ export function HandoverPrintSheet({
         {/* Until a copy is prepared (onPrintPrepared), the open sheet is a preview, never a prepared copy. */}
         {preparedAt === null ? "Preview" : "Prepared"} {prepared}
         <span>
-          Page {pageNumber} of {totalPages} · Synthetic data, not a medical record
+          Page {pageNumber} of {totalPages} · Synthetic prototype. Synthetic data, not a medical record
         </span>
         {isNotUpdating(freshness) ? (
           <strong data-testid="handover-print-not-updating">

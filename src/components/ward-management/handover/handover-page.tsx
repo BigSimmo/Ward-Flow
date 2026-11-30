@@ -127,7 +127,13 @@ import {
 import pageTop from "../page-top-title.module.css";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { screenColumnsFor } from "./handover-screen-columns";
-import { DEFAULT_PRINT_OPTIONS, HandoverPrintSheet } from "./handover-print-sheet";
+import dynamic from "next/dynamic";
+import { withLoadRetry } from "@/components/ward-management/load-retry";
+import { DEFAULT_PRINT_OPTIONS } from "./handover-print-options";
+
+const HandoverPrintSheet = dynamic(
+  withLoadRetry(() => import("./handover-print-sheet").then((m) => m.HandoverPrintSheet), "Print sheet did not load"),
+);
 import { HandoverPhone } from "./handover-phone";
 import { BeforeHandoverReview } from "@/components/ward-management/review/todays-review-screen";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
