@@ -1,7 +1,7 @@
 "use client";
 import { forgetDowntimePack } from "./reports/downtime-pack";
 import { useEffect, useRef, useState } from "react";
-import { setActNowAppBadge } from "./shell/ward-act-now-notifications";
+import { getActNowNotificationPreference, setActNowAppBadge } from "./shell/ward-act-now-notifications";
 import { releasePhonePush, rememberPhonePushOwnership } from "./shell/ward-phone-push";
 import type { SharedView, SharedWorkspaceClient } from "./ward-shared-client";
 import {
@@ -134,6 +134,8 @@ export type WardCredentialForm = {
   updatePassword: (password: string) => Promise<void>;
   cancel: () => void;
 };
+/** Item 15 (30 Nov 2026 rulings): a hidden tab's read cadence while desktop act-now alerts are on. */
+const HIDDEN_TAB_ALERTS_POLL_MS = 60_000;
 /** P191 (Josh, 27 Oct 2026): a blocked saved sign-in is retried quietly after these waits first. */
 const RESTORE_RETRY_MS = [2_000, 5_000, 10_000];
 const restoreBlocked = (error: unknown) => !(error instanceof WardAuthError) || error.kind === "unavailable";
@@ -471,6 +473,8 @@ export function useWardSupabaseShared(
       }
       polling = startWardPolling({
         visible: () => typeof document === "undefined" || document.visibilityState !== "hidden",
+        // Item 15 (30 Nov 2026 rulings, R10): with desktop alerts on, a background tab reads once a minute.
+        hiddenDelay: () => (getActNowNotificationPreference() ? HIDDEN_TAB_ALERTS_POLL_MS : undefined),
         refresh: async () => {
           if (sessionEnded()) return false;
           const before = lastRead;
