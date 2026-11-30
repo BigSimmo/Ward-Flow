@@ -269,6 +269,14 @@ export const REFERRAL_GENDERS = ["Female", "Male", "Non-binary", "Different term
 export type ReferralGender = (typeof REFERRAL_GENDERS)[number];
 
 /**
+ * Mock-up U51 (30 Nov 2026): what a gender value reads on screen. The saved word "Different term"
+ * stays (R7, D-187 item 14); it shows as "Another term", the same last option the Sex question uses.
+ */
+export function genderLabel(gender: string): string {
+  return gender === "Different term" ? "Another term" : gender;
+}
+
+/**
  * 🔴 OWNER RULING R7, 25 September 2026 (`docs/ward-flow/decisions.md`): gender identity is
  * Female, Male, Non-binary, Different term, or not recorded (the field absent). Beds are allocated
  * by gender identity. **If either gender or recorded sex is anything other than female or male —

@@ -563,8 +563,16 @@ export function missingDestinationError(communityTeamChosen: boolean): string {
 }
 
 /** "To Moodjar and 1 more", or the single name. */
-export function recipientSummary(labels: string[]): string {
-  if (!labels.length) return "No location chosen yet";
+export function recipientSummary(labels: string[], destType?: string): string {
+  // Mock-up U35 (30 Nov 2026): a ward referral says what is missing in its own word.
+  if (!labels.length)
+    return destType === "ward"
+      ? "No ward chosen yet"
+      : destType === "community"
+        ? "No team chosen yet"
+        : destType === "ed"
+          ? "No ED chosen yet"
+          : "Nowhere chosen yet";
   const first = labels[0]!.split(" · ").at(-1);
   return labels.length === 1 ? `To ${first}` : `To ${first} and ${labels.length - 1} more`;
 }

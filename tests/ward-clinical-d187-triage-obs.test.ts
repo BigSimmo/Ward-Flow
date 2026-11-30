@@ -143,7 +143,7 @@ describe("D-187 item 14 (Q36): the bed finder's Ward for", () => {
       "Female",
       "Male",
       "Non-binary",
-      "Different term",
+      "Another term",
     ]);
   });
 

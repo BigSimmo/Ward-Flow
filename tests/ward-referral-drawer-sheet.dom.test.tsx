@@ -95,6 +95,8 @@ describe("referral slide-out, option B", () => {
     renderDrawer();
     fireEvent.click(steps().getByRole("button", { name: "Wards" }));
     fireEvent.click(screen.getAllByRole("checkbox")[0]!);
+    // Mock-up R5: the arrival fields fold behind one link until used.
+    fireEvent.click(screen.getByTestId("ward-referral-arrival-fields-open"));
     const transport = screen.getByLabelText("Transport") as HTMLSelectElement;
     expect(transport.value).toBe("");
     expect([...transport.options].slice(1).map((option) => option.value)).toEqual([...TRAVEL_MODES]);
@@ -104,7 +106,8 @@ describe("referral slide-out, option B", () => {
     renderDrawer();
     const rail = screen.getByTestId("ward-referral-summary-rail");
     expect(within(rail).getByRole("heading", { name: "Before you send" })).toBeInTheDocument();
-    expect(within(rail).getByText("Refer to")).toBeInTheDocument();
+    // Mock-up U35: an answered row (Refer to starts as a ward bed) leaves the rail; it lists what is open.
+    expect(within(rail).queryByText("Refer to")).not.toBeInTheDocument();
     // L1 (review 12 Oct 2026): one count. Audit three #40: while items are needed the steps say how
     // many and the footer names only who it goes to, so there is no second "of" count to compare.
     expect(document.body.textContent ?? "").not.toMatch(/\d+ of \d+ items still needed/u);
@@ -288,7 +291,8 @@ describe("one ready count (audit A2-9)", () => {
       .reduce((sum, n) => sum + n, 0);
     const rail = screen.getByTestId("ward-referral-summary-rail");
     expect(rail).not.toHaveTextContent(/\d+ of \d+ ready/u);
-    expect(rail).toHaveTextContent(SETTINGS_DEMO_PROFILE.name);
+    // Mock-up U35: the filled contact is answered, so the rail no longer repeats it.
+    expect(rail).not.toHaveTextContent(SETTINGS_DEMO_PROFILE.name);
     expect(rail).not.toHaveTextContent("to fill at Send");
     expect(left).toBeGreaterThanOrEqual(1);
   });
@@ -306,6 +310,9 @@ describe("needs cards and the clearance checklist", () => {
     renderDrawer();
     fireEvent.click(steps().getByRole("button", { name: "Clearance" }));
     const checklist = screen.getByTestId("ward-referral-clearance-checklist");
+    // Mock-up U9: the checklist folds under the required question until opened.
+    expect(within(checklist).queryAllByRole("group")).toHaveLength(0);
+    fireEvent.click(within(checklist).getByRole("button", { name: /Add checklist detail/ }));
     expect(within(checklist).getAllByRole("group")).toHaveLength(6);
     expect(checklist).toHaveTextContent("0 of 6 done");
     fireEvent.click(within(within(checklist).getByRole("group", { name: "ECG" })).getByLabelText("Done"));

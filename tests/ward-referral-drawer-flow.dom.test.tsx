@@ -74,8 +74,8 @@ function answer(label: string, answer: string) {
 describe("approved four-tab referral drawer journey", () => {
   it("warns on an unconfirmed catchment and places the story in Referral, documents in Documentation", () => {
     setup();
-    // v6 (ReferralDrawer.webp): the footer always offers "Next, referral"; it checks the patient step when pressed.
-    expect(screen.getByRole("button", { name: "Next, referral" })).toBeInTheDocument();
+    // v6 (ReferralDrawer.webp): the footer always offers "Next"; it checks the patient step when pressed.
+    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
     tab("Wards");
     fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
     // FORM-REF (Josh, 5 Nov 2026): the catchment warns in Before you send and never stops Send.
@@ -83,7 +83,7 @@ describe("approved four-tab referral drawer journey", () => {
     expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent("Not recorded: catchment");
     tab("Patient");
     confirmCatchment();
-    next("Next, referral");
+    next("Next");
     // The story sits in the "More clinical detail" fold, closed until something is in it.
     fireEvent.click(within(screen.getByTestId("ward-referral-fold-clinical")).getByText("More clinical detail"));
     expect(screen.getByLabelText(/Patient story/)).toBeVisible();
@@ -124,13 +124,13 @@ describe("approved four-tab referral drawer journey", () => {
   it("uploads actual charts, opens contact confirmation without dispatching, then sends once to selected inboxes", async () => {
     setup(true);
     confirmCatchment();
-    next("Next, referral");
+    next("Next");
     fireEvent.click(screen.getByRole("button", { name: "Emergency" }));
     fireEvent.change(screen.getByLabelText("Referring emergency department"), { target: { value: "RPH" } });
     fireEvent.change(screen.getByLabelText(/Patient story/), {
       target: { value: "Synthetic patient story for inbox review" },
     });
-    next("Next, clearance");
+    next("Next");
     answer("Has the patient been medically cleared?", "No");
     typeDate(screen.getByLabelText("Expected clearance"), "2026-10-07T18:00");
     fireEvent.change(screen.getByLabelText("Contact name"), { target: { value: "Demo Doctor" } });
@@ -145,16 +145,21 @@ describe("approved four-tab referral drawer journey", () => {
     await waitFor(() => expect(screen.getAllByRole("button", { name: "Replace" })).toHaveLength(2), {
       timeout: 10_000,
     });
-    next("Next, wards");
+    next("Next");
     const locations = screen.getByRole("list", { name: "Destinations" });
     const first = within(locations).getByRole("checkbox", { name: /Dabakarn/ });
     fireEvent.click(first);
+    // Mock-up R5: the optional arrival fields fold behind one link.
+    fireEvent.click(screen.getByTestId("ward-referral-arrival-fields-open"));
     expect(screen.getByLabelText("Arrival, demo time")).toBeVisible();
     // The seeded referrals already carry authored intakes, so count from that baseline.
     const baseline = Number(screen.getByTestId("submitted-count").textContent);
     fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
     expect(screen.getByRole("heading", { name: "Confirm and send" })).toBeVisible();
     expect(screen.getByTestId("submitted-count")).toHaveTextContent(String(baseline));
+    // Mock-up R6: a contact that matches the profile is one line; Change opens the five boxes.
+    const contactLine = screen.queryByTestId("ward-referral-contact-line");
+    if (contactLine) fireEvent.click(within(contactLine).getByRole("button", { name: "Change" }));
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Demo Sender" } });
     fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "sender@example.com" } });
     fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "0412345678" } });
@@ -199,7 +204,7 @@ describe("errors mark and move to the field at fault (DA-12)", () => {
     );
     fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });
     // Gender (WS-01) now sits on the Referral step, with urgency; answer both so the legal status is the one thing left.
-    next("Next, referral");
+    next("Next");
     // A person whose gender is on the record is not asked again (the question sits behind "Change").
     const gender = screen.queryByTestId("ward-referral-gender");
     if (gender) fireEvent.change(gender, { target: { value: "not_recorded" } });
@@ -216,7 +221,7 @@ describe("errors mark and move to the field at fault (DA-12)", () => {
     });
     const team = screen.queryByLabelText(/Referring community service/);
     if (team) fireEvent.change(team, { target: { value: "Synthetic referring service" } });
-    next("Next, clearance");
+    next("Next");
 
     expect(legal()).toHaveAttribute("aria-invalid", "true");
     expect(legal()).toHaveAccessibleDescription(legalError);
@@ -256,7 +261,7 @@ describe("errors mark and move to the field at fault (DA-12)", () => {
 
 describe("an ED referral's expected arrival time (PR #1474 review)", () => {
   const arrival = () => screen.getByLabelText("Expected arrival, demo time");
-  const nextFromReferral = () => fireEvent.click(screen.getAllByRole("button", { name: /^Next, /u }).at(-1)!);
+  const nextFromReferral = () => fireEvent.click(screen.getAllByRole("button", { name: /^Next$/u }).at(-1)!);
 
   it("holds the referral while a typed arrival is not a real time, and lets an empty one through", () => {
     setup();

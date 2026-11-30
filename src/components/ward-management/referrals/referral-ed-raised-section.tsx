@@ -122,8 +122,9 @@ export function ReferralEdRaisedSection({
                         href={movementHref(movement.id)}
                         className={buttonClass({ variant: "ghost", size: "sm", className: styles.openLink })}
                       >
-                        {/* A quiet link, not eight outlined buttons; the name says whose movement. */}
-                        Movement
+                        {/* A quiet link, not eight outlined buttons; the name says whose movement.
+                            Mock-up U68 (30 Nov 2026): it reads Open, as other row links do. */}
+                        Open
                         <span className="sr-only">, {nameFor(who.formalName, who.umrn)}</span>
                       </Link>
                       {/* RQ9: the ED sent this referral, so its sheet opens on where it was sent. */}

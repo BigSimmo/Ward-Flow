@@ -922,7 +922,11 @@ export function ReferralBoard({
       onChange={setView}
       items={[
         // D-285: the desk's tab counts the rows its Queue tab lists, the same set as its title and rail.
-        { id: "queue", label: edDesk ? "Open" : "Queue", count: coordinatorTop ? queued.length : deskCount },
+        {
+          id: "queue",
+          label: edDesk ? "Open" : coordinatorTop ? "To decide" : "Queue",
+          count: coordinatorTop ? queued.length : deskCount,
+        },
         { id: "history", label: "History", count: decidedTotal },
       ]}
     />
@@ -1553,7 +1557,7 @@ export function ReferralBoard({
 
         <WardPrototypeFooter
           testId="ward-referral-board-governance"
-          note="It places nobody; coordinators record referral decisions one at a time · Not approved for clinical use"
+          note="It places nobody; decisions are recorded one at a time · Not approved for clinical use"
         />
       </main>
     </div>

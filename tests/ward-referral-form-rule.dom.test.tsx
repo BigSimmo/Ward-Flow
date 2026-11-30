@@ -70,7 +70,7 @@ describe("New referral form rule (FORM-REF)", () => {
     );
     chooseSampleReferralPerson();
     // The catchment is not confirmed: the next step opens anyway.
-    next("Next, referral");
+    next("Next");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     // The patient story sits in the collapsed "More clinical detail" fold.
     fireEvent.click(within(screen.getByTestId("ward-referral-fold-clinical")).getByText("More clinical detail"));
@@ -79,13 +79,13 @@ describe("New referral form rule (FORM-REF)", () => {
     expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent(
       /^Not recorded: catchment.*\. You can still send\.$/,
     );
-    next("Next, clearance");
+    next("Next");
     // Clearance still to come: the expected time and clarification contact warn, never block.
     answer("Has the patient been medically cleared?", "No");
     expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent(
       "expected clearance time, clarification contact, clarification phone",
     );
-    next("Next, wards");
+    next("Next");
     expect(screen.queryByRole("alert")).toBeNull();
     const locations = screen.getByRole("list", { name: "Destinations" });
     fireEvent.click(within(locations).getAllByRole("checkbox")[0]!);
@@ -119,14 +119,16 @@ describe("New referral catchment after another patient-step error", () => {
     );
     chooseSampleReferralPerson("UM100005");
     fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "" } });
-    next("Next, referral");
+    next("Next");
     // The age band blocks and is marked.
     expect(screen.getByLabelText("Age band")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("link", { name: "Choose the age band" })).toBeInTheDocument();
     // The catchment and home region only warn: nothing in the card says it is required or invalid.
     expect(screen.queryByText("Confirm the catchment before continuing")).toBeNull();
     expect(screen.queryByText("Use the suggested catchment or change it before continuing")).toBeNull();
-    const card = screen.getByRole("heading", { name: "Catchment" }).closest("section")!;
+    // Mock-up U35: with a suburb on the record the catchment is one line, not a headed card.
+    const card = (screen.queryByRole("heading", { name: "Catchment" })?.closest("section") ??
+      screen.getByTestId("ward-referral-catchment-line"))!;
     expect(card.querySelector("[data-referral-invalid]")).toBeNull();
     expect(card.querySelector('[aria-invalid="true"]')).toBeNull();
   });
@@ -147,11 +149,11 @@ describe("New referral legal status (LEGAL-REF)", () => {
     const legal = screen.getByLabelText("Legal status");
     // A registered person with no legal status on record opens unanswered, never on a default.
     expect(legal).toHaveValue("");
-    next("Next, clearance");
+    next("Next");
     expect(screen.getByRole("alert")).toHaveTextContent('Choose the legal status, or "Not yet recorded".');
     fireEvent.change(legal, { target: { value: "Not yet recorded" } });
     expect(legal).toHaveValue("Not yet recorded");
-    next("Next, clearance");
+    next("Next");
     expect(screen.queryByText('Choose the legal status, or "Not yet recorded".')).not.toBeInTheDocument();
   });
 });
@@ -173,7 +175,7 @@ describe("New referral location from the sending desk", () => {
     tab("Referral");
     expect(screen.getByLabelText(/Referring emergency department/)).toHaveValue("RPH");
     fireEvent.change(screen.getByLabelText("Legal status"), { target: { value: "Not yet recorded" } });
-    next("Next, clearance");
+    next("Next");
     expect(screen.queryByText("Choose the referring emergency department.")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ward-referral-send-warnings")?.textContent ?? "").not.toMatch(/location of referral/);
   });
@@ -190,7 +192,7 @@ describe("New referral location from the sending desk", () => {
     const origin = screen.getByLabelText(/Referring emergency department/);
     fireEvent.change(origin, { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("Legal status"), { target: { value: "Not yet recorded" } });
-    next("Next, clearance");
+    next("Next");
     expect(screen.getByRole("alert")).toHaveTextContent("Choose the referring emergency department.");
     // The blocking field is named in the step's error summary and marked beside the field.
     expect(screen.getByRole("link", { name: "Choose the referring emergency department" })).toHaveAttribute(
@@ -199,7 +201,7 @@ describe("New referral location from the sending desk", () => {
     );
     expect(origin).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(origin, { target: { value: "SCGH" } });
-    next("Next, clearance");
+    next("Next");
     expect(screen.queryByText("Choose the referring emergency department.")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Choose the referring emergency department" })).toBeNull();
     expect(origin).not.toHaveAttribute("aria-invalid", "true");
@@ -218,7 +220,7 @@ describe("New referral location from the sending desk", () => {
     const origin = screen.getByLabelText(/Referring service location/) as HTMLSelectElement;
     fireEvent.change(origin, { target: { value: origin.options[1]!.value } });
     fireEvent.change(screen.getByLabelText("Legal status"), { target: { value: "Not yet recorded" } });
-    next("Next, clearance");
+    next("Next");
     const team = screen.getByLabelText(/Referring community service/);
     expect(screen.getByRole("link", { name: "Record the referring community service" })).toHaveAttribute(
       "href",

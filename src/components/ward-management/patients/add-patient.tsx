@@ -25,6 +25,7 @@ import {
   GENDERS,
   type Gender,
 } from "@/components/ward-management/ward-patients";
+import { genderLabel } from "@/components/ward-management/ward-model-vocabulary";
 import {
   Avatar,
   Badge,
@@ -184,7 +185,7 @@ const GENDER_UNCHOSEN = "" as const;
 type GenderChoice = Gender | typeof GENDER_NOT_RECORDED | typeof GENDER_UNCHOSEN;
 
 const GENDER_ITEMS: ChoiceItem<GenderChoice>[] = [
-  ...GENDERS.map((gender) => ({ id: gender, label: gender })),
+  ...GENDERS.map((gender) => ({ id: gender, label: genderLabel(gender) })),
   { id: GENDER_NOT_RECORDED, label: "Not recorded" },
 ];
 
@@ -1105,7 +1106,7 @@ export function AddPatientForm() {
                         <span className={styles.choiceLabel} id="apGenderL">
                           Gender
                         </span>
-                        <span className={styles.choiceHint}>For bed matching</span>
+                        <span className={styles.choiceHint}>Drives bed matching</span>
                       </div>
                       <div data-testid="ward-add-patient-gender">
                         <Segmented
@@ -1153,9 +1154,13 @@ export function AddPatientForm() {
                 )}
               </div>
               <div className={styles.submitActions}>
+                {/* Mock-up U64 (30 Nov 2026): Reset is a quiet link; Add patient is the one filled
+                    button, and stays filled (dimmed) until the form can be sent. */}
                 <Button
                   variant="ghost"
+                  size="sm"
                   icon={RotateCcw}
+                  className={styles.resetLink}
                   data-testid="ward-add-patient-reset"
                   disabled={isSubmitting}
                   onClick={performReset}
@@ -1186,7 +1191,7 @@ export function AddPatientForm() {
                   type="submit"
                   variant="pri"
                   icon={UserPlus}
-                  className={answered && !isSubmitting ? undefined : styles.submitOff}
+                  className={answered && !isSubmitting ? undefined : styles.submitOffMain}
                   data-testid="ward-add-patient-submit"
                   disabledReason={registrationUnavailable}
                   aria-disabled={answered && !isSubmitting ? undefined : "true"}

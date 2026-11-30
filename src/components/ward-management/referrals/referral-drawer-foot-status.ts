@@ -12,6 +12,8 @@ export function drawerFootStatus(f: {
   sentAt: Instant | null;
   now: Instant;
   recipientLabels: string[];
+  /** Mock-up U35: names the missing pick ("No ward chosen yet"). */
+  destType?: string;
   submissionAwaitingRecord: boolean;
   flowError: string | null;
   confirmationOpen: boolean;
@@ -44,7 +46,7 @@ export function drawerFootStatus(f: {
       second: "Check the Referrals board before sending again.",
     };
   }
-  const second = recipientSummary(f.recipientLabels);
+  const second = recipientSummary(f.recipientLabels, f.destType);
   // #823: a refused Send's "Enter your name…" line is a snapshot. The live contact count below takes
   // its place, so the warning goes as soon as the contact fields are valid, not at the next Send.
   const contactSnapshot = f.flowError !== null && isMissingContactMessage(f.flowError);
