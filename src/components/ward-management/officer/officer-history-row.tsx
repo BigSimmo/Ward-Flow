@@ -40,3 +40,15 @@ export function OfficerDeliveredRow(props: {
     </li>
   );
 }
+
+/**
+ * U16 (friction review, 30 Nov 2026): the officer's own desk is sent only jobs still on the road
+ * (`scopeWorkspace`, Josh's yes of 15 Oct 2026: a collection, never the rest of the journey), so its
+ * Arrived today list is always empty. It said "Nothing delivered yet today" while the full-access
+ * view listed 6. The officer's desk now says why the list is empty; the access rule is unchanged.
+ */
+export function deliveredEmptyWords(officerDesk: boolean): { title: string; meta?: string } {
+  return officerDesk
+    ? { title: "Arrived jobs leave this desk.", meta: "A job drops off your list once it arrives at the ward." }
+    : { title: "Nothing delivered yet today." };
+}
