@@ -844,7 +844,8 @@ export function executiveJourney(
     } else {
       const past = c(
         `${group.id}:pastDay`,
-        group.rows.filter((row) => input.now - row.openedAt >= LONG_WAIT_MINUTES).length,
+        // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past a day.
+        group.rows.filter((row) => !row.edArrivalNotRecorded && input.now - row.openedAt >= LONG_WAIT_MINUTES).length,
       );
       const urgent = c(`${group.id}:urgent`, group.rows.filter((row) => row.flaggedUrgent).length);
       release.subset(total, past);

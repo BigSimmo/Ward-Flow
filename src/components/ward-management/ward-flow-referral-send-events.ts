@@ -42,6 +42,7 @@ import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning"
 import type { ReferralSendEventHelpers, WardFlowState } from "./ward-flow-reducer";
 import { isCommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
 import { communityPurposeOf } from "@/components/ward-management/ward-referrals";
+import { OPEN_BED_REQUEST_REFUSAL } from "@/components/ward-management/ward-refusal-words";
 
 /**
  * Raising, sending, correcting and withdrawing a referral: `reduceClinicalEvent`'s cases for these
@@ -295,19 +296,46 @@ export function reduceReferralSendEvent(
         return reject(state, event, "RAISE_REFERRAL patientId must name a patient this system already holds");
       }
       /**
+       * Item 32 (30 Nov 2026 rulings, MECH-3): one identified person has one open bed request. A
+       * second would put them twice on the ED and coordinator queues, each with its own wait clock,
+       * and have two wards assess one person. Open is `isOpen`'s rule (not closed, not arrived),
+       * written out because importing `ward-derivations.ts` here would be circular. A person with no
+       * record on file is never anyone's duplicate. The refusal names no other site or journey.
+       */
+      const openRequest =
+        patientId === undefined
+          ? undefined
+          : state.movements.find(
+              (movement) => movement.patientId === patientId && !movement.closure && movement.stage !== "arrived",
+            );
+      if (openRequest) {
+        return reject(state, event, OPEN_BED_REQUEST_REFUSAL);
+      }
+      /**
        * WT-04 and WT-30 (walk-through, 26 Oct 2026): a journey started from an ED referral a ward
        * accepted opens when the person was recorded in the department, or else when the referral was
        * sent, never later than now. The ED wait clock keeps the time already waited, and the stage
        * history carries the recorded request and acceptance times instead of the pull time.
        */
       const edReferral = department && continuedAcceptance ? raisedFrom : undefined;
-      const openedAt = edReferral
-        ? Math.min(
-            edReferral.inDepartmentAt ?? edReferral.triagedAt ?? edReferral.raisedAt,
-            edReferral.raisedAt,
-            event.now,
-          )
-        : event.now;
+      /**
+       * Item 2 (30 Nov 2026 rulings, CLIN Q2): the ED 24 hour clock starts at the recorded ED
+       * arrival, on every path. The arrival is the linked referral's earliest recorded presence:
+       * `inDepartmentAt` or `triagedAt`, whichever came first (triage implies presence, as
+       * `hasArrivedInDepartment` reads it; the earlier one never hides time already waited). A journey at a department with no recorded arrival opens as before and is
+       * marked `edArrivalNotRecorded`, so its row says so and it is never counted past 24 hours
+       * (the D-210 item 4 pattern).
+       */
+      const presence = [raisedFrom?.inDepartmentAt, raisedFrom?.triagedAt].filter(
+        (at): at is Instant => at !== undefined,
+      );
+      const recordedEdArrival = department && presence.length > 0 ? Math.min(...presence) : undefined;
+      const openedAt =
+        recordedEdArrival !== undefined
+          ? Math.min(recordedEdArrival, event.now)
+          : edReferral
+            ? Math.min(edReferral.raisedAt, event.now)
+            : event.now;
       const acceptedAt = continuedAcceptance
         ? Math.min(continuedAcceptance.decidedAt ?? event.now, event.now)
         : undefined;
@@ -326,6 +354,7 @@ export function reduceReferralSendEvent(
                 : { transportNeed: { needed: false, at: event.now } }),
             }),
         openedAt,
+        ...(department && recordedEdArrival === undefined ? { edArrivalNotRecorded: true as const } : {}),
         patientId,
         // `undefined` when nobody referred this person, a real answer. Never a manufactured id: the
         // guard above refuses anything that does not resolve.

@@ -149,7 +149,9 @@ export function EdIndex({
     return edHomeSummaries(movements, now, accessTarget).map((summary) => {
       const people = summary.open
         .map((movement): EdPerson => {
-          const wait = minutesInEd(movement, now);
+          // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past a wait line.
+          const inEd = minutesInEd(movement, now);
+          const wait = inEd ?? 0;
           const sinceReferral = minutesSinceReferral(movement, now);
           const destination = movement.acceptedUnitId
             ? units.find((unit) => unit.id === movement.acceptedUnitId)?.name
@@ -162,6 +164,7 @@ export function EdIndex({
             umrn: resolved.umrn,
             href: patientHref(person?.id ?? movement.id),
             wait,
+            ...(inEd === undefined ? { arrivalNotRecorded: true as const } : {}),
             sinceReferral,
             clock: wait >= accessTarget ? "past" : wait >= ED_SEVERE_PRESSURE_WAIT_MINUTES ? "severe" : "in",
             stage: STAGE_LABEL[movement.stage],

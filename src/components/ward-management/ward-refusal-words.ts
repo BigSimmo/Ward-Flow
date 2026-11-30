@@ -38,11 +38,19 @@ export function refusalLine(why: string, next: string): string {
 }
 
 /**
+ * Item 32 (30 Nov 2026 rulings, MECH-3): the engine's refusal of a second open bed request for one
+ * person. It names no other site; the ED form links to the open request when that desk can see it.
+ */
+export const OPEN_BED_REQUEST_REFUSAL = "This person already has an open bed request";
+const OPEN_BED_REQUEST_LINE = refusalLine(OPEN_BED_REQUEST_REFUSAL, "Open that request instead of asking again");
+
+/**
  * Engine reasons that have their own line, matched before the generic rules, so a reason that
  * names an action code still reads as a specific next step (B2d-Q-1) and never falls back to
  * "could not record this change". Add a pattern here when a desk can meet the refusal.
  */
 const SPECIFIC_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/This person already has an open bed request/u, OPEN_BED_REQUEST_LINE],
   [
     /transport job booked; cancel it \(CANCEL_TRANSPORT\) before releasing the pull/u,
     refusalLine("Transport is booked", "Cancel the transport booking first, then undo the pull"),

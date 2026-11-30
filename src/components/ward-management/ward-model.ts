@@ -581,6 +581,14 @@ export type Movement = MovementBase & {
    */
   patientId?: PatientId;
   openedAt: Instant;
+  /**
+   * Item 2 (30 Nov 2026 rulings): this journey started at an ED with no recorded ED arrival time,
+   * so `openedAt` is when the request was raised, not when the person arrived. The ED wait clock
+   * (`edWaitStart`, `ward-shared-figures.ts`) then has no start: the row says "ED arrival time not
+   * recorded" and the person is never counted past 24 hours or another wait limit. Absent on every
+   * seeded and older record, whose `openedAt` is the ED arrival.
+   */
+  edArrivalNotRecorded?: true;
   /** A ward's own copy only (D-80): the accepted person's last discharge in the readmission window. */
   readmissionDischargedAt?: Instant;
   /**

@@ -3,7 +3,10 @@
 // "Ask for a bed": the form that raises a movement from a referral in this department's
 // inbox. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
+import Link from "next/link";
 import { useRef, useState } from "react";
+import { movementHref } from "@/components/ward-management/shell/ward-facade";
+import { OPEN_BED_REQUEST_REFUSAL } from "@/components/ward-management/ward-refusal-words";
 import { DateField, DisabledReason, type ChoiceItem, type ListPickerOption } from "@/components/wf";
 import { legalFormName, SELECTABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
 import { legalFormStatusWarning } from "@/components/ward-management/ward-legal-form-fit";
@@ -174,7 +177,16 @@ function EdRaiseIntoMovementForm({ ctx }: { ctx: EdScreenContext }) {
     submitReferral,
     referralFieldsDisabled,
     referralSaveMessage,
+    movements,
   } = ctx;
+  // Item 32 (30 Nov 2026 rulings): a refused second bed request links to the open one, when this
+  // desk can see it. Open is `isOpen`'s rule: not closed and not arrived.
+  const openRequest =
+    referralSaveMessage?.includes(OPEN_BED_REQUEST_REFUSAL) && draft.patientId !== undefined
+      ? movements.find(
+          (movement) => movement.patientId === draft.patientId && !movement.closure && movement.stage !== "arrived",
+        )
+      : undefined;
   const formRef = useRef<HTMLFormElement>(null);
   const [attempted, setAttempted] = useState(false);
   const answers = { ...draft, patientFound: draft.patientId !== undefined };
@@ -525,6 +537,14 @@ function EdRaiseIntoMovementForm({ ctx }: { ctx: EdScreenContext }) {
           {referralSaveMessage ? (
             <p role="status" id="ward-ed-referral-save-message">
               {referralSaveMessage}
+              {openRequest ? (
+                <>
+                  {" "}
+                  <Link href={movementHref(openRequest.id)} data-testid="ward-ed-referral-open-request">
+                    Open the bed request
+                  </Link>
+                </>
+              ) : null}
             </p>
           ) : null}
           {referralBlocked ? (

@@ -491,6 +491,8 @@ function countsOnlyMovement(movement: Movement): Movement {
       "patientId",
       "originEdId",
       "openedAt",
+      // Item 2 (30 Nov 2026 rulings): without it a scoped count would read the raise time as arrival.
+      "edArrivalNotRecorded",
       "referralId",
       "flaggedUrgent",
       "urgency",

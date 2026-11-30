@@ -239,7 +239,10 @@ export function movementIsUrgentForServiceSafety(
   if (movement.escalation !== undefined) return true;
   const [soleGroup] = delayGroups([movement], units, now, dueSoonThresholdsOf(configuration));
   if (soleGroup !== undefined && SEVERE_CAUSES.includes(soleGroup.cause)) return true;
-  return isOpen(movement) && now - movement.openedAt >= configuration.edAccessTargetMinutes;
+  // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past the access target.
+  return (
+    isOpen(movement) && !movement.edArrivalNotRecorded && now - movement.openedAt >= configuration.edAccessTargetMinutes
+  );
 }
 
 /**
