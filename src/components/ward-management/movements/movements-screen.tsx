@@ -79,7 +79,7 @@ import { MovementDrawer } from "./movement-drawer";
 import { MovementHorizonGantt } from "./movement-horizon-gantt-lazy";
 import { MovementsTimelineSwitch, setTrafficView, useTrafficView } from "./movements-timeline-switch";
 import { rankCorridorPairs } from "./movement-corridor-pairs";
-import { isCoordinatorStep, movementNextStep } from "./movement-next-step";
+import { coordinatorQueueWords, isCoordinatorStep, movementNextStep } from "./movement-next-step";
 import { useSenderPresentation } from "../ward-sender-presentation";
 import { movementPresentation } from "../ward-partial-view-presenters";
 import flow from "./movement-flow.module.css";
@@ -174,6 +174,8 @@ export function MovementsScreen() {
   // them). The officers' Transport board and the coordinator's queue are not this desk's.
   const access = useEffectiveWardAccess();
   const community = access.role === "community";
+  // The full-access demo desk is the coordinator's (role "coordinator", any scope).
+  const coordinatorDesk = access.role === "coordinator";
   // WF-10: only desks that may open the Transport desk see its link, as on the phone sheet.
   const canOpenHref = useCanOpenHref();
   const teamName = access.scope.kind === "team" ? access.scope.teamName : undefined;
@@ -806,6 +808,7 @@ export function MovementsScreen() {
     now,
     thresholds,
   ); // Wait order only (Audit 1, Josh 20 Oct 2026, D-71): flags and tier never move a row.
+  const queueWords = coordinatorQueueWords(myQueue.length, coordinatorDesk);
   // Phone nav cards: who is inbound to a ward, and the ranked ED to ward corridors.
   const phoneInbound = openMovements.filter((movement) => movement.acceptedUnitId);
   const phoneInboundWards = new Set(phoneInbound.map((movement) => movement.acceptedUnitId)).size;
@@ -1025,11 +1028,12 @@ export function MovementsScreen() {
                   <HeroAct
                     tone="warning"
                     testId="movements-queue"
-                    title={`${myQueue.length} in your queue`}
+                    // U4 (friction review, 30 Nov 2026): only the coordinator's desk calls it "your queue".
+                    title={queueWords.title}
                     // Live walk 16 Nov 2026: one line on why this differs from the open count.
-                    sub="Waiting on you"
+                    sub={queueWords.sub}
                     action={{
-                      label: "Next in my queue",
+                      label: queueWords.action,
                       phoneLabel: "Next",
                       onClick: () => openFromHero(myQueue[0].id),
                       testId: "movements-next-in-queue",

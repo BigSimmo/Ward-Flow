@@ -594,7 +594,8 @@ function bedKindGateDetail(needsSecureBed: boolean, unit: Unit): string {
     }
     return unitHasLockedBeds(unit)
       ? `${unit.name} has locked beds but no locked bed is free (${designationSummary(unit)})`
-      : `${unit.name} has no locked beds (${designationSummary(unit)})`;
+      : // U5 (friction review, 30 Nov 2026): "(All open)" only repeated "no locked beds".
+        `${unit.name} has no locked beds`;
   }
   if (unit.allocatable.value <= 0) return `${unit.name} has no free bed`;
   return openBedsFree(unit) > 0

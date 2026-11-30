@@ -793,7 +793,7 @@ export function ReferralBoard({
   const deskTitle = edDesk
     ? edDeskView.heroTitle
     : community
-      ? communityQueueTitle(queued.length, community.teamLabel)
+      ? communityQueueTitle(queued.length, community.teamLabel, community.teamToAnswer)
       : wardDesk
         ? (wardDeskTitle(ownWardName, wardAnswerCount) ?? `${wardAnswerCount} awaiting decision`)
         : siteDeskTitle(deskCount, siteName);

@@ -50,6 +50,8 @@ import {
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { pullBlockedReason } from "./ward-pull-blocked";
+import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
+import type { BedItem } from "./ward-bed-tone";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
 import { observationSummary } from "@/components/ward-management/ward-observation";
@@ -93,6 +95,8 @@ interface WardArrivalsCorridorProps {
   rejections: Rejection[];
   overrideReasonForm: (movementId: string) => React.ReactNode;
   onPullPatient?: (movementId: string, unitId: string) => void;
+  /** The ward's beds, so the arrival toast can name the bed (U6). Left out, it names none. */
+  beds?: readonly BedItem[];
 }
 
 export function WardArrivalsCorridor({
@@ -113,6 +117,7 @@ export function WardArrivalsCorridor({
   rejections,
   overrideReasonForm,
   onPullPatient,
+  beds = [],
 }: WardArrivalsCorridorProps) {
   // Audit r1 item 4: the journey whose arrival is waiting on the fit to travel warning.
   const [arriveCheckId, setArriveCheckId] = React.useState<string | null>(null);
@@ -176,7 +181,7 @@ export function WardArrivalsCorridor({
         ...(exception ? { exception } : {}),
       },
       {
-        success: `Arrival recorded for ${resolvePatientIdentity(movement).displayName}`,
+        success: arrivalRecordedWords(resolvePatientIdentity(movement).displayName, movement, beds),
         who: resolvePatientIdentity(movement).displayName,
         undo: (at) => ({
           type: "UNDO_TRANSPORT_STEP",
@@ -320,7 +325,12 @@ export function WardArrivalsCorridor({
                       data-testid={`ward-eligibility-warning-${movement.id}`}
                       data-level={eligibilityIssue.level}
                     >
-                      {eligibilityIssue.text}
+                      {/* U6 (friction review, 30 Nov 2026): when the only unmet check is a free bed,
+                          the card says the Pull the bed reason once, in the ward's words. */}
+                      {blocked !== undefined &&
+                      eligibilityIssue.failedGates.every((gate) => gate.gate === "allocatable_bed")
+                        ? blocked
+                        : eligibilityIssue.text}
                     </span>
                   ) : null}
                 </div>
@@ -445,7 +455,8 @@ export function WardArrivalsCorridor({
                               }
                         }
                       >
-                        Confirm arrival
+                        {/* U6 (friction review, 30 Nov 2026): the dialog's own words. */}
+                        Record arrival
                       </Button>
                       {arriveBlocked ? (
                         <span id={`ward-confirm-arrival-unavailable-${movement.id}`} className="sr-only">

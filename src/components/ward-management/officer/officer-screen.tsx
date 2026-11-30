@@ -118,7 +118,7 @@ import { renderArrivalsCard } from "./officer-arrivals-card";
 import { OfficerOrderNote, useOfficerDelayedFilter } from "./officer-order-note";
 import { DIVERTED_END_LINE, type OfficerDetailTab, type OfficerJobDetailContext } from "./officer-job-detail";
 import { OfficerJobPanel, formsMissingNote } from "./officer-job-panel";
-import { OfficerDeliveredRow } from "./officer-history-row";
+import { OfficerDeliveredRow, deliveredEmptyWords } from "./officer-history-row";
 import {
   NeedsTransportCard,
   OfficerBookingPanel,
@@ -1335,7 +1335,7 @@ export function OfficerScreen() {
                     </ul>
                   ) : (
                     <div className={styles.filterEmpty}>
-                      <EmptyState icon={Circle} title="Nothing delivered yet today." />
+                      <EmptyState icon={Circle} {...deliveredEmptyWords(officerDesk)} />
                     </div>
                   )}
                 </TabPanel>

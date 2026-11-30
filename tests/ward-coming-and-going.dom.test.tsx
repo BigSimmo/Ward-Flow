@@ -113,7 +113,7 @@ describe("Coming and going (wave 4)", () => {
     expect(within(part).getByRole("button", { name: "All discharges · 11 open" })).toBeInTheDocument();
 
     const pull = within(part).getByRole("button", { name: "Pull the bed Pellingworth, Keira" });
-    const confirm = within(part).getByRole("button", { name: "Confirm arrival Marrowvale, Gianna" });
+    const confirm = within(part).getByRole("button", { name: "Record arrival Marrowvale, Gianna" });
     // One filled button per panel, desk-aware (main-ward-*): the ward desk's rows carry Confirm
     // arrival, so it is the filled one there; Pull the bed is outlined beside it.
     expect(pull.className).not.toBe(confirm.className);

@@ -5164,7 +5164,11 @@
 .a2Facts .arrivalLate.arrivalLate,
 .a2Facts .transitBadgeOverdue.transitBadgeOverdue,
 /* Audit four 93: a form-expiry warning wraps in full, and so does the line above it at tablet width. */
-.a2Facts .accessWarning.accessWarning {
+.a2Facts .accessWarning.accessWarning,
+/* Friction review U15: inside the Referral (place) cell the two-line clamp above out-weighs this, so
+   the legal mismatch warning was cut mid sentence at tablet width. */
+.a2Facts.a2Place .accessWarning.accessWarning {
+  display: block;
   overflow: visible;
   overflow-wrap: anywhere;
   text-overflow: clip;

@@ -221,7 +221,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
           {row.action === "pull" ? (
             row.alsoArrive ? (
               <Button variant="sec" size="sm" onClick={() => props.onConfirmArrival(row)}>
-                Confirm arrival <SrOnly>{row.name}</SrOnly>
+                Record arrival <SrOnly>{row.name}</SrOnly>
               </Button>
             ) : null
           ) : row.action === "release-diverted" && props.onReleaseDiverted ? (
@@ -245,7 +245,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
               reasonDisplay="tooltip"
               onClick={() => props.onConfirmArrival(row)}
             >
-              Confirm arrival <SrOnly>{row.name}</SrOnly>
+              Record arrival <SrOnly>{row.name}</SrOnly>
             </Button>
           ) : row.when ? (
             <span className={styles.rowTime}>{row.when}</span>
