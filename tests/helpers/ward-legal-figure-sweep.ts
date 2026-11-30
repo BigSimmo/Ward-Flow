@@ -932,10 +932,10 @@ function candidatesForMovements(
         unitId,
         reason: WARD_REQUEST_WITHDRAWAL_REASONS[0],
       }));
-    case "HANDOVER_READY":
     case "PATIENT_COLLECTED":
       // Item 5 (30 Nov 2026 rulings): collection needs the identity check.
       return movementIds.map((movementId) => ({ type, role, now, movementId, identityChecked: true as const }));
+    case "HANDOVER_READY":
     case "TRANSPORT_ACCEPTED":
     case "TRANSPORT_EN_ROUTE":
     case "PATIENT_ARRIVED":
