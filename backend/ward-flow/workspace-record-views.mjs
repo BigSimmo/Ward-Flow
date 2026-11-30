@@ -333,7 +333,7 @@ export function recordViewsStore({
      */
     async logExport(view, kind, revision) {
       if (!(view.version >= EXPORT_LOG_MIGRATION) || !["print", "copy", "download"].includes(kind)) return false;
-      const taken = Number.isSafeInteger(revision) && revision > 0 ? revision : null;
+      const taken = revision !== undefined && Number.isSafeInteger(revision) && revision > 0 ? revision : null;
       return transaction(async (client, loggedAt) => {
         await client.query("SELECT pg_advisory_xact_lock(hashtext($1 || ':' || $2 || ':record-access'))", [
           workspaceId,
