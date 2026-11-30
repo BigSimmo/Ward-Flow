@@ -16,7 +16,7 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
-import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
+import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { StatusGlyph } from "@/components/wf";
 
@@ -133,6 +133,9 @@ export function capacityLine(
 export function referralAsked(referral: Referral, units: readonly Unit[]): string {
   const names = referral.destinations.filter(isAwaitingAnswer).map((arm) => {
     const destination = arm.destination;
+    // Item 28 (D-305): the referrer found no ward; legacy broad arms keep "Any suitable ward".
+    if (destination.kind === "psychiatric_ward" && destination.coordinatorToPlace && !destination.unitId)
+      return COORDINATOR_TO_PLACE;
     if (destination.kind !== "psychiatric_ward" || !destination.unitId) return "Any suitable ward";
     const unitId = destination.unitId;
     return units.find((unit) => unit.id === unitId)?.name ?? "Ward not recorded";

@@ -6,7 +6,7 @@
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, ReferralAddressing, Unit } from "@/components/ward-management/ward-model";
-import { referralDestinationLabel } from "@/components/ward-management/ward-referrals";
+import { COORDINATOR_TO_PLACE, referralDestinationLabel } from "@/components/ward-management/ward-referrals";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { Badge, type WfTone } from "@/components/wf";
 
@@ -22,7 +22,8 @@ function placeName(addressing: ReferralAddressing, units: readonly Unit[]): stri
     return edShortName(ed) || ed?.name || "Emergency department not recorded";
   }
   if (destination.kind === "community_team") return destination.teamName.trim() || "Team not recorded";
-  if (!destination.unitId) return "Any ward";
+  // Item 28 (D-305): the referrer found no ward, so the bed coordinator places it.
+  if (!destination.unitId) return destination.coordinatorToPlace ? COORDINATOR_TO_PLACE : "Any ward";
   return destinationWords(destination, units);
 }
 

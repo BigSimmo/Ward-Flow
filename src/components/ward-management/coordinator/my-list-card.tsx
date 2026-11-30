@@ -30,7 +30,7 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
+import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { ACT_NOW_TARGET_ID } from "@/components/ward-management/shell/ward-skip-to-act-now";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -188,6 +188,9 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
 function referralTo(referral: Referral, units: readonly Unit[]): string {
   const names = referral.destinations.filter(isAwaitingAnswer).map((arm) => {
     const destination = arm.destination;
+    // Item 28 (D-305): the referrer found no ward; legacy broad arms keep "Any suitable ward".
+    if (destination.kind === "psychiatric_ward" && destination.coordinatorToPlace && !destination.unitId)
+      return COORDINATOR_TO_PLACE;
     if (destination.kind !== "psychiatric_ward" || !destination.unitId) return "Any suitable ward";
     const unitId = destination.unitId;
     return units.find((unit) => unit.id === unitId)?.name ?? "Ward not recorded";

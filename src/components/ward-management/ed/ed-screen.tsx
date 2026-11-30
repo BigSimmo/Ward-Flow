@@ -20,6 +20,7 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { referralDraftBlockedReason } from "./ed-blocked-reasons";
+import { readEdArrival } from "./ed-arrival-time";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { allEmergencyDepartments, edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { ArrivalTimeModal } from "@/components/ward-management/referrals/arrival-time-modal";
@@ -349,8 +350,12 @@ export function EdScreen({ edId }: EdScreenProps) {
     // The patient check (A2-1) has no field to narrow, so it is read from
     // `referralDraftBlockedReason` itself: Enter must not raise a referral for nobody.
     const { cohort, security, sex, gender, legalStatus, urgency, observation, highAcuity } = draft;
+    // Item 2 (D-296): the typed ED arrival time, required here and never later than now.
+    const arrival = readEdArrival(draft.edArrivalTime, draft.edArrivalDate, now, dayZero);
     if (
-      referralDraftBlockedReason({ ...draft, patientFound: draft.patientId !== undefined }) !== undefined ||
+      arrival.kind !== "ok" ||
+      referralDraftBlockedReason({ ...draft, patientFound: draft.patientId !== undefined, edArrival: arrival.kind }) !==
+        undefined ||
       cohort === undefined ||
       security === undefined ||
       sex === undefined ||
@@ -373,6 +378,7 @@ export function EdScreen({ edId }: EdScreenProps) {
           // gender prefill in `draft.gender` above.
           referralId: raisingFromReferralId,
           ...(draft.patientId === undefined ? {} : { patientId: draft.patientId }),
+          edArrivedAt: arrival.arrivedAt,
           draft: {
             cohort,
             security,

@@ -16,6 +16,8 @@ import {
 import { ReferralIntakeSummary } from "../referrals/referral-intake-summary";
 import { declineReasonBlockedReason } from "./ed-blocked-reasons";
 import { EdPickerField } from "./ed-referral-choices";
+import { recordedPresenceAt } from "./ed-arrival-time";
+import { edArrivalAnswerFrom } from "./ed-arrival-time-field";
 import type { EdScreenContext } from "./ed-screen-context";
 import {
   COHORT_OPTIONS,
@@ -177,7 +179,7 @@ export function EdInboxReferrals({ ctx }: { ctx: EdScreenContext }) {
 
 /** Opens Ask for a bed from a referral, filled only with facts the referral or the record hold. */
 export function askForBedFromReferral(ctx: EdScreenContext, referral: EdScreenContext["inbox"][number]["referral"]) {
-  const { registryPatients, setRaisingFromReferralId, setDraft, setReferralOpen } = ctx;
+  const { registryPatients, setRaisingFromReferralId, setDraft, setReferralOpen, now, dayZero } = ctx;
   setRaisingFromReferralId(referral.id);
   const record =
     referral.patientId === undefined
@@ -198,6 +200,8 @@ export function askForBedFromReferral(ctx: EdScreenContext, referral: EdScreenCo
     urgency: URGENCY_OPTIONS.find((option) => option === referral.urgency),
     tentativeDiagnosis: referral.tentativeDiagnosis ?? NO_DIAGNOSIS_VALUE,
     sex: SEX_OPTIONS.find((option) => option === record?.sex),
+    // Item 2 (D-296): the one honest prefill, a presence this referral already records. Typed over freely.
+    ...edArrivalAnswerFrom(recordedPresenceAt(referral), now, dayZero),
   });
   setReferralOpen(true);
 }

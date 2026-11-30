@@ -42,6 +42,7 @@ import { isConfirmationFresh } from "@/components/ward-management/capacity/capac
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { wardReferralDestinations } from "./ward-referral-drawer-model";
+import { COORDINATOR_TO_PLACE_LINE } from "@/components/ward-management/ward-referrals";
 
 /**
  * Audit 1 (CS-06, Josh 20 Oct): the engine's own referral check for one listed ward, in plain words,
@@ -211,6 +212,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
     setTransitNote,
     currentPatient,
     realTimeMatch,
+    coordinatorToPlace,
     selectedDestinations,
     units,
     referralSex,
@@ -269,9 +271,12 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
         <section className={styles.refCard}>
           <CardHead icon={Users} title="Wards to refer">
             <span className={styles.asideText}>Up to {configuration.parallelReferralCap}</span>
-            <span className={styles.chip}>
-              <span className={styles.mono}>{selectedUnitIds.length}</span> selected
-            </span>
+            {/* Item 28 (D-305): no count of nothing when the bed coordinator places it. */}
+            {coordinatorToPlace ? null : (
+              <span className={styles.chip}>
+                <span className={styles.mono}>{selectedUnitIds.length}</span> selected
+              </span>
+            )}
           </CardHead>
           <div className={styles.cardBody} data-tight="true">
             <div className={styles.legendRow}>
@@ -421,8 +426,16 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                     ? "No wards match this cohort and bed security."
                     : "Choose the bed security on the Referral step to see wards that fit."
                 }
+                meta={coordinatorToPlace ? COORDINATOR_TO_PLACE_LINE : undefined}
               />
             )}
+            {/* Item 28 (question 2): only wards closed to admissions are listed, so none fits. */}
+            {coordinatorToPlace && realTimeMatch.sortedUnits.length ? (
+              <p className={styles.bodyMeta} data-testid="referral-drawer-coordinator-to-place">
+                <StatusGlyph tone="info" size={8} />
+                {COORDINATOR_TO_PLACE_LINE}
+              </p>
+            ) : null}
           </div>
         </section>
       ) : (
