@@ -73,6 +73,15 @@
   opacity: 0.6;
 }
 
+/* Item 43 (30 Nov 2026 rulings): Legal now beside the two legal choices, wrapping under on a phone. */
+.choiceBeside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-1) var(--wf-s-3);
+  min-width: 0;
+}
+
 .timeRow {
   display: flex;
   flex-wrap: wrap;

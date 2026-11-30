@@ -1299,8 +1299,7 @@ describe("emergency department — repeat examination (owner item 7)", () => {
     fireEvent.change(screen.getByTestId(`ward-ed-transport-estimated-time-${revokedId}`), {
       target: { value: "14:30" },
     });
-    // Josh, 31 Oct 2026: neither Today nor Tomorrow starts chosen.
-    fireEvent.click(screen.getByTestId(`ward-ed-transport-estimated-day-today-${revokedId}`));
+    // Item 44 (30 Nov 2026 rulings): the time is still to come today, so the day is worked out.
     // D-187 item 10: no medical clearance is recorded, so booking and handover ready ask for a reason.
     fireEvent.change(screen.getByTestId(`ward-ed-transport-legal-reason-${revokedId}`), {
       target: { value: "paper_sighted" },

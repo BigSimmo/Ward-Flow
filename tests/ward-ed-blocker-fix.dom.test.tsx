@@ -262,12 +262,13 @@ describe("the blocker opens in place when the greyed action is tapped", () => {
       target: { value: "treating_team_confirmed" },
     });
     fireEvent.change(within(dialog).getByTestId("ward-ed-transport-estimated-time-WF-011"), {
-      target: { value: "13:30" },
+      target: { value: "09:30" },
     });
+    // Item 44 (30 Nov 2026 rulings): the day is asked only because 09:30 has passed today.
     expect(within(dialog).getByTestId("ward-ed-book-transport-left-WF-011").textContent).toContain(
       "1 answer left: today or tomorrow",
     );
-    fireEvent.click(within(dialog).getByTestId("ward-ed-transport-estimated-day-today-WF-011"));
+    fireEvent.click(within(dialog).getByTestId("ward-ed-transport-estimated-day-tomorrow-WF-011"));
 
     // With every answer given, the top line says so.
     expect(within(dialog).getByTestId("ward-ed-book-transport-left-WF-011").textContent).toBe(

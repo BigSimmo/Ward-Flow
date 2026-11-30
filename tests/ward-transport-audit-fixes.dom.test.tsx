@@ -83,7 +83,7 @@ describe("Record booking (A4-7, A4-6, A4-2, A4-5)", () => {
     expect(form).toHaveTextContent("Legal now: Involuntary inpatient, Form 4C.");
     expect(form).not.toHaveTextContent("Filled in from Legal now");
     fireEvent.click(within(form).getByTestId("ward-patient-legal-involuntary"));
-    fireEvent.click(within(form).getByTestId("ward-patient-transport-estimated-day-today"));
+    // Item 44 (30 Nov 2026 rulings): with no time typed, no day is asked.
 
     // W32 (Josh's card 3, 5 Nov 2026, replacing A4-6): with no ETA every answer is in and the blank
     // time warns instead of blocking Save.

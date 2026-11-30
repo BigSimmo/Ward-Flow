@@ -137,7 +137,7 @@ function fillPhoneLoggedFields(movementId: string, cadNumber: string, status: "v
   fireEvent.change(screen.getByTestId(`ward-ed-transport-estimated-time-${movementId}`), {
     target: { value: "14:30" },
   });
-  fireEvent.click(screen.getByTestId(`ward-ed-transport-estimated-day-today-${movementId}`));
+  // Item 44 (30 Nov 2026 rulings): 14:30 is still to come today, so the day is worked out.
   // D-187 item 10: no seeded movement has medical clearance recorded, so booking asks for a reason.
   const reason = screen.queryByTestId(`ward-ed-transport-legal-reason-${movementId}`);
   if (reason) fireEvent.change(reason, { target: { value: "treating_team_confirmed" } });

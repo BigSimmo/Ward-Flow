@@ -916,8 +916,11 @@ test.describe("@mockup Emergency department screen", () => {
     await expect(legalReason016).toBeVisible();
     await legalReason016.selectOption("treating_team_confirmed");
     await page.getByTestId("ward-ed-transport-estimated-time-WF-016").fill("14:30");
-    // Josh, 31 Oct 2026: neither Today nor Tomorrow starts chosen.
-    await page.getByTestId("ward-ed-transport-estimated-day-today-WF-016").check();
+    // Item 44 (30 Nov 2026 rulings): the day is asked only once the typed time has passed today.
+    {
+      const day = page.getByTestId("ward-ed-transport-estimated-day-today-WF-016");
+      if (await day.isVisible()) await day.check();
+    }
     await page.getByTestId("ward-ed-book-transport-confirm-WF-016").click();
 
     await expect(readyHandover).not.toHaveAttribute("aria-disabled", "true");
@@ -1472,8 +1475,11 @@ test.describe("@mockup Role switcher — the loop", () => {
     await expect(legalReason315).toBeVisible();
     await legalReason315.selectOption("treating_team_confirmed");
     await page.getByTestId("ward-ed-transport-estimated-time-WF-315").fill("14:30");
-    // Josh, 31 Oct 2026: neither Today nor Tomorrow starts chosen.
-    await page.getByTestId("ward-ed-transport-estimated-day-today-WF-315").check();
+    // Item 44 (30 Nov 2026 rulings): the day is asked only once the typed time has passed today.
+    {
+      const day = page.getByTestId("ward-ed-transport-estimated-day-today-WF-315");
+      if (await day.isVisible()) await day.check();
+    }
     await page.getByTestId("ward-ed-book-transport-confirm-WF-315").click();
     // Proves the booking actually landed rather than just asserting the clicks happened: before
     // this, `handoverBlockedReason` renders the control `aria-disabled="true"` and a click on it

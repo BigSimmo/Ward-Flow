@@ -68,7 +68,6 @@ function answerTheCall() {
   fireEvent.click(screen.getByTestId(id("escort", "no")));
   fireEvent.change(screen.getByTestId(id("cad")), { target: { value: "CAD-48213" } });
   fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
-  fireEvent.click(screen.getByTestId(id("day", "today")));
   fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
 }
 
@@ -77,8 +76,9 @@ describe("the one transport booking form", () => {
     render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
     expect(screen.getByTestId(id("legal", "involuntary"))).not.toBeChecked();
     expect(screen.getByTestId(id("legal", "voluntary"))).not.toBeChecked();
-    expect(screen.getByTestId(id("day", "today"))).not.toBeChecked();
-    expect(screen.getByTestId(id("day", "tomorrow"))).not.toBeChecked();
+    // Item 44 (30 Nov 2026 rulings): the day is worked out from the time, so nothing is asked yet.
+    expect(screen.queryByTestId(id("day", "today"))).toBeNull();
+    expect(screen.getByTestId(id("day", "worked-out"))).toHaveTextContent("Worked out from the time");
     for (const preset of within(screen.getByTestId(id("presets"))).getAllByRole("button")) {
       expect(preset).toHaveAttribute("aria-pressed", "false");
     }
@@ -133,10 +133,24 @@ describe("the one transport booking form", () => {
     expect(onSubmit.mock.calls[0]![0]).not.toHaveProperty("estimatedAt");
   });
 
-  it("asks for the day as its own answer, and its link moves to Today", () => {
+  // Item 44 (30 Nov 2026 rulings): a time still to come today is today, with nothing asked.
+  it("works the day out as Today for a time still to come, and books it today", () => {
+    const onSubmit = vi.fn();
+    render(<Harness record={INVOLUNTARY} onSubmit={onSubmit} />);
+    answerTheCall();
+    expect(screen.queryByTestId(id("day", "today"))).toBeNull();
+    expect(screen.getByTestId(id("day", "worked-out"))).toHaveTextContent("Today");
+    expect(screen.getByTestId(id("left"))).toHaveTextContent("Every required answer given. Check them, then save.");
+    fireEvent.click(screen.getByTestId(id("confirm")));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ estimatedAt: 3 * MINUTES_PER_DAY + 11 * 60 + 15 }));
+  });
+
+  it("asks for the day only once the time has passed today, with nothing chosen, and its link moves to Today", () => {
     render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
     fireEvent.change(screen.getByTestId(id("provider")), { target: { value: "Ward escort" } });
-    fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
+    fireEvent.change(screen.getByTestId(id("time")), { target: { value: "09:15" } });
+    expect(screen.getByTestId(id("day", "today"))).not.toBeChecked();
+    expect(screen.getByTestId(id("day", "tomorrow"))).not.toBeChecked();
     const left = screen.getByTestId(id("left"));
     expect(left).toHaveTextContent("3 answers left: today or tomorrow, escort answer, legal status");
     fireEvent.click(within(left).getByRole("button", { name: "Go to today or tomorrow" }));
@@ -251,7 +265,7 @@ describe("the one transport booking form", () => {
     render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
     fireEvent.click(within(screen.getByTestId(id("presets"))).getByRole("button", { name: "+1h" }));
     expect(screen.getByTestId(id("time"))).toHaveValue("11:42");
-    expect(screen.getByTestId(id("day", "today"))).toBeChecked();
+    expect(screen.getByTestId(id("day", "worked-out"))).toHaveTextContent("Today");
     expect(screen.queryByTestId(id("hold"))).toBeNull();
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "12:30" } });
     expect(screen.getByTestId(id("hold"))).toHaveTextContent("Arrives after the pull time limit ends at 11:42");
@@ -287,7 +301,6 @@ describe("the one transport booking form", () => {
     expect(screen.getByTestId(id("cad"))).toHaveValue("");
     fireEvent.click(screen.getByTestId(id("escort", "yes")));
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
-    fireEvent.click(screen.getByTestId(id("day", "today")));
     fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
     expect(screen.getByTestId(id("left"))).toHaveTextContent("Every required answer given. Check them, then save.");
     fireEvent.click(screen.getByTestId(id("confirm")));
@@ -301,7 +314,6 @@ describe("the one transport booking form", () => {
     fireEvent.change(screen.getByTestId(id("provider")), { target: { value: "Ambulance (St John)" } });
     fireEvent.click(screen.getByTestId(id("escort", "yes")));
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
-    fireEvent.click(screen.getByTestId(id("day", "today")));
     fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
     expect(screen.getByTestId(id("cad"))).toHaveValue("");
     expect(screen.getByTestId(id("cad-to-follow"))).toHaveTextContent("CAD to follow");
@@ -316,7 +328,6 @@ describe("the one transport booking form", () => {
     fireEvent.change(screen.getByTestId(id("provider")), { target: { value: "Family or carer" } });
     fireEvent.click(screen.getByTestId(id("escort", "no")));
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
-    fireEvent.click(screen.getByTestId(id("day", "today")));
     fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
     fireEvent.change(screen.getByTestId(id("cad")), { target: { value: "TBC" } });
     fireEvent.click(screen.getByTestId(id("confirm")));

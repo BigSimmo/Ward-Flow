@@ -14,6 +14,7 @@ import {
   transportExceptionRecord,
   transportAnswersBlockedReason,
   transportAnswersMissing,
+  transportBookingDay,
   transportAnswerWarnings,
   transportCadToFollow,
   transportExceptionText,
@@ -261,20 +262,30 @@ describe("transport booking answers still missing", () => {
     expect(transportAnswerWarnings({ ...blank, estimatedTime: "13:30" })).toEqual([]);
   });
 
-  // Josh, 31 Oct 2026 (yes): the form starts with neither Today nor Tomorrow, so the day is its own
-  // missing answer once a time is typed. W32: with no time at all, neither is asked.
-  it("asks for the day when neither Today nor Tomorrow is chosen", () => {
+  // Josh, 31 Oct 2026 (yes): the form starts with neither Today nor Tomorrow. Item 44 (30 Nov 2026
+  // rulings): a time still to come today is today, so the day is a missing answer only once the
+  // typed time has passed today (10:42 here). W32: with no time at all, neither is asked.
+  it("asks for the day only when the typed time has passed today and neither is chosen", () => {
     const noDay = { ...blank, estimatedDay: undefined };
     expect(transportAnswersMissing(noDay, NOW_ANCHOR)).toEqual(["provider", "escort", "legalStatus"]);
-    expect(transportAnswersBlockedReason({ ...noDay, estimatedTime: "13:30" }, NOW_ANCHOR)).toBe(
+    expect(transportAnswersMissing({ ...noDay, estimatedTime: "13:30" }, NOW_ANCHOR)).toEqual([
+      "provider",
+      "escort",
+      "legalStatus",
+    ]);
+    expect(transportBookingDay({ ...noDay, estimatedTime: "13:30" }, NOW_ANCHOR)).toBe("today");
+    expect(transportAnswersBlockedReason({ ...noDay, estimatedTime: "09:30" }, NOW_ANCHOR)).toBe(
       "Before booking, choose who is collecting the patient, choose today or tomorrow, answer the escort question, state whether the transport is voluntary or involuntary.",
     );
-    expect(transportAnswersMissing({ ...noDay, estimatedTime: "13:30" }, NOW_ANCHOR)).toEqual([
+    expect(transportAnswersMissing({ ...noDay, estimatedTime: "10:42" }, NOW_ANCHOR)).toEqual([
       "provider",
       "day",
       "escort",
       "legalStatus",
     ]);
+    expect(transportBookingDay({ estimatedTime: "09:30", estimatedDay: "tomorrow" }, NOW_ANCHOR)).toBe("tomorrow");
+    // A day chosen earlier gives way once the time is still to come today.
+    expect(transportBookingDay({ estimatedTime: "13:30", estimatedDay: "tomorrow" }, NOW_ANCHOR)).toBe("today");
     expect(instantFromEstimatedTimeInputs("13:30", undefined, NOW_ANCHOR)).toBeUndefined();
   });
 

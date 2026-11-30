@@ -364,8 +364,7 @@ describe("SV-2 community transport dialogs (shared mode)", () => {
     fireEvent.change(within(dialog).getByTestId(`ward-community-transport-estimated-time-${id}`), {
       target: { value: "14:30" },
     });
-    // The redesigned form starts with neither Today nor Tomorrow chosen (Josh, 31 Oct 2026).
-    fireEvent.click(within(dialog).getByTestId(`ward-community-transport-estimated-day-today-${id}`));
+    // Item 44 (30 Nov 2026 rulings): the time is still to come today, so the day is worked out.
     // D-187 item 10: no medical clearance is recorded, so the booking asks for a reason.
     fireEvent.change(within(dialog).getByTestId(`ward-community-transport-legal-reason-${id}`), {
       target: { value: "paper_sighted" },
