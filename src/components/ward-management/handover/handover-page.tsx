@@ -728,7 +728,7 @@ export function HandoverPage() {
       {/* U26: signing before the handover's own time says so, in one line. */}
       {!passed && signedAt === null ? (
         <p className={styles.signEarly} data-testid="ward-handover-sign-early">
-          Signing off early: the handover is at {formatInstant(shiftAt)}.
+          Signing off early: the handover is at {formatInstantWithDay(shiftAt, now)}.
         </p>
       ) : null}
       {!passed ? signOffGate.note : null}

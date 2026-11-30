@@ -143,6 +143,10 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
   "ward/ward-answer-view.tsx": { cover: "held" },
   "ward/ward-arrivals-corridor.tsx": { cover: "page form" },
   "ward/ward-bed-dossier-drawer.tsx": { cover: "popup", why: "The bed drawer is modal." },
+  "ward/ward-bed-board-tools.tsx": {
+    cover: "popup",
+    why: "U37: opens only inside the bed drawer; the fold opens the Board's own clinically ready and diagnosis forms.",
+  },
   "ward/ward-bed-move-reason-form.tsx": { cover: "held" },
   "ward/ward-home-tab.tsx": {
     cover: "popup",
