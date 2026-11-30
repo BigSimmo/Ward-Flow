@@ -20,6 +20,7 @@ governs appearance; current engine/source/tests govern behaviour. Start with the
 
 | Path            | Current role                                                           |
 | --------------- | ---------------------------------------------------------------------- |
+| `.agents/`      | Shared cross-agent cloud skills                                        |
 | `.claude/`      | Cloud-only memory hook reminders; connector admission remains separate |
 | `.design/`      | Design briefs, reviews and screenshot evidence; not runtime modules    |
 | `.githooks/`    | Local commit/push hooks                                                |
