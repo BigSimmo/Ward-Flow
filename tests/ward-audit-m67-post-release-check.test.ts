@@ -256,13 +256,4 @@ describe("item 12: the keyless build id check", () => {
     expect(plain.stderr).toContain("HTTPS only");
     expect(plain.stderr).not.toContain("needs Josh's yes");
   });
-
-  it("the daily release runs it only after live moved, with no secret", () => {
-    const workflow = readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/daily-release.yml"), "utf8");
-    const job = workflow.split("\n  check-live:\n")[1]!;
-    expect(job).toContain("needs.release.outputs.released != ''");
-    expect(job).toContain("post-release-check.mjs --build-ids");
-    expect(job).not.toMatch(/secrets\.|--yes-live/u);
-    expect(job).toMatch(/^ {4}permissions:\n {6}contents: read\n {6}issues: write\n/mu);
-  });
 });

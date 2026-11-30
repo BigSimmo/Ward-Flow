@@ -65,10 +65,11 @@ failing, Railway behind, a failed Railway read, the monitor account unset, the `
 ### The keyless build id check after each release (item 12, 30 Nov 2026 rulings)
 
 Each service reports the commit Railway built it from as `build` on its own health check
-(`/api/health` on both sites, `/healthz` on the backend). After a release that moved `live`, the
-daily release's `check-live` job runs this script in its `--build-ids` mode: it reads the three
-public health checks until each reports the released commit (about 15 minutes at most) and raises
-the `release-blocked` issue if one never does. It holds no Railway key and no secret, signs in to
+(`/api/health` on both sites, `/healthz` on the backend). The script's `--build-ids` mode reads the
+three public health checks until each reports the released commit (about 15 minutes at most). A
+`check-live` job in the daily release would run it after each release and raise the
+`release-blocked` issue if one never does; that workflow change waits for Josh's own yes, because
+it changes a release guard. It holds no Railway key and no secret, signs in to
 nothing and writes nothing but that issue. Josh's one standing yes for this read-only automated
 check replaces `--yes-live` for this mode only; the full check above still needs it each run.
 
@@ -77,4 +78,4 @@ check replaces `--yes-live` for this mode only; the full check above still needs
 - Run it once against live after a release, with his yes, and keep the record under
   `docs/ward-flow/evidence/`.
 - Decide whether a workflow step runs the full check (with its sign-in) after each release. That
-  needs the monitor secrets in that workflow. The keyless build id part already runs itself (above).
+  needs the monitor secrets in that workflow. The keyless build id part is ready (above).
