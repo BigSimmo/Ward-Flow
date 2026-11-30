@@ -37,8 +37,8 @@ describe("Alerts as the desk's full log (AL2)", () => {
 
   it("filters Open by kind with named, counted chips, one pressed at a time", () => {
     mount();
-    // Page tops (9 Nov 2026): on a desktop All carries the Open view's count, as Home's All does.
-    const all = chips().getByRole("button", { name: /^All\s*\d+$/u });
+    // U11 (friction review, 30 Nov 2026): All shows no count; the Open tab already carries it.
+    const all = chips().getByRole("button", { name: /^All$/u });
     const waiting = chips().getByRole("button", { name: /^Waiting\s*\d+$/u });
     expect(all).toHaveAttribute("aria-pressed", "true");
     expect(chips().getByRole("button", { name: /^Act now\s*\d+$/u })).toHaveAttribute("aria-pressed", "false");
