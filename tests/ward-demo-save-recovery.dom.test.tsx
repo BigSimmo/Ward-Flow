@@ -125,7 +125,7 @@ describe("successful save identity after storage failure", () => {
     const read = tryReadDemoState(nextDay, savedAt + 20);
     expect(read.saved).toBeUndefined();
     expect(read.recoveryNotice).toBe(
-      "The saved demonstration was from an earlier day, so a fresh synthetic demonstration has started for today.",
+      "Demonstration work on this device is not kept past midnight. The saved demonstration started before midnight, so a fresh synthetic demonstration has started for today.",
     );
   });
 });
