@@ -214,40 +214,14 @@ function QueueRow({
  * queue as it stands, with each source's longest wait; Signed triages lists the people this
  * workspace holds a signed triage for. Nothing here is new data, and nothing is a clinical judgement.
  */
-function QueueSide({ awaiting, people }: { awaiting: readonly AwaitingTriage[]; people: readonly TriagePerson[] }) {
-  const sources = triageQueueSources(awaiting).map(({ from, count }) => ({
-    from,
-    count,
-    oldest: Math.max(...awaiting.filter((row) => row.referral.from === from).map((row) => row.waitedMinutes)),
-  }));
+function QueueSide({ people }: { people: readonly TriagePerson[] }) {
   const signed = people.filter((person) => person.last);
   const shown = signed.slice(0, SIGNED_LIMIT);
+  // Mock-up U60: no card says "nothing" when nothing is signed.
+  if (!shown.length) return null;
   return (
     <aside className={styles.side} aria-label="Queue at a glance" data-testid="triage-start-side">
-      <Card className={`${styles.card} ${styles.sources}`} aria-labelledby="triage-start-sources">
-        <CardHead id="triage-start-sources" title="Waiting by source" meta={`${awaiting.length} awaiting`} />
-        <CardBody flush>
-          {sources.length ? (
-            <ul className={styles.sideRows}>
-              {sources.map(({ from, count, oldest }) => (
-                <li key={from} className={styles.sideRow}>
-                  <span className={styles.chip} aria-hidden="true">
-                    {count}
-                  </span>
-                  <span className={styles.sideText}>
-                    <span className={styles.sideTitle}>{from}</span>
-                    <span className={styles.personLine}>
-                      {count} awaiting · longest <b className={styles.mono}>{splitDuration(oldest)}</b>
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={styles.sideEmpty}>No sources to show.</p>
-          )}
-        </CardBody>
-      </Card>
+      {/* Mock-up U60 (30 Nov 2026): "Waiting by source" folded into the source tabs above the queue. */}
       <Card className={styles.card} aria-labelledby="triage-start-signed">
         <CardHead
           id="triage-start-signed"
@@ -391,7 +365,7 @@ export function TriageStart({ onChoose }: { onChoose: (person: TriagePerson) => 
       <Hero
         className={cx(pageTop.hero, folderTabClasses.hero, styles.hero)}
         title={awaiting.length ? `${awaiting.length} awaiting triage` : "Nothing awaiting triage"}
-        titleMeta={<span className={styles.forms}>SMHMR900 and SMHMR905</span>}
+        // Mock-up U60 (30 Nov 2026): the form codes stay in the form header only.
         aside={<LiveChip state="live" onHero />}
         testId="triage-start-hero"
       >
@@ -427,12 +401,7 @@ export function TriageStart({ onChoose }: { onChoose: (person: TriagePerson) => 
                   <span className={pageTop.titleSoft}>·</span> {oldest.referral.from}
                 </>
               }
-              action={{
-                label: "Start triage",
-                phoneLabel: "Start",
-                onClick: () => onChoose(oldest),
-                testId: "triage-start-oldest-action",
-              }}
+              // Mock-up U60: no Start triage here; the first row keeps the one filled button.
             />
           ) : null}
         </div>
@@ -504,43 +473,48 @@ export function TriageStart({ onChoose }: { onChoose: (person: TriagePerson) => 
             </Card>
           ) : null}
 
-          <Card className={styles.card} aria-label="Referrals awaiting triage" data-testid="triage-start-queue">
-            {awaiting.length ? (
-              <CardHead
-                title={activeSource ?? "All referrals"}
-                meta={`${queue.length} awaiting`}
-                aside={<span className={styles.order}>{SORTS.find((option) => option.id === sort)!.label} first</span>}
-              />
-            ) : null}
-            <CardBody flush className={styles.body}>
+          {/* Mock-up U60: with nothing waiting, the hero's "Nothing awaiting triage" is the one empty line. */}
+          {awaiting.length ? (
+            <Card className={styles.card} aria-label="Referrals awaiting triage" data-testid="triage-start-queue">
               {awaiting.length ? (
-                <>
-                  <ul id={queueId} className={styles.queue} aria-label="Referrals awaiting triage">
-                    {shown.map((row, index) => (
-                      <QueueRow
-                        key={rowKey(row)}
-                        row={row}
-                        place={index + 1}
-                        first={index === 0}
-                        onChoose={() => onChoose(row)}
-                        onOpenReferral={() => setOpenKey(rowKey(row))}
-                      />
-                    ))}
-                  </ul>
-                  {hidden > 0 ? (
-                    <ShowMoreRow onClick={() => setShowAll((all) => !all)} expanded={showAll} controls={queueId}>
-                      {showAll ? "Show fewer" : `Show all (${queue.length})`}
-                    </ShowMoreRow>
-                  ) : null}
-                  <p className={styles.queueNote}>From the synthetic referrals. Fix errors at the source.</p>
-                </>
-              ) : (
-                <p className={styles.sideEmpty}>No referral is waiting for a triage.</p>
-              )}
-            </CardBody>
-          </Card>
+                <CardHead
+                  title={activeSource ?? "All referrals"}
+                  meta={`${queue.length} awaiting`}
+                  aside={
+                    <span className={styles.order}>{SORTS.find((option) => option.id === sort)!.label} first</span>
+                  }
+                />
+              ) : null}
+              <CardBody flush className={styles.body}>
+                {awaiting.length ? (
+                  <>
+                    <ul id={queueId} className={styles.queue} aria-label="Referrals awaiting triage">
+                      {shown.map((row, index) => (
+                        <QueueRow
+                          key={rowKey(row)}
+                          row={row}
+                          place={index + 1}
+                          first={index === 0}
+                          onChoose={() => onChoose(row)}
+                          onOpenReferral={() => setOpenKey(rowKey(row))}
+                        />
+                      ))}
+                    </ul>
+                    {hidden > 0 ? (
+                      <ShowMoreRow onClick={() => setShowAll((all) => !all)} expanded={showAll} controls={queueId}>
+                        {showAll ? "Show fewer" : `Show all (${queue.length})`}
+                      </ShowMoreRow>
+                    ) : null}
+                    <p className={styles.queueNote}>From the synthetic referrals. Fix errors at the source.</p>
+                  </>
+                ) : (
+                  <p className={styles.sideEmpty}>No referral is waiting for a triage.</p>
+                )}
+              </CardBody>
+            </Card>
+          ) : null}
         </div>
-        <QueueSide awaiting={awaiting} people={people} />
+        <QueueSide people={people} />
       </div>
       <p className={styles.footNote}>
         BedChart prototype. Synthetic people only. Not validated clinical decision support.
