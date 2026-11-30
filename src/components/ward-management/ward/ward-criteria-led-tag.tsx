@@ -11,15 +11,18 @@ import styles from "./ward-criteria-led-tag.module.css";
 export function CriteriaLedTag({
   chip,
   short = false,
+  title,
   className,
 }: {
   chip: CriteriaLedChip;
   /** The Bed board cell has room for the short form only. */
   short?: boolean;
+  /** Hover text, for a tag that may end in "…" on a narrow tile. */
+  title?: string;
   className?: string;
 }) {
   return (
-    <span className={cx(styles.tag, className)} aria-hidden="true" data-testid="ward-criteria-led-tag">
+    <span className={cx(styles.tag, className)} aria-hidden="true" title={title} data-testid="ward-criteria-led-tag">
       <StatusGlyph tone={chip.tone} size={8} />
       <span className={styles.text}>{short ? chip.short : chip.label}</span>
     </span>
