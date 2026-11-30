@@ -42,7 +42,12 @@ export function refusalLine(why: string, next: string): string {
  * person. It names no other site; the ED form links to the open request when that desk can see it.
  */
 export const OPEN_BED_REQUEST_REFUSAL = "This person already has an open bed request";
-const OPEN_BED_REQUEST_LINE = refusalLine(OPEN_BED_REQUEST_REFUSAL, "Open that request instead of asking again");
+// Fable S3: a ward or coordinator starting an accepted placement may not see the open request, so the
+// line also names who can.
+const OPEN_BED_REQUEST_LINE = refusalLine(
+  OPEN_BED_REQUEST_REFUSAL,
+  "Open that request instead of asking again, or ask the bed coordinator",
+);
 
 /**
  * Engine reasons that have their own line, matched before the generic rules, so a reason that

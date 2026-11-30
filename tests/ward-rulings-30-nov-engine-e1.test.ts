@@ -22,7 +22,10 @@ import type { Movement } from "@/components/ward-management/ward-model";
 import { OUTSIDE_PLACE, placeRuleRefusal } from "@/components/ward-management/ward-permit-place-rules";
 import { OPEN_BED_REQUEST_REFUSAL, refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR, allEmergencyDepartments } from "@/components/ward-management/ward-sites";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
+import { startsAcceptedJourneyAtEd } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import { acceptedAddressing } from "@/components/ward-management/ward-referrals";
 import { COLLECTION_IDENTITY_REFUSAL } from "@/components/ward-management/ward-transport-collection-events";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { createUndoTapLockout, UNDO_TAP_LOCKOUT_MS } from "@/components/wf/undo-tap-lockout";
@@ -170,9 +173,55 @@ describe("item 32: one open bed request per identified person", () => {
     expect(reason).toContain(OPEN_BED_REQUEST_REFUSAL);
     // The line a person reads is plain and shows no journey id.
     expect(refusalReasonText(reason!)).toBe(
-      "This person already has an open bed request. Open that request instead of asking again.",
+      "This person already has an open bed request. Open that request instead of asking again, or ask the bed coordinator.",
     );
     expect(next.movements).toHaveLength(seed.movements.length);
+  });
+
+  it("Fable S3: refuses starting an accepted placement for a person with an open bed request", () => {
+    const seed = seedWardFlowState();
+    const [item] = acceptedReferralsAwaitingPull(seed.referrals, seed.units, seed.movements);
+    const { referral, unitId } = item!;
+    const destination = acceptedAddressing(referral)!.destination;
+    if (destination.kind !== "psychiatric_ward") throw new Error("seed referral was not accepted at a ward");
+    const ed = startsAcceptedJourneyAtEd(referral.source)
+      ? allEmergencyDepartments().find((place) => place.siteCode === referral.originSiteCode)
+      : undefined;
+    const open = seed.movements.find(
+      (movement) => movement.patientId !== undefined && !movement.closure && movement.stage !== "arrived",
+    )!;
+    const patientId = referral.patientId ?? open.patientId!;
+    // The same person already has an open bed request elsewhere (a synthetic link on the seed).
+    const state: WardFlowState = {
+      ...seed,
+      movements: seed.movements.map((movement) => (movement.id === open.id ? { ...movement, patientId } : movement)),
+    };
+    const next = wardFlowReducer(state, {
+      type: "RAISE_REFERRAL",
+      role: "coordinator",
+      now: NOW,
+      ...(ed ? { edId: ed.id } : {}),
+      ...(referral.patientId === undefined ? { patientId } : {}),
+      referralId: referral.id,
+      acceptedUnitId: unitId,
+      pullBed: true,
+      draft: {
+        cohort: referral.ageBand!,
+        security: destination.secureBedNeeded ? "Secure" : "Open",
+        sex: destination.sex,
+        gender: destination.gender,
+        highAcuity: destination.highAcuityNursingNeeded === true,
+        observation: GENERAL_OBSERVATION,
+        legalStatus: "Voluntary",
+        legalFormCode: null,
+        urgency: referral.urgency,
+        atsCategory: referral.atsCategory,
+      },
+    } as never);
+    const reason = next.rejections.at(-1)?.reason;
+    expect(reason).toContain(OPEN_BED_REQUEST_REFUSAL);
+    expect(refusalReasonText(reason!)).toContain("or ask the bed coordinator");
+    expect(next.movements).toHaveLength(state.movements.length);
   });
 
   it("still raises for a person with no open request, and for a person with no record on file", () => {
