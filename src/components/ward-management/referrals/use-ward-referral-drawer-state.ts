@@ -96,6 +96,8 @@ import {
 } from "./referral-submission";
 import * as warn from "./referral-send-warnings";
 import { COORDINATOR_TO_PLACE, wardsMatchingNeed } from "@/components/ward-management/ward-referrals";
+import { deskRoleForAccess } from "@/components/ward-management/ward-desk";
+import { useWardAccessEnabled } from "@/components/ward-management/shell/ward-shell-public-context";
 import {
   type MockPatientProfile,
   NOT_RECORDED,
@@ -162,6 +164,7 @@ export function useWardReferralDrawerState({
   // Feature 11: sent as the referral's source; a ward page as its own ward (access plan 8, Josh 15 Oct 2026).
   const gate = useRoleGate();
   const access = useEffectiveWardAccess();
+  const accessEnabled = useWardAccessEnabled();
   const pathname = usePathname() ?? "";
   const deskRole = access.role === "coordinator" || access.role === "admin" ? wardChromeRole(pathname) : access.role;
   const myProfile = profileForChromeRole(deskRole); // Live audit 8 Nov 2026: a desk names itself.
@@ -746,11 +749,14 @@ export function useWardReferralDrawerState({
   const wardNeeds = { sex: referralSex, gender: referralGender, security, legalStatus: sentLegal, highAcuity };
   // Item 28 (D-305; Josh, 30 Nov 2026, questions 1 to 3): an ED or community referrer whose person
   // no open ward matches sends to the bed coordinator, with no tick box. A ward closed to
-  // admissions does not match. A sending ward keeps today's empty state.
+  // admissions does not match. A sending ward, or a desk the change is recorded under that is not an
+  // ED or community team (a coordinator's own referral, `stampDesk`), keeps today's empty state.
   const coordinatorCohort = movementCohort ?? ageBand;
+  const recordedSender = accessEnabled ? deskRoleForAccess(access) : sourceKind;
   const coordinatorToPlace =
     destType === "ward" &&
     !sendingWard &&
+    (recordedSender === "ed" || recordedSender === "community") &&
     (security === "Secure" || security === "Open") &&
     !!coordinatorCohort &&
     offeredUnitIds.length === 0 &&

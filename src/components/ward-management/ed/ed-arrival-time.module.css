@@ -1,14 +1,13 @@
 /* Item 2 (D-296): the ED arrival time on "Ask for a bed". One typed time box, an optional date
- * beside it after "Earlier day", and one quiet helper line under them. Kit tokens only. */
+ * under it after "Earlier day", and one quiet helper line under them. Kit tokens only. */
 
 .boxes {
-  display: flex;
+  display: grid;
   gap: 0.5rem;
-  align-items: flex-start;
 }
 
+/* The date sits under the time, so a full day and month never clips in the narrow column. */
 .boxes > * {
-  flex: 1 1 0;
   min-inline-size: 0;
 }
 
