@@ -25,6 +25,7 @@
 # check:codex-cloud reject secret-bearing keys in the tracked template.
 /.codex/*
 !/.codex/config.toml
+!/.codex/hooks.json
 /.agents/*
 !/.agents/plugins/
 /.agents/plugins/**
@@ -34,6 +35,7 @@
 /.agents/skills/*
 !/.agents/skills/access/
 !/.agents/skills/api/
+!/.agents/skills/archive/
 !/.agents/skills/audit/
 !/.agents/skills/catalog.json
 !/.agents/skills/clinical-change-proof/
@@ -66,6 +68,7 @@
 !/.agents/skills/recovery/
 !/.agents/skills/reindex/
 !/.agents/skills/release/
+!/.agents/skills/remember/
 !/.agents/skills/review/
 !/.agents/skills/run/
 !/.agents/skills/security/
