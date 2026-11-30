@@ -263,7 +263,7 @@ describe("LegalFormsScreen expiry reminder (item 13 synthetic demo)", () => {
   // Board now panel and its Warning windows block; the windows stay in Settings.
   it("marks seeded typed expiries inside the warning windows and works out no Act period", () => {
     renderScreen();
-    expect(screen.getAllByText(/^Within \dh$/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Within \d h$/).length).toBeGreaterThan(0);
     expect(screen.getByRole("region", { name: "Legal forms list" })).not.toHaveTextContent(COMPUTED_ACT_PERIOD);
   });
 });
