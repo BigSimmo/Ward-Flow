@@ -310,3 +310,10 @@ html .table td {
     display: block;
   }
 }
+
+/* Item 26 (30 Nov 2026 rulings): the incident time box with its one-tap Now beside it. */
+.timeRow {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+}

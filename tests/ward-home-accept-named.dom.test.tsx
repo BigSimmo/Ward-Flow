@@ -83,9 +83,8 @@ describe("the Ward home tab's Accept in principle (Q93)", () => {
     fireEvent.click(await screen.findByTestId(`ward-accept-${TARGET}`));
     const { dialog } = acceptDialog();
 
-    // Confirm waits for a pull time limit.
-    const confirm = within(dialog).getByRole("button", { name: "Confirm acceptance" });
-    fireEvent.click(confirm);
+    // Item 26 (30 Nov 2026 rulings): the standard pull time limit starts chosen; nothing is raised yet.
+    expect(within(dialog).getByRole("radio", { name: /standard/u })).toBeChecked();
     expect(accepts(events)).toHaveLength(0);
 
     fireEvent.click(within(dialog).getByRole("radio", { name: /extra travel/u }));

@@ -170,6 +170,18 @@ describe("SV-1 seclusion, restraint and incident forms (shared mode)", () => {
     expectSaid("seclusion-incident-failure", mode);
   });
 
+  // Item 26 (30 Nov 2026 rulings): the incident time is never prefilled and gets a one-tap Now;
+  // the seclusion and restraint start time stays a typed entry with no Now.
+  it("Record incident offers a one-tap Now that fills the board time; the start time has none", () => {
+    renderScreen("accepted");
+    const incident = screen.getByTestId("seclusion-incident-time") as HTMLInputElement;
+    expect(incident).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: /^Now/u }));
+    expect(incident.value).toMatch(/^\d{2}:\d{2}$/u);
+    expect(screen.getAllByRole("group", { name: /quick times$/u })).toHaveLength(1);
+    expect(screen.getByTestId("seclusion-start-time")).toHaveValue("");
+  });
+
   it("Record incident: a later Retry that confirms the unconfirmed save clears the form, with no second send", async () => {
     let confirm!: (outcome: WardCommandOutcome) => void;
     const confirmation = new Promise<WardCommandOutcome>((resolve) => (confirm = resolve));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type RefObject } from "react";
+import { useCallback, type RefObject } from "react";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -12,8 +12,8 @@ import styles from "./ward-answer-accept-dialog.module.css";
  * The ward's Accept in principle dialog, moved out of `ward-answer-view.tsx` (H-0283, 27 Oct 2026).
  * The answer view keeps the state, the focus return and the dispatch, and passes them in.
  * Redesign (Josh, 31 Oct 2026), on the kit Dialog: the facts as a short list, the no-bed sentence
- * as a note, and the pull time limit as a choice with nothing chosen; Confirm acceptance waits for
- * it and says why. The referral time is the referral's recorded time, not a legal time.
+ * as a note, and the pull time limit as a choice; item 26 (30 Nov 2026 rulings) starts it on the
+ * standard limit. The referral time is the referral's recorded time, not a legal time.
  */
 export function WardAcceptDialog({
   movement,
@@ -41,9 +41,8 @@ export function WardAcceptDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  // Nothing pre-selected: today the select starts on standard. The page's `extended` is only
-  // trusted once this dialog has had a tap.
-  const [chosen, setChosen] = useState(false);
+  // Item 26 (30 Nov 2026 rulings): the standard pull time limit starts chosen (the page's `extended`
+  // starts false), amending the 31 Oct "nothing starts chosen" rule for this choice only.
   // The page's own modal-focus hook holds `dialogRef` (capture-phase Escape and Tab, and the focus
   // return to the bed that opened it); it points at the kit Dialog's panel.
   const bodyRef = useCallback(
@@ -99,11 +98,8 @@ export function WardAcceptDialog({
               className={styles.option}
               name={`hold-duration-${movement.id}`}
               value={choice.extended ? "extended" : "standard"}
-              checked={chosen && extended === choice.extended}
-              onChange={() => {
-                setChosen(true);
-                onChooseHold(choice.extended);
-              }}
+              checked={extended === choice.extended}
+              onChange={() => onChooseHold(choice.extended)}
               label={choice.label}
             />
           ))}
@@ -114,11 +110,7 @@ export function WardAcceptDialog({
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <Button
-            variant="pri"
-            disabledReason={chosen ? undefined : "Choose a pull time limit first"}
-            onClick={onConfirm}
-          >
+          <Button variant="pri" onClick={onConfirm}>
             Confirm acceptance
           </Button>
         </div>
