@@ -327,6 +327,7 @@ describe("Handover page", () => {
     await user.click(screen.getByTestId("ward-handover-print"));
     const sheet = await screen.findByTestId("ward-handover-print-sheet");
     expect(sheet).toBeInTheDocument();
+    expect(sheet.textContent ?? "").toContain("Synthetic prototype.");
     expect(sheet.textContent ?? "").not.toMatch(/Government of Western Australia|NSQHS/);
     expect(sheet.textContent ?? "").not.toMatch(/WF-\d/);
     await user.click(within(sheet).getByRole("button", { name: /Back to handover/ }));

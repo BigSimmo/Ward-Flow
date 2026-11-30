@@ -119,7 +119,8 @@ else if (route.startsWith('git/ref/tags/')) {
 } else if (route.startsWith('releases?') && method === 'GET') {
   inject('listFailures'); finish(args.includes('--slurp') ? [state.records] : state.records);
 } else if (route.startsWith('issues?')) {
-  finish(state.backendDown ? [{ number: 999 }] : []);
+  const items = state.backendDown ? [{ number: 999 }] : [];
+  finish(args.includes('length') ? String(items.length) : items);
 } else if (route === 'git/refs/heads/live' && method === 'PATCH') {
   if (fields.force !== 'false') fail('Ref rewrite was requested');
   inject('updateFailures'); state.current = fields.sha; inject('lostUpdateAck'); finish({});

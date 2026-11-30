@@ -390,6 +390,7 @@ test.describe("native history and handover print @mockup", () => {
     await page.getByRole("menuitem", { name: "Print handover" }).click();
     await page.emulateMedia({ media: "print" });
     const pages = page.locator("[data-wf-print-stack] article");
+    await expect(pages.first()).toBeVisible();
     expect(await pages.count()).toBeGreaterThan(1);
     for (const paper of await pages.all()) {
       const attribution = paper.getByTestId("ward-print-attribution");
