@@ -91,9 +91,18 @@ Read the named file before that action. They extend this file and never override
 - Whole-message shortcuts (`run`, `upload`, `dependency`, `bug-hunter`, `Run PR`, `safely`): [shortcuts.md](docs/agents/shortcuts.md)
 - Windows Codex Desktop worktree setup: [codex-desktop-worktree-setup.md](docs/agents/codex-desktop-worktree-setup.md)
 - Product and process context: [product entry](docs/ward-flow/README.md), [How we work](docs/ward-flow/HOW-WE-WORK.md)
+- Automatic prompt perfection before acting: [prompt-perfector.md](docs/agents/prompt-perfector.md)
 
 Before a normal push, format each owned path (`npm run format -- --files <paths>`) and commit the result.
 
 ## Writing to Josh
 
 Plain Australian English. Answer first. Short sentences. Say what is verified, what is not and any action he must take. Put questions for him in one numbered list, each with one recommendation (HOW-WE-WORK section 8).
+
+<!-- BEGIN:prompt-perfector -->
+
+## Automatic prompt perfection
+
+Before acting on any substantive prompt (skip for slash commands, short acknowledgements, or `raw prompt`/`verbatim`/`as-is`/`skip prompt perfection`), silently clarify the true goal, missing edge cases, Ward Flow hard rules, and concrete verification proof; when meaningful upgrades were added and the requested output format permits it, show a compact 2–5 bullet **Perfected Brief**, then immediately execute the perfected master version, pausing to ask when a hard rule or material ambiguity blocks safe execution (if asked only to draft or review a prompt, return it without executing; advisory only; grants no new permissions). Full rubric: [prompt-perfector.md](docs/agents/prompt-perfector.md).
+
+<!-- END:prompt-perfector -->
