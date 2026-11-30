@@ -23,6 +23,7 @@ import {
   lastDowntimePack,
   lastDowntimeSyncAt,
   markDowntimePackHandled,
+  markDowntimePackPrinted,
   noteDowntimeSync,
   rememberDowntimePack,
   type DowntimePack,
@@ -352,5 +353,24 @@ describe("WardDowntimePackLine (fix plan item 9)", () => {
     const start = css.indexOf("\n.bannerHolder {");
     expect(start).toBeGreaterThan(-1);
     expect(css.slice(start, css.indexOf("}", start))).toContain("flex-shrink: 0");
+  });
+
+  // Item 14 (30 Nov 2026 rulings, R9): the browser's own "Leave site?" guards an unprinted pack in an outage.
+  it("asks the browser to warn before leaving only while offline with an unprinted pack", () => {
+    renderShell();
+    expect(lastDowntimePack()).not.toBeNull();
+    const leave = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(leave()).toBe(false);
+    act(() => {
+      setOnline(false);
+      window.dispatchEvent(new Event("offline"));
+    });
+    expect(leave()).toBe(true);
+    act(() => markDowntimePackPrinted(lastDowntimePack()!));
+    expect(leave()).toBe(false);
   });
 });
