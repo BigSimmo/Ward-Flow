@@ -147,9 +147,8 @@ function requireWorkflow(source, action) {
   assert.match(source, /^permissions:\n {2}contents: read$/mu);
   assert.match(
     source,
-    // Each PR and main have one queue. A newer PR push cancels that PR's older run; main runs always
-    // finish (a newer main push only replaces a waiting one); scheduled and manual runs stay separate.
-    /^concurrency:\n {2}group: ward-flow-\$\{\{ github.event_name == 'pull_request' && format\('pr-\{0\}', github.event.pull_request.number\) \|\| github.event_name == 'push' && 'main' \|\| format\('\{0\}-\{1\}', github.event_name, github.run_id\) \}\}\n {2}cancel-in-progress: \$\{\{ github.event_name == 'pull_request' \}\}$/mu,
+    // Each PR uses one queue; main pushes, merge_group, schedule, and manual runs each get their own run_id group so rapid merges never evict intermediate main runs.
+    /^concurrency:\n {2}group: ward-flow-\$\{\{ github.event_name == 'pull_request' && format\('pr-\{0\}', github.event.pull_request.number\) \|\| github.event_name == 'push' && format\('main-\{0\}', github.run_id\) \|\| format\('\{0\}-\{1\}', github.event_name, github.run_id\) \}\}\n {2}cancel-in-progress: \$\{\{ github.event_name == 'pull_request' \}\}$/mu,
   );
   assert.doesNotMatch(source, /^\s*(?:shell|defaults):/mu);
   for (const pattern of [

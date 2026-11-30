@@ -1,0 +1,53 @@
+name: Ward Flow live rollback (guarded)
+
+# Operator-only workflow implementing docs/ward-flow/OPERATIONS-RUNBOOK.md ("Rolling back the app").
+# Requires BOTH WARD_RELEASE_PAUSED == 'true' AND typed confirmation == 'ROLLBACK_LIVE'.
+# Never edits main history and never touches the Supabase database.
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Target release tag (e.g. live-<40-char-sha>)"
+        required: true
+        type: string
+      confirm_rollback:
+        description: "Type ROLLBACK_LIVE to confirm moving the live branch backward"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-release
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Roll back live branch to validated live-* tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Validate pause state, confirmation, and move live
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_PAUSED: ${{ vars.WARD_RELEASE_PAUSED }}
+          TAG_NAME: ${{ inputs.tag_name }}
+          CONFIRM_TEXT: ${{ inputs.confirm_rollback }}
+        run: |
+          set -euo pipefail
+          [ "$REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected repository" >&2; exit 1; }
+          [ "$CONFIRM_TEXT" = "ROLLBACK_LIVE" ] || { echo "Confirmation string mismatch; aborted." >&2; exit 1; }
+          [ "${RELEASE_PAUSED:-}" = "true" ] || { echo "Set repository variable WARD_RELEASE_PAUSED=true before rolling back." >&2; exit 1; }
+          [[ "$TAG_NAME" =~ ^live-[a-zA-Z0-9._-]+$ ]] || { echo "Invalid tag_name format: expected live-*" >&2; exit 1; }
+          target_sha="$(gh api "repos/$REPOSITORY/commits/$TAG_NAME" --jq .sha)"
+          [[ "$target_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Could not resolve commit SHA for $TAG_NAME" >&2; exit 1; }
+          current_sha="$(gh api "repos/$REPOSITORY/git/ref/heads/live" --jq .object.sha)"
+          echo "Rolling back live from $current_sha to $target_sha ($TAG_NAME)"
+          gh api -X PATCH "repos/$REPOSITORY/git/refs/heads/live" -f sha="$target_sha" -F force=true >/dev/null
+          echo "## Live rollback completed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Previous \`live\`: \`$current_sha\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- New \`live\`: \`$target_sha\` (\`$TAG_NAME\`)" >> "$GITHUB_STEP_SUMMARY"

@@ -81,6 +81,10 @@ const REVIEWED_WRITE_SCOPES: Record<string, string[]> = {
   "daily-release.yml": ["contents", "issues"],
   "docs-freshness.yml": ["issues"],
   "release-tag.yml": ["contents"],
+  // Operator-only guarded rollback moving `live` backward when WARD_RELEASE_PAUSED == 'true'.
+  "rollback-live.yml": ["contents"],
+  // Posts a single rolling issue mentioning @BigSimmo when scheduled CI runs fail.
+  "scheduled-ci-watch.yml": ["issues"],
   "ward-flow-budget-heal.yml": ["issues"],
   "ward-flow-ci-tidy.yml": ["actions"],
   "ward-flow-nightly-browsers.yml": ["issues"],
