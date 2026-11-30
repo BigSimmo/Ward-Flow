@@ -886,7 +886,9 @@ export function DelaysBoard({
         sub: [
           transitNote(row.movement, now),
           `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-          edDesk ? undefined : originCode(row.movement),
+          // U48 (30 Nov 2026): the place keeps its words together ("FSH ED"), so a lone "ED" never
+          // drops to a line of its own at 820.
+          edDesk ? undefined : originCode(row.movement).replace(/ /gu, "\u00a0"),
         ]
           .filter(Boolean)
           .join(" · "),
