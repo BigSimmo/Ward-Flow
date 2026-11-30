@@ -44,10 +44,16 @@ import {
   type ReferralDeclineReason,
   type ReferralDestinationKind,
   type ReferralHistoryField,
+  type WardReferralDestination,
 } from "@/components/ward-management/ward-model";
 import {
+  awaitsCoordinatorPlacement,
   bedPlacementAccepted,
   COMMUNITY_DECLINE_REASON_LABELS,
+  COORDINATOR_TO_PLACE_SENDER_REFUSAL,
+  COORDINATOR_TO_PLACE_WARD_ANSWER_REFUSAL,
+  COORDINATOR_TO_PLACE_WARD_MATCHES_REFUSAL,
+  wardsMatchingNeed,
   DECLINE_REASON_LABELS,
   referralSuburbIsAnswered,
   wardTransferNeedsCoordinator,
@@ -471,6 +477,8 @@ export function reduceReferralAnswerEvent(
           ].some((value) => typeof value !== "boolean")
         )
           return reject(state, event, "RECEIVE_REFERRAL bed criteria must be answered");
+        const coordinatorRefusal = coordinatorToPlaceRefusal(state, event, wardDestination);
+        if (coordinatorRefusal) return reject(state, event, coordinatorRefusal);
       }
       if (event.intake !== undefined) {
         const error = referralIntakeError(event.intake) ?? referrerPhoneError(event.intake.referrer.phone);
@@ -866,6 +874,8 @@ export function reduceReferralAnswerEvent(
           `referral ${referral.id} was not addressed to ${event.destinationKind.replace(/_/g, " ")}`,
         );
       }
+      const coordinatorArmRefusal = wardAnswerOnCoordinatorArmRefusal(event.role, addressing);
+      if (coordinatorArmRefusal) return reject(state, event, coordinatorArmRefusal);
       const actingRefusal = wardActingUnitRefusal(event, addressing);
       if (actingRefusal) return reject(state, event, actingRefusal);
       // FD-22: the first acceptance ends the placement; a second is refused rather than recorded,
@@ -1242,6 +1252,8 @@ export function reduceReferralAnswerEvent(
           `referral ${referral.id} was not addressed to ${event.destinationKind.replace(/_/g, " ")}`,
         );
       }
+      const coordinatorArmRefusal = wardAnswerOnCoordinatorArmRefusal(event.role, addressing);
+      if (coordinatorArmRefusal) return reject(state, event, coordinatorArmRefusal);
       const actingRefusal = wardActingUnitRefusal(event, addressing);
       if (actingRefusal) return reject(state, event, actingRefusal);
       // RB5 (item 16): the same community exemption as `ACCEPT_REFERRAL`'s own guard, above -- a
@@ -1565,4 +1577,34 @@ function withReferralAcceptanceReopened(state: WardFlowState, movement: Movement
     ...state,
     referrals: state.referrals.map((candidate) => (candidate === referral ? { ...referral, destinations } : candidate)),
   };
+}
+
+/**
+ * Item 28 (D-305): the rules for a ward request the bed coordinator places. `null` when the arm is
+ * not one, or when it may be sent. Only ED and community send it, and only while no ward matches.
+ */
+function coordinatorToPlaceRefusal(
+  state: WardFlowState,
+  event: Extract<WardFlowEvent, { type: "RECEIVE_REFERRAL" }>,
+  arm: WardReferralDestination,
+): string | null {
+  const flag: unknown = arm.coordinatorToPlace;
+  if (flag === undefined) return null;
+  if (flag !== true) return "RECEIVE_REFERRAL coordinatorToPlace must be true when present";
+  if (arm.unitId !== undefined) return "RECEIVE_REFERRAL coordinatorToPlace cannot name a ward";
+  if (event.role !== "ed" && event.role !== "community") return COORDINATOR_TO_PLACE_SENDER_REFUSAL;
+  const matches = wardsMatchingNeed(state.units, {
+    cohort: event.ageBand,
+    secure: arm.secureBedNeeded,
+    exceptUnitId: event.originUnitId,
+  });
+  return matches.length > 0 ? COORDINATOR_TO_PLACE_WARD_MATCHES_REFUSAL : null;
+}
+
+/** Item 28: a ward may not answer a referral the bed coordinator places until it is accepted into one. */
+export function wardAnswerOnCoordinatorArmRefusal(
+  role: WardFlowRole,
+  addressing: Pick<ReferralAddressing, "destination" | "acceptedUnitId">,
+): string | null {
+  return role === "ward" && awaitsCoordinatorPlacement(addressing) ? COORDINATOR_TO_PLACE_WARD_ANSWER_REFUSAL : null;
 }

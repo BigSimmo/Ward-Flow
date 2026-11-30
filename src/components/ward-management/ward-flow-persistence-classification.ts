@@ -232,6 +232,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "PULL_PATIENT",
   "RAISE_REFERRAL",
   "RECORD_ARRIVED_IN_DEPARTMENT",
+  // Item 2 (D-296): a movement id and a time. No typed text.
+  "RECORD_ED_ARRIVAL_TIME",
   "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT",
   // An admission id, the caller's own role and one choice from the closed `BED_RELEASE_BLOCKERS` list. No typed text.
   "RECORD_STAY_DISCHARGE_BLOCKER",

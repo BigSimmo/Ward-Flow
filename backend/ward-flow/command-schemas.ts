@@ -117,6 +117,8 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
     unitIds: z.array(id).min(1).max(PARALLEL_REFERRAL_CAP),
   }),
   RECORD_ARRIVED_IN_DEPARTMENT: z.looseObject({ referralId: id }),
+  // Item 2 (D-296): an ED arrival time added or corrected on an open ED bed request.
+  RECORD_ED_ARRIVAL_TIME: z.looseObject({ movementId: id, arrivedAt: instant }),
   // #101 (Josh, 27 Oct 2026): the psychiatrist's authority tick, a yes or no when it was asked.
   RECORD_LEAVE_BED: z.looseObject({ admissionId: id, psychiatristAuthorised: z.boolean().optional() }),
   // #177 (Josh, 27 Oct 2026): an involuntary return's Form 4C and escort answers, when given.

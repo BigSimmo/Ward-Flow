@@ -18,7 +18,7 @@ and the reducer still limit each desk to records in its own place.
 | Backend  | `deskCommand`, the role clause of `validSharedCommand` and `commandRefusal` (`backend/ward-flow/engine.ts`): the role refusal, and a place refusal that holds whatever record is named (`FIXED_PLACE_REFUSALS`, L11); no role is refused 403 in `shared-http.mjs`                                                                                                    | Called per cell                                     |
 | Database | Row level security policies and grants in `backend/ward-flow/migrations/` and `infra/`                                                                                                                                                                                                                                                                               | SQL read as text                                    |
 
-**207 actions x 10 desks = 2070 cells.**
+**208 actions x 10 desks = 2080 cells.**
 
 ## Matrix
 
@@ -119,6 +119,7 @@ and the reducer still limit each desk to records in its own place.
 | `RECORD_DISCHARGE_PLAN_CHANGE`              |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_DIVERSION`                          |            Y            |             Y             |         Y         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_DOWNTIME_PACK_PRINTED`              |            Y            |             Y             |         -         |     Y     |        Y         |      Y       |       -        |     -     |      -       |    -    |
+| `RECORD_ED_ARRIVAL_TIME`                    |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_ED_MEDICAL_DETERIORATION`           |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_ED_OUTCOME`                         |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_ED_PRESENTATION`                    |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |

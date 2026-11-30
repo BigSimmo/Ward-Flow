@@ -207,6 +207,8 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   RECORD_EXAMINATION: "journey",
   RECORD_MEDICAL_CLEARANCE: "journey",
   RECORD_ARRIVED_IN_DEPARTMENT: "journey",
+  // Item 2 (D-296): an ED arrival time on the journey.
+  RECORD_ED_ARRIVAL_TIME: "journey",
   RECORD_TRANSPORT_NEED: "journey",
   RECORD_NO_REFERRAL: "journey",
   RECORD_ED_OUTCOME: "journey",

@@ -27,8 +27,10 @@ import {
   OVERDUE_AFTER_MINUTES_BY_TIER,
 } from "@/components/ward-management/ward-operational-defaults";
 import { PLACE_NOT_RECORDED, placeDisplayName } from "@/components/ward-management/ward-place-names";
+import { unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
 import type { CommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
 import type {
+  Cohort,
   CommunityDeclineReason,
   Movement,
   Referral,
@@ -340,6 +342,8 @@ export function referralDestinationLabel(destination: ReferralDestination): stri
   if (destination.kind === "community_team") {
     return `${referralDestinationKindLabel(destination.kind)} (${inParentheses(communityReferralPurposeLabel(communityPurposeOf(destination)))})`;
   }
+  // Item 28 (D-305): one phrase everywhere for the arm the bed coordinator places.
+  if (destination.coordinatorToPlace) return COORDINATOR_TO_PLACE;
   return referralDestinationKindLabel(destination.kind);
 }
 
@@ -742,6 +746,52 @@ export function referralCandidates(
 }
 
 export type ReferralCandidate = { unit: Unit; verdict: EligibilityVerdict };
+
+/**
+ * Item 28 (D-305): the one phrase for a ward request the referrer could not address, because no
+ * ward matched, so the bed coordinator places it. Every screen that names the recipient uses this.
+ */
+export const COORDINATOR_TO_PLACE = "Bed coordinator to place";
+/** Item 28: the Wards step's second line when no ward matches. */
+export const COORDINATOR_TO_PLACE_LINE = "This referral goes to the bed coordinator to place.";
+/** Item 28: the recipient summary line for the coordinator arm. */
+export const COORDINATOR_TO_PLACE_RECIPIENT = "To the bed coordinator";
+/** Item 28 refusals (D-305), one constant each so a screen and a test cannot spell them apart. */
+export const COORDINATOR_TO_PLACE_SENDER_REFUSAL =
+  "Only an emergency department or a community team sends a referral to the bed coordinator to place.";
+export const COORDINATOR_TO_PLACE_WARD_MATCHES_REFUSAL = "A ward now matches this referral. Choose the ward.";
+export const COORDINATOR_TO_PLACE_WARD_ANSWER_REFUSAL =
+  "This referral was sent to the bed coordinator to place. The coordinator records the ward's answer.";
+
+/**
+ * Item 28 (D-305): the wards that match a ward request's need, one test for the form and the
+ * reducer. A ward matches when its cohort is the person's and its bed security is the one asked
+ * for, leaving out the sending ward. A ward closed to admissions never matches, because a send to
+ * it is refused (`closedToAdmissionsRefusal`; Josh's answer to question 2, 30 Nov 2026).
+ */
+export function wardsMatchingNeed(
+  units: readonly Unit[],
+  need: { cohort: Cohort; secure: boolean; exceptUnitId?: string },
+): Unit[] {
+  return units.filter(
+    (unit) =>
+      unit.cohort === need.cohort &&
+      !unitHasOpenBeds(unit) === need.secure &&
+      unit.id !== need.exceptUnitId &&
+      !unit.isClosed,
+  );
+}
+
+/** Item 28: a ward arm the bed coordinator places, not yet accepted into a ward. */
+export function awaitsCoordinatorPlacement(
+  addressing: Pick<ReferralAddressing, "destination" | "acceptedUnitId">,
+): boolean {
+  return (
+    addressing.destination.kind === "psychiatric_ward" &&
+    addressing.destination.coordinatorToPlace === true &&
+    addressing.acceptedUnitId === undefined
+  );
+}
 
 /**
  * Decision D-32 (6 October 2026): the referral queue is ordered by waiting time, longest first

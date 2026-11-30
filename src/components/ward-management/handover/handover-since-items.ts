@@ -45,7 +45,8 @@ export function handoverSinceItems({
   const wardPopulation = scopeKind === "ed" || scopeKind === "team" ? " across accessible wards" : "";
   const admitted = admissions.filter((admission) => inScopeUnit(admission.unitId) && within(admission.arrivedAt));
   const discharged = admissions.filter((admission) => inScopeUnit(admission.unitId) && within(admission.leftAt));
-  const opened = rows.filter((row) => row.openedAt >= newSince);
+  // Item 2 (D-296): new is when the request was made, not when the person reached the ED.
+  const opened = rows.filter((row) => (row.requestedAt ?? row.openedAt) >= newSince);
   const newAct = opened.filter((row) => isActNow(row, now));
   const items: SinceItem[] = [
     {

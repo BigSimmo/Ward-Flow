@@ -9,6 +9,7 @@ import type {
 } from "@/components/ward-management/ward-model";
 import { NO_INTERVAL_ERROR, type ObservationLevel } from "@/components/ward-management/ward-observation";
 import { minuteOfDayFromClockText } from "@/components/ward-management/ward-clock";
+import { ED_ARRIVAL_FUTURE_REFUSAL, type EdArrivalReading } from "./ed-arrival-time";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
 import {
@@ -61,6 +62,11 @@ export type ReferralDraftAnswers = {
   highAcuity: boolean | undefined;
   legalFormDueAtDate: string;
   legalFormDueAtTime: string;
+  /**
+   * Item 2 (D-296): what the typed ED arrival time reads as (`readEdArrival`). Absent when the
+   * caller does not ask it; the ED's own "Ask for a bed" form always does, so there it is required.
+   */
+  edArrival?: EdArrivalReading["kind"];
 };
 
 /** WF-20: collected journey — ED/community cannot stop transport; name the owner. */
@@ -91,6 +97,8 @@ export function referralDraftBlockedReason(draft: ReferralDraftAnswers): string 
   if (!draft.patientFound && !draft.unidentified) {
     return 'Find the patient by name or UMRN, or choose "Not yet identified".';
   }
+  const arrival = edArrivalBlockedReason(draft.edArrival);
+  if (arrival) return arrival;
   if (draft.cohort === undefined) {
     return "Choose a cohort before raising this referral. None is chosen for you.";
   }
@@ -136,6 +144,14 @@ export function referralDraftBlockedReason(draft: ReferralDraftAnswers): string 
   return undefined;
 }
 
+/** Item 2 (D-296): the ED arrival time, second on the form, after the patient. */
+function edArrivalBlockedReason(arrival: ReferralDraftAnswers["edArrival"]): string | undefined {
+  if (arrival === "missing") return "Type the ED arrival time before asking for a bed. None is filled in for you.";
+  if (arrival === "unreadable") return "Type the ED arrival time as a clock time, for example 2:30 pm or 14:30.";
+  if (arrival === "future") return ED_ARRIVAL_FUTURE_REFUSAL;
+  return undefined;
+}
+
 /** D-187 item 19: Intermittent with no interval a person chose. */
 function observationIntervalMissing(draft: ReferralDraftAnswers): boolean {
   return draft.observation === "intermittent" && typeof draft.observationIntervalMinutes !== "number";
@@ -155,6 +171,7 @@ function observationReviewTimeUnreadable(draft: ReferralDraftAnswers): boolean {
 /** A question on the ED "Ask for a bed" form that can still be unanswered. */
 export type ReferralDraftField =
   | "patient"
+  | "edArrivalTime"
   | "cohort"
   | "security"
   | "sex"
@@ -177,6 +194,7 @@ export type ReferralDraftField =
 export function referralDraftMissingFields(draft: ReferralDraftAnswers): ReferralDraftField[] {
   const missing: ReferralDraftField[] = [];
   if (!draft.patientFound && !draft.unidentified) missing.push("patient");
+  if (edArrivalBlockedReason(draft.edArrival)) missing.push("edArrivalTime");
   if (draft.cohort === undefined) missing.push("cohort");
   if (draft.security === undefined) missing.push("security");
   if (draft.sex === undefined) missing.push("sex");

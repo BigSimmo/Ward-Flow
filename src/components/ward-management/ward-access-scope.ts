@@ -493,6 +493,7 @@ function countsOnlyMovement(movement: Movement): Movement {
       "openedAt",
       // Item 2 (30 Nov 2026 rulings): without it a scoped count would read the raise time as arrival.
       "edArrivalNotRecorded",
+      "requestedAt",
       "referralId",
       "flaggedUrgent",
       "urgency",
@@ -1159,7 +1160,9 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           referral,
           (addressing) =>
             (addressing.destination.kind === "psychiatric_ward" &&
-              (addressing.destination.unitId === undefined || unitIn(addressing.destination.unitId))) ||
+              (addressing.destination.unitId === undefined
+                ? !addressing.destination.coordinatorToPlace
+                : unitIn(addressing.destination.unitId))) ||
             (addressing.destination.kind === "emergency_department" && edIn(addressing.destination.edId)),
         );
         return trimmed ? [trimmed] : [];
@@ -1213,7 +1216,9 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
                 line.destination.kind === "psychiatric_ward" &&
                 (line.acceptedUnitId !== undefined
                   ? unitIn(line.acceptedUnitId)
-                  : line.destination.unitId === undefined || unitIn(line.destination.unitId)),
+                  : line.destination.unitId === undefined
+                    ? !line.destination.coordinatorToPlace
+                    : unitIn(line.destination.unitId)),
             ),
           ];
         }
@@ -1227,7 +1232,9 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
             addressing.destination.kind === "psychiatric_ward" &&
             (addressing.acceptedUnitId !== undefined
               ? unitIn(addressing.acceptedUnitId)
-              : addressing.destination.unitId === undefined || unitIn(addressing.destination.unitId)),
+              : addressing.destination.unitId === undefined
+                ? !addressing.destination.coordinatorToPlace
+                : unitIn(addressing.destination.unitId)),
         );
         return trimmed ? [trimmed] : [];
       });
@@ -1414,7 +1421,9 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           addressing.destination.kind === "psychiatric_ward" &&
           (addressing.acceptedUnitId !== undefined
             ? unitIn(addressing.acceptedUnitId)
-            : addressing.destination.unitId === undefined || unitIn(addressing.destination.unitId)),
+            : addressing.destination.unitId === undefined
+              ? !addressing.destination.coordinatorToPlace
+              : unitIn(addressing.destination.unitId)),
       );
       if (trimmed) referrals.push(trimmed);
     }

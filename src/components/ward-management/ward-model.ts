@@ -589,6 +589,16 @@ export type Movement = MovementBase & {
    * seeded and older record, whose `openedAt` is the ED arrival.
    */
   edArrivalNotRecorded?: true;
+  /**
+   * When the bed request was made (item 2, D-296). `openedAt` is the ED clock start, which a
+   * recorded ED arrival moves earlier. Absent on older records: read through `requestMadeAt`.
+   */
+  requestedAt?: Instant;
+  /**
+   * Each recorded ED arrival time, oldest first (item 2, D-296). When present, the last
+   * `arrivedAt` equals `openedAt`. Absent when no arrival was ever typed.
+   */
+  edArrivalHistory?: { at: Instant; by: WardFlowRole; arrivedAt: Instant }[];
   /** A ward's own copy only (D-80): the accepted person's last discharge in the readmission window. */
   readmissionDischargedAt?: Instant;
   /**
@@ -1291,6 +1301,11 @@ export type ReferralDestination =
        * may be turned into a remaining count.
        */
       highAcuityNursingNeeded: boolean;
+      /**
+       * Item 28 (D-305): the referrer found no ward to ask, so the bed coordinator places this
+       * referral. Only ever with no `unitId`. Absent everywhere else.
+       */
+      coordinatorToPlace?: true;
     }
   | {
       kind: "emergency_department";

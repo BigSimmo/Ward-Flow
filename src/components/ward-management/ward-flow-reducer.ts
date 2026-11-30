@@ -1791,6 +1791,7 @@ export function reduceClinicalEvent(
     case "ADD_REFERRAL_CORRECTION":
     case "CHANGE_URGENCY":
     case "CHANGE_LEGAL_STATUS":
+    case "RECORD_ED_ARRIVAL_TIME":
       return reducerSlices().reduceReferralSendEvent(state, event, decision, REFERRAL_SEND_EVENT_HELPERS);
 
     case "RECORD_MEDICAL_CLEARANCE":

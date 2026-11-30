@@ -41,6 +41,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
      department, and the owner named them specifically (2026-09-07): "the ED psychiatry doctors
      notice the patient has arrived in ED". Not the coordinator, who is not in the building. */
   RECORD_ARRIVED_IN_DEPARTMENT: ["ed", "coordinator"],
+  // Item 2 (D-296, question 6): the ED's own desk or a coordinator, as for arrived in department.
+  RECORD_ED_ARRIVAL_TIME: ["ed", "coordinator"],
   /*
    * MIRRORS `BOOK_TRANSPORT` BELOW, INCLUDING ITS EXCLUSION — the sending team, and not the
    * coordinator. `TR-D1` rejects the coordinator from booking BY NAME because "it owns the bed

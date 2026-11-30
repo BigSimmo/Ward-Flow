@@ -315,6 +315,19 @@ export const PLACE_RULES: readonly PlaceRule[] = [
     fixed: false,
   },
   {
+    // Item 2 (D-296): an ED desk records the ED arrival time only on its own department's request.
+    id: "ed-arrival-origin-ed",
+    types: ["RECORD_ED_ARRIVAL_TIME"],
+    check: ({ access, command, places, state }) => {
+      if (access.role !== "ed") return null;
+      const movement = state.movements.find((candidate) => candidate.id === command.movementId);
+      return movement && (movement.originEdId === undefined || !edInScope(access.scope, movement.originEdId, places))
+        ? OUTSIDE_PLACE
+        : null;
+    },
+    fixed: false,
+  },
+  {
     // A ward or team changes a journey's urgency, legal status or form receipt, and a team readies its
     // handover, only on a journey it sent (D-80).
     id: "journey-sender-amends",

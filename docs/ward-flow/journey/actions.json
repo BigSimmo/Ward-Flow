@@ -19,7 +19,7 @@
       "srcGp"
     ],
     "roles": ["community", "ed", "ward", "coordinator"],
-    "does": "Creates a front-door referral to the chosen destinations, bounded by the configured parallel-referral cap. Distinct named wards may be asked together; duplicate recipients and a broad ward arm mixed with named ward arms are refused.",
+    "does": "Creates a front-door referral to the chosen destinations, bounded by the configured parallel-referral cap. Distinct named wards may be asked together; duplicate recipients and a broad ward arm mixed with named ward arms are refused. Item 28 (D-305): a referrer with no ward to ask may send one ward request marked for the bed coordinator to place (coordinatorToPlace); no ward desk sees or answers it until the coordinator accepts it into a ward.",
     "needs": "A known patient and source, valid destination/intake answers and a unique submission id when supplied. An ED uses ed_medical; a ward uses psychiatric_ward and its own origin ward, and must carry that ward's site. Form rule (design audit FORM-REF, 5 Nov 2026): the home region may be left out (it warns in the drawer and shows as not recorded), and the engine also accepts a referral with no origin site, though the drawer fills an ED or community referral's location and referring service from the sending desk and blocks Send when it cannot (Josh, 5 Nov 2026); one that is given must be listed, and a supplied originSiteCode must resolve in the world's state.scenario network, including a fictional-network scenario. The intake may carry an unconfirmed catchment, a pending clearance with no expected time or contact, and blank referrer contact details, but a referrer phone that is typed must be a phone number (digits and the form's own characters; audit M39, 10 Nov 2026); charts may be marked not needed only when every destination is a community team (A9-06), otherwise attach them or mark them to follow; the legal status, a ward referral's bed security (no longer defaulted to Open, A9-10), clearance answer, age band, urgency and gender still block in the drawer.",
     "changes": "Creates the referral with every destination set to waiting.",
     "reasons": [
@@ -78,6 +78,38 @@
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
           "line": 547
+        }
+      },
+      {
+        "when": "Guard: coordinatorToPlace with a unitId",
+        "message": "RECEIVE_REFERRAL coordinatorToPlace cannot name a ward",
+        "source": {
+          "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
+          "line": 470
+        }
+      },
+      {
+        "when": "Guard: coordinatorToPlace not exactly true",
+        "message": "RECEIVE_REFERRAL coordinatorToPlace must be true when present",
+        "source": {
+          "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
+          "line": 470
+        }
+      },
+      {
+        "when": "Guard: coordinatorToPlace sent by a role other than ed or community",
+        "message": "Only an emergency department or a community team sends a referral to the bed coordinator to place.",
+        "source": {
+          "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
+          "line": 470
+        }
+      },
+      {
+        "when": "Guard: coordinatorToPlace while wardsMatchingNeed finds a ward",
+        "message": "A ward now matches this referral. Choose the ward.",
+        "source": {
+          "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
+          "line": 470
         }
       }
     ],
@@ -318,7 +350,7 @@
     ],
     "roles": ["ward", "coordinator", "ed", "community"],
     "does": "A ward, emergency department or community team says yes to the destination addressed to it. The first yes automatically cancels every other destination still waiting — except a community arm, which never competes for the bed.",
-    "needs": "The destination was addressed to the acting desk and has not been withdrawn. Normally it is queued. An explicit reassessment can turn a decline into acceptance; updates on an already accepted arm add history rather than accepting twice. Ward eligibility and bed criteria still apply. At the shared authenticated boundary, a scoped caller must be authorised for the stored receiving ED or community team (including a community team in its scoped service); outbound visibility alone does not authorise the answer. The statewide coordinator retains whole-network authority. On the referral match screen the coordinator answers any arm and a desk answers only its own kind; a ward desk answers only when working in a ward scope, dispatching as ward with its acting ward. D-210 (14 Nov 2026): the bed checks read the shared Ready that Capacity prints, with this referral's own held bed left out (H7). On this path security asks only whether the ward has locked beds; a Secure referral whose locked beds are all taken fails the separate locked_bed_free check, a capacity check a recorded reason may answer (H9). Only a ward's or an emergency department's yes makes the referral already accepted elsewhere; a community team's yes does not block a ward's answer (M14(b)).",
+    "needs": "The destination was addressed to the acting desk and has not been withdrawn. Normally it is queued. An explicit reassessment can turn a decline into acceptance; updates on an already accepted arm add history rather than accepting twice. Ward eligibility and bed criteria still apply. At the shared authenticated boundary, a scoped caller must be authorised for the stored receiving ED or community team (including a community team in its scoped service); outbound visibility alone does not authorise the answer. The statewide coordinator retains whole-network authority. On the referral match screen the coordinator answers any arm and a desk answers only its own kind; a ward desk answers only when working in a ward scope, dispatching as ward with its acting ward. D-210 (14 Nov 2026): the bed checks read the shared Ready that Capacity prints, with this referral's own held bed left out (H7). On this path security asks only whether the ward has locked beds; a Secure referral whose locked beds are all taken fails the separate locked_bed_free check, a capacity check a recorded reason may answer (H9). Only a ward's or an emergency department's yes makes the referral already accepted elsewhere; a community team's yes does not block a ward's answer (M14(b)). Item 28 (D-305): a ward desk may not answer an arm sent to the bed coordinator to place until the coordinator has accepted it into a ward.",
     "changes": "Marks that destination accepted, cancels the other waiting non-community destinations, notifies the referrer and the receiving ward. No bed is pulled and no movement is created.",
     "reasons": ["GENDER_PLACEMENT_REASONS", "OVERRIDE_REASONS"],
     "override": true,
@@ -369,6 +401,14 @@
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
           "line": 975
+        }
+      },
+      {
+        "when": "Guard: role ward on a coordinatorToPlace arm with no acceptedUnitId",
+        "message": "This referral was sent to the bed coordinator to place. The coordinator records the ward's answer.",
+        "source": {
+          "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
+          "line": 867
         }
       }
     ],
@@ -445,7 +485,7 @@
     "nodes": ["wardAnswers", "wardDeclined", "cmhtAnswers", "cmhtDeclined", "edAnswers", "edDeclined", "cmhtNothing"],
     "roles": ["ward", "coordinator", "ed", "community"],
     "does": "Records the destination’s answer. A substantive decline closes that arm; bed-unavailable reasons on a ward arm waitlist it and keep it live. Gender mismatch is not a decline reason.",
-    "needs": "A known addressed destination, matching desk kind/place and a valid reason. Re-answering a decided arm requires the documented reassessment path. At the shared authenticated boundary, a scoped caller must be authorised for the stored receiving ED or community team (including a community team in its scoped service); outbound visibility alone does not authorise the answer. The statewide coordinator retains whole-network authority. On the referral match screen the coordinator answers any arm and a desk answers only its own kind; a ward desk answers only when working in a ward scope, dispatching as ward with its acting ward. Only a ward's or an emergency department's yes makes the referral already accepted elsewhere; a community team's yes does not stop a ward declining or waitlisting its own arm (M14(b), D-210).",
+    "needs": "A known addressed destination, matching desk kind/place and a valid reason. Re-answering a decided arm requires the documented reassessment path. At the shared authenticated boundary, a scoped caller must be authorised for the stored receiving ED or community team (including a community team in its scoped service); outbound visibility alone does not authorise the answer. The statewide coordinator retains whole-network authority. On the referral match screen the coordinator answers any arm and a desk answers only its own kind; a ward desk answers only when working in a ward scope, dispatching as ward with its acting ward. Only a ward's or an emergency department's yes makes the referral already accepted elsewhere; a community team's yes does not stop a ward declining or waitlisting its own arm (M14(b), D-210). Item 28 (D-305): a ward desk may not answer an arm sent to the bed coordinator to place until the coordinator has accepted it into a ward.",
     "changes": "Records a decline or waitlist history entry and the corresponding notices, retaining other arms.",
     "reasons": ["REFERRAL_DECLINE_REASONS", "COMMUNITY_DECLINE_REASONS"],
     "refuses": [
@@ -471,6 +511,14 @@
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
           "line": 1258
+        }
+      },
+      {
+        "when": "Guard: role ward on a coordinatorToPlace arm with no acceptedUnitId",
+        "message": "This referral was sent to the bed coordinator to place. The coordinator records the ward's answer.",
+        "source": {
+          "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
+          "line": 1245
         }
       }
     ],
@@ -768,8 +816,8 @@
     "nodes": ["seam", "placement", "edRaise"],
     "roles": ["ed", "community", "ward", "coordinator"],
     "does": "Creates the movement that tracks placement. An ED journey may link its addressed referral; an accepting ward or coordinator may continue an accepted direct ED, ambulance or community referral. pullBed requests an atomic raise-and-pull through both ordinary checks.",
-    "needs": "Valid draft facts and a real ED unless continuing an accepted direct community referral. A linked referral and destination must match, be live and fund no other open movement; direct continuation has its own accepting-ward checks. A community continuation needs its referring service and location on the referral (the drawer fills them from the sending desk and blocks Send without them) and is refused without either, never starting at an empty site. A supplied patientId, or one inherited from the linked referral, must still name a current patient; an omitted identity remains supported. Optional changedOnPull comes only with pullBed: a raise without the pull that carries it is refused, and with pullBed it must name legal status, legal form or observation level, each at most once (D-191).",
-    "changes": "Creates a placement_requested movement, or accepted_awaiting_bed for a valid direct continuation. Captures typed legal-paper facts; pullBed also reserves the bed only when both steps succeed (History gets one line for the tap; the raise and pull inside it write none, D-222), and keeps any non-empty changedOnPull list on that pull's own \"pulled\" stage change (its by and at name the desk and time); the record's legal status, form and observation level are not changed by it. A community continuation records \"no transport needed\" only when the referral did not ask for a vehicle and its transport was not left Not chosen.",
+    "needs": "Valid draft facts and a real ED unless continuing an accepted direct community referral. A linked referral and destination must match, be live and fund no other open movement; direct continuation has its own accepting-ward checks. A community continuation needs its referring service and location on the referral (the drawer fills them from the sending desk and blocks Send without them) and is refused without either, never starting at an empty site. A supplied patientId, or one inherited from the linked referral, must still name a current patient; an omitted identity remains supported. Optional changedOnPull comes only with pullBed: a raise without the pull that carries it is refused, and with pullBed it must name legal status, legal form or observation level, each at most once (D-191). Item 2 (D-296): an ED may give the ED arrival time (edArrivedAt), never later than now.",
+    "changes": "Creates a placement_requested movement, or accepted_awaiting_bed for a valid direct continuation. Captures typed legal-paper facts; pullBed also reserves the bed only when both steps succeed (History gets one line for the tap; the raise and pull inside it write none, D-222), and keeps any non-empty changedOnPull list on that pull's own \"pulled\" stage change (its by and at name the desk and time); the record's legal status, form and observation level are not changed by it. A community continuation records \"no transport needed\" only when the referral did not ask for a vehicle and its transport was not left Not chosen. The ED wait starts at the recorded arrival (openedAt); the request time is kept separately (requestedAt), with the typed arrival as the first edArrivalHistory entry.",
     "reasons": ["REFERRAL_GENDERS"],
     "refuses": [
       {
@@ -810,6 +858,30 @@
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
           "line": 271
+        }
+      },
+      {
+        "when": "Guard: edArrivedAt with no emergency department",
+        "message": "An ED arrival time is recorded only on a request raised at an emergency department.",
+        "source": {
+          "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
+          "line": 318
+        }
+      },
+      {
+        "when": "Guard: edArrivedAt not a finite number",
+        "message": "RAISE_REFERRAL edArrivedAt must be a valid time",
+        "source": {
+          "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
+          "line": 320
+        }
+      },
+      {
+        "when": "Guard: edArrivedAt > event.now",
+        "message": "ED arrival time cannot be in the future.",
+        "source": {
+          "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
+          "line": 321
         }
       }
     ],

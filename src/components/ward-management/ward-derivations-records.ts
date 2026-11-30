@@ -151,6 +151,7 @@ function median(values: number[]): number | undefined {
  */
 function acceptanceDurationMinutes(movement: Movement): number | undefined {
   if (movement.acceptedUnitId === undefined) return undefined;
+  // Item 2: on the continued path `acceptedAt` can sit before a typed ED arrival, so never below 0.
   if (movement.acceptedAt !== undefined) return Math.max(0, movement.acceptedAt - movement.openedAt);
   if (movement.withdrawnReferrals.length === 0) return undefined;
   return movement.withdrawnReferrals[0].at - movement.openedAt;

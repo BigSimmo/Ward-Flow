@@ -4855,5 +4855,45 @@
         "tests/ward-outage-catch-up-screens.dom.test.tsx"
       ]
     }
+  },
+  {
+    "event": "RECORD_ED_ARRIVAL_TIME",
+    "status": "modelled",
+    "reason": "Source-reviewed command model: the open ED bed request's ED clock start moves to the corrected arrival, and the earlier time stays in its history.",
+    "source": "src/components/ward-management/ward-flow-referral-send-events.ts",
+    "model": {
+      "subject": "An open bed request raised at an emergency department",
+      "before": "openedAt is the ED clock start (the typed arrival, or the raise time); edArrivalHistory holds any earlier typed times",
+      "after": "openedAt equals the new arrival; edArrivalHistory gains one entry {at, by, arrivedAt}; requestedAt keeps when the request was made",
+      "payload": ["movementId and arrivedAt (a past instant); actingPlaceId for an ED desk; role and now"],
+      "scope": "ED or coordinator in EVENT_ROLE (item 2, D-296, question 6). An ED desk acts only for its own department (actingPlaceId and the ed-arrival-origin-ed place rule); the coordinator only inside its scope through the shared record-reference check.",
+      "guards": [
+        "Movement exists and started at an ED; it is not closed",
+        "An ED desk acting for another department is refused",
+        "arrivedAt is finite, not after now and not after the request was made (requestMadeAt)",
+        "The same value as now recorded is no change"
+      ],
+      "effects": [
+        "Updates only openedAt, requestedAt and edArrivalHistory; stageChanges, referredAt and acceptedAt do not move"
+      ],
+      "sources": [
+        {
+          "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
+          "line": 1290,
+          "sha256": "712d9d52c833f0a66207b1f222a4707287c72f3556aeddacca6aeb64c90138e9"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-event-roles.ts",
+          "line": 45,
+          "sha256": "58fbed169c3f87348065bd1872a4c8d850fe2bdc1d738d96b606f8a56999ce13"
+        },
+        {
+          "path": "src/components/ward-management/ward-permit-place-rules.ts",
+          "line": 319,
+          "sha256": "beab37c9b21e9aa3fdb98e06b2b6b00c38a55733b9b88a35e00f3c96a3be6d49"
+        }
+      ],
+      "tests": ["tests/ward-ed-arrival-time.test.ts"]
+    }
   }
 ]
