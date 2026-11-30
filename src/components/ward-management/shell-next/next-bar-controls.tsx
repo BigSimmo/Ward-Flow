@@ -543,6 +543,33 @@ function WardBarNewMenuButton({
   );
 }
 
+/** U20 fix: a desk with one start gets that start as the bar's button, in the New button's place. */
+function WardBarQuickStartButton({
+  kind,
+  href,
+  triggerRef,
+}: {
+  kind: NewMenuKind;
+  href: string;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+}) {
+  const router = useRouter();
+  return (
+    <div className={styles.primaryWrap}>
+      <button
+        type="button"
+        ref={triggerRef}
+        className={`${styles.primary} ${styles.referralPrimary} ${polish.primaryEven}`}
+        data-testid="ward-bar-quick-start"
+        onClick={() => router.push(href)}
+      >
+        <Plus className={styles.primaryIcon} aria-hidden="true" strokeWidth={1.75} />
+        <span className={styles.primaryMain}>{kind === "delay" ? "Record a delay" : "Update a bed"}</span>
+      </button>
+    </div>
+  );
+}
+
 /** U20: the delay and bed starts this desk may make, from the same gated list as the phone's + sheet. */
 function useDeskQuickStarts(): { kinds: NewMenuKind[]; hrefs: Partial<Record<NewMenuKind, string>> } {
   const accessNav = useAccessNavFilter();
@@ -596,6 +623,18 @@ export function WardBarPrimaryAction({
   // 30 Nov 2026): it gets a short New menu instead, fed from the phone + sheet's gated list and
   // limited to a delay and a bed, so it never offers a referral, a triage or Add patient there.
   if (primaryAction?.kind === "new-referral" && !canOpen(WARD_REFERRAL_INTAKE_HREF)) {
+    // U20 fix: the role table lets the bed manager record no delay, so its one start (Update a bed)
+    // is the button itself, never a menu of one. Two or more starts keep the New menu.
+    const onlyKind = quickStarts.kinds.length === 1 ? quickStarts.kinds[0] : undefined;
+    const onlyHref = onlyKind ? quickStarts.hrefs[onlyKind] : undefined;
+    if (onlyKind && onlyHref) {
+      return (
+        <>
+          <span className={styles.vsep} aria-hidden="true" />
+          <WardBarQuickStartButton kind={onlyKind} href={onlyHref} triggerRef={primaryTriggerRef} />
+        </>
+      );
+    }
     return quickStarts.kinds.length > 0 ? (
       <>
         <span className={styles.vsep} aria-hidden="true" />
