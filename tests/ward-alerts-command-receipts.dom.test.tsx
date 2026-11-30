@@ -12,6 +12,7 @@ import { PULL_NOW_LIVE_STAGES } from "@/components/ward-management/alerts/ward-b
 import type { EventLogEntry } from "@/components/ward-management/ward-event-log";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { authoriseBroadcast } from "./helpers/broadcast-authorise";
 
 configure({
   getElementError: () => new Error("Broadcast receipt query failed; record-bearing diagnostics suppressed."),
@@ -114,7 +115,7 @@ function openComposer(role: "coordinator" | "bed_manager") {
   fireEvent.click(screen.getByRole("button", { name: /^ED desks/u }));
   fireEvent.change(screen.getByLabelText(/^Title$/u), { target: { value: "Synthetic title" } });
   fireEvent.change(screen.getByLabelText(/^Message$/u), { target: { value: "Synthetic message" } });
-  fireEvent.click(screen.getByLabelText(/^I'm authorised to send this to /u));
+  authoriseBroadcast(/^I'm authorised to send this to /u);
   fireEvent.click(screen.getByTestId("ward-alerts-broadcast-confirm"));
 }
 

@@ -817,6 +817,8 @@ const broadcastAlert = z.looseObject({
   dispatchedByRole: text,
   dispatchedByName: text,
   severity: z.enum(["critical", "warning", "advisory"]),
+  // Item 22 (30 Nov 2026 rulings): optional, so an older save restores.
+  criticalReason: z.optional(text),
   category: z.enum([
     "capacity_gridlock",
     "ed_surge",

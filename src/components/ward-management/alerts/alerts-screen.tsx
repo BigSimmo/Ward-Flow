@@ -46,6 +46,7 @@ import {
   type BroadcastTargetScope,
   type BroadcastCategory,
   broadcastKind,
+  broadcastNeedsTick,
   type BroadcastKind,
 } from "./ward-broadcast-model";
 import { useDeskInScope, WardPrintAttribution } from "@/components/ward-management/shell/ward-access";
@@ -277,6 +278,8 @@ function AlertsWorkspace() {
 
   const [broadcastModalOpen, setBroadcastModalOpen] = useState(false);
   const [broadcastConfirmed, setBroadcastConfirmed] = useState(false);
+  // Item 22 (30 Nov 2026 rulings): the one line on why a Critical send is Critical.
+  const [broadcastCriticalReason, setBroadcastCriticalReason] = useState("");
 
   // Alerts redesign (1 Nov 2026): the composer opens on Ask wards for beds, Adult beds today.
   const defaultTmpl =
@@ -785,6 +788,7 @@ function AlertsWorkspace() {
   const handleSelectTemplate = (tmplId: string) => {
     setSelectedTemplateId(tmplId);
     setBroadcastConfirmed(false);
+    setBroadcastCriticalReason("");
     const base = broadcastDraftBaseline(tmplId);
     audienceState.resetFor(base.templateId, base.scope);
     if (tmplId === "custom") {
@@ -810,7 +814,10 @@ function AlertsWorkspace() {
   };
 
   const handleDispatchBroadcast = () => {
-    if (!broadcastConfirmed || !broadcastTitle.trim() || !broadcastMessage.trim()) return;
+    if (!broadcastTitle.trim() || !broadcastMessage.trim()) return;
+    if (broadcastNeedsTick(broadcastSeverity, audienceState.recipients.length) && !broadcastConfirmed) return;
+    const critical = broadcastSeverity === "critical";
+    if (critical && !broadcastCriticalReason.trim()) return;
     if (broadcastSave.pending) return;
     if (audienceState.recipients.length === 0) return;
     // Alerts redesign (1 Nov 2026): Everyone, the groups chosen or the units ticked.
@@ -841,6 +848,7 @@ function AlertsWorkspace() {
           durationMinutes: broadcastDurationMinutes,
           dispatchedByName: coordDesk ? "State Mental Health Bed Desk Coordinator" : deskRoleLabel,
           kind: broadcastType === "bed_call" ? "bed_call" : "directive",
+          ...(critical ? { criticalReason: broadcastCriticalReason.trim() } : {}),
         }),
       () => {
         setBroadcastResult({ accepted: true });
@@ -882,6 +890,7 @@ function AlertsWorkspace() {
     actionFeedback.clear();
     setBroadcastSuccessNotice(null);
     setBroadcastConfirmed(false);
+    setBroadcastCriticalReason("");
     setBroadcastModalOpen(true);
   };
 
@@ -1455,6 +1464,8 @@ function AlertsWorkspace() {
             setMessage={setBroadcastMessage}
             confirmed={broadcastConfirmed}
             setConfirmed={setBroadcastConfirmed}
+            criticalReason={broadcastCriticalReason}
+            setCriticalReason={setBroadcastCriticalReason}
             sending={broadcastSave.pending}
             liveBedCall={liveBedCallFor(activeBroadcast, audienceState.recipients, now)}
             onExtendLive={(alertId) => {

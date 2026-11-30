@@ -11,7 +11,13 @@ import { Button, Checkbox, Field, Segmented, StatusGlyph, TextInput, Textarea, c
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 
-import { WA_BROADCAST_TEMPLATES, type BroadcastKind, type BroadcastSeverity } from "./ward-broadcast-model";
+import {
+  CRITICAL_REASON_MAX,
+  WA_BROADCAST_TEMPLATES,
+  broadcastNeedsTick,
+  type BroadcastKind,
+  type BroadcastSeverity,
+} from "./ward-broadcast-model";
 import {
   QUICK_STARTS,
   audienceRecipients,
@@ -69,6 +75,8 @@ export function BroadcastComposer({
   setMessage,
   confirmed,
   setConfirmed,
+  criticalReason,
+  setCriticalReason,
   sending,
   liveBedCall,
   onExtendLive,
@@ -99,6 +107,9 @@ export function BroadcastComposer({
   setMessage: (message: string) => void;
   confirmed: boolean;
   setConfirmed: (confirmed: boolean) => void;
+  /** Item 22 (30 Nov 2026 rulings): the one line on why a Critical send is Critical. */
+  criticalReason: string;
+  setCriticalReason: (reason: string) => void;
   /** A send is still waiting on its verdict. */
   sending: boolean;
   /** A bed call already live to some of the same wards, offered to extend instead. */
@@ -114,15 +125,21 @@ export function BroadcastComposer({
   const n = list.length;
   const sev = SEVERITIES.find((item) => item.id === severity) ?? SEVERITIES[0];
   const endsAt = formatInstantWithDay((now + durationMinutes) as Instant, now);
+  // Item 22 (30 Nov 2026 rulings): the tick only for Critical and for a send to Everyone; Critical
+  // also says in one line why.
+  const critical = severity === "critical";
+  const needsTick = broadcastNeedsTick(severity, n);
   const block = !n
     ? "Choose who gets it"
     : !title.trim() || !message.trim()
       ? "Add a title and message"
-      : !confirmed
-        ? "Tick the box to send"
-        : sending
-          ? "Still sending"
-          : "";
+      : critical && !criticalReason.trim()
+        ? "Say in one line why it is Critical"
+        : needsTick && !confirmed
+          ? "Tick the box to send"
+          : sending
+            ? "Still sending"
+            : "";
   const setMode = (mode: AudienceMode) =>
     setAudience({
       ...audience,
@@ -344,6 +361,17 @@ export function BroadcastComposer({
                 />
                 <p className={css.hint}>{sev.hint}</p>
               </div>
+              {critical ? (
+                <Field label="Why it is Critical" id="alerts-broadcast-critical-reason">
+                  <TextInput
+                    value={criticalReason}
+                    maxLength={CRITICAL_REASON_MAX}
+                    onChange={(e) => setCriticalReason(e.target.value)}
+                    placeholder="One line"
+                    data-testid="ward-alerts-broadcast-critical-reason"
+                  />
+                </Field>
+              ) : null}
               <Field label="Title" id="alerts-broadcast-title">
                 <TextInput
                   value={title}
@@ -438,13 +466,15 @@ export function BroadcastComposer({
           </aside>
         </div>
         <div className={css.foot}>
-          <Checkbox
-            id="alerts-broadcast-safeguard"
-            className={css.check}
-            checked={confirmed}
-            onChange={(e) => setConfirmed(e.target.checked)}
-            label={`I'm authorised to send this to ${deskCount(n)}.`}
-          />
+          {needsTick ? (
+            <Checkbox
+              id="alerts-broadcast-safeguard"
+              className={css.check}
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+              label={`I'm authorised to send this to ${deskCount(n)}.`}
+            />
+          ) : null}
           <div className={css.acts}>
             {block ? (
               <span className={css.why} id="alerts-broadcast-waits">

@@ -98,6 +98,8 @@ export interface BroadcastAlert {
   title: string;
   message: string;
   severity: BroadcastSeverity;
+  /** Item 22 (30 Nov 2026 rulings): the sender's one line on why a Critical send is Critical. */
+  criticalReason?: string;
   category: BroadcastCategory;
   targetScope: BroadcastTargetScope;
   targetScopeLabel: string;
@@ -410,6 +412,18 @@ export function getActiveBroadcastAlert(alerts: readonly BroadcastAlert[], now: 
     return b.dispatchedAt - a.dispatchedAt;
   })[0];
 }
+
+/**
+ * Item 22 (30 Nov 2026 rulings): the "I'm authorised" tick is kept only where it adds a check: a Critical
+ * send, and a wide send. Read conservatively for the mock-up, wide is more than one desk, so only a
+ * Warning or Advisory to one desk sends from its named Send button alone.
+ */
+export function broadcastNeedsTick(severity: BroadcastSeverity, recipientCount: number): boolean {
+  return severity === "critical" || recipientCount > 1;
+}
+
+/** Item 22 (30 Nov 2026 rulings): a Critical send says in one line why it is Critical. */
+export const CRITICAL_REASON_MAX = 120;
 
 export function formatTimeRemaining(expiresAt: Instant, now: Instant): string {
   const remaining = expiresAt - now;

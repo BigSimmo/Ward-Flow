@@ -32,6 +32,7 @@ import {
   EMPTY_DOCUMENTATION,
   ReferralDocumentLinks,
 } from "../src/components/ward-management/referrals/referral-flow-panels";
+import { authoriseBroadcast } from "./helpers/broadcast-authorise";
 
 configure({ getElementError: (message) => new Error(message?.split("\n")[0] ?? "Query failed") });
 
@@ -329,7 +330,7 @@ describe("shared provider boundary", () => {
     const title = screen.getByLabelText(/^Title$/i) as HTMLInputElement;
     const message = screen.getByLabelText(/^Message$/i) as HTMLTextAreaElement;
     const draft = { title: title.value, message: message.value };
-    fireEvent.click(screen.getByLabelText(/I'm authorised to send this to/i));
+    authoriseBroadcast(/I'm authorised to send this to/i);
     fireEvent.click(screen.getByTestId("ward-alerts-broadcast-confirm"));
     expect(fake.connection!.dispatch).toHaveBeenCalledOnce();
     expect(screen.getByRole("dialog")).toBeInTheDocument();

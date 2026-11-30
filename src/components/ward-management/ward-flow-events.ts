@@ -2444,6 +2444,8 @@ export type WardFlowEvent =
       targetScopeLabel: string;
       durationMinutes: number;
       dispatchedByName: string;
+      /** Item 22 (30 Nov 2026 rulings): one line on why a Critical send is Critical. Kept on Critical only. */
+      criticalReason?: string;
       /** Absent means a directive. `bed_call` asks wards a set question (10 Oct 2026). */
       kind?: "directive" | "bed_call";
       /**

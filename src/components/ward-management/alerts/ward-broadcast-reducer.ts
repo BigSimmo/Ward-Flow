@@ -23,6 +23,7 @@ import {
   BROADCAST_SEVERITIES,
   BROADCAST_TARGET_SCOPES,
   COORDINATOR_DESK_ACKNOWLEDGER_ID,
+  CRITICAL_REASON_MAX,
   isAlertActive,
   latestReplies,
   PULL_NOW_LIVE_STAGES,
@@ -127,6 +128,10 @@ export function reduceBroadcastAlertEvent(
         title: event.title.trim(),
         message: event.message.trim(),
         severity,
+        // Item 22 (30 Nov 2026 rulings): the one-line reason travels with a Critical send only.
+        ...(severity === "critical" && typeof event.criticalReason === "string" && event.criticalReason.trim()
+          ? { criticalReason: event.criticalReason.trim().slice(0, CRITICAL_REASON_MAX) }
+          : {}),
         category,
         targetScope,
         targetScopeLabel: event.targetScopeLabel,
