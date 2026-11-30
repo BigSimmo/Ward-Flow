@@ -52,7 +52,7 @@ describe("paper legal form time left, one rule", () => {
     const line = screen.getByTestId("dossier-paper-expiry-time-left");
     expect(line.textContent).toMatch(/Ends .+/u);
     expect(line.textContent).not.toMatch(/\bleft\b/u);
-    expect(line.textContent).toContain(`Within ${SOON / 60}h`);
+    expect(line.textContent).toContain(`Within ${SOON / 60} h`);
   });
 
   it("shows the typed expiry on a continued form, where it sits on the original row", () => {

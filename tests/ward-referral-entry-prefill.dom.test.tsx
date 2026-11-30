@@ -76,7 +76,8 @@ describe("the referral slide-out opened from an entry point", () => {
     fireEvent.change(screen.getByLabelText("Home region"), { target: { value: "Perth Metropolitan" } });
     expect(stepState("Patient")).toBe("true");
     expect(screen.queryByTestId("ward-referral-send-warnings")).not.toBeInTheDocument();
-    expect(screen.getAllByText(/Catchment confirmed/u).length).toBeGreaterThan(0);
+    // Mock-up U35 / R2 (30 Nov 2026): with the region set, the known catchment is one line.
+    expect(screen.getByTestId("ward-referral-catchment-line")).toHaveTextContent(/· confirmed/u);
     // The summary, not the search: the entry point already named the person.
     expect(screen.queryByRole("combobox", { name: "Find a patient" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Change patient" }));

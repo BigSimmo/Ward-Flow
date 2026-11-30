@@ -13,7 +13,11 @@ function durMinutes(minutes: number): string {
     const hours = Math.floor(minutes / MINUTES_PER_HOUR);
     return rest === 0 ? `${hours} h` : `${hours} h ${String(rest).padStart(2, "0")} min`;
   }
-  return `${Math.floor(minutes / MINUTES_PER_DAY)} d ${Math.floor((minutes % MINUTES_PER_DAY) / MINUTES_PER_HOUR)} h`;
+  // Item 47 (30 Nov 2026 rulings): a whole day is "10 d", as the kit's `dur` reads.
+  const hours = Math.floor((minutes % MINUTES_PER_DAY) / MINUTES_PER_HOUR);
+  return hours === 0
+    ? `${Math.floor(minutes / MINUTES_PER_DAY)} d`
+    : `${Math.floor(minutes / MINUTES_PER_DAY)} d ${hours} h`;
 }
 
 /**
