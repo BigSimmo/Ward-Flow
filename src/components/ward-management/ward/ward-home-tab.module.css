@@ -334,7 +334,8 @@
 .bedTileTag {
   margin-left: auto;
   flex: 0 1 auto;
-  white-space: normal;
+  /* One line, as main shows it: "normal" here only lost to the tag's own nowrap by CSS load order. */
+  white-space: nowrap;
 }
 
 .bedTileTag span:last-child {
