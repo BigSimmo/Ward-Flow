@@ -43,3 +43,32 @@
   line-height: 1.45;
   color: var(--wf-ink-2);
 }
+
+/* Mock-up U69 (30 Nov 2026): "About these counts" opens with the kit chevron, not the bare triangle. */
+.aboutSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-1);
+  list-style: none;
+  cursor: pointer;
+}
+
+.aboutSummary::-webkit-details-marker {
+  display: none;
+}
+
+.aboutChevron {
+  flex: none;
+  color: var(--wf-ink-3);
+  transition: transform var(--wf-t-micro, 120ms) var(--wf-ease-out, ease);
+}
+
+.aboutNote[open] .aboutChevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aboutChevron {
+    transition: none;
+  }
+}
