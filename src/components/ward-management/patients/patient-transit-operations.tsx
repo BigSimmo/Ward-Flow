@@ -3,7 +3,7 @@
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, BedSingle, Check, Hospital, Info, ShieldCheck, Ambulance } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { wardRaise } from "../ward-flow-raise";
@@ -18,10 +18,9 @@ import {
 import { shortlistVerdict, stageCopy } from "../ward-derivations";
 import { lockedBedsFree, lockedForOpenBedNeed } from "@/components/ward-management/ward-bed-designation";
 import { useSharedReadyLookup } from "../use-shared-ready";
-import { legalFormName, SELECTABLE_LEGAL_FORMS } from "../ward-legal-forms";
-import { legalFormChoicesByFit, legalFormStatusWarning, NO_LEGAL_FORM_CHOICE } from "../ward-legal-form-fit";
-import { isNotVoluntary } from "../ward-legal-meaning";
-import { chooseFactsLine, pullAsksLegalForm, pullFactSource, pullFactSourceText } from "../pull-bed-facts";
+import { legalFormName } from "../ward-legal-forms";
+import { chooseFactsLine, pullAsksLegalForm } from "../pull-bed-facts";
+import { PullBedLegalFacts } from "./patient-transit-pull-legal-facts";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "../ward-legal-form-progression";
 import { typedClock } from "../ward-legal-time-as-typed";
 import { CAD_TO_FOLLOW, cadNumberLine, cadNumberToFollow } from "../ward-cad-number";
@@ -265,21 +264,6 @@ export function PatientTransitOperations({
   // the journey (D-188 point b, D-289), so nothing is recorded and every pulling desk is asked.
   const pullFormAsked = pullAsksLegalForm(movement);
   const [pullForm, setPullForm] = useState<string>("");
-  const pullFormChoices = legalFormChoicesByFit(
-    movement.legalStatus,
-    [{ value: NO_LEGAL_FORM_CHOICE, label: "No form" }].concat(
-      SELECTABLE_LEGAL_FORMS.map((form) => ({ value: form.code, label: legalFormName(form) })),
-    ),
-  );
-  // Finding 78: a form that does not fit the status warns and never blocks, as on the Home form.
-  const pullFormWarning =
-    pullForm === ""
-      ? null
-      : legalFormStatusWarning(movement.legalStatus, pullForm === NO_LEGAL_FORM_CHOICE ? null : pullForm);
-  const pullFormGroups = [
-    { label: `Legal form · fits ${movement.legalStatus}`, choices: pullFormChoices.fitting },
-    { label: pullFormChoices.fitting.length > 0 ? "Other choices" : "Legal form", choices: pullFormChoices.rest },
-  ].filter((group) => group.choices.length > 0);
   // U61 (30 Nov 2026): while the pull's toast shows, it is the one notice and the one Undo; the kept
   // row's Undo and the "Recorded" banner return once the toast has gone.
   const [pullToastShowing, setPullToastShowing] = useState(false);
@@ -790,66 +774,17 @@ export function PatientTransitOperations({
               because a hold is a bed kept while a patient is on leave. */}
           {open && movement.stage === "accepted_awaiting_bed" && destination && (
             <>
-              {/* U8 fix: one two-row label and value grid; where the facts came from is said once. */}
-              <div className={styles.pullFactsBlock}>
-                <dl className={styles.pullFacts} data-testid="ward-transit-pull-facts">
-                  <dt>Legal status</dt>
-                  <dd>{movement.legalStatus}</dd>
-                  {pullFormAsked ? null : (
-                    <>
-                      <dt>Legal form</dt>
-                      <dd>
-                        {movement.legalForm
-                          ? legalFormName(movement.legalForm)
-                          : isNotVoluntary(movement.legalStatus)
-                            ? "Not recorded"
-                            : "No form"}
-                      </dd>
-                    </>
-                  )}
-                </dl>
-                <p className={styles.pullFactsSource}>
-                  {pullFactSourceText(pullFactSource(true, false, "Recorded on the journey", "coordinator"))}
-                </p>
-              </div>
-              {pullFormAsked ? (
-                <div data-testid="ward-transit-pull-form" data-value={pullForm}>
-                  {/* Item 19 (30 Nov 2026 rulings, P42): the forms that fit the status first, the rest below. */}
-                  {pullFormGroups.map((group) => (
-                    <Fragment key={group.label}>
-                      <p className={styles.deckHint} aria-hidden="true">
-                        {group.label}
-                      </p>
-                      <ChipGroup label={group.label}>
-                        {group.choices.map((choice) => (
-                          <FilterChip
-                            key={choice.value}
-                            pressed={pullForm === choice.value}
-                            unavailable={levelSave.pending}
-                            onPressedChange={() => {
-                              if (levelSave.pending) return;
-                              setPullForm(choice.value);
-                              setPullLevelError(null);
-                            }}
-                          >
-                            {choice.label}
-                          </FilterChip>
-                        ))}
-                      </ChipGroup>
-                    </Fragment>
-                  ))}
-                  <p className={styles.deckHint}>
-                    {pullFactSourceText(
-                      pullFactSource(false, pullForm !== "", "", routeRole === "ward" ? "ward" : "coordinator"),
-                    )}
-                  </p>
-                  {pullFormWarning ? (
-                    <p className={styles.deckHint} role="alert" data-testid="ward-transit-pull-form-mismatch">
-                      {pullFormWarning} You can still pull the bed.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
+              <PullBedLegalFacts
+                movement={movement}
+                formAsked={pullFormAsked}
+                form={pullForm}
+                pending={levelSave.pending}
+                desk={routeRole === "ward" ? "ward" : "coordinator"}
+                onChoose={(value) => {
+                  setPullForm(value);
+                  setPullLevelError(null);
+                }}
+              />
               {levelAsked ? (
                 <>
                   <p className={styles.deckHint} data-testid="ward-transit-pull-level-hint">
