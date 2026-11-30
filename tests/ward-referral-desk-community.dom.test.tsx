@@ -155,8 +155,12 @@ describe("the community clinician's Referrals board", () => {
 
   it("opens on History when nothing is waiting on the team", () => {
     expect(QUIET_TEAM).toBeDefined();
+    // Every team page referral answered in this browser, so nothing waits anywhere.
+    const answered = Object.fromEntries(TEAM_REFERRAL_IDS.map((id) => [id, { line: "Accepted", at: 1 }]));
+    window.localStorage.setItem("ward-flow:midland-decisions:v1", JSON.stringify(answered));
     deskAs(teamDesk(QUIET_TEAM!));
     renderBoard();
+    window.localStorage.removeItem("ward-flow:midland-decisions:v1");
     expect(
       screen.getByRole("heading", { name: endsWith(`Nothing waiting on the ${teamWords(QUIET_TEAM!)}`) }),
     ).toBeInTheDocument();
@@ -165,6 +169,16 @@ describe("the community clinician's Referrals board", () => {
     expect(document.querySelector("[data-kbd-hint]")).toBeNull();
     const decided = screen.getByTestId("ward-referral-board-decided");
     expect(within(decided).queryByTestId("ward-referral-board-decided-note")).not.toBeInTheDocument();
+  });
+
+  it("gives the team page's figure as the title when its queue is empty (U2, 30 Nov 2026)", () => {
+    window.localStorage.removeItem("ward-flow:midland-decisions:v1");
+    deskAs(teamDesk(QUIET_TEAM!));
+    renderBoard();
+    expect(
+      screen.getByRole("heading", { name: endsWith(`${TEAM_REFERRAL_IDS.length} to answer on the team page`) }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Nothing waiting/ })).toBeNull();
   });
 
   it("leaves the coordinator's board as it was", () => {
@@ -200,7 +214,11 @@ describe("the community clinician's top on the phone", () => {
       deskAs(teamDesk("Midland"));
       renderBoard();
       const hero = await screen.findByTestId("ward-referral-phone-hero");
-      expect(within(hero).getByRole("heading", { name: endsWith("Nothing waiting on the Midland team") })).toBeTruthy();
+      // U2 (30 Nov 2026): the title gives the rail's figure, never "Nothing waiting" over the act card's 3.
+      expect(
+        within(hero).getByRole("heading", { name: endsWith(`${TEAM_REFERRAL_IDS.length} to answer on the team page`) }),
+      ).toBeTruthy();
+      expect(within(hero).queryByText(/Nothing waiting/)).toBeNull();
       expect(within(hero).getByTestId("ward-referral-team-act")).toHaveTextContent(
         `${TEAM_REFERRAL_IDS.length} referrals to answer on the team page`,
       );

@@ -46,10 +46,16 @@ export function communityEyebrow(desk: CommunityDesk): string {
   return desk.teamLabel ? `Referrals · ${desk.teamLabel}` : "Referrals";
 }
 
-/** An empty list reads as a state, as on the team page. D-285: the title names the team. */
-export function communityQueueTitle(count: number, teamLabel?: string): string {
+/**
+ * An empty list reads as a state, as on the team page. D-285: the title names the team.
+ * U2 (friction review, 30 Nov 2026): with the queue empty and referrals to answer on the team page,
+ * the title gives the rail's figure ("3 to answer on the team page"), never "Nothing waiting" over
+ * an act card that says 3.
+ */
+export function communityQueueTitle(count: number, teamLabel?: string, teamToAnswer = 0): string {
   const team = teamLabel ? `the ${teamLabel}` : "the team";
-  return count === 0 ? `Nothing waiting on ${team}` : `${count} waiting on ${team}`;
+  if (count > 0) return `${count} waiting on ${team}`;
+  return teamToAnswer > 0 ? `${teamToAnswer} to answer on the team page` : `Nothing waiting on ${team}`;
 }
 
 /** D-285: the team's Waiting list as a quick chip on the desk's top, where the coordinator's Bed meeting sits. */
