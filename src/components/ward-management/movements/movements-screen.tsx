@@ -1025,9 +1025,10 @@ export function MovementsScreen() {
                   <HeroAct
                     tone="warning"
                     testId="movements-queue"
-                    title={`${myQueue.length} in your queue`}
+                    // U21 (Q4, Josh 30 Nov 2026): the figure says whose it is.
+                    title={`${myQueue.length} waiting on you`}
                     // Live walk 16 Nov 2026: one line on why this differs from the open count.
-                    sub="Waiting on you"
+                    sub="In your queue"
                     action={{
                       label: "Next in my queue",
                       phoneLabel: "Next",
@@ -1378,7 +1379,7 @@ export function MovementsScreen() {
                 <span>Tier</span>
                 <span>Patient</span>
                 <span>Route</span>
-                <span>{boardTab === "resolved" ? "Outcome" : "Held up by"}</span>
+                <span>{boardTab === "resolved" ? "Outcome" : "Why waiting"}</span>
                 <span>Legal</span>
                 <span className={flow.columnEnd}>{boardTab === "resolved" ? "Took" : "Waited"}</span>
                 <span className={flow.columnEnd}>{boardTab === "resolved" ? "Closed" : "Next step"}</span>

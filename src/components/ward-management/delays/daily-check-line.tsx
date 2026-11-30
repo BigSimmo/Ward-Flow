@@ -100,7 +100,7 @@ export function DailyCheckHeroTile({
         <CheckCheck size={14} aria-hidden="true" className={polish.stripIcon} data-tone="success" />
       )}
       <span className={polish.stripLabel} title="Bed requests missed or sent twice">
-        Daily check
+        Missed requests
       </span>
       <span className={polish.stripValue}>
         {state === "clear" ? (
@@ -179,7 +179,7 @@ export function DailyCheckList({
         </span>
         <div className={panel.headText}>
           <h2 id={`${listId}-title`} className={panel.title}>
-            Daily check
+            Missed requests
           </h2>
           <p className={panel.sub}>
             Bed requests across the network that may have been missed or sent twice. Coordinator only.
@@ -345,7 +345,7 @@ export function DailyCheckLine({ initiallyOpen = false }: { initiallyOpen?: bool
       <div className={styles.checkRow} data-phone={isPhone || undefined}>
         <ListChecks size={16} aria-hidden="true" className={styles.checkIcon} />
         <p id="redesign-daily-check" className={styles.checkText}>
-          <b>Daily check:</b>{" "}
+          <b>Missed requests:</b>{" "}
           {items.length === 0 ? (
             "nobody missed or doubled."
           ) : checked ? (

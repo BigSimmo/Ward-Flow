@@ -148,6 +148,14 @@ export const ESCALATION_CONTACTS = [
   "Escort or transport provider",
   "Other service",
 ] as const;
+
+/**
+ * U29 (30 Nov 2026): on screen the office is "State bed desk" (the person is the bed coordinator).
+ * The saved value above is not changed, so old records keep theirs; only what is shown changes.
+ */
+export function escalationContactLabel(contact: string): string {
+  return contact === "State bed coordination desk" ? "State bed desk" : contact;
+}
 export type EscalationContact = (typeof ESCALATION_CONTACTS)[number];
 
 /**

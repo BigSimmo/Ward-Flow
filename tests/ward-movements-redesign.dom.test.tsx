@@ -145,7 +145,7 @@ describe("Movements redesign: the coordinator's board", () => {
   it("says in one line why the queue differs from the open count (live walk 16 Nov 2026)", () => {
     renderScreen();
     // r10: the line leads with the queue's own count; "of N open" went from it.
-    expect(screen.getByTestId("movements-queue")).toHaveTextContent(/^\d+ in your queueWaiting on you/u);
+    expect(screen.getByTestId("movements-queue")).toHaveTextContent(/^\d+ waiting on youIn your queue/u);
   });
 });
 

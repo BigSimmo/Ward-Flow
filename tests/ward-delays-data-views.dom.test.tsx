@@ -221,7 +221,7 @@ describe("the Delays board's data views", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((th) => th.textContent),
-    ).toEqual(["T", "Person", "Waited", "Held up by", "Legal", "Last update"]);
+    ).toEqual(["T", "Person", "Waited", "Why waiting", "Legal", "Last update"]);
     const people = within(table).getAllByTestId(/^delays-select-/u);
     expect(people.length).toBeGreaterThan(0);
     for (const person of people) {
@@ -407,7 +407,7 @@ describe("the Delays board's data views", () => {
       </WardFlowProvider>,
     );
     fireEvent.click(within(graphs()).getByRole("tab", { name: "Where and whose move" }));
-    fireEvent.click(within(graphs()).getByRole("button", { name: "Held up by" }));
+    fireEvent.click(within(graphs()).getByRole("button", { name: "Why waiting" }));
     fireEvent.click(within(graphs()).getByRole("button", { name: /, Family: 1 waiting/u }));
     expect(screen.getByTestId("delays-shown-count").textContent).toBe(`1 of ${OPEN.length}`);
 

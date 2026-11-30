@@ -251,6 +251,30 @@
   }
 }
 
+/* U13 (30 Nov 2026, option 1 for Josh): at tablet widths (820) all six stages show at once in one row,
+   left to right as the pipeline reads, with tighter tiles; percentages stay. The sideways scroll and
+   fade above stay as the fallback for a narrower window. */
+@media (min-width: 46.5rem) and (max-width: 64rem) {
+  .flow {
+    grid-template-columns: repeat(6, minmax(6.75rem, 1fr));
+  }
+
+  .stage {
+    gap: var(--wf-s-1);
+    padding: var(--wf-s-2);
+  }
+
+  .stageName {
+    gap: var(--wf-s-1);
+    font-size: var(--wf-fs-12);
+  }
+
+  .foot {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+}
+
 /* Audit four #97 (28 Nov 2026): the edge fade the phone chip rows have, so a strip cut at the right
    edge shows that it scrolls. The fade lifts once the strip reaches its end (scroll-driven), and a
    strip that fits keeps a full face: the fade only covers the last 32px of an overflowing row. */

@@ -1006,3 +1006,36 @@
   display: grid;
   gap: var(--wf-s-2);
 }
+
+/* U8 (30 Nov 2026): what the pull carries, as two read lines with where each came from. */
+.pullFacts {
+  display: grid;
+  gap: var(--wf-s-1);
+  margin: 0;
+}
+
+.pullFacts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--wf-s-2);
+  font: 400 var(--wf-fs-13) / 20px var(--wf-font);
+}
+
+.pullFacts dt {
+  color: var(--wf-ink-2);
+}
+
+.pullFacts dd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 var(--wf-s-2);
+  margin: 0;
+  color: var(--wf-ink-1);
+  font-weight: 600;
+}
+
+.pullFacts small {
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+  font-weight: 400;
+}

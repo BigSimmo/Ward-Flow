@@ -18,7 +18,8 @@ import {
 import { shortlistVerdict, stageCopy } from "../ward-derivations";
 import { lockedForOpenBedNeed } from "@/components/ward-management/ward-bed-designation";
 import { useSharedReadyLookup } from "../use-shared-ready";
-import { legalFormName } from "../ward-legal-forms";
+import { legalFormName, SELECTABLE_LEGAL_FORMS } from "../ward-legal-forms";
+import { chooseFactsLine, pullFactSource, pullFactSourceText } from "../pull-bed-facts";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "../ward-legal-form-progression";
 import { typedClock } from "../ward-legal-time-as-typed";
 import { CAD_TO_FOLLOW, cadNumberLine, cadNumberToFollow } from "../ward-cad-number";
@@ -248,6 +249,21 @@ export function PatientTransitOperations({
   const [pullInterval, setPullInterval] = useState<number | null>(null);
   const [pullLevelError, setPullLevelError] = useState<string | null>(null);
   const levelSave = useWardFormSave(`${movement.id}:pull-level`);
+  // U8 (Q2, Josh 30 Nov 2026): Pull the bed here asks for a missing legal form, as the Home form does,
+  // with the same "Not recorded" source line; recorded, legal status and form are two read lines and
+  // the pull stays one tap (D-262). The journey always holds a legal status, so only the form can be
+  // missing. The coordinator records it (the engine takes a ward's form only once admitted).
+  const pullFormAsked = movement.legalForm === undefined && routeRole === "coordinator";
+  const [pullForm, setPullForm] = useState<string>("");
+  const formSave = useWardFormSave(`${movement.id}:pull-form`);
+  // U61 (30 Nov 2026): while the pull's toast shows, it is the one notice and the one Undo; the kept
+  // row's Undo and the "Recorded" banner return once the toast has gone.
+  const [pullToastShowing, setPullToastShowing] = useState(false);
+  useEffect(() => {
+    if (!pullToastShowing) return;
+    const timer = window.setTimeout(() => setPullToastShowing(false), BED_PULL_UNDO_TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [pullToastShowing]);
   const nextActionRef = useRef<HTMLHeadingElement>(null);
   const workflowCheckpoint = [
     movement.stage,
@@ -704,6 +720,58 @@ export function PatientTransitOperations({
               because a hold is a bed kept while a patient is on leave. */}
           {open && movement.stage === "accepted_awaiting_bed" && destination && (
             <>
+              <dl className={styles.pullFacts} data-testid="ward-transit-pull-facts">
+                <div>
+                  <dt>Legal status</dt>
+                  <dd>
+                    {movement.legalStatus}
+                    <small>
+                      {pullFactSourceText(pullFactSource(true, false, "Recorded on the journey", "coordinator"))}
+                    </small>
+                  </dd>
+                </div>
+                {pullFormAsked ? null : (
+                  <div>
+                    <dt>Legal form</dt>
+                    <dd>
+                      {movement.legalForm ? legalFormName(movement.legalForm) : "Not recorded"}
+                      <small>
+                        {pullFactSourceText(
+                          pullFactSource(
+                            movement.legalForm !== undefined,
+                            false,
+                            "Recorded on the journey",
+                            "coordinator",
+                          ),
+                        )}
+                      </small>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {pullFormAsked ? (
+                <div data-testid="ward-transit-pull-form" data-value={pullForm}>
+                  <ChipGroup label="Legal form">
+                    {[{ value: "none", label: "No form" }]
+                      .concat(SELECTABLE_LEGAL_FORMS.map((form) => ({ value: form.code, label: legalFormName(form) })))
+                      .map((choice) => (
+                        <FilterChip
+                          key={choice.value}
+                          pressed={pullForm === choice.value}
+                          unavailable={formSave.pending}
+                          onPressedChange={() => {
+                            if (formSave.pending) return;
+                            setPullForm(choice.value);
+                            setPullLevelError(null);
+                          }}
+                        >
+                          {choice.label}
+                        </FilterChip>
+                      ))}
+                  </ChipGroup>
+                  <p className={styles.deckHint}>{pullFactSourceText({ kind: "not-recorded" })}</p>
+                </div>
+              ) : null}
               {levelAsked ? (
                 <>
                   <p className={styles.deckHint} data-testid="ward-transit-pull-level-hint">
@@ -755,9 +823,9 @@ export function PatientTransitOperations({
                 className={buttonClass({ variant: "pri" })}
                 data-placement-action
                 {...holdGate.buttonProps}
-                aria-disabled={levelSave.pending ? "true" : undefined}
+                aria-disabled={levelSave.pending || formSave.pending ? "true" : undefined}
                 onClick={() => {
-                  if (!holdGate.allowed || levelSave.pending) return;
+                  if (!holdGate.allowed || levelSave.pending || formSave.pending) return;
                   // D-188: the pull itself, sent once any level asked for here has been recorded.
                   const pullBed = () => {
                     setOverrideUnitId(destination.id);
@@ -787,13 +855,39 @@ export function PatientTransitOperations({
                         undoToastMs: BED_PULL_UNDO_TOAST_MS,
                       },
                     );
+                    setPullToastShowing(true);
                   };
-                  if (!levelAsked) {
-                    pullBed();
+                  // U8: a missing form and a missing level are chosen before anything is recorded.
+                  const missingLine = chooseFactsLine([
+                    ...(pullFormAsked && pullForm === "" ? (["legalForm"] as const) : []),
+                    ...(levelAsked && pullLevel === "" ? (["observation"] as const) : []),
+                  ]);
+                  if (missingLine) {
+                    setPullLevelError(
+                      missingLine === "Choose observation level" ? "Choose an observation level" : missingLine,
+                    );
                     return;
                   }
-                  if (pullLevel === "" || (pullLevel === "intermittent" && pullInterval === null)) {
-                    setPullLevelError(pullLevel === "" ? "Choose an observation level" : NO_INTERVAL_ERROR);
+                  // U8: the chosen form is recorded first (never "No form", which records nothing).
+                  const withForm = (next: () => void) =>
+                    pullFormAsked && pullForm !== "none"
+                      ? formSave.submit(
+                          () =>
+                            wardRaise(
+                              dispatch,
+                              routeRole,
+                              now,
+                            )("RECORD_LEGAL_FORM_CODE", { movementId: movement.id, formCode: pullForm }),
+                          next,
+                        )
+                      : next();
+                  if (!levelAsked) {
+                    withForm(pullBed);
+                    return;
+                  }
+                  if (pullLevel === "") return;
+                  if (pullLevel === "intermittent" && pullInterval === null) {
+                    setPullLevelError(NO_INTERVAL_ERROR);
                     return;
                   }
                   setPullLevelError(null);
@@ -801,27 +895,29 @@ export function PatientTransitOperations({
                     pullLevel === "intermittent"
                       ? { ...observationAt(pullLevel), intervalMinutes: pullInterval }
                       : observationAt(pullLevel);
-                  levelSave.submit(
-                    () =>
-                      wardRaise(
-                        dispatch,
-                        routeRole,
-                        now,
-                      )("RECORD_OBSERVATION_LEVEL", {
-                        target: {
-                          kind: "movement",
-                          movementId: movement.id,
-                          ...(routeRole === "ward" ? { actingUnitId: destination.id } : {}),
-                        },
-                        observation,
-                        expected: observationEditingToken(
-                          "movement",
-                          movement.id,
-                          movement.observation,
-                          movement.observationChanges?.length ?? 0,
-                        ),
-                      }),
-                    pullBed,
+                  withForm(() =>
+                    levelSave.submit(
+                      () =>
+                        wardRaise(
+                          dispatch,
+                          routeRole,
+                          now,
+                        )("RECORD_OBSERVATION_LEVEL", {
+                          target: {
+                            kind: "movement",
+                            movementId: movement.id,
+                            ...(routeRole === "ward" ? { actingUnitId: destination.id } : {}),
+                          },
+                          observation,
+                          expected: observationEditingToken(
+                            "movement",
+                            movement.id,
+                            movement.observation,
+                            movement.observationChanges?.length ?? 0,
+                          ),
+                        }),
+                      pullBed,
+                    ),
                   );
                 }}
               >
@@ -829,12 +925,12 @@ export function PatientTransitOperations({
                 Pull the bed
               </button>
               {holdGate.note}
-              {levelSave.error || pullLevelError ? (
+              {levelSave.error || formSave.error || pullLevelError ? (
                 <StateLine
                   kind="error"
                   compact
                   data-testid="ward-transit-pull-level-failure"
-                  title={pullLevelError ?? `The bed is not pulled. ${levelSave.error}`}
+                  title={pullLevelError ?? `The bed is not pulled. ${levelSave.error ?? formSave.error}`}
                 />
               ) : null}
             </>
@@ -854,7 +950,7 @@ export function PatientTransitOperations({
                 : `Bed pulled · ${splitDuration(remaining)} left · Pull time limit ${formatInstantWithDay(movement.pullExpiresAt!, now)}${movement.pullExtensions?.length ? " · extended" : ""}`}
             </p>
           )}
-          {rowUndoPull ? (
+          {rowUndoPull && !pullToastShowing ? (
             <RowUndo
               verb="pull"
               until={calendarDateOf(rowUndoPull.endsAt, dayZero)}
@@ -1374,7 +1470,7 @@ export function PatientTransitOperations({
       <div aria-live="polite" aria-atomic="true" className={styles.feedback}>
         {errors.length > 0 ? (
           <p role="alert">{errors.map((e) => e.reason).join(" · ")}</p>
-        ) : latestAudit ? (
+        ) : latestAudit && !(pullToastShowing && movement.stage === "pulled") ? (
           <p>
             {latestAudit.outcome === "accepted"
               ? `Recorded: ${historyLineWording(latestAudit.action as Parameters<typeof historyLineWording>[0])}.`

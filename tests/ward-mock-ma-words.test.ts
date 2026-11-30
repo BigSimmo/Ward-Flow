@@ -45,3 +45,13 @@ describe("C4: the phone + names only what its sheet holds", () => {
     expect(phoneCreateLabel({ canRefer: false, canTriage: false, ids: ["wards"] })).toBe("Create: bed");
   });
 });
+
+describe("U29: the office reads State bed desk on screen, the saved value unchanged", () => {
+  it("shows the stored escalation contact as State bed desk", async () => {
+    const { escalationContactLabel, ESCALATION_CONTACTS } =
+      await import("@/components/ward-management/ward-change-reasons");
+    expect(ESCALATION_CONTACTS).toContain("State bed coordination desk");
+    expect(escalationContactLabel("State bed coordination desk")).toBe("State bed desk");
+    expect(escalationContactLabel("Duty psychiatrist")).toBe("Duty psychiatrist");
+  });
+});

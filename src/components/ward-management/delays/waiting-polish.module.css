@@ -1443,6 +1443,13 @@ button.strip:disabled {
   text-align: right;
 }
 
+/* U48 (30 Nov 2026): only the main wait, the time in ED, is bold; the time since referral above it
+   reads as a quieter second figure. */
+.figLine:first-child:not(:last-child) {
+  color: var(--wf-ink-2);
+  font-weight: 400;
+}
+
 /* Desktop and tablet: the in-transit wait reads as one line ("since referral · 8 h 00 min in ED"). */
 .waitTwo > span {
   display: inline;
