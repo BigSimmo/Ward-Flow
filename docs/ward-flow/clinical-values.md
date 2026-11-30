@@ -31,9 +31,9 @@ governance sign-off before real patient use (D-54).
 - **Forecast alerts and the handover prompt (D-122):** on 10 Nov 2026 Josh ruled that this page lists
   every value that flags or escalates. The three forecast alert rules and the rail's "Handover Due"
   prompt joined the table at the figures they already ran on, synthetic until signed.
-- **Software limits listed after the demo (D-176 item 6, pack F3; F-96):** two limits the app already
-  runs on, listed here as facts so the register is complete. Neither is a clinical threshold, neither
-  is in the table below, and neither is signed by this listing.
+- **Software limits listed after the demo (D-176 item 6, pack F3; F-96; D-298):** limits the app already
+  runs on, listed here as facts so the register is complete. None is a clinical threshold, none
+  is in the table below, and none is signed by this listing.
   - **Undo window, 5 minutes.** How long a recorded decision or bed move can still be undone. Source:
     `export const UNDO_WINDOW_MINUTES = 5;` in `src/components/ward-management/ward-operational-defaults.ts`
     ("A software safety window, not a clinical or legal limit"). An Undo message that says "Undo within 5
@@ -44,6 +44,11 @@ governance sign-off before real patient use (D-54).
     in `src/components/ward-management/ward-model.ts`, the default for the Settings value
     `parallelReferralCap` (`ward-configuration.ts`). The reasons offered are in `REFERRAL_CAP_REASONS`
     (`ward-change-reasons.ts`).
+  - **Shared board Pause, 5 minutes (D-298, Fable S8).** On the shared board a page's Pause ends by
+    itself after 5 minutes and the chip goes back to Live, so a paused desk never hides a new overdue
+    or expired state for long (hazard H-28). The demo device's Pause is unchanged (D-229). Source:
+    `const SHARED_PAUSE_LIMIT_MS = 5 * 60_000;` in `src/components/wf/live.tsx`. A software limit, not
+    signed by this listing.
 - **SMHMR (D-176 item 4, pack D1):** the form-number prefix of WA's statewide standardised mental health
   documents, as on the triage form (SMHMR900). The letters are not expanded. It names a form, not a
   value; the glossary carries the same line.
