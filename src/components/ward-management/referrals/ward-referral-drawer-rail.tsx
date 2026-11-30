@@ -296,7 +296,8 @@ export function ReferralDrawerFoot({ s }: { s: WardReferralDrawerState }) {
         ) : null}
         <span className={styles.sendTargetName}>{footStatus.second}</span>
       </div>
-      {isPhone && phMode === "list" ? (
+      {/* U62 fix: the first step's sheet keeps the "still needed" hint the list showed. */}
+      {isPhone && (phMode === "list" || (phMode === "sheet" && phStepIndex === 0 && !confirmationOpen && !previewOpen)) ? (
         <p className={styles.phFootNote}>
           {phNeededLabels.length ? <Lock aria-hidden="true" /> : null}
           <span>{phNeedsLine}</span>

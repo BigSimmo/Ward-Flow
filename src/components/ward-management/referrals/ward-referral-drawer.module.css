@@ -3539,6 +3539,18 @@ details.refCard > summary {
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--wf-accent) 25%, transparent);
   }
 
+  /* U62 fix: the Refer to switch in step 1's sheet head, full width under the title. */
+  .phSheetDest {
+    display: grid;
+    gap: var(--wf-s-1);
+    margin-top: var(--wf-s-3);
+  }
+
+  .phSheetDest > .categoryTrack {
+    display: grid;
+    width: 100%;
+  }
+
   .phSheetClose {
     position: relative;
     display: inline-flex;
@@ -3632,7 +3644,8 @@ details.refCard > summary {
     height: 16px;
   }
 
-  .drawerWide[data-ph-mode="list"] .phFootNote {
+  .drawerWide[data-ph-mode="list"] .phFootNote,
+  .drawerWide[data-ph-mode="sheet"] .phFootNote {
     display: flex;
     align-items: center;
     justify-content: center;

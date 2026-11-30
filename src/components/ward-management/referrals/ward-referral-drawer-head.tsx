@@ -296,7 +296,22 @@ function offersJump(s: WardReferralDrawerState): boolean {
 }
 
 export function ReferralDrawerPhoneSheetHead({ s }: { s: WardReferralDrawerState }) {
-  const { previewOpen, confirmationOpen, activeSection, destType, needed, phCloseSheet, phStepIndex, sectionIds } = s;
+  const {
+    previewOpen,
+    confirmationOpen,
+    activeSection,
+    destType,
+    needed,
+    phCloseSheet,
+    phStepIndex,
+    sectionIds,
+    sectionId,
+    sendPending,
+    chooseDestination,
+  } = s;
+  // U62 fix (30 Nov 2026): the phone opens on step 1, so the Ward, Community or ED choice sits in this
+  // sheet's head there, and is never hidden behind the step list.
+  const firstStep = !previewOpen && !confirmationOpen && phStepIndex === 0;
   return (
     <div className={styles.phSheetHead}>
       <span className={styles.phSheetGrip} aria-hidden="true" />
@@ -332,6 +347,31 @@ export function ReferralDrawerPhoneSheetHead({ s }: { s: WardReferralDrawerState
           <X aria-hidden="true" />
         </button>
       </div>
+      {firstStep ? (
+        <div className={styles.phSheetDest}>
+          <span className={styles.destLabel} id={`${sectionId}-sheet-refer-to`}>
+            Refer to
+          </span>
+          <div className={styles.categoryTrack} role="group" aria-labelledby={`${sectionId}-sheet-refer-to`}>
+            {(["ward", "community", "ed"] as const).map((kind) => {
+              const KindIcon = DESTINATIONS[kind].icon;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={destType === kind}
+                  data-testid={`ward-referral-sheet-refer-to-${kind}`}
+                  disabled={sendPending}
+                  onClick={() => chooseDestination(kind)}
+                >
+                  <KindIcon aria-hidden="true" />
+                  {DESTINATIONS[kind].label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
