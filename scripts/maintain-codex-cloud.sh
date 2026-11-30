@@ -52,9 +52,9 @@ if [[ ! -d node_modules ]] || ! node scripts/check-installed-lock-parity.mjs >/d
   npm ci --include=dev --prefer-offline --no-audit --no-fund
 fi
 
-if [[ -f "backend/ward-flow/package-lock.json" ]] && [[ ! -d "backend/ward-flow/node_modules" ]]; then
-  log "Refreshing locked backend/ward-flow dependencies."
-  npm --prefix backend/ward-flow ci --include=dev --prefer-offline --no-audit --no-fund
+if [[ -f "backend/ward-flow/package-lock.json" ]]; then
+  # Reuse a cached backend only after the locked install helper verifies its stamp and contents.
+  WARD_INSTALL_RESTORED=true node scripts/install-locked-dependencies.mjs --root backend/ward-flow
 fi
 
 node scripts/check-codex-cloud-setup.mjs
