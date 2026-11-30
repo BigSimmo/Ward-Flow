@@ -48,7 +48,8 @@ import styles from "./ward-tool-find-bed.module.css";
  * `findBeds` (or the executive report's wards), so the counts match the board. Results come first:
  * the four filters fold into one summary line with a quiet Change. Wards are A to Z, never ranked
  * (never-build rule), and only wards with a Ready bed are listed. Legal status keeps its no-default
- * rule (audit 24-1 decision 1): until one is chosen, the filters stay open and nothing is listed.
+ * rule (audit 24-1 decision 1): nothing is chosen for the person, and until one is chosen the filters
+ * stay open. Item 18 (30 Nov 2026 rulings): the wards are listed meanwhile, unfiltered by legal status.
  * The last choice is remembered on this device only.
  */
 
@@ -169,16 +170,18 @@ export function ToolFindBed({ onNavigate }: { onNavigate: () => void }) {
           {BED_FINDER_GENDER_REVIEW}
         </p>
       ) : null}
-      {filters.legalStatus ? (
-        executive ? (
-          <ExecutiveResults filters={filters} onNavigate={onNavigate} />
-        ) : (
-          <OperationalResults filters={filters} onNavigate={onNavigate} />
-        )
-      ) : (
-        <p className={styles.prompt} role="status">
-          Choose a legal status to list wards.
+      {/* Item 18 (30 Nov 2026 rulings, psychology audit P41): this read-only tool lists the wards at
+          once; until a legal status is picked a quiet line says the list is not filtered by it. The
+          referral's own bed checks are unchanged. */}
+      {filters.legalStatus ? null : (
+        <p className={styles.note} role="note" data-testid="ward-bed-finder-legal-unset">
+          Pick a legal status to filter
         </p>
+      )}
+      {executive ? (
+        <ExecutiveResults filters={filters} onNavigate={onNavigate} />
+      ) : (
+        <OperationalResults filters={filters} onNavigate={onNavigate} />
       )}
       <p className={styles.note}>{BED_FINDER_NOTE}</p>
     </div>
@@ -252,10 +255,15 @@ function OperationalResults({ filters, onNavigate }: { filters: Filters; onNavig
     "movements",
     "referrals",
   );
-  const rows: FoundRow[] = findBeds(units, admissions, bedReleases, { ...filters, home: "any" }, [
-    ...movements,
-    ...referrals,
-  ])
+  // Item 18: with no status picked nothing is filtered on legal status, which is `findBeds`'s
+  // voluntary reading (only "involuntary" leaves out a ward that is not authorised).
+  const rows: FoundRow[] = findBeds(
+    units,
+    admissions,
+    bedReleases,
+    { ...filters, legalStatus: filters.legalStatus ?? "voluntary", home: "any" },
+    [...movements, ...referrals],
+  )
     .filter((row) => row.free > 0)
     .map((row) => ({
       id: row.unit.id,

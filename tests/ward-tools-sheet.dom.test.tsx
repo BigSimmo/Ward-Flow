@@ -136,10 +136,11 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     expect(page.getAttribute("aria-label")).toBe("Find a bed");
     // The list steps aside while the page shows, so nothing expands inside it.
     expect(screen.queryByRole("region", { name: "Look up" })).toBeNull();
-    // Audit 24-1 decision 1: no legal status is assumed, so the tool opens asking for one.
-    expect(within(screen.getByTestId("ward-tools-bed-finder")).getByRole("status").textContent).toMatch(
-      /Choose a legal status to list wards/u,
-    );
+    // Audit 24-1 decision 1: no legal status is assumed. Item 18 (30 Nov 2026 rulings): the wards
+    // list at once, with a quiet line to pick one.
+    expect(
+      within(screen.getByTestId("ward-tools-bed-finder")).getByTestId("ward-bed-finder-legal-unset"),
+    ).toHaveTextContent("Pick a legal status to filter");
     fireEvent.click(screen.getByRole("button", { name: "All tools" }));
     expect(screen.queryByTestId("ward-tools-page")).toBeNull();
     expect(screen.getByRole("region", { name: "Look up" })).toBeTruthy();
