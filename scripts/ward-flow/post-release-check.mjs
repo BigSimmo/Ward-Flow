@@ -14,6 +14,16 @@
 // The monitor account comes from WARD_FLOW_MONITOR_EMAIL, WARD_FLOW_MONITOR_PASSWORD and
 // WARD_FLOW_SUPABASE_PUBLISHABLE_KEY, the uptime check's secrets. Nothing secret is printed.
 // Exit codes: 0 every check passed, 2 a check failed, 1 bad input.
+//
+// Item 12 (30 Nov 2026 rulings, reliability R1): each service now reports the commit it was built
+// from on its own health check (`build` on /api/health and /healthz), so the deployed commits are
+// read with no Railway key. `--build-ids` runs only that comparison and the three health checks:
+//   node scripts/ward-flow/post-release-check.mjs --build-ids --live-sha <40 hex>
+//     --demo-url <url> --shared-url <url> --backend-url <url> [--attempts <n>] [--out <result.json>]
+// It reads three public health checks and nothing else (no sign-in, no secret, no write), so the
+// daily release runs it after moving live under Josh's one standing yes for this automated check
+// (30 Nov 2026). That replaces the per-run --yes-live for this mode only; the full check above,
+// which signs in, still needs --yes-live each time.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -68,6 +78,43 @@ export async function waitForDeployments(read, liveSha, { attempts = 20, delayMs
     if (attempt < attempts) await pause(delayMs);
   }
   return result("railway-runs-live-commit", false, `not on ${liveSha.slice(0, 7)}: ${behind.join(", ")}`);
+}
+
+/**
+ * Item 12: the commit each service reports on its own health check, by service name. A service that
+ * does not answer, or reports no build id, is left out, so it reads as behind.
+ * @param {Fetcher} fetcher
+ * @param {{ demoUrl: string, sharedUrl: string, backendUrl: string }} urls
+ */
+export async function readBuildIds(fetcher, { demoUrl, sharedUrl, backendUrl }) {
+  /** @type {Record<string, string>} */
+  const found = {};
+  for (const [service, base, path] of [
+    ["ward-flow", demoUrl, "/api/health"],
+    ["ward-flow-shared", sharedUrl, "/api/health"],
+    ["ward-flow-backend", backendUrl, "/healthz"],
+  ]) {
+    try {
+      const { status, body } = await getJson(fetcher, new URL(path, base));
+      if (status === 200 && typeof body?.build === "string" && /^[0-9a-f]{40}$/u.test(body.build))
+        found[service] = body.build;
+    } catch {
+      // No answer: left out, so the service reads as not yet on live.
+    }
+  }
+  return found;
+}
+
+/**
+ * Item 12: the keyless check the daily release runs after moving live. Waits until every service
+ * reports live's commit on its health check, then checks the three health answers.
+ * @param {{ fetcher?: Fetcher, liveSha: string, urls: { demoUrl: string, sharedUrl: string, backendUrl: string },
+ *   wait?: WaitOptions, now?: Date }} options
+ */
+export async function buildIdCheck({ fetcher = fetch, liveSha, urls, wait = {}, now = new Date() }) {
+  const checks = [await waitForDeployments(() => readBuildIds(fetcher, urls), liveSha, wait)];
+  checks.push(...(await checkHealth(fetcher, urls)));
+  return { checkedAt: now.toISOString(), liveSha, pass: checks.every((check) => check.pass), checks };
 }
 
 async function getJson(fetcher, url, init) {
@@ -184,6 +231,7 @@ const loopback = (value) => ["localhost", "127.0.0.1", "[::1]"].includes(new URL
 async function main(args) {
   const at = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
   const liveSha = at("--live-sha") ?? "";
+  if (args.includes("--build-ids")) return mainBuildIds(at, liveSha);
   const urls = {
     demoUrl: at("--demo-url"),
     sharedUrl: at("--shared-url"),
@@ -210,6 +258,35 @@ async function main(args) {
       publishableKey: process.env.WARD_FLOW_SUPABASE_PUBLISHABLE_KEY,
     },
   });
+  const text = `${JSON.stringify(record, null, 2)}\n`;
+  const out = at("--out");
+  if (out) writeFileSync(out, text);
+  process.stdout.write(text);
+  return record.pass ? 0 : 2;
+}
+
+/** Item 12: `--build-ids`, the keyless read-only comparison the daily release runs (see the header). */
+async function mainBuildIds(at, liveSha) {
+  const urls = { demoUrl: at("--demo-url"), sharedUrl: at("--shared-url"), backendUrl: at("--backend-url") };
+  const attempts = Number(at("--attempts") ?? 20);
+  if (
+    !/^[0-9a-f]{40}$/u.test(liveSha) ||
+    Object.values(urls).some((value) => !value) ||
+    !Number.isInteger(attempts) ||
+    attempts < 1 ||
+    attempts > 40
+  ) {
+    console.error(
+      "Give --live-sha and the three --demo-url, --shared-url and --backend-url options. See the file header.",
+    );
+    return 1;
+  }
+  // Health checks over HTTPS (or a local stand-in) only: the standing yes covers reading them, nothing else.
+  if (Object.values(urls).some((value) => new URL(value).protocol !== "https:" && !loopback(value))) {
+    console.error("The build id check reads hosted health checks over HTTPS only.");
+    return 1;
+  }
+  const record = await buildIdCheck({ liveSha, urls, wait: { attempts } });
   const text = `${JSON.stringify(record, null, 2)}\n`;
   const out = at("--out");
   if (out) writeFileSync(out, text);
