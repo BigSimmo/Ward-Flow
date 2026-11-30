@@ -231,6 +231,23 @@ describe("the Movements screen", () => {
     }
   });
 
+  it("Fable SF8: with Review patient out of the tab order, the keyboard still reaches the Patient page", () => {
+    renderScreen();
+    const board = screen.getByRole("region", { name: /Movement worklist/u });
+    const movement = wardMovements.filter(onWorklist)[0]!;
+    const row = findRecordRow(board, movement.id);
+    expect(within(row).getByRole("link", { name: /Review patient/u })).toHaveAttribute("tabindex", "-1");
+    // The row's name button is a tab stop and opens the drawer, whose footer links to the Patient page.
+    const name = row.querySelector<HTMLButtonElement>("button[data-movement-name]")!;
+    expect(name).not.toHaveAttribute("tabindex", "-1");
+    fireEvent.click(name);
+    const pageLinks = screen
+      .getAllByRole("link", { name: /^Patient page$/u })
+      .filter((link) => link.getAttribute("href") === movementHref(movement.id));
+    expect(pageLinks.length).toBeGreaterThan(0);
+    expect(pageLinks.some((link) => link.getAttribute("tabindex") !== "-1")).toBe(true);
+  });
+
   /**
    * ⚠️ **THE FALLBACK WORDING IS IMPORTED FROM PRODUCTION, NOT RE-STATED HERE — and that is a
    * division of labour rather than a shortcut.** This file used to carry its own copy of the
