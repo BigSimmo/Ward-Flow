@@ -195,7 +195,7 @@ describe("approved four-tab referral drawer journey", () => {
 describe("a later referral from the same sender (item 27, 30 Nov 2026 rulings)", () => {
   afterEach(() => forgetReferrerContact());
 
-  it("sends from Review and send without the second Confirm and send screen", async () => {
+  async function repeatSenderToReview(complete: boolean) {
     // Synthetic sender details, as if an earlier referral in this tab had sent them.
     rememberReferrerContact({
       name: "Demo Sender",
@@ -214,9 +214,12 @@ describe("a later referral from the same sender (item 27, 30 Nov 2026 rulings)",
     });
     next("Next");
     answer("Has the patient been medically cleared?", "No");
-    typeDate(screen.getByLabelText("Expected clearance"), "2026-10-07T18:00");
-    fireEvent.change(screen.getByLabelText("Contact name"), { target: { value: "Demo Doctor" } });
-    fireEvent.change(screen.getByLabelText("Contact phone"), { target: { value: "0412345678" } });
+    // Fable SF1: left out, the clearance detail is a send warning, so the confirm screen stays.
+    if (complete) {
+      typeDate(screen.getByLabelText("Expected clearance"), "2026-10-07T18:00");
+      fireEvent.change(screen.getByLabelText("Contact name"), { target: { value: "Demo Doctor" } });
+      fireEvent.change(screen.getByLabelText("Contact phone"), { target: { value: "0412345678" } });
+    }
     answer("Triage and RAMP completed", "Yes");
     answer("Anything else to attach?", "No");
     for (const label of ["Medication chart", "Observation chart"]) {
@@ -233,10 +236,21 @@ describe("a later referral from the same sender (item 27, 30 Nov 2026 rulings)",
     );
     const baseline = Number(screen.getByTestId("submitted-count").textContent);
     fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
+    return baseline;
+  }
+
+  it("sends from Review and send without the second Confirm and send screen", async () => {
+    const baseline = await repeatSenderToReview(true);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Referral sent" })).toBeVisible());
     expect(screen.queryByRole("heading", { name: "Confirm and send" })).toBeNull();
     expect(screen.getByTestId("submitted-count")).toHaveTextContent(String(baseline + 1));
     expect(screen.getByTestId("referral-errors")).toBeEmptyDOMElement();
+  }, 90_000);
+
+  it("Fable SF1: keeps the Confirm and send screen when something is still missing", async () => {
+    const baseline = await repeatSenderToReview(false);
+    expect(await screen.findByRole("heading", { name: "Confirm and send" })).toBeVisible();
+    expect(screen.getByTestId("submitted-count")).toHaveTextContent(String(baseline));
   }, 90_000);
 });
 

@@ -941,8 +941,8 @@ export function useWardReferralDrawerState({
     requestAnimationFrame(() => confirmationHeadingRef.current?.focus());
     // Item 27 (30 Nov 2026 rulings): the second "Confirm and send" screen is kept for a first referral
     // or when something is missing. A sender whose details went with an earlier referral in this tab,
-    // unchanged, with the catchment and urgency recorded, sends from Review and send in one press; the
-    // sent panel then shows every submitted detail as before.
+    // unchanged, with the catchment and urgency recorded and nothing else missing (no send warning),
+    // sends from Review and send in one press; the sent panel then shows every submitted detail.
     if (confirmCanBeSkipped()) sendReferral();
   }
   function confirmCanBeSkipped(): boolean {
@@ -955,7 +955,14 @@ export function useWardReferralDrawerState({
     );
     const catchmentRecorded = catchmentNotKnown || catchmentTeam.trim() !== "";
     const tierRecorded = URGENCY_LEVELS.some((level) => String(level) === shownUrgency);
-    return unchanged && referralContactSendError(current) === null && catchmentRecorded && tierRecorded;
+    // Fable SF1: anything still missing (a send warning) keeps the confirm screen.
+    return (
+      unchanged &&
+      referralContactSendError(current) === null &&
+      catchmentRecorded &&
+      tierRecorded &&
+      sendWarnings.length === 0
+    );
   }
   function confirmAndSend(event: React.FormEvent) {
     event.preventDefault();
