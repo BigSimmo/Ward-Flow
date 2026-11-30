@@ -55,6 +55,7 @@ import {
   EMPTY_EXTRAS,
   extrasEntered,
   ADD_PATIENT_FOLDS_ID,
+  AddPatientFold,
   FOLD_IDS,
   filledExtras,
   INDIGENOUS_STATUS_UNANSWERED,
@@ -245,6 +246,7 @@ export function AddPatientForm() {
   const [dateOfBirthText, setDateOfBirthText] = useState("");
 
   const [genderChoice, setGenderChoice] = useState<GenderChoice>(GENDER_UNCHOSEN);
+  const [genderOpen, setGenderOpen] = useState(false);
   const [indigenousStatus, setIndigenousStatus] = useState<IndigenousStatusChoice>(INDIGENOUS_STATUS_UNANSWERED);
   const [sexChoice, setSexChoice] = useState<SexChoice>(SEX_UNCHOSEN);
   // RF7: suburb and the folded sections' typed details, all optional.
@@ -382,6 +384,7 @@ export function AddPatientForm() {
     setDraft(snap.draft);
     setDateOfBirthText(snap.dateOfBirthText);
     setGenderChoice(snap.genderChoice);
+    setGenderOpen(snap.genderChoice !== GENDER_UNCHOSEN);
     setSexChoice(snap.sexChoice);
     setIndigenousStatus(snap.indigenousStatus);
     setExtras(snap.extras);
@@ -427,6 +430,7 @@ export function AddPatientForm() {
     setDraft(initialDraft());
     setDateOfBirthText("");
     setGenderChoice(GENDER_UNCHOSEN);
+    setGenderOpen(false);
     setSexChoice(SEX_UNCHOSEN);
     setExtras(EMPTY_EXTRAS);
     setDateBoxGeneration((generation) => generation + 1);
@@ -1053,6 +1057,36 @@ export function AddPatientForm() {
                     />
                   </div>
                 </div>
+                {/* Item 20 (30 Nov 2026 rulings, psychology audit P43): Sex and Gender stay two
+                    questions. Gender is a closed "if different" row under Sex, never required. */}
+                <div className={styles.spanAll}>
+                  <AddPatientFold
+                    title="Gender, if different"
+                    holds="Only when it differs from sex"
+                    added={genderChoice !== GENDER_UNCHOSEN ? 1 : 0}
+                    open={genderOpen}
+                    onToggle={setGenderOpen}
+                    testId="ward-add-patient-fold-gender"
+                  >
+                    <div className={styles.choiceField}>
+                      <div className={styles.choiceLabelRow}>
+                        <span className={styles.choiceLabel} id="apGenderL">
+                          Gender
+                        </span>
+                        <span className={styles.choiceHint}>Drives bed matching</span>
+                      </div>
+                      <div data-testid="ward-add-patient-gender">
+                        <Segmented
+                          label="Gender"
+                          items={GENDER_ITEMS}
+                          value={genderChoice}
+                          onChange={setGenderChoice}
+                          className={cx(styles.segmented, styles.segmentedWrap)}
+                        />
+                      </div>
+                    </div>
+                  </AddPatientFold>
+                </div>
               </CardBody>
               {/* R-STRUCT-35: a quiet words-only warning, never a block. */}
               {identifierWarning ? (
@@ -1087,7 +1121,6 @@ export function AddPatientForm() {
                 onExtra={setExtra}
                 indigenousStatus={indigenousStatus}
                 onIndigenousStatus={setIndigenousStatus}
-                aboutAdded={genderChoice !== GENDER_UNCHOSEN ? 1 : 0}
                 suburbHelp={longTextWarning(extras.suburb, "suburb")}
                 openFolds={openFolds}
                 onFold={(id, open) =>
@@ -1098,27 +1131,6 @@ export function AddPatientForm() {
                     else next.delete(id);
                     return next;
                   })
-                }
-                aboutPerson={
-                  <>
-                    <div className={styles.choiceField}>
-                      <div className={styles.choiceLabelRow}>
-                        <span className={styles.choiceLabel} id="apGenderL">
-                          Gender
-                        </span>
-                        <span className={styles.choiceHint}>Drives bed matching</span>
-                      </div>
-                      <div data-testid="ward-add-patient-gender">
-                        <Segmented
-                          label="Gender"
-                          items={GENDER_ITEMS}
-                          value={genderChoice}
-                          onChange={setGenderChoice}
-                          className={cx(styles.segmented, styles.segmentedWrap)}
-                        />
-                      </div>
-                    </div>
-                  </>
                 }
               />
             </Card>
