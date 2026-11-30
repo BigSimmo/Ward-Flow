@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Menu, type MenuItem } from "@/components/wf";
 import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shell/leave-demo";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
+import { DEMO_DESK_ROLE } from "@/components/ward-management/shell/ward-desk-personas";
 import { settingsHref } from "@/components/ward-management/shell/ward-facade";
 import rail from "@/components/ward-management/shell/ward-rail.module.css";
 import parts from "@/components/ward-management/shell-next/next-rail.module.css";
@@ -49,6 +50,9 @@ export function RailAccountMenu({
     run();
   };
   const roleLine = place ? `${persona.role} · ${place}` : persona.role;
+  // U56 (30 Nov 2026): the rail card of a desk with no drawn persona shows its role as its name alone;
+  // "Demo desk" stays in the opened account menu, so the demo is still said once.
+  const cardRole = persona.role === DEMO_DESK_ROLE ? null : persona.role;
   const items: MenuItem[] = [
     {
       kind: "heading",
@@ -111,14 +115,20 @@ export function RailAccountMenu({
               ? `${rail.moreFootPerson} ${rail.moreFootPersonBtn}`
               : `${rail.userProfileCard} ${rail.userProfileCardBtn}`
           }
-          aria-label={`${persona.name}, ${persona.role}.${viewing ? ` ${viewing}.` : ""} Account menu`}
-          title={`${persona.name} · ${persona.role}`}
+          aria-label={`${persona.name}${cardRole ? `, ${cardRole}` : ""}.${viewing ? ` ${viewing}.` : ""} Account menu`}
+          title={cardRole ? `${persona.name} · ${cardRole}` : persona.name}
         >
           {/* CB-3 (axe 4.14 label-content-name-mismatch): the initials are drawn from the attribute,
               so the visible words the name must contain are the name and role alone. */}
           <span className={rail.userAvatar} aria-hidden="true" data-initials={persona.initials} />
           <span className={rail.userMeta}>
-            <span className={rail.userName}>{persona.name}</span> <span className={rail.userRole}>{persona.role}</span>
+            <span className={rail.userName}>{persona.name}</span>
+            {cardRole ? (
+              <>
+                {" "}
+                <span className={rail.userRole}>{cardRole}</span>
+              </>
+            ) : null}
           </span>
           <ChevronsUpDown aria-hidden="true" className={rail.userChevron} strokeWidth={1.75} />
         </button>

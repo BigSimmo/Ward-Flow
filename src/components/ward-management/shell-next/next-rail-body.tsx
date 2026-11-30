@@ -803,7 +803,8 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
             <span className={styles.shiftMeta}>
               <RailLiveClock clock={boardClock} shift={shiftProgress.shiftName} classes={styles} />
               <span className={`${styles.shiftSub} ${railParts.shiftSubWrap}`}>
-                {personaName} · {currentPersona.role}
+                {/* U56: a desk with no drawn persona shows its role as its name alone, never "· Demo desk". */}
+                {currentPersona.role === DEMO_DESK_ROLE ? personaName : `${personaName} · ${currentPersona.role}`}
               </span>
               {viewing ? (
                 <span className={styles.shiftViewing} data-testid="ward-rail-viewing-desk">
