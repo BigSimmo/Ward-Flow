@@ -153,7 +153,7 @@ describe("canonical placement actions", () => {
   });
 
   it("keeps a blocked Pull focusable and explains actual bed availability", () => {
-    const { onPullPatient, dispatch, unit } = renderPull(false);
+    const { onPullPatient, dispatch } = renderPull(false);
     const pull = screen.getByRole("button", { name: "Pull the bed" });
     expectPlacement(pull, "pri");
     expect(pull).not.toBeDisabled();
