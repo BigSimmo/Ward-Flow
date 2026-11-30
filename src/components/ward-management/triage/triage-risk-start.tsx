@@ -27,7 +27,6 @@ import {
   FolderTabs,
   FormalName,
   Hero,
-  HeroAct,
   Icon,
   LiveChip,
   Menu,
@@ -365,7 +364,15 @@ export function TriageStart({ onChoose }: { onChoose: (person: TriagePerson) => 
       <Hero
         className={cx(pageTop.hero, folderTabClasses.hero, styles.hero)}
         title={awaiting.length ? `${awaiting.length} awaiting triage` : "Nothing awaiting triage"}
-        // Mock-up U60 (30 Nov 2026): the form codes stay in the form header only.
+        // Mock-up U60 (30 Nov 2026): the form codes stay in the form header only. The oldest wait is
+        // folded into the heading's quiet line, so no empty act bar repeats the first row.
+        titleMeta={
+          oldest ? (
+            <span className={styles.forms} data-testid="triage-start-oldest">
+              Oldest <b className={styles.mono}>{splitDuration(oldest.waitedMinutes)}</b> · {oldest.referral.from}
+            </span>
+          ) : undefined
+        }
         aside={<LiveChip state="live" onHero />}
         testId="triage-start-hero"
       >
@@ -390,20 +397,6 @@ export function TriageStart({ onChoose }: { onChoose: (person: TriagePerson) => 
               <span className={styles.addWords}>Not found? Add patient</span>
             </Link>
           </div>
-          {oldest ? (
-            <HeroAct
-              tone="calm"
-              testId="triage-start-oldest"
-              title={
-                <>
-                  <span className={pageTop.titleSoft}>Oldest</span>{" "}
-                  <b className={styles.mono}>{splitDuration(oldest.waitedMinutes)}</b>{" "}
-                  <span className={pageTop.titleSoft}>·</span> {oldest.referral.from}
-                </>
-              }
-              // Mock-up U60: no Start triage here; the first row keeps the one filled button.
-            />
-          ) : null}
         </div>
       </Hero>
       {awaiting.length ? (
