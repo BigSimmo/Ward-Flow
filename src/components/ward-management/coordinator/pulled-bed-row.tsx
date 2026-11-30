@@ -4,7 +4,7 @@
 // done, with a quiet "Undo pull · until HH:MM". Drawn with Home's own row classes so it sits in the
 // list like its neighbours.
 
-import { claimUndoTap } from "@/components/wf/undo-tap-lockout";
+import { claimUndoTap } from "@/components/wf";
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import {
   clockText,

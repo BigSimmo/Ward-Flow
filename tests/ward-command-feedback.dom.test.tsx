@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ToastProvider, type ToastInput } from "@/components/wf";
+import { UNDO_TAP_LOCKOUT_MS } from "@/components/wf/undo-tap-lockout";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
@@ -169,6 +170,10 @@ it.each(["retry", "expire"] as const)(
       expect(original).toHaveAttribute("data-undo", "running");
       if (next === "retry") {
         ready = true;
+        // Item 30: a second Undo tap inside the half-second lockout is ignored, so retry after it.
+        act(() => {
+          vi.advanceTimersByTime(UNDO_TAP_LOCKOUT_MS);
+        });
         await act(async () => {
           fireEvent.click(undo);
         });
