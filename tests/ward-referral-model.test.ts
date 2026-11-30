@@ -1504,6 +1504,8 @@ describe("Referral privacy — structural", () => {
             secureBedNeeded: false,
             involuntaryBedNeeded: false,
             highAcuityNursingNeeded: false,
+            // Item 28 (D-305): set only on an arm naming no ward; here only so every field is present.
+            coordinatorToPlace: true,
           },
           state: "accepted",
           acceptedUnitId: "rph-adult-secure",
