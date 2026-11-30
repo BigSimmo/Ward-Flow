@@ -153,13 +153,18 @@ export function PersonPanel({
         <span className="sr-only"> to State bed coordination desk</span>
       </button>
     );
+  // Item 24 (30 Nov 2026 rulings, C1), words only: once a ward has accepted, nothing is left to ask,
+  // so the Wards tab's count says Accepted rather than "N to ask" (the ward desk's count is unchanged). The candidate list below is unchanged
+  // (hiding it changes what is drawn, so it waits for the mock-up).
   const wardsCount = wardDesk
     ? movement.declines.length === 0
       ? undefined
       : `${movement.declines.length} declined`
-    : movement.declines.length > 0
-      ? `${movement.declines.length} declined · ${candidates.offerable.length} to ask`
-      : `${candidates.offerable.length} to ask`;
+    : movement.acceptedUnitId !== undefined
+      ? "Accepted"
+      : movement.declines.length > 0
+        ? `${movement.declines.length} declined · ${candidates.offerable.length} to ask`
+        : `${candidates.offerable.length} to ask`;
 
   // Drawer review (6 Nov 2026): the person opens in the kit drawer at every width, as Transport, Out
   // of area and Referrals do, so the list keeps the full width and the page's one scroll. Head: the

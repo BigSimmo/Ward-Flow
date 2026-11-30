@@ -10,7 +10,7 @@ import type { Movement, Referral, Unit } from "@/components/ward-management/ward
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
-import { wardOffersOutsideQueue } from "./home-ward-offers";
+import { offersAwaitingDeskAnswer, wardOffersOutsideQueue } from "./home-ward-offers";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { Button, Count, StatusGlyph, cx, durMinutes } from "@/components/wf";
@@ -48,7 +48,8 @@ export function WardOffersTable({
   const nameFor = usePatientNameDisplay();
   const titleId = useId();
   // ROLE BRANCH (ward): an offer on this desk is to this ward, so it is the ward's own to answer.
-  const role = useEffectiveWardAccess().role;
+  const access = useEffectiveWardAccess();
+  const role = access.role;
   const wardDesk = role === "ward";
   // R4 (Josh, 3 Nov 2026): the coordinator can act on each offer from here. Chase puts a "Chase ward
   // answer" action, due in 2 hours, on the first ward still to answer; Manage opens the movement,
@@ -77,6 +78,10 @@ export function WardOffersTable({
       ).length,
     0,
   );
+  // Items 24 and 41 (30 Nov 2026 rulings, C2), words only: when every offer here stands on the
+  // ward's own wait list, the ward has answered them all, so the note says so.
+  const allOnWaitList =
+    wardDesk && access.scope.kind === "ward" && offersAwaitingDeskAnswer(offers, access.scope.unitIds).length === 0;
   const chasedTotal = offers.filter((movement) => openMeetingAction(movement.meetingActions, "chase_ward")).length;
   return (
     <section className={styles.offers} data-testid="ward-referral-board-ward-offers" aria-labelledby={titleId}>
@@ -96,7 +101,9 @@ export function WardOffersTable({
               Chased <b className={styles.mono}>{chasedTotal}</b>
             </span>
           ) : null}
-          <span className={styles.offersNote}>{wardDesk ? "Waiting on your answer" : "Waiting on a ward"}</span>
+          <span className={styles.offersNote}>
+            {wardDesk ? (allOnWaitList ? "On your wait list" : "Waiting on your answer") : "Waiting on a ward"}
+          </span>
         </span>
       </h2>
       <table className={styles.offersTable}>

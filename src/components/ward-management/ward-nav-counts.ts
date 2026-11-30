@@ -14,7 +14,11 @@ import type {
   Unit,
 } from "@/components/ward-management/ward-model";
 import type { WardMode, WardNavId } from "@/components/ward-management/ward-nav";
-import { movementBelongsToService } from "@/components/ward-management/ward-service-scope";
+import {
+  movementBelongsToService,
+  referralBelongsToService,
+  unitHealthService,
+} from "@/components/ward-management/ward-service-scope";
 import { waitingInEds } from "@/components/ward-management/ward-shared-figures";
 import { readyBedsByWard } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -177,14 +181,23 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
     : movements;
 
   const open = movements.filter(isOpen);
-  const rollup = serviceRollup(sites, units, [...bedReleases], [...leaveBeds], now);
+  // Item 11 (30 Nov 2026 rulings, R2): with a service chosen, the held-up figure counts that service's
+  // wards, as Capacity does. A ward with no recorded service stays in, as `movementBelongsToService` keeps one.
+  const serviceUnits = service
+    ? units.filter((unit) => {
+        const unitService = unitHealthService(unit);
+        return unitService === undefined || unitService === service;
+      })
+    : units;
+  const rollup = serviceRollup(sites, serviceUnits, [...bedReleases], [...leaveBeds], now);
 
   /*
    * `SEVERE_CAUSES` is `delays-derivations.ts`'s own list — a breached statutory deadline, one
    * expiring inside the hour, and a patient with nowhere lawful to go. Read from there rather than
    * restated here, so a cause the owner later promotes or demotes moves this figure with it.
    */
-  const severe = delayGroups(movements, units, now, thresholds)
+  // Item 11 (30 Nov 2026 rulings, R2): the service-filtered people, as Waiting's own badge beside it.
+  const severe = delayGroups(waitingMovements, units, now, thresholds)
     .filter((group) => SEVERE_CAUSES.includes(group.cause))
     .reduce((total, group) => total + group.movements.length, 0);
 
@@ -199,7 +212,11 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
     scope?.kind === "site" || scope?.kind === "service" || scope?.kind === "ward" ? wardPlaceLookup(units) : null;
   const placeUnits = places && scope ? units.filter((unit) => unitInScope(scope, unit.id, places)) : units;
   const readyWards = readyBedsByWard(placeUnits, admissions ?? [], bedReleases, [...movements, ...referrals]);
-  const queued = referralsAwaitingDecision(referrals).length;
+  // Item 11 (30 Nov 2026 rulings, R2): with a service chosen, the referrals to decide are that
+  // service's, as Home's Needs you count filters them (`referralBelongsToService`).
+  const queued = referralsAwaitingDecision(
+    service ? referrals.filter((referral) => referralBelongsToService(referral, service, units)) : referrals,
+  ).length;
 
   const counts: WardNavCounts = {
     // Audit 6 (Josh, 20 Oct 2026): the one ready figure, which leaves out beds pulled for an incoming patient.
@@ -236,13 +253,16 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
       value:
         scope?.kind === "team" && input.teamReferrals !== undefined
           ? input.teamReferrals
-          : scope?.kind === "ward" || scope?.kind === "site"
-            ? // D-285: a site desk's board also counts the beds offered to its wards, so the badge does too.
-              wardDeskAnswerCount(referralQueueOrder(referrals).length, movements, referrals)
-            : scope?.kind === "ed"
-              ? // D-285: the ED desk's board lists what it raised and is still open, plus ED reviews asked of it.
-                openRaisedFromEd(movements, scope.edId).length + queued
-              : queued,
+          : scope?.kind === "ward"
+            ? // Items 24 and 41 (30 Nov 2026 rulings): an offer on the ward's wait list is answered, as the ward tab counts it.
+              wardDeskAnswerCount(referralQueueOrder(referrals).length, movements, referrals, scope.unitIds)
+            : scope?.kind === "site"
+              ? // D-285: a site desk's board also counts the beds offered to its wards, so the badge does too.
+                wardDeskAnswerCount(referralQueueOrder(referrals).length, movements, referrals)
+              : scope?.kind === "ed"
+                ? // D-285: the ED desk's board lists what it raised and is still open, plus ED reviews asked of it.
+                  openRaisedFromEd(movements, scope.edId).length + queued
+                : queued,
       noun: scope?.kind === "ed" ? "open" : "awaiting a decision",
       urgent: false,
     },
