@@ -1,5 +1,5 @@
 import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";
-import type { Movement, Referral } from "@/components/ward-management/ward-model";
+import type { LeaveBed, Movement, Referral } from "@/components/ward-management/ward-model";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
@@ -125,4 +125,18 @@ export function stayLegalShort(admission: Admission, source: StayLegalSource): s
   if (kind === "detained")
     return /^detained awaiting examination$/i.test(status.trim()) ? "Awaiting exam" : "Involuntary";
   return "Status unrecognised";
+}
+
+/**
+ * Item 3 (30 Nov 2026 rulings): whether a held leave bed's passed return time raises "Return time
+ * has passed". Not for an absence (its own row), a departed stay or a recorded Voluntary; "legal
+ * status not recorded", including a blank status, counts as on an order.
+ */
+export function leaveReturnPassedApplies(
+  leaveBed: Pick<LeaveBed, "expectedReturn" | "absentWithoutLeave">,
+  admission: Admission | undefined,
+  source: StayLegalSource,
+): admission is Admission {
+  if (leaveBed.absentWithoutLeave || !admission || admission.state === "departed") return false;
+  return classifyLegalStatus(stayLegalStatus(admission, source)) !== "voluntary";
 }

@@ -7,7 +7,7 @@ import {
   DECISION_TARGET_STEPS,
   decisionTargetInboxItems,
 } from "../src/components/ward-management/ward-decision-targets";
-import { absenceInboxItems } from "../src/components/ward-management/ward-absence-tasks";
+import { absenceInboxItems, leaveReturnPassedInboxItems } from "../src/components/ward-management/ward-absence-tasks";
 import {
   bedMeetingActionInboxItems,
   duplicateBedRequestInboxItems,
@@ -33,8 +33,11 @@ const DERIVATIONS = "src/components/ward-management/ward-derivations.ts";
 
 const KINDS: readonly InboxItemKind[] = ["fact", "commitment"];
 
-/** Audit A3-1: emitted by `absenceInboxItems` (via `taskItems`), not by `buildActionInbox`. */
-const ABSENCE_CATEGORIES = 1;
+/**
+ * Audit A3-1: emitted by `absenceInboxItems` (via `taskItems`), not by `buildActionInbox`. Item 3
+ * (30 Nov 2026 rulings): `leaveReturnPassedInboxItems` beside it emits one more.
+ */
+const ABSENCE_CATEGORIES = 2;
 /** Audit F-19: `duplicateBedRequestInboxItems` (`ward-act-now-items.ts`) emits one category. */
 const DUPLICATE_CATEGORIES = 1;
 /** Overall review (20 Oct 2026): `bedMeetingActionInboxItems` emits one category. */
@@ -167,6 +170,16 @@ function allInboxRows(movements: Movement[]): InboxItem[] {
     ...decisionTargetInboxItems(movements, NOW, defaultWardConfiguration()),
     // Audit A3-1 (13 Oct 2026): absent without leave on an order, from the stay's held bed.
     ...absenceInboxItems(absenceOnOrderRecords(), NOW),
+    // Item 3 (30 Nov 2026 rulings): the same stay's typed return time passed, no absence recorded.
+    ...leaveReturnPassedInboxItems(
+      {
+        ...absenceOnOrderRecords(),
+        leaveBeds: [
+          { ...absenceOnOrderRecords().leaveBeds[0]!, absentWithoutLeave: undefined, expectedReturn: NOW - 30 },
+        ],
+      },
+      NOW,
+    ),
     // Audit F-19: one person with two referrals still awaiting a ward answer.
     ...duplicateBedRequestInboxItems({
       movements: [],

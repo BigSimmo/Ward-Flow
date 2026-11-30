@@ -1,4 +1,4 @@
-import { UserX } from "lucide-react";
+import { Clock, UserX } from "lucide-react";
 
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -6,7 +6,12 @@ import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import type { LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { isOnOrder, stayLegalStatus, type StayLegalSource } from "@/components/ward-management/ward-stay-legal";
+import {
+  isOnOrder,
+  leaveReturnPassedApplies,
+  stayLegalStatus,
+  type StayLegalSource,
+} from "@/components/ward-management/ward-stay-legal";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 
@@ -63,4 +68,37 @@ export function absenceInboxItems(source: AbsenceTaskSource, now: Instant): Inbo
       since: leaveBed.absentWithoutLeave.since,
     };
   });
+}
+
+/**
+ * RETURN TIME HAS PASSED — item 3 (30 Nov 2026 rulings, CLIN Q3, hazard H-25).
+ *
+ * A person on leave whose typed return time has gone by, with no return and no absence recorded,
+ * raises one red Act now row for the ward, read from the typed time alone (D-139, D-93: no duration,
+ * no "overdue by"). Only for a person on an order; "legal status not recorded" (including a blank
+ * status) counts as on an order, so only a recorded Voluntary is left out. It leaves when the return
+ * is recorded (`END_LEAVE_BED`) or the absence is (the absence has its own row, D-38).
+ */
+export function leaveReturnPassedInboxItems(source: AbsenceTaskSource, now: Instant): InboxItem[] {
+  const rows: InboxItem[] = [];
+  for (const leaveBed of source.leaveBeds ?? []) {
+    if (leaveBed.expectedReturn > now) continue;
+    const admission = source.admissions?.find((stay) => stay.id === leaveBed.admissionId);
+    if (!leaveReturnPassedApplies(leaveBed, admission, source)) continue;
+    const ward = source.units?.find((unit) => unit.id === leaveBed.unitId)?.name ?? "the ward";
+    const patient = resolveSubjectPatient(admission, source).patient;
+    rows.push({
+      id: `${INBOX_CATEGORIES.leave_return_passed.idPrefix}${admission.id}`,
+      tone: "danger",
+      icon: Clock,
+      title: "Return time has passed",
+      detail: `Due back at ${ward} ${formatInstantWithDay(leaveBed.expectedReturn, now)}, as typed by the ward. No return recorded.`,
+      owner: "Nurse in charge",
+      movementId: admission.movementId ?? "",
+      ...(patient ? { href: patientHref(patient.id) } : {}),
+      kind: "fact",
+      since: leaveBed.expectedReturn,
+    });
+  }
+  return rows.sort((a, b) => (a.since ?? 0) - (b.since ?? 0));
 }
