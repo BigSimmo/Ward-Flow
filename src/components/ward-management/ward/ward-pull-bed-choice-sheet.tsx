@@ -182,7 +182,7 @@ export function PullBedChoiceSheet({
               </div>
             ))}
             {formWarning ? (
-              <p className={styles.note} role="alert">
+              <p className={styles.note} role="status">
                 {formWarning} You can still pull the bed.
               </p>
             ) : null}

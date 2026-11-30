@@ -96,7 +96,7 @@ export function PullBedLegalFacts({
           ))}
           <p className={styles.deckHint}>{pullFactSourceText(pullFactSource(false, form !== "", "", desk))}</p>
           {warning ? (
-            <p className={styles.deckHint} role="alert" data-testid="ward-transit-pull-form-mismatch">
+            <p className={styles.deckHint} role="status" data-testid="ward-transit-pull-form-mismatch">
               {warning} You can still pull the bed.
             </p>
           ) : null}
