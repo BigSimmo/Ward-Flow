@@ -351,9 +351,6 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
     openFindTab === "people" ||
     openFindTab === "teams" ||
     openFindTab === "suburbs";
-  // U70 (30 Nov 2026): on a page with its own search under the header, the header box says what it
-  // searches, so the two boxes do not read as one. No box is removed.
-  const pageHasOwnSearch = /^\/bedchart\/(?:settings|on-call|movements|waiting|ed)(?:\/|$)/u.test(path);
   const roleCategory = roleReferralCategory(role);
   const checksPublication = useWardChecks();
   // Access audit (31 Oct 2026): the referral slide-out is referral intake, so a desk that may not
@@ -1186,7 +1183,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
               plannedAdmissions={plannedAdmissions}
               now={now}
               // Josh, 31 Oct 2026: search also finds Help, contacts and suburbs (#1123), so it names the app.
-              placeholder={pageHasOwnSearch ? "Search patients, wards, pages" : "Search BedChart"}
+              placeholder="Search BedChart"
             />
           </div>
         )}
