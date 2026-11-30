@@ -4,7 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { setActNowAppBadge } from "./shell/ward-act-now-notifications";
 import { releasePhonePush, rememberPhonePushOwnership } from "./shell/ward-phone-push";
 import type { SharedView, SharedWorkspaceClient } from "./ward-shared-client";
-import { endWardFlowBrowserSession, endWardFlowTabSession, onWardSessionEnd } from "./ward-browser-data";
+import {
+  beginWardDeviceAccount,
+  endWardFlowBrowserSession,
+  endWardFlowTabSession,
+  onWardSessionEnd,
+} from "./ward-browser-data";
 import { setDraftAccount } from "./ward-session-drafts";
 import { clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
 import { startWardPolling } from "./ward-shared-polling";
@@ -312,6 +317,8 @@ export function useWardSupabaseShared(
       loadedClient = SharedWorkspaceClient;
       if (closed || !auth?.userId || auth.isRecovery) return;
       const actorId = auth.userId;
+      // Item 13 (30 Nov 2026 rulings): a different person at this device starts with empty pins and reminders.
+      beginWardDeviceAccount(actorId);
       disconnect(connectedActorId !== null && connectedActorId !== actorId);
       setDraftAccount(actorId);
       connectedActorId = actorId;
