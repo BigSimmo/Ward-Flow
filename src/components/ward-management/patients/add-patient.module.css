@@ -653,14 +653,7 @@
     inset 0 0 0 4px var(--wf-focus-ring);
 }
 
-/* Redesign: greyed, not dashed, so an unavailable button never reads as a placeholder. */
-/* Mock-up U64: the main step keeps its fill while unavailable, dimmed, so it still reads as the main one. */
-.submitOffMain.submitOffMain {
-  opacity: 0.55;
-  box-shadow: none;
-  cursor: not-allowed;
-}
-
+/* Mock-up U64: Reset is a quiet link at the start of the foot. */
 .resetLink.resetLink {
   margin-inline-end: auto;
   border-color: transparent;
@@ -670,6 +663,7 @@
   text-underline-offset: 3px;
 }
 
+/* Redesign: greyed, not dashed, so an unavailable button never reads as a placeholder. */
 .submitOff.submitOff {
   border: 1px solid var(--wf-line);
   background: var(--wf-surface-2);

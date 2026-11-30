@@ -1154,8 +1154,8 @@ export function AddPatientForm() {
                 )}
               </div>
               <div className={styles.submitActions}>
-                {/* Mock-up U64 (30 Nov 2026): Reset is a quiet link; Add patient is the one filled
-                    button, and stays filled (dimmed) until the form can be sent. */}
+                {/* Mock-up U64 (30 Nov 2026): Reset is a quiet link. While blocked, both add buttons are
+                    drawn the same; once ready, Add patient is the one filled button. */}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -1191,7 +1191,7 @@ export function AddPatientForm() {
                   type="submit"
                   variant="pri"
                   icon={UserPlus}
-                  className={answered && !isSubmitting ? undefined : styles.submitOffMain}
+                  className={answered && !isSubmitting ? undefined : styles.submitOff}
                   data-testid="ward-add-patient-submit"
                   disabledReason={registrationUnavailable}
                   aria-disabled={answered && !isSubmitting ? undefined : "true"}
