@@ -39,6 +39,7 @@ import {
   type HeldArchive,
 } from "./ward-shared-archive-delta";
 import { reuseUnchangedPayload } from "./ward-shared-client-reuse";
+import type { WardExportKind } from "./ward-export-log";
 import type { SharedRecordAccess, SharedRecordView } from "./ward-shared-record-access-types";
 import { RecordDetailHold } from "./ward-shared-record-detail";
 import {
@@ -1319,6 +1320,20 @@ export class SharedWorkspaceClient {
       return true;
     } catch {
       return false; // Logged on the next opening; the page itself is unaffected.
+    }
+  }
+  /**
+   * Item 39 (30 Nov 2026 rulings): log a print, copy or download best-effort, with the board revision
+   * on screen, so the server can rebuild what was taken out. Sends the kind and revision only.
+   */
+  async logExport(kind: WardExportKind): Promise<boolean> {
+    const held = this.view.snapshot;
+    if (this.disposed || this.view.executiveSnapshot || !held) return false;
+    try {
+      const { response, value } = await this.request("/v1/workspace/export", { kind, revision: held.revision });
+      return response.ok && (value as { logged?: unknown } | null)?.logged === true;
+    } catch {
+      return false; // The export already happened; the log is best effort.
     }
   }
   /** D-80 item 14: the last 7 days' record views, break glass openings and covers given (M58). */

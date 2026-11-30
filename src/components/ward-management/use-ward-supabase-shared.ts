@@ -13,6 +13,7 @@ import {
 import { setDraftAccount } from "./ward-session-drafts";
 import { clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
 import { startWardPolling } from "./ward-shared-polling";
+import { setWardExportReporter } from "./ward-export-log";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
 
 /** Every Ward Flow tab in this browser hears a deliberate sign-out (Audit 5 PS-08, Audit 4 A4-06). */
@@ -273,11 +274,14 @@ export function useWardSupabaseShared(
         asked = { id, answer: () => done(true) };
         channel.postMessage({ ask: id, userId: auth.userId, within: CLINICAL_VALUES.idleLock.value * 60_000 });
       });
+    let stopExportLog: (() => void) | undefined;
     const disconnect = (forgetDrafts = true) => {
       forgetDowntimePack();
       // Invalidate outgoing autosaves before React unmounts the old account's drawers.
       if (forgetDrafts) clearReferralDraftSession();
       connectedActorId = null;
+      stopExportLog?.();
+      stopExportLog = undefined;
       polling?.stop();
       polling = undefined;
       if (onVisibilityChange && typeof document !== "undefined") {
@@ -437,6 +441,10 @@ export function useWardSupabaseShared(
         return true;
       };
       connection.current = client;
+      // Item 39 (30 Nov 2026 rulings): each print, copy and download on this board is logged.
+      stopExportLog = setWardExportReporter((kind) => {
+        if (connection.current === client) void client.logExport(kind);
+      });
       try {
         await client.refresh();
       } finally {

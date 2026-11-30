@@ -31,10 +31,13 @@ const ROUTES = new Map([
   ["/v1/workspace/access/decide", "access_decide"],
   ["/v1/workspace/break-glass", "break_glass"],
   ["/v1/workspace/record-access", "record_access"],
+  ["/v1/workspace/export", "record_export"],
   ["/v1/workspace/sign-out", "sign_out"],
 ]);
 /** The screens that open a patient's record, as the record access log names them. */
 const VIEW_SURFACES = new Set(["patient", "movement", "referral"]);
+/** Item 39 (30 Nov 2026 rulings): what a desk can take out of the app, each logged on its own. */
+const EXPORT_KINDS = new Set(["print", "copy", "download"]);
 /** A synthetic person or movement id, as the workspace names them. */
 const RECORD_ID = /^(?:PT|WF)-[A-Za-z0-9-]{1,96}$/;
 /**
@@ -493,8 +496,10 @@ export function createSharedHandler({
         // to the TV keeps showing the records it already holds, so the TV logs its own polls too
         // (the store logs at most once a window). A failed log write fails the read.
         const tvScreen = request.headers.get(SCREEN) === "tv" && TV_BOARD_ROLES.has(view.access.role);
-        const logListRead = async () => {
-          if (view.access.role !== "executive" && store.logList) await store.logList(view, tvScreen ? "tv" : "list");
+        // Item 38 (30 Nov 2026 rulings): the row names the board revision this desk was sent.
+        const logListRead = async (revision) => {
+          if (view.access.role !== "executive" && store.logList)
+            await store.logList(view, tvScreen ? "tv" : "list", revision);
         };
         // `?since=<revision>`: the poll. An unchanged workspace answers with its revision and clock only.
         const params = new URL(request.url).searchParams;
@@ -510,16 +515,16 @@ export function createSharedHandler({
           );
           if (polled.notModified) {
             if (polled.dataMode !== "prototype") throw new Error("Workspace data mode mismatch");
-            if (tvScreen) await logListRead();
+            if (tvScreen) await logListRead(polled.revision);
             return reply(200, { ...workspace(), data, notModified: true, revision: polled.revision, now: polled.now });
           }
           if (polled.snapshot.dataMode !== "prototype") throw new Error("Workspace data mode mismatch");
-          await logListRead();
+          await logListRead(polled.snapshot.revision);
           return reply(200, { ...workspace(), data, snapshot: polled.snapshot });
         }
         const snapshot = await store.read(actorId, view);
         if (snapshot.dataMode !== "prototype") throw new Error("Workspace data mode mismatch");
-        await logListRead();
+        await logListRead(snapshot.revision);
         return reply(200, { ...workspace(), data, snapshot });
       }
       if (path === "/v1/workspace/receipt" && request.method === "GET") {
@@ -630,6 +635,18 @@ export function createSharedHandler({
         if (!store.logView) return reply(200, { logged: false });
         const result = await store.logView(view, body.patientId, body.surface);
         return reply(result.status, result.body);
+      }
+      // Item 39 (30 Nov 2026 rulings, privacy P5): a print, copy or download leaves the app, so the
+      // browser says so here and the server keeps a row naming the desk and the board revision. The
+      // body is a kind and a revision only: never the text, a name or a record.
+      if (path === "/v1/workspace/export") {
+        if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
+        const { body, refusal } = await json();
+        if (refusal) return refusal;
+        if (!EXPORT_KINDS.has(body?.kind) || (body.revision !== undefined && !Number.isSafeInteger(body.revision)))
+          return reply(400, { error: "A print, copy or download is required" });
+        if (!store.logExport) return reply(200, { logged: false });
+        return reply(200, { logged: await store.logExport(view, body.kind, body.revision) });
       }
       if (path === "/v1/workspace/access" && request.method === "GET") {
         const cursor = new URL(request.url).searchParams.get("cursor");
