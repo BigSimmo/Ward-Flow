@@ -1,7 +1,6 @@
 // Audit M67 and M52 (10 November 2026): the post-release check, run offline against local stand-ins
 // for the two sites, the backend and Supabase sign-in. The run against live needs Josh's yes.
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
