@@ -73,7 +73,26 @@ function usePublishLivePause(paused: boolean, onTogglePause: (() => void) | unde
       if (livePause === entry) setLivePause(null);
     };
   }, [canPause, paused]);
+  /*
+   * Item 4 (30 Nov 2026 rulings, hazard H-28): on the shared board a page's Pause ends by itself after
+   * SHARED_PAUSE_LIMIT_MS, so a paused desk never hides a new overdue or expired state for long. The
+   * shared board is the one that publishes its refresh (`publishLiveRefresh`); the demo device
+   * publishes none, so its Pause is unchanged (D-229). Nothing new is drawn: the chip goes back to Live.
+   */
+  const shared = useSyncExternalStore(
+    subscribeLiveRefresh,
+    () => liveRefresh !== undefined,
+    () => false,
+  );
+  useEffect(() => {
+    if (!canPause || !paused || !shared) return;
+    const timer = setTimeout(() => toggleRef.current?.(), SHARED_PAUSE_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [canPause, paused, shared]);
 }
+
+/** Item 4 (30 Nov 2026 rulings): how long a Pause lasts on the shared board before it resumes. */
+export const SHARED_PAUSE_LIMIT_MS = 5 * 60_000;
 
 /*
  * The clock the phone Live chip shows ("Live HH:MM"). The app shell publishes its own clock here
