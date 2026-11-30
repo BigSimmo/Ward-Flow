@@ -1059,7 +1059,7 @@ export function AddPatientForm() {
                 </div>
                 {/* Item 20 (30 Nov 2026 rulings, psychology audit P43): Sex and Gender stay two
                     questions. Gender is a closed "if different" row under Sex, never required. */}
-                <div className={styles.spanAll}>
+                <div className={cx(styles.spanAll, styles.genderFold)}>
                   <AddPatientFold
                     title="Gender, if different"
                     holds="Only when it differs from sex"
