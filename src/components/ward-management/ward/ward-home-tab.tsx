@@ -496,13 +496,17 @@ export function WardHomeTab({
     const shownNote = free ? (stateWord === name ? "" : stateWord) : note === name ? "" : tileNote;
     // FM-11: a pulled bed names who it is for ("For Marrowvale, Gianna"), shown and spoken.
     const pulledFor = bed.status === "incoming" && bed.patientAlias !== undefined;
+    // Fable fix C: beside a status glyph a ready tag shows "CLD" alone, so the name reads that word in
+    // its place and says the full words at the end (axe label-content-name-mismatch keeps the order).
+    const bareTag = criteriaTag !== null && glyph != null && criteriaTag.tone === "success";
     const tileName = [
       bed.bedLabel,
-      criteriaTag?.label ?? "",
+      bareTag ? (criteriaTag?.short.split(" ")[0] ?? "") : (criteriaTag?.label ?? ""),
       pulledFor ? `For ${name}` : name,
       tileStateLine(shownNote, days),
       // A pulled tile's shown line already says "Pulled · …": don't read the state twice.
       ...(pulledFor ? [] : spokenState),
+      bareTag ? (criteriaTag?.label ?? "") : "",
     ]
       .filter(Boolean)
       .join(", ");
@@ -512,6 +516,7 @@ export function WardHomeTab({
       shownNote,
       pulledFor,
       tileName,
+      bareTag,
       // Q7 (4 Nov 2026): the Ready chip and hero pill count as the hero and board do (`boardReadyCounts`).
       // D-179 item 8: a bed still being made ready is not Ready.
       readyNow: bed.status === "ready" && bed.heldFor === undefined && bed.preparing !== true,
@@ -1633,7 +1638,7 @@ export function WardHomeTab({
                           chip={row.criteriaTag}
                           // Fable fix C (30 Nov 2026): beside a status glyph a ready tag reads
                           // "CLD" with its tick, so it fits whole; the title keeps the words and the count.
-                          bare={row.glyph != null && row.criteriaTag.tone === "success"}
+                          bare={row.bareTag}
                           title={`${row.criteriaTag.label} (${row.criteriaTag.short})`}
                           className={styles.bedTileTag}
                         />
