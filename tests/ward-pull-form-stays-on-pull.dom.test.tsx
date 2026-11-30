@@ -48,7 +48,8 @@ function Deck() {
     held.api = flow;
   });
   const live = flow.movements.find((row) => row.id === JOURNEY_ID)!;
-  const shown: Movement = { ...live };
+  // A status that rests on a form, with none recorded.
+  const shown: Movement = { ...live, legalStatus: "Involuntary inpatient" };
   delete shown.legalForm;
   return <PatientTransitOperations movement={shown} showMetrics={false} bare />;
 }

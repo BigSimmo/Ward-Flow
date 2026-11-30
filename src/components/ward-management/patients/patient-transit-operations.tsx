@@ -20,6 +20,7 @@ import { lockedBedsFree, lockedForOpenBedNeed } from "@/components/ward-manageme
 import { useSharedReadyLookup } from "../use-shared-ready";
 import { legalFormName, SELECTABLE_LEGAL_FORMS } from "../ward-legal-forms";
 import { legalFormChoicesByFit, legalFormStatusWarning, NO_LEGAL_FORM_CHOICE } from "../ward-legal-form-fit";
+import { isNotVoluntary } from "../ward-legal-meaning";
 import { chooseFactsLine, pullAsksLegalForm, pullFactSource, pullFactSourceText } from "../pull-bed-facts";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "../ward-legal-form-progression";
 import { typedClock } from "../ward-legal-time-as-typed";
@@ -791,7 +792,13 @@ export function PatientTransitOperations({
                   {pullFormAsked ? null : (
                     <>
                       <dt>Legal form</dt>
-                      <dd>{movement.legalForm ? legalFormName(movement.legalForm) : "Not recorded"}</dd>
+                      <dd>
+                        {movement.legalForm
+                          ? legalFormName(movement.legalForm)
+                          : isNotVoluntary(movement.legalStatus)
+                            ? "Not recorded"
+                            : "No form"}
+                      </dd>
                     </>
                   )}
                 </dl>

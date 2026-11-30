@@ -8,6 +8,7 @@ import type { Movement } from "./ward-model";
 import { PULL_FORM_FIELDS, type PullFormField } from "./ward-model-movement-parts";
 import { UNDO_WINDOW_MINUTES } from "./ward-operational-defaults";
 import { refusalLine } from "./ward-refusal-words";
+import { isNotVoluntary } from "./ward-legal-meaning";
 import type { AcceptedAwaitingPull } from "./referrals/accepted-awaiting-pull";
 
 /** The desks that may pull a bed (D-188 point a): the ward-desk clinician and the coordinator. */
@@ -60,11 +61,13 @@ const FACT_WORDS: Record<PullFact, string> = {
 
 /**
  * Whether Pull the bed on an open journey asks for the legal form: only when the journey holds none
- * (D-289). Item 46 (30 Nov 2026 rulings): the chosen form stays on the pull and is never recorded
- * to the journey (D-188 point b). Item 45: the Ward page asks by this rule too, as Waiting does.
+ * (D-289). A journey keeps no form for "No form", so, as the Home form reads a journey (no form is
+ * "No form"), a Voluntary journey with no form holds its answer; only a status that rests on a form
+ * with none recorded is asked. Item 46 (30 Nov 2026 rulings): the chosen form stays on the pull and
+ * is never recorded to the journey (D-188 point b). Item 45: the Ward page asks by this rule too.
  */
-export function pullAsksLegalForm(movement: Pick<Movement, "legalForm">): boolean {
-  return movement.legalForm === undefined;
+export function pullAsksLegalForm(movement: Pick<Movement, "legalForm" | "legalStatus">): boolean {
+  return movement.legalForm === undefined && isNotVoluntary(movement.legalStatus);
 }
 
 /** The lock line under Pull the bed while "Check every" is blank (D-188 (tightened 13 Nov), D-187). */

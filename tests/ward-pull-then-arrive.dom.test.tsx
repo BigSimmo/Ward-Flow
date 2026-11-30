@@ -280,7 +280,9 @@ describe("Ward pulls ask for an observation level the record does not hold (D-18
   // Item 45 (30 Nov 2026 rulings): the Ward page asks for a missing legal form by the Home and
   // Waiting rule; item 46: the chosen form stays on the pull and nothing records it to the journey.
   it("a row's Pull the bed asks for a missing legal form, fitting forms first, and records nothing", async () => {
+    // A status that rests on a form, with none recorded (a Voluntary journey's "No form" is its answer).
     patchAwaiting((movement) => {
+      movement.legalStatus = "Involuntary inpatient";
       delete movement.legalForm;
     });
     const { movement, row } = renderWard();
@@ -294,6 +296,7 @@ describe("Ward pulls ask for an observation level the record does not hold (D-18
     // Every choice is still offered once; the fitting ones come first.
     expect(forms).toHaveLength(9);
     expect(new Set(forms.map((form) => form.value)).size).toBe(9);
+    expect(forms.at(-1)!.value).toBe("none");
     const pull = () => within(step).getByRole("button", { name: /^Pull the bed/u });
     expect(pull()).toHaveAttribute("aria-disabled", "true");
     expect(step).toHaveTextContent("Choose legal form");
@@ -304,6 +307,19 @@ describe("Ward pulls ask for an observation level the record does not hold (D-18
     const pulled = stored(movement.id);
     expect(pulled.stage).toBe("pulled");
     expect(pulled.legalForm).toBeUndefined();
+  });
+
+  it("a Voluntary journey with no form holds No form, so the row's Pull the bed still pulls at once", async () => {
+    patchAwaiting((movement) => {
+      movement.legalStatus = "Voluntary";
+      delete movement.legalForm;
+    });
+    const { movement, row } = renderWard();
+    await act(async () => {
+      fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
+    });
+    expect(screen.queryByTestId("ward-pull-then-arrive")).toBeNull();
+    expect(stored(movement.id).stage).toBe("pulled");
   });
 
   it("Confirm arrival asks for the level and the bed, and the pull carries the chosen level", async () => {
