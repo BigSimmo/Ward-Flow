@@ -92,7 +92,7 @@ function usePublishLivePause(paused: boolean, onTogglePause: (() => void) | unde
 }
 
 /** Item 4 (30 Nov 2026 rulings): how long a Pause lasts on the shared board before it resumes. */
-export const SHARED_PAUSE_LIMIT_MS = 5 * 60_000;
+const SHARED_PAUSE_LIMIT_MS = 5 * 60_000;
 
 /*
  * The clock the phone Live chip shows ("Live HH:MM"). The app shell publishes its own clock here
