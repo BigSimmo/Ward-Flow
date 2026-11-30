@@ -400,36 +400,27 @@
 }
 
 @container home-hero-top (max-width: 56rem) {
-  /* U39 (30 Nov 2026): the kit's tablet rule lays this row out as a wrapping flex, which kept the act
-     box beside the figures at 820 and cut its lines; here it is its own full-width row, as drawn. */
   .heroTop > div:has(> [data-wf-hero-next]) {
-    display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--wf-s-3);
   }
+}
 
-  /* U39: the act box's lines read in full, left aligned, never ending in "…" at this width. */
+/* U39 (30 Nov 2026), tablet only (the hero 36rem to 56rem wide, about 820): the kit's tablet rule lays
+   this row out as a wrapping flex, which kept the act box beside the figures and cut its lines; here
+   it is its own full-width row and its lines read in full, left aligned. A phone keeps the kit's
+   two-line clamp, so the act box stays short above Act now. */
+@container home-hero-top (min-width: 36rem) and (max-width: 56rem) {
+  .heroTop > div:has(> [data-wf-hero-next]) {
+    display: grid;
+  }
+
   .heroTop [data-wf-hero-next] p + p {
     display: block;
     overflow: visible;
     text-align: start;
     -webkit-line-clamp: unset;
     line-clamp: none;
-  }
-}
-
-/* U39: on a phone the Home chips wrap onto a second line, so "Call and contacts" is never cut at the
-   screen's edge. Home only; the kit's sideways row stays on every other page. */
-@media (max-width: 46.4375rem) {
-  .heroTop ul:has(> li [data-wf-hero-chip]) {
-    flex-wrap: wrap;
-    row-gap: var(--wf-s-2);
-    margin-inline: 0;
-    padding-inline: 0;
-    overflow: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
-    animation: none;
   }
 }
 
