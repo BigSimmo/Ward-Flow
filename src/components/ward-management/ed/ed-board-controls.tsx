@@ -426,7 +426,12 @@ function sortEdMenuItems(children: ReactNode, menu: boolean, dropNextStep = fals
         last = { blocked: entry };
         continue;
       }
-      const group = /examine|outcome/.test(key) ? 0 : /handover|transport|arrival-plan/.test(key) ? 1 : 2;
+      // Mock-up U46: Change urgency is a review step, not a legal or referral one.
+      const group = /examine|outcome|change-urgency/.test(key)
+        ? 0
+        : /handover|transport|arrival-plan/.test(key)
+          ? 1
+          : 2;
       groups[group].items.push(item);
       last = { group };
     } else other.push(child);

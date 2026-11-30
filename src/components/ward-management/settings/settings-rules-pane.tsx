@@ -392,7 +392,7 @@ export function SettingsRulesPane({
             <RuleRow
               {...common("referralTarget")}
               testId="setting-target-referral_decision"
-              sub="Referral to ward answer. Past this, a referral shows Stuck: no reply"
+              sub="Referral to ward answer. Past this, a referral shows No reply"
               noun="referral decision target"
               range={rangeOf("referralTarget", "setting-target-referral_decision-range", DECISION_TARGET_RANGE_MINUTES)}
               onChange={(minutes) => setRule({ referralDecisionTargetMinutes: minutes })}

@@ -373,7 +373,7 @@ export function WardHomeTab({
       key: "inbound",
       at: now,
       timeLabel: "Now",
-      title: "Inbound accepted",
+      title: "Accepted, bed not pulled",
       detail: `${resolvePatientIdentity(accepted[0]).formalName}${accepted.length > 1 ? ` and ${accepted.length - 1} more` : ""}`,
       status: "En route",
     });

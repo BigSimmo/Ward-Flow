@@ -252,7 +252,7 @@ describe("the blocker opens in place when the greyed action is tapped", () => {
     const confirm = within(dialog).getByTestId("ward-ed-book-transport-confirm-WF-011");
     expect(confirm.title).toMatch(/choose who is collecting the patient/);
 
-    fireEvent.click(within(left).getByRole("button", { name: "Add provider" }));
+    fireEvent.click(within(left).getByRole("button", { name: "Go to provider" }));
     const provider = within(dialog).getByTestId("ward-ed-transport-provider-WF-011") as HTMLSelectElement;
     expect(document.activeElement).toBe(provider);
     fireEvent.change(provider, { target: { value: provider.options[1].value } });

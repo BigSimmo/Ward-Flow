@@ -142,10 +142,10 @@ describe("item 24: outage packs older than 24 hours", () => {
 
   it("My ward's Checking line says when its outage pack was last printed", () => {
     renderIn(<WardPackPrintedLine unitId={never.id} now={NOW_ANCHOR} />);
-    expect(screen.getByTestId("ward-hero-pack-printed")).toHaveTextContent("Outage pack never printed");
+    expect(screen.getByTestId("ward-hero-pack-printed")).toHaveTextContent("Downtime pack never printed");
     printed([never.id], NOW_ANCHOR - 30);
     expect(screen.getByTestId("ward-hero-pack-printed")).toHaveTextContent(
-      `Outage pack last printed ${formatInstant(NOW_ANCHOR - 30)}`,
+      `Downtime pack last printed ${formatInstant(NOW_ANCHOR - 30)}`,
     );
   });
 });

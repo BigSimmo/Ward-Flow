@@ -227,7 +227,7 @@ export function QueuedSection({
                 <th scope="col">From</th>
                 <th scope="col">Asking for</th>
                 <th scope="col" className={a.numHead}>
-                  Fit
+                  Wards that fit
                 </th>
               </tr>
             </thead>
@@ -387,7 +387,7 @@ export function QueuedSection({
                           className={a.none}
                           title={summary === undefined ? "No ward bed asked for" : "Destination details are restricted"}
                         >
-                          {summary === undefined ? "Not a bed" : "Restricted"}
+                          {summary === undefined ? "No bed needed" : "Restricted"}
                         </span>
                       ) : (
                         <span className={a.fit} data-zero={ready === 0 ? "true" : undefined}>

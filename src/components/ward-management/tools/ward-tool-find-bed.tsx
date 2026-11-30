@@ -200,8 +200,8 @@ function FilterPanel({ filters, onChange }: { filters: Filters; onChange: (next:
         <Segmented<Bed> label="Bed" items={BED_ITEMS} value={filters.bed} onChange={(bed) => onChange({ bed })} />
       </FilterRow>
       {/* D-187 item 14: five choices, so chips that wrap on a phone, not one segmented track. */}
-      <FilterRow label="Ward for">
-        <ChipGroup label="Ward for">
+      <FilterRow label="Patient's gender">
+        <ChipGroup label="Patient's gender">
           {SEX_ITEMS.map((item) => (
             <FilterChip
               key={item.id}

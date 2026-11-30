@@ -70,7 +70,9 @@ describe("on-call for a site bed manager (WF-45 follow-up)", () => {
     });
     renderOnCall();
 
-    fireEvent.click(screen.getByRole("tab", { name: /^Teams/u }));
+    // Mock-up U63: a Teams tab with nothing for this desk is left out; if shown, it lists none of them.
+    const teams = screen.queryByRole("tab", { name: /^Teams/u });
+    if (teams) fireEvent.click(teams);
     for (const entry of community) expect(screen.queryByTestId(`ward-on-call-row-${entry.id}`)).not.toBeInTheDocument();
   });
 

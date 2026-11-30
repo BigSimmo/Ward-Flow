@@ -11,7 +11,8 @@ import { chartsCountText } from "./referral-document-links";
 import { formatReferralIntakeTime } from "../ward-referral-seed-time";
 import { referralIsbarText, referralLetterText } from "./referral-letter";
 import { ReferralLetterDocument } from "./referral-letter-document";
-import { StatusGlyph } from "@/components/wf";
+import { useState } from "react";
+import { cx, StatusGlyph } from "@/components/wf";
 import { countOf, DESTINATION_LABELS } from "./ward-referral-drawer-model";
 import { referralCatchmentWords, referrerContactWords, transportLabel } from "./referral-submission";
 import { CardHead } from "./ward-referral-drawer-fields";
@@ -93,6 +94,14 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
     copyText,
   } = s;
   const zone = useClockZoneLabel();
+  const [contactEditing, setContactEditing] = useState(false);
+  const contactMatchesProfile =
+    myProfile.status === "available" &&
+    Boolean(contact.name) &&
+    (["name", "role", "phone", "email", "location"] as const).every(
+      (key) => (contact[key] ?? "") === (myProfile.profile[key] ?? ""),
+    ) &&
+    Object.keys(contactErrors).length === 0;
   return (
     <form
       id="referralConfirmForm"
@@ -312,26 +321,45 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
               ))}
             </ul>
           </section>
-          <section className={styles.refCard}>
-            <CardHead icon={Phone} title="Your contact details">
-              {/* Audit four 60: hidden when the boxes already hold the profile's details. */}
-              {myProfile.status === "available" &&
-              (["name", "role", "phone", "email", "location"] as const).every(
-                (key) => (contact[key] ?? "") === (myProfile.profile[key] ?? ""),
-              ) ? null : (
-                <UseMyDetailsButton
-                  lookup={myProfile}
-                  onFill={(details) => {
-                    setContact(details);
-                    announceToWardShell("Your details filled from your profile.");
-                  }}
-                />
-              )}
-            </CardHead>
-            <div className={styles.cardBody}>
-              <ContactFields contact={contact} onChange={setContact} errors={contactErrors} />
-            </div>
-          </section>
+          {/* Mock-up R6 (30 Nov 2026): when the boxes already hold the profile's details, the card is one
+              line with Change; the five boxes open only to change them. */}
+          {contactMatchesProfile && !contactEditing ? (
+            <section className={styles.refCard} data-testid="ward-referral-contact-line">
+              <div className={cx(styles.cardBody, styles.catchmentLine)} data-tight="true">
+                <Phone aria-hidden="true" className={styles.catchmentStatusIcon} />
+                <span>
+                  Sending as <strong>{[contact.name, contact.role, contact.phone].filter(Boolean).join(", ")}</strong>
+                </span>
+                <span className={styles.suggestionActions}>
+                  <button type="button" className={styles.textLink} onClick={() => setContactEditing(true)}>
+                    Change
+                  </button>
+                </span>
+              </div>
+              {/* The boxes stay in the form, hidden, so the profile's details still send. */}
+              <div hidden>
+                <ContactFields contact={contact} onChange={setContact} errors={contactErrors} />
+              </div>
+            </section>
+          ) : (
+            <section className={styles.refCard}>
+              <CardHead icon={Phone} title="Your contact details">
+                {/* Audit four 60: hidden when the boxes already hold the profile's details. */}
+                {contactMatchesProfile ? null : (
+                  <UseMyDetailsButton
+                    lookup={myProfile}
+                    onFill={(details) => {
+                      setContact(details);
+                      announceToWardShell("Your details filled from your profile.");
+                    }}
+                  />
+                )}
+              </CardHead>
+              <div className={styles.cardBody}>
+                <ContactFields contact={contact} onChange={setContact} errors={contactErrors} />
+              </div>
+            </section>
+          )}
           <p className={styles.deliveryNote}>
             <Info aria-hidden="true" />
             Sending reserves no bed.

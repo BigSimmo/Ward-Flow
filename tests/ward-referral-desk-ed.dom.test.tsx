@@ -91,7 +91,7 @@ describe("Referrals, ED desk", () => {
     const raised = screen.getByTestId("ward-referral-ed-raised");
     expect(within(raised).getByRole("heading", { name: /Open referrals/ })).toBeTruthy();
     // Long lists open on their first eight rows.
-    expect(within(raised).getAllByRole("link", { name: /^Movement, / })).toHaveLength(Math.min(peelOpen.length, 8));
+    expect(within(raised).getAllByRole("link", { name: /^Open, / })).toHaveLength(Math.min(peelOpen.length, 8));
     if (peelOpen.length > 8) expect(within(raised).getByRole("button", { name: /^Show all \d+$/ })).toBeTruthy();
 
     // No ED review asked and nothing chosen: no decision drawer (drawer review, 6 Nov 2026).
@@ -140,7 +140,7 @@ describe("Referrals, coordinator desk is unchanged by the ED branches", () => {
   it("keeps its Queue tab and the key hint row under the queue (D-285 changes the desks only)", () => {
     desk.role = "coordinator";
     renderBoard(oneQueued);
-    expect(screen.getByRole("tab", { name: /^Queue\D*1/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^To decide\D*1/ })).toBeTruthy();
     expect(document.querySelector("[data-kbd-hint]")).not.toBeNull();
   });
 

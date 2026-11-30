@@ -260,7 +260,9 @@ export function useWardReferralDrawerState({
   const [inboxUnitId, setInboxUnitId] = useState<string | null>(null);
   // v10 phone: the four steps are a list, and the chosen step opens as a tall sheet over it.
   const isPhone = useIsPhone();
-  const [phoneStepOpen, setPhoneStepOpen] = useState(false);
+  // Mock-up U62 / R4 (30 Nov 2026): a phone opens on step 1, with the sheet head's step dots as a
+  // slim stepper; Back or Close on step 1 shows the step list.
+  const [phoneStepOpen, setPhoneStepOpen] = useState(true);
   const sampleProfiles = useMemo(
     () =>
       Object.fromEntries(
@@ -1191,6 +1193,7 @@ export function useWardReferralDrawerState({
     sentAt,
     now,
     recipientLabels,
+    destType,
     submissionAwaitingRecord,
     flowError,
     confirmationOpen,

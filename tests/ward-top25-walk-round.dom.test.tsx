@@ -232,11 +232,11 @@ describe("phone fast round (WH4)", () => {
     const onOpenBed = vi.fn();
     render(<Harness bedList={withFacts} onConfirmRelease={onConfirmRelease} onOpenBed={onOpenBed} />);
     fireEvent.click(screen.getByRole("button", { name: "Start the round" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm discharge" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm discharge date" }));
     expect(onConfirmRelease).toHaveBeenCalledWith("WR-1");
     expect(onOpenBed).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Reviewed, next bed" }));
-    expect(screen.queryByRole("button", { name: "Confirm discharge" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Confirm discharge date" })).toBeNull();
   });
 
   it("moves bed to bed on a sideways swipe, without marking it reviewed", () => {

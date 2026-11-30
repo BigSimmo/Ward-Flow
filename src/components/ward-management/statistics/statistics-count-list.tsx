@@ -62,10 +62,13 @@ export function SmallNumberNote({ className }: { className?: string }) {
   return (
     // One line at desktop width; "counts only, no names" stays for the spoken label, since the page
     // itself lists no one.
-    <p className={className} data-testid="as-executive-small-number-note">
+    // Mock-up U69 (30 Nov 2026): the rule sits behind "About these counts", so it does not push the
+    // numbers down on every visit. The rule itself is unchanged.
+    <details className={className} data-testid="as-executive-small-number-note">
+      <summary>About these counts</summary>
       <SrOnly>Counts only, no names. </SrOnly>
       Under {under} shows as &ldquo;fewer than {under}&rdquo;, and a count that would give one away as &ldquo;not
       shown&rdquo;. Beds are exact.
-    </p>
+    </details>
   );
 }

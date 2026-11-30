@@ -581,6 +581,10 @@ export function OnCallScreen() {
     // search and joins the row only while it is the chosen tab. Audit three #67: on a desktop the
     // starred lines are in Key lines, so Mine shows only while it is the chosen tab.
   ].filter((item) => item.id !== "mine" || tab === "mine");
+  // Mock-up U63 (30 Nov 2026): a tab with nothing for this desk is left out (an officer's Hospitals
+  // and Teams), unless that would leave one tab, and never the tab in view.
+  const filledTabs = tabItems.filter((item) => item.count > 0 || item.id === tab);
+  const shownTabs = filledTabs.length > 1 ? filledTabs : tabItems;
 
   const hero = (
     <div data-testid="ward-on-call-hud-island" className={styles.hudIsland}>
@@ -635,7 +639,7 @@ export function OnCallScreen() {
         <PillTabs
           className={folderTabClasses.switch}
           label="Directory"
-          items={tabItems}
+          items={shownTabs}
           value={tab}
           onChange={setTab}
         />

@@ -654,6 +654,22 @@
 }
 
 /* Redesign: greyed, not dashed, so an unavailable button never reads as a placeholder. */
+/* Mock-up U64: the main step keeps its fill while unavailable, dimmed, so it still reads as the main one. */
+.submitOffMain.submitOffMain {
+  opacity: 0.55;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.resetLink.resetLink {
+  margin-inline-end: auto;
+  border-color: transparent;
+  background: none;
+  color: var(--wf-ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .submitOff.submitOff {
   border: 1px solid var(--wf-line);
   background: var(--wf-surface-2);

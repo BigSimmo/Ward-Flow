@@ -189,7 +189,7 @@ describe("the community clinician's Referrals board", () => {
     expect(within(hero).getByRole("heading", { name: /awaiting decision/ })).toBeInTheDocument();
     expect(within(hero).getByTestId("ward-referral-meeting")).toBeInTheDocument();
     expect(within(hero).queryByTestId("ward-referral-team-page")).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /^Queue/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^To decide/ })).toHaveAttribute("aria-selected", "true");
   });
 });
 

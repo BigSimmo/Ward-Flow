@@ -70,6 +70,38 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
     window.requestAnimationFrame(() => document.getElementById(`${sectionId}-suburb`)?.focus());
   };
 
+  // Mock-up U35 / R2 (30 Nov 2026): with a suburb on the record and a catchment found for it, the
+  // card is one line with Use (when not yet accepted) and Change. Nothing is filled silently (Q223).
+  if (suburbKnown && catchmentTeam && !catchmentEditing && region && !catchmentNotKnown) {
+    return (
+      <section className={styles.refCard} data-testid="ward-referral-catchment-line">
+        <div className={cx(styles.cardBody, styles.catchmentLine)} data-tight="true">
+          <MapPin aria-hidden="true" className={styles.catchmentStatusIcon} />
+          <span data-testid="ward-referral-suburb-note">
+            Catchment: <strong>{catchmentTeam}</strong>, from {catchmentSuburb.trim()}
+            {catchmentConfirmed ? " · confirmed" : " · suggested"}
+          </span>
+          <span className={styles.suggestionActions}>
+            {offering ? (
+              <button
+                type="button"
+                className={cx(styles.btn, styles.btnTint)}
+                id={`${sectionId}-use-catchment`}
+                data-testid="ward-referral-use-catchment"
+                onClick={useSuggestion}
+              >
+                <CircleCheck aria-hidden="true" />
+                Use this catchment
+              </button>
+            ) : null}
+            <button type="button" className={cx(styles.textLink)} onClick={openFields}>
+              Change
+            </button>
+          </span>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className={styles.refCard}>
       <CardHead icon={MapPin} title="Catchment">

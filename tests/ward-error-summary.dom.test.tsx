@@ -151,7 +151,7 @@ describe("Referral patient step: error summary", () => {
     );
     await screen.findByRole("combobox", { name: "Find a patient" });
     fireEvent.click(screen.getByTestId("ward-referral-unidentified"));
-    fireEvent.click(screen.getByRole("button", { name: /^Next, referral/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/ }));
     const summary = await screen.findByRole("group", { name: /things? to fix before the next step/u });
     const heading = within(summary).getByRole("heading");
     await waitFor(() => expect(heading).toHaveFocus());
@@ -205,12 +205,12 @@ describe("Referral later steps: error summary", () => {
 
   it("leads a refused Clearance step with every documentation answer still needed", async () => {
     await openWithPatientDone();
-    fireEvent.click(screen.getByRole("button", { name: /^Next, referral/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/ }));
     await waitFor(() => expect(step("Referral")).toHaveAttribute("aria-pressed", "true"));
     // The sample person's Referral step is already complete, so Next reaches Clearance.
-    fireEvent.click(screen.getByRole("button", { name: /^Next, /u }));
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/u }));
     await waitFor(() => expect(step("Clearance")).toHaveAttribute("aria-pressed", "true"));
-    fireEvent.click(screen.getByRole("button", { name: /^Next, /u }));
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/u }));
     const heading = await screen.findByRole("heading", { name: "1 thing to fix before the next step" });
     expect(currentPanel().id).toMatch(/-documentation$/u);
     await waitFor(() => expect(heading).toHaveFocus());
@@ -224,9 +224,9 @@ describe("Referral later steps: error summary", () => {
   it("leads a refused community Referral step with its short-form questions", async () => {
     await openWithPatientDone();
     fireEvent.click(screen.getByTestId("ward-referral-refer-to-community"));
-    fireEvent.click(screen.getByRole("button", { name: /^Next, /u }));
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/u }));
     await waitFor(() => expect(step("Referral")).toHaveAttribute("aria-pressed", "true"));
-    fireEvent.click(screen.getByRole("button", { name: /^Next, /u }));
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/u }));
     const summary = await screen.findByRole("group", { name: /things? to fix before the next step/u });
     expect(currentPanel().id).toMatch(/-referral$/u);
     await waitFor(() => expect(within(summary).getByRole("heading")).toHaveFocus());
