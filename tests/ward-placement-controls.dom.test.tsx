@@ -153,12 +153,12 @@ describe("canonical placement actions", () => {
   });
 
   it("keeps a blocked Pull focusable and explains actual bed availability", () => {
-    const { onPullPatient, dispatch, unit } = renderPull(false);
+    const { onPullPatient, dispatch } = renderPull(false);
     const pull = screen.getByRole("button", { name: "Pull the bed" });
     expectPlacement(pull, "pri");
     expect(pull).not.toBeDisabled();
     expect(pull).toHaveAttribute("aria-disabled", "true");
-    expect(pull).toHaveAccessibleDescription(`No allocatable bed remains at ${unit.name}.`);
+    expect(pull).toHaveAccessibleDescription("No bed ready on this ward.");
     fireEvent.click(pull);
     expect(onPullPatient).not.toHaveBeenCalled();
     expect(dispatch).not.toHaveBeenCalled();

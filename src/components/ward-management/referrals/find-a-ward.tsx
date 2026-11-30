@@ -82,6 +82,11 @@ export type FindAWardProps = {
   canTick?: (unitId: string) => boolean;
   /** No ward can be ticked at all, for example once a ward has accepted. */
   disabled?: boolean;
+  /**
+   * U5 (friction review, 30 Nov 2026): no ward fits, so a ward under "Needs a recorded reason" can be
+   * ticked and the host asks it with a recorded reason. "Not suitable" and "No bed now" stay unticked.
+   */
+  reasonTickable?: boolean;
   /** Wards already asked, each with the host's own answer or action, drawn first. */
   asked?: { count: number; rows: ReactNode };
   /** One quiet line at the foot, after "Listed A to Z, never ranked." */
@@ -89,6 +94,26 @@ export type FindAWardProps = {
   /** Each row's test id is `${testIdPrefix}-${unit.id}`. */
   testIdPrefix: string;
 };
+
+/**
+ * U5 (friction review, 30 Nov 2026): one plain line for when no ward fits, said once above the list
+ * instead of on every row. `undefined` while any ward fits.
+ */
+export function noWardFitsLine(
+  rows: readonly Pick<FindAWardRow, "fit" | "unsuitable" | "noBed">[],
+  lockedBedNeeded: { needed: boolean; anyFree: boolean },
+): string | undefined {
+  if (rows.length === 0 || rows.some((row) => row.fit)) return undefined;
+  const one = rows.length === 1;
+  const why =
+    lockedBedNeeded.needed && !lockedBedNeeded.anyFree
+      ? `Needs a locked bed, and ${one ? "the one ward here has" : `none of these ${rows.length} wards has`} one free.`
+      : `${one ? "The one ward here does" : `None of these ${rows.length} wards does`} not fit every check.`;
+  const reasonable = rows.some((row) => !row.unsuitable && !row.noBed);
+  return reasonable
+    ? `${why} Tick a ward to ask it with a recorded reason, or find a bed elsewhere.`
+    : `${why} Find a bed elsewhere.`;
+}
 
 const byName = (a: FindAWardRow, b: FindAWardRow) => a.unit.name.localeCompare(b.unit.name);
 
@@ -108,6 +133,7 @@ export function FindAWard({
   onToggle,
   canTick,
   disabled = false,
+  reasonTickable = false,
   asked,
   note,
   testIdPrefix,
@@ -128,7 +154,8 @@ export function FindAWard({
   const row = ({ unit, fit, reason, ready, stale, unsuitable, noBed, locked }: FindAWardRow) => {
     const checked = chosen.includes(unit.id);
     const site = siteByCode(unit.siteCode)?.name;
-    const tickable = fit && !disabled && (checked || (canTick?.(unit.id) ?? true));
+    const askable = fit || (reasonTickable && !unsuitable && !noBed);
+    const tickable = askable && !disabled && (checked || (canTick?.(unit.id) ?? true));
     return (
       <label
         key={unit.id}

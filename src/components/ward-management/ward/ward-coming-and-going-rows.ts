@@ -92,6 +92,15 @@ function pulledBedFor(movement: Movement, beds: readonly BedItem[]): BedItem | u
   );
 }
 
+/**
+ * U6 (friction review, 30 Nov 2026): the arrival toast names the bed when the ward knows it
+ * ("Gianna arrived in Bed 07"), else it says the arrival was recorded, as before.
+ */
+export function arrivalRecordedWords(name: string, movement: Movement, beds: readonly BedItem[]): string {
+  const bed = bedWord(pulledBedFor(movement, beds));
+  return bed === undefined ? `Arrival recorded for ${name}` : `${name} arrived in ${bed}`;
+}
+
 /** When this person is expected at the ward: the recorded ETA, else the transport's, else the planned move time. */
 function expectedArrivalAt(movement: Movement): Instant | undefined {
   return movement.arrivalDetails?.estimatedArrivalAt ?? movement.transport?.estimatedAt ?? movement.plannedMoveAt;

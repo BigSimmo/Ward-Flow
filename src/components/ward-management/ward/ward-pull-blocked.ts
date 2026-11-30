@@ -10,7 +10,8 @@ export function pullBlockedReason(movement: Movement, unit: Unit, who?: string):
     return `${who ?? "This patient"} was accepted at a different unit, not ${unit.name}.`;
   }
   if (unit.allocatable.value <= 0) {
-    return `No allocatable bed remains at ${unit.name}.`;
+    // U6 (friction review, 30 Nov 2026): wards say "ready", not "allocatable".
+    return "No bed ready on this ward.";
   }
   return undefined;
 }

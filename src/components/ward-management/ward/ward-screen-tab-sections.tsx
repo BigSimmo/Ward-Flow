@@ -235,6 +235,7 @@ export function WardScreenTabSections({
           priorRejectionCountRef={priorRejectionCountRef}
           rejections={rejections}
           overrideReasonForm={overrideReasonForm}
+          beds={bedsList}
         />
       </section>
 
