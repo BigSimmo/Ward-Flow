@@ -92,4 +92,32 @@ describe("Undo pull stays on the card for the whole window", () => {
     expect(screen.getByTestId("stage")).not.toHaveTextContent("pulled");
     expect(document.querySelector("[data-wf-row-undo]")).toBeNull();
   });
+
+  it("Fable M2: after the toast is dismissed the card's own Undo is back at once, until the window passes", async () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ToastProvider>
+          <Clock />
+          <Deck />
+        </ToastProvider>
+      </WardFlowProvider>,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Pull the bed" }));
+    });
+    expect(document.querySelector("[data-wf-row-undo]")).toBeNull();
+    const toast = screen.getAllByTestId("toast").find((candidate) => candidate.textContent?.startsWith("Bed pulled"))!;
+    const time = /Undo until (\d{1,2}:\d{2} [ap]m)/u.exec(toast.textContent ?? "")?.[1];
+    expect(time).toBeDefined();
+    await act(async () => {
+      fireEvent.click(within(toast).getByRole("button", { name: /^Dismiss/u }));
+    });
+    const rowUndo = document.querySelector<HTMLElement>("[data-wf-row-undo]");
+    expect(rowUndo).not.toBeNull();
+    expect(rowUndo).toHaveTextContent(`Undo pull · until ${time}`);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Move the clock on" }));
+    });
+    expect(document.querySelector("[data-wf-row-undo]")).toBeNull();
+  });
 });

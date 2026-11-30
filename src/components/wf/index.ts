@@ -107,7 +107,14 @@ export { cycleTabWithin, focusIsLost } from "./focus-return";
 export { rememberOpener, returnFocusToOpener, type FocusOpener } from "./focus-opener";
 export { StateLine, type StateKind } from "./state";
 export { PanelBoundary } from "./panel-boundary";
-export { ToastDeviceSaveContext, ToastProvider, useOptionalToast, useToast, type ToastInput } from "./toast-provider";
+export {
+  ToastDeviceSaveContext,
+  ToastProvider,
+  useOptionalToast,
+  useToast,
+  useToastShown,
+  type ToastInput,
+} from "./toast-provider";
 export {
   LiveChip,
   Timer,

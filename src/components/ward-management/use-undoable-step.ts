@@ -85,6 +85,8 @@ type Pending = {
   then?: () => void;
   /** See `UndoableStep.undoToastMs`. */
   undoToastMs?: number;
+  /** See `UndoableStep.onToastShown`. */
+  onToastShown?: (toastId: string) => void;
 };
 
 /**
@@ -144,6 +146,11 @@ export type UndoableStep = {
    * window, or until dismissed.
    */
   undoToastMs?: number;
+  /**
+   * Fable M2 (30 Nov 2026): told the id of the Undo toast once the accepted step shows it, so a page
+   * can hide its own duplicate Undo only while that toast is on screen (`useToastShown`).
+   */
+  onToastShown?: (toastId: string) => void;
 };
 
 /**
@@ -324,6 +331,7 @@ export function useUndoableStep({
       });
       // Re-walk 20 Nov 2026 (fault 1): and once the board clock passes the time it names.
       if (!limit) noteUndoToastEnds(toastId, undoWindowEnds(nowRef.current));
+      if (!limit) pending.onToastShown?.(toastId);
       // Item 4 (19 Nov 2026): this Undo closes itself once its journey records a later step.
       if (!limit)
         noteJourneyUndoToast(

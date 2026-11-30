@@ -339,6 +339,16 @@ export function useOptionalToast(): ToastApi | null {
   );
 }
 
+/**
+ * Fable M2 (30 Nov 2026): whether the toast with this id is still on screen, re-read whenever the
+ * toasts change (closed, timed out or pushed out). False for no id, and outside a provider.
+ */
+export function useToastShown(id: string | null): boolean {
+  const context = useContext(ToastContext);
+  const toasts = context?.toasts;
+  return id !== null && toasts !== undefined && toasts.some((toast) => toast.id === id);
+}
+
 function ToastCard({
   toast,
   onDismiss,

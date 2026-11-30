@@ -49,7 +49,16 @@ import {
 import { MovementWorkspaceCockpit } from "../movements/movement-workspace-cockpit";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import { ChipGroup, FilterChip, ListPicker, StateLine, StatusGlyph, buttonClass, RowUndo } from "@/components/wf";
+import {
+  ChipGroup,
+  FilterChip,
+  ListPicker,
+  StateLine,
+  StatusGlyph,
+  buttonClass,
+  RowUndo,
+  useToastShown,
+} from "@/components/wf";
 import { undoWindowEnds } from "../ward-undo-until";
 import { useUndoableStep } from "../use-undoable-step";
 import { referToUnitsUndoStep } from "../coordinator/shortlist-release-undo";
@@ -265,13 +274,10 @@ export function PatientTransitOperations({
   const pullFormAsked = pullAsksLegalForm(movement);
   const [pullForm, setPullForm] = useState<string>("");
   // U61 (30 Nov 2026): while the pull's toast shows, it is the one notice and the one Undo; the kept
-  // row's Undo and the "Recorded" banner return once the toast has gone.
-  const [pullToastShowing, setPullToastShowing] = useState(false);
-  useEffect(() => {
-    if (!pullToastShowing) return;
-    const timer = window.setTimeout(() => setPullToastShowing(false), BED_PULL_UNDO_TOAST_MS);
-    return () => window.clearTimeout(timer);
-  }, [pullToastShowing]);
+  // row's Undo and the "Recorded" banner return once the toast has gone. Fable M2: tied to the real
+  // toast, so dismissing it (or its closing) brings the row Undo back at once.
+  const [pullToastId, setPullToastId] = useState<string | null>(null);
+  const pullToastShowing = useToastShown(pullToastId);
   const nextActionRef = useRef<HTMLHeadingElement>(null);
   const workflowCheckpoint = [
     movement.stage,
@@ -866,9 +872,10 @@ export function PatientTransitOperations({
                           }),
                         // A9-02: the Undo stays offered for the whole Undo window, or until dismissed.
                         undoToastMs: BED_PULL_UNDO_TOAST_MS,
+                        // Fable M2: set only once the pull is accepted and its toast is shown.
+                        onToastShown: setPullToastId,
                       },
                     );
-                    setPullToastShowing(true);
                   };
                   // U8: a missing form and a missing level are chosen before anything is recorded.
                   const missingLine = chooseFactsLine([
