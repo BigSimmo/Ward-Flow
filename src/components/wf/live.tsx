@@ -391,6 +391,11 @@ export type TimerProps = {
    * for screen readers.
    */
   hideDirection?: boolean;
+  /**
+   * Glyph tone once the wait passes `overdue`. Defaults to `danger`. A long ED wait that is not a
+   * legal-time alert passes `neutral` (items 21, 25 and 48, 30 Nov 2026 rulings).
+   */
+  overTone?: "danger" | "neutral";
   className?: string;
 };
 
@@ -411,6 +416,7 @@ export function Timer({
   hideFlagWord = false,
   flagWords = DEFAULT_FLAG_WORDS,
   hideDirection = false,
+  overTone = "danger",
   className,
 }: TimerProps) {
   const [fast, setFast] = useState(false);
@@ -445,7 +451,7 @@ export function Timer({
     <span className={cx(styles.timer, className)}>
       {level ? (
         <span className={cx(styles.flag, level === "soon" ? styles.soon : styles.over)}>
-          <StatusGlyph tone={level === "soon" ? "warning" : "danger"} size={9} />
+          <StatusGlyph tone={level === "soon" ? "warning" : overTone} size={9} />
           {hideFlagWord ? (
             <SrOnly>{level === "soon" ? flagWords.soon : flagWords.over}</SrOnly>
           ) : level === "soon" ? (

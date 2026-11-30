@@ -306,16 +306,18 @@ export function StageRow({
   // severe-pressure default, "Over target" past the configured ED access target. No tier-specific
   // window is invented here.
   const waitThresholds = { dueSoon: ED_SEVERE_PRESSURE_WAIT_MINUTES, overdue: accessTargetMinutes };
-  const waitTone: "danger" | "warning" | undefined = closure
+  // Items 21, 25 and 48 (30 Nov 2026 rulings): a wait past the ED target is drawn in strong neutral,
+  // as the Wait legend's Over 24h swatch is; red stays for legal-time alerts and expired pulls.
+  const waitTone: "over" | "warning" | undefined = closure
     ? undefined
     : waitedMinutes >= waitThresholds.overdue
-      ? "danger"
+      ? "over"
       : waitedMinutes >= waitThresholds.dueSoon
         ? "warning"
         : undefined;
   const waitWord = closure
     ? "in journey before it ended"
-    : waitTone === "danger"
+    : waitTone === "over"
       ? WAIT_FLAG_WORDS.over
       : waitTone === "warning"
         ? WAIT_FLAG_WORDS.soon
@@ -497,6 +499,7 @@ export function StageRow({
           hideFlagWord
           flagWords={WAIT_FLAG_WORDS}
           hideDirection
+          overTone="neutral"
         />
         {/* Task 6 (2026-09-16): the meter reads the configured ED access target, never 24h. */}
         <span

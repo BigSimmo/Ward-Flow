@@ -213,12 +213,24 @@
 .stagePast {
   padding: 1px 7px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--wf-danger) 12%, transparent);
-  color: var(--wf-danger-ink, var(--wf-ink-1));
+  /* Items 21, 25 and 48 (30 Nov 2026 rulings): a count of waits past the ED target is neutral, as the
+     Wait legend's Over 24h swatch is; red is kept for legal-time alerts. */
+  background: color-mix(in srgb, var(--wf-neutral) 18%, transparent);
+  color: var(--wf-ink-1);
   font-size: var(--wf-fs-12);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 18px;
   white-space: nowrap;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .stagePast {
+    background: color-mix(in srgb, var(--wf-ink-2) 22%, var(--wf-surface));
+  }
+}
+
+:global(:root[data-theme="dark"]) .stagePast {
+  background: color-mix(in srgb, var(--wf-ink-2) 22%, var(--wf-surface));
 }
 
 /* D-265 (Josh, 18 Nov 2026): on a tablet the six stages stay in one row and scroll sideways. */

@@ -57,7 +57,8 @@ export function StagePipeline({
   const totalOpen = stages.reduce((sum, stage) => sum + stage.movements.length, 0);
   const pastOf = (stage: JourneyStage) =>
     stage.movements.filter((movement) => now - movement.openedAt >= accessTarget).length;
-  const targetLabel = accessTarget % 60 === 0 ? `${accessTarget / 60}h` : durMinutes(accessTarget);
+  // Item 47 (30 Nov 2026 rulings): one duration format, "24 h".
+  const targetLabel = accessTarget % 60 === 0 ? `${accessTarget / 60} h` : durMinutes(accessTarget);
   return (
     <nav className={styles.pipeline} aria-label="Stages">
       <div className={styles.head}>
