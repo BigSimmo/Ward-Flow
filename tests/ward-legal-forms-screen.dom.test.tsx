@@ -348,13 +348,13 @@ describe("Forms v10 pass (10 Oct 2026)", () => {
     const region = screen.getByRole("region", { name: "Legal forms list" });
     expect(region.querySelectorAll("[data-record-key]").length).toBe(rows.length);
     expect(screen.getAllByText("No end time recorded").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /more with no time written/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /more with no end time recorded/ })).toBeNull();
   });
 
   it("highlights by dimming the other rows by colour, keeps every row and counts the highlighted rows", () => {
     renderScreen();
     const before = document.querySelectorAll("[data-record-key]").length;
-    fireEvent.click(screen.getByRole("button", { name: /^\d+ no time written$/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^\d+ no end time recorded$/u }));
     expect(document.querySelectorAll("[data-record-key]").length).toBe(before);
     const dimmed = document.querySelectorAll('[data-record-key][data-dim="true"]').length;
     expect(dimmed).toBe(before - noDeadline.length);

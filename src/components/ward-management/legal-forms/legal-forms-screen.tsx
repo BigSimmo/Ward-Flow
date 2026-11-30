@@ -924,7 +924,8 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             {
               id: "none",
               value: noDeadline.length,
-              label: "no time written",
+              // U25 (30 Nov 2026): one phrase for no end time, the group's own words.
+              label: "no end time recorded",
               onClick: () => toggleHighlight({ kind: "none" }),
               pressed: highlight?.kind === "none",
               testId: "ward-legal-figure-none",

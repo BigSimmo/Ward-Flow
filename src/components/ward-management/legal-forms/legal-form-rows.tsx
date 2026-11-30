@@ -169,7 +169,8 @@ export function FormRow({
           <>
             <span className={styles.leftLine}>
               <span className={styles.sub}>
-                {movement.formedAt === undefined ? "No time written" : "No end time recorded"}
+                {/* U25: one phrase for no end time, as the group and the hero figure say. */}
+                No end time recorded
               </span>
             </span>
             <span className={cx(styles.sub, styles.mono)}>In ED {durText(now - movement.openedAt)}</span>
