@@ -211,6 +211,8 @@ test("Community referral: a community team refers from its own desk, the ward it
   await openReferralStep(sheet, "Wards");
   const wards = sheet.getByRole("list", { name: "Destinations" });
   await tapChoice(wards.getByRole("checkbox", { name: wardChoiceName(UNIT_ID) }));
+  // Mock-up R5 (30 Nov 2026): the arrival plan opens on its own button.
+  await sheet.getByRole("button", { name: "Add arrival plan", exact: true }).click();
   await sheet.getByLabel("Transport", { exact: true }).selectOption("Family or carer");
   await expectAccessible(page, testInfo, "referral slide-out, ward and transport chosen");
 
