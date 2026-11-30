@@ -317,7 +317,7 @@ export function SeclusionFormsView({
                         variant="ghost"
                         size="sm"
                         onClick={() => markRoom(row.unit, marked)}
-                        aria-label={`Mark ${row.unit.name} seclusion room ${ROOM_STATE[other].label.toLowerCase()}`}
+                        aria-label={`Mark ${ROOM_STATE[other].label.toLowerCase()}: ${row.unit.name} seclusion room`}
                         data-testid={`seclusion-room-toggle-${row.unit.id}`}
                       >
                         {`Mark ${ROOM_STATE[other].label.toLowerCase()}`}
