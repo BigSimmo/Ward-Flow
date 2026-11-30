@@ -16,7 +16,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export const FUTURE_START_TEXT = "Start time is in the future";
 
 /**
- * Duration in milliseconds as `43 s`, `5 min 03 s`, `52 min`, `7 h 05 min`, `5 h` or `1 d 2 h`. A whole hour is the
+ * Duration in milliseconds as `43 s`, `5 min 03 s`, `52 min`, `7 h 05 min`, `5 h`, `1 d 2 h` or `10 d`. A whole hour is the
  * plain age, `5 h`, never `5 h 00 min` (v10 content rule, wardanswer chapter).
  *
  * RC 2.5 (F-35, 13 Nov 2026): a negative length keeps its sign, `-18 min`, as `splitDuration` does. It
@@ -33,7 +33,9 @@ export function dur(ms: number): string {
     const minutes = Math.floor((v % HOUR) / MINUTE);
     return minutes === 0 ? `${Math.floor(v / HOUR)} h` : `${Math.floor(v / HOUR)} h ${pad(minutes)} min`;
   }
-  return `${Math.floor(v / DAY)} d ${Math.floor((v % DAY) / HOUR)} h`;
+  // Item 47 (30 Nov 2026 rulings): a whole day is "10 d", never "10 d 0 h".
+  const hours = Math.floor((v % DAY) / HOUR);
+  return hours === 0 ? `${Math.floor(v / DAY)} d` : `${Math.floor(v / DAY)} d ${hours} h`;
 }
 
 /** Duration in whole minutes, same format. */

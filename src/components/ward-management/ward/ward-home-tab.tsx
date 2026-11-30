@@ -460,7 +460,7 @@ export function WardHomeTab({
         : delivered
           ? "Record arrival"
           : awayAtEd
-            ? `At ED ${bed.awayAtEdHours}h`
+            ? `At ED ${bed.awayAtEdHours} h`
             : bed.blockReason
               ? "Held up"
               : bed.pastDate
@@ -1628,14 +1628,16 @@ export function WardHomeTab({
                         <b>{row.number}</b>
                       </span>
                       {row.criteriaTag ? " " : null}
-                      {row.criteriaTag ? <CriteriaLedTag
+                      {row.criteriaTag ? (
+                        <CriteriaLedTag
                           chip={row.criteriaTag}
                           // Fable fix C (30 Nov 2026): beside a status glyph a ready tag reads
                           // "CLD 4/4" (its tick still says ready), so it fits; the title keeps the words.
                           short={row.glyph != null && row.criteriaTag.tone === "success"}
                           title={row.criteriaTag.label}
                           className={styles.bedTileTag}
-                        /> : null}
+                        />
+                      ) : null}
                       {row.glyph ? <StatusGlyph tone={row.glyph} size={10} /> : null}
                     </span>{" "}
                     <WardHomeTileText

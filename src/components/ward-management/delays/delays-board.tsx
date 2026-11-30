@@ -40,7 +40,7 @@ import { useServiceScope } from "@/components/ward-management/shell/ward-service
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
-import { bandIncludes, originCode, tightHours, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
+import { bandIncludes, originCode, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
 import { FormalName, ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
@@ -1002,7 +1002,7 @@ export function DelaysBoard({
           : WAITING_VIEWS.map((view) => ({
               id: `view-${view}`,
               // Josh, 30 Oct 2026: no "(as written)" on form labels.
-              label: tightHours(desk.viewLabel(view, thresholds)),
+              label: desk.viewLabel(view, thresholds),
               meta: rows.filter((row) => inWaitingView(view, row, thresholds)).length,
               checked: filters.view === view,
               onSelect: () => set({ view: filters.view === view ? null : view }),
@@ -1017,7 +1017,7 @@ export function DelaysBoard({
         },
         {
           id: "silent",
-          label: `No update ${SILENT_MINUTES / 60}h+`,
+          label: `No update ${SILENT_MINUTES / 60} h+`,
           meta: rows.filter((row) => row.silent).length,
           checked: filters.silent,
           onSelect: () => set({ silent: !filters.silent }),

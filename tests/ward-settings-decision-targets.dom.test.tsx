@@ -53,7 +53,7 @@ describe("settings: decision targets", () => {
     expect(within(card).getByText("Referral decision")).toBeVisible();
     expect(within(card).getByText("Transfer acceptance")).toBeVisible();
     expect(within(card).getByText("Transport booked")).toBeVisible();
-    expect(screen.getByTestId("setting-target-referral_decision")).toHaveTextContent("2h");
+    expect(screen.getByTestId("setting-target-referral_decision")).toHaveTextContent("Range 15 min to 12 h");
   });
 
   it("saves a changed target into the configuration through the existing Save", () => {

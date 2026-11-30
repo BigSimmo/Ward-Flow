@@ -34,7 +34,7 @@ export const RULES: readonly RuleEntry[] = [
     label: "ED wait target",
     group: "ED and placement",
     shownOn: "Home, ED, Movements",
-    display: (v) => `${v / 60}h`,
+    display: (v) => `${v / 60} h`, // item 47 (30 Nov 2026 rulings): "24 h"
   },
   {
     key: "cap",

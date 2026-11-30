@@ -349,7 +349,7 @@ describe("legal expiry reminders (item 13 synthetic demo, typed expiries only)",
     );
     expect(urgent).toEqual({
       tone: "warning",
-      chip: { level: "urgent", text: "Expires within 1h" },
+      chip: { level: "urgent", text: "Expires within 1 h" },
       reasonLevel: "warning",
     });
     const soon = legalFormRowClassification(
@@ -357,7 +357,7 @@ describe("legal expiry reminders (item 13 synthetic demo, typed expiries only)",
       NOW,
       DEFAULT_DUE_SOON_THRESHOLDS,
     );
-    expect(soon.chip).toEqual({ level: "stalled", text: "Expires within 3h" });
+    expect(soon.chip).toEqual({ level: "stalled", text: "Expires within 3 h" });
   });
 
   it("summarises open forms only, and labels the sentence as a synthetic, not legally checked demo", () => {
@@ -370,7 +370,7 @@ describe("legal expiry reminders (item 13 synthetic demo, typed expiries only)",
     const summary = legalExpiryReminderSummary(movements, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
     expect(summary).toEqual({ withinUrgent: 1, withinSoon: 2, urgentHours: 1, soonHours: 3 });
     const text = legalExpiryReminderText(summary);
-    expect(text).toContain("Synthetic demo reminder: 3 recorded form expiries are close (1 within 1h, 2 within 3h).");
+    expect(text).toContain("Synthetic demo reminder: 3 recorded form expiries are close (1 within 1 h, 2 within 3 h).");
     // D-218 (Josh, 14 Nov 2026): the "not legally checked" tail is gone; "Synthetic demo" stays.
     expect(text).not.toContain("not legally checked");
     expect(text, "no Act section numbers on screen (D5)").not.toMatch(/\bs(?:ection)?\.?\s*\d/i);
@@ -451,7 +451,7 @@ describe("current form deadlines across operational outputs", () => {
     const summary = legalExpiryReminderSummary([urgent, soon], NOW, thresholds);
     expect(summary).toEqual({ withinUrgent: 1, withinSoon: 1, urgentHours: 1.25, soonHours: 1.5 });
     expect(legalExpiryReminderText(summary)).toContain("1 within 1 h 15 min, 1 within 1 h 30 min");
-    expect(formatReminderHours(1)).toBe("1h");
+    expect(formatReminderHours(1)).toBe("1 h");
     // A window built from whole minutes prints whole minutes, never float residue.
     for (const minutes of [7, 41, 100, 107, 173, 599]) {
       expect(formatReminderHours(minutes / 60)).toMatch(/^(?:\d+ h(?: \d{2} min)?|\d+ min)$/);

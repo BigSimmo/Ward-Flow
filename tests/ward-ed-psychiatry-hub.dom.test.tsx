@@ -1536,7 +1536,7 @@ describe("the words the hub puts on the two clocks", () => {
     // direction, so the sentence about a finished span still reading as a live wait was
     // unreachable.
     expect(stopped.referral.value, "a span that ended reads as a wait still being served").not.toContain("waiting");
-    expect(stopped.referral.value).toBe("3 h 00 min, stopped at triage");
+    expect(stopped.referral.value).toBe("3 h, stopped at triage");
   });
 
   it("labels the department clock as running from triage, and never as an arrival", () => {

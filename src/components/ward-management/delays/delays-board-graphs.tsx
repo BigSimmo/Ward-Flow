@@ -80,7 +80,7 @@ type Props = {
 
 type Tip = { x: number; y: number; body: ReactNode } | null;
 
-const hoursOrDuration = (minutes: number) => (minutes % 60 === 0 ? `${minutes / 60}h` : splitDuration(minutes));
+const hoursOrDuration = (minutes: number) => (minutes % 60 === 0 ? `${minutes / 60} h` : splitDuration(minutes));
 
 /** Assumed plot width for keeping dots apart; the plot itself is fluid. */
 /** Width assumed before the plot is measured (and in jsdom); the real width replaces it. */
