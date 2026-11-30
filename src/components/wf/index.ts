@@ -171,6 +171,7 @@ export { FullScreenFrame, FullScreenMarkSlot } from "./full-screen-frame";
 // Shared design parts (D-192): who does an action that is never yours, and the in-row Undo.
 export { WhoDoesThis } from "./who-does-this";
 export { RowUndo } from "./row-undo";
+export { claimUndoTap } from "./undo-tap-lockout";
 // The synthetic-data mark in a dialog header (the Bed meeting sheet). The loading row still imports
 // it by its own file, so first paint does not load the whole kit.
 export { SyntheticMark } from "./synthetic-mark";

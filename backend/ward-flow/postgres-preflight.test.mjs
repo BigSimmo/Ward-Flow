@@ -24,6 +24,7 @@ const sqlFiles = [
   "016-forecast-history",
   "017-account-preferences",
   "018-read-path-indexes",
+  "019-list-revision-and-exports",
 ].map((name) => readFileSync(new URL(`./migrations/${name}.sql`, import.meta.url), "utf8"));
 
 function column(name, definition) {
@@ -250,10 +251,19 @@ function fixture(version = LATEST_MIGRATION) {
       "CHECK (data_mode = 'prototype')";
   if (version >= 13) {
     const [, surface] = /** @type {RegExpExecArray} */ (
-      /ADD CONSTRAINT record_access_surface_check (CHECK [^;]+);/.exec(sqlFiles[version >= 15 ? 14 : 12])
+      /ADD CONSTRAINT record_access_surface_check (CHECK [^;]+);/.exec(
+        sqlFiles[version >= 19 ? 18 : version >= 15 ? 14 : 12],
+      )
     );
     catalog.constraints.find((c) => c.table_name === "record_access" && c.definition.includes("surface")).definition =
       `CHECK (${checkExpressions(surface)[0]})`;
+  }
+  if (version >= 19) {
+    // Items 38 and 39: the board revision a list read or an export names.
+    const [, table, name, definition] = /** @type {RegExpExecArray} */ (
+      /ALTER TABLE ward_flow\.(\w+) ADD COLUMN (\w+) ([^;]+);/.exec(sqlFiles[18])
+    );
+    catalog.objects.find((o) => o.name === table).columns.push(column(name, definition));
   }
   if (version >= 6)
     for (const object of catalog.objects.filter((o) => o.kind === "r")) {

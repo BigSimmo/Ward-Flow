@@ -261,6 +261,72 @@ export function endWardFlowBrowserSessionAndPass(): Promise<boolean> {
 }
 
 /**
+ * Item 13 (30 Nov 2026 rulings, reliability R6): the device's last signed-in account, as a short
+ * one-way hash of the account id (never an email or a name). Under the `ward-` prefix, so a proper
+ * sign-out sweeps it with everything else.
+ */
+export const WARD_DEVICE_ACCOUNT_KEY = "ward-flow-device-account";
+
+/** FNV-1a over the account id: enough to tell two accounts apart, and not the id itself. */
+function deviceAccountMark(accountId: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < accountId.length; index++) {
+    hash ^= accountId.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+/** The sign-in's own keys, which the new session is using while it connects. */
+const SIGN_IN_KEY_PREFIX = "ward-flow:auth:";
+
+/**
+ * Item 13 (30 Nov 2026 rulings, R6): closing the browser ends a sign-in (it lives in tab storage)
+ * without the sign-out sweep, so pins, pinned wards, saved views and reminders stayed on a shared
+ * PC for the next person. At sign-in, unless this device's last account is the same one, the same
+ * sweep runs over local storage first (device display settings and the sign-in's own keys stay),
+ * so a different person starts with empty lists and the same person keeps theirs. Returns the
+ * removed key names (names only) for tests.
+ */
+export function beginWardDeviceAccount(
+  accountId: string,
+  storage: (SweepableStorage & Pick<Storage, "getItem" | "setItem">) | null = deviceLocalStorage(),
+): string[] {
+  if (storage === null) return [];
+  const mark = deviceAccountMark(accountId);
+  try {
+    if (storage.getItem(WARD_DEVICE_ACCOUNT_KEY) === mark) return [];
+    const doomed: string[] = [];
+    for (let index = 0; index < storage.length; index++) {
+      const key = storage.key(index);
+      if (
+        key !== null &&
+        isWardFlowStorageKey(key) &&
+        !isWardFlowDeviceSetting(key) &&
+        !key.startsWith(SIGN_IN_KEY_PREFIX) &&
+        key !== WARD_DEVICE_ACCOUNT_KEY
+      )
+        doomed.push(key);
+    }
+    for (const key of doomed) storage.removeItem(key);
+    storage.setItem(WARD_DEVICE_ACCOUNT_KEY, mark);
+    return doomed;
+  } catch {
+    // Storage failing: nothing more can be cleared or remembered here.
+    return [];
+  }
+}
+
+function deviceLocalStorage(): (SweepableStorage & Pick<Storage, "getItem" | "setItem">) | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Audit 24-3 SM-1: this tab signs out while another tab on the same sign-in stays in use. Fence
  * the drafts, forget this tab's memory stores and sweep this tab's session storage, but leave
  * local storage, which the other tab shares, as it is.

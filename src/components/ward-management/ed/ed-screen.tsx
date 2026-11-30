@@ -484,7 +484,10 @@ export function EdScreen({ edId }: EdScreenProps) {
                 ? splitDuration(Math.max(...candidateMovements.map((movement) => Math.max(now - movement.openedAt, 0))))
                 : "—",
               // At or over: the one ED long-wait rule (ward-pressure.ts, ops-16) counts a wait that reaches the target.
-              breaches: candidateMovements.filter((movement) => now - movement.openedAt >= accessTarget).length,
+              // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past the target.
+              breaches: candidateMovements.filter(
+                (movement) => !movement.edArrivalNotRecorded && now - movement.openedAt >= accessTarget,
+              ).length,
             };
           })}
           onBoard={patients.length}

@@ -96,6 +96,11 @@ export type DowntimePack = {
    * as fresh. `lastSyncAt` is null when this tab has not been online since it opened.
    */
   offline?: { lastSyncAt: Instant | null };
+  /**
+   * Codex P2 on item 39: the shared board revision the pack was frozen at, so its print is logged
+   * against what is on the paper. Absent on the demo board, which has no revision.
+   */
+  revision?: number;
 };
 
 export type DowntimePackInput = {
@@ -261,6 +266,11 @@ let packOwner: DowntimePackOwner | null = null;
  * identity, so a new pack prompts again. Memory only, like the pack (D-18).
  */
 let handledPack: DowntimePack | null = null;
+/**
+ * Item 14 (30 Nov 2026 rulings, R9): the pack whose print window was opened. Unlike `handledPack`,
+ * a silent opening pack or a put-aside prompt does not count. Memory only, like the pack (D-18).
+ */
+let printedPack: DowntimePack | null = null;
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -322,6 +332,19 @@ export function markDowntimePackHandled(pack: DowntimePack): void {
   notify();
 }
 
+/** Item 14: the print window was opened for this pack (the Print button or the browser's own menu). */
+export function markDowntimePackPrinted(pack: DowntimePack): void {
+  if (pack !== lastPack || printedPack === pack) return;
+  printedPack = pack;
+  notify();
+}
+
+/** Item 14: whether a pack is held in this tab whose print window has never been opened. */
+export function heldDowntimePackUnprinted(owner?: DowntimePackOwner | null, worldGeneration?: number): boolean {
+  const pack = lastDowntimePack(owner, worldGeneration);
+  return pack !== null && printedPack !== pack;
+}
+
 export function downtimePackHandled(pack: DowntimePack): boolean {
   return handledPack === pack;
 }
@@ -345,6 +368,7 @@ export function forgetDowntimePack(owner?: DowntimePackOwner | null): void {
   packGeneration = null;
   packOwner = null;
   handledPack = null;
+  printedPack = null;
   // A session end or restore replaces the records, so their last sync no longer describes them.
   if (owner === undefined) lastSync = null;
   notify();

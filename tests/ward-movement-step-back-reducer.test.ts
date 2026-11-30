@@ -171,6 +171,7 @@ function buildMovingFixture(): WardFlowState {
 
   const collected = wardFlowReducer(enRoute, {
     type: "PATIENT_COLLECTED",
+    identityChecked: true,
     role: "officer",
     now: t(100),
     movementId: MOVEMENT_ID,

@@ -105,12 +105,24 @@ async function readBody(request) {
   }
 }
 
+/**
+ * Item 12 (30 Nov 2026 rulings, reliability R1): the commit this process was built from, as Railway
+ * sets it, so the release check can read it off `/healthz` with no key. A full commit id or nothing.
+ * @param {string | undefined} value
+ * @returns {string | undefined}
+ */
+export function releaseBuildId(value) {
+  const id = value?.trim().toLowerCase();
+  return id && /^[0-9a-f]{40}$/.test(id) ? id : undefined;
+}
+
 export function createHandler({
   config,
   authenticate,
   sharedStore,
   log = (event) => console.info(JSON.stringify(event)),
   uptimeToken = process.env.WARD_FLOW_UPTIME_TOKEN,
+  buildId = releaseBuildId(process.env.RAILWAY_GIT_COMMIT_SHA),
 }) {
   const sharedHandler = sharedStore
     ? createSharedHandler({
@@ -174,8 +186,8 @@ export function createHandler({
       return respond(
         200,
         uptimeTokenMatches(uptimeToken, request.headers.get(UPTIME_TOKEN_HEADER))
-          ? { service: "ward-flow-backend", database: await database() }
-          : { service: "ward-flow-backend", status: "ok" },
+          ? { service: "ward-flow-backend", database: await database(), ...(buildId ? { build: buildId } : {}) }
+          : { service: "ward-flow-backend", status: "ok", ...(buildId ? { build: buildId } : {}) },
       );
     if (path !== "/readyz") return respond(404, { error: "Not found" });
     if (request.method === "OPTIONS" && origin)

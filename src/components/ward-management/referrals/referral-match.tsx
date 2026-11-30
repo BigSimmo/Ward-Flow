@@ -811,7 +811,9 @@ export function ReferralMatchView({
               onClick={() => setEdAcceptConfirmOpen(true)}
             >
               <Check size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Accept</span>
+              {/* Item 16 (30 Nov 2026 rulings, psychology P3), words only: both steps name the ED
+                  review, so they never read as the ward bed's Accept in the foot. */}
+              <span>Accept ED review</span>
             </Button>
           ) : (
             <div className={styles.confirmActionRow}>
@@ -823,7 +825,7 @@ export function ReferralMatchView({
                 data-testid="ward-referral-match-confirm-accept-emergency_department"
                 onClick={handleEdAccept}
               >
-                Confirm acceptance
+                Confirm: accept ED review
               </Button>
               <button
                 type="button"

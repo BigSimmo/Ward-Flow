@@ -8,6 +8,7 @@ import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
 import { useWardSharedReceivedAt } from "@/components/ward-management/ward-shared-freshness";
+import { currentWardExportRevision } from "@/components/ward-management/ward-export-log";
 
 import { downtimePack, lastDowntimeSyncAt, noteDowntimeSync, rememberDowntimePack } from "./downtime-pack";
 import { useDowntimePackAccess } from "./downtime-pack-context";
@@ -79,6 +80,8 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
         identify: (subject) => patientIdentityLine(patientOf(subject)),
       });
       if (!online) pack.offline = { lastSyncAt: lastDowntimeSyncAt(worldGeneration, now) };
+      const revision = currentWardExportRevision();
+      if (revision !== null) pack.revision = revision;
       const shiftChangeAt = options?.shiftChangeAt;
       rememberDowntimePack(
         typeof shiftChangeAt === "number" ? { ...pack, shiftChangeAt } : pack,

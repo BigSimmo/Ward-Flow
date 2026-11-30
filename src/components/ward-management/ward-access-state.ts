@@ -704,6 +704,7 @@ function inboxRecordReference(rowId: string): CommandRecordReference | null {
     }
     case "support_notification_discharge":
     case "absent_without_leave":
+    case "leave_return_passed":
       return { collection: "admissions", id };
     case "planned_arrival_overdue":
       return { collection: "plannedAdmissions", id };

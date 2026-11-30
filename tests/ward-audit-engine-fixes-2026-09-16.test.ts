@@ -232,6 +232,7 @@ describe("Fix 3: REFER_TO_COMMUNITY_TEAM refuses a collected movement", () => {
     });
     const collected = wardFlowReducer(enRoute, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: NOW + 5,
       movementId,
@@ -441,6 +442,7 @@ describe("Fix 5: RECORD_REFERRER_WITHDRAWAL cascades to every linked open moveme
     });
     const collected = wardFlowReducer(enRoute, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: NOW + 4,
       movementId,

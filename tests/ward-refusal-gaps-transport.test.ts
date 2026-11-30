@@ -66,7 +66,7 @@ function driveTo(stop: "collected" | "arrived"): WardFlowState {
   let state = seedWardFlowState();
   const steps = [
     { type: "TRANSPORT_EN_ROUTE", role: "officer", now: NOW + 1, movementId: MOVEMENT },
-    { type: "PATIENT_COLLECTED", role: "officer", now: NOW + 2, movementId: MOVEMENT },
+    { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer", now: NOW + 2, movementId: MOVEMENT },
     ...(stop === "arrived"
       ? [{ type: "PATIENT_ARRIVED", role: "coordinator", now: NOW + 3, movementId: MOVEMENT }]
       : []),

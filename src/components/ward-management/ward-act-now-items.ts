@@ -27,7 +27,7 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import type { WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
-import { absenceInboxItems } from "@/components/ward-management/ward-absence-tasks";
+import { absenceInboxItems, leaveReturnPassedInboxItems } from "@/components/ward-management/ward-absence-tasks";
 import { isAlertLive } from "@/components/ward-management/alerts/global-alert-view";
 import {
   alertAsksDesk,
@@ -112,6 +112,8 @@ function deriveTaskItems(source: TaskSource, now: Instant): InboxItem[] {
   return [
     // Audit A3-1: absent without leave on an order sits first; it is the most urgent row there is.
     ...absenceInboxItems(source, now),
+    // Item 3 (30 Nov 2026 rulings): a typed leave return time passed for a person on an order.
+    ...leaveReturnPassedInboxItems(source, now),
     ...buildActionInbox(open, now, source.units, {
       movements: source.movements,
       admissions: source.admissions,

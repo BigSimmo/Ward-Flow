@@ -134,7 +134,12 @@ export function plannedRows(input: PlannedInput): PlannedRow[] {
         });
       }
     }
-    if (isWaitingInEd(movement) && within(movement.openedAt + configuration.edAccessTargetMinutes)) {
+    // Item 2 (30 Nov 2026 rulings): no recorded ED arrival never reaches the access target.
+    if (
+      isWaitingInEd(movement) &&
+      !movement.edArrivalNotRecorded &&
+      within(movement.openedAt + configuration.edAccessTargetMinutes)
+    ) {
       rows.push({
         id: `ed-target:${movement.id}`,
         at: movement.openedAt + configuration.edAccessTargetMinutes,

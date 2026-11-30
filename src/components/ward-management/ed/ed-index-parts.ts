@@ -22,6 +22,8 @@ export type EdPerson = {
   href: string;
   /** Minutes in ED (`minutesInEd`), the access-target clock. Labelled "in ED" wherever shown. */
   wait: number;
+  /** Item 2 (30 Nov 2026 rulings): no ED arrival time recorded; `wait` is then 0 and never shown. */
+  arrivalNotRecorded?: true;
   /** Minutes since referral (`minutesSinceReferral`), the main wait figure; undefined when unrecorded. */
   sinceReferral?: number;
   clock: WaitClock;

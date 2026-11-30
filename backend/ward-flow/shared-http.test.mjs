@@ -1072,6 +1072,63 @@ test("the server logs each full read of a desk's list or TV board, and the TV's 
   assert.equal((await failing(request())).status, 503);
 });
 
+test("item 38 (30 Nov 2026 rulings): each list read names the board revision the desk was sent", async () => {
+  const revisions = [];
+  let changed = false;
+  const { handler } = setup(coordinator, "prototype", {
+    read: async () => ({ revision: 6, dataMode: "prototype" }),
+    logList: async (view, surface, revision) => {
+      revisions.push([surface, revision]);
+      return true;
+    },
+    poll: async () =>
+      changed
+        ? { snapshot: { revision: 8, dataMode: "prototype" } }
+        : { notModified: true, dataMode: "prototype", revision: 7, now: 900 },
+  });
+  assert.equal((await handler(request())).status, 200);
+  changed = true;
+  assert.equal((await handler(request("?since=7"))).status, 200);
+  changed = false;
+  const tvPoll = request("?since=7");
+  tvPoll.headers.set("x-ward-screen", "tv");
+  assert.equal((await handler(tvPoll)).status, 200);
+  assert.deepEqual(revisions, [
+    ["list", 6],
+    ["list", 8],
+    ["tv", 7],
+  ]);
+});
+
+test("item 39 (30 Nov 2026 rulings): a print, copy or download is logged with its kind and revision only", async () => {
+  const exported = [];
+  const { handler } = setup(coordinator, "prototype", {
+    logExport: async (view, kind, revision) => {
+      exported.push([view.actorId, kind, revision]);
+      return true;
+    },
+  });
+  for (const kind of ["print", "copy", "download"]) {
+    const response = await handler(request("/export", { kind, revision: 7 }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { logged: true });
+  }
+  assert.equal((await handler(request("/export", { kind: "copy" }))).status, 200);
+  assert.equal((await handler(request("/export", { kind: "share", revision: 7 }))).status, 400);
+  assert.equal((await handler(request("/export", { kind: "copy", revision: "7" }))).status, 400);
+  assert.equal((await handler(request("/export"))).status, 405);
+  assert.deepEqual(exported, [
+    [coordinator, "print", 7],
+    [coordinator, "copy", 7],
+    [coordinator, "download", 7],
+    [coordinator, "copy", undefined],
+  ]);
+  // A store without the export log answers that nothing was logged.
+  const { handler: older } = setup();
+  const response = await older(request("/export", { kind: "print", revision: 7 }));
+  assert.deepEqual(await response.json(), { logged: false });
+});
+
 test("live audit item 21: a desk whose role cannot open the TV board is logged as its list", async () => {
   const logged = [];
   const edView = { ...wardView, access: { role: "ed", scope: { kind: "ed", edIds: ["ed-a"] } } };

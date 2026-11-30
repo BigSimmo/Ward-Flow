@@ -73,7 +73,7 @@ test(
     const receipts = (await f.receipts()).map((row) => row.id);
     for (const save of [waitingNew, waitingOld]) assert.equal(receipts.filter((id) => id === save.commandId).length, 1);
 
-    // The rollback script for the newest migration: both backends keep answering afterwards.
+    // The rollback script for the newest migration, or its refusal: both backends keep answering afterwards.
     const rollback = await readFile(
       new URL(
         `./infra/rollback-${String(LATEST_MIGRATION).padStart(3, "0")}-${MIGRATIONS.at(-1)?.file.slice(4)}`,
@@ -84,8 +84,19 @@ test(
     const admin = new Pool({ connectionString: f.primary.url, max: 1 });
     try {
       await admin.query("BEGIN");
-      await admin.query(rollback);
-      await admin.query("COMMIT");
+      try {
+        await admin.query(rollback);
+        await admin.query("COMMIT");
+      } catch (error) {
+        // A rollback may refuse once the new backend has written history it cannot drop (019 keeps
+        // logged list revisions and exports). The refusal must name that reason and change nothing.
+        await admin.query("ROLLBACK");
+        assert.match(error instanceof Error ? error.message : String(error), /cannot be removed; keep migration/);
+        assert.equal(
+          (await admin.query("SELECT max(version) AS v FROM ward_flow.migrations")).rows[0].v,
+          LATEST_MIGRATION,
+        );
+      }
     } finally {
       await admin.end();
     }

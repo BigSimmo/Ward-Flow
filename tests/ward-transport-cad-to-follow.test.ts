@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { COLLECTION_IDENTITY_REFUSAL } from "../src/components/ward-management/ward-transport-collection-events";
 import { cadNumberToFollow } from "../src/components/ward-management/ward-cad-number";
 import { ABSCONDED_IN_TRANSIT } from "../src/components/ward-management/ward-change-reasons";
 import {
@@ -119,11 +120,13 @@ describe("identity checked at collection (#236)", () => {
     expect(job(next, movementId).identityChecked).toEqual({ at: NOW, by: "officer" });
   });
 
-  it("collects without it, and records nothing", () => {
+  // Item 5 (30 Nov 2026 rulings): the check is now required; without it the collection is refused.
+  it("refuses a collection without it, and records nothing", () => {
     const { state, movementId } = enRoute();
     const next = wardFlowReducer(state, { type: "PATIENT_COLLECTED", role: "officer", now: NOW, movementId });
-    expect(next.rejections).toHaveLength(state.rejections.length);
-    expect(job(next, movementId).collectedAt).toBe(NOW);
+    expect(next.rejections).toHaveLength(state.rejections.length + 1);
+    expect(next.rejections.at(-1)?.reason).toBe(COLLECTION_IDENTITY_REFUSAL);
+    expect(job(next, movementId).collectedAt).toBeUndefined();
     expect(job(next, movementId).identityChecked).toBeUndefined();
   });
 });

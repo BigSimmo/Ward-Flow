@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { test } from "node:test";
-import { createHandler, listen, uptimeTokenMatches } from "./server.mjs";
+import { createHandler, listen, releaseBuildId, uptimeTokenMatches } from "./server.mjs";
 
 const config = /** @type {any} */ ({ origin: "http://localhost:3000", trustedProxyAddresses: [] });
 let queries = 0;
@@ -99,4 +99,25 @@ test("P174: every backend reply carries HSTS and a deny-all content policy", asy
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test("item 12 (30 Nov 2026 rulings): /healthz reports the build it runs, to everyone, when Railway names one", async () => {
+  const build = "a".repeat(40);
+  const handler = createHandler({
+    config,
+    sharedStore,
+    authenticate: async () => "x",
+    log: () => {},
+    uptimeToken: "t",
+    buildId: build,
+  });
+  assert.deepEqual(await (await handler(get())).json(), { service: "ward-flow-backend", status: "ok", build });
+  assert.deepEqual(await (await handler(get({ "x-ward-flow-uptime-token": "t" }))).json(), {
+    service: "ward-flow-backend",
+    database: "ok",
+    build,
+  });
+  assert.equal(releaseBuildId(` ${"B".repeat(40)} `), "b".repeat(40));
+  assert.equal(releaseBuildId("not-a-commit"), undefined);
+  assert.equal(releaseBuildId(undefined), undefined);
 });

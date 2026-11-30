@@ -316,7 +316,7 @@ describe("arrival", () => {
       { type: "HANDOVER_READY", role: "ed" },
       { type: "TRANSPORT_ACCEPTED", role: "officer" },
       { type: "TRANSPORT_EN_ROUTE", role: "officer" },
-      { type: "PATIENT_COLLECTED", role: "officer" },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
       { type: "PATIENT_ARRIVED", role: "coordinator" },
     ] as const) {
       state = wardFlowReducer(state, { ...event, now: NOW, movementId: "WF-009" } as never);
@@ -363,7 +363,7 @@ describe("arrival", () => {
       { type: "HANDOVER_READY", role: "ed" },
       { type: "TRANSPORT_ACCEPTED", role: "officer" },
       { type: "TRANSPORT_EN_ROUTE", role: "officer" },
-      { type: "PATIENT_COLLECTED", role: "officer" },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
       { type: "PATIENT_ARRIVED", role: "coordinator" },
     ] as const) {
       state = wardFlowReducer(state, { ...event, now: NOW, movementId: "WF-009" } as never);
@@ -722,7 +722,7 @@ describe("examination", () => {
       { type: "HANDOVER_READY", role: "ed" },
       { type: "TRANSPORT_ACCEPTED", role: "officer" },
       { type: "TRANSPORT_EN_ROUTE", role: "officer" },
-      { type: "PATIENT_COLLECTED", role: "officer" },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
       { type: "PATIENT_ARRIVED", role: "coordinator" },
     ] as const;
     let state = seeded();
@@ -1445,7 +1445,7 @@ describe("arrival capacity floor", () => {
       { type: "HANDOVER_READY", role: "ed" },
       { type: "TRANSPORT_ACCEPTED", role: "officer" },
       { type: "TRANSPORT_EN_ROUTE", role: "officer" },
-      { type: "PATIENT_COLLECTED", role: "officer" },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
       { type: "PATIENT_ARRIVED", role: "coordinator" },
     ] as const;
     const walk = (state: ReturnType<typeof seeded>, movementId: string, steps: readonly object[]) =>
@@ -1856,7 +1856,7 @@ describe("release and cancel", () => {
       { type: "HANDOVER_READY", role: "ed" },
       { type: "TRANSPORT_ACCEPTED", role: "officer" },
       { type: "TRANSPORT_EN_ROUTE", role: "officer" },
-      { type: "PATIENT_COLLECTED", role: "officer" },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
     ] as const;
     let inFlight = seedWardFlowState();
     for (const step of steps) {

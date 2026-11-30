@@ -32,6 +32,7 @@ export function ArrivalIdentityDialog({
   testId = "ward-arrival-identity",
   confirmDisabledReason,
   children,
+  step = "arrival",
 }: {
   open: boolean;
   /** The linked person, when there is one; otherwise the check reads `identity`. */
@@ -48,6 +49,11 @@ export function ArrivalIdentityDialog({
   confirmDisabledReason?: string;
   /** A field the arrival needs before it is recorded (D-223: a reason for an old bed count). */
   children?: ReactNode;
+  /**
+   * Item 5 (30 Nov 2026 rulings): the same three-identifier check before transport collects the
+   * person. "collection" words the title and button for the collection; the facts are the same.
+   */
+  step?: "arrival" | "collection";
 }) {
   const now = useWardFlowClock(0);
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
@@ -59,11 +65,15 @@ export function ArrivalIdentityDialog({
       onClose={onClose}
       size="sm"
       // Audit four #45: one arrival confirm on every desk, Josh's wording of 26 Nov 2026.
-      title="Record arrival at the ward?"
-      description={`Check the wristband matches before you record the arrival at ${wardName}.`}
+      title={step === "collection" ? "Record the person collected?" : "Record arrival at the ward?"}
+      description={
+        step === "collection"
+          ? `Check the wristband matches before transport takes the person to ${wardName}.`
+          : `Check the wristband matches before you record the arrival at ${wardName}.`
+      }
       secondary={[{ label: "Not yet", onAction: onClose }]}
       primary={{
-        label: "Record arrival",
+        label: step === "collection" ? "Identity checked · collected" : "Record arrival",
         onAction: onConfirm,
         ...(confirmDisabledReason ? { disabledReason: confirmDisabledReason } : {}),
       }}

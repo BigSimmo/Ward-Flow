@@ -8,6 +8,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+import { resetUndoTapLockout } from "@/components/wf/undo-tap-lockout";
 
 // next/dynamic stand-in: starts the import when dynamic() is called and renders the loaded
 // component synchronously once it has resolved (the loading placeholder until then), so code-split
@@ -107,6 +108,8 @@ beforeEach(async () => {
 
 afterEach(() => {
   forceDynamicLoading = false;
+  // Item 30 (30 Nov 2026 rulings): one test's Undo must not hold the next test's.
+  resetUndoTapLockout();
   cleanup();
   vi.restoreAllMocks();
   try {

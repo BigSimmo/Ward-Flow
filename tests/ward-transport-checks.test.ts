@@ -177,6 +177,7 @@ describe("recorded exceptions", () => {
     });
     state = wardFlowReducer(state, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: NOW_ANCHOR + 1,
       movementId: "WF-005",

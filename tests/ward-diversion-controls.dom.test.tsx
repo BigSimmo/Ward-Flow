@@ -78,7 +78,13 @@ function collectedState(): { state: WardFlowState; movementId: string } {
   state = wardFlowReducer(state, { type: "HANDOVER_READY", role: "ed", now: NOW + 3, movementId: open.id });
   state = wardFlowReducer(state, { type: "TRANSPORT_ACCEPTED", role: "officer", now: NOW + 4, movementId: open.id });
   state = wardFlowReducer(state, { type: "TRANSPORT_EN_ROUTE", role: "officer", now: NOW + 5, movementId: open.id });
-  state = wardFlowReducer(state, { type: "PATIENT_COLLECTED", role: "officer", now: NOW + 6, movementId: open.id });
+  state = wardFlowReducer(state, {
+    type: "PATIENT_COLLECTED",
+    identityChecked: true,
+    role: "officer",
+    now: NOW + 6,
+    movementId: open.id,
+  });
   expect(state.rejections).toHaveLength(0);
   return { state, movementId: open.id };
 }

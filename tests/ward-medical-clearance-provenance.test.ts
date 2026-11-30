@@ -90,7 +90,7 @@ describe("recorded medical clearance provenance and physical arrival", () => {
       { type: "HANDOVER_READY", role: "ed" },
       { type: "TRANSPORT_ACCEPTED", role: "officer" },
       { type: "TRANSPORT_EN_ROUTE", role: "officer" },
-      { type: "PATIENT_COLLECTED", role: "officer" },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
     ] as const)
       j.send({ ...event, movementId: j.movementId });
     expect(j.state.rejections).toHaveLength(0);

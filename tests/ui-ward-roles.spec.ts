@@ -1520,6 +1520,8 @@ test.describe("@mockup Role switcher — the loop", () => {
     const panel = page.getByTestId("ward-officer-detail");
     for (const stage of ["accept", "enroute", "collect", "arrive"] as const) {
       const step = panel.getByTestId(`ward-officer-${stage}-WF-315`);
+      // Item 5 (30 Nov 2026 rulings): collection needs the identity check first.
+      if (stage === "collect") await page.getByTestId("ward-officer-identity-check-WF-315").click();
       await expect(step).not.toHaveAttribute("aria-disabled", "true");
       await clearToasts(page);
       await step.click();

@@ -1,3 +1,5 @@
+import { reportWardExport } from "./ward-export-log";
+
 /**
  * Start an explicit file download. Keep its URL alive for the browser's asynchronous handoff
  * after click returns (the existing F-17 workaround), then release it without retaining the file.
@@ -16,6 +18,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   try {
     document.body.appendChild(link);
     link.click();
+    reportWardExport("download"); // Item 39 (30 Nov 2026 rulings): each download is logged.
   } catch (cause) {
     throw new DownloadRefusedError(cause);
   } finally {

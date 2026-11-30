@@ -16,6 +16,7 @@ import {
 } from "react";
 import { Button } from "./button";
 import { cx } from "./cx";
+import { claimUndoTap } from "./undo-tap-lockout";
 import styles from "./overlay.module.css";
 import { StatusGlyph, type WfTone } from "./status-glyph";
 import { undoToastMs, undoUntilText, useCountdown, useDocumentHidden } from "./toast-timing";
@@ -213,6 +214,8 @@ function UndoButton({
       aria-disabled={phase !== "running" || undefined}
       onClick={() => {
         if (phase !== "running") return;
+        // Item 30 (30 Nov 2026 rulings): a second Undo within half a second is ignored.
+        if (!claimUndoTap()) return;
         let blocked = false;
         try {
           blocked = undo.onUndo() === false;

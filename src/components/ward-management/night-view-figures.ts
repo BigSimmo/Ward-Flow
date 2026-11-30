@@ -110,7 +110,8 @@ export function nightEdWaits(movements: readonly Movement[], now: Instant): Nigh
   for (const movement of waitingNow) {
     // The movement's own record only: the night view holds no referrals, so an ED-sent referral not
     // yet on the movement reads as not asked, and the suggestion stays (never hidden in error).
-    const step = edWaitStep(minutesInEd(movement, now), edJourneyState(movement, false));
+    // Item 2 (30 Nov 2026 rulings): no recorded ED arrival reaches no wait step.
+    const step = edWaitStep(minutesInEd(movement, now) ?? Number.NaN, edJourneyState(movement, false));
     if (step) {
       counts.set(step.step, (counts.get(step.step) ?? 0) + 1);
       if (step.actionDone) done.set(step.step, (done.get(step.step) ?? 0) + 1);

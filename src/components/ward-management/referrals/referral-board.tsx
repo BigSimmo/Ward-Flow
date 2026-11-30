@@ -488,7 +488,18 @@ export function ReferralBoard({
   // ROLE BRANCH (ward): with nothing queued and nothing open, the decision pane would be an empty panel.
   const wardEmpty = wardDesk && queued.length === 0;
   // A9-30 (F-27): the ward's one "to answer" count, offers straight to the ward included.
-  const wardAnswerCount = wardDesk ? wardDeskAnswerCount(queued.length, movements, referrals) : queued.length;
+  // Items 24 and 41 (30 Nov 2026 rulings, C2): the title leaves out an offer on the ward's own wait
+  // list, as the rail and the ward tab do. The empty line still reads every offer row, so it never
+  // shows above wait-listed rows.
+  const wardAnswerCount = wardDesk
+    ? wardDeskAnswerCount(
+        queued.length,
+        movements,
+        referrals,
+        access.scope.kind === "ward" ? access.scope.unitIds : undefined,
+      )
+    : queued.length;
+  const wardRowCount = wardDesk ? wardDeskAnswerCount(queued.length, movements, referrals) : queued.length;
   const emptyWardQueue = wardEmpty && selectedReferral === undefined && !leftNotice;
   // D-285 (Josh, 29 Nov 2026): one set per desk for the rail, the tab, the hero and the rows. On the
   // ward and site desks the beds offered straight to a ward are rows in the Queue tab, so they count.
@@ -1144,7 +1155,7 @@ export function ReferralBoard({
                     }
                   />
                 )}
-                {wardEmpty && wardAnswerCount === 0 ? (
+                {wardEmpty && wardRowCount === 0 ? (
                   <WardDeskEmptyQueue wardName={ownWardName} movements={movements} />
                 ) : null}
                 <WardOffersTable

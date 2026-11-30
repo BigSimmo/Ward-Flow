@@ -71,7 +71,9 @@ const shortSiteName = (name: string) =>
     .replace(/ Emergency Department$/, "")
     .replace(/ (Memorial |General )?(Hospital|Health Campus|Health Service)$/, "");
 
-const waitedPastADay = (movement: Movement, now: Instant) => now - movement.openedAt >= LONG_WAIT_MINUTES;
+// Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past a day.
+const waitedPastADay = (movement: Movement, now: Instant) =>
+  !movement.edArrivalNotRecorded && now - movement.openedAt >= LONG_WAIT_MINUTES;
 
 /**
  * The patient journey right now, ED to discharge, as seven stages. Each figure is read from the

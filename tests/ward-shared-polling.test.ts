@@ -103,3 +103,40 @@ it("schedules no timer while hidden and restarts the cadence when the tab is sho
   polling.stop();
   expect(vi.getTimerCount()).toBe(0);
 });
+// Item 15 (30 Nov 2026 rulings, R10): with desktop alerts on, a hidden tab keeps reading about once a minute.
+it("reads a hidden tab once a minute while a hidden cadence is given, and parks it otherwise", async () => {
+  vi.useFakeTimers();
+  let visible = false;
+  let alertsOn = true;
+  let show: (() => void) | undefined;
+  const refresh = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+  const polling = startWardPolling({
+    refresh,
+    visible: () => visible,
+    hiddenDelay: () => (alertsOn ? 60_000 : undefined),
+    onVisible: (listener) => {
+      show = listener;
+      return () => {
+        show = undefined;
+      };
+    },
+  });
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(59_999);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(refresh).toHaveBeenCalledTimes(2);
+  // Shown again: the three-second cadence comes back at once.
+  visible = true;
+  show?.();
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(refresh).toHaveBeenCalledTimes(3);
+  // Alerts off and hidden: parked, as before.
+  visible = false;
+  alertsOn = false;
+  await vi.advanceTimersByTimeAsync(3_000);
+  await vi.advanceTimersByTimeAsync(10 * 60_000);
+  expect(refresh).toHaveBeenCalledTimes(3);
+  polling.stop();
+});

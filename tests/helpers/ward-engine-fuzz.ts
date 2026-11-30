@@ -549,7 +549,15 @@ const BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = [
   ],
   [2, movementEvent("TRANSPORT_ACCEPTED", (movement) => leg(movement) === "requested")],
   [2, movementEvent("TRANSPORT_EN_ROUTE", (movement) => leg(movement) === "accepted")],
-  [3, movementEvent("PATIENT_COLLECTED", (movement) => leg(movement) === "en route")],
+  // Item 5 (30 Nov 2026 rulings): collection needs the identity check.
+  [
+    3,
+    movementEvent(
+      "PATIENT_COLLECTED",
+      (movement) => leg(movement) === "en route",
+      () => ({ identityChecked: true }),
+    ),
+  ],
   [
     6,
     movementEvent(

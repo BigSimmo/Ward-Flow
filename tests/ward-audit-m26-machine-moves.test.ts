@@ -145,7 +145,7 @@ function buildSnapshots(): Record<string, WardFlowState[]> {
   const s9 = step(s8, { type: "TRANSPORT_EN_ROUTE", role: "officer", now: t(90), movementId: MOVEMENT_ID }, "en route");
   const s10 = step(
     s9,
-    { type: "PATIENT_COLLECTED", role: "officer", now: t(100), movementId: MOVEMENT_ID },
+    { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer", now: t(100), movementId: MOVEMENT_ID },
     "collected",
   );
   const s11 = step(
@@ -235,7 +235,7 @@ function eventFor(action: string, state: WardFlowState): WardFlowEvent | undefin
     },
     RELEASE_PULL: { ...base, type: "RELEASE_PULL", role: "coordinator", reason: "pull_made_in_error" },
     HANDOVER_READY: { ...base, type: "HANDOVER_READY", role: "ed" },
-    PATIENT_COLLECTED: { ...base, type: "PATIENT_COLLECTED", role: "officer" },
+    PATIENT_COLLECTED: { ...base, type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
     PATIENT_ARRIVED: { ...base, type: "PATIENT_ARRIVED", role: "coordinator" },
     WITHDRAW_REFERRAL: { ...base, type: "WITHDRAW_REFERRAL", role: "coordinator" },
     RECORD_ED_OUTCOME: { ...base, type: "RECORD_ED_OUTCOME", role: "ed", outcome: "for_community_follow_up" },

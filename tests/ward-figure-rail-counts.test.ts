@@ -72,7 +72,7 @@ describe("rail counts read their page's figure on every desk (R-STRUCT-24)", () 
     const scope: WardAccessScope = { kind: "ward", unitIds: [state.units[0]!.id] };
     // R-BEDS-13: a referral every asked ward declined is the coordinator's, so a ward desk leaves it out.
     expect(wardNavCounts({ ...input, scope }).referrals!.value).toBe(
-      wardDeskAnswerCount(referralQueueOrder(state.referrals).length, state.movements, state.referrals),
+      wardDeskAnswerCount(referralQueueOrder(state.referrals).length, state.movements, state.referrals, scope.unitIds),
     );
   });
 

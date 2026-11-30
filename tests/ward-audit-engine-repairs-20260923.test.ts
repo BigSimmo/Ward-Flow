@@ -458,7 +458,13 @@ describe("23 September engine audit repairs", () => {
     ).toBe("arrived");
     state = apply(state, { type: "HANDOVER_READY", role: "ed", now: now + 2, movementId: id });
     for (const type of ["TRANSPORT_ACCEPTED", "TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED"] as const)
-      state = apply(state, { type, role: "officer", now: now + 3, movementId: id });
+      state = apply(state, {
+        type,
+        role: "officer",
+        now: now + 3,
+        movementId: id,
+        ...(type === "PATIENT_COLLECTED" ? { identityChecked: true as const } : {}),
+      });
     // Once collected, "not needed" is refused too (the vehicle is on the road); the recorded physical
     // collection must survive to arrival either way.
     const lateNotNeeded = wardFlowReducer(state, {

@@ -3,6 +3,7 @@
 // workspace store (postgres.mjs).
 import {
   ACCESS_COVER_MIGRATION,
+  EXPORT_LOG_MIGRATION,
   LIST_VIEW_MIGRATION,
   RECORD_ACCESS_MIGRATION,
   REFERRAL_VIEW_MIGRATION,
@@ -269,11 +270,16 @@ export function recordViewsStore({
      * account, desk and screen in LIST_VIEW_REPEAT_MS, so polling cannot flood the log. Before 15
      * nothing is kept.
      */
-    async logList(view, surface) {
+    async logList(view, surface, revision) {
       if (!(view.version >= LIST_VIEW_MIGRATION) || (surface !== "list" && surface !== "tv")) return false;
+      // Item 38 (30 Nov 2026 rulings, privacy P1): from 19 each row names the board revision sent,
+      // and a new revision gets its own row, so the exact list on screen can be rebuilt from the
+      // append-only history. The same revision again inside the window adds nothing.
+      const sent =
+        view.version >= EXPORT_LOG_MIGRATION && Number.isSafeInteger(revision) && revision > 0 ? revision : null;
       // #839: a row this process wrote inside the window means the insert below would add nothing,
       // so its four round trips are skipped. Rows are never removed inside the window.
-      const key = JSON.stringify([view.actorId, view.membershipId ?? null, surface]);
+      const key = JSON.stringify([view.actorId, view.membershipId ?? null, surface, sent]);
       const since = clock().getTime() - (listLogged.get(key) ?? -Infinity);
       if (since >= 0 && since < LIST_VIEW_REPEAT_MS) return false;
       let logged = 0;
@@ -283,19 +289,22 @@ export function recordViewsStore({
           view.actorId,
         ]);
         loggedAt.setTime(clock().getTime());
+        const params = [
+          workspaceId,
+          view.actorId,
+          view.membershipId ?? null,
+          view.access.role,
+          view.access.scope,
+          surface,
+          loggedAt,
+          new Date(loggedAt.getTime() - LIST_VIEW_REPEAT_MS),
+        ];
         const { rowCount } = await client
           .query(
-            "INSERT INTO ward_flow.record_access(workspace_id, actor_id, membership_id, actor_role, actor_scope, patient_id, surface, viewed_at) SELECT $1,$2,$3,$4,$5,'*',$6,$7 WHERE NOT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $3 AND patient_id='*' AND surface=$6 AND viewed_at > $8)",
-            [
-              workspaceId,
-              view.actorId,
-              view.membershipId ?? null,
-              view.access.role,
-              view.access.scope,
-              surface,
-              loggedAt,
-              new Date(loggedAt.getTime() - LIST_VIEW_REPEAT_MS),
-            ],
+            sent === null
+              ? "INSERT INTO ward_flow.record_access(workspace_id, actor_id, membership_id, actor_role, actor_scope, patient_id, surface, viewed_at) SELECT $1,$2,$3,$4,$5,'*',$6,$7 WHERE NOT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $3 AND patient_id='*' AND surface=$6 AND viewed_at > $8)"
+              : "INSERT INTO ward_flow.record_access(workspace_id, actor_id, membership_id, actor_role, actor_scope, patient_id, surface, viewed_at, snapshot_revision) SELECT $1,$2,$3,$4,$5,'*',$6,$7,$9 WHERE NOT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $3 AND patient_id='*' AND surface=$6 AND viewed_at > $8 AND snapshot_revision = $9)",
+            sent === null ? params : [...params, sent],
           )
           .catch((error) => {
             forgetVersionOnMissing(error);
@@ -311,6 +320,47 @@ export function recordViewsStore({
           listLogged.set(key, logged);
         }
         return added;
+      });
+    },
+    /**
+     * Item 39 (30 Nov 2026 rulings, privacy P5): a desk's print, copy or download leaves the app, so
+     * the server keeps one row for each, naming the desk, its role and place, the time and the board
+     * revision it was taken from. It names no single record (`*`), so the list printed or copied
+     * can be rebuilt like a list read. At most VIEW_RATE_LIMIT export rows a minute for each account
+     * (record openings do not use up this allowance), so no desk can flood the log. Before 19 nothing is kept.
+     * @param {"print" | "copy" | "download"} kind
+     * @param {number | undefined} revision
+     */
+    async logExport(view, kind, revision) {
+      if (!(view.version >= EXPORT_LOG_MIGRATION) || !["print", "copy", "download"].includes(kind)) return false;
+      const taken = revision !== undefined && Number.isSafeInteger(revision) && revision > 0 ? revision : null;
+      return transaction(async (client, loggedAt) => {
+        await client.query("SELECT pg_advisory_xact_lock(hashtext($1 || ':' || $2 || ':record-access'))", [
+          workspaceId,
+          view.actorId,
+        ]);
+        loggedAt.setTime(clock().getTime());
+        const { rowCount } = await client
+          .query(
+            "INSERT INTO ward_flow.record_access(workspace_id, actor_id, membership_id, actor_role, actor_scope, patient_id, surface, viewed_at, snapshot_revision) SELECT $1,$2,$3,$4,$5,'*',$6,$7,$8 WHERE (SELECT count(*) FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND surface IN ('print','copy','download') AND viewed_at > $9) < $10",
+            [
+              workspaceId,
+              view.actorId,
+              view.membershipId ?? null,
+              view.access.role,
+              view.access.scope,
+              kind,
+              loggedAt,
+              taken,
+              new Date(loggedAt.getTime() - VIEW_REPEAT_MS),
+              VIEW_RATE_LIMIT,
+            ],
+          )
+          .catch((error) => {
+            forgetVersionOnMissing(error);
+            throw error;
+          });
+        return rowCount > 0;
       });
     },
     /**

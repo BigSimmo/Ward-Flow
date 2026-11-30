@@ -328,6 +328,7 @@ describe("withdrawing an accepted referral — WLQ-38 (owner, 2026-09-15)", () =
     expect(enRoute.rejections, "TRANSPORT_EN_ROUTE was itself refused").toHaveLength(0);
     const collected = wardFlowReducer(enRoute, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: NOW + 6,
       movementId,

@@ -17,6 +17,12 @@ export function startWardPolling(options: {
    * document's `visibilitychange`. Without one (no document), a hidden tab re-checks on the cadence.
    */
   onVisible?: (listener: () => void) => () => void;
+  /**
+   * Item 15 (30 Nov 2026 rulings, R10): while the tab is hidden, the slower cadence to keep reading
+   * at, or undefined to park until the tab is shown. The shared board passes one minute while the
+   * desktop act-now alerts are on, so an alert from another desk can still fire in a background tab.
+   */
+  hiddenDelay?: () => number | undefined;
 }) {
   const delays = [3_000, 15_000, 60_000];
   const random = options.random ?? Math.random;
@@ -44,18 +50,22 @@ export function startWardPolling(options: {
     unpark = null;
     schedule();
   };
-  const schedule = () => {
+  const schedule = (wait = delay()) => {
     clearTimeout(timer);
-    if (!stopped) timer = setTimeout(() => void tick(), delay());
+    if (!stopped) timer = setTimeout(() => void tick(), wait);
   };
   const tick = async () => {
     if (stopped) return;
-    if (!options.visible()) {
+    const hidden = !options.visible();
+    const slow = hidden ? options.hiddenDelay?.() : undefined;
+    if (hidden && slow === undefined) {
       if (!watchVisible) return schedule();
       // The page's own visibility handler reads at once on return; this only restarts the cadence.
       unpark ??= watchVisible(resume);
       return;
     }
+    // On the slow hidden cadence, showing the tab again restarts the usual one at once.
+    if (hidden && watchVisible) unpark ??= watchVisible(resume);
     reading = true;
     try {
       const read = await options.refresh();
@@ -64,7 +74,8 @@ export function startWardPolling(options: {
       failures = Math.min(failures + 1, 2);
     } finally {
       reading = false;
-      schedule();
+      // A hidden tab keeps its slow cadence (never quicker than a backed-off delay); shown, the usual one.
+      schedule(slow === undefined ? delay() : Math.max(slow, delay()));
     }
   };
   schedule();

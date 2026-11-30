@@ -1,6 +1,7 @@
 "use client";
 
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import { holdWardPrintRevision } from "@/components/ward-management/ward-export-log";
 import {
   Fragment,
   useCallback,
@@ -57,6 +58,7 @@ import {
   lastDowntimePack,
   leftEdNote,
   markDowntimePackHandled,
+  markDowntimePackPrinted,
   subscribeDowntimePack,
   type DowntimePack,
   type DowntimeWard,
@@ -247,11 +249,16 @@ export function DowntimePackScreen() {
     }, TAKING_MS);
   };
 
+  // Codex P2 on item 39: while this frozen pack is on screen, a print logs the revision it was
+  // taken at, not the latest board revision.
+  useEffect(() => holdWardPrintRevision(pack?.revision ?? null), [pack]);
+
   // A print started from the browser's own menu counts as well as the Print button.
   useEffect(() => {
     if (pack === null) return;
     const handled = () => {
       markDowntimePackHandled(pack);
+      markDowntimePackPrinted(pack);
       recordPrint(pack);
     };
     window.addEventListener("afterprint", handled);
@@ -372,6 +379,7 @@ export function DowntimePackScreen() {
     if (!ready || lastDowntimePack(owner, worldGeneration) !== pack) return;
     window.print();
     markDowntimePackHandled(pack);
+    markDowntimePackPrinted(pack);
     recordPrint(pack);
   };
   // Device audit 11 Oct 2026: a column where every row reads "Not recorded" only pads the print.

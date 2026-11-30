@@ -62,9 +62,20 @@ that is not local unless given `--yes-live`, which stands for Josh's yes on the 
 Offline evidence: `tests/ward-audit-m67-post-release-check.test.ts` (each check passing, each
 failing, Railway behind, a failed Railway read, the monitor account unset, the `--yes-live` refusal).
 
+### The keyless build id check after each release (item 12, 30 Nov 2026 rulings)
+
+Each service reports the commit Railway built it from as `build` on its own health check
+(`/api/health` on both sites, `/healthz` on the backend). The script's `--build-ids` mode reads the
+three public health checks until each reports the released commit (about 15 minutes at most). A
+`check-live` job in the daily release would run it after each release and raise the
+`release-blocked` issue if one never does; that workflow change waits for Josh's own yes, because
+it changes a release guard. It holds no Railway key and no secret, signs in to
+nothing and writes nothing but that issue. Josh's one standing yes for this read-only automated
+check replaces `--yes-live` for this mode only; the full check above still needs it each run.
+
 ### Still to do (needs Josh)
 
 - Run it once against live after a release, with his yes, and keep the record under
   `docs/ward-flow/evidence/`.
-- Decide whether a workflow step runs it after each release. That needs a Railway read token and
-  the monitor secrets in that workflow, and moves it from "a person runs it" to "it runs itself".
+- Decide whether a workflow step runs the full check (with its sign-in) after each release. That
+  needs the monitor secrets in that workflow. The keyless build id part is ready (above).

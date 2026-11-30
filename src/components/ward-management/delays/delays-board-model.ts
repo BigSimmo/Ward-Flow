@@ -84,6 +84,8 @@ export type BoardRow = {
   severe: boolean;
   /** Minutes in ED from `openedAt` — timeline and quiet bars stay on this clock. */
   waited: number;
+  /** Item 2 (30 Nov 2026 rulings): no ED arrival time recorded; `waited` is then 0 and never shown. */
+  arrivalNotRecorded?: true;
   /** WF-02: minutes since referral when known; the main figure on the row. */
   sinceReferral: number | undefined;
   /** The most recent recorded event after arrival, or undefined when nothing has been recorded. */
@@ -103,7 +105,9 @@ export type BoardRow = {
 export function boardRows(groups: readonly DelayGroup[], now: Instant, actNowIds?: ReadonlySet<string>): BoardRow[] {
   return groups.flatMap((group) =>
     group.movements.map((movement) => {
-      const waited = minutesInEd(movement, now);
+      // Item 2 (30 Nov 2026 rulings): no recorded ED arrival counts as no wait, never past a line.
+      const inEd = minutesInEd(movement, now);
+      const waited = inEd ?? 0;
       const sinceReferral = minutesSinceReferral(movement, now);
       const recorded = lastRecordedActivity(movement, now);
       // A ward acceptance is a recorded event too; the shared helper predates it, so it is folded in here.
@@ -121,6 +125,7 @@ export function boardRows(groups: readonly DelayGroup[], now: Instant, actNowIds
         owner: ownerOf(group.cause),
         severe: SEVERE_CAUSES.includes(group.cause),
         waited,
+        ...(inEd === undefined ? { arrivalNotRecorded: true as const } : {}),
         sinceReferral,
         activity,
         quiet,
@@ -299,7 +304,7 @@ function isBreached(row: BoardRow): boolean {
  * it. The tile and the filter it opens both read this, so the list shows the tile's people.
  */
 export function isOver24hInEd(row: BoardRow): boolean {
-  return isWaitingInEd(row.movement) && row.waited >= OVER_24H;
+  return isWaitingInEd(row.movement) && !row.arrivalNotRecorded && row.waited >= OVER_24H;
 }
 
 /** Audit 24-4 NA2-10 (Josh, 24 Oct 2026): "Over 8h" counts people still in an ED, as "Over 24h" does. */
@@ -613,5 +618,9 @@ export function isPinned(row: BoardRow, thresholds: DueSoonThresholds): boolean 
  * form times, and sorts each group by wait. Neither order ranks anybody clinically.
  */
 export function waitingOrderLine(flat: boolean): string {
-  return flat ? "Longest wait first" : "Form times first, then every other reason. Longest wait first in each.";
+  // Item 16 (30 Nov 2026 rulings, psychology P10): Needs attention is pinned above the longest
+  // waits, so "Longest wait first" was true inside each group only. Words only.
+  return flat
+    ? "Form times first, then longest wait"
+    : "Form times first, then every other reason. Longest wait first in each.";
 }

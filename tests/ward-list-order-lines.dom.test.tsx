@@ -91,7 +91,7 @@ describe("list order lines", () => {
     const note = screen.getByTestId("delays-order-note");
     // Simplification mock-up (26 Nov 2026): one list, longest wait first. The By hold-up order tab went
     // (the whose-move tiles do its job), so the note names the one order and there is no switch to follow.
-    expect(note).toHaveTextContent(/^Longest wait first$/u);
+    expect(note).toHaveTextContent(/^Form times first, then longest wait$/u);
     expect(screen.queryByRole("tab", { name: "By hold-up" })).toBeNull();
   });
 

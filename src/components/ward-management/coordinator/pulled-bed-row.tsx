@@ -4,6 +4,7 @@
 // done, with a quiet "Undo pull · until HH:MM". Drawn with Home's own row classes so it sits in the
 // list like its neighbours.
 
+import { claimUndoTap } from "@/components/wf";
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import {
   clockText,
@@ -44,7 +45,10 @@ export function PulledBedRow({
       variant="ghost"
       // Review FA-10: the name starts with the words on the button, then says whose pull it is.
       aria-label={`Undo pull · until ${until} for ${pulled.name}`}
-      onClick={() => onUndo(pulled)}
+      // Item 30 (30 Nov 2026 rulings): a second Undo within half a second is ignored.
+      onClick={() => {
+        if (claimUndoTap()) onUndo(pulled);
+      }}
       data-testid="pulled-row-undo"
     >
       {`Undo pull · until ${until}`}

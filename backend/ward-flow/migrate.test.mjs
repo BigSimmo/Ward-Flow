@@ -25,12 +25,12 @@ function database(version) {
   return { pool: { connect: async () => client }, queries, current: () => current, released: () => released };
 }
 
-for (const from of [null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]) {
-  const expected = Array.from({ length: 18 - (from ?? 0) }, (_, index) => (from ?? 0) + index + 1);
-  test(`migration runner advances ${from ?? "fresh"} to version 18 in order`, async () => {
+for (const from of [null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]) {
+  const expected = Array.from({ length: 19 - (from ?? 0) }, (_, index) => (from ?? 0) + index + 1);
+  test(`migration runner advances ${from ?? "fresh"} to version 19 in order`, async () => {
     const db = database(from);
     await migrate(db.pool);
-    assert.equal(db.current(), 18);
+    assert.equal(db.current(), 19);
     assert.deepEqual(
       db.queries.flatMap((sql) => {
         const match = /INSERT INTO ward_flow\.migrations\(version\) VALUES\((\d+)\)/.exec(sql);
@@ -48,7 +48,7 @@ for (const from of [null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
 }
 
 test("unknown migration versions fail closed and roll back", async () => {
-  for (const version of [0, 19, "5"]) {
+  for (const version of [0, 20, "5"]) {
     const db = database(version);
     await assert.rejects(migrate(db.pool), /Unsupported database migration version/);
     assert.equal(db.queries.at(-1), "ROLLBACK");
@@ -192,6 +192,21 @@ test("migration 18 only adds the read-path indexes the queries filter on, and it
     assert.match(undo, new RegExp(`^DROP INDEX ward_flow\\.${name};$`, "m"));
   assert.match(undo, /IS DISTINCT FROM 18/);
   assert.match(undo, /DELETE FROM ward_flow\.migrations WHERE version = 18;/);
+});
+
+test("migration 19 adds the list revision and the export screens, and its rollback keeps logged rows", async () => {
+  const sql = await readFile(new URL("./migrations/019-list-revision-and-exports.sql", import.meta.url), "utf8");
+  const undo = await readFile(new URL("./infra/rollback-019-list-revision-and-exports.sql", import.meta.url), "utf8");
+  const statements = sql.split("\n").filter((line) => line.trim() && !line.startsWith("--"));
+  assert.deepEqual(statements, [
+    "ALTER TABLE ward_flow.record_access ADD COLUMN snapshot_revision bigint;",
+    "ALTER TABLE ward_flow.record_access DROP CONSTRAINT record_access_surface_check;",
+    "ALTER TABLE ward_flow.record_access ADD CONSTRAINT record_access_surface_check CHECK (surface IN ('patient', 'movement', 'referral', 'list', 'tv', 'print', 'copy', 'download'));",
+    "INSERT INTO ward_flow.migrations(version) VALUES(19);",
+  ]);
+  assert.match(undo, /IS DISTINCT FROM 19/);
+  assert.match(undo, /surface IN \('print', 'copy', 'download'\) OR snapshot_revision IS NOT NULL/);
+  assert.match(undo, /DELETE FROM ward_flow\.migrations WHERE version = 19;/);
 });
 
 test("migration 13 only widens the record view screens, and its rollback keeps logged referral views", async () => {

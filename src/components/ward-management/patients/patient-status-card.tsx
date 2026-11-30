@@ -69,7 +69,7 @@ import { useOptionalWardFlowSelect } from "../ward-flow-provider";
 import { edById } from "../ward-sites";
 import { TRANSPORT_WHEREABOUTS } from "../ward-change-reasons";
 import { BLOCKERS_MEANING_NOTHING_IS_BLOCKING } from "../ward-model-vocabulary";
-import { awaitingWardAnswer, isWaitlistReason, waitlistStands } from "../ward-waitlist";
+import { awaitingWardAnswer, refusalDeclines } from "../ward-waitlist";
 
 /** One gate or fact on the status card: value, who owns it, when it last changed, at most one action. */
 interface StatusCell {
@@ -616,9 +616,7 @@ function statusFor(
     // counts as waitlisted, neither awaiting an answer nor declined.
     const pending = movement.referredUnitIds.filter((unitId) => awaitingWardAnswer(movement, unitId)).length;
     const waitlisted = movement.referredUnitIds.length - pending;
-    const refusals = movement.declines.filter(
-      (decline) => !isWaitlistReason(decline.reason) || !waitlistStands(movement, decline.unitId),
-    );
+    const refusals = refusalDeclines(movement);
     const declined = refusals.length;
     const lastDecline = refusals.at(-1);
     const noneAsked = movement.referredUnitIds.length === 0 && declined === 0;

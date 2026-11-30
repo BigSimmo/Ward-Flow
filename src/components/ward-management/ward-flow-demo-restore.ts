@@ -34,8 +34,10 @@ function isValidDemoPayload(value: unknown): value is WardFlowDemoPayload {
   return isValidStoredWardFlowState(value.state);
 }
 
+// Item 34 (30 Nov 2026 rulings, MECH-6): work done after midnight was wiped while the notice blamed
+// "an earlier day". Wording only: local demo work is still not kept past midnight (A2-15).
 const SAVE_FROM_EARLIER_DAY =
-  "The saved demonstration was from an earlier day, so a fresh synthetic demonstration has started for today.";
+  "Demonstration work on this device is not kept past midnight. The saved demonstration started before midnight, so a fresh synthetic demonstration has started for today.";
 
 const SAVE_REJECTED =
   "The saved demonstration could not be restored safely. A fresh synthetic demonstration has started.";

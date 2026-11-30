@@ -144,7 +144,7 @@ describe("a pull allocates a bed and marks nobody as arrived", () => {
       { type: "HANDOVER_READY", role: "ed" },
       { type: "TRANSPORT_ACCEPTED", role: "officer" },
       { type: "TRANSPORT_EN_ROUTE", role: "officer" },
-      { type: "PATIENT_COLLECTED", role: "officer" },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
     ] as const) {
       state = wardFlowReducer(state, { ...event, now: NOW, movementId: MOVEMENT_ID } as never);
     }

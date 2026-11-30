@@ -124,13 +124,23 @@ describe("E-03: a legal status change after a bed is held is re-checked before c
   it("D-189: never refuses collection after the status changes, and never refuses an arrival in transit", () => {
     const enRoute = send(fresh(), { type: "TRANSPORT_EN_ROUTE", role: "officer", movementId: "WF-030" }).next;
     const changed = toInvoluntary(enRoute, "WF-030");
-    const collected = send(changed, { type: "PATIENT_COLLECTED", role: "officer", movementId: "WF-030" });
+    const collected = send(changed, {
+      type: "PATIENT_COLLECTED",
+      identityChecked: true,
+      role: "officer",
+      movementId: "WF-030",
+    });
     expect(collected.refused, collected.reason).toBe(false);
 
     // A patient already moving when the status changes still arrives.
     let moving = fresh();
     for (const step of ["TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED"]) {
-      moving = send(moving, { type: step, role: "officer", movementId: "WF-030" }).next;
+      moving = send(moving, {
+        type: step,
+        role: "officer",
+        movementId: "WF-030",
+        ...(step === "PATIENT_COLLECTED" ? { identityChecked: true } : {}),
+      }).next;
     }
     expect(movement(moving, "WF-030").stage).toBe("moving");
     const arrived = send(toInvoluntary(moving, "WF-030"), {

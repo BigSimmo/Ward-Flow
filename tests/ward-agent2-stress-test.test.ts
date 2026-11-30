@@ -343,6 +343,7 @@ describe("Agent 2 Stress Test Suite", () => {
     // Patient collected (stage -> moving)
     state = wardFlowReducer(state, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: 140,
       movementId,

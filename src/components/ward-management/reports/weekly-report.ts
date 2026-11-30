@@ -181,7 +181,8 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
     .filter(isEdOriginJourney)
     .map((movement) => {
       const end = edWaitEnd(movement, now);
-      if (end === null) return null;
+      // Item 2 (30 Nov 2026 rulings): no recorded ED arrival never crosses the target.
+      if (end === null || movement.edArrivalNotRecorded) return null;
       const crossed = movement.openedAt + target;
       if (!(crossed >= week.start && crossed < week.countedEnd && end > crossed)) return null;
       const waitedMinutes = Math.min(end, week.countedEnd) - movement.openedAt;

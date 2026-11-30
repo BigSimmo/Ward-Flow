@@ -45,6 +45,11 @@ const MAX_TODO = 9;
 /** Files Josh ruled on (rule 4 only), relative to WARD_DIR, and the ruling. */
 const RULED_ON: ReadonlyArray<{ file: string; name: RegExp; ruling: string }> = [
   {
+    file: "use-ward-supabase-shared.ts",
+    name: /^HIDDEN_TAB_ALERTS_POLL_MS$/,
+    ruling: "D-300 item 15 (30 Nov 2026): desktop alerts keep checking about once a minute in a background tab.",
+  },
+  {
     file: "ward-model.ts",
     name: /^MORNING_ROLLUP_TIME(?:_RANGE)?_MINUTES$/,
     ruling: "D-17 (25 Sept): the 09:30 roll-up, adjustable 08:00 to 11:00, is Josh's own default.",
