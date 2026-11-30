@@ -107,8 +107,8 @@ export function noWardFitsLine(
   const one = rows.length === 1;
   const why =
     lockedBedNeeded.needed && !lockedBedNeeded.anyFree
-      ? `Needs a locked bed, and ${one ? "the one ward here has" : `none of these ${rows.length} wards has`} one free.`
-      : `${one ? "The one ward here does" : `None of these ${rows.length} wards does`} not fit every check.`;
+      ? `Needs a locked bed, and ${one ? "the one ward here has none" : `none of these ${rows.length} wards has one`} free.`
+      : `${one ? "The one ward here does not" : `None of these ${rows.length} wards`} fit${one ? "" : "s"} every check.`;
   const reasonable = rows.some((row) => !row.unsuitable && !row.noBed);
   return reasonable
     ? `${why} Tick a ward to ask it with a recorded reason, or find a bed elsewhere.`

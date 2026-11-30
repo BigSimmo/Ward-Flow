@@ -32,6 +32,14 @@ describe("noWardFitsLine", () => {
       "The one ward here does not fit every check. Find a bed elsewhere.",
     );
   });
+  it("keeps the negative meaning for one ward with no locked bed and for several unfit wards", () => {
+    expect(noWardFitsLine([review], { needed: true, anyFree: false })).toBe(
+      "Needs a locked bed, and the one ward here has none free. Tick a ward to ask it with a recorded reason, or find a bed elsewhere.",
+    );
+    expect(noWardFitsLine([review, review], { needed: false, anyFree: false })).toBe(
+      "None of these 2 wards fits every check. Tick a ward to ask it with a recorded reason, or find a bed elsewhere.",
+    );
+  });
 });
 
 describe("Ask wards when no ward fits", () => {
