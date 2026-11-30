@@ -391,7 +391,8 @@ function Matrix({
                   }}
                 >
                   {/* Note 8, issue 6 (Josh, 8 Nov 2026): plain boxes, no shading. Each says its count,
-                      a tag for how many are over 8h (red when anyone is over 24h) and its wait bands. */}
+                      an amber tag for how many are over 8h and its wait bands. Items 21, 25 and 48 (30 Nov
+                      2026 rulings): the tag never turns red for a wait over 24h (D-24, D-194 item 3). */}
                   {n === 0 ? (
                     <span className={polish.mxNone}>None</span>
                   ) : (
@@ -485,17 +486,19 @@ export function DelaysBoardGraphs(props: Props) {
   const legend =
     graph === "spread" ? (
       <>
+        {/* Items 21, 25 and 48 (30 Nov 2026 rulings): a dot past 24h is neutral (`rowTone`, D-24 and
+            D-194 item 3), so the key no longer pairs "Over 24h" with the act-now triangle. */}
         <span className={styles.lg}>
           <StatusGlyph tone="danger" size={9} />
-          {`Over ${H24}, or recorded legal time within ${hoursOrDuration(urgentMinutes)}`}
+          {`Recorded legal time within ${hoursOrDuration(urgentMinutes)}`}
         </span>
         <span className={styles.lg}>
           <StatusGlyph tone="warning" size={9} />
-          {`Over ${H8}, or recorded legal time within ${hoursOrDuration(soonMinutes)}`}
+          {`${H8} to ${H24}, or recorded legal time within ${hoursOrDuration(soonMinutes)}`}
         </span>
         <span className={styles.lg}>
           <StatusGlyph tone="neutral" size={9} />
-          Waiting
+          {`Waiting, including over ${H24}`}
         </span>
         <span className={styles.lg}>
           <span className={styles.lg8} />
@@ -513,7 +516,7 @@ export function DelaysBoardGraphs(props: Props) {
           {`Passes ${H8}`}
         </span>
         <span className={styles.lg}>
-          <StatusGlyph tone="danger" size={9} />
+          <StatusGlyph tone="neutral" size={9} />
           {`Passes ${H24}`}
         </span>
         <span className={styles.lg}>

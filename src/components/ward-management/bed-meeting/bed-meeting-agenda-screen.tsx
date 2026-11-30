@@ -1013,6 +1013,9 @@ function AgendaRow({
   const toggle = useRef<HTMLButtonElement>(null);
   const openActions = (item.record.meetingActions ?? []).filter((action) => action.doneAt === undefined);
   const urgent = urgencyOf(sectionId, item, now) !== null;
+  // Items 21, 25 and 48 (30 Nov 2026 rulings): an ED wait past 24 hours is Josh's default, never a limit
+  // (D-24, D-194 item 3), so it reads bold with the neutral ring. A run-out pull keeps its red mark.
+  const longWait = urgent && sectionId === "ed-waits";
   // Polish (Josh, 3 Nov 2026): a pulled bed's line names the ward holding it.
   const detail = sectionId === "holds" && wardName ? wardName : item.detail;
   return (
@@ -1032,8 +1035,8 @@ function AgendaRow({
         {/* Polish (Josh, 3 Nov 2026): the time is quiet inline text with its word beside it, red with
             a small dot when it is past the mark; the colour is never the only cue, the words say it too. */}
         {item.value ? (
-          <span className={cx(styles.figure, urgent && styles.figureUrgent)}>
-            {urgent ? <StatusGlyph tone="danger" size={6} /> : null}
+          <span className={cx(styles.figure, urgent && (longWait ? styles.figureLong : styles.figureUrgent))}>
+            {urgent ? <StatusGlyph tone={longWait ? "neutral" : "danger"} size={longWait ? 8 : 6} /> : null}
             <span className={styles.figureValue}>{item.value}</span>
             {/* Page tops (9 Nov 2026): an ED wait shows just its time; "waiting" stays for screen readers. */}
             {sectionId === "ed-waits" ? (
