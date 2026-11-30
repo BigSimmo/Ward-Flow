@@ -36,6 +36,8 @@
 .mono {
   font-family: var(--wf-mono);
   font-weight: 600;
+  /* Friction review U67: a time never breaks ("10:42 / am"). */
+  white-space: nowrap;
 }
 
 .eyebrow {
@@ -795,7 +797,7 @@ button.check[aria-pressed="true"] {
 
 .historyList > li {
   display: grid;
-  grid-template-columns: 2.75rem 0.75rem minmax(0, 1fr) auto;
+  grid-template-columns: 4.25rem 0.75rem minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--wf-s-2);
   padding: var(--wf-s-2) var(--wf-s-4);
@@ -815,7 +817,7 @@ button.check[aria-pressed="true"] {
 
 .reminderList > li {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  grid-template-columns: 4.25rem minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--wf-s-2);
   padding: var(--wf-s-2) var(--wf-s-4);
@@ -1226,7 +1228,7 @@ button.check[aria-pressed="true"] {
 
 .activity > li {
   display: grid;
-  grid-template-columns: 2.75rem 0.75rem minmax(0, 1fr);
+  grid-template-columns: 4.25rem 0.75rem minmax(0, 1fr);
   align-items: center;
   gap: var(--wf-s-2);
   color: var(--wf-ink-2);
@@ -1428,7 +1430,7 @@ button.check[aria-pressed="true"] {
   }
 
   .historyList > li {
-    grid-template-columns: 2.75rem 0.75rem minmax(0, 1fr);
+    grid-template-columns: 4.25rem 0.75rem minmax(0, 1fr);
     padding: var(--wf-s-2) var(--wf-s-1);
   }
 
