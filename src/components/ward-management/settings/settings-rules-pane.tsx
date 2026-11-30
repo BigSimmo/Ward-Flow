@@ -100,7 +100,7 @@ export function SettingsRulesPane({
   const awayFromDefault = rulesAwayFromDefault(draft);
   const surge = surgeChanges();
 
-  /** "2 forms in Early warning now", or "1 if saved (now 2)" while the draft moves the rule. */
+  /** "2 forms in Form early warning now", or "1 if saved (now 2)" while the draft moves the rule. */
   const effectFor = (key: RuleKey) => {
     // The executive view holds no individual records; the line above the cards already says so.
     if (!movements) return undefined;
@@ -310,7 +310,7 @@ export function SettingsRulesPane({
               sub="Shown as due soon"
               subTestId="setting-due-soon-desc"
               displayTestId="due-soon-display"
-              noun="early warning before a legal due time"
+              noun="form early warning before a legal due time"
               range={rangeOf("soon", "setting-due-soon", DUE_SOON_RANGE_MINUTES)}
               onChange={(minutes) =>
                 setRule({ dueSoonMinutes: minutes, dueSoonUrgentMinutes: clampDueSoonUrgent(rules.urgent, minutes) })
@@ -328,7 +328,7 @@ export function SettingsRulesPane({
               sub="Before a legal due time"
               subTestId="setting-due-soon-urgent-desc"
               displayTestId="due-soon-urgent-display"
-              noun="final warning before a legal due time"
+              noun="form final warning before a legal due time"
               max={clampDueSoonUrgent(DUE_SOON_URGENT_RANGE_MINUTES.max, rules.soon)}
               range={{
                 ...rangeOf("urgent", "setting-due-soon-urgent", DUE_SOON_URGENT_RANGE_MINUTES),
@@ -338,7 +338,7 @@ export function SettingsRulesPane({
               }}
               clampNote={
                 clampDueSoonUrgent(DUE_SOON_URGENT_RANGE_MINUTES.max, rules.soon) < DUE_SOON_URGENT_RANGE_MINUTES.max
-                  ? `Stays below Early warning (${RULES.find((rule) => rule.key === "soon")!.display(rules.soon)}).`
+                  ? `Stays below Form early warning (${RULES.find((rule) => rule.key === "soon")!.display(rules.soon)}).`
                   : undefined
               }
               onChange={(minutes) => setRule({ dueSoonUrgentMinutes: clampDueSoonUrgent(minutes, rules.soon) })}

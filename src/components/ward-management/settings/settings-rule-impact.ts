@@ -13,7 +13,7 @@ import type { RuleKey } from "./settings-rule-catalogue";
 export type RuleImpact = {
   /** Records the rule reaches with this configuration. */
   readonly count: number;
-  /** "past the target", "in Early warning": read after the count. */
+  /** "past the target", "in Form early warning": read after the count. */
   readonly words: string;
 };
 
@@ -57,9 +57,9 @@ export function ruleImpact(
         words: "past target",
       };
     case "soon":
-      return { count: formsInWarning(movements, now, configuration, "due"), words: "in Early warning" };
+      return { count: formsInWarning(movements, now, configuration, "due"), words: "in Form early warning" };
     case "urgent":
-      return { count: formsInWarning(movements, now, configuration, "critical"), words: "in Final warning" };
+      return { count: formsInWarning(movements, now, configuration, "critical"), words: "in Form final warning" };
     case "referralTarget":
       return { count: overdueSteps(movements, now, configuration, "referral_decision"), words: "past target" };
     case "transferTarget":
@@ -79,7 +79,7 @@ export function bedsPulledNow(movements: readonly Movement[]): number {
   return movements.filter((movement) => !movement.closure && movement.stage === "pulled").length;
 }
 
-/** "1 form in Early warning", "Nobody past target", with the noun named, zero too (round 2 wording rule). */
+/** "1 form in Form early warning", "Nobody past target", with the noun named, zero too (round 2 wording rule). */
 export function impactText(impact: RuleImpact, noun: { one: string; many: string } | null): string {
   if (impact.count === 0) {
     const none = noun === null ? "None" : noun.many === "people" ? "Nobody" : `No ${noun.many}`;

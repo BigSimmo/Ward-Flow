@@ -82,10 +82,10 @@ export function ruleDiffs(before: WardConfiguration, after: WardConfiguration): 
   if (a.morning !== b.morning)
     parts.push(`Morning bed numbers due ${settingsClock(a.morning)} to ${settingsClock(b.morning)}`);
   if (a.soon !== b.soon) {
-    parts.push(`Early warning ${shortDuration(a.soon)} to ${shortDuration(b.soon)}`);
+    parts.push(`Form early warning ${shortDuration(a.soon)} to ${shortDuration(b.soon)}`);
   }
   if (a.urgent !== b.urgent) {
-    parts.push(`Final warning ${shortDuration(a.urgent)} to ${shortDuration(b.urgent)}`);
+    parts.push(`Form final warning ${shortDuration(a.urgent)} to ${shortDuration(b.urgent)}`);
   }
   if (a.referralTarget !== b.referralTarget) {
     parts.push(`Referral decision ${shortDuration(a.referralTarget)} to ${shortDuration(b.referralTarget)}`);

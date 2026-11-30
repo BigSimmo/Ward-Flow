@@ -174,7 +174,7 @@ export function RuleRow({
   noun: string;
   /** Stepper ceiling when it is tighter than the range (the first warning stays below the second). */
   max?: number;
-  /** Why the live range is tighter than the full one ("Stays below Early warning (3h)."). */
+  /** Why the live range is tighter than the full one ("Stays below Form early warning (3h)."). */
   clampNote?: string;
   range: RuleRange;
   onChange: (value: number) => void;

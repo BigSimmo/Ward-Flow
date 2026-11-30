@@ -48,11 +48,11 @@ function renderSettings() {
 
 /* v10: each warning is one stepper (a spinbutton between minus and plus); no slider. */
 function urgentStepper() {
-  return screen.getByRole("spinbutton", { name: "Final warning before a legal due time" });
+  return screen.getByRole("spinbutton", { name: "Form final warning before a legal due time" });
 }
 
 function soonStepper() {
-  return screen.getByRole("spinbutton", { name: "Early warning before a legal due time" });
+  return screen.getByRole("spinbutton", { name: "Form early warning before a legal due time" });
 }
 
 const valueOf = (stepper: HTMLElement) => Number(stepper.getAttribute("aria-valuenow"));
@@ -84,7 +84,7 @@ describe("settings screen due-time warning rows", () => {
     renderSettings();
     expect(screen.getByTestId("probe-due-soon-urgent")).toHaveTextContent(String(DUE_SOON_URGENT_MINUTES));
 
-    fireEvent.click(screen.getByRole("button", { name: "Increase final warning before a legal due time" }));
+    fireEvent.click(screen.getByRole("button", { name: "Increase form final warning before a legal due time" }));
     expect(screen.getByTestId("due-soon-urgent-display")).toHaveValue("1h 15m");
     expect(valueOf(urgentStepper())).toBe(DUE_SOON_URGENT_MINUTES + 15);
     // Not dispatched yet.
@@ -102,7 +102,7 @@ describe("settings screen due-time warning rows", () => {
 
   it("never lets the first warning's stepper reach or pass the second, so Save could never send a refused payload", () => {
     renderSettings();
-    const increase = screen.getByRole("button", { name: "Increase final warning before a legal due time" });
+    const increase = screen.getByRole("button", { name: "Increase form final warning before a legal due time" });
 
     // 15-minute steps from 60 would reach 180 (equal to the second warning) after 8 clicks;
     // the clamp must stop it one urgent-step short of that, at 165, and hold it there.
@@ -128,7 +128,7 @@ describe("settings screen due-time warning rows", () => {
 
   it("decreasing the second warning down to the first pulls the first down with it, keeping it strictly lower", () => {
     renderSettings();
-    const decreaseSoon = screen.getByRole("button", { name: "Decrease early warning before a legal due time" });
+    const decreaseSoon = screen.getByRole("button", { name: "Decrease form early warning before a legal due time" });
 
     // 30-minute steps from 180 reach 60 (equal to the untouched first warning) after 4 clicks,
     // and 30 (the second warning's own floor) after 5; the first must be pulled down each time
