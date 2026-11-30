@@ -1,3 +1,4 @@
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { transportLeg, transportNeedState } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
@@ -28,7 +29,7 @@ export function movementNextStep(movement: Movement): MovementNextStep | null {
       return { label: "Ask wards", owner: COORDINATOR_OWNER, kind: "refer" };
     case "destination_review": {
       if (movement.escalation !== undefined) {
-        return { label: "Escalated", owner: movement.escalation.contact, kind: "wait" };
+        return { label: "Escalated", owner: escalationContactLabel(movement.escalation.contact), kind: "wait" };
       }
       // A live request means a ward still owes an answer, whatever earlier wards said. With none
       // left, every ward asked has declined (or the request was withdrawn): the coordinator escalates.

@@ -6,6 +6,7 @@
 //
 // Waiting redesign (round 8, approved 31 Oct 2026): Summary and Wards tabs, pinned links, and the
 // recorded form time as typed, with no countdown (D-93).
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Ban, CircleCheck, Flag, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
@@ -319,7 +320,7 @@ export function PersonPanel({
                   <Flag size={14} aria-hidden="true" className={polish.pNoteIcon} />
                   <span>
                     <strong>Escalated {ago(now - escalation.at)}</strong>
-                    {` (${formatInstantWithDay(escalation.at, now)}) to ${escalation.contact}`}
+                    {` (${formatInstantWithDay(escalation.at, now)}) to ${escalationContactLabel(escalation.contact)}`}
                     {/* The three escalation facts stay on the note: when, who to, and which wards were
                     tried, by name, since a ward tried but never asked is named nowhere else. */}
                     {triedUnits.length === 0 ? (
@@ -857,7 +858,7 @@ export function Registers({
                   <span className={styles.browText}>
                     <span className={styles.ell}>{patientOf(movement).formalName}</span>
                     <small className={styles.ell}>
-                      {`To ${escalation.contact}, ${formatInstantWithDay(escalation.at, now)}`}
+                      {`To ${escalationContactLabel(escalation.contact)}, ${formatInstantWithDay(escalation.at, now)}`}
                       {escalationRecords(movement).length > 1
                         ? ` · escalated ${escalationRecords(movement).length} times`
                         : null}

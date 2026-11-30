@@ -1,3 +1,4 @@
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import type { WardBarSegment } from "@/components/ward-management/ward-bar";
 // ⚠️ CORRECTION 4. `Instant` is exported by ward-clock, not ward-model — the plan imported it from
 // ward-model, which is a type error the test suite could never have caught, because vitest does not
@@ -416,7 +417,7 @@ export function lastRecordedActivity(movement: Movement, now: Instant): { at: In
      * typecheck cannot object to a correct string; and the screen renders whatever it is handed.
      * The only thing that could catch it was reading the two sentences side by side on the page.
      */
-    candidates.push({ at: movement.escalation.at, what: `escalated to ${movement.escalation.contact}` });
+    candidates.push({ at: movement.escalation.at, what: `escalated to ${escalationContactLabel(movement.escalation.contact)}` });
   }
   for (const withdrawal of movement.withdrawnReferrals) {
     candidates.push({ at: withdrawal.at, what: "a referral was withdrawn" });

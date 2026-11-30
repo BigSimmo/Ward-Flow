@@ -1,3 +1,4 @@
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import {
   renderAllDelays as renderAndShowGroups,
   showEveryDelayRow,
@@ -531,7 +532,8 @@ describe("the Delays screen", () => {
 
       expect(note, `the escalation time is missing for ${movement.id}`).toHaveTextContent(/escalated/iu);
       expect(note, `who it was escalated to is missing for ${movement.id}`).toHaveTextContent(
-        movement.escalation?.contact ?? "",
+        // U29: shown through the display label; the saved value stays.
+        escalationContactLabel(movement.escalation?.contact ?? ""),
       );
       // Every ward tried, by NAME rather than by id — an id is not a fact a coordinator can use.
       const tried = movement.escalation?.triedUnitIds ?? [];

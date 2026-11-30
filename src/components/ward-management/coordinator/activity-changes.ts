@@ -1,5 +1,6 @@
 "use client";
 
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { useCallback, useMemo, useState } from "react";
 import { HOME_REGION_NOT_RECORDED, ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 
@@ -133,7 +134,7 @@ function changeLines(changes: ChangesSinceLastLook, context: LineContext): Chang
       group: "escalations",
       tone: "warning",
       ...person(nameOf(movement)),
-      text: movement.escalation ? `escalated to ${movement.escalation.contact}` : "escalated",
+      text: movement.escalation ? `escalated to ${escalationContactLabel(movement.escalation.contact)}` : "escalated",
       at: movement.escalation?.at,
       alsoInAlerts: alertMovementIds.has(id),
     });
