@@ -1237,6 +1237,19 @@ export function ReferralMatchView({
                 <strong>{NOT_RECORDED_LABEL}.</strong>
               </p>
             ) : null}
+            {/* Psychology audit P18 (group B, 30 Nov 2026 mock-up): with every ward reading "Fits", the
+                line that says the order means nothing sits where the eye is, above the first group,
+                not at the panel's foot. No sort is offered (D-110: neutral order, no best match). */}
+            {tier1Candidates.length +
+              tier2Candidates.length +
+              staleCandidates.length +
+              reasonCandidates.length +
+              unsuitableCandidates.length >
+            0 ? (
+              <p className={ph.matchHint} data-testid="ward-referral-match-order">
+                Wards are in fixed network order in each group, not ranked.
+              </p>
+            ) : null}
             {group("Fits, bed ready", tier1Candidates, "yes")}
             {group("Fits, no bed now", tier2Candidates, "nobed")}
             {group("Fits, bed count old", staleCandidates, "stale")}
@@ -1284,10 +1297,7 @@ export function ReferralMatchView({
                 <Info size={14} aria-hidden="true" />
                 <strong>Not approved for clinical use.</strong> Why?
               </summary>
-              <p>
-                This view places nobody: a coordinator decides each placement, one at a time. Wards are in fixed network
-                order in each group.
-              </p>
+              <p>This view places nobody: a coordinator decides each placement, one at a time.</p>
             </details>
             {/* The invented-travel-times sentence stays visible wherever a band is shown, never folded. */}
             <p className={notes.travelNote} data-testid="ward-referral-match-synthetic-notice">
