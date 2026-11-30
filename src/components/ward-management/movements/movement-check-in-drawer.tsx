@@ -117,7 +117,7 @@ export function MovementCheckInDrawer({
         ? {
             verb: "Mark collected",
             heading: "Record the patient collected",
-            blocked: collectedBlockedReason(movement, who),
+            blocked: collectedBlockedReason(movement, who, identityTicked),
             run: () => {
               if (collectionGaps(movement, units).length > 0) {
                 setCollectCheck(true);

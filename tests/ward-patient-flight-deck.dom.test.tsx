@@ -112,6 +112,12 @@ describe("unified Patient Now clinical flight deck", () => {
     fireEvent.click(screen.getByRole("button", { name: "Provider accepted job" }));
     fireEvent.click(screen.getByRole("button", { name: "Vehicle en route" }));
     fireEvent.click(screen.getByRole("button", { name: "Mark moving · patient collected" }));
+    // Item 5 (30 Nov 2026 rulings): the arrival identity check comes first at collection.
+    fireEvent.click(
+      within(screen.getByTestId("ward-patient-collect-identity")).getByRole("button", {
+        name: "Identity checked · collected",
+      }),
+    );
     // Audit S-2 / A4-11 (13 Oct 2026): fit to travel and Form 4A are not recorded on this journey,
     // so the step warns and asks for a reason; it never blocks the coordinator.
     const check = screen.getByTestId("ward-patient-collect-check");

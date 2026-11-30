@@ -136,7 +136,16 @@ export function enRouteBlockedReason(movement: Movement, who?: string): string |
  * covers a second attempt — and this stays a faithful mirror rather than adding a check the reducer
  * lacks. ⚠️ That sentence was true while the function omitted closure entirely; it describes one
  * deliberate omission and was silent about an accidental one. See the block above the group. */
-export function collectedBlockedReason(movement: Movement, who?: string): string | undefined {
+/** Item 5 (30 Nov 2026 rulings): why Collected waits when the identity tick is not yet made. */
+export const COLLECTION_IDENTITY_NEEDED =
+  "Check the name, UMRN and date of birth with the sending team first, then tick Identity checked.";
+
+export function collectedBlockedReason(
+  movement: Movement,
+  who?: string,
+  /** Whether this desk has made the identity check; left out, only the stage is checked. */
+  identityChecked?: boolean,
+): string | undefined {
   // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
   if (movement.closure) {
     return `${who ?? "This patient"} has already closed (${movement.closure.reason}). A patient cannot be collected for a movement that has ended.`;
@@ -152,6 +161,8 @@ export function collectedBlockedReason(movement: Movement, who?: string): string
       `${movement.transport?.enRouteAt === undefined ? "not en route" : "en route"}).`
     );
   }
+  // Item 5 (30 Nov 2026 rulings): the engine refuses a collection without the identity check.
+  if (identityChecked === false) return COLLECTION_IDENTITY_NEEDED;
   return undefined;
 }
 

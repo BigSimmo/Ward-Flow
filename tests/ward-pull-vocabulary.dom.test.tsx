@@ -103,7 +103,7 @@ function ArrivalDriverHarness({ movementId, unitId }: { movementId: string; unit
         data-testid={`drive-arrival-${movementId}`}
         onClick={() => {
           dispatch({ type: "TRANSPORT_EN_ROUTE", role: "officer", now, movementId });
-          dispatch({ type: "PATIENT_COLLECTED", role: "officer", now, movementId });
+          dispatch({ type: "PATIENT_COLLECTED", identityChecked: true, role: "officer", now, movementId });
           dispatch({ type: "PATIENT_ARRIVED", role: "coordinator", now, movementId, actingUnitId: unitId });
         }}
       >

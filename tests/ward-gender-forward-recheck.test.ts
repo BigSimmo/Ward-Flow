@@ -200,6 +200,7 @@ describe("P1-3: every named forward step refuses once the held ward no longer su
     ]);
     const after = wardFlowReducer(state, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: NOW,
       movementId: "WF-P13-TEST",

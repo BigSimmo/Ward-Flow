@@ -29,6 +29,7 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
+import { COLLECTION_IDENTITY_REFUSAL } from "./ward-transport-collection-events";
 import { transportExceptionRecord } from "@/components/ward-management/ward-transport-checks";
 import { movementBedReservation, pendingNumberedReservations } from "./ward-movement-bed-hold";
 import { pulledBedAvailability } from "./ward-ready-beds";
@@ -296,6 +297,14 @@ export function reduceTransportEvent(
             `${movement.transport?.enRouteAt !== undefined ? "en route" : "not en route"})`,
         );
       }
+      /**
+       * Item 5 (30 Nov 2026 rulings, CLIN Q5, #236): the identity check is required when transport
+       * collects a person. Wrong person into a vehicle is Major harm and the check costs one tap,
+       * so a collection without it is refused. It replaces "absent never blocks a collection".
+       */
+      if (event.identityChecked !== true) {
+        return reject(state, event, COLLECTION_IDENTITY_REFUSAL);
+      }
       // P1-3 (Ward Lead ruling, 17 September 2026) — see `heldUnitGenderRefusal`'s own doc comment.
       // The last of the four re-checks: `PATIENT_ARRIVED` deliberately has none.
       const collectedGenderRefusal = heldUnitGenderRefusal(state, movement, event.now);
@@ -323,8 +332,8 @@ export function reduceTransportEvent(
           ...movement.transport,
           collectedAt: movement.transport.collectedAt ?? event.now,
           ...(collectedException ? { exceptions: [...(movement.transport.exceptions ?? []), collectedException] } : {}),
-          // #236: recorded only when the crew tapped it. Absent never blocks a collection.
-          ...(event.identityChecked === true ? { identityChecked: { at: event.now, by: event.role } } : {}),
+          // #236 and item 5 (30 Nov 2026 rulings): required above, so always recorded.
+          identityChecked: { at: event.now, by: event.role },
         },
         // Nothing is blocking a patient who is in a vehicle — and the SEED already says so in these
         // exact words on its two `moving` movements. Reused verbatim rather than reworded.

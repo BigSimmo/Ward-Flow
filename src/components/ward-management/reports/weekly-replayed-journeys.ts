@@ -127,7 +127,13 @@ function walk(): readonly Movement[] {
     steps.push({ type: "HANDOVER_READY", role: ACTED_AS.ed, now: at + 20, movementId });
     steps.push({ type: "TRANSPORT_ACCEPTED", role: ACTED_AS.officer, now: at + 25, movementId });
     steps.push({ type: "TRANSPORT_EN_ROUTE", role: ACTED_AS.officer, now: at + 30, movementId });
-    steps.push({ type: "PATIENT_COLLECTED", role: ACTED_AS.officer, now: collectedAt, movementId });
+    steps.push({
+      type: "PATIENT_COLLECTED",
+      role: ACTED_AS.officer,
+      now: collectedAt,
+      movementId,
+      identityChecked: true,
+    });
     steps.push({ type: "PATIENT_ARRIVED", role: ACTED_AS.coordinator, now: collectedAt + travel, movementId });
     if (!steps.every(dispatch)) continue;
     const finished = state.movements.find((candidate) => candidate.id === movementId);

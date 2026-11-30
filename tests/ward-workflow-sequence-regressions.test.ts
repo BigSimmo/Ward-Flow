@@ -138,6 +138,7 @@ describe("intervening actions and physical provenance", () => {
     } as WardFlowEvent);
     const resumed = apply(corrected, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: now + 1,
       movementId: movement.id,

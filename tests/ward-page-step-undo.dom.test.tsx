@@ -62,6 +62,12 @@ describe("Transport stage step with Undo", () => {
     const select = screen.queryByTestId("ward-officer-select-WF-005");
     if (select) fireEvent.click(select);
     fireEvent.click(screen.getByTestId("ward-officer-enroute-WF-005"));
+    // Item 5 (30 Nov 2026 rulings): Collected waits for the identity tick, then is next.
+    expect(screen.getByTestId("ward-officer-stepper-WF-005")).toHaveAttribute(
+      "aria-label",
+      "Transport stage: En route, blocked before collected",
+    );
+    fireEvent.click(screen.getByTestId("ward-officer-identity-check-WF-005"));
     expect(screen.getByTestId("ward-officer-stepper-WF-005")).toHaveAttribute(
       "aria-label",
       "Transport stage: En route, next collected",

@@ -158,7 +158,7 @@ function journey() {
   const enroute = step(crew, { type: "TRANSPORT_EN_ROUTE", role: "officer", now: t(90), movementId: MOVE }, "en route");
   const collected = step(
     enroute,
-    { type: "PATIENT_COLLECTED", role: "officer", now: t(100), movementId: MOVE },
+    { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer", now: t(100), movementId: MOVE },
     "collected",
   );
   const arrived = step(
@@ -550,7 +550,7 @@ const transportSpec: Spec = {
       } as WardFlowEvent,
       TRANSPORT_ACCEPTED: { ...base, type: "TRANSPORT_ACCEPTED", role: "officer" },
       TRANSPORT_EN_ROUTE: { ...base, type: "TRANSPORT_EN_ROUTE", role: "officer" },
-      PATIENT_COLLECTED: { ...base, type: "PATIENT_COLLECTED", role: "officer" },
+      PATIENT_COLLECTED: { ...base, type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
       PATIENT_ARRIVED: { ...base, type: "PATIENT_ARRIVED", role: "coordinator" },
       CANCEL_TRANSPORT: { ...base, type: "CANCEL_TRANSPORT", role: "ed", reason: "job_created_in_error" },
       STOP_TRANSPORT: {

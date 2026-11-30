@@ -50,7 +50,8 @@ type Case = {
 const CASES: readonly Case[] = [
   { action: "TRANSPORT_ACCEPTED", permits: (movement) => acceptedBlockedReason(movement) },
   { action: "TRANSPORT_EN_ROUTE", permits: (movement) => enRouteBlockedReason(movement) },
-  { action: "PATIENT_COLLECTED", permits: (movement) => collectedBlockedReason(movement) },
+  // Item 5 (30 Nov 2026 rulings): the crew has ticked the identity check, as the screen requires.
+  { action: "PATIENT_COLLECTED", permits: (movement) => collectedBlockedReason(movement, undefined, true) },
   {
     action: "PATIENT_ARRIVED",
     permits: (movement, units) =>
@@ -65,7 +66,13 @@ const NOW = 900;
 
 function driveFrom(state: WardFlowState, movement: Movement, action: OfficerEvent["type"]) {
   const before = state.rejections.length;
-  const event: OfficerEvent = { type: action, role: "officer", now: NOW, movementId: movement.id };
+  const event = {
+    type: action,
+    role: "officer",
+    now: NOW,
+    movementId: movement.id,
+    ...(action === "PATIENT_COLLECTED" ? { identityChecked: true as const } : {}),
+  } as OfficerEvent;
   const next = wardFlowReducer(state, event);
   return { filed: next.rejections.slice(before), state: next };
 }
@@ -258,6 +265,7 @@ describe("every officer action the screen enables is one the reducer will accept
     // rather than the predicate being checked against my belief about the reducer.
     const pressed = wardFlowReducer(closed, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: "officer",
       now: NOW + 2,
       movementId: ready.id,

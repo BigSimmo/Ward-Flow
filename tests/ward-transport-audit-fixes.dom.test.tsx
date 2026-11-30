@@ -241,6 +241,8 @@ describe("Officer Collected with an open check (A4-11, S-2) and Need forms (A4-1
     await act(async () => {
       fireEvent.click(screen.getByTestId("ward-officer-enroute-WF-005"));
     });
+    // Item 5 (30 Nov 2026 rulings): the identity tick is required before Collected.
+    fireEvent.click(screen.getByTestId("ward-officer-identity-check-WF-005"));
     await act(async () => {
       fireEvent.click(screen.getByTestId("ward-officer-collect-WF-005"));
     });

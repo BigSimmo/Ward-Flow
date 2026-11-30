@@ -93,6 +93,7 @@ function collected(state: WardFlowState) {
   expect(enRoute.rejections, "TRANSPORT_EN_ROUTE was itself refused, so nothing below holds").toHaveLength(0);
   const patientCollected = wardFlowReducer(enRoute, {
     type: "PATIENT_COLLECTED",
+    identityChecked: true,
     role: "officer",
     now: NOW + 6,
     movementId,

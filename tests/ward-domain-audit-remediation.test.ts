@@ -165,7 +165,7 @@ describe("audit domain regressions — valid producers and complete recovery", (
       { type: "HANDOVER_READY", role: "ed" },
       { type: "TRANSPORT_ACCEPTED", role: "officer" },
       { type: "TRANSPORT_EN_ROUTE", role: "officer" },
-      { type: "PATIENT_COLLECTED", role: "officer" },
+      { type: "PATIENT_COLLECTED", identityChecked: true, role: "officer" },
     ])
       f.send({ ...event, movementId: f.movementId });
     const collected = f.state;

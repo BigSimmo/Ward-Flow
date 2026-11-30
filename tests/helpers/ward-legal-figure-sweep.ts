@@ -933,9 +933,11 @@ function candidatesForMovements(
         reason: WARD_REQUEST_WITHDRAWAL_REASONS[0],
       }));
     case "HANDOVER_READY":
+    case "PATIENT_COLLECTED":
+      // Item 5 (30 Nov 2026 rulings): collection needs the identity check.
+      return movementIds.map((movementId) => ({ type, role, now, movementId, identityChecked: true as const }));
     case "TRANSPORT_ACCEPTED":
     case "TRANSPORT_EN_ROUTE":
-    case "PATIENT_COLLECTED":
     case "PATIENT_ARRIVED":
       return movementIds.map((movementId) => ({ type, role, now, movementId }));
     case "CONFIRM_CAPACITY":
@@ -3305,6 +3307,7 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
 
     const stopCollected = wardFlowReducer(stopEnRoute, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: EVENT_ROLE.PATIENT_COLLECTED[0],
       now: NOW_ANCHOR,
       movementId: forCancel.movementId,
@@ -3469,6 +3472,7 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
     ).toEqual([]);
     const arrivalCollected = wardFlowReducer(arrivalEnRoute, {
       type: "PATIENT_COLLECTED",
+      identityChecked: true,
       role: EVENT_ROLE.PATIENT_COLLECTED[0],
       now: NOW_ANCHOR,
       movementId: forArrival.movementId,

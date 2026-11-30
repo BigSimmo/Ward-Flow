@@ -208,6 +208,8 @@ describe("officer screen's empty state names both exclusions isOfficerJob applie
     for (const id of acceptedOnly) {
       selectIfNeeded(id);
       await act(async () => fireEvent.click(screen.getByTestId(`ward-officer-enroute-${id}`)));
+      // Item 5 (30 Nov 2026 rulings): the identity tick is required before Collected.
+      fireEvent.click(screen.getByTestId(`ward-officer-identity-check-${id}`));
       await act(async () => fireEvent.click(screen.getByTestId(`ward-officer-collect-${id}`)));
       await confirmCollectCheckIfAsked();
       await act(async () => fireEvent.click(screen.getByTestId(`ward-officer-arrive-${id}`)));

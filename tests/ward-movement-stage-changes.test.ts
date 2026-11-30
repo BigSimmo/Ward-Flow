@@ -345,6 +345,7 @@ function buildDrivenFixture() {
 
   const s10 = wardFlowReducer(s9, {
     type: "PATIENT_COLLECTED",
+    identityChecked: true,
     role: "officer",
     now: t(100),
     movementId: MOVEMENT_ID,
