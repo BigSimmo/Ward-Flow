@@ -15,8 +15,6 @@
 }
 
 .text {
-  /* Set here too: the tag's own nowrap can lose to a tile rule when the CSS chunks load in another order. */
-  white-space: nowrap;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
