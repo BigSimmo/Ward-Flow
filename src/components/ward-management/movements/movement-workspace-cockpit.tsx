@@ -716,7 +716,9 @@ export function MovementWorkspaceCockpit({
                 progressText ??
                 (refusalDeclines(patient).length === 0
                   ? "No ward has refused this patient"
-                  : patient.declines.map((decline) => unitName(decline.unitId)).join(", "))
+                  : refusalDeclines(patient)
+                      .map((decline) => unitName(decline.unitId))
+                      .join(", "))
               }
             />
             {deadline !== undefined && patient.legalForm ? (
@@ -984,7 +986,8 @@ export function MovementWorkspaceCockpit({
               <div className={styles.panelCardBody}>
                 {refusalDeclines(patient).length > 0 ? (
                   <ol className={styles.timelineList}>
-                    {patient.declines.map((decline, index) => (
+                    {/* Fable SF3: the list matches its count; a standing "no bed yet" is not a decline. */}
+                    {refusalDeclines(patient).map((decline, index) => (
                       <li className={styles.timelineItem} key={`${decline.unitId}-${decline.at}-${index}`}>
                         <time className={styles.timelineWhen}>{formatInstantWithDay(decline.at, now)}</time>
                         <span className={styles.timelineWhat}>
