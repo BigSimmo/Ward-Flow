@@ -78,6 +78,7 @@ export function handoverSignOffChecks({
             {
               id: "print",
               done: false,
+              optional: true as const,
               text: "No copy prepared for printing yet",
               action: onPrint ? { label: "Print handover", onClick: onPrint } : undefined,
             },
@@ -88,6 +89,7 @@ export function handoverSignOffChecks({
       : {
           id: "meet",
           done: false,
+          optional: true as const,
           text: "Meeting not timed",
           action: onStartMeeting ? { label: "Start meeting timer", onClick: onStartMeeting } : undefined,
         },

@@ -26,17 +26,22 @@ export function CheckingList({
   watchHighlight,
   onWatch,
   showLabel = true,
+  nonZeroOnly = false,
 }: {
   checks: Checks;
   watchHighlight: AlertKind | null;
   onWatch: (kind: AlertKind | undefined) => void;
   showLabel?: boolean;
+  /** U19: a quiet ward lists only the conditions with a count, and says how many are clear. */
+  nonZeroOnly?: boolean;
 }) {
+  const shown = nonZeroOnly ? checks.filter((check) => check.n > 0) : checks;
+  const clear = checks.length - shown.length;
   return (
     <div className={styles.checking}>
       {showLabel ? <span className={styles.checkingLabel}>Checking</span> : null}
       <ul className={styles.checkList} aria-label="Conditions checked">
-        {checks.map((check) => {
+        {shown.map((check) => {
           const scopeId = `alerts-check-${check.key}`;
           const body = (
             <>
@@ -70,6 +75,14 @@ export function CheckingList({
             </li>
           );
         })}
+        {nonZeroOnly && clear > 0 ? (
+          <li aria-label={`${clear} other conditions clear`} data-zero="true">
+            <span className={styles.check}>
+              <span className={styles.mono}>{clear}</span>
+              other conditions clear
+            </span>
+          </li>
+        ) : null}
         <li aria-label="Not checked: handover sheets" className={styles.notChecked}>
           <span className={styles.check} title="Nothing in this system records when a shift hands over.">
             <X size={12} aria-hidden="true" />

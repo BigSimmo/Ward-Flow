@@ -157,16 +157,19 @@ export function FormRow({
               <strong className={styles.leftValue}>{typedClock(dueAt!, now, dayZero)}</strong>
               <span className={styles.sub}>{standingWord(standing, thresholds)}</span>
             </span>
-            <span className={styles.sub}>
-              {standing === "passed" ? "Ended" : "Ends"}
-              {extended ? ", extended" : ""}
-            </span>
+            {/* U25 (30 Nov 2026): the column is headed Ends, so a row says only what differs. */}
+            {standing === "passed" || extended ? (
+              <span className={styles.sub}>
+                {standing === "passed" ? "Ended" : ""}
+                {standing === "passed" && extended ? ", extended" : extended ? "Extended" : ""}
+              </span>
+            ) : null}
           </>
         ) : (
           <>
             <span className={styles.leftLine}>
               <span className={styles.sub}>
-                {movement.formedAt === undefined ? "No time written" : "No expiry typed"}
+                {movement.formedAt === undefined ? "No time written" : "No end time recorded"}
               </span>
             </span>
             <span className={cx(styles.sub, styles.mono)}>In ED {durText(now - movement.openedAt)}</span>

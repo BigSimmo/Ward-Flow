@@ -213,10 +213,11 @@ function rowTiming(
   dayZero: Date | undefined,
 ): { value?: string; word?: string; state: string; tone: WfTone; stateTone?: WfTone } {
   if (movement && /bed pull|pulls? expired/i.test(item.title) && movement.pullExpiresAt !== undefined) {
-    // pop-alerts (Josh, 31 Oct 2026): "Past pull limit", because "overdue" means form times.
+    // pop-alerts (Josh, 31 Oct 2026): never "overdue", which means form times. U28 (30 Nov 2026): the
+    // one name the Alerts row uses, "Pull expired".
     return {
       value: durMinutes(now - movement.pullExpiresAt),
-      state: "Past pull limit",
+      state: "Pull expired",
       tone: "danger",
       stateTone: "danger",
     };
