@@ -128,7 +128,7 @@ describe("Q004 refinement interaction regressions", () => {
     // nothing to act on, and no row is pressed until a coordinator picks one.
     expect(screen.queryByTestId("home-placement-prompt")).toBeNull(); // notes 4: no at-rest prompt
     expect(document.querySelector('aside[aria-label="Placement"]')).toBeNull();
-    expect(screen.queryByLabelText("Referral placement")).toBeNull();
+    expect(screen.queryByLabelText("Decide referral")).toBeNull();
 
     fireEvent.click(row);
     expect(screen.queryByTestId("home-placement-prompt")).toBeNull();

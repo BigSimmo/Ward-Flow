@@ -125,7 +125,7 @@ export function HomePlacementDrawer({
   const accepted = movement?.acceptedUnitId
     ? flow.units.find((unit) => unit.id === movement.acceptedUnitId)
     : undefined;
-  const title = referral ? "Referral placement" : movement ? "Placement" : "Alert";
+  const title = referral ? "Decide referral" : movement ? "Placement" : "Alert";
 
   const foot = (
     <>

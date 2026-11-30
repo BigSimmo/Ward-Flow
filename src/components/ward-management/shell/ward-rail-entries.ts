@@ -149,7 +149,9 @@ const ROLE_MENU_DEFINITIONS: Record<WardChromeRole, RoleMenuDefinition> = {
   ward: {
     main: [
       ["wards", "My ward"],
-      ["movements", "Coming and going"],
+      // U55 (Q5, Josh 30 Nov 2026): the rail says Movements, as the dock and the page do. The ward
+      // home card keeps its title "Coming and going".
+      ["movements", "Movements"],
       ["referrals", "Referrals to answer"],
       // D-285: the patient finder is "Find" on every login.
       ["search", "Find"],

@@ -347,7 +347,7 @@ export const LATE_JOBS: readonly HowTo[] = [
     title: "Take the tour again",
     keywords: "tour tutorial guide walkthrough learn start",
     answer:
-      "Open Help. Under Learn BedChart, Tour of your desk shows its chapters: press Start, or Resume where you stopped. Show me around this screen, at the top of Help, walks the screen you are on.",
+      "Open Help. Under Learn BedChart, Tours shows your desk tour's chapters: press Desk tour, or Resume desk tour where you stopped. Show me around this screen, at the top of Help, walks the screen you are on.",
     desks: EVERY_DESK,
     showMe: [
       {

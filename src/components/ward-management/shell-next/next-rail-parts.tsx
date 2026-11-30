@@ -296,14 +296,20 @@ export function RailReadyLine({ metro, ready, scope }: { metro: number | null; r
     <span className={parts.readyStack}>
       {metro !== null ? (
         <span className={parts.readyMetro}>
-          Metro <b>{formatOccupancyPercent(metro)}</b>
+          Metro wards <b>{formatOccupancyPercent(metro)}</b>
         </span>
       ) : null}{" "}
       <span>
-        {scope} <b>{ready}</b> ready
+        {/* U31: "Network" read as a second occupancy figure beside the hero's; the card says whose. */}
+        {readyScopeShown(scope)} <b>{ready}</b> ready
       </span>
     </span>
   );
+}
+
+/** U31: the network's Ready figure reads "All wards", so it never reads as a second occupancy figure. */
+export function readyScopeShown(scope: string): string {
+  return scope === NETWORK_SCOPE_WORD ? "All wards" : scope;
 }
 
 /**
