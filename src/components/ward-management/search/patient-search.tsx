@@ -1209,7 +1209,7 @@ export function PatientSearchPage({
               })}
             </div>
 
-            <label htmlFor="ward-patient-search-wait">Wait Band</label>
+            <label htmlFor="ward-patient-search-wait">Wait band</label>
             <select
               tabIndex={-1}
               id="ward-patient-search-wait"
@@ -1311,7 +1311,7 @@ export function PatientSearchPage({
               <option value="WACHS">WACHS</option>
             </select>
 
-            <label htmlFor="ward-patient-search-legal">Legal Status</label>
+            <label htmlFor="ward-patient-search-legal">Legal status</label>
             <select
               tabIndex={-1}
               id="ward-patient-search-legal"
@@ -1327,7 +1327,7 @@ export function PatientSearchPage({
               ))}
             </select>
 
-            <label htmlFor="ward-patient-search-tier">Acuity Tier</label>
+            <label htmlFor="ward-patient-search-tier">Acuity tier</label>
             <select
               tabIndex={-1}
               id="ward-patient-search-tier"

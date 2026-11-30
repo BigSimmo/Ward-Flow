@@ -61,11 +61,11 @@ describe("settings screen due-time warning rows", () => {
   it("shows both rows at their defaults, each labelled as a default rather than a legal limit", () => {
     renderSettings();
 
-    expect(screen.getByText("Final warning")).toBeVisible();
-    expect(screen.getByText("Early warning")).toBeVisible();
+    expect(screen.getByText("Form final warning")).toBeVisible();
+    expect(screen.getByText("Form early warning")).toBeVisible();
     // Audit settings-16: listed in time order, the early (3h) warning before the final (1h) one.
     expect(
-      screen.getByText("Early warning").compareDocumentPosition(screen.getByText("Final warning")) &
+      screen.getByText("Form early warning").compareDocumentPosition(screen.getByText("Form final warning")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // The card that holds both rows says once that these are defaults (D-218: no legal-limit hedge).

@@ -114,7 +114,7 @@ export function noReplyTimeLabel(wait: Pick<NoReplyWait, "waitedMinutes" | "limi
   return remaining >= 0 ? `${splitDuration(remaining)} left` : `Overdue ${splitDuration(-remaining)}`;
 }
 
-/** "Stuck: no reply from Ward 4B for 2h 10m (limit 2h)", or `undefined` while every wait is inside it. */
+/** "No reply from Ward 4B for 2h 10m (limit 2h)", or `undefined` while every wait is inside it. */
 export function noReplyLine(waits: readonly NoReplyWait[]): string | undefined {
   const stuck = waits.filter((wait) => wait.pastLimit);
   if (stuck.length === 0) return undefined;
@@ -123,7 +123,7 @@ export function noReplyLine(waits: readonly NoReplyWait[]): string | undefined {
   const named = places.length === 1 ? places[0]! : `${places.slice(0, -1).join(", ")} and ${places.at(-1)!}`;
   // With more than one place named, the time is the longest of their waits, and says so.
   const waited = `${places.length === 1 ? "" : "longest "}${splitDuration(longest.waitedMinutes)}`;
-  const line = `Stuck: no reply from ${named} for ${waited} (limit ${splitDuration(longest.limitMinutes)})`;
+  const line = `No reply from ${named} for ${waited} (limit ${splitDuration(longest.limitMinutes)})`;
   // The second reminder (4 hours), as on the Waiting board: words only, nothing moves.
   return longest.waitedMinutes >= SILENT_WARD_SECOND_REMINDER_MINUTES
     ? `${line}. ${SILENT_WARD_ANOTHER_WARD_SUGGESTION}`

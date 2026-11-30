@@ -347,7 +347,8 @@ export function CapacityHero({
               action={
                 firstToConfirm && onAskWard
                   ? {
-                      label: "Ask",
+                      // Mock-up U59 (30 Nov 2026): says whom it asks.
+                      label: "Ask this ward to confirm",
                       ariaLabel: `Ask ${firstToConfirm.name} to confirm its beds`,
                       onClick: () => onAskWard(firstToConfirm.id),
                       testId: "capacity-hero-ask",

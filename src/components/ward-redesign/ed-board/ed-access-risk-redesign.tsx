@@ -45,10 +45,17 @@ export function EdAccessRiskCard({ edId, now }: { edId?: string; now: Instant })
     <section className={redesign.listsCard} aria-labelledby="forecast-ed-risk-title" data-testid="forecast-ed-risk">
       <header className={redesign.listsHead}>
         <div className={redesign.handoverTitle}>
+          {/* Mock-up U12 (30 Nov 2026): no "0" over "1 already past" on one card. */}
           <h2 id="forecast-ed-risk-title">
-            May pass {hours} in ED <span className={redesign.handoverCount}>{rows.length}</span>
+            {rows.length === 0 ? (
+              `Nobody else due to pass ${hours}`
+            ) : (
+              <>
+                May pass {hours} in ED <span className={redesign.handoverCount}>{rows.length}</span>
+              </>
+            )}
           </h2>
-          {over > 0 ? <p>{over} already past</p> : null}
+          {over > 0 ? <p>{over} already over</p> : null}
         </div>
       </header>
       {rows.length === 0 ? null : isPhone ? (

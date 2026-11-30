@@ -139,7 +139,7 @@ describe("the one transport booking form", () => {
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
     const left = screen.getByTestId(id("left"));
     expect(left).toHaveTextContent("3 answers left: today or tomorrow, escort answer, legal status");
-    fireEvent.click(within(left).getByRole("button", { name: "Add today or tomorrow" }));
+    fireEvent.click(within(left).getByRole("button", { name: "Go to today or tomorrow" }));
     expect(screen.getByTestId(id("day", "today"))).toHaveFocus();
   });
 

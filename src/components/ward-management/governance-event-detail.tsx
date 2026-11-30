@@ -316,7 +316,7 @@ export function EventDetail({
                     </span>,
                   ]
                 : []),
-              "Break glass",
+              "Opened with a reason",
               <span key="at" className={thirdEdition.umrn}>
                 {when(glass.at, now)}
               </span>,

@@ -55,7 +55,7 @@ export const RULES: readonly RuleEntry[] = [
   {
     key: "soon",
     setting: "early-warning",
-    label: "Early warning",
+    label: "Form early warning",
     group: "Form warnings",
     shownOn: "Home, every legal due time",
     display: shortDuration,
@@ -63,7 +63,7 @@ export const RULES: readonly RuleEntry[] = [
   {
     key: "urgent",
     setting: "final-warning",
-    label: "Final warning",
+    label: "Form final warning",
     group: "Form warnings",
     shownOn: "Home, every legal due time",
     display: shortDuration,

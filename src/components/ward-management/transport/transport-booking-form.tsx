@@ -413,7 +413,7 @@ export function TransportBookingForm({
               <strong>{answersLeftWords(leftNames)}</strong>: {leftNames.join(", ")}
             </span>
             <button type="button" className={styles.leftFix} onClick={goToFirstLeft}>
-              Add {leftNames[0]}
+              Go to {leftNames[0]}
             </button>
           </p>
         ) : paused ? (
