@@ -24,7 +24,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  * Audit M1 and D-210 (Josh, 14 Nov 2026), ruling 2: arrival does not end the form. A person admitted
  * on a form whose typed expiry has passed raises one act-now row of its own on the coordinator's
  * alerts, owned by the ward's nurse in charge (`admittedLegalInboxItems`). So after arrival exactly
- * one "Legal due time passed" row remains for WF-014, and it is the admitted stay's row, not the
+ * one "Legal form end time passed" row remains for WF-014, and it is the admitted stay's row, not the
  * closed journey's. Were the closed journey still handed to `buildActionInbox`, its row would sit
  * beside or in place of the stay's row, and this test would fail.
  */

@@ -229,7 +229,7 @@ describe("M17: one form, edited, replaced and lapsed, reads the same on every ou
     expectAsRecorded(outputs, movement, lapsed, "lapsed");
     expect(outputs.tv).toContain("Ended");
     expect(outputs.printExpiry.startsWith("Ended")).toBe(true);
-    expect(outputs.page).toContain("ended");
+    expect(outputs.page).toMatch(/ended/i);
   });
 
   // Fixed 10 Nov 2026 (M17, D-125): once a form is recorded as ended, the TV wall, downtime pack and
