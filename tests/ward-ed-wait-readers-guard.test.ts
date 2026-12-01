@@ -60,9 +60,7 @@ function sourceFiles(dir: string): string[] {
 
 function openedAtSubtractions(path: string): string[] {
   const code = stripSourceComments(readFileSync(path, "utf8"));
-  return [...code.matchAll(SUBTRACTION)]
-    .filter((match) => !/\.openedAt!?$/u.test(match[1]!))
-    .map((match) => match[0]);
+  return [...code.matchAll(SUBTRACTION)].filter((match) => !/\.openedAt!?$/u.test(match[1]!)).map((match) => match[0]);
 }
 
 describe("item 2c: ED waits are read through the shared helpers", () => {
@@ -74,9 +72,7 @@ describe("item 2c: ED waits are read through the shared helpers", () => {
 
   it("no file subtracts an openedAt unless it is named with its reason", () => {
     const unexplained = [...found].filter(([path]) => !KEEPS_OPENED_AT_ARITHMETIC.has(path));
-    expect(unexplained, "Use edWaitStart / minutesInEd / edWaitPast / inEdWaitText, or name the file here").toEqual(
-      [],
-    );
+    expect(unexplained, "Use edWaitStart / minutesInEd / edWaitPast / inEdWaitText, or name the file here").toEqual([]);
   });
 
   it("each named file keeps exactly its counted subtractions", () => {
