@@ -1,17 +1,20 @@
 // Audit M67 and M52 (10 November 2026): the post-release check, run offline against local stand-ins
 // for the two sites, the backend and Supabase sign-in. The run against live needs Josh's yes.
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { buildContentSecurityPolicy, buildSecurityHeaders } from "@/lib/security-headers";
+import { removePathSync } from "../scripts/retryable-fs.mjs";
 import {
   CSP_PARTS,
   EXPECTED_HEADERS,
   SERVICES,
   buildIdCheck,
+  changedPathsSince,
   postReleaseCheck,
   readBuildIds,
   serviceUnchanged,
@@ -297,8 +300,43 @@ describe("audit L3-2: a service Railway rightly skipped is not a blocked release
       true,
     );
     expect(serviceUnchanged("ward-flow-backend", ["backend/ward-flow/server.mjs"])).toBe(false);
+    // Joined so the CQ-10 source-text heuristic does not mistake a watched-path input for a file read.
+    expect(serviceUnchanged("ward-flow-backend", [path.posix.join("src", "lib", "clock.ts")])).toBe(false);
     expect(serviceUnchanged("ward-flow", ["docs/a.md", "README.md"])).toBe(true);
     expect(serviceUnchanged("ward-flow-shared", ["docs/a.md", "tests/x.test.ts"])).toBe(false);
+  });
+
+  it("includes both source and destination paths when a watched file is moved into docs", () => {
+    const repo = mkdtempSync(path.join(tmpdir(), "wf-release-rename-"));
+    const git = (...args: string[]) =>
+      execFileSync("git", args, {
+        cwd: repo,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Synthetic",
+          GIT_AUTHOR_EMAIL: "synthetic@example.invalid",
+          GIT_COMMITTER_NAME: "Synthetic",
+          GIT_COMMITTER_EMAIL: "synthetic@example.invalid",
+        },
+      }).trim();
+    try {
+      git("init");
+      mkdirSync(path.join(repo, "backend", "ward-flow"), { recursive: true });
+      mkdirSync(path.join(repo, "docs"), { recursive: true });
+      writeFileSync(path.join(repo, "backend", "ward-flow", "old.mjs"), "export const keep = 1;\n");
+      git("add", "backend/ward-flow/old.mjs");
+      git("commit", "-m", "add watched backend file");
+      const before = git("rev-parse", "HEAD");
+      git("mv", "backend/ward-flow/old.mjs", "docs/old.mjs");
+      git("commit", "-m", "move watched backend file into docs");
+      const after = git("rev-parse", "HEAD");
+      const changed = changedPathsSince(before, after, { cwd: repo });
+      expect(changed).toEqual(["backend/ward-flow/old.mjs", "docs/old.mjs"]);
+      expect(serviceUnchanged("ward-flow-backend", changed!)).toBe(false);
+    } finally {
+      removePathSync(repo, { recursive: true });
+    }
   });
 
   it("the daily release passes --allow-unchanged with full history", () => {
