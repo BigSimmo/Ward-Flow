@@ -21,6 +21,26 @@ import { movementMedicalClearance, outstandingItem } from "./ed-screen-model";
 import { edClearanceTime } from "./ed-clearance-time";
 import { edStageLabel } from "./ed-referral-status";
 import styles from "./ed.module.css";
+import type { Instant } from "@/components/ward-management/ward-clock";
+import type { Movement } from "@/components/ward-management/ward-model";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
+
+/**
+ * Item 2c (D-296): the clearance line counts from the recorded ED arrival. With none recorded,
+ * `openedAt` is the raise time, so no elapsed time or "cleared in" figure is counted from it: the
+ * line says the arrival time is not recorded instead. A recorded "not cleared" answer reads as usual.
+ */
+function clearanceWords(
+  movement: Movement,
+  clearance: ReturnType<typeof movementMedicalClearance>,
+  now: Instant,
+): string {
+  const arrivedAt = edWaitStart(movement);
+  if (arrivedAt !== undefined) return edClearanceTime(arrivedAt, clearance, now).words;
+  if (clearance === undefined) return `Not recorded · ${ED_ARRIVAL_NOT_RECORDED}`;
+  if (clearance.cleared) return `Cleared · ${ED_ARRIVAL_NOT_RECORDED}`;
+  return edClearanceTime(movement.openedAt, clearance, now).words;
+}
 
 /** Awaiting review: in the department without a recorded psychiatric review. Phone rows; the Lists tabs and My list both show them. */
 export function EdReviewPhoneList({ ctx }: { ctx: EdScreenContext }) {
@@ -59,11 +79,13 @@ export function EdReviewPhoneList({ ctx }: { ctx: EdScreenContext }) {
                   <span className={styles.lstWhy}>
                     {outstandingItem(m).label}.{" "}
                     {/* Medical clearance tracker (Josh sign-off, 9 Nov 2026): elapsed from arrival. */}
-                    {edClearanceTime(m.openedAt, mc, now).words}.
+                    {clearanceWords(m, mc, now)}.
                   </span>
                 </span>
                 <span className={styles.lstEnd}>
-                  <span className={styles.stamp}>{splitDuration(Math.max(now - m.openedAt, 0))} here</span>
+                  <span className={styles.stamp}>
+                    {inEdWaitText(m, now, (minutes) => `${splitDuration(minutes)} here`)}
+                  </span>
                 </span>
               </li>
             );
@@ -111,7 +133,7 @@ export function EdClearedPhoneList({ ctx }: { ctx: EdScreenContext }) {
                   </span>
                   <span className={styles.lstWhy}>
                     {reviewed ? "Reviewed by psychiatry. " : "Not seen by psychiatry yet. "}
-                    {edStageLabel(m.stage)}. {edClearanceTime(m.openedAt, mc, now).words}.
+                    {edStageLabel(m.stage)}. {clearanceWords(m, mc, now)}.
                   </span>
                 </span>
                 <span className={styles.lstEnd}>

@@ -40,6 +40,7 @@ import {
   edWaitBands,
   edStatisticsFigures,
 } from "@/components/ward-management/statistics/statistics-ed-waits";
+import { ED_ARRIVAL_NOT_RECORDED, requestMadeAt } from "@/components/ward-management/ward-shared-figures";
 import {
   statisticsSectionById,
   STATISTICS_COMPARE_EDS_HREF,
@@ -148,8 +149,28 @@ function OperationalStatisticsEdScreen({
     );
   }
 
-  const { onTheList, urgent, unplaced, waitingMovements, over24h, over48h, longestWait, allDepartmentMovements } =
-    edStatisticsFigures(movements, department.id, now);
+  const {
+    onTheList,
+    urgent,
+    unplaced,
+    waitingMovements,
+    arrivalNotRecorded,
+    over24h,
+    over48h,
+    longestWait,
+    allDepartmentMovements,
+  } = edStatisticsFigures(movements, department.id, now);
+  // Item 2c (D-296): the person list keeps everyone waiting. Someone with no ED arrival recorded has
+  // no wait (they stay out of the bands, median, longest and swarm), says so in place of one, and
+  // sorts by when the request was made, never last.
+  const listedWaits: ListedWait[] = [
+    ...waitingMovements.map((entry) => ({ ...entry, sortMinutes: entry.waitMinutes })),
+    ...arrivalNotRecorded.map((movement) => ({
+      movement,
+      waitMinutes: undefined,
+      sortMinutes: Math.max(0, now - requestMadeAt(movement)),
+    })),
+  ];
   const bands = edWaitBands(movements, department.id, now);
   // Medical clearance tracker (Josh sign-off, 9 Nov 2026): every ED-origin journey from here, open
   // or closed, that recorded "cleared"; the clinician's record, never an inferred clearance.
@@ -257,7 +278,7 @@ function OperationalStatisticsEdScreen({
       }}
       personPhone={
         <EdPhone
-          waiting={waitingMovements}
+          waiting={listedWaits}
           nameOf={nameOf}
           wardName={(unitId) => units.find((unit) => unit.id === unitId)?.name ?? "Ward accepted"}
           next={nextToCross[0] ?? null}
@@ -265,12 +286,12 @@ function OperationalStatisticsEdScreen({
       }
       personWaiting={
         <Waits
-          waiting={waitingMovements}
+          waiting={listedWaits}
           nameOf={nameOf}
           over24h={over24h}
           over48h={over48h}
-          onTheList={waitingMovements.length}
-          waitingText={small(waitingMovements.length)}
+          onTheList={listedWaits.length}
+          waitingText={small(listedWaits.length)}
           countsOnly={countsOnly}
           longestName={longestWait ? nameOf(longestWait.movement) : ""}
           longestText={longestWait ? splitDuration(longestWait.waitMinutes) : ""}
@@ -880,7 +901,7 @@ function EdPhone({
   wardName,
   next,
 }: {
-  waiting: readonly { movement: Movement; waitMinutes: number }[];
+  waiting: readonly ListedWait[];
   nameOf: (movement: Movement) => string;
   wardName: (unitId: string) => string;
   next: { movement: Movement; waitMinutes: number } | null;
@@ -890,18 +911,18 @@ function EdPhone({
   const counts: Record<EdPhoneFilter, number> = {
     all: waiting.length,
     unplaced: waiting.filter(({ movement }) => movement.acceptedUnitId === undefined).length,
-    long: waiting.filter(({ waitMinutes }) => waitMinutes >= LONG_WAIT_MINUTES).length,
+    long: waiting.filter(({ waitMinutes }) => waitMinutes !== undefined && waitMinutes >= LONG_WAIT_MINUTES).length,
   };
   const shown = waiting
     .filter(({ movement, waitMinutes }) =>
       filter === "unplaced"
         ? movement.acceptedUnitId === undefined
         : filter === "long"
-          ? waitMinutes >= LONG_WAIT_MINUTES
+          ? waitMinutes !== undefined && waitMinutes >= LONG_WAIT_MINUTES
           : true,
     )
     .slice()
-    .sort((a, b) => b.waitMinutes - a.waitMinutes);
+    .sort((a, b) => b.sortMinutes - a.sortMinutes);
 
   return (
     <PhoneBody testId="ward-statistics-ed-phone">
@@ -938,11 +959,13 @@ function EdPhone({
             <PhoneList label="Waiting in ED, longest first">
               {shown.map(({ movement, waitMinutes }) => {
                 const tone =
-                  waitMinutes >= VERY_LONG_WAIT_MINUTES
-                    ? "danger"
-                    : waitMinutes >= LONG_WAIT_MINUTES
-                      ? "warning"
-                      : undefined;
+                  waitMinutes === undefined
+                    ? undefined
+                    : waitMinutes >= VERY_LONG_WAIT_MINUTES
+                      ? "danger"
+                      : waitMinutes >= LONG_WAIT_MINUTES
+                        ? "warning"
+                        : undefined;
                 return (
                   <PhoneListRow
                     key={movement.id}
@@ -965,10 +988,10 @@ function EdPhone({
                     value={
                       <span className={phone.flagged}>
                         {tone ? <StatusGlyph tone={tone} size={9} /> : null}
-                        {splitDuration(waitMinutes)}
+                        {waitMinutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waitMinutes)}
                       </span>
                     }
-                    time="waited"
+                    time={waitMinutes === undefined ? undefined : "waited"}
                     href={movementHref(movement.id)}
                     data-testid={`ward-stat-ed-phone-row-${movement.id}`}
                   />
@@ -1026,6 +1049,12 @@ function ChangeDepartment({ departments, currentId }: { departments: readonly Pu
 
 type WaitFilter = "all" | "urgent" | "unplaced";
 
+/**
+ * One person in the waiting list. Item 2c (D-296): `waitMinutes` is undefined when no ED arrival is
+ * recorded; `sortMinutes` then counts from when the request was made, for ordering only.
+ */
+type ListedWait = { movement: Movement; waitMinutes: number | undefined; sortMinutes: number };
+
 function Waits({
   waiting,
   nameOf,
@@ -1038,7 +1067,7 @@ function Waits({
   longestText,
   nextToCross,
 }: {
-  waiting: readonly { movement: Movement; waitMinutes: number }[];
+  waiting: readonly ListedWait[];
   nameOf: (movement: Movement) => string;
   over24h: number;
   over48h: number;
@@ -1072,10 +1101,13 @@ function Waits({
     )
     .sort((a, b) =>
       sort === "name"
-        ? a.movement.urgency - b.movement.urgency || b.waitMinutes - a.waitMinutes
-        : b.waitMinutes - a.waitMinutes,
+        ? a.movement.urgency - b.movement.urgency || b.sortMinutes - a.sortMinutes
+        : b.sortMinutes - a.sortMinutes,
     );
-  const max = Math.max(VERY_LONG_WAIT_MINUTES, ...waiting.map((entry) => entry.waitMinutes));
+  const max = Math.max(
+    VERY_LONG_WAIT_MINUTES,
+    ...waiting.flatMap((entry) => (entry.waitMinutes === undefined ? [] : [entry.waitMinutes])),
+  );
 
   return (
     <StatCard
@@ -1159,17 +1191,21 @@ function Waits({
                   ) : null}
                   {shown.map(({ movement, waitMinutes }) => {
                     const level =
-                      waitMinutes >= VERY_LONG_WAIT_MINUTES
-                        ? "urgent"
-                        : waitMinutes >= LONG_WAIT_MINUTES
-                          ? "stalled"
-                          : undefined;
+                      waitMinutes === undefined
+                        ? undefined
+                        : waitMinutes >= VERY_LONG_WAIT_MINUTES
+                          ? "urgent"
+                          : waitMinutes >= LONG_WAIT_MINUTES
+                            ? "stalled"
+                            : undefined;
                     const tone =
-                      waitMinutes >= VERY_LONG_WAIT_MINUTES
-                        ? "danger"
-                        : waitMinutes >= LONG_WAIT_MINUTES
-                          ? "warning"
-                          : undefined;
+                      waitMinutes === undefined
+                        ? undefined
+                        : waitMinutes >= VERY_LONG_WAIT_MINUTES
+                          ? "danger"
+                          : waitMinutes >= LONG_WAIT_MINUTES
+                            ? "warning"
+                            : undefined;
                     // The bar draws the wait but prints no text (`valueText={null}`). Its own name
                     // keeps `tests/ward-row-severity-not-colour-alone.test.ts` reading the printed
                     // wait from the last column, the one cell that states the wait in words.
@@ -1192,7 +1228,7 @@ function Waits({
                             )}
                             {movement.acceptedUnitId !== undefined ? "Ward accepted" : "No ward yet"}
                             {movement.flaggedUrgent ? <span className={styles.code}>urgent</span> : null}
-                            {nextIds.has(movement.id) ? (
+                            {nextIds.has(movement.id) && waitMinutes !== undefined ? (
                               <span className={styles.code} data-testid={`ward-stat-ed-next-${movement.id}`}>
                                 {`${longHours}h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
                               </span>
@@ -1200,21 +1236,24 @@ function Waits({
                           </span>
                         </td>
                         <td className={detail.meterCell}>
-                          <span data-testid={`ward-stat-ed-wait-dot-${movement.id}`} data-tone={tone}>
-                            <Meter
-                              value={barMinutes}
-                              max={max}
-                              threshold={LONG_WAIT_MINUTES}
-                              fill="data-1"
-                              label={`${nameOf(movement)} elapsed wait`}
-                              valueText={null}
-                            />
-                          </span>
+                          {/* Item 2c: no recorded ED arrival draws no wait. */}
+                          {barMinutes === undefined ? null : (
+                            <span data-testid={`ward-stat-ed-wait-dot-${movement.id}`} data-tone={tone}>
+                              <Meter
+                                value={barMinutes}
+                                max={max}
+                                threshold={LONG_WAIT_MINUTES}
+                                fill="data-1"
+                                label={`${nameOf(movement)} elapsed wait`}
+                                valueText={null}
+                              />
+                            </span>
+                          )}
                         </td>
                         <td className={styles.num}>
                           <span className={styles.flagged}>
                             {tone ? <StatusGlyph tone={tone} size={9} /> : null}
-                            {splitDuration(waitMinutes)}
+                            {waitMinutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waitMinutes)}
                           </span>
                         </td>
                       </tr>

@@ -15,6 +15,8 @@ import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presen
 import { formTitleForCode } from "@/lib/form-register";
 import { ReferralIntakeSummary } from "@/components/ward-management/referrals/referral-intake-summary";
 import redesign from "./ed-board-redesign.module.css";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
+import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
 type ListKey = "review" | "expected" | "forms";
 
@@ -37,9 +39,13 @@ export function EdListsCard({ ctx }: { ctx: EdScreenContext }) {
   const [list, setList] = useState<ListKey>("review");
   const who = (subject: Parameters<typeof resolveSubjectPatient>[0]) =>
     resolveSubjectPatient(subject, { patients: registryPatients, referrals, movements });
-  const minutesHere = (m: (typeof awaitingReviewPatients)[number]) =>
-    Math.max(Math.min(now, recordedEdDeparture(m) ?? now) - m.openedAt, 0);
-  const review = [...awaitingReviewPatients].sort((a, b) => minutesHere(b) - minutesHere(a));
+  const endOf = (m: (typeof awaitingReviewPatients)[number]) => Math.min(now, recordedEdDeparture(m) ?? now);
+  // Item 2c (D-296): undefined when no ED arrival time is recorded; the row says so instead.
+  const minutesHere = (m: (typeof awaitingReviewPatients)[number]) => minutesInEdUntil(m, endOf(m));
+  // An unknown arrival sorts as if the wait ran from the request, never last.
+  const orderMinutes = (m: (typeof awaitingReviewPatients)[number]) =>
+    minutesHere(m) ?? Math.max(endOf(m) - requestMadeAt(m), 0);
+  const review = [...awaitingReviewPatients].sort((a, b) => orderMinutes(b) - orderMinutes(a));
   const count = (n: number) => (n === 0 ? "none" : n);
 
   const name = (id: string, formal: string, umrn: string) => (
@@ -199,7 +205,14 @@ export function EdListsCard({ ctx }: { ctx: EdScreenContext }) {
               review.map((m) => {
                 const person = who(m);
                 const minutes = minutesHere(m);
-                const tone = minutes >= ctx.accessTarget ? "danger" : minutes >= 480 ? "warning" : undefined;
+                const tone =
+                  minutes === undefined
+                    ? undefined
+                    : minutes >= ctx.accessTarget
+                      ? "danger"
+                      : minutes >= 480
+                        ? "warning"
+                        : undefined;
                 return (
                   <tr key={m.id}>
                     <td>{name(m.id, person.formalName, person.umrn)}</td>
@@ -213,7 +226,7 @@ export function EdListsCard({ ctx }: { ctx: EdScreenContext }) {
                     <td className={redesign.alignEnd}>
                       <span className={redesign.listTime}>
                         {tone ? <StatusGlyph tone={tone} size={8} /> : null}
-                        {splitDuration(minutes)}
+                        {minutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutes)}
                       </span>
                     </td>
                   </tr>

@@ -2,7 +2,7 @@
 
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
-import { waitingSplit } from "@/components/ward-management/ward-shared-figures";
+import { edWaitPast, longestInEd, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import { movementBreakdownRows } from "@/components/ward-management/count-breakdown-rows";
 import { settledWardCommand } from "@/components/ward-management/ward-command-completion";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
@@ -161,8 +161,12 @@ export function EdScreen({ edId }: EdScreenProps) {
   function recordEdStep(event: EdStepEvent) {
     const subject = "referralId" in event ? { referralId: event.referralId } : { movementId: event.movementId };
     const who = patientOf(subject).formalName;
-    const previousArrival =
-      event.type === "RECORD_ED_ARRIVAL_TIME" ? movements.find((m) => m.id === event.movementId)?.openedAt : undefined;
+    const arrivalSubject =
+      event.type === "RECORD_ED_ARRIVAL_TIME" ? movements.find((m) => m.id === event.movementId) : undefined;
+    const previousArrival = arrivalSubject?.openedAt;
+    // Item 2c: undoing "Add ED arrival time" puts the row back to "not recorded", never the raise
+    // time dressed as an arrival.
+    const restoreNotRecorded = arrivalSubject?.edArrivalNotRecorded ? ({ restoreNotRecorded: true } as const) : {};
     runStep(event, {
       success: edStepSaid(event, who),
       // Audit 1 CS-07: a Form 1A receipt is taken back by the legal form undo, as on Legal forms.
@@ -171,7 +175,13 @@ export function EdScreen({ edId }: EdScreenProps) {
           ? { type: "UNDO_LEGAL_FORM_RECORD", role: "ed", now: at, movementId: event.movementId }
           : event.type === "RECORD_ED_ARRIVAL_TIME" && previousArrival !== undefined
             ? // Item 2 (D-296): Undo sends the previous time back, kept in the history like any change.
-              { ...event, now: at, arrivedAt: previousArrival, expectedArrivedAt: event.arrivedAt }
+              {
+                ...event,
+                now: at,
+                arrivedAt: previousArrival,
+                expectedArrivedAt: event.arrivedAt,
+                ...restoreNotRecorded,
+              }
             : { type: "UNDO_ED_STEP", role: "ed", now: at, ...subject },
       undone: edStepUndone(who, event),
     });
@@ -482,23 +492,19 @@ export function EdScreen({ edId }: EdScreenProps) {
             const candidateMovements = movements.filter(
               (movement) => movement.originEdId === candidate.id && isWaitingInEd(movement),
             );
+            // Item 2c (D-296): a person with no recorded ED arrival is left out of the longest wait.
+            const candidateLongest = longestInEd(candidateMovements, now);
             return {
               id: candidate.id,
               name: candidate.name,
               code: candidateSite?.code ?? candidate.siteCode,
               service: candidateSite?.service ?? "Service not identified",
               waiting: candidateMovements.length,
-              longestMinutes: candidateMovements.length
-                ? Math.max(...candidateMovements.map((movement) => Math.max(now - movement.openedAt, 0)))
-                : 0,
-              longest: candidateMovements.length
-                ? splitDuration(Math.max(...candidateMovements.map((movement) => Math.max(now - movement.openedAt, 0))))
-                : "—",
+              longestMinutes: candidateLongest ?? 0,
+              longest: candidateLongest === undefined ? "—" : splitDuration(candidateLongest),
               // At or over: the one ED long-wait rule (ward-pressure.ts, ops-16) counts a wait that reaches the target.
               // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past the target.
-              breaches: candidateMovements.filter(
-                (movement) => !movement.edArrivalNotRecorded && now - movement.openedAt >= accessTarget,
-              ).length,
+              breaches: candidateMovements.filter((movement) => edWaitPast(movement, now, accessTarget)).length,
             };
           })}
           onBoard={patients.length}

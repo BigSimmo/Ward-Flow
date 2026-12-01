@@ -56,6 +56,12 @@ import { isAwaitingAnswer, referralState } from "@/components/ward-management/wa
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  edWaitPast,
+  minutesInEd,
+  requestMadeAt,
+} from "@/components/ward-management/ward-shared-figures";
 import { durMinutes } from "@/components/wf";
 
 import { movementOriginService, movementSearchState, referralOriginService } from "./search-operational-state";
@@ -117,8 +123,15 @@ export type CensusRow = {
   legalSub: string;
   formCode: string | null;
   formDueAt: Instant | null;
-  /** Minutes waited on an open movement or referral; `null` for everybody else. */
+  /**
+   * Minutes waited on an open movement or referral; `null` for everybody else, and for a movement
+   * with no ED arrival time recorded (item 2c, D-296), whose `timeText` then says so.
+   */
   waitMinutes: number | null;
+  /** Item 2c: the sort key for such a movement, counted from when the request was made. */
+  waitSortMinutes?: number;
+  /** Item 2c: set on a movement with no ED arrival time recorded. */
+  edArrivalNotRecorded?: true;
   timeText: string;
   timeSub: string;
   longWait: boolean;
@@ -298,7 +311,8 @@ export function buildCensus(state: {
     const sourceAway = operational.sourceAdmission?.awayAtEmergencyDepartmentSince != null;
     const sourceAbsent = sourceLeave?.absentWithoutLeave !== undefined;
     const sourceOnLeave = sourceLeave !== undefined && !sourceAbsent;
-    const waited = Math.max(0, now - movement.openedAt);
+    // Item 2c (D-296): undefined when no ED arrival is recorded; never counted from the raise time.
+    const waited = minutesInEd(movement, now);
     // 1.1 (K1): the one current legal position; no typed end in force once a person records the end.
     const legalPosition = currentLegalPosition(movement);
     const form = legalPosition.form;
@@ -381,10 +395,16 @@ export function buildCensus(state: {
             : "No form",
       formCode: form?.code ?? null,
       formDueAt: legalPosition.dueAt ?? null,
-      waitMinutes: waited,
-      timeText: durMinutes(waited),
-      timeSub: "waiting",
-      longWait: waited >= LONG_WAIT_MINUTES,
+      ...(waited === undefined
+        ? {
+            waitMinutes: null,
+            waitSortMinutes: Math.max(0, now - requestMadeAt(movement)),
+            edArrivalNotRecorded: true as const,
+            timeText: ED_ARRIVAL_NOT_RECORDED,
+            timeSub: "",
+          }
+        : { waitMinutes: waited, timeText: durMinutes(waited), timeSub: "waiting" }),
+      longWait: edWaitPast(movement, now, LONG_WAIT_MINUTES),
       pastExpected: false,
       awayAtEd: sourceAway,
       onLeave: sourceOnLeave,
@@ -701,7 +721,9 @@ export type CensusHighlight = (typeof CENSUS_HIGHLIGHTS)[number]["id"];
 export type CensusSort = "wait" | "tier" | "name";
 
 export function sortCensusRows(rows: readonly CensusRow[], sort: CensusSort, lifted: (row: CensusRow) => boolean) {
-  const byWait = (a: CensusRow, b: CensusRow) => (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1);
+  // Item 2c (D-296): no recorded ED arrival sorts by when the request was made, never last.
+  const waitOf = (row: CensusRow) => row.waitMinutes ?? row.waitSortMinutes ?? -1;
+  const byWait = (a: CensusRow, b: CensusRow) => waitOf(b) - waitOf(a);
   const by =
     sort === "tier"
       ? (a: CensusRow, b: CensusRow) => (a.tier ?? 9) - (b.tier ?? 9) || byWait(a, b)

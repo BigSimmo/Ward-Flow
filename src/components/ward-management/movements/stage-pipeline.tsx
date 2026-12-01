@@ -3,6 +3,12 @@ import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/wa
 import type { JourneyStage } from "./movements-derivations";
 import { STAGE_SHORT } from "./movements-screen-helpers";
 import type { Instant } from "@/components/ward-management/ward-clock";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  edWaitPast,
+  longestInEd,
+  minutesInEd,
+} from "@/components/ward-management/ward-shared-figures";
 
 import { BandBar } from "@/components/ward-management/delays/delays-board-parts";
 import { WAIT_BANDS, waitBand, type BandCounts } from "@/components/ward-management/delays/delays-board-model";
@@ -47,8 +53,8 @@ export function StagePipeline({
   selected: JourneyStage["id"] | null;
   onToggle: (stageId: JourneyStage["id"]) => void;
 }) {
-  const longest = (stage: (typeof stages)[number]) =>
-    stage.movements[0] ? Math.max(0, now - stage.movements[0].openedAt) : -1;
+  // Item 2c (D-296): the longest wait leaves out anyone with no ED arrival recorded.
+  const longest = (stage: (typeof stages)[number]) => longestInEd(stage.movements, now) ?? -1;
   const worst = stages.reduce<(typeof stages)[number] | undefined>(
     (best, stage) => (best === undefined || longest(stage) > longest(best) ? stage : best),
     undefined,
@@ -57,8 +63,7 @@ export function StagePipeline({
   const totalOpen = stages.reduce((sum, stage) => sum + stage.movements.length, 0);
   const pastOf = (stage: JourneyStage) =>
     // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past the target.
-    stage.movements.filter((movement) => !movement.edArrivalNotRecorded && now - movement.openedAt >= accessTarget)
-      .length;
+    stage.movements.filter((movement) => edWaitPast(movement, now, accessTarget)).length;
   // Item 47 (30 Nov 2026 rulings): one duration format, "24 h".
   const targetLabel = accessTarget % 60 === 0 ? `${accessTarget / 60} h` : durMinutes(accessTarget);
   return (
@@ -94,8 +99,11 @@ export function StagePipeline({
             longest wait is named in the header, not given a second red chip. */}
         {stages.map((stage, index) => {
           const oldest = stage.movements[0];
-          const waits = stage.movements.map((movement) => Math.max(0, now - movement.openedAt));
-          const wait = oldest ? Math.max(0, now - oldest.openedAt) : undefined;
+          // Item 2c: no ED arrival recorded goes in no wait band and is left out of the longest.
+          const waits = stage.movements
+            .map((movement) => minutesInEd(movement, now))
+            .filter((waited) => waited !== undefined);
+          const wait = longestInEd(stage.movements, now);
           const warn = wait !== undefined && wait < accessTarget && wait >= ED_SEVERE_PRESSURE_WAIT_MINUTES;
           // Movements redesign (1 Nov 2026): a bar of the stage's waits by length, so the eye finds
           // where the long waits pile up.
@@ -126,8 +134,10 @@ export function StagePipeline({
                 <BandBar bands={bands} className={styles.stageBar} />
                 <span className={styles.foot}>
                   <span className={styles.stageWait}>
-                    {wait === undefined ? (
+                    {oldest === undefined ? (
                       "None waiting"
+                    ) : wait === undefined ? (
+                      ED_ARRIVAL_NOT_RECORDED
                     ) : (
                       <>
                         {warn ? <StatusGlyph tone="warning" size={9} /> : null}

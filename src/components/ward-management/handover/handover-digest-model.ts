@@ -30,6 +30,7 @@ import type { NightMovementChange } from "@/components/ward-management/night-mov
 
 import { openPromiseCounts, promiseChaseTimes } from "./handover-open-promises";
 import type { HandoverPill } from "./handover-model";
+import { inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 
 /** Where a digest line takes the reader. Ids stay in the app; the copied text never carries them. */
 export type HandoverDigestAction =
@@ -90,7 +91,7 @@ export type HandoverDigestInput = {
   /** The hero's bed line; null where the hero shows none (a ward or ED desk). */
   beds: { ready: number; needed: number } | null;
   /** The hero's longest wait row. */
-  longest: { movementId: string; openedAt: Instant; place: string } | null;
+  longest: { movementId: string; openedAt: Instant; edArrivalNotRecorded?: true; place: string } | null;
   referrals: readonly Referral[];
   units: readonly Unit[];
   admissions?: readonly Admission[];
@@ -232,7 +233,7 @@ export function buildHandoverDigest(input: HandoverDigestInput): HandoverDigest 
     pending.push({
       id: "longest",
       value: null,
-      text: `Longest wait ${durMinutes(now - input.longest.openedAt)}`,
+      text: `Longest wait ${inEdWaitText(input.longest, now, durMinutes)}`,
       detail: input.longest.place,
       action: { kind: "patient", movementId: input.longest.movementId },
     });

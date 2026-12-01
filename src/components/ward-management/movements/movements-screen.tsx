@@ -92,6 +92,7 @@ import { ShapeOfTheDay } from "./movements-shape-of-day";
 import { MovementPeopleSheet, corridorPeople, type MovementPeopleList } from "./movement-people-sheet";
 import { TransportFeed, TransportTiles } from "./movements-transport-now";
 import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
+import { ED_ARRIVAL_NOT_RECORDED, longestInEd } from "@/components/ward-management/ward-shared-figures";
 import { PhoneGroupHeading, StageRow } from "./movements-stage-row";
 import { CommunityNoJourneys, MovementCheckInDrawer, StagePipeline } from "./movements-lazy-parts";
 import {
@@ -1086,7 +1087,8 @@ export function MovementsScreen() {
                     cells={openStages
                       .filter((stage) => stage.id !== "arrived")
                       .map((stage) => {
-                        const wait = stage.movements[0] ? Math.max(0, now - stage.movements[0].openedAt) : undefined;
+                        // Item 2c (D-296): the longest leaves out anyone with no ED arrival recorded.
+                        const wait = longestInEd(stage.movements, now);
                         return {
                           id: stage.id,
                           label: STAGE_SHORT[stage.id],
@@ -1096,7 +1098,12 @@ export function MovementsScreen() {
                           // Simplification mock-up: as on the laptop's stage rail, a cell filters the list.
                           pressed: stageFilter === stage.id,
                           onClick: () => toggleStage(stage.id),
-                          sub: wait === undefined ? "none waiting" : durMinutes(wait),
+                          sub:
+                            wait !== undefined
+                              ? durMinutes(wait)
+                              : stage.movements.length === 0
+                                ? "none waiting"
+                                : ED_ARRIVAL_NOT_RECORDED,
                           subTone:
                             wait === undefined
                               ? undefined
@@ -1429,7 +1436,7 @@ export function MovementsScreen() {
                                   id={stage.id}
                                   title={stageGroupLabel(stage.id)}
                                   people={stage.movements.length}
-                                  longestMinutes={now - Math.min(...stage.movements.map((m) => m.openedAt))}
+                                  longestMinutes={longestInEd(stage.movements, now)}
                                   open={openPhoneGroups.has(stage.id)}
                                   onToggle={() => togglePhoneGroup(stage.id)}
                                 />

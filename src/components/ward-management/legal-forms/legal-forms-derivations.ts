@@ -22,6 +22,8 @@ import {
 } from "./legal-form-progression";
 export { currentLegalDueAt } from "./legal-form-progression";
 import { typedClock, typedTimePhrase } from "./legal-time-as-typed";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
+import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
 /**
  * LEGAL FORMS AND DEADLINES — pure derivations for `LegalFormsScreen`.
@@ -140,7 +142,8 @@ export function legalFormGroupRows(movements: Movement[], now: Instant, group: L
   if (group === "with-deadline") {
     return rows.sort((a, b) => minutesUntil(currentLegalDueAt(a)!, now) - minutesUntil(currentLegalDueAt(b)!, now));
   }
-  return rows.sort((a, b) => a.openedAt - b.openedAt);
+  // Item 2c (D-296): an unknown ED arrival sorts as if the wait ran from the request, never last.
+  return rows.sort((a, b) => waitOrderStart(a) - waitOrderStart(b));
 }
 
 /** A real, passed deadline — never true for a form with no `dueAt`, matching the canonical breach
@@ -168,7 +171,13 @@ function legalSortKey(movement: Movement, now: Instant): number {
  *  (typically: several forms with no deadline recorded, tied at `Infinity`). Longer waits sort
  *  first, matching the drawing's own tie-break. */
 function waitedMinutes(movement: Movement, now: Instant): number {
-  return now - movement.openedAt;
+  return now - waitOrderStart(movement);
+}
+
+/** Where a row's wait counts from for ordering only: the recorded ED arrival, else the request
+ *  (item 2c, D-296), so a person with no ED arrival recorded is neither first nor last by default. */
+function waitOrderStart(movement: Movement): Instant {
+  return edWaitStart(movement) ?? requestMadeAt(movement);
 }
 
 /** `legalFormPopulation`, ordered by `legalSortKey` then by longest wait. */
@@ -236,6 +245,8 @@ export function legalDeadlineText(movement: Movement, now: Instant, dayZero?: Da
    * So it bought nothing today and carried a claim. The grouping now makes the distinction that
    * sentence was reaching for, without asserting anything.
    */
+  // Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait.
+  if (edWaitStart(movement) === undefined) return `No deadline recorded; ${ED_ARRIVAL_NOT_RECORDED}`;
   return `No deadline recorded; ${elapsedLabel(movement, now)} in the emergency department`;
 }
 

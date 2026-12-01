@@ -1,4 +1,5 @@
 import { splitDuration } from "@/components/ward-management/ward-clock";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { CENSUS_GROUPS, type CensusRow } from "./patient-census";
 import { downloadCsv } from "@/components/ward-management/statistics/statistics-csv";
 
@@ -12,7 +13,17 @@ export type ListExportProvenance = NonNullable<Parameters<typeof downloadCsv>[2]
  */
 export type CensusExportRow = Pick<
   CensusRow,
-  "key" | "umrn" | "group" | "unitId" | "bedNumber" | "tier" | "where" | "legal" | "formCode" | "waitMinutes"
+  | "key"
+  | "umrn"
+  | "group"
+  | "unitId"
+  | "bedNumber"
+  | "tier"
+  | "where"
+  | "legal"
+  | "formCode"
+  | "waitMinutes"
+  | "edArrivalNotRecorded"
 >;
 
 export type CensusExportContext = {
@@ -70,7 +81,12 @@ export function censusExportLines(rows: readonly CensusExportRow[], ctx: CensusE
       row.tier ?? "",
       exportLegal(row.legal),
       row.formCode ?? "",
-      row.waitMinutes === null ? "" : splitDuration(row.waitMinutes),
+      // Item 2c (D-296): no recorded ED arrival exports the words, not a blank.
+      row.waitMinutes === null
+        ? row.edArrivalNotRecorded
+          ? ED_ARRIVAL_NOT_RECORDED
+          : ""
+        : splitDuration(row.waitMinutes),
     ]),
   ];
 }

@@ -17,6 +17,7 @@ import { SearchField } from "@/components/ward-redesign/parts/search-field";
 import { renderEdBoardRow } from "./ed-screen-board-row";
 import { HandoverPreviewProvider, TierBarsKey } from "./ed-handover-preview";
 import redesign from "./ed-board-redesign.module.css";
+import { minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
 
 const COLUMNS = ["Patient", "In ED", "Bay", "Presentation", "Form", "Checks", "Referral", "Next"] as const;
 
@@ -25,7 +26,7 @@ type Band = {
   title: string;
   note?: string;
   tone?: "danger" | "warning";
-  test: (minutes: number) => boolean;
+  test: (minutes: number | undefined) => boolean;
 };
 
 export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
@@ -64,23 +65,25 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
     };
   }, [fullscreenBoard, setFullscreenBoard]);
 
+  // Item 2c (D-296): undefined when no ED arrival time is recorded. Such a person sits in the
+  // lowest band (leaving them out would drop them from the table) and never counts as its longest.
   const minutesOf = (movement: (typeof visiblePatients)[number]) =>
-    Math.max(Math.min(now, recordedEdDeparture(movement) ?? now) - movement.openedAt, 0);
+    minutesInEdUntil(movement, Math.min(now, recordedEdDeparture(movement) ?? now));
   const bands: Band[] = [
     {
       id: "over",
       title: `Over ${Math.round(accessTarget / 60)} hours`,
       note: "past the access target",
       tone: "danger",
-      test: (minutes) => minutes >= accessTarget,
+      test: (minutes) => minutes !== undefined && minutes >= accessTarget,
     },
     {
       id: "eight",
       title: `8 to ${Math.round(accessTarget / 60)} hours`,
       tone: "warning",
-      test: (m) => m >= 480 && m < accessTarget,
+      test: (m) => m !== undefined && m >= 480 && m < accessTarget,
     },
-    { id: "under", title: "Under 8 hours", test: (minutes) => minutes < 480 },
+    { id: "under", title: "Under 8 hours", test: (minutes) => minutes === undefined || minutes < 480 },
   ];
 
   /** A2: the open person sheet renders after the table, never inside a table row. */
@@ -95,6 +98,8 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
     for (const band of bands) {
       const list = visiblePatients.filter((movement) => band.test(minutesOf(movement)));
       if (list.length === 0) continue;
+      // The first recorded wait in the band's order, as before; an unknown arrival is skipped.
+      const bandLongest = list.map(minutesOf).find((minutes) => minutes !== undefined);
       const open = !folded[band.id];
       body.push(
         <tr key={`band-${band.id}`} className={redesign.bandRow} data-open={open || undefined}>
@@ -110,9 +115,11 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
               <span className={redesign.bandTitle}>{band.title}</span>
               <span className={redesign.bandCount}>{list.length}</span>
               {band.note ? <span className={redesign.bandNote}>{band.note}</span> : null}
-              <span className={redesign.bandLongest}>
-                Longest <b>{splitDuration(minutesOf(list[0]))}</b>
-              </span>
+              {bandLongest === undefined ? null : (
+                <span className={redesign.bandLongest}>
+                  Longest <b>{splitDuration(bandLongest)}</b>
+                </span>
+              )}
             </button>
           </td>
         </tr>,

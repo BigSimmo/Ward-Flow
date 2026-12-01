@@ -34,6 +34,7 @@ import { BED_ALERT_THRESHOLD_PERCENT } from "../shell/ward-service-bed-alerts";
 import { blockedDischargesByReason } from "./statistics-derivations";
 import { isOpen } from "../ward-derivations";
 import { LONG_WAIT_MINUTES, ED_SEVERE_PRESSURE_WAIT_MINUTES } from "../ward-operational-defaults";
+import { edWaitPast } from "../ward-shared-figures";
 import { stageCopy } from "../ward-stage-copy";
 import { sessionTrends } from "./statistics-session-trends";
 import type { EventLogEntry } from "../ward-event-log";
@@ -845,7 +846,7 @@ export function executiveJourney(
       const past = c(
         `${group.id}:pastDay`,
         // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past a day.
-        group.rows.filter((row) => !row.edArrivalNotRecorded && input.now - row.openedAt >= LONG_WAIT_MINUTES).length,
+        group.rows.filter((row) => edWaitPast(row, input.now, LONG_WAIT_MINUTES)).length,
       );
       const urgent = c(`${group.id}:urgent`, group.rows.filter((row) => row.flaggedUrgent).length);
       release.subset(total, past);

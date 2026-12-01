@@ -15,7 +15,7 @@ import { handoverReadyGaps, type FitToTravelClearance } from "@/components/ward-
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
 import type { EdRowFacts } from "./ed-screen-row-facts";
-import { ED_ARRIVAL_CHANGE_LABEL, canChangeEdArrival, openEdArrivalCorrection } from "./ed-arrival-correction";
+import { canChangeEdArrival, edArrivalActionLabel, openEdArrivalCorrection } from "./ed-arrival-correction";
 import styles from "./ed.module.css";
 
 /**
@@ -647,7 +647,7 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
           className={styles.declineButton}
           onClick={() => openEdArrivalCorrection(movement.id)}
         >
-          {ED_ARRIVAL_CHANGE_LABEL}
+          {edArrivalActionLabel(movement)}
         </button>
       ) : null}
     </>

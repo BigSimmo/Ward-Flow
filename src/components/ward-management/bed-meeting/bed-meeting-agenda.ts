@@ -7,6 +7,7 @@ import { edById } from "../ward-sites";
 import { outOfAreaLedger } from "../ward-referrals-out-of-area";
 import { strandedFlags, strandedPromptText } from "../ward-stranded";
 import { isWaitingInEd } from "../ward-ed-presence";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, requestMadeAt } from "../ward-shared-figures";
 import { closedBedsPastReview } from "../ward-bed-closure-review";
 import { PULL_NO_LIMIT_RECORDED } from "../ward-bed-hold";
 import type { BedMeetingAction, BedMeetingSubject } from "./bed-meeting-actions";
@@ -65,16 +66,23 @@ export function bedMeetingAgenda(
 
   const edWaits = open
     .filter(isWaitingInEd)
-    .sort((a, b) => a.openedAt - b.openedAt || a.id.localeCompare(b.id))
-    .map((movement) => ({
-      subject: movementSubject(movement),
-      record: movement,
-      ...(movement.acceptedUnitId !== undefined ? { unitId: movement.acceptedUnitId } : {}),
-      // Polish (Josh, 3 Nov 2026): the wait is the row's figure, so the line names where they wait.
-      detail: edLine(movement.originEdId),
-      value: durMinutes(now - movement.openedAt),
-      caption: "waiting",
-    }));
+    // Item 2c (D-296): no recorded ED arrival sorts by when the bed request was made, never last.
+    .sort((a, b) => edSortStart(a) - edSortStart(b) || a.id.localeCompare(b.id))
+    .map((movement) => {
+      const start = edWaitStart(movement);
+      return {
+        subject: movementSubject(movement),
+        record: movement,
+        ...(movement.acceptedUnitId !== undefined ? { unitId: movement.acceptedUnitId } : {}),
+        // Polish (Josh, 3 Nov 2026): the wait is the row's figure, so the line names where they wait.
+        detail: edLine(movement.originEdId),
+        // Item 2c (D-296): no recorded ED arrival shows the words, without the "waiting" caption, as a
+        // pull with no limit recorded does.
+        ...(start === undefined
+          ? { value: ED_ARRIVAL_NOT_RECORDED }
+          : { value: durMinutes(now - start), caption: "waiting" }),
+      };
+    });
 
   const holds = open
     // Every held bed, soonest to run out first: no invented cut-off decides which ones matter.
@@ -192,4 +200,9 @@ export function meetingActionSummary(
     overdue: notDone.filter((row) => row.action.dueAt < now),
     open: notDone.filter((row) => row.action.dueAt >= now),
   };
+}
+
+/** The ED wait's sort key: the recorded ED arrival, or when the request was made (item 2c, D-296). */
+function edSortStart(movement: Movement): Instant {
+  return edWaitStart(movement) ?? requestMadeAt(movement);
 }

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { durMinutes, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
 import { formatInstantWithDay, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
+import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import type { LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
 import {
   dueParts,
@@ -108,18 +109,24 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
     header: "Waiting",
     width: 110,
     mono: true,
-    cell: (row, ctx) => (
-      <span className={styles.two}>
-        <b className={styles.mono}>{durMinutes(ctx.now - row.openedAt)}</b>
-        <span
-          className={`${styles.sub} ${styles.mono} ${styles.trunc}`}
-          title={formatInstantWithDay(row.openedAt, ctx.now)}
-        >
-          {formatInstantWithDay(row.openedAt, ctx.now)}
+    cell: (row, ctx) => {
+      // Item 2c: no ED arrival recorded shows the words, and no raise time posing as the wait start.
+      const start = edWaitStart(row);
+      return (
+        <span className={styles.two}>
+          <b className={styles.mono}>{inEdWaitText(row, ctx.now, durMinutes)}</b>
+          {start === undefined ? null : (
+            <span
+              className={`${styles.sub} ${styles.mono} ${styles.trunc}`}
+              title={formatInstantWithDay(start, ctx.now)}
+            >
+              {formatInstantWithDay(start, ctx.now)}
+            </span>
+          )}
         </span>
-      </span>
-    ),
-    paper: (row, ctx) => durMinutes(ctx.now - row.openedAt),
+      );
+    },
+    paper: (row, ctx) => inEdWaitText(row, ctx.now, durMinutes),
   },
   {
     id: "route",

@@ -3,6 +3,7 @@
 // The ED screen's wider-screen board row: one row of the full board table, read-only, with one Next
 // button and every edit in the person sheet. Split out of `ed-screen.tsx` unchanged (fix list 2.5
 // and 9.6, 15 Oct 2026).
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import {
@@ -91,7 +92,7 @@ export function renderEdBoardTableRow(
   } = ctx;
   // At or over, never strictly over: the one ED long-wait rule (ward-pressure.ts, ops-16, 13 Oct
   // 2026) is red "once the longest wait reaches the ED access target".
-  const overTarget = minutesInDepartment >= accessTarget;
+  const overTarget = minutesInDepartment !== undefined && minutesInDepartment >= accessTarget;
   // 3.1 (K6, Josh 13 Nov 2026): the step reads the journey too, from the same reading as "Waiting on
   // a ward", so an accepted, pulled or booked person is never told "Ask wards". Thresholds unchanged.
   const journey = edJourneyState(movement, openWardReferral !== undefined);
@@ -302,7 +303,9 @@ export function renderEdBoardTableRow(
       <td className={styles.a2Wait}>
         <span className={styles.a2Value}>
           {waitTone ? <StatusGlyph tone={waitTone} size={8} /> : null}
-          <b className={styles.a2Mono}>{splitDuration(minutesInDepartment)}</b>
+          <b className={styles.a2Mono}>
+            {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+          </b>
         </span>
         {waitStep ? (
           <span className={styles.a2Sub} data-testid={`ward-ed-wait-step-${movement.id}`} title={waitStep.label}>
@@ -330,7 +333,7 @@ export function renderEdBoardTableRow(
         {/* Escalation calls (item 3, D-133): who to call at this step, and what happened. A closed
             movement keeps its last outcome above but offers no call, which the engine would refuse.
             3.1: nor does a step whose action the journey already records. */}
-        {waitStep && !waitStep.actionDone && !movement.closure ? (
+        {waitStep && !waitStep.actionDone && !movement.closure && minutesInDepartment !== undefined ? (
           <EscalationStepCall
             movement={movement}
             step={waitStep.step}

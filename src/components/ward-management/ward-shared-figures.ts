@@ -119,6 +119,41 @@ export function minutesInEd(
   return start === undefined ? undefined : Math.max(0, now - start);
 }
 
+/**
+ * Time in the department up to `end` (the departure, or now), from the recorded ED arrival.
+ * Undefined when no ED arrival time is recorded (item 2c): the row shows `ED_ARRIVAL_NOT_RECORDED`.
+ */
+export function minutesInEdUntil(
+  movement: Pick<Movement, "openedAt" | "edArrivalNotRecorded">,
+  end: Instant,
+): number | undefined {
+  const start = edWaitStart(movement);
+  return start === undefined ? undefined : Math.max(0, end - start);
+}
+
+/**
+ * The in-ED wait as words, formatted by the screen's own duration style, or
+ * `ED_ARRIVAL_NOT_RECORDED` when no ED arrival time is recorded. Never "0 min" for an unknown
+ * arrival (item 2c, D-296).
+ */
+export function inEdWaitText(
+  movement: Pick<Movement, "openedAt" | "edArrivalNotRecorded">,
+  end: Instant,
+  format: (minutes: number) => string,
+): string {
+  const minutes = minutesInEdUntil(movement, end);
+  return minutes === undefined ? ED_ARRIVAL_NOT_RECORDED : format(minutes);
+}
+
+/** The longest recorded in-ED wait among `movements`, leaving out any with no arrival recorded. */
+export function longestInEd(
+  movements: readonly Pick<Movement, "openedAt" | "edArrivalNotRecorded">[],
+  now: Instant,
+): number | undefined {
+  const waits = movements.map((movement) => minutesInEd(movement, now)).filter((wait) => wait !== undefined);
+  return waits.length === 0 ? undefined : Math.max(...waits);
+}
+
 /** All ED-origin journeys remain open during transport; this is not physical ED occupancy. */
 export function openEdJourneys(
   movements: readonly Movement[],

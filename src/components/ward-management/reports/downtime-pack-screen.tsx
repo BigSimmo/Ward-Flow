@@ -74,6 +74,7 @@ import { useTakeDowntimePack } from "./use-take-downtime-pack";
 import { reportDay, reportMoment } from "./report-parts";
 import { FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-ended";
 import topTitle from "../shell/page-top-title.module.css";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import styles from "./reports.module.css";
 import tabsStyles from "./downtime-pack-tabs.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
@@ -748,8 +749,13 @@ export function DowntimePackScreen() {
                   <tr key={line.movementId}>
                     <th scope="row">{line.person}</th>
                     <td className={styles.edCell}>{line.ed}</td>
-                    <td className={styles.time}>{at(line.openedAt)}</td>
-                    <td className={styles.num}>{splitDuration(line.waitedMinutes)}</td>
+                    {/* Item 2c (D-296): no recorded ED arrival says so, never the raise time as arrival. */}
+                    <td className={styles.time}>
+                      {line.edArrivalNotRecorded ? ED_ARRIVAL_NOT_RECORDED : at(line.openedAt)}
+                    </td>
+                    <td className={styles.num}>
+                      {line.waitedMinutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(line.waitedMinutes)}
+                    </td>
                     <td className={styles.num}>{line.urgency}</td>
                     <td>{line.legalStatus}</td>
                     <td>{line.stage}</td>
@@ -954,14 +960,20 @@ export function DowntimePackScreen() {
                     as="li"
                     name={line.person}
                     meta={<span className={styles.phoneMetaWrap}>{`${line.ed} · ${line.stage}`}</span>}
-                    value={splitDuration(line.waitedMinutes)}
-                    time="waited"
+                    value={
+                      line.waitedMinutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(line.waitedMinutes)
+                    }
+                    time={line.waitedMinutes === undefined ? undefined : "waited"}
                     onSelect={() =>
                       setSheet({
                         title: line.person,
                         facts: [
                           { id: "ed", label: "ED", value: line.ed },
-                          { id: "arrived", label: "Arrived", value: at(line.openedAt) },
+                          {
+                            id: "arrived",
+                            label: "Arrived",
+                            value: line.edArrivalNotRecorded ? ED_ARRIVAL_NOT_RECORDED : at(line.openedAt),
+                          },
                           { id: "legal", label: "Legal status", value: line.legalStatus },
                           { id: "accepted", label: "Accepted by", value: line.acceptedWard || NOT_RECORDED },
                           { id: "observation", label: "Recorded observations", value: line.observation },

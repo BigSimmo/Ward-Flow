@@ -14,6 +14,7 @@ import {
 import { declinesByReason } from "@/components/ward-management/statistics/statistics-derivations";
 import { occupiedBeds } from "@/components/ward-management/statistics/statistics-occupancy";
 import { edInpatientWaitEnd, isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
+import { edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { reasonLabel } from "./patient-chronology";
 
 /**
@@ -182,10 +183,11 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
     .map((movement) => {
       const end = edWaitEnd(movement, now);
       // Item 2 (30 Nov 2026 rulings): no recorded ED arrival never crosses the target.
-      if (end === null || movement.edArrivalNotRecorded) return null;
-      const crossed = movement.openedAt + target;
+      const start = edWaitStart(movement);
+      if (end === null || start === undefined) return null;
+      const crossed = start + target;
       if (!(crossed >= week.start && crossed < week.countedEnd && end > crossed)) return null;
-      const waitedMinutes = Math.min(end, week.countedEnd) - movement.openedAt;
+      const waitedMinutes = Math.min(end, week.countedEnd) - start;
       return { movement, waitedMinutes, stillWaiting: isWaitingInEd(movement) };
     })
     .filter((row): row is NonNullable<typeof row> => row !== null)

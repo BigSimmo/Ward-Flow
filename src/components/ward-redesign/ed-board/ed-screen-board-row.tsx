@@ -15,6 +15,7 @@ import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-manag
 import type { Movement } from "@/components/ward-management/ward-model";
 import { communityPurposeOf } from "@/components/ward-management/ward-referrals";
 import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
+import { minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { transportAnswersBlockedReason } from "@/components/ward-management/ward-transport-checks";
 import { edReferralSheetHref } from "@/components/ward-management/referrals/open-referral-sheet";
@@ -84,7 +85,9 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     toggleExamination,
     toggleBookTransport,
   } = ctx;
-  const minutesInDepartment = Math.max(Math.min(now, recordedEdDeparture(movement) ?? now) - movement.openedAt, 0);
+  // Item 2c (D-296): undefined when no ED arrival time is recorded; the row shows
+  // ED_ARRIVAL_NOT_RECORDED with no tone, step or target words.
+  const minutesInDepartment = minutesInEdUntil(movement, Math.min(now, recordedEdDeparture(movement) ?? now));
   const medicalClearance = movementMedicalClearance(movement, referrals);
   const formExpiryText = movement.legalForm ? formExpiryLine(movement.legalForm, now) : undefined;
   const formExpiryWarningText = movement.legalForm ? formExpiryWarning(movement.legalForm, now, thresholds) : undefined;

@@ -1,6 +1,7 @@
 // The Alerts screen's Checking strip: every condition the screen looks at, by name, with its count.
 // Moved out of `alerts-screen.tsx` to keep it under the line cap.
-import { isLongWait } from "@/components/ward-management/ward-operational-defaults";
+import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { edWaitPast } from "@/components/ward-management/ward-shared-figures";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
@@ -32,7 +33,7 @@ export function alertChecks({
   // shared long-wait boundary (`isLongWait`). It used to count every open ED movement, people in
   // transit included, so the number could differ from the Waiting list it opens.
   const prolongedEdCount = openMovements.filter(
-    (movement: Movement) => isWaitingInEd(movement) && isLongWait(now - movement.openedAt),
+    (movement: Movement) => isWaitingInEd(movement) && edWaitPast(movement, now, LONG_WAIT_MINUTES),
   ).length;
   const overrideCount = movements.reduce((total, movement: Movement) => total + movement.overrides.length, 0);
   const checks: { key: string; kind?: AlertKind; label: string; n: number; href?: string; scope: string }[] = [

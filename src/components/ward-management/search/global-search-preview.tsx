@@ -37,6 +37,7 @@ import styles from "./global-search-preview.module.css";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
 import { originName } from "@/components/ward-management/ward-movement-origin";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 
 /**
  * THE RIGHT-HAND PREVIEW OF THE HEADER SEARCH PALETTE (Josh, 8 Oct 2026, option B).
@@ -127,7 +128,10 @@ function personSub(patient: Patient, activeDate: Date): string {
 
 function waited(movement: Movement, now: number | undefined): string | null {
   if (now === undefined) return null;
-  const minutes = now - movement.openedAt;
+  // Item 2c (D-296): no recorded ED arrival says so, never a wait counted from the raise time.
+  const start = edWaitStart(movement);
+  if (start === undefined) return ED_ARRIVAL_NOT_RECORDED;
+  const minutes = now - start;
   return Number.isFinite(minutes) && minutes >= 0 ? `${durMinutes(minutes)} waiting` : null;
 }
 
@@ -596,8 +600,10 @@ function EdPreview({
 }) {
   const ed = edById(edId);
   const open = movements.filter((movement) => isOpen(movement) && movement.originEdId === edId);
+  // Item 2c (D-296): the longest wait leaves out anyone with no ED arrival recorded.
   const longest = open.reduce<Movement | undefined>(
-    (oldest, movement) => (!oldest || movement.openedAt < oldest.openedAt ? movement : oldest),
+    (oldest, movement) =>
+      edWaitStart(movement) === undefined ? oldest : !oldest || movement.openedAt < oldest.openedAt ? movement : oldest,
     undefined,
   );
   const wait = longest ? waited(longest, now) : null;

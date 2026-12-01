@@ -59,6 +59,7 @@ import { useWardFormSave, type WardFormSave } from "../use-ward-form-save";
 import { WARD_FLOW_ROLE_LABELS } from "../ward-flow-roles";
 import { bedMeetingTvHref } from "../ward-nav";
 import { DONE_PAUSE_MS, LONG_WAIT_MINUTES, LONG_WAIT_TEXT } from "../ward-operational-defaults";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitPast, edWaitStart } from "../ward-shared-figures";
 import { usePatientOf } from "../ward-patient-name";
 import { sheetPatientLabel } from "../ward-patient-resolver";
 import { fieldsMatchEveryWord } from "../search/search-text";
@@ -352,7 +353,7 @@ function BedMeetingAgenda() {
               subject: { kind: "movement" as const, id: movement.id },
               record: movement as Movement | Admission,
               ...(movement.acceptedUnitId !== undefined ? { unitId: movement.acceptedUnitId } : {}),
-              detail: `Open movement · ${durMinutes(now - movement.openedAt)}`,
+              detail: `Open movement · ${openMovementWait(movement, now)}`,
             })),
           ...scopedAdmissions
             .filter((admission) => admission.leftAt === null)
@@ -1101,6 +1102,15 @@ function urgentMeta(sectionId: string, items: readonly AgendaItem[], now: Instan
 }
 
 /**
+ * How long an open movement has run, from its recorded ED arrival, or `ED_ARRIVAL_NOT_RECORDED` when
+ * none is recorded (item 2c, D-296). No floor at zero, as before: a start still ahead keeps its sign.
+ */
+function openMovementWait(movement: Movement, now: Instant): string {
+  const start = edWaitStart(movement);
+  return start === undefined ? ED_ARRIVAL_NOT_RECORDED : durMinutes(now - start);
+}
+
+/**
  * The urgency the record itself carries: an ED wait past the long-wait mark, or a pulled bed whose
  * pull has run out. Nothing else is judged here. A run-out pull keeps its red mark but no tag: its
  * detail line already says "Pull expired 10m ago".
@@ -1110,7 +1120,7 @@ function urgencyOf(sectionId: string, item: AgendaItem, now: Instant): { tag: st
   if (!("stage" in record)) return null;
   if (sectionId === "holds" && isTimePassed(record.pullExpiresAt, now)) return { tag: null };
   // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past 24 hours.
-  if (sectionId === "ed-waits" && !record.edArrivalNotRecorded && now - record.openedAt >= LONG_WAIT_MINUTES)
+  if (sectionId === "ed-waits" && edWaitPast(record, now, LONG_WAIT_MINUTES))
     return { tag: LONG_WAIT_TEXT.charAt(0).toUpperCase() + LONG_WAIT_TEXT.slice(1) };
   return null;
 }

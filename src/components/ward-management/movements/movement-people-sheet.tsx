@@ -27,6 +27,14 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { edById } from "@/components/ward-management/ward-sites";
 import { STAGE_SHORT, transportRouteLabels } from "./movements-screen-helpers";
 import { OVER_24H, WAIT_BANDS, waitBand } from "@/components/ward-management/delays/delays-board-model";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  edWaitPast,
+  edWaitStart,
+  longestInEd,
+  minutesInEd,
+  requestMadeAt,
+} from "@/components/ward-management/ward-shared-figures";
 import { TierKeyTip } from "@/components/ward-management/tier-key";
 import { stageCopy } from "@/components/ward-management/ward-derivations";
 import { isCoordinatorStep, movementNextStep, nextStepTarget } from "./movement-next-step";
@@ -51,6 +59,8 @@ const STAGE_ORDER = Object.keys(STAGE_SHORT) as Movement["stage"][];
 /** Wait bands as the rest of the page draws them: 12 to 24 hours amber, past 24 hours neutral (D-24, D-194). */
 const waitTone = (minutes: number): WfTone | undefined => (waitBand(minutes) === 2 ? "warning" : undefined);
 const OVER_DAY_LABEL = WAIT_BANDS[3];
+/** Item 2c: where a row sorts by wait; an unknown ED arrival sorts from the request time. */
+const waitSortKey = (movement: Movement): Instant => edWaitStart(movement) ?? requestMadeAt(movement);
 
 export function MovementPeopleSheet({
   list,
@@ -81,14 +91,15 @@ export function MovementPeopleSheet({
   const filter: Filter = filterFor.list === list ? filterFor.filter : "all";
   const setFilter = (next: Filter) => setFilterFor({ list, filter: next });
   if (!list) return null;
-  const allRows = [...list.movements].sort((a, b) => a.openedAt - b.openedAt || a.id.localeCompare(b.id));
+  // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
+  const allRows = [...list.movements].sort((a, b) => waitSortKey(a) - waitSortKey(b) || a.id.localeCompare(b.id));
   const isMine = (movement: Movement) => !movement.closure && isCoordinatorStep(movementNextStep(movement));
-  const isOverDay = (movement: Movement) => waitBand(Math.max(now - movement.openedAt, 0)) === 3;
+  const isOverDay = (movement: Movement) => edWaitPast(movement, now, OVER_24H);
   const rows = allRows.filter((movement) =>
     filter === "mine" ? isMine(movement) : filter === "overDay" ? isOverDay(movement) : true,
   );
   const mineCount = allRows.filter(isMine).length;
-  const longest = allRows[0] ? Math.max(now - allRows[0].openedAt, 0) : undefined;
+  const longest = longestInEd(allRows, now);
   const overDay = allRows.filter(isOverDay).length;
   const toggle = (next: "mine" | "overDay") => setFilter(filter === next ? "all" : next);
   // Grouped by stage when the list spans more than one, so the reader sees where each patient stands.
@@ -103,8 +114,9 @@ export function MovementPeopleSheet({
     const originEd = edById(movement.originEdId);
     const { originLabel, destinationLabel } = transportRouteLabels(movement, units);
     const from = originEd ? `${originEd.siteCode} ED` : originLabel;
-    const waited = Math.max(now - movement.openedAt, 0);
-    const tone = waitTone(waited);
+    // Item 2c: undefined when no ED arrival is recorded; the row shows the words, no tone or bar.
+    const waited = minutesInEd(movement, now);
+    const tone = waited === undefined ? undefined : waitTone(waited);
     const note = list.rowNote?.(movement);
     // Every list is actionable: the coordinator's own next step is a button on the row, and
     // anyone else's next step is named, so the reader knows who the patient is waiting on.
@@ -181,10 +193,10 @@ export function MovementPeopleSheet({
         <div className={ps.side}>
           <span className={ps.wait} data-tone={tone}>
             {tone ? <StatusGlyph tone={tone} size={8} /> : null}
-            {splitDuration(waited)}
+            {waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}
           </span>
           <span className={ps.meter} data-tone={tone} aria-hidden="true">
-            <i style={{ width: `${Math.min(100, (waited / OVER_24H) * 100).toFixed(0)}%` }} />
+            <i style={{ width: `${Math.min(100, ((waited ?? 0) / OVER_24H) * 100).toFixed(0)}%` }} />
           </span>
           {action ? <span className={ps.action}>{action}</span> : null}
         </div>

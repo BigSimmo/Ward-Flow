@@ -45,6 +45,7 @@ import type { WardFlowEvent } from "@/components/ward-management/ward-flow-event
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
 import {
   URGENT_MARK_REASONS,
   changeReasonLabels,
@@ -309,21 +310,27 @@ export function MovementDrawer({
   const hasBlocker = blocker !== "" && !BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === blocker);
 
   // Wait against the configured access target, with the named 8 hour severe-pressure mark.
-  const waited = Math.max((closure ? closure.at : now) - movement.openedAt, 0);
-  const waitTone: "danger" | "warning" | undefined = closure
-    ? undefined
-    : waited >= edAccessTargetMinutes
-      ? "danger"
-      : waited >= ED_SEVERE_PRESSURE_WAIT_MINUTES
-        ? "warning"
-        : undefined;
-  const waitWord = closure
-    ? "in journey before it ended"
-    : waitTone === "danger"
-      ? `waited · over the ${splitDuration(edAccessTargetMinutes)} target`
-      : waitTone === "warning"
-        ? `over ${splitDuration(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`
-        : "waited";
+  // Item 2c (D-296): undefined when no ED arrival is recorded; the drawer then shows the words and
+  // never draws or tones the wait past a limit.
+  const waited = minutesInEdUntil(movement, closure ? closure.at : now);
+  const waitTone: "danger" | "warning" | undefined =
+    closure || waited === undefined
+      ? undefined
+      : waited >= edAccessTargetMinutes
+        ? "danger"
+        : waited >= ED_SEVERE_PRESSURE_WAIT_MINUTES
+          ? "warning"
+          : undefined;
+  const waitWord =
+    waited === undefined
+      ? null
+      : closure
+        ? "in journey before it ended"
+        : waitTone === "danger"
+          ? `waited · over the ${splitDuration(edAccessTargetMinutes)} target`
+          : waitTone === "warning"
+            ? `over ${splitDuration(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`
+            : "waited";
   const severeMark = Math.min(100, (ED_SEVERE_PRESSURE_WAIT_MINUTES / edAccessTargetMinutes) * 100);
 
   // Transport: the leg's latest recorded step and when.
@@ -677,13 +684,15 @@ export function MovementDrawer({
             ) : null}
             <span className={d.spacer} />
             {waitTone ? <StatusGlyph tone={waitTone} size={9} /> : null}
-            <span className={d.waitValue}>{splitDuration(waited)}</span>
+            <span className={d.waitValue}>
+              {waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}
+            </span>
             <span className={d.waitWord} data-tone={waitTone}>
               {waitWord}
             </span>
           </p>
           <span className={d.meter} data-tone={waitTone} aria-hidden="true">
-            <i style={{ width: `${Math.min(100, (waited / edAccessTargetMinutes) * 100).toFixed(0)}%` }} />
+            <i style={{ width: `${Math.min(100, ((waited ?? 0) / edAccessTargetMinutes) * 100).toFixed(0)}%` }} />
             <b style={{ left: `${severeMark.toFixed(1)}%` }} />
           </span>
           <span className={d.ticks} aria-hidden="true">
@@ -923,7 +932,8 @@ function MovementPhoneSheet({
   from: string;
   to: string;
   accepted: Unit | undefined;
-  waited: number;
+  /** Undefined when no ED arrival time is recorded (item 2c). */
+  waited: number | undefined;
   waitTone: "danger" | "warning" | undefined;
   legalTitle: string;
   legalWhen: string;
@@ -1007,7 +1017,7 @@ function MovementPhoneSheet({
             <dt>Waited</dt>
             <dd className={d.mono}>
               {waitTone ? <StatusGlyph tone={waitTone} size={9} /> : null}
-              {splitDuration(waited)}
+              {waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}
             </dd>
           </div>
           <div>

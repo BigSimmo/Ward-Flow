@@ -382,8 +382,12 @@ export function reduceReferralSendEvent(
         ...(edArrivedAt === undefined
           ? {}
           : { edArrivalHistory: [{ at: event.now, by: event.role, arrivedAt: edArrivedAt }] }),
-        // `edArrivalNotRecorded` is not written yet (Fable review, 30 Nov 2026): step 2c writes it
-        // once every ED wait reader uses the shared helpers. Its readers stay in place.
+        // Item 2c (D-296, sheet three 2c): a request raised at an ED with no arrival typed and none
+        // recorded on its referral has no ED wait start. Every ED wait reader then shows "ED arrival
+        // time not recorded" and never counts it past a wait limit, until a desk adds the time.
+        ...(department && edArrivedAt === undefined && recordedEdArrival === undefined
+          ? { edArrivalNotRecorded: true as const }
+          : {}),
         patientId,
         // `undefined` when nobody referred this person, a real answer. Never a manufactured id: the
         // guard above refuses anything that does not resolve.
@@ -1333,11 +1337,23 @@ export function reduceReferralSendEvent(
       if (arrivedAt > requestMadeAt(movement)) return reject(state, event, ED_ARRIVAL_AFTER_REQUEST_REFUSAL);
       if (event.expectedArrivedAt !== undefined && event.expectedArrivedAt !== movement.openedAt)
         return reject(state, event, ED_ARRIVAL_CHANGED_SINCE_REFUSAL);
-      if (arrivedAt === movement.openedAt) return state;
+      if (event.restoreNotRecorded) {
+        // Item 2c: the Undo of "Add ED arrival time" takes the row back to "not recorded", with its
+        // clock back at the raise. The added time stays in the history, as every typed time does.
+        if (event.expectedArrivedAt === undefined || movement.edArrivalNotRecorded)
+          return reject(state, event, ED_ARRIVAL_CHANGED_SINCE_REFUSAL);
+        decision.outcome = "accepted";
+        decision.reasonCode = "none";
+        return replaceMovement(state, movement.id, { ...movement, openedAt: arrivedAt, edArrivalNotRecorded: true });
+      }
+      if (arrivedAt === movement.openedAt && !movement.edArrivalNotRecorded) return state;
       // The first correction keeps the time it replaces, with no invented recording time or author.
-      const earlier = movement.edArrivalHistory ?? [{ arrivedAt: movement.openedAt }];
+      // A row with no arrival recorded has nothing to keep: its `openedAt` is the raise, not an arrival.
+      const earlier =
+        movement.edArrivalHistory ?? (movement.edArrivalNotRecorded ? [] : [{ arrivedAt: movement.openedAt }]);
+      const { edArrivalNotRecorded: _wasNotRecorded, ...recorded } = movement;
       const updated: Movement = {
-        ...movement,
+        ...recorded,
         openedAt: arrivedAt,
         // Kept from now on, so a later correction cannot move "when the request was made".
         requestedAt: requestMadeAt(movement),

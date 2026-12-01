@@ -42,6 +42,8 @@ import {
 import { ChosenAlertCard } from "./chosen-alert-card";
 import p from "./home-placement-drawer.module.css";
 import {
+  ED_ARRIVAL_NOT_RECORDED,
+  minutesInEd,
   REFERRAL_TIME_NOT_RECORDED,
   tierOverdueAfterMinutes,
   tierWaitFromReferral,
@@ -244,7 +246,8 @@ export function HomePlacementDrawer({
  * queue row does; the figure is still the time in ED, and no referral time is said, not guessed.
  */
 function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
-  const waited = Math.max(0, now - movement.openedAt);
+  // Item 2c (D-296): undefined when no ED arrival is recorded; the line says so instead.
+  const waited = minutesInEd(movement, now);
   const overdue = tierOverdueAfterMinutes(movement.urgency);
   const tierWait = tierWaitFromReferral(movement, now);
   const tone = !tierWait.recorded ? undefined : tierWait.overdue ? "danger" : tierWait.dueSoon ? "warning" : undefined;
@@ -255,10 +258,12 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
         <strong>Waiting in ED</strong>
         <span className={d.spacer} />
         {tone ? <StatusGlyph tone={tone} size={9} /> : null}
-        <span className={d.waitValue}>{splitDuration(waited)}</span>
-        <span className={d.waitWord} data-tone={tone}>
-          {tone === "danger" ? "over target" : "waited"}
-        </span>
+        <span className={d.waitValue}>{waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}</span>
+        {waited === undefined && tone !== "danger" ? null : (
+          <span className={d.waitWord} data-tone={tone}>
+            {tone === "danger" ? "over target" : "waited"}
+          </span>
+        )}
       </p>
       <span className={d.meter} data-tone={tone} aria-hidden="true">
         <i style={{ width: `${Math.min(100, (sinceReferral / overdue) * 100).toFixed(0)}%` }} />

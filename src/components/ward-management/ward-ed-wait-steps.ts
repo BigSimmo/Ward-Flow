@@ -90,8 +90,9 @@ function hoursWords(minutes: number): string {
  * itself comes from the minutes alone; `journey`, the second input (3.1), only says whether the
  * step's own action is already recorded (`actionDone`). Screens that show `nextStep` or a call pass it.
  */
-export function edWaitStep(minutesInDepartment: number, journey?: EdJourneyState): EdWaitStep | undefined {
-  if (!Number.isFinite(minutesInDepartment)) return undefined;
+export function edWaitStep(minutesInDepartment: number | undefined, journey?: EdJourneyState): EdWaitStep | undefined {
+  // Item 2c (D-296): no recorded ED arrival, no wait, so no step.
+  if (minutesInDepartment === undefined || !Number.isFinite(minutesInDepartment)) return undefined;
   const match = STEP_THRESHOLDS.find((threshold) => minutesInDepartment >= threshold.fromMinutes);
   if (!match) return undefined;
   return {

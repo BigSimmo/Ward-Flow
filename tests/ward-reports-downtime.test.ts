@@ -62,7 +62,9 @@ describe("downtimePack", () => {
     for (const line of pack.edQueue) expect(open.has(line.movementId)).toBe(true);
     for (let index = 1; index < pack.edQueue.length; index += 1) {
       const [a, b] = [pack.edQueue[index - 1]!, pack.edQueue[index]!];
-      if (a.ed === b.ed) expect(a.waitedMinutes).toBeGreaterThanOrEqual(b.waitedMinutes);
+      // Item 2c: a line with no ED arrival recorded has no wait; it sorts by its request time instead.
+      if (a.ed === b.ed && a.waitedMinutes !== undefined && b.waitedMinutes !== undefined)
+        expect(a.waitedMinutes).toBeGreaterThanOrEqual(b.waitedMinutes);
     }
     expect(pack.edQueue.every((line) => line.person === "Synthetic person")).toBe(true);
   });

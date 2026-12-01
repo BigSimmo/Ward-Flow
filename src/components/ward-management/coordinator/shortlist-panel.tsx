@@ -121,7 +121,13 @@ import { NextWardAfterRefusal } from "./next-ward-after-refusal";
 import { HomeReferralDecision, HomeReferralNote } from "./home-referral-decision";
 import { PreMatchCleaningNote } from "./prematch-cleaning-note";
 import { TIER_TARGETS_NOTE, queueWaitThresholds } from "./priority-queue";
-import { REFERRAL_TIME_NOT_RECORDED, tierWaitFromReferral } from "@/components/ward-management/ward-shared-figures";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  edWaitStart,
+  inEdWaitText,
+  REFERRAL_TIME_NOT_RECORDED,
+  tierWaitFromReferral,
+} from "@/components/ward-management/ward-shared-figures";
 import { plural } from "@/components/ward-management/ward-plural";
 import {
   capacityLine,
@@ -255,6 +261,8 @@ function legalFormLine(movement: Movement, now: Instant, dayZero: Date | undefin
   const dueAt = currentLegalDueAt(movement);
   if (dueAt === undefined) {
     // States what the record holds, never what the Act requires (tests/ward-legal-figure-guard.test.ts).
+    // Item 2c (D-296): no recorded ED arrival says so, never a wait counted from the raise time.
+    if (edWaitStart(movement) === undefined) return `${formCode} · no deadline recorded (${ED_ARRIVAL_NOT_RECORDED})`;
     return `${formCode} · no deadline recorded (${elapsedLabel(movement, now)} in ED)`;
   }
   // Legal times only as typed (Josh, 31 Oct 2026, replacing D-71 item 5): "Form 4C (Transfer order)
@@ -656,7 +664,8 @@ export function ShortlistPanel({
   const patientUmrn = patientIdentity.umrn;
   // The tier wait, as the queue reads it: from the referral (audit M5, D-210 (Josh, 14 Nov 2026)).
   const tierWait = tierWaitFromReferral(movement, now);
-  const waitedMinutes = tierWait.recorded ? tierWait.waited : Math.max(0, now - movement.openedAt);
+  // Item 2c (D-296): with no referral time, the in-ED figure, or the words when no ED arrival is recorded.
+  const waitedText = tierWait.recorded ? durMinutes(tierWait.waited) : inEdWaitText(movement, now, durMinutes);
   const targetMinutes = queueWaitThresholds(movement.urgency).overdue;
   const overTarget = tierWait.recorded && tierWait.overdue;
   const declinedUnitIds = movement.declines.map((decline) => decline.unitId);
@@ -1408,7 +1417,7 @@ export function ShortlistPanel({
             data-testid="ward-shortlist-wait-line"
           >
             {overTarget ? <StatusGlyph tone="danger" size={9} /> : null}
-            {`Waiting ${durMinutes(waitedMinutes)} (target ${targetHoursText(targetMinutes)})${tierWait.recorded ? "" : ` · ${REFERRAL_TIME_NOT_RECORDED}`}`}
+            {`Waiting ${waitedText} (target ${targetHoursText(targetMinutes)})${tierWait.recorded ? "" : ` · ${REFERRAL_TIME_NOT_RECORDED}`}`}
             {overTarget ? <span className={shortlistStyles.waitOverdue}>· overdue</span> : null}
           </p>
         </div>

@@ -27,6 +27,13 @@ import { isValidStoredWardFlowState } from "@/components/ward-management/ward-fl
 import { GENERAL_OBSERVATION } from "@/components/ward-management/ward-observation";
 import { shiftInstants } from "@/components/ward-management/ward-reanchor";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  edWaitPast,
+  edWaitStart,
+  inEdWaitText,
+  minutesInEd,
+} from "@/components/ward-management/ward-shared-figures";
 
 const NOW = NOW_ANCHOR;
 const ED_ID = "jhc-ed";
@@ -84,11 +91,22 @@ describe("item 2: the ED arrival time on RAISE_REFERRAL", () => {
     expect(movement.stageChanges[0]?.at).toBe(NOW);
   });
 
-  it("with no typed arrival opens at the raise, as today (B1 writes no not-recorded flag)", () => {
-    const { movement } = raised();
+  it("with no typed arrival opens at the raise and says the ED arrival time is not recorded (2c)", () => {
+    const { state, movement } = raised();
     expect(movement.openedAt).toBe(NOW);
     expect(movement.requestedAt).toBe(NOW);
     expect(movement.edArrivalHistory).toBeUndefined();
+    expect(movement.edArrivalNotRecorded).toBe(true);
+    // Never counted past a wait limit, and no in-ED figure, however long it stays open.
+    expect(edWaitStart(movement)).toBeUndefined();
+    expect(minutesInEd(movement, NOW + 2000)).toBeUndefined();
+    expect(edWaitPast(movement, NOW + 2000, 24 * 60)).toBe(false);
+    expect(inEdWaitText(movement, NOW + 2000, String)).toBe(ED_ARRIVAL_NOT_RECORDED);
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(state)))).toBe(true);
+  });
+
+  it("a typed arrival is never flagged", () => {
+    const { movement } = raised({ edArrivedAt: NOW - 30 });
     expect(movement).not.toHaveProperty("edArrivalNotRecorded");
   });
 
@@ -169,12 +187,44 @@ describe("item 2: RECORD_ED_ARRIVAL_TIME corrects the time and keeps the earlier
     expect(lastReason(correct(notEd, movement.id, NOW - 5))).toBe(ED_ARRIVAL_NOT_ED_REFUSAL);
   });
 
-  it("the first correction of a request with no history keeps the time it replaces", () => {
+  it("the first correction of an older request keeps the time it replaces", () => {
+    const { state, movement } = raised({ edArrivedAt: NOW - 60 });
+    const older = {
+      ...state,
+      movements: state.movements.map((candidate) =>
+        candidate.id === movement.id ? { ...candidate, edArrivalHistory: undefined } : candidate,
+      ),
+    };
+    const after = correct(older, movement.id, NOW - 45);
+    const fixed = after.movements.find((candidate) => candidate.id === movement.id)!;
+    expect(fixed.edArrivalHistory).toEqual([{ arrivedAt: NOW - 60 }, { at: NOW + 10, by: "ed", arrivedAt: NOW - 45 }]);
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(after)))).toBe(true);
+  });
+
+  it("adding a time to a not-recorded row clears the flag and keeps no raise time as an arrival", () => {
     const { state, movement } = raised();
     const after = correct(state, movement.id, NOW - 45);
     const fixed = after.movements.find((candidate) => candidate.id === movement.id)!;
-    expect(fixed.edArrivalHistory).toEqual([{ arrivedAt: NOW }, { at: NOW + 10, by: "ed", arrivedAt: NOW - 45 }]);
-    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(after)))).toBe(true);
+    expect(fixed).not.toHaveProperty("edArrivalNotRecorded");
+    expect(fixed.openedAt).toBe(NOW - 45);
+    expect(fixed.edArrivalHistory).toEqual([{ at: NOW + 10, by: "ed", arrivedAt: NOW - 45 }]);
+    // The raise time itself is a real answer when typed: it clears the flag too.
+    const atRaise = correct(state, movement.id, NOW).movements.find((candidate) => candidate.id === movement.id)!;
+    expect(atRaise).not.toHaveProperty("edArrivalNotRecorded");
+  });
+
+  it("the Undo of an added time puts the row back to not recorded, and only while unchanged", () => {
+    const { state, movement } = raised();
+    const added = correct(state, movement.id, NOW - 45);
+    const undo = { restoreNotRecorded: true, expectedArrivedAt: NOW - 45 };
+    const undone = correct(added, movement.id, NOW, "ed", undo);
+    const back = undone.movements.find((candidate) => candidate.id === movement.id)!;
+    expect(undone.rejections).toEqual([]);
+    expect(back.edArrivalNotRecorded).toBe(true);
+    expect(back.openedAt).toBe(NOW);
+    expect(lastReason(correct(undone, movement.id, NOW, "ed", undo))).toBe(ED_ARRIVAL_CHANGED_SINCE_REFUSAL);
+    const changedAgain = correct(added, movement.id, NOW - 50);
+    expect(lastReason(correct(changedAgain, movement.id, NOW, "ed", undo))).toBe(ED_ARRIVAL_CHANGED_SINCE_REFUSAL);
   });
 
   it("an Undo is refused once the time has been corrected again", () => {

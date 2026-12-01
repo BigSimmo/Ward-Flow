@@ -6,6 +6,7 @@
 // A board row's person sheet: the bottom sheet on a phone and the side sheet on wider screens,
 // where every edit to the row happens. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and
 // 9.6, 15 Oct 2026).
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { formatClock24WithDay, splitDuration } from "@/components/ward-management/ward-clock";
@@ -85,7 +86,9 @@ export function renderEdPersonSheet(
       <dl className={styles.phoneSheetFacts}>
         <div>
           <dt>In ED</dt>
-          <dd className={styles.phoneSheetMono}>{splitDuration(minutesInDepartment)}</dd>
+          <dd className={styles.phoneSheetMono}>
+            {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+          </dd>
         </div>
         <div>
           <dt>Stage</dt>
