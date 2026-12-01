@@ -120,6 +120,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   UNDO_REFERRAL_DECISION: "undo",
   UNDO_REFER_TO_UNITS: "undo",
   UNDO_ACCEPT_IN_PRINCIPLE: "undo",
+  UNDO_WARD_DECLINE: "undo",
   UNDO_LEGAL_FORM_RECORD: "undo",
   UNDO_SUPPORT_NOTIFICATION: "undo",
   UNDO_REPATRIATION: "undo",

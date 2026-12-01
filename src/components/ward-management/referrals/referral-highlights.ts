@@ -19,14 +19,15 @@ export const HIGHLIGHT_KEYS: readonly HighlightKey[] = [
 
 /**
  * The hero's highlight chips. Refused once sits in the queue toolbar. P154 (Josh, 27 October 2026,
- * option A): phone and desktop read the same type chips, Ward bed · ED · More than one · Community.
+ * option A): phone and desktop read the same type chips, Ward bed · ED · More than one ask · Community.
+ * U52 (Josh, 1 Dec 2026): "More than one ask" (it counts kinds of place asked for, not wards).
  */
 export const HIGHLIGHT_LABELS: readonly (readonly [Exclude<HighlightKey, "refused">, string])[] = [
   ["overdue", "Decision overdue"],
   ["tier1", "Tier 1"],
   ["ward", "Ward bed"],
   ["ed", "ED review"],
-  ["both", "More than one"],
+  ["both", "More than one ask"],
   ["community", "Community"],
 ];
 
