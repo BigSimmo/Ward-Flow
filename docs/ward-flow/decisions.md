@@ -3540,6 +3540,7 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 
 - **Date:** 1 December 2026, 08:28 UTC. **Decided by:** Josh, in this thread: "Apply migration 019 to the hosted database... Yes do this tell me what it requires".
 - **Decision:** migration 019 was applied to the hosted Ward Flow Supabase project in one locked transaction; the database now reports version 19 and its health check passes.
+- **Rollback:** `backend/ward-flow/infra/rollback-019-list-revision-and-exports.sql` reverses it, and needs its own yes before it is run.
 - **Boundary:** Supabase backups stay off (Free plan) and remain deferred; no other migration, setting or plan changed.
 
 ## D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026)

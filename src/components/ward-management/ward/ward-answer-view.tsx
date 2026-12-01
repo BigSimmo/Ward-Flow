@@ -128,6 +128,9 @@ export interface WardAnswerViewProps {
 /** A decline reason in the one list's wording (D-78); a value off the list shows as written. */
 /** Why Accept waits: the pull time limit starts with nothing chosen (Josh, 31 Oct 2026). */
 
+/** Said when a decline's Undo did not save (refused, or the save failed). */
+const DECLINE_UNDO_NOT_RECORDED = "Undo was not recorded. Nothing was changed.";
+
 function declineReasonLabel(reason: DeclineReason): string {
   return DECLINE_REASON_LABELS[reason] ?? reason.replace(/_/g, " ");
 }
@@ -422,11 +425,14 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
             : () => {
                 void Promise.resolve(
                   raise("UNDO_WARD_DECLINE", { movementId, actingUnitId: unitIdHere, recordSeq }),
-                ).then((undone) => {
-                  if (!undone || undone.status === "accepted")
-                    triggerToast(undoneToastTitle(waitlisted ? "Waitlist" : "Decline", who));
-                  else triggerToast(undone.message ?? "Undo was not recorded. Nothing was changed.", "warning");
-                });
+                ).then(
+                  (undone) => {
+                    if (!undone || undone.status === "accepted")
+                      triggerToast(undoneToastTitle(waitlisted ? "Waitlist" : "Decline", who));
+                    else triggerToast(undone.message ?? DECLINE_UNDO_NOT_RECORDED, "warning");
+                  },
+                  () => triggerToast(DECLINE_UNDO_NOT_RECORDED, "warning"),
+                );
               },
         );
       } else {

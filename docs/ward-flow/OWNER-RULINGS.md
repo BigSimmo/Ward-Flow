@@ -486,8 +486,8 @@ safe global key across 30 files.
 | `D-322` | `decisions.md`:3525 | D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026) |
 | `D-323` | `decisions.md`:3532 | D-323. Lower the inline-figure guard counts that item 2c reduced (1 December 2026) |
 | `D-324` | `decisions.md`:3539 | D-324. Apply migration 019 to the hosted Ward Flow database (1 December 2026) |
-| `D-325` | `decisions.md`:3545 | D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026) |
-| `D-326` | `decisions.md`:3552 | D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026) |
+| `D-325` | `decisions.md`:3546 | D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026) |
+| `D-326` | `decisions.md`:3553 | D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1113,8 +1113,8 @@ safe global key across 30 files.
 - `D-322` — line 3525, heading: "D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026)"
 - `D-323` — line 3532, heading: "D-323. Lower the inline-figure guard counts that item 2c reduced (1 December 2026)"
 - `D-324` — line 3539, heading: "D-324. Apply migration 019 to the hosted Ward Flow database (1 December 2026)"
-- `D-325` — line 3545, heading: "D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026)"
-- `D-326` — line 3552, heading: "D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026)"
+- `D-325` — line 3546, heading: "D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026)"
+- `D-326` — line 3553, heading: "D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
