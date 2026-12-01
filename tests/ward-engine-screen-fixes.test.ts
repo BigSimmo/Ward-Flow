@@ -425,6 +425,7 @@ describe("19 Engine, Derivation, and Backend Defect Remediations", () => {
             title: "Overcapacity Alert",
             message: "All beds full",
             severity: "critical" as const,
+            criticalReason: "Synthetic reason",
             category: "capacity_gridlock" as const,
             targetScope: "all" as const,
             targetScopeLabel: "All",

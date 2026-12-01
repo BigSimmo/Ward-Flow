@@ -3539,6 +3539,18 @@ details.refCard > summary {
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--wf-accent) 25%, transparent);
   }
 
+  /* U62 fix: the Refer to switch in step 1's sheet head, full width under the title. */
+  .phSheetDest {
+    display: grid;
+    gap: var(--wf-s-1);
+    margin-top: var(--wf-s-3);
+  }
+
+  .phSheetDest > .categoryTrack {
+    display: grid;
+    width: 100%;
+  }
+
   .phSheetClose {
     position: relative;
     display: inline-flex;
@@ -3632,7 +3644,8 @@ details.refCard > summary {
     height: 16px;
   }
 
-  .drawerWide[data-ph-mode="list"] .phFootNote {
+  .drawerWide[data-ph-mode="list"] .phFootNote,
+  .drawerWide[data-ph-mode="sheet"] .phFootNote {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4251,4 +4264,39 @@ details.refCard > summary {
 .identityOnRecord {
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-13);
+}
+
+/* Mock-up U9 and C6 (30 Nov 2026): the optional clearance checklist, folded under the one required
+ * question inside the Medical clearance card. */
+.clearanceFold {
+  display: grid;
+  gap: var(--wf-s-2);
+  margin-top: var(--wf-s-3);
+  padding-top: var(--wf-s-3);
+  border-top: 1px solid var(--wf-line);
+  justify-items: start;
+}
+
+.clearanceFold > .checkList {
+  justify-self: stretch;
+}
+
+.clearanceFoldHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2);
+  margin: 0;
+}
+
+/* Mock-up U35 / R2: the catchment as one line when the record's suburb found it. */
+.catchmentLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2);
+}
+
+.catchmentLine > .suggestionActions {
+  margin-inline-start: auto;
 }

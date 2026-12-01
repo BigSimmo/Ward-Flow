@@ -23,6 +23,7 @@ import {
   BROADCAST_SEVERITIES,
   BROADCAST_TARGET_SCOPES,
   COORDINATOR_DESK_ACKNOWLEDGER_ID,
+  CRITICAL_REASON_MAX,
   isAlertActive,
   latestReplies,
   PULL_NOW_LIVE_STAGES,
@@ -78,6 +79,11 @@ export function reduceBroadcastAlertEvent(
       if (severity === null) {
         return reject(state, event, "DISPATCH_BROADCAST_ALERT severity must be chosen from BROADCAST_SEVERITIES");
       }
+      // D-320 (30 Nov 2026, Josh): a Critical broadcast says why. The composer already asks for the
+      // one line; this refusal holds the rule for every save, local or hosted, whatever sends it.
+      if (severity === "critical" && (typeof event.criticalReason !== "string" || !event.criticalReason.trim())) {
+        return reject(state, event, "DISPATCH_BROADCAST_ALERT a Critical broadcast needs a reason");
+      }
       const category = enumValue(BROADCAST_CATEGORIES, event.category);
       if (category === null) {
         return reject(state, event, "DISPATCH_BROADCAST_ALERT category must be chosen from BROADCAST_CATEGORIES");
@@ -127,6 +133,10 @@ export function reduceBroadcastAlertEvent(
         title: event.title.trim(),
         message: event.message.trim(),
         severity,
+        // Item 22 (30 Nov 2026 rulings): the one-line reason travels with a Critical send only.
+        ...(severity === "critical" && typeof event.criticalReason === "string" && event.criticalReason.trim()
+          ? { criticalReason: event.criticalReason.trim().slice(0, CRITICAL_REASON_MAX) }
+          : {}),
         category,
         targetScope,
         targetScopeLabel: event.targetScopeLabel,

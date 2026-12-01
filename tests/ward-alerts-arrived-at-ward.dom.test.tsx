@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/bedchart/alerts",
@@ -14,6 +14,10 @@ import type { WardFlowEvent } from "@/components/ward-management/ward-flow-event
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
+import { unitHealthService } from "@/components/ward-management/ward-service-scope";
+import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 
 /**
  * P069, approved by Josh in chat, Oct 27, 2026, 10:02 PM AWST: "P069: yes, approve the Arrived at
@@ -48,7 +52,8 @@ function pulledSteps(needed: boolean) {
     { type: "PULL_PATIENT", role: "ward", movementId, unitId, actingUnitId: unitId },
     { type: "RECORD_TRANSPORT_NEED", role: "ed", movementId, needed },
   ].map((step, index) => ({ ...step, now: NOW + index + 1 }) as unknown as WardFlowEvent);
-  return { movementId, unitName, steps };
+  const service = unitHealthService(seed.units.find((unit) => unit.id === unitId)!);
+  return { movementId, unitName, steps, service };
 }
 
 function Harness({ movementId, steps }: { movementId: string; steps: WardFlowEvent[] }) {
@@ -68,7 +73,7 @@ function Harness({ movementId, steps }: { movementId: string; steps: WardFlowEve
 }
 
 function renderFor(needed: boolean) {
-  const { movementId, unitName, steps } = pulledSteps(needed);
+  const { movementId, unitName, steps, service } = pulledSteps(needed);
   render(
     <WardFlowProvider initialNow={NOW + 10}>
       <ToastProvider>
@@ -76,7 +81,7 @@ function renderFor(needed: boolean) {
       </ToastProvider>
     </WardFlowProvider>,
   );
-  return { unitName };
+  return { unitName, service };
 }
 
 describe("Arrived at ward on a pulled-bed alert (P069)", () => {
@@ -118,5 +123,25 @@ describe("Arrived at ward on a pulled-bed alert (P069)", () => {
     renderFor(true);
     expect(screen.getByTestId("stage")).toHaveTextContent("pulled");
     expect(screen.queryByRole("button", { name: "Record arrival" })).not.toBeInTheDocument();
+  });
+
+  describe("Fable S1 (item 31): only the receiving side records the arrival", () => {
+    afterEach(() => {
+      act(() => {
+        setWardFeatureFlagOnDevice("role-access", null);
+        resetWardAccessStoreForTests();
+      });
+    });
+
+    it("is not offered to a coordinator whose service does not hold the receiving ward", () => {
+      const { service } = renderFor(false);
+      expect(screen.getByRole("button", { name: "Record arrival" })).toBeInTheDocument();
+      const other = HEALTH_SERVICES.find((candidate) => candidate !== service)!;
+      act(() => setWardFeatureFlagOnDevice("role-access", true));
+      act(() => setWardAccess({ role: "coordinator", scope: { kind: "service", service: other } }));
+      expect(screen.queryByRole("button", { name: "Record arrival" })).not.toBeInTheDocument();
+      act(() => setWardAccess({ role: "coordinator", scope: { kind: "service", service: service! } }));
+      expect(screen.getByRole("button", { name: "Record arrival" })).toBeInTheDocument();
+    });
   });
 });

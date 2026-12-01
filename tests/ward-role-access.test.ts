@@ -1365,6 +1365,7 @@ describe("broadcast alerts for a desk", () => {
     title: "Synthetic",
     message: "Synthetic message",
     severity: "critical",
+    criticalReason: "Synthetic reason",
     category: "capacity_gridlock",
     targetScope: "all",
     targetScopeLabel: "2 wards",

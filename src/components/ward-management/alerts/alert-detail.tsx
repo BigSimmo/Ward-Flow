@@ -57,6 +57,7 @@ import { officerHref } from "@/components/ward-management/shell/ward-facade";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import styles from "./alerts.module.css";
 import rd from "./alert-detail-redesign.module.css";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 export type AlertDetailHandlers = {
   onTake: (item: InboxItem) => void;
@@ -148,7 +149,8 @@ export function AlertDetail({
   const unitName = (id: string) => units.find((unit) => unit.id === id)?.name ?? id;
   // "for", not a comma: the family-first name has its own comma ("Smith, Alice").
   const subjectLine = `${item.title} for ${subject.displayName}`;
-  const declineCount = movement?.declines?.length ?? 0;
+  // Fable S4 (item 33): a standing "no bed yet" answer is not a decline.
+  const declineCount = movement ? refusalDeclines(movement).length : 0;
   // A late booking estimate keeps alerting after departure, until arrival: say which it is.
   const enRoute = movement?.transport?.enRouteAt !== undefined;
   // Alerts redesign: one plain sentence on the state card, and one on what the Act tab's button does.

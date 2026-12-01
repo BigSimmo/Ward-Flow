@@ -116,7 +116,9 @@ function perthLocalBefore(dayZero: Date, minutes: number): string {
 function openAndChoose(admissionId: string, destination: string) {
   openAndPick(admissionId, destination);
   fireEvent.click(getBedStep(/Record discharge/i));
-  fireEvent.click(screen.getByRole("button", { name: "Record discharge" }));
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "Record discharge" })).getByRole("button", { name: "Record discharge" }),
+  );
 }
 
 describe("the ward screen's leave list shows no internal id and nothing about the person", () => {
@@ -237,7 +239,7 @@ describe("the ward screen's Discharged step names its patient and never guesses 
       `${name} is recorded as involuntary. Record the revocation, Form 5A or Form 5B from the paper`,
     );
     expect(getBedStep(/Record discharge/i)).toHaveAttribute("aria-disabled", "true");
-    expect(screen.queryByRole("button", { name: "Record discharge" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Record discharge" })).toBeNull();
     expect(screen.getByTestId("rejections")).toHaveTextContent("0");
     expect(screen.getByTestId("named-state")).toHaveTextContent(/^occupied\|$/u);
     expect(screen.getByTestId("others").textContent).toBe(othersBefore);
@@ -276,7 +278,11 @@ describe("the ward screen's Discharged step names its patient and never guesses 
     expect(screen.getByTestId("rejections")).toHaveTextContent("0");
     expect(screen.queryByTestId("ward-drawer-leave-paper")).toBeNull();
     fireEvent.click(getBedStep(/Record discharge/i));
-    fireEvent.click(screen.getByRole("button", { name: "Record discharge" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Record discharge" })).getByRole("button", {
+        name: "Record discharge",
+      }),
+    );
     expect(screen.getByTestId("rejections")).toHaveTextContent("0");
     expect(screen.getByTestId("named-state")).toHaveTextContent("departed|discharged-to-the-community");
   });
@@ -315,7 +321,11 @@ describe("the ward screen's Discharged step names its patient and never guesses 
 
     expect(screen.getByTestId("rejections")).toHaveTextContent("0");
     fireEvent.click(getBedStep(/Record discharge/i));
-    fireEvent.click(screen.getByRole("button", { name: "Record discharge" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Record discharge" })).getByRole("button", {
+        name: "Record discharge",
+      }),
+    );
     expect(screen.getByTestId("rejections")).toHaveTextContent("0");
     expect(screen.getByTestId("named-state")).toHaveTextContent("departed|left-against-advice");
   });

@@ -25,3 +25,23 @@ export function legalFormStatusWarning(
   }
   return null;
 }
+
+/** The pull form's "No form" answer, as the form choice lists carry it. */
+export const NO_LEGAL_FORM_CHOICE = "none";
+
+/**
+ * Item 19 (30 Nov 2026 rulings, psychology audit P42): the legal form choices on Pull the bed with
+ * the ones that fit the chosen legal status first, and every other choice below. Order only:
+ * nothing is removed, and "fits" is only the absence of `legalFormStatusWarning`'s two plain
+ * contradictions, so no form is judged likelier than another. With no status chosen, the list keeps
+ * its own order as one group. `choices` are form codes plus `NO_LEGAL_FORM_CHOICE`.
+ */
+export function legalFormChoicesByFit<T extends { value: string }>(
+  legalStatus: LegalStatus | "" | undefined,
+  choices: readonly T[],
+): { fitting: T[]; rest: T[] } {
+  if (!legalStatus) return { fitting: [], rest: [...choices] };
+  const fits = (choice: T) =>
+    legalFormStatusWarning(legalStatus, choice.value === NO_LEGAL_FORM_CHOICE ? null : choice.value) === null;
+  return { fitting: choices.filter(fits), rest: choices.filter((choice) => !fits(choice)) };
+}

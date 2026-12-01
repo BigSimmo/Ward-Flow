@@ -287,7 +287,7 @@ describe("Command's Home Needs you list and its Placement subject (Task C2, Home
     const referralRows = allReferralRows();
     fireEvent.click(within(referralRows[0]!).getByRole("button", { name: /^Open referral for / }));
 
-    const placement = screen.getByLabelText("Referral placement");
+    const placement = screen.getByLabelText("Decide referral");
     expect(placement.textContent, "a referral names no ward — this must never render one").not.toMatch(
       /referred to|destination:/i,
     );
@@ -308,8 +308,8 @@ describe("Command's Home Needs you list and its Placement subject (Task C2, Home
     const referralId = referralRow.getAttribute("data-referral-id")!;
     fireEvent.click(within(referralRow).getByRole("button", { name: /^Open referral for / }));
 
-    shortlist = screen.getByLabelText("Referral placement");
-    expect(within(shortlist).getByRole("heading", { level: 2 })).toHaveTextContent("Referral placement");
+    shortlist = screen.getByLabelText("Decide referral");
+    expect(within(shortlist).getByRole("heading", { level: 2 })).toHaveTextContent("Decide referral");
     expect(within(shortlist).getByTestId(`ward-referral-placement-${referralId}`)).toBeInTheDocument();
     expect(screen.queryByTestId(`ward-shortlist-${movementId}`)).not.toBeInTheDocument();
     expect(screen.queryByTestId("home-placement-prompt")).toBeNull(); // notes 4: no at-rest prompt

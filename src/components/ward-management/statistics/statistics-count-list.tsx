@@ -1,6 +1,7 @@
 // Role view (executive): a plain list for a card whose every count is held back, and the one sentence
 // that explains the small number rule.
-import { SrOnly } from "@/components/wf";
+import { ChevronDown } from "lucide-react";
+import { Icon, SrOnly } from "@/components/wf";
 import { CLINICAL_VALUES } from "../ward-clinical-values";
 import { exactStatisticsCount, type StatisticsCount } from "./statistics-small-numbers";
 
@@ -62,10 +63,17 @@ export function SmallNumberNote({ className }: { className?: string }) {
   return (
     // One line at desktop width; "counts only, no names" stays for the spoken label, since the page
     // itself lists no one.
-    <p className={className} data-testid="as-executive-small-number-note">
+    // Mock-up U69 (30 Nov 2026): the rule sits behind "About these counts", so it does not push the
+    // numbers down on every visit. The rule itself is unchanged.
+    <details className={`${className ?? ""} ${styles.aboutNote}`.trim()} data-testid="as-executive-small-number-note">
+      {/* U69: the kit chevron, turned when open, in place of the browser's bare triangle. */}
+      <summary className={styles.aboutSummary}>
+        About these counts
+        <Icon icon={ChevronDown} size={14} className={styles.aboutChevron} />
+      </summary>
       <SrOnly>Counts only, no names. </SrOnly>
       Under {under} shows as &ldquo;fewer than {under}&rdquo;, and a count that would give one away as &ldquo;not
       shown&rdquo;. Beds are exact.
-    </p>
+    </details>
   );
 }

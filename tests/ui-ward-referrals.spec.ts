@@ -138,8 +138,14 @@ async function raiseReferralInSlideOut(page: Page, referral: SlideOutReferral) {
   await expect(sheet).toBeVisible({ timeout: 15_000 });
 
   // Refer to: a ward. That names the last two steps Clearance and Wards.
-  await sheet.getByTestId("ward-referral-refer-to-ward").click();
-  await expect(sheet.getByTestId("ward-referral-refer-to-ward")).toHaveAttribute("aria-pressed", "true");
+  // The phone sheet head draws its own chooser (ward-referral-sheet-refer-to-*); use the sheet's when both show.
+  const referToWard = sheet
+    .getByTestId("ward-referral-sheet-refer-to-ward")
+    .or(sheet.getByTestId("ward-referral-refer-to-ward"))
+    .filter({ visible: true })
+    .last();
+  await referToWard.click();
+  await expect(referToWard).toHaveAttribute("aria-pressed", "true");
 
   // Patient: register a new synthetic person and give the age band.
   await openReferralStep(sheet, "Patient");
@@ -164,7 +170,13 @@ async function raiseReferralInSlideOut(page: Page, referral: SlideOutReferral) {
   await sheet.getByLabel("Home region", { exact: true }).selectOption(referral.homeRegion);
   await sheet.getByTestId("ward-referral-use-catchment").click();
   await expect(sheet.getByTestId("ward-referral-use-catchment")).toHaveCount(0);
-  await expect(sheet.getByText(/Catchment confirmed/u).first()).toBeVisible();
+  // U35 / R2 (30 Nov 2026): with a suburb on the record the catchment is one line that reads confirmed.
+  await expect(
+    sheet
+      .getByTestId("ward-referral-catchment-line")
+      .or(sheet.getByText(/Catchment confirmed/u))
+      .first(),
+  ).toContainText(/confirmed/iu);
 
   // Referral: from a community service, voluntary, the bed security, the urgency and bed needs.
   await openReferralStep(sheet, "Referral");
@@ -205,11 +217,18 @@ async function raiseReferralInSlideOut(page: Page, referral: SlideOutReferral) {
   for (const unitId of referral.unitIds) {
     await tapChoice(wards.getByRole("checkbox", { name: wardChoiceName(unitId) }));
   }
+  // Mock-up R5 (30 Nov 2026): the arrival plan opens on its own button.
+  await sheet.getByRole("button", { name: "Add arrival plan", exact: true }).click();
   await sheet.getByLabel("Transport", { exact: true }).selectOption(referral.transport);
 
   // Send, then confirm with the sender's contact details. Nothing is sent before Confirm and send.
   await sheet.getByRole("button", { name: "Review and send", exact: true }).click();
   await expect(sheet.getByRole("heading", { name: "Confirm and send" })).toBeVisible();
+  // Mock-up R6 (30 Nov 2026): profile details show as one line; Change opens the boxes.
+  const changeContact = sheet
+    .getByTestId("ward-referral-contact-line")
+    .getByRole("button", { name: "Change", exact: true });
+  if (await changeContact.count()) await changeContact.click();
   await sheet.getByLabel("Your name", { exact: true }).fill("Synthetic Referrer");
   await sheet.getByLabel("Email address", { exact: true }).fill("referrer@example.org");
   await sheet.getByLabel("Phone number", { exact: true }).fill("0412345678");

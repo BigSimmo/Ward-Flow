@@ -904,6 +904,13 @@ function GovernanceSession({
                     Open the Access log
                   </button>
                 </p>
+                {/* Mock-up U18 (30 Nov 2026): the admin's real work, access requests, is named here. */}
+                <p data-testid="ward-governance-access-requests-link">
+                  Requests for access wait under Staff access.{" "}
+                  <Link className={eventList.accessLink} href="/bedchart/settings#access">
+                    Open Staff access
+                  </Link>
+                </p>
               </div>
             ) : (
               <EventTable

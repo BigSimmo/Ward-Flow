@@ -40,7 +40,7 @@ describe("movement drawer total wait and target wording", () => {
   });
 
   it("retains the ordinary wait wording before the severe-pressure mark", () => {
-    expect(renderWait(60)).toHaveTextContent(/1 h 00 min\s*waited/u);
+    expect(renderWait(60)).toHaveTextContent(/1 h\s*waited/u);
   });
 
   it("keeps the phone's explicitly labelled total wait unchanged", () => {

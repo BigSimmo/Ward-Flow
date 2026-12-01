@@ -12,6 +12,8 @@
  * - Provider, escort, CAD number and time are read off the phone call and never filled in
  *   (owner's third ruling, 17 Sep 2026). Escort is never derived from legal status or the last booking.
  * - Nothing starts chosen (Josh, 31 Oct 2026): neither Today nor Tomorrow, and neither legal answer.
+ *   Item 44 (30 Nov 2026 rulings) amends the day only: a time still to come today is today, and
+ *   Today or Tomorrow is asked only once the typed time has passed today.
  *   Legal now is shown under the legal question as plain text to check against
  *   (`LEGAL_STATUS_FROM_LEGAL_NOW` is off). An answer that differs from Legal now asks for a
  *   reason, recorded as the booking's exception.
@@ -49,7 +51,9 @@ import {
   transportAnswersBlockedReason,
   transportAnswersMissing,
   transportAnswerWarnings,
+  transportBookingDay,
   transportCadToFollow,
+  transportDayIsWorkedOut,
   transportStatusClashes,
   type TransportAnswer,
   type TransportBookingAnswers,
@@ -253,8 +257,9 @@ export function transportBookingSubmission(
   record: LegalNowRecord | undefined,
   now: Instant,
 ): TransportBookingSubmission | undefined {
-  const { provider, escortRequired, cadNumber, transportLegalStatus, estimatedTime, estimatedDay } = answers;
-  const estimatedAt = instantFromEstimatedTimeInputs(estimatedTime, estimatedDay, now);
+  const { provider, escortRequired, cadNumber, transportLegalStatus, estimatedTime } = answers;
+  // Item 44 (30 Nov 2026 rulings): the day is worked out from the time unless it has passed today.
+  const estimatedAt = instantFromEstimatedTimeInputs(estimatedTime, transportBookingDay(answers, now), now);
   // W32 (Josh's card 3, 5 Nov 2026): the estimated time warns; a typed time must be readable. Who is
   // collecting still blocks: it is the booking itself.
   if (
@@ -371,7 +376,10 @@ export function TransportBookingForm({
   const reasonMissing = transportBookingReasonRequired(gaps) && legalReason === "";
   // D-211: not medically cleared is a hard stop; the engine refuses the booking too.
   const paused = gaps.includes("fit_to_travel_not_cleared");
-  const estimatedAt = instantFromEstimatedTimeInputs(answers.estimatedTime, answers.estimatedDay, now);
+  const estimatedAt = instantFromEstimatedTimeInputs(answers.estimatedTime, transportBookingDay(answers, now), now);
+  // Item 44: Today or Tomorrow is asked only once a typed time has already passed today.
+  const dayAsked =
+    minutesFromTimeInput(answers.estimatedTime) !== undefined && !transportDayIsWorkedOut(answers.estimatedTime, now);
   const holdEnd =
     record?.pullExpiresAt === undefined
       ? undefined
@@ -413,7 +421,7 @@ export function TransportBookingForm({
               <strong>{answersLeftWords(leftNames)}</strong>: {leftNames.join(", ")}
             </span>
             <button type="button" className={styles.leftFix} onClick={goToFirstLeft}>
-              Add {leftNames[0]}
+              Go to {leftNames[0]}
             </button>
           </p>
         ) : paused ? (
@@ -533,24 +541,34 @@ export function TransportBookingForm({
             })}
           </div>
         </div>
-        <fieldset className={styles.question} data-testid={tid("day")} disabled={pending}>
-          <legend className={styles.legend}>Today or tomorrow?</legend>
-          <span className={styles.choice}>
-            {(["today", "tomorrow"] as const).map((day) => (
-              <label key={day} className={styles.choiceItem}>
-                <input
-                  type="radio"
-                  name={did("day")}
-                  data-testid={tid("day", day)}
-                  value={day}
-                  checked={answers.estimatedDay === day}
-                  onChange={() => set({ estimatedDay: day })}
-                />
-                <span>{day === "today" ? "Today" : "Tomorrow"}</span>
-              </label>
-            ))}
-          </span>
-        </fieldset>
+        {dayAsked ? (
+          <fieldset className={styles.question} data-testid={tid("day")} disabled={pending}>
+            <legend className={styles.legend}>Today or tomorrow?</legend>
+            <span className={styles.choice}>
+              {(["today", "tomorrow"] as const).map((day) => (
+                <label key={day} className={styles.choiceItem}>
+                  <input
+                    type="radio"
+                    name={did("day")}
+                    data-testid={tid("day", day)}
+                    value={day}
+                    checked={answers.estimatedDay === day}
+                    onChange={() => set({ estimatedDay: day })}
+                  />
+                  <span>{day === "today" ? "Today" : "Tomorrow"}</span>
+                </label>
+              ))}
+            </span>
+            <p className={styles.note}>That time has passed today.</p>
+          </fieldset>
+        ) : (
+          <div className={styles.question} data-testid={tid("day", "worked-out")}>
+            <span className={styles.legend}>Day</span>
+            <p className={styles.note}>
+              {transportDayIsWorkedOut(answers.estimatedTime, now) ? "Today" : "Worked out from the time"}
+            </p>
+          </div>
+        )}
       </div>
       {/* F-106 (A14-P2): with a pull time limit the warning can come and go as the time is picked
           (+30m), so its line is kept as an empty slot while it is not needed and nothing below moves. */}
@@ -596,29 +614,33 @@ export function TransportBookingForm({
 
       <fieldset className={styles.question} data-testid={tid("legal")} disabled={pending}>
         <legend className={styles.legend}>Is the transport voluntary or involuntary?</legend>
-        <span className={styles.choice}>
-          {TRANSPORT_LEGAL_STATUSES.map((status) => (
-            <label key={status} className={styles.choiceItem}>
-              <input
-                type="radio"
-                name={did("legal")}
-                data-testid={tid("legal", status)}
-                value={status}
-                checked={answers.transportLegalStatus === status}
-                onChange={() => set({ transportLegalStatus: status })}
-              />
-              <span>{LEGAL_LABELS[status]}</span>
-            </label>
-          ))}
-        </span>
-        {record ? (
-          // Legal now as plain text to check against (Josh, 31 Oct 2026), said once.
-          <p className={styles.note}>
-            {LEGAL_STATUS_FROM_LEGAL_NOW && legalNow !== undefined && answers.transportLegalStatus === legalNow
-              ? `From Legal now: ${legalNowText(record)} · change if the call differs.`
-              : `Legal now: ${legalNowText(record)}.`}
-          </p>
-        ) : null}
+        {/* Item 43 (30 Nov 2026 rulings): no prefill and no chip (31 Oct rule, D-290); Legal now sits
+            beside the two choices as plain text to check against. */}
+        <div className={styles.choiceBeside}>
+          <span className={styles.choice}>
+            {TRANSPORT_LEGAL_STATUSES.map((status) => (
+              <label key={status} className={styles.choiceItem}>
+                <input
+                  type="radio"
+                  name={did("legal")}
+                  data-testid={tid("legal", status)}
+                  value={status}
+                  checked={answers.transportLegalStatus === status}
+                  onChange={() => set({ transportLegalStatus: status })}
+                />
+                <span>{LEGAL_LABELS[status]}</span>
+              </label>
+            ))}
+          </span>
+          {record ? (
+            // Legal now as plain text to check against (Josh, 31 Oct 2026), said once.
+            <p className={styles.note}>
+              {LEGAL_STATUS_FROM_LEGAL_NOW && legalNow !== undefined && answers.transportLegalStatus === legalNow
+                ? `From Legal now: ${legalNowText(record)} · change if the call differs.`
+                : `Legal now: ${legalNowText(record)}.`}
+            </p>
+          ) : null}
+        </div>
       </fieldset>
 
       {gaps.length > 0 ? (

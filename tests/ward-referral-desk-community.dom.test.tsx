@@ -189,7 +189,7 @@ describe("the community clinician's Referrals board", () => {
     expect(within(hero).getByRole("heading", { name: /awaiting decision/ })).toBeInTheDocument();
     expect(within(hero).getByTestId("ward-referral-meeting")).toBeInTheDocument();
     expect(within(hero).queryByTestId("ward-referral-team-page")).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /^Queue/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^To decide/ })).toHaveAttribute("aria-selected", "true");
   });
 });
 
@@ -219,9 +219,9 @@ describe("the community clinician's top on the phone", () => {
         within(hero).getByRole("heading", { name: endsWith(`${TEAM_REFERRAL_IDS.length} to answer on the team page`) }),
       ).toBeTruthy();
       expect(within(hero).queryByText(/Nothing waiting/)).toBeNull();
-      expect(within(hero).getByTestId("ward-referral-team-act")).toHaveTextContent(
-        `${TEAM_REFERRAL_IDS.length} referrals to answer on the team page`,
-      );
+      // Item 42 (30 Nov 2026 rulings): the act line that repeated the title is gone; the chip keeps the link.
+      expect(within(hero).queryByTestId("ward-referral-team-act")).toBeNull();
+      expect(within(hero).getAllByText(/to answer on the team page/u)).toHaveLength(1);
       expect(within(hero).getByTestId("ward-referral-team-page")).toHaveAttribute(
         "href",
         `/bedchart/community/${communityTeamSlug("Midland")}`,

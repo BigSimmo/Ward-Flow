@@ -148,9 +148,14 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
               "Draft fields · This screen only" meant nothing to a clinician. */}
           {hasBoardDrafts ? "Unsaved changes · This screen only" : null}
         </span>
+        {/* Mock-up U46 (30 Nov 2026): "9 of 9 match" only when a filter or search narrows the board. */}
         <span className={styles.boardResult} role="status">
-          <span className={styles.boardHint}>Filters highlight, everyone stays</span> <b>{boardMatchCount}</b> of{" "}
-          {patients.length} match<span className="sr-only"> · Synthetic data</span>
+          {boardMatchCount === patients.length ? null : (
+            <>
+              <span className={styles.boardHint}>Filters highlight, everyone stays</span> <b>{boardMatchCount}</b> of{" "}
+              {patients.length} match<span className="sr-only"> · Synthetic data</span>
+            </>
+          )}
         </span>
       </div>
       {sentForBed.length > 0 ? (
@@ -194,7 +199,7 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
               <>
                 {boardMatchCount === 0 ? (
                   <p className={styles.noPatientMatches}>
-                    No one matches this search and filter. Everyone stays below, dimmed.
+                    Nobody matches this search and filter. Everyone stays below, dimmed.
                   </p>
                 ) : null}
                 <TierKey />
@@ -234,7 +239,7 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
             <>
               {boardMatchCount === 0 ? (
                 <p className={styles.noPatientMatches}>
-                  No one matches this search and filter. Everyone stays below, dimmed.
+                  Nobody matches this search and filter. Everyone stays below, dimmed.
                 </p>
               ) : null}
               <TierKey />

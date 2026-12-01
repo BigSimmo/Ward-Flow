@@ -183,18 +183,18 @@ describe("M13/M37/M114: Tasks drawer Acknowledge visible with saves refused afte
         />
       </ToastProvider>,
     );
-    const button = screen.getByRole("button", { name: /^Acknowledge visible/ });
-    const n = Number(button.textContent?.match(/(\d+)\s*$/)?.[1]);
+    const button = screen.getByRole("button", { name: /^Acknowledge \d+ alerts?/ });
+    const n = Number(button.textContent?.match(/Acknowledge (\d+)/)?.[1]);
     expect(n).toBeGreaterThan(1);
     fireEvent.click(button);
     fireEvent.click(screen.getByRole("button", { name: `Acknowledge ${n}` }));
     // While held in the Undo window the rows read as acknowledged.
     expect(screen.getByText(`${n} alerts acknowledged.`)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Acknowledge visible/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Acknowledge \d+ alerts?/ })).toBeNull();
     act(() => vi.advanceTimersByTime(UNDO_TOAST_MS + 1000));
     expect(dispatch.mock.calls.filter(([event]) => event.type === "ACKNOWLEDGE_INBOX_ITEM")).toHaveLength(n);
     // Nothing was recorded, so every row is offered again.
-    expect(screen.getByRole("button", { name: /^Acknowledge visible/ })).toHaveTextContent(String(n));
+    expect(screen.getByRole("button", { name: /^Acknowledge \d+ alerts?/ })).toHaveTextContent(String(n));
   });
 
   const records = {
@@ -225,8 +225,8 @@ describe("M13/M37/M114: Tasks drawer Acknowledge visible with saves refused afte
         />
       </ToastProvider>,
     );
-    const button = screen.getByRole("button", { name: /^Acknowledge visible/ });
-    const n = Number(button.textContent?.match(/(\d+)\s*$/)?.[1]);
+    const button = screen.getByRole("button", { name: /^Acknowledge \d+ alerts?/ });
+    const n = Number(button.textContent?.match(/Acknowledge (\d+)/)?.[1]);
     expect(n).toBeGreaterThan(2);
     fireEvent.click(button);
     return { dispatch, n };

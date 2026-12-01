@@ -69,7 +69,7 @@ describe("referral refusal points at the field it names (RC-N2)", () => {
     );
     const search = await screen.findByRole("combobox", { name: "Find a patient" });
     expect(search).not.toHaveAttribute("aria-invalid");
-    fireEvent.click(screen.getByRole("button", { name: /^Next, referral/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/ }));
     // Error summary mock-up (24 Oct 2026): the refusal leads with the summary; its link reaches the field.
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: /things? to fix before the next step/u })).toHaveFocus(),

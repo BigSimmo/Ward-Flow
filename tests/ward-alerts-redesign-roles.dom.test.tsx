@@ -138,8 +138,13 @@ describe("Alerts redesign: nurse in charge (ROLE BRANCH ward)", () => {
     // Page tops (Josh, 9 Nov 2026): the calm act row says it under the title.
     expect(screen.getByTestId("ward-alerts-calm")).toHaveTextContent(`No alert for ${ward.name}`);
     // Q184: one calm empty state in place of the two empty groups.
-    expect(screen.getByTestId("ward-alerts-nothing")).toHaveTextContent(
-      `No late or blocked network alerts for ${ward.name}.`,
+    // U19 (option 1): the ward's own line leads, with its link to My ward.
+    const nothing = screen.getByTestId("ward-alerts-nothing");
+    expect(nothing).toHaveTextContent(`Your ward's own alerts stay on My ward`);
+    expect(nothing).toHaveTextContent(`Nothing late or blocked in the network queue for ${ward.name}.`);
+    expect(within(nothing).getByRole("link", { name: "My ward" })).toHaveAttribute(
+      "href",
+      `/bedchart/ward/${encodeURIComponent(ward.id)}`,
     );
     const checked = screen.getByRole("region", { name: `Checked for ${ward.name}` });
     expect(within(checked).getByRole("list", { name: "Conditions checked" })).toBeInTheDocument();

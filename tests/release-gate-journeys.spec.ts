@@ -303,8 +303,11 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   await page.getByTestId(`ward-ed-transport-cad-number-${movementId}`).fill("CAD-GATE-0001");
   await page.getByTestId(`ward-ed-transport-legal-status-involuntary-${movementId}`).click();
   await page.getByTestId(`ward-ed-transport-estimated-time-${movementId}`).fill("14:30");
-  // Josh, 31 Oct 2026: neither Today nor Tomorrow starts chosen.
-  await page.getByTestId(`ward-ed-transport-estimated-day-today-${movementId}`).check();
+  // Item 44 (30 Nov 2026 rulings): the day is asked only once the typed time has passed today.
+  {
+    const day = page.getByTestId(`ward-ed-transport-estimated-day-today-${movementId}`);
+    if (await day.isVisible()) await day.check();
+  }
   await expectAccessible(page, testInfo, "ED transport booking, filled");
   await page.getByTestId(`ward-ed-book-transport-confirm-${movementId}`).click();
   await expect(booking).toHaveCount(0);

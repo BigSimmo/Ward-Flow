@@ -146,8 +146,8 @@ describe("forecast lever likely uplift", () => {
       { targetMinutes: 24 * 60, horizonMinutes: 24 * 60, atRisk: [], alreadyOver: 0, byEd: [] },
       () => "ED",
     );
-    expect(brief.find((line) => line.label === "Biggest lever")!.text).toContain("range only");
-    expect(brief.find((line) => line.label === "Biggest lever")!.text).not.toContain("Up to 1");
+    expect(brief.find((line) => line.label === "What would free most beds")!.text).toContain("range only");
+    expect(brief.find((line) => line.label === "What would free most beds")!.text).not.toContain("Up to 1");
   });
 
   it("keeps a pulled stay in the operational count without promising an unavailable flag action", () => {
@@ -176,8 +176,8 @@ describe("forecast lever likely uplift", () => {
       { targetMinutes: 24 * 60, horizonMinutes: 24 * 60, atRisk: [], alreadyOver: 0, byEd: [] },
       () => "ED",
     );
-    expect(brief.find((line) => line.label === "Biggest lever")!.text).toContain("range only");
-    expect(brief.find((line) => line.label === "Biggest lever")!.text).not.toContain("Up to 1");
+    expect(brief.find((line) => line.label === "What would free most beds")!.text).toContain("range only");
+    expect(brief.find((line) => line.label === "What would free most beds")!.text).not.toContain("Up to 1");
   });
 
   it("ranks an action that can lift likely ahead of a larger group needing new dates", () => {

@@ -140,7 +140,14 @@ it("opens the sent referral itself from the summary rail", async () => {
   const { ReferralSummaryRail } = await import("@/components/ward-management/referrals/ward-referral-drawer-rail");
   const { referralBoardHref } = await import("@/components/ward-management/ed/ed-bed-search-step");
   type Drawer = import("@/components/ward-management/referrals/use-ward-referral-drawer-state").WardReferralDrawerState;
-  const s = { sentReferralId: "RF-999", sectionIds: [], needed: {}, onClose: vi.fn() } as unknown as Drawer;
+  const s = {
+    sentReferralId: "RF-999",
+    sectionIds: [],
+    needed: {},
+    readyRows: [],
+    sendWarnings: [],
+    onClose: vi.fn(),
+  } as unknown as Drawer;
   render(<ReferralSummaryRail s={s} alreadyOpen={undefined} />);
   expect(screen.getByRole("link", { name: "Open Referrals board" })).toHaveAttribute(
     "href",

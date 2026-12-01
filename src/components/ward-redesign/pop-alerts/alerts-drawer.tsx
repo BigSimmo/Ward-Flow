@@ -69,6 +69,7 @@ import {
 import styles from "@/components/ward-redesign/pop-alerts/alerts-drawer.module.css";
 import { ShowMoreRow } from "@/components/ward-redesign/parts/show-more-row";
 import { originName, originSiteCode } from "@/components/ward-management/ward-movement-origin";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 type AlertsDrawerProps = {
   items: InboxItem[];
@@ -245,7 +246,7 @@ function rowTiming(
   }
   if (movement && /declined/i.test(item.title)) {
     return {
-      value: String(movement.declines.length),
+      value: String(refusalDeclines(movement).length),
       word: "wards",
       // Mock-up: the row's title already says "declined", so the right side keeps the figure only.
       state: "",

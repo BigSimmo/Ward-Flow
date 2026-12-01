@@ -236,6 +236,7 @@ export function usePullBedStep(): PullBedStep {
     setPullingState(entry);
   }, []);
   const close = useCallback(() => setPullingState(undefined), []);
+  const [footSlot, setFootSlot] = useState<HTMLDivElement | null>(null);
   // Read once the sheet goes: after a pull, the next row; after Cancel, the opener (the sheet's own).
   const resolveReturnFocusTarget = useCallback(
     () => (focusAfter.current ? nextRowControl(focusAfter.current) : null),
@@ -250,8 +251,16 @@ export function usePullBedStep(): PullBedStep {
       description={`${pulling.unitName} has accepted. Check the facts, then pull.`}
       testId="home-pull-accepted-sheet"
       resolveReturnFocusTarget={resolveReturnFocusTarget}
+      // Item 17 (30 Nov 2026 rulings, P2): Pull the bed, Cancel and the lock line pinned in reach.
+      footer={<div ref={setFootSlot} data-testid="home-pull-accepted-foot" />}
     >
-      <PullAcceptedReferral item={pulling} onDone={close} onPulled={flow ? onPulled : undefined} onCancel={close} />
+      <PullAcceptedReferral
+        item={pulling}
+        onDone={close}
+        onPulled={flow ? onPulled : undefined}
+        onCancel={close}
+        footSlot={footSlot}
+      />
     </Sheet>
   ) : null;
   const shown = flow ? kept.filter((pulled) => pullStillUndoable(flow.movements, pulled, now)) : [];

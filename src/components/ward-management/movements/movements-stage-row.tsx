@@ -59,6 +59,7 @@ import {
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 /** The ED wait cue's words on a Movements row (P099): wait time, never a form deadline. */
 const WAIT_FLAG_WORDS = { soon: "Long wait", over: "Over target" };
@@ -289,8 +290,8 @@ export function StageRow({
           : need === "needed"
             ? "Bed allocated · no transport booked"
             : "Bed allocated";
-  } else if (movement.declines.length > 0) {
-    routeSub = `${movement.declines.length} decline${movement.declines.length === 1 ? "" : "s"} recorded${
+  } else if (refusalDeclines(movement).length > 0) {
+    routeSub = `${refusalDeclines(movement).length} decline${refusalDeclines(movement).length === 1 ? "" : "s"} recorded${
       movement.escalation ? " · state desk escalated" : ""
     }`;
   } else {
@@ -306,16 +307,18 @@ export function StageRow({
   // severe-pressure default, "Over target" past the configured ED access target. No tier-specific
   // window is invented here.
   const waitThresholds = { dueSoon: ED_SEVERE_PRESSURE_WAIT_MINUTES, overdue: accessTargetMinutes };
-  const waitTone: "danger" | "warning" | undefined = closure
+  // Items 21, 25 and 48 (30 Nov 2026 rulings): a wait past the ED target is drawn in strong neutral,
+  // as the Wait legend's Over 24h swatch is; red stays for legal-time alerts and expired pulls.
+  const waitTone: "over" | "warning" | undefined = closure
     ? undefined
     : waitedMinutes >= waitThresholds.overdue
-      ? "danger"
+      ? "over"
       : waitedMinutes >= waitThresholds.dueSoon
         ? "warning"
         : undefined;
   const waitWord = closure
     ? "in journey before it ended"
-    : waitTone === "danger"
+    : waitTone === "over"
       ? WAIT_FLAG_WORDS.over
       : waitTone === "warning"
         ? WAIT_FLAG_WORDS.soon
@@ -389,7 +392,8 @@ export function StageRow({
             className={flow.name}
             data-ward-primitive="record-id"
             onClick={() => onOpenDetail(movement.id)}
-            aria-label={`What is recorded for ${patientInfo.formalName}`}
+            // U43 (30 Nov 2026): the button's name is the person's name, the words it shows.
+            data-movement-name=""
           >
             <FormalName name={patientInfo.formalName} />
           </button>
@@ -496,6 +500,7 @@ export function StageRow({
           hideFlagWord
           flagWords={WAIT_FLAG_WORDS}
           hideDirection
+          overTone="neutral"
         />
         {/* Task 6 (2026-09-16): the meter reads the configured ED access target, never 24h. */}
         <span
@@ -535,6 +540,8 @@ export function StageRow({
         href={movementHref(movement.id)}
         aria-label={`Review patient ${patientInfo.formalName}`}
         title="Open the Patient page"
+        // U43: the row and its next step are the keyboard's stops; this repeat leaves the tab order.
+        tabIndex={-1}
       >
         <ChevronRight size={16} aria-hidden="true" />
       </Link>

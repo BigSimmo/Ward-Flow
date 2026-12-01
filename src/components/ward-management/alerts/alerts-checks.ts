@@ -8,6 +8,7 @@ import type { Movement, Referral } from "@/components/ward-management/ward-model
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 
 import { alertKindOf, type AlertKind } from "./alerts-model";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 export function alertChecks({
   allInbox,
@@ -25,7 +26,7 @@ export function alertChecks({
   const countKind = (kind: AlertKind) => allInbox.filter((item) => alertKindOf(item.id) === kind).length;
   // 1.1 (K1): the typed end still in force, from the one current legal position (none once recorded ended).
   const withDeadline = openMovements.filter((movement: Movement) => currentLegalDueAt(movement) !== undefined);
-  const declineCandidates = openMovements.filter((movement: Movement) => movement.declines.length > 0).length;
+  const declineCandidates = openMovements.filter((movement: Movement) => refusalDeclines(movement).length > 0).length;
   const untriaged = (referrals ?? []).filter((referral) => referral.triagedAt === undefined);
   // RC 3.7 (F-27, 13 Nov 2026): the people Waiting lists, still in an ED (`isWaitingInEd`), at the
   // shared long-wait boundary (`isLongWait`). It used to count every open ED movement, people in

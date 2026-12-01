@@ -21,6 +21,10 @@ export function ArrangeSwitch({
 }) {
   return (
     <div className={parts.viewSwitch}>
+      {/* U28 (30 Nov 2026): the switch says what it does, as the tour already calls it. */}
+      <span className={parts.viewSwitchLabel} aria-hidden="true">
+        Group by
+      </span>
       <Segmented
         label="Group by"
         value={value}

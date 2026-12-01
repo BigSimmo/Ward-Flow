@@ -8,7 +8,7 @@
  * gets the kit Sheet from the bottom with the same two rows. Loaded on first use, so a phone's first
  * load does not carry it (`next-bar-controls.tsx`).
  */
-import { ClipboardList, Inbox, type LucideIcon } from "lucide-react";
+import { BedSingle, ClipboardList, Clock3, Inbox, type LucideIcon } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -25,9 +25,15 @@ import { Icon, OverlayPortal, Sheet } from "@/components/wf";
 import { NEW_MENU_ID } from "./next-new-menu-id";
 import styles from "./next-new-menu.module.css";
 
-export type NewMenuKind = "triage" | "referral";
+export type NewMenuKind = "triage" | "referral" | "delay" | "bed";
 
-const NEW_CHOICES: readonly { kind: NewMenuKind; icon: LucideIcon; title: string; line: string }[] = [
+type NewChoice = { kind: NewMenuKind; icon: LucideIcon; title: string; line: string };
+
+/** The kinds a desk that triages and refers is offered (the default menu). */
+export const TRIAGE_REFERRAL_KINDS: readonly NewMenuKind[] = ["triage", "referral"];
+
+/** U20 (Q6, Josh 30 Nov 2026): the same words as the phone's + sheet for a delay and a bed. */
+const ALL_CHOICES: readonly NewChoice[] = [
   {
     kind: "triage",
     icon: ClipboardList,
@@ -35,7 +41,13 @@ const NEW_CHOICES: readonly { kind: NewMenuKind; icon: LucideIcon; title: string
     line: "Mental health triage and risk assessment (SMHMR900 and SMHMR905)",
   },
   { kind: "referral", icon: Inbox, title: "Referral", line: "Refer to a ward, community team or ED" },
+  { kind: "delay", icon: Clock3, title: "Record a delay", line: "Choose the patient, then the reason" },
+  { kind: "bed", icon: BedSingle, title: "Update a bed", line: "Open or close a bed" },
 ];
+
+function choicesFor(kinds: readonly NewMenuKind[]): NewChoice[] {
+  return ALL_CHOICES.filter((choice) => kinds.includes(choice.kind));
+}
 
 type NewMenuProps = {
   /** The button that opened it: the menu sits under it, and Escape returns focus to it. */
@@ -46,6 +58,8 @@ type NewMenuProps = {
   onChoose: (kind: NewMenuKind) => void;
   /** The row that takes focus on opening: the first, or the last when the arrow up opened it. */
   initial?: number;
+  /** What this desk may start, from the gated list; Triage and Referral by default. */
+  kinds?: readonly NewMenuKind[];
 };
 
 /** Where the menu sits: under the trigger, its right edge on the trigger's, kept inside the window. */
@@ -63,12 +77,14 @@ function place(panel: HTMLElement, trigger: HTMLElement | null) {
 }
 
 function ChoiceRows({
+  choices,
   onChoose,
   itemRefs,
   active,
   setActive,
   asMenu,
 }: {
+  choices: readonly NewChoice[];
   onChoose: (kind: NewMenuKind) => void;
   itemRefs?: RefObject<Array<HTMLButtonElement | null>>;
   active?: number;
@@ -77,7 +93,7 @@ function ChoiceRows({
 }) {
   return (
     <>
-      {NEW_CHOICES.map((choice, index) => (
+      {choices.map((choice, index) => (
         <button
           key={choice.kind}
           ref={(node) => {
@@ -105,7 +121,13 @@ function ChoiceRows({
 }
 
 /** Desktop: a menu with arrow keys, Home and End; Escape closes and returns focus; an outside press closes. */
-function ChoiceMenu({ trigger, onClose, onChoose, initial = 0 }: Omit<NewMenuProps, "phone">) {
+function ChoiceMenu({
+  trigger,
+  onClose,
+  onChoose,
+  initial = 0,
+  choices,
+}: Omit<NewMenuProps, "phone" | "kinds"> & { choices: readonly NewChoice[] }) {
   const headingId = useId();
   const panel = useRef<HTMLDivElement>(null);
   // The overlay host can arrive a render after this component mounts (the first menu on a page with
@@ -116,7 +138,7 @@ function ChoiceMenu({ trigger, onClose, onChoose, initial = 0 }: Omit<NewMenuPro
     setPanelNode(node);
   }, []);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [active, setActive] = useState(Math.min(Math.max(initial, 0), NEW_CHOICES.length - 1));
+  const [active, setActive] = useState(Math.min(Math.max(initial, 0), choices.length - 1));
 
   useLayoutEffect(() => {
     const node = panelNode;
@@ -157,7 +179,7 @@ function ChoiceMenu({ trigger, onClose, onChoose, initial = 0 }: Omit<NewMenuPro
     return () => document.removeEventListener("pointerdown", onDown);
   }, [onClose, trigger]);
 
-  const count = NEW_CHOICES.length;
+  const count = choices.length;
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -183,7 +205,7 @@ function ChoiceMenu({ trigger, onClose, onChoose, initial = 0 }: Omit<NewMenuPro
     } else if (event.key.length === 1 && /\S/.test(event.key)) {
       // Type-ahead stays in the menu so page shortcuts do not fire too.
       event.stopPropagation();
-      const index = NEW_CHOICES.findIndex((choice) => choice.title.toLowerCase().startsWith(event.key.toLowerCase()));
+      const index = choices.findIndex((choice) => choice.title.toLowerCase().startsWith(event.key.toLowerCase()));
       if (index >= 0) setActive(index);
     }
   };
@@ -205,32 +227,42 @@ function ChoiceMenu({ trigger, onClose, onChoose, initial = 0 }: Omit<NewMenuPro
         <div id={headingId} role="presentation" className={styles.heading}>
           New
         </div>
-        <ChoiceRows onChoose={onChoose} itemRefs={itemRefs} active={active} setActive={setActive} asMenu />
+        <ChoiceRows
+          choices={choices}
+          onChoose={onChoose}
+          itemRefs={itemRefs}
+          active={active}
+          setActive={setActive}
+          asMenu
+        />
       </div>
     </OverlayPortal>
   );
 }
 
 /** The menu: under the button on desktop and tablet, the kit Sheet on a phone. */
-export function NewMenu({ trigger, phone, onClose, onChoose, initial }: NewMenuProps) {
+export function NewMenu({ trigger, phone, onClose, onChoose, initial, kinds = TRIAGE_REFERRAL_KINDS }: NewMenuProps) {
+  const choices = choicesFor(kinds);
   const triggerRef = useRef<HTMLElement | null>(trigger);
   useEffect(() => {
     triggerRef.current = trigger;
   }, [trigger]);
-  if (!phone) return <ChoiceMenu trigger={trigger} onClose={onClose} onChoose={onChoose} initial={initial} />;
+  if (!phone) {
+    return <ChoiceMenu trigger={trigger} onClose={onClose} onChoose={onChoose} initial={initial} choices={choices} />;
+  }
   return (
     <Sheet
       open
       onClose={() => onClose(true)}
       title="New"
-      description="Start a triage or a referral"
+      description={kinds === TRIAGE_REFERRAL_KINDS ? "Start a triage or a referral" : "Record a delay or update a bed"}
       mobileBreakpoint="phone"
       returnFocusRef={triggerRef}
       testId="ward-new-sheet"
       bodyClassName={styles.sheetBody}
     >
       <div className={styles.sheetRows}>
-        <ChoiceRows onChoose={onChoose} asMenu={false} />
+        <ChoiceRows choices={choices} onChoose={onChoose} asMenu={false} />
       </div>
     </Sheet>
   );

@@ -38,6 +38,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { patientNextStep } from "./patient-now-ward";
 import { PatientNextStepButton } from "./patient-now-ward-button";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 // The ward cards load on their own: only a stay needs them (phone script budget).
 const loadWardCards = () => import("./patient-now-ward-cards");
@@ -431,8 +432,8 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
                     : `${acceptingUnit.name} accepted · bed pulled`
                   : liveMovement.referredUnitIds.length > 0
                     ? `${plural(liveMovement.referredUnitIds.length, "ward", "wards")} asked`
-                    : liveMovement.declines.length > 0
-                      ? `${plural(liveMovement.declines.length, "ward", "wards")} declined · none asked now`
+                    : refusalDeclines(liveMovement).length > 0
+                      ? `${plural(refusalDeclines(liveMovement).length, "ward", "wards")} declined · none asked now`
                       : "Ask wards that fit · none asked"
               }
               onOpen={() => setNowSheet("destination")}

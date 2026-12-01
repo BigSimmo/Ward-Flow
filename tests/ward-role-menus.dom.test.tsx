@@ -118,10 +118,10 @@ describe("role menus split every page into the menu or More, never both or neith
 });
 
 describe("the rail shows the desk's own menu (B1)", () => {
-  it("gives the ward desk My ward, Coming and going, Referrals to answer, Find and Handover (D-285)", () => {
+  it("gives the ward desk My ward, Movements, Referrals to answer, Find and Handover (D-285, U55)", () => {
     expect(roleMenu(railEntries(), "ward").main.map((item) => item.label)).toEqual([
       "My ward",
-      "Coming and going",
+      "Movements",
       "Referrals to answer",
       "Find",
       "Handover",
@@ -131,7 +131,7 @@ describe("the rail shows the desk's own menu (B1)", () => {
     // A5: on the open rail the countdown card above the menu is the desk's Handover.
     expect(railMenu()).toEqual([
       "My ward",
-      expect.stringMatching(/^Coming and going/u),
+      expect.stringMatching(/^Movements/u),
       expect.stringMatching(/^Referrals to answer/u),
       expect.stringMatching(/^Find\b/u),
     ]);

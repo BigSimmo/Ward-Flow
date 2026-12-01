@@ -263,7 +263,7 @@ describe("LegalFormsScreen expiry reminder (item 13 synthetic demo)", () => {
   // Board now panel and its Warning windows block; the windows stay in Settings.
   it("marks seeded typed expiries inside the warning windows and works out no Act period", () => {
     renderScreen();
-    expect(screen.getAllByText(/^Within \dh$/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Within \d h$/).length).toBeGreaterThan(0);
     expect(screen.getByRole("region", { name: "Legal forms list" })).not.toHaveTextContent(COMPUTED_ACT_PERIOD);
   });
 });
@@ -331,7 +331,7 @@ describe("Forms v10 pass (10 Oct 2026)", () => {
 
   it("keeps the record-and-tell tasks one button away on desktop, and steps aside for a task", () => {
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: /^Record and tell/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Forms to record/ }));
     const drawer = screen.getByTestId("ward-legal-tasks-sheet");
     for (const heading of ["Forms in force", "Record on the form", "Tell people"]) {
       expect(within(drawer).getByRole("heading", { name: heading })).toBeInTheDocument();
@@ -347,14 +347,14 @@ describe("Forms v10 pass (10 Oct 2026)", () => {
     renderScreen();
     const region = screen.getByRole("region", { name: "Legal forms list" });
     expect(region.querySelectorAll("[data-record-key]").length).toBe(rows.length);
-    expect(screen.getAllByText("Time not written").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /more with no time written/ })).toBeNull();
+    expect(screen.getAllByText("No end time recorded").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /more with no end time recorded/ })).toBeNull();
   });
 
   it("highlights by dimming the other rows by colour, keeps every row and counts the highlighted rows", () => {
     renderScreen();
     const before = document.querySelectorAll("[data-record-key]").length;
-    fireEvent.click(screen.getByRole("button", { name: /^\d+ no time written$/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^\d+ no end time recorded$/u }));
     expect(document.querySelectorAll("[data-record-key]").length).toBe(before);
     const dimmed = document.querySelectorAll('[data-record-key][data-dim="true"]').length;
     expect(dimmed).toBe(before - noDeadline.length);

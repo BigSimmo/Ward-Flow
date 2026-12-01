@@ -528,6 +528,10 @@ describe("ReferralBoard", () => {
     expect(governance).toHaveTextContent(/places nobody/i);
     expect(governance).toHaveTextContent(/one at a time/i);
     expect(governance.textContent ?? "").not.toMatch(/never ranks|never suggests|does not yet rank/i);
+    // Psychology audit P18 (30 Nov 2026 mock-up): the order line sits above the groups, not in the fold.
+    expect(within(panel).getByTestId("ward-referral-match-order")).toHaveTextContent(
+      "Wards are in fixed network order in each group, not ranked.",
+    );
   });
 
   /**

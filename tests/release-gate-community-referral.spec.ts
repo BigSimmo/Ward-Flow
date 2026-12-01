@@ -148,8 +148,12 @@ test("Community referral: a community team refers from its own desk, the ward it
   await expect(sheet).toBeVisible({ timeout: 15_000 });
   expect(page.url(), "opening the referral slide-out must not leave the team page").toBe(teamUrl);
 
-  await sheet.getByTestId("ward-referral-refer-to-ward").click();
-  await expect(sheet.getByTestId("ward-referral-refer-to-ward")).toHaveAttribute("aria-pressed", "true");
+  // U62: on a phone the Ward, Community or ED choice sits in the sheet's own head on step 1.
+  const referToWard = sheet.getByTestId(
+    isPhoneLayout(page) ? "ward-referral-sheet-refer-to-ward" : "ward-referral-refer-to-ward",
+  );
+  await referToWard.click();
+  await expect(referToWard).toHaveAttribute("aria-pressed", "true");
 
   await openReferralStep(sheet, "Patient");
   await sheet.getByTestId("ward-referral-new-patient-toggle").click();
@@ -207,6 +211,8 @@ test("Community referral: a community team refers from its own desk, the ward it
   await openReferralStep(sheet, "Wards");
   const wards = sheet.getByRole("list", { name: "Destinations" });
   await tapChoice(wards.getByRole("checkbox", { name: wardChoiceName(UNIT_ID) }));
+  // Mock-up R5 (30 Nov 2026): the arrival plan opens on its own button.
+  await sheet.getByRole("button", { name: "Add arrival plan", exact: true }).click();
   await sheet.getByLabel("Transport", { exact: true }).selectOption("Family or carer");
   await expectAccessible(page, testInfo, "referral slide-out, ward and transport chosen");
 
@@ -214,6 +220,11 @@ test("Community referral: a community team refers from its own desk, the ward it
   await expect(sheet.getByRole("heading", { name: "Confirm and send" })).toBeVisible();
   // The sheet moves focus to this heading a frame later. A fill that starts first loses its text when it lands.
   await expect(sheet.getByRole("heading", { name: "Confirm and send" })).toBeFocused();
+  // Mock-up R6 (30 Nov 2026): profile details show as one line; Change opens the boxes.
+  const changeContact = sheet
+    .getByTestId("ward-referral-contact-line")
+    .getByRole("button", { name: "Change", exact: true });
+  if (await changeContact.count()) await changeContact.click();
   await sheet.getByLabel("Your name", { exact: true }).fill("Synthetic Referrer");
   await sheet.getByLabel("Email address", { exact: true }).fill("referrer@example.org");
   await sheet.getByLabel("Phone number", { exact: true }).fill("0412345678");
@@ -262,7 +273,7 @@ test("Community referral: a community team refers from its own desk, the ward it
   const placement = page.getByTestId(`ward-referral-placement-${referralId}`);
   await expect(placement).toBeVisible();
   // H7 (Josh, 3 Nov 2026): Referral placement is the patient drawer; its head carries the UMRN.
-  await expect(page.getByRole("complementary", { name: "Referral placement", exact: true })).toContainText(PERSON.umrn);
+  await expect(page.getByRole("complementary", { name: "Decide referral", exact: true })).toContainText(PERSON.umrn);
   await expectAccessible(page, testInfo, "coordinator referral placement");
   // The drawer sits over the page on every screen size; close it, as a coordinator would.
   await page.getByRole("button", { name: "Close placement and clear selection" }).click();

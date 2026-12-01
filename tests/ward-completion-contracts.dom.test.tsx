@@ -349,7 +349,11 @@ describe("completion does not dismiss a newer placement or bed visit", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Leaving" }));
     chooseChip("Where are they going?", "Discharged to the community");
     fireEvent.click(getBedStep(/Record discharge/u));
-    fireEvent.click(screen.getByRole("button", { name: "Record discharge" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Record discharge" })).getByRole("button", {
+        name: "Record discharge",
+      }),
+    );
     expect(recordDeparture).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Next bed" }));
     const nextTitle = document.getElementById("drawer-bed-title")!.textContent;
@@ -456,7 +460,7 @@ describe("broadcast composer stays closed after accepted send", () => {
     fireEvent.click(screen.getByRole("button", { name: /^ED desks/u }));
     fireEvent.change(screen.getByLabelText(/^Title$/u), { target: { value: "Synthetic sent directive" } });
     fireEvent.change(screen.getByLabelText(/^Message$/u), { target: { value: "Synthetic test only" } });
-    fireEvent.click(screen.getByLabelText(/^I'm authorised to send this to /u));
+    authoriseBroadcast(/^I'm authorised to send this to /u);
     fireEvent.click(screen.getByTestId("ward-alerts-broadcast-confirm"));
     expect(document.querySelector('[aria-labelledby="broadcast-title"]')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Extend /u }));
@@ -466,6 +470,7 @@ describe("broadcast composer stays closed after accepted send", () => {
 
 import { WardShellPublicProvider } from "@/components/ward-management/shell/ward-shell-public-context";
 import { ConfirmHost } from "@/components/wf/confirm-dialog";
+import { authoriseBroadcast } from "./helpers/broadcast-authorise";
 describe("returning scopes and delayed discard ownership", () => {
   it("does not resurrect success when returning to an earlier access lifetime", () => {
     const places = {

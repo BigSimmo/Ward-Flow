@@ -27,8 +27,10 @@ function Harness({ dispatch, children }: { dispatch: (event: WardFlowEvent) => v
   return <WardFlowOverride value={{ ...state, dispatch }}>{children}</WardFlowOverride>;
 }
 
-describe("ward answer phone sheet: the pull time limit starts with nothing chosen", () => {
-  it("holds Accept in principle until a pull time limit is chosen, and says why", () => {
+describe("ward answer phone sheet: the pull time limit starts on the standard limit", () => {
+  // Item 26 (30 Nov 2026 rulings): the 4-hour standard pull time limit starts chosen, amending the
+  // 31 Oct "nothing starts chosen" rule for this choice; extra travel is still one tap away.
+  it("starts on the standard limit, accepts with it, and sends extra travel only when chosen", () => {
     const dispatch = vi.fn<(event: WardFlowEvent) => void>();
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -43,13 +45,9 @@ describe("ward answer phone sheet: the pull time limit starts with nothing chose
     const hold = within(sheet).getByRole("group", { name: "Pull time limit" });
     const choices = within(hold).getAllByRole("button");
     expect(choices).toHaveLength(2);
-    for (const choice of choices) expect(choice).toHaveAttribute("aria-pressed", "false");
-
-    const accept = within(sheet).getByRole("button", { name: "Accept in principle" });
-    expect(accept).toHaveAttribute("aria-disabled", "true");
-    expect(accept).toHaveAccessibleDescription("Choose a pull time limit first");
-    fireEvent.click(accept);
-    expect(dispatch.mock.calls.some(([event]) => event.type === "ACCEPT_IN_PRINCIPLE")).toBe(false);
+    expect(within(hold).getByRole("button", { name: /standard$/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(hold).getByRole("button", { name: /extra travel$/ })).toHaveAttribute("aria-pressed", "false");
+    expect(within(sheet).getByRole("button", { name: "Accept in principle" })).not.toHaveAttribute("aria-disabled");
 
     fireEvent.click(within(hold).getByRole("button", { name: /extra travel$/ }));
     expect(within(hold).getByRole("button", { name: /extra travel$/ })).toHaveAttribute("aria-pressed", "true");

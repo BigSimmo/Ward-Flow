@@ -2,6 +2,7 @@
 // escalation on a movement, oldest first, with what happened next. D9-2 still holds: recording an
 // escalation records it and marks screens, nothing else. "What happened next" is read from the
 // movement's own records (an acceptance, a closure or a later escalation), never typed.
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { EscalationRecord, Movement } from "@/components/ward-management/ward-model";
@@ -56,8 +57,8 @@ export function escalationHistory(
  */
 export function escalationSentence(record: Pick<EscalationRecord, "by" | "contact">): string {
   return record.by
-    ? `${WARD_FLOW_ROLE_LABELS[record.by]} escalated to ${record.contact}`
-    : `Escalated to ${record.contact}`;
+    ? `${WARD_FLOW_ROLE_LABELS[record.by]} escalated to ${escalationContactLabel(record.contact)}`
+    : `Escalated to ${escalationContactLabel(record.contact)}`;
 }
 
 /** What happened next, in words. `unitName` resolves a ward the desk can see. */

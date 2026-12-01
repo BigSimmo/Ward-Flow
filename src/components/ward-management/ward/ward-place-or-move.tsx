@@ -1,6 +1,7 @@
 "use client";
 
-import { buttonClass } from "@/components/wf";
+import { Button, buttonClass } from "@/components/wf";
+import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import styles from "./ward-home-tab.module.css";
 
 /**
@@ -20,7 +21,30 @@ export function WardPlaceOrMove({
   /** Without it, nothing renders. */
   onOpen: (() => void) | undefined;
 }) {
+  // Mock-up U17 (30 Nov 2026): a desk that can never place a patient (the site bed manager) sees the
+  // button where it was, with its count, in the kit's disabled style. The page's one lock line says
+  // why, so the reason is the tooltip here, never a second drawn line.
+  const placeGate = useRoleGate()("PLACE_IN_BED");
   if (!onOpen) return null;
+  if (!placeGate.allowed && placeGate.never) {
+    return (
+      <Button
+        variant={waiting > 0 ? "tint" : "ghost"}
+        size="sm"
+        disabledReason={placeGate.reason ?? "The ward or the bed coordinator places patients."}
+        reasonDisplay="page"
+        aria-label={waiting > 0 ? `Place or move, ${waiting} waiting to be placed in a bed` : "Place or move beds"}
+        data-testid="ward-open-bed-board"
+      >
+        Place or move{" "}
+        {waiting > 0 ? (
+          <span className={styles.placeCount} aria-hidden="true">
+            {waiting}
+          </span>
+        ) : null}
+      </Button>
+    );
+  }
   if (variant === "phone") {
     return (
       <p className={styles.phoneBoardHint}>

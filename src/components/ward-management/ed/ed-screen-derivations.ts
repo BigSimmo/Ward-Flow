@@ -43,6 +43,7 @@ import {
   waitLine,
 } from "./ed-screen-model";
 import { edDepartmentTimelineEvents, formatTimelineExamOutcome, type TimelineEvent } from "./ed-screen-timeline";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 type PriorityFlag = {
   tone: "danger" | "warn" | "good" | "quiet";
@@ -425,7 +426,7 @@ export function deriveEdScreen({
     }
     if (
       m.declines &&
-      m.declines.length > 0 &&
+      refusalDeclines(m).length > 0 &&
       !m.acceptedUnitId &&
       (!m.referredUnitIds || m.referredUnitIds.length === 0)
     ) {
@@ -435,7 +436,7 @@ export function deriveEdScreen({
         recordId: m.id,
         personName: flagPatientInfo.formalName,
         meta: `${m.cohort} · ${m.sex}`,
-        why: `${m.declines.length} ${m.declines.length === 1 ? "ward has" : "wards have"} declined and no ward has been asked since.${nextWardsSentence(m)}`,
+        why: `${refusalDeclines(m).length} ${refusalDeclines(m).length === 1 ? "ward has" : "wards have"} declined and no ward has been asked since.${nextWardsSentence(m)}`,
         when: "declined",
         actionLabel: "Ask another ward",
         onAction: () => setSelectedPatientId(m.id),

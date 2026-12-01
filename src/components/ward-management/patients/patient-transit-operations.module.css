@@ -1006,3 +1006,35 @@
   display: grid;
   gap: var(--wf-s-2);
 }
+
+/* U8 (30 Nov 2026): what the pull carries, as one two-row label and value grid, with where it came
+   from said once under it. */
+.pullFactsBlock {
+  display: grid;
+  gap: 2px;
+}
+
+.pullFacts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px var(--wf-s-3);
+  margin: 0;
+  font: 400 var(--wf-fs-13) / 20px var(--wf-font);
+}
+
+.pullFacts dt {
+  color: var(--wf-ink-2);
+}
+
+.pullFacts dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--wf-ink-1);
+  font-weight: 600;
+}
+
+.pullFactsSource {
+  margin: 0;
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}

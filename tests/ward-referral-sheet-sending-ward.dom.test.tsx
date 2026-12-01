@@ -136,7 +136,7 @@ async function walkToWards(umrn = ON_WARD_UMRN, notOnWardReason?: string, afterS
   if (afterStart) await afterStart();
   if (notOnWardReason)
     fireEvent.change(screen.getByLabelText("Why is the ward referring them?"), { target: { value: notOnWardReason } });
-  next("Next, referral");
+  next("Next");
   fireEvent.change(screen.getByLabelText(/Patient story/), { target: { value: "Synthetic ward to ward story" } });
   // LEGAL-REF (5 Nov 2026): the legal status blocks until answered; "Not yet recorded" counts.
   const legal = screen.getByLabelText("Legal status") as HTMLSelectElement;
@@ -151,7 +151,7 @@ async function walkToWards(umrn = ON_WARD_UMRN, notOnWardReason?: string, afterS
     fireEvent.click(urgent);
   // The sending ward is a secure ward, so a secure bed request would list it if it were offered.
   fireEvent.click(within(screen.getByRole("group", { name: "Bed security" })).getByLabelText("Locked"));
-  next("Next, clearance");
+  next("Next");
   answer("Has the patient been medically cleared?", "No");
   typeDate(screen.getByLabelText("Expected clearance"), "2026-10-07T18:00");
   fireEvent.change(screen.getByLabelText("Contact name"), { target: { value: "Demo Doctor" } });
@@ -166,7 +166,7 @@ async function walkToWards(umrn = ON_WARD_UMRN, notOnWardReason?: string, afterS
   await waitFor(() => expect(screen.getAllByRole("button", { name: "Replace" })).toHaveLength(2), {
     timeout: 10_000,
   });
-  next("Next, wards");
+  next("Next");
   const list = screen.getByRole("list", { name: "Destinations" });
   // A ward never refers to itself, so the sending ward is not offered.
   expect(within(list).queryByRole("checkbox", { name: new RegExp(SENDING) })).toBeNull();
@@ -197,7 +197,7 @@ async function sendAndExpectFromSendingWard() {
 
 /** The From card names why the sheet cannot send, in place of the ED or community choice. */
 function expectNoSendingWard() {
-  next("Next, referral");
+  next("Next");
   expect(screen.getByTestId("ward-referral-drawer-no-sending-ward")).toHaveTextContent(NO_SENDING_WARD);
   expect(screen.queryByRole("button", { name: "Emergency" })).not.toBeInTheDocument();
 }
@@ -254,12 +254,12 @@ describe("the New referral sheet on a ward page", () => {
     expect(screen.getByTestId("ward-referral-not-on-sending-ward")).toHaveTextContent(
       `Not in a bed on ${sendingWard.name}`,
     );
-    next("Next, referral");
+    next("Next");
     expect(screen.getByRole("alert")).toHaveTextContent(`This person is not in a bed on ${sendingWard.name}`);
     fireEvent.change(screen.getByLabelText("Why is the ward referring them?"), {
       target: { value: NOT_ON_SENDING_WARD_REASONS[0] },
     });
-    next("Next, referral");
+    next("Next");
     // The story sits in the "More clinical detail" fold, closed until something is in it.
     fireEvent.click(within(screen.getByTestId("ward-referral-fold-clinical")).getByText("More clinical detail"));
     expect(screen.getByLabelText(/Patient story/)).toBeVisible();
@@ -281,7 +281,7 @@ describe("the New referral sheet on a ward page", () => {
       `They already have a bed, or a pulled bed, on ${heldBedWard.name}`,
     );
     expect(screen.queryByLabelText("Why is the ward referring them?")).toBeNull();
-    next("Next, referral");
+    next("Next");
     expect(screen.getByRole("alert")).toHaveTextContent(
       `This person already has a bed, or a pulled bed, on ${heldBedWard.name}`,
     );
@@ -298,14 +298,14 @@ describe("the New referral sheet on a ward page", () => {
     fireEvent.change(screen.getByLabelText("Why is the ward referring them?"), {
       target: { value: NOT_ON_SENDING_WARD_OTHER },
     });
-    next("Next, referral");
+    next("Next");
     const reason = screen.getByLabelText(/Reason for referral/) as HTMLInputElement;
     fireEvent.change(reason, { target: { value: "" } });
     fireEvent.change(screen.getByLabelText(/Patient story/), { target: { value: "Synthetic ward to ward story" } });
     // Form rule (design audit FORM-REF, 5 Nov 2026): a blank reason warns in "Before you send" and
     // the next step opens; the length limit still blocks.
     expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent("reason for referral");
-    next("Next, clearance");
+    next("Next");
     expect(screen.queryByText("Give the reason for referral.")).not.toBeInTheDocument();
     fireEvent.click(
       within(screen.getByRole("group", { name: "Referral sections" })).getByRole("button", { name: "Referral" }),

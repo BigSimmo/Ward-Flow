@@ -6,6 +6,7 @@ import {
   minutesUntil,
   perthCalendarDay,
   perthMidnight,
+  splitDuration,
 } from "@/components/ward-management/ward-clock";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -114,7 +115,7 @@ export function standingWord(standing: ClockStanding, thresholds: DueSoonThresho
   if (standing === "urgent") return `Within ${formatReminderHours(reminderHours("within-urgent", thresholds))}`;
   if (standing === "soon") return `Within ${formatReminderHours(reminderHours("within-soon", thresholds))}`;
   if (standing === "later") return "Later";
-  return "Time not written";
+  return "No end time recorded";
 }
 
 /**
@@ -191,12 +192,12 @@ export function recordedFacts(movement: Movement): { gap: RecordGap; label: stri
   return facts;
 }
 
-/** Minutes as `1h 28m`, `58m`, `2d 22h`: the v6 duration format, minute precision. */
+/**
+ * Minutes as `1 h 28 min`, `58 min`, `2 d 22 h`, minute precision. A length of time in ED, never a legal
+ * clock time: those stay as typed (D-93). Item 47 (30 Nov 2026 rulings): one duration format, "10 h 56 min", from `splitDuration`.
+ */
 export function durText(minutes: number): string {
-  const v = Math.max(0, Math.round(minutes));
-  if (v < 60) return `${v}m`;
-  if (v < 24 * 60) return `${Math.floor(v / 60)}h ${String(v % 60).padStart(2, "0")}m`;
-  return `${Math.floor(v / (24 * 60))}d ${Math.floor((v % (24 * 60)) / 60)}h`;
+  return splitDuration(Math.max(0, Math.round(minutes)));
 }
 
 export type FormEventItem = { id: string; sortAt: Instant; tone: WfTone; text: string };

@@ -11,7 +11,7 @@ import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { holdInPlace, returnFocusInPlace, wardScrollBehavior } from "@/components/ward-management/ward-scroll";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Activity,
   ChevronDown,
@@ -40,7 +40,7 @@ import { useServiceScope } from "@/components/ward-management/shell/ward-service
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
-import { bandIncludes, originCode, tightHours, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
+import { bandIncludes, originCode, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
 import { FormalName, ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
@@ -289,7 +289,6 @@ export function DelaysBoard({
   // Simplification mock-up: Today's follow-up left the column beside the list; on a laptop it opens
   // from the list head as a side sheet, on Escalated, so the list takes the full width.
   const [followOpen, setFollowOpen] = useState(false);
-  const followSplitId = useId();
 
   const nameOf = useCallback(
     (movement: Movement) => `${patientOf(movement).formalName} ${patientOf(movement).umrn}`,
@@ -725,13 +724,13 @@ export function DelaysBoard({
             type="button"
             className={`${styles.gin} ${polish.ginStack}`}
             aria-expanded={attentionOpen}
-            aria-label={`Needs attention, ${pinned.length}, ${attentionOpen ? "form due soon or no suitable bed, act first" : "folded"}`}
+            aria-label={`Act now, ${pinned.length}, ${attentionOpen ? "form due soon or no suitable bed, act first" : "folded"}`}
             onClick={() => setAttentionOpen((open) => !open)}
             data-testid="delays-attention-group"
           >
             <ChevronDown size={14} aria-hidden="true" className={attentionOpen ? undefined : styles.folded} />
             <Glyph tone="danger" />
-            <span className={styles.gTitle}>Needs attention</span> <span className={styles.k}>{pinned.length}</span>{" "}
+            <span className={styles.gTitle}>Act now</span> <span className={styles.k}>{pinned.length}</span>{" "}
             <span className={styles.sp} />{" "}
             <span className={styles.mut}>
               {attentionOpen ? "Form due soon or no suitable bed · act first" : "folded"}
@@ -887,7 +886,9 @@ export function DelaysBoard({
         sub: [
           transitNote(row.movement, now),
           `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-          edDesk ? undefined : originCode(row.movement),
+          // U48 (30 Nov 2026): the place keeps its words together ("FSH ED"), so a lone "ED" never
+          // drops to a line of its own at 820.
+          edDesk ? undefined : originCode(row.movement).replace(/ /gu, "\u00a0"),
         ]
           .filter(Boolean)
           .join(" · "),
@@ -927,7 +928,7 @@ export function DelaysBoard({
     return [
       {
         id: "attention",
-        title: "Needs attention",
+        title: "Act now",
         tone: "danger" as const,
         note: "Form due soon or no suitable bed · act first",
         rows: pinned.map(portraitRow),
@@ -975,11 +976,25 @@ export function DelaysBoard({
   // quiet filter) fold into one kit Filters menu on the list head, with a count while any is on.
   // B4 saved views narrow the list and keep its order, one view at a time; a second press clears it.
   const menuFilterCount = (filters.view !== null ? 1 : 0) + (filters.locked ? 1 : 0) + (filters.silent ? 1 : 0);
+  const followInMenu = !(isPhone || portrait || wardDesk);
   const filtersMenu = (
     <Menu
       label="Filter the list"
       align="end"
       items={[
+        // U27 (30 Nov 2026): Follow-up is the first item in the one Filter menu, not a button of its own.
+        ...(followInMenu
+          ? [
+              {
+                id: "follow-up",
+                label: "Follow-up",
+                meta: escalated.length + quietCount > 0 ? escalated.length + quietCount : undefined,
+                closeOnSelect: true,
+                onSelect: () => setFollowOpen(true),
+              },
+              { kind: "separator" as const, id: "sep-follow" },
+            ]
+          : []),
         { kind: "heading", id: "show", label: "Show only" },
         // Role view (nurse in charge): saved views narrow a long list; a ward's few rows need none.
         ...(wardShort
@@ -987,7 +1002,7 @@ export function DelaysBoard({
           : WAITING_VIEWS.map((view) => ({
               id: `view-${view}`,
               // Josh, 30 Oct 2026: no "(as written)" on form labels.
-              label: tightHours(desk.viewLabel(view, thresholds)),
+              label: desk.viewLabel(view, thresholds),
               meta: rows.filter((row) => inWaitingView(view, row, thresholds)).length,
               checked: filters.view === view,
               onSelect: () => set({ view: filters.view === view ? null : view }),
@@ -1002,7 +1017,7 @@ export function DelaysBoard({
         },
         {
           id: "silent",
-          label: `No update ${SILENT_MINUTES / 60}h+`,
+          label: `No update ${SILENT_MINUTES / 60} h+`,
           meta: rows.filter((row) => row.silent).length,
           checked: filters.silent,
           onSelect: () => set({ silent: !filters.silent }),
@@ -1210,7 +1225,8 @@ export function DelaysBoard({
                   ? [
                       {
                         id: "check",
-                        label: "Daily check",
+                        // U27: it counts bed requests missed or sent twice, so it says so.
+                        label: "Missed requests",
                         icon: <ClipboardList {...CHIP_ICON} />,
                         count: dailyCheck.done ? undefined : dailyCheck.count,
                         countLabel: " to check",
@@ -1357,30 +1373,8 @@ export function DelaysBoard({
                   {waitingOrderLine(true)}
                 </span>
                 <span className={styles.sp} />
-                {/* Today's follow-up (Escalated, Done today, Longest quiet) opens beside the list. The
-                    phone and the tablet keep their own follow-up card and slide-over. */}
-                {isPhone || portrait || wardDesk ? null : (
-                  <Button
-                    variant="sec"
-                    icon={Flag}
-                    aria-haspopup="dialog"
-                    aria-expanded={followOpen}
-                    onClick={() => setFollowOpen(true)}
-                    count={escalated.length + quietCount > 0 ? escalated.length + quietCount : undefined}
-                    // The name stays the visible words and count (axe label-content-name-mismatch); the
-                    // split is the description.
-                    aria-describedby={escalated.length + quietCount > 0 ? followSplitId : undefined}
-                    data-testid="delays-follow-up"
-                  >
-                    {/* Audit three #21: one clear name and one count; the sheet splits Escalated and Quiet. */}
-                    Follow-up
-                  </Button>
-                )}
-                {isPhone || portrait || wardDesk || escalated.length + quietCount === 0 ? null : (
-                  <span hidden id={followSplitId}>
-                    {`${escalated.length} escalated, ${quietCount} quiet`}
-                  </span>
-                )}
+                {/* Today's follow-up (Escalated, Done today, Longest quiet) opens beside the list from
+                    the Filter menu's first item (U27). The phone and the tablet keep their own card. */}
                 {/* Audit two B15 (T18): at 820 the follow-up trigger sits in this row with the other list
                     controls, rather than alone in a band of its own above the list. */}
                 {portraitRail}
@@ -1430,7 +1424,7 @@ export function DelaysBoard({
                         Waited
                       </th>
                       <th scope="col" role="columnheader">
-                        Held up by
+                        Why waiting
                       </th>
                       <th scope="col" role="columnheader">
                         Legal

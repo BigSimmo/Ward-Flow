@@ -7,6 +7,8 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
 import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
 import { AlarmClock } from "lucide-react";
+import Link from "next/link";
+import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { taskItems } from "@/components/ward-management/ward-act-now-items";
 import {
@@ -44,6 +46,7 @@ import {
   type BroadcastTargetScope,
   type BroadcastCategory,
   broadcastKind,
+  broadcastNeedsTick,
   type BroadcastKind,
 } from "./ward-broadcast-model";
 import { useDeskInScope, WardPrintAttribution } from "@/components/ward-management/shell/ward-access";
@@ -275,6 +278,8 @@ function AlertsWorkspace() {
 
   const [broadcastModalOpen, setBroadcastModalOpen] = useState(false);
   const [broadcastConfirmed, setBroadcastConfirmed] = useState(false);
+  // Item 22 (30 Nov 2026 rulings): the one line on why a Critical send is Critical.
+  const [broadcastCriticalReason, setBroadcastCriticalReason] = useState("");
 
   // Alerts redesign (1 Nov 2026): the composer opens on Ask wards for beds, Adult beds today.
   const defaultTmpl =
@@ -506,6 +511,7 @@ function AlertsWorkspace() {
   // Q111 (Josh, 1 Nov 2026): a ward's acceptance with no bed pulled is act now on the coordinator's
   // desk. D-197 item 7: the ward desk sees, and pulls, its own ward's acceptances too.
   const ownPullUnitIds = access.role === "ward" && access.scope.kind === "ward" ? access.scope.unitIds : undefined;
+  const ownWardHref = ownPullUnitIds?.[0] === undefined ? undefined : unitHref(ownPullUnitIds[0]);
   const toPull = useMemo(() => {
     if (!coordDesk && !ownPullUnitIds) return [];
     const all = acceptedReferralsAwaitingPull(referrals, units, movements);
@@ -782,6 +788,7 @@ function AlertsWorkspace() {
   const handleSelectTemplate = (tmplId: string) => {
     setSelectedTemplateId(tmplId);
     setBroadcastConfirmed(false);
+    setBroadcastCriticalReason("");
     const base = broadcastDraftBaseline(tmplId);
     audienceState.resetFor(base.templateId, base.scope);
     if (tmplId === "custom") {
@@ -807,7 +814,10 @@ function AlertsWorkspace() {
   };
 
   const handleDispatchBroadcast = () => {
-    if (!broadcastConfirmed || !broadcastTitle.trim() || !broadcastMessage.trim()) return;
+    if (!broadcastTitle.trim() || !broadcastMessage.trim()) return;
+    if (broadcastNeedsTick(broadcastSeverity, audienceState.recipients.length) && !broadcastConfirmed) return;
+    const critical = broadcastSeverity === "critical";
+    if (critical && !broadcastCriticalReason.trim()) return;
     if (broadcastSave.pending) return;
     if (audienceState.recipients.length === 0) return;
     // Alerts redesign (1 Nov 2026): Everyone, the groups chosen or the units ticked.
@@ -838,6 +848,7 @@ function AlertsWorkspace() {
           durationMinutes: broadcastDurationMinutes,
           dispatchedByName: coordDesk ? "State Mental Health Bed Desk Coordinator" : deskRoleLabel,
           kind: broadcastType === "bed_call" ? "bed_call" : "directive",
+          ...(critical ? { criticalReason: broadcastCriticalReason.trim() } : {}),
         }),
       () => {
         setBroadcastResult({ accepted: true });
@@ -879,6 +890,7 @@ function AlertsWorkspace() {
     actionFeedback.clear();
     setBroadcastSuccessNotice(null);
     setBroadcastConfirmed(false);
+    setBroadcastCriticalReason("");
     setBroadcastModalOpen(true);
   };
 
@@ -1006,10 +1018,17 @@ function AlertsWorkspace() {
   const nothingNeedsYou = (
     <div className={styles.nothingEmpty} data-testid="ward-alerts-nothing">
       <StatusGlyph tone="success" size={16} />
-      <strong>{wardName !== undefined ? "Nothing late or blocked in the network queue" : "Nothing needs you"}</strong>
+      {/* U19 (30 Nov 2026, option 1 for Josh): on a ward desk the useful line leads, with its link. */}
+      <strong>
+        {wardName !== undefined ? (
+          <>Your ward&apos;s own alerts stay on {ownWardHref ? <Link href={ownWardHref}>My ward</Link> : "My ward"}</>
+        ) : (
+          "Nothing needs you"
+        )}
+      </strong>
       <span>
         {wardName !== undefined ? (
-          <>No late or blocked network alerts for {deskPlace}. Your ward&apos;s own alerts stay on My ward.</>
+          <>Nothing late or blocked in the network queue for {deskPlace}.</>
         ) : (
           <>Nothing is late or blocked for {deskPlace}. You&apos;ll be told when that changes.</>
         )}
@@ -1245,7 +1264,13 @@ function AlertsWorkspace() {
     />
   );
   const checkingList = (
-    <CheckingList checks={checks} watchHighlight={watchHighlight} onWatch={onWatch} showLabel={!quietWard} />
+    <CheckingList
+      checks={checks}
+      watchHighlight={watchHighlight}
+      onWatch={onWatch}
+      showLabel={!quietWard}
+      nonZeroOnly={quietWard}
+    />
   );
   // Desktop: the Today track above the top's Today band (page tops, 9 Nov 2026). A quiet ward's side
   // panel lists the checks instead.
@@ -1439,6 +1464,8 @@ function AlertsWorkspace() {
             setMessage={setBroadcastMessage}
             confirmed={broadcastConfirmed}
             setConfirmed={setBroadcastConfirmed}
+            criticalReason={broadcastCriticalReason}
+            setCriticalReason={setBroadcastCriticalReason}
             sending={broadcastSave.pending}
             liveBedCall={liveBedCallFor(activeBroadcast, audienceState.recipients, now)}
             onExtendLive={(alertId) => {

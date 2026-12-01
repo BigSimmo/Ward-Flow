@@ -64,6 +64,8 @@ export function ReferralSummaryRail({
     communityNeeds,
     sendWarnings,
   } = s;
+  // The Patient row stays as the one anchor of who this is for.
+  const openRows = readyRows.filter((row) => row.state !== "done" || row.label === "Patient");
   // Item 10 (10 Nov 2026): what the record already holds open. It never blocks Send.
   const stillOpen = sentReferralId
     ? []
@@ -120,9 +122,16 @@ export function ReferralSummaryRail({
             <span className={styles.railProgress} aria-hidden="true">
               <i style={{ width: `${Math.round((itemsReady / itemsTotal) * 100)}%` }} />
             </span>
-            {/* A long value (a full ED name) wraps rather than ending in "…". */}
+            {/* A long value (a full ED name) wraps rather than ending in "…". Mock-up U35 / R3
+                (30 Nov 2026): the stepper and the review already show what is in, so the rail lists
+                only what is still open. */}
+            {openRows.every((row) => row.state === "done") ? (
+              <p className={styles.bodyMeta} data-testid="ward-referral-rail-all-in">
+                Everything needed is in.
+              </p>
+            ) : null}
             <dl className={`${styles.railRows} ${styles.railWrap}`}>
-              {readyRows.map((row) => {
+              {openRows.map((row) => {
                 // RF1 (Current Issues, 3 Nov 2026): a row still to answer is a shortcut to its step.
                 const step = railRowStep(row.label, destType);
                 const glyph = (
@@ -287,7 +296,9 @@ export function ReferralDrawerFoot({ s }: { s: WardReferralDrawerState }) {
         ) : null}
         <span className={styles.sendTargetName}>{footStatus.second}</span>
       </div>
-      {isPhone && phMode === "list" ? (
+      {/* U62 fix: the first step's sheet keeps the "still needed" hint the list showed. */}
+      {isPhone &&
+      (phMode === "list" || (phMode === "sheet" && phStepIndex === 0 && !confirmationOpen && !previewOpen)) ? (
         <p className={styles.phFootNote}>
           {phNeededLabels.length ? <Lock aria-hidden="true" /> : null}
           <span>{phNeedsLine}</span>
@@ -344,6 +355,7 @@ export function ReferralDrawerFoot({ s }: { s: WardReferralDrawerState }) {
             <button
               type="button"
               className={styles.btnSendReferral}
+              data-testid="ward-referral-phone-next"
               disabled={sendPending}
               onClick={activeSection === "placement" ? handleDispatch : () => goNext(activeSection)}
             >
@@ -353,7 +365,8 @@ export function ReferralDrawerFoot({ s }: { s: WardReferralDrawerState }) {
                   Review and send
                 </>
               ) : (
-                `Next, ${sectionLabel(sectionIds[phStepIndex + 1]!, destType).toLowerCase()}`
+                // Mock-up U35 / R7 (30 Nov 2026): the stepper names the next step, so the button says Next.
+                "Next"
               )}
             </button>
           </>
@@ -503,7 +516,7 @@ export function ReferralDrawerFoot({ s }: { s: WardReferralDrawerState }) {
                     ? "Confirm and send"
                     : activeSection === "placement"
                       ? "Review and send"
-                      : `Next, ${sectionLabel(sectionIds[sectionIds.indexOf(activeSection) + 1]!, destType).toLowerCase()}`}
+                      : "Next"}
               </button>
             )}
             {confirmationOpen && !sendGate.allowed

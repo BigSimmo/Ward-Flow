@@ -223,7 +223,12 @@ describe("stable bed numbers (audit A1-1)", () => {
       /Going to Discharged to the community/,
     );
     // Audit 1 (CS-07): the drawer asks once, naming the person, before it records.
-    fireEvent.click(screen.getByRole("button", { name: "Record discharge" }));
+    // U7 (30 Nov 2026): the foot step is also "Record discharge", so the confirm is the dialog's own.
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Record discharge" })).getByRole("button", {
+        name: "Record discharge",
+      }),
+    );
     expect(screen.getByTestId("named-state")).toHaveTextContent("departed");
     expectNobodyElseMoved(before, RELEASE.admissionId);
 

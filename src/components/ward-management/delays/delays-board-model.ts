@@ -7,6 +7,7 @@
  * here invents a time limit or a status. The 8, 12 and 24 hour bands are the same named waits the
  * rest of the screen uses (see `delays-view-model.ts`), not new clinical limits.
  */
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { minutesInEd, minutesSinceReferral } from "@/components/ward-management/ward-shared-figures";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
@@ -49,8 +50,14 @@ export const OVER_24H = LONG_WAIT_MINUTES;
 /** "Silent" reuses the first silent-ward reminder (2h), the screen's existing quiet threshold. */
 export const SILENT_MINUTES = SILENT_WARD_FIRST_REMINDER_MINUTES;
 
-/** An hour label from a minute count ("8h"), so no hour figure is typed into shown copy. */
+/** An hour label from a minute count ("8 h"), so no hour figure is typed into shown copy. Item 47
+ *  (30 Nov 2026 rulings): one duration format in sentences and chips ("over 8 h", "Passes 24 h"). */
 function hoursLabel(minutes: number): string {
+  return `${minutes / 60} h`;
+}
+/** The legend's closed-up form ("8h"): the four wait-band keys sit in one tight header row, so they
+ *  keep it (item 47 leaves short fixed legend labels where spacing would crowd them). */
+function legendHours(minutes: number): string {
   return `${minutes / 60}h`;
 }
 /** The same, in words ("4 hours"). */
@@ -59,14 +66,13 @@ export function hoursWord(minutes: number): string {
   return `${hours} ${hours === 1 ? "hour" : "hours"}`;
 }
 export const H8 = hoursLabel(OVER_8H);
-const H12 = hoursLabel(OVER_12H);
 export const H24 = hoursLabel(OVER_24H);
 
 export const WAIT_BANDS = [
-  `Under ${H8}`,
-  `${OVER_8H / 60} to ${H12}`,
-  `${OVER_12H / 60} to ${H24}`,
-  `Over ${H24}`,
+  `Under ${legendHours(OVER_8H)}`,
+  `${OVER_8H / 60} to ${legendHours(OVER_12H)}`,
+  `${OVER_12H / 60} to ${legendHours(OVER_24H)}`,
+  `Over ${legendHours(OVER_24H)}`,
 ] as const;
 export type BandCounts = [number, number, number, number];
 
@@ -591,7 +597,11 @@ export function rowEvents(row: BoardRow, units: readonly Unit[], now: Instant): 
       tone: "success",
     });
   if (movement.escalation !== undefined)
-    events.push({ at: movement.escalation.at, what: `Escalated, ${movement.escalation.contact}`, tone: "info" });
+    events.push({
+      at: movement.escalation.at,
+      what: `Escalated, ${escalationContactLabel(movement.escalation.contact)}`,
+      tone: "info",
+    });
   const transport = movement.transport;
   if (transport?.acceptedAt !== undefined)
     events.push({ at: transport.acceptedAt, what: "Transport accepted", tone: "info" });

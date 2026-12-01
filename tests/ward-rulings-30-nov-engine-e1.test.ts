@@ -22,9 +22,14 @@ import type { Movement } from "@/components/ward-management/ward-model";
 import { OUTSIDE_PLACE, placeRuleRefusal } from "@/components/ward-management/ward-permit-place-rules";
 import { OPEN_BED_REQUEST_REFUSAL, refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR, allEmergencyDepartments } from "@/components/ward-management/ward-sites";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
+import { startsAcceptedJourneyAtEd } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import { acceptedAddressing } from "@/components/ward-management/ward-referrals";
 import { COLLECTION_IDENTITY_REFUSAL } from "@/components/ward-management/ward-transport-collection-events";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { toHandoverRow } from "@/components/ward-management/handover/handover-model";
+import { buildActionInbox } from "@/components/ward-management/ward-derivations";
 import { createUndoTapLockout, UNDO_TAP_LOCKOUT_MS } from "@/components/wf/undo-tap-lockout";
 import { GENERAL_OBSERVATION } from "@/components/ward-management/ward-observation";
 import {
@@ -129,6 +134,45 @@ describe("item 33: a ward's 'no bed yet' is not a decline, and a repeat answer c
     expect(twice.movements.find((candidate) => candidate.id === movement.id)!.declines).toHaveLength(rowsAfterOne);
   });
 
+  it("Fable M1: three standing 'no bed yet' answers raise no declined alert; three refusals do", () => {
+    const seed = seedWardFlowState();
+    const base = seed.movements.find(
+      (candidate) => candidate.stage === "destination_review" && !candidate.closure && !candidate.acceptedUnitId,
+    )!;
+    const wards = seed.units.slice(0, 3).map((unit) => unit.id);
+    const waitlisted: Movement = {
+      ...base,
+      acceptedUnitId: undefined,
+      referredUnitIds: wards,
+      waitlistedUnitIds: wards,
+      declines: wards.map((unitId) => ({ unitId, at: NOW, reason: "no_suitable_bed" as const })),
+      referralAnswerHistory: wards.map((unitId) => ({ unitId, at: NOW, answer: "waitlisted" as const })),
+    } as Movement;
+    const refused: Movement = {
+      ...waitlisted,
+      referredUnitIds: [],
+      waitlistedUnitIds: [],
+      referralAnswerHistory: [],
+      declines: wards.map((unitId) => ({ unitId, at: NOW, reason: "acuity_mix" as const })),
+    } as Movement;
+    const declinedRow = (movement: Movement) =>
+      buildActionInbox([movement], NOW, seed.units).some(
+        (item) => item.id === `${INBOX_CATEGORIES.destinations_declined.idPrefix}${movement.id}`,
+      );
+    expect(refusalDeclines(waitlisted)).toHaveLength(0);
+    expect(declinedRow(waitlisted)).toBe(false);
+    expect(declinedRow(refused)).toBe(true);
+  });
+
+  it("Fable S4: the handover row leaves out a standing waitlist answer", () => {
+    const { state, movement, unitId } = referred();
+    const once = waitlist(state, movement.id, unitId);
+    const after = once.movements.find((candidate) => candidate.id === movement.id)!;
+    const row = toHandoverRow(after, once.units, once.patients, once.referrals, once.admissions);
+    expect(row.declines).toHaveLength(refusalDeclines(movement).length);
+    expect(row.declines.some((decline) => decline.unitId === unitId)).toBe(false);
+  });
+
   it("the coordinator counts leave out a standing waitlist answer, as the status card does", () => {
     const { state, movement, unitId } = referred();
     const once = waitlist(state, movement.id, unitId);
@@ -170,9 +214,55 @@ describe("item 32: one open bed request per identified person", () => {
     expect(reason).toContain(OPEN_BED_REQUEST_REFUSAL);
     // The line a person reads is plain and shows no journey id.
     expect(refusalReasonText(reason!)).toBe(
-      "This person already has an open bed request. Open that request instead of asking again.",
+      "This person already has an open bed request. Open that request instead of asking again, or ask the bed coordinator.",
     );
     expect(next.movements).toHaveLength(seed.movements.length);
+  });
+
+  it("Fable S3: refuses starting an accepted placement for a person with an open bed request", () => {
+    const seed = seedWardFlowState();
+    const [item] = acceptedReferralsAwaitingPull(seed.referrals, seed.units, seed.movements);
+    const { referral, unitId } = item!;
+    const destination = acceptedAddressing(referral)!.destination;
+    if (destination.kind !== "psychiatric_ward") throw new Error("seed referral was not accepted at a ward");
+    const ed = startsAcceptedJourneyAtEd(referral.source)
+      ? allEmergencyDepartments().find((place) => place.siteCode === referral.originSiteCode)
+      : undefined;
+    const open = seed.movements.find(
+      (movement) => movement.patientId !== undefined && !movement.closure && movement.stage !== "arrived",
+    )!;
+    const patientId = referral.patientId ?? open.patientId!;
+    // The same person already has an open bed request elsewhere (a synthetic link on the seed).
+    const state: WardFlowState = {
+      ...seed,
+      movements: seed.movements.map((movement) => (movement.id === open.id ? { ...movement, patientId } : movement)),
+    };
+    const next = wardFlowReducer(state, {
+      type: "RAISE_REFERRAL",
+      role: "coordinator",
+      now: NOW,
+      ...(ed ? { edId: ed.id } : {}),
+      ...(referral.patientId === undefined ? { patientId } : {}),
+      referralId: referral.id,
+      acceptedUnitId: unitId,
+      pullBed: true,
+      draft: {
+        cohort: referral.ageBand!,
+        security: destination.secureBedNeeded ? "Secure" : "Open",
+        sex: destination.sex,
+        gender: destination.gender,
+        highAcuity: destination.highAcuityNursingNeeded === true,
+        observation: GENERAL_OBSERVATION,
+        legalStatus: "Voluntary",
+        legalFormCode: null,
+        urgency: referral.urgency,
+        atsCategory: referral.atsCategory,
+      },
+    } as never);
+    const reason = next.rejections.at(-1)?.reason;
+    expect(reason).toContain(OPEN_BED_REQUEST_REFUSAL);
+    expect(refusalReasonText(reason!)).toContain("or ask the bed coordinator");
+    expect(next.movements).toHaveLength(state.movements.length);
   });
 
   it("still raises for a person with no open request, and for a person with no record on file", () => {

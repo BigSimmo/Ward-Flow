@@ -6,6 +6,7 @@
 //
 // Waiting redesign (round 8, approved 31 Oct 2026): Summary and Wards tabs, pinned links, and the
 // recorded form time as typed, with no countdown (D-93).
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Ban, CircleCheck, Flag, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
@@ -56,6 +57,7 @@ import {
   escalationSentence,
   escalationRecords,
 } from "@/components/ward-management/movements/escalation-history";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 /** Round 7: candidate wards shown before Show more. */
 const CANDIDATE_LIMIT = 5;
@@ -158,13 +160,13 @@ export function PersonPanel({
   // so the Wards tab's count says Accepted rather than "N to ask" (the ward desk's count is unchanged). The candidate list below is unchanged
   // (hiding it changes what is drawn, so it waits for the mock-up).
   const wardsCount = wardDesk
-    ? movement.declines.length === 0
+    ? refusalDeclines(movement).length === 0
       ? undefined
-      : `${movement.declines.length} declined`
+      : `${refusalDeclines(movement).length} declined`
     : movement.acceptedUnitId !== undefined
       ? "Accepted"
-      : movement.declines.length > 0
-        ? `${movement.declines.length} declined · ${candidates.offerable.length} to ask`
+      : refusalDeclines(movement).length > 0
+        ? `${refusalDeclines(movement).length} declined · ${candidates.offerable.length} to ask`
         : `${candidates.offerable.length} to ask`;
 
   // Drawer review (6 Nov 2026): the person opens in the kit drawer at every width, as Transport, Out
@@ -332,7 +334,7 @@ export function PersonPanel({
                   <Flag size={14} aria-hidden="true" className={polish.pNoteIcon} />
                   <span>
                     <strong>Escalated {ago(now - escalation.at)}</strong>
-                    {` (${formatInstantWithDay(escalation.at, now)}) to ${escalation.contact}`}
+                    {` (${formatInstantWithDay(escalation.at, now)}) to ${escalationContactLabel(escalation.contact)}`}
                     {/* The three escalation facts stay on the note: when, who to, and which wards were
                     tried, by name, since a ward tried but never asked is named nowhere else. */}
                     {triedUnits.length === 0 ? (
@@ -404,8 +406,8 @@ export function PersonPanel({
             <div className={`${styles.sec} ${polish.pSec}`}>
               <h4 className={styles.h4r}>
                 Asked
-                {movement.declines.length > 0 ? (
-                  <span className={styles.mut}>{`${movement.declines.length} declined`}</span>
+                {refusalDeclines(movement).length > 0 ? (
+                  <span className={styles.mut}>{`${refusalDeclines(movement).length} declined`}</span>
                 ) : null}
               </h4>
               {lines.length === 0 ? (
@@ -443,7 +445,7 @@ export function PersonPanel({
                 Open {pullHolder.name} to release the bed or set a new pull time limit
               </Link>
             ) : null}
-            {movement.declines.length > 0 && !wardDesk && canOpen("/bedchart") ? (
+            {refusalDeclines(movement).length > 0 && !wardDesk && canOpen("/bedchart") ? (
               <Link
                 className={styles.inlineAction}
                 href="/bedchart"
@@ -581,7 +583,7 @@ export function WaitingCandidates({
                 setFocusMovementId(movement.id);
               }}
             >
-              {movement.declines.length > 0
+              {refusalDeclines(movement).length > 0
                 ? "Override a refusal on the coordinator screen"
                 : "Open on coordinator Home"}
             </Link>
@@ -870,7 +872,7 @@ export function Registers({
                   <span className={styles.browText}>
                     <span className={styles.ell}>{patientOf(movement).formalName}</span>
                     <small className={styles.ell}>
-                      {`To ${escalation.contact}, ${formatInstantWithDay(escalation.at, now)}`}
+                      {`To ${escalationContactLabel(escalation.contact)}, ${formatInstantWithDay(escalation.at, now)}`}
                       {escalationRecords(movement).length > 1
                         ? ` · escalated ${escalationRecords(movement).length} times`
                         : null}

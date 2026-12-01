@@ -49,7 +49,7 @@ import { useWardFeatureFlagCheck } from "./ward-feature-flag-store";
 import { isPhoneDesktopOnlyPath } from "./ward-phone-desktop-only";
 import { useDeskRoleLabel, useEffectiveWardAccess } from "./ward-access-store";
 import { CountChip, countIn } from "./ward-phone-menu-parts";
-import { usePhoneCreateOptions } from "./ward-phone-create-options";
+import { phoneCreateLabel, usePhoneCreateOptions } from "./ward-phone-create-options";
 import styles from "./ward-phone-menu.module.css";
 import pageDock from "./ward-phone-page-dock.module.css";
 
@@ -346,6 +346,7 @@ function PhoneDock({
   onGo,
   onCreate,
   canCreate,
+  createLabel,
   onDrawer,
 }: {
   places: ResolvedDockSlot[];
@@ -361,6 +362,8 @@ function PhoneDock({
   onCreate: (opener: HTMLElement) => void;
   /** False on a desk with nothing to start (executive, access admin): no + is drawn. */
   canCreate: boolean;
+  /** C4: the +'s spoken name, built from the same gated list as its sheet. */
+  createLabel: string;
   onDrawer: (id: DrawerId, opener?: HTMLElement) => void;
 }) {
   const alertsLink = (count: number | undefined) => (
@@ -508,7 +511,7 @@ function PhoneDock({
           <button
             type="button"
             className={styles.rise}
-            aria-label="Create: new referral, delay, bed or patient"
+            aria-label={createLabel}
             aria-haspopup="dialog"
             data-testid="ward-phone-create"
             onClick={(event) => onCreate(event.currentTarget)}
@@ -821,6 +824,8 @@ export function WardPhoneMenu({
           onGo={(entry) => announceGo(pathname, entry)}
           onCreate={create}
           canCreate={createOptions.any}
+          // This older sheet has no triage row, so its + never names one.
+          createLabel={phoneCreateLabel({ ...createOptions, canTriage: false })}
           onDrawer={drawer}
         />
       </div>

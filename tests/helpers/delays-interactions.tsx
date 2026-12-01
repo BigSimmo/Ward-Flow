@@ -66,8 +66,14 @@ export function delayPersonDrawer(id: string): HTMLElement {
  * open as a side sheet. Does nothing where the registers are already on screen (phone cards, ward desk).
  */
 export function openFollowUp(): void {
-  const button = screen.queryByTestId("delays-follow-up");
-  if (button !== null && button.getAttribute("aria-expanded") !== "true") fireEvent.click(button);
+  // U27 (30 Nov 2026): Follow-up is the first item in the Filters menu, not a button of its own.
+  if (screen.queryByRole("dialog", { name: "Today's follow-up" }) !== null) return;
+  const trigger = screen.queryByTestId("delays-filters");
+  if (trigger === null) return;
+  if (screen.queryByRole("menu") === null) fireEvent.click(trigger);
+  const item = screen.queryByRole("menuitem", { name: /^Follow-up/u });
+  if (item !== null) fireEvent.click(item);
+  else if (screen.queryByRole("menu") !== null) fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 }
 
 /**

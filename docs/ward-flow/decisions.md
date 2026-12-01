@@ -327,6 +327,14 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-311](#d-311-privacy-logging-is-built-now-and-what-leaves-the-app-is-logged-names-on-copies-and-the-bed-meeting-tv-stay-held-30-november-2026)                         | Privacy logs built now; names in copies and on the TV held                                                    | Active; held parts for the privacy officer       |
 | [D-312](#d-312-small-mock-up-items-community-referrals-strip-line-one-time-format-access-target-help-on-call-tabs-30-november-2026)                                      | Small mock-up items: strip line, time format, access target help, On-call tabs                                | Active                                           |
 | [D-313](#d-313-recorded-but-not-built-before-pilot-items-no-change-items-and-owner-actions-30-november-2026)                                                             | Recorded, not built: before-pilot, no-change and owner items                                                  | Recorded                                         |
+| [D-314](#d-314-ticked-mock-up-items-are-built-u52-is-not-30-november-2026)                                                                                               | Ticked mock-up items built; U52 not built                                                                     | Active                                           |
+| [D-315](#d-315-the-raise-stands-in-for-ed-arrival-for-now-an-ed-arrival-time-field-is-mocked-up-next-30-november-2026)                                                   | The raise stands in for ED arrival; arrival time field mocked up next                                         | Active                                           |
+| [D-316](#d-316-item-5s-collection-dialog-is-accepted-the-identity-tick-comes-before-collection-30-november-2026)                                                         | Item 5 collection dialog accepted: identity tick first                                                        | Active                                           |
+| [D-317](#d-317-item-12s-release-check-opens-as-a-small-pr-josh-merges-himself-the-first-6-am-run-is-watched-30-november-2026)                                            | Item 12 release check: small PR Josh merges; first 6 am run watched                                           | Active                                           |
+| [D-318](#d-318-migration-019-is-applied-a-day-after-this-work-is-live-and-steady-30-november-2026)                                                                       | Migration 019 applied a day after this work is live and steady                                                | Active                                           |
+| [D-319](#d-319-fable-designs-item-28s-engine-shape-first-it-is-built-next-round-30-november-2026)                                                                        | Item 28: Fable designs the engine shape first, built next round                                               | Active                                           |
+| [D-320](#d-320-the-real-build-refuses-a-critical-broadcast-with-no-reason-30-november-2026)                                                                              | Critical broadcast with no reason refused                                                                     | Active                                           |
+| [D-321](#d-321-item-28-routing-and-the-ed-arrival-time-six-design-rulings-mock-ups-first-30-november-2026)                                                               | Item 28 routing and ED arrival time: six design rulings                                                       | Active                                           |
 
 ---
 
@@ -3453,4 +3461,60 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** each needs real data, a clinician, the privacy officer or the health service, or is no change.
 - **Boundary:** the held parts of 39 and 40 are in D-311. Still owed by Josh: which of Sex or Gender drives bed matching (D-304), the clinician workshop, naming a safety officer. Questions 7 and 8 of the morning review stay deferred (D-295). Nothing here approves spending, a settings change, a merge, a release or real data. Synthetic data only.
 
-The next free number is D-314.
+## D-314. Ticked mock-up items are built; U52 is not (30 November 2026)
+
+- **Date:** 30 November 2026. **Decided by:** Josh, tick page, ticking YES on every item of the approved mock-up branch except U52.
+- **Decision:** the ticked items become a product change. Round 2: 17, 18, 19, 20, 21, 22, 25 and 48 (built together), 26, 27, 29, 39, 42, 43, 44, 45, 46, 47, 50, C, P15, P18, P26, P27, P31. Round 1: G1, U7, U8, U8b, U9, U10, U12, U13, U17, U18, U19, U20, U21, U22, U23, U25, U26, U27, U28, U28b, U29, U30, U31, U32, U33, U34, U35, U36, U37, U39, U40, U43, U46, U48, U50, U51, U53, U55, U56, U58, U59, U60, U61, U62, U64, U65, U68, U69. U52 was not ticked, so it is not built: the referral list keeps "More than one", "Fit" and "Not a bed".
+- **Why:** Josh reviewed each item on the mock-up and ticked it.
+- **Boundary:** behaviour and wording, not look alone. Behaviour changes include: (27) a repeat sender skips the Confirm and send screen only when nothing is missing; (26) the 4 h pull limit is pre-selected; (44) transport works out the day from the time; (45) the Ward page pull asks a required question; (U20) the site bed manager gets a New menu. The engine fixes of D-299 and D-300 are kept. Nothing here approves a merge, a release, spending or real data. Synthetic data only.
+
+## D-315. The raise stands in for ED arrival for now; an "ED arrival time" field is mocked up next (30 November 2026)
+
+- **Date:** 30 November 2026. **Decided by:** Josh, tick page (n1).
+- **Decision:** until an ED arrival time can be recorded, the bed request's raise time is treated as the ED arrival. An "ED arrival time" field is mocked up next.
+- **Why:** D-296 measures the 24 hour wait from ED arrival, and the board has no arrival time to measure from yet.
+- **Boundary:** the field is a mock-up first; nothing is built until Josh ticks it. D-296 stands. Synthetic data only.
+
+## D-316. Item 5's collection dialog is accepted: the identity tick comes before collection (30 November 2026)
+
+- **Date:** 30 November 2026. **Decided by:** Josh, tick page (n2).
+- **Decision:** the item 5 collection dialog is accepted as built: the crew ticks the identity check before recording the patient collected.
+- **Why:** the engine already refuses a collection without the identity check (D-299).
+- **Boundary:** no further change. Synthetic data only.
+
+## D-317. Item 12's release check opens as a small PR Josh merges himself; the first 6 am run is watched (30 November 2026)
+
+- **Date:** 30 November 2026. **Decided by:** Josh, tick page (n3).
+- **Decision:** the item 12 release check opens as its own small PR, which Josh merges himself. The first 6 am release run after it is watched.
+- **Why:** it changes a workflow guard, which stays Josh's to accept.
+- **Boundary:** no agent merges it or pushes to `live`. D-301 stands. Synthetic data only.
+
+## D-318. Migration 019 is applied a day after this work is live and steady (30 November 2026)
+
+- **Date:** 30 November 2026. **Decided by:** Josh, tick page (n4).
+- **Decision:** migration 019 is applied one day after this work is live and running steadily, not before.
+- **Why:** the server degrades cleanly on a version 18 database, so there is no hurry, and a steady day first separates any fault in this work from the migration.
+- **Boundary:** applying it is a separate action that still needs Josh's yes at the time (hard rule 3). Synthetic data only.
+
+## D-319. Fable designs item 28's engine shape first; it is built next round (30 November 2026)
+
+- **Date:** 30 November 2026. **Decided by:** Josh, tick page (n5).
+- **Decision:** Fable designs the engine shape for item 28 first. It is built in the next round, not this one.
+- **Why:** the engine shape decides the screens, so it is settled before building.
+- **Boundary:** design only this round; nothing is built. Synthetic data only.
+
+## D-320. The real build refuses a Critical broadcast with no reason (30 November 2026)
+
+- **Date:** 30 November 2026. **Decided by:** Josh, tick page (n6).
+- **Decision:** the engine refuses a Critical broadcast that has no reason, on every save, local or hosted. Warning and Advisory broadcasts still need none.
+- **Why:** the composer already asks for the reason (item 22); the engine now holds the rule whatever sends the broadcast.
+- **Boundary:** no look change from the engine refusal; the composer already asked for the reason (item 22). Synthetic data only.
+
+## D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026)
+
+- **Date:** 30 November 2026, 17:28 UTC. **Decided by:** Josh, chat, answering six questions from Fable's design for item 28 and the ED arrival time (`FABLE-ITEM28-ED-ARRIVAL-DESIGN.md`, project files, challenge 51).
+- **Decision:** (1) item 28 routing keeps the existing coordinator access rule: the statewide coordinator sees every referral, a service coordinator also sees one from an ED in its service, and a community referral goes to the statewide coordinator only. (2) A ward closed to admissions counts as "no ward fits". (3) With no ward fitting, the referral goes to the bed coordinator automatically, with no tick box, and the screens say so. (4) ED arrival time is required on the ED "Ask for a bed" form and is not prefilled. (5) An ED referral accepted with no arrival time reads "ED arrival time not recorded" until the ED desk adds it (D-296 applied to the WT-04 case). (6) The ED desk or a coordinator may correct the arrival time until the request closes, and earlier times are kept.
+- **Why:** settles the engine shape D-319 asked Fable to design, and the field D-315 asked to mock up.
+- **Boundary:** design rulings only. Items 28 and 2 are not built here; each gets a mock-up first. D-296 stands. Synthetic data only.
+
+The next free number is D-322.

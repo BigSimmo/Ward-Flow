@@ -48,11 +48,11 @@ function renderSettings() {
 
 /* v10: each warning is one stepper (a spinbutton between minus and plus); no slider. */
 function urgentStepper() {
-  return screen.getByRole("spinbutton", { name: "Final warning before a legal due time" });
+  return screen.getByRole("spinbutton", { name: "Form final warning before a legal due time" });
 }
 
 function soonStepper() {
-  return screen.getByRole("spinbutton", { name: "Early warning before a legal due time" });
+  return screen.getByRole("spinbutton", { name: "Form early warning before a legal due time" });
 }
 
 const valueOf = (stepper: HTMLElement) => Number(stepper.getAttribute("aria-valuenow"));
@@ -61,18 +61,18 @@ describe("settings screen due-time warning rows", () => {
   it("shows both rows at their defaults, each labelled as a default rather than a legal limit", () => {
     renderSettings();
 
-    expect(screen.getByText("Final warning")).toBeVisible();
-    expect(screen.getByText("Early warning")).toBeVisible();
+    expect(screen.getByText("Form final warning")).toBeVisible();
+    expect(screen.getByText("Form early warning")).toBeVisible();
     // Audit settings-16: listed in time order, the early (3h) warning before the final (1h) one.
     expect(
-      screen.getByText("Early warning").compareDocumentPosition(screen.getByText("Final warning")) &
+      screen.getByText("Form early warning").compareDocumentPosition(screen.getByText("Form final warning")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // The card that holds both rows says once that these are defaults (D-218: no legal-limit hedge).
     expect(screen.getByText("Your defaults")).toBeVisible();
 
-    expect(screen.getByTestId("due-soon-urgent-display")).toHaveValue("1h");
-    expect(screen.getByTestId("due-soon-display")).toHaveValue("3h");
+    expect(screen.getByTestId("due-soon-urgent-display")).toHaveValue("1 h");
+    expect(screen.getByTestId("due-soon-display")).toHaveValue("3 h");
     expect(valueOf(urgentStepper())).toBe(DUE_SOON_URGENT_MINUTES);
     expect(valueOf(soonStepper())).toBe(DUE_SOON_MINUTES);
 
@@ -84,8 +84,8 @@ describe("settings screen due-time warning rows", () => {
     renderSettings();
     expect(screen.getByTestId("probe-due-soon-urgent")).toHaveTextContent(String(DUE_SOON_URGENT_MINUTES));
 
-    fireEvent.click(screen.getByRole("button", { name: "Increase final warning before a legal due time" }));
-    expect(screen.getByTestId("due-soon-urgent-display")).toHaveValue("1h 15m");
+    fireEvent.click(screen.getByRole("button", { name: "Increase form final warning before a legal due time" }));
+    expect(screen.getByTestId("due-soon-urgent-display")).toHaveValue("1 h 15 min");
     expect(valueOf(urgentStepper())).toBe(DUE_SOON_URGENT_MINUTES + 15);
     // Not dispatched yet.
     expect(screen.getByTestId("probe-due-soon-urgent")).toHaveTextContent(String(DUE_SOON_URGENT_MINUTES));
@@ -102,7 +102,7 @@ describe("settings screen due-time warning rows", () => {
 
   it("never lets the first warning's stepper reach or pass the second, so Save could never send a refused payload", () => {
     renderSettings();
-    const increase = screen.getByRole("button", { name: "Increase final warning before a legal due time" });
+    const increase = screen.getByRole("button", { name: "Increase form final warning before a legal due time" });
 
     // 15-minute steps from 60 would reach 180 (equal to the second warning) after 8 clicks;
     // the clamp must stop it one urgent-step short of that, at 165, and hold it there.
@@ -111,7 +111,7 @@ describe("settings screen due-time warning rows", () => {
     }
 
     expect(valueOf(urgentStepper())).toBe(165);
-    expect(screen.getByTestId("due-soon-urgent-display")).toHaveValue("2h 45m");
+    expect(screen.getByTestId("due-soon-urgent-display")).toHaveValue("2 h 45 min");
     expect(valueOf(urgentStepper())).toBeLessThan(valueOf(soonStepper()));
   });
 
@@ -128,7 +128,7 @@ describe("settings screen due-time warning rows", () => {
 
   it("decreasing the second warning down to the first pulls the first down with it, keeping it strictly lower", () => {
     renderSettings();
-    const decreaseSoon = screen.getByRole("button", { name: "Decrease early warning before a legal due time" });
+    const decreaseSoon = screen.getByRole("button", { name: "Decrease form early warning before a legal due time" });
 
     // 30-minute steps from 180 reach 60 (equal to the untouched first warning) after 4 clicks,
     // and 30 (the second warning's own floor) after 5; the first must be pulled down each time

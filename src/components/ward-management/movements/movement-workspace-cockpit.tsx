@@ -80,6 +80,7 @@ import {
   TRANSPORT_WHEREABOUTS,
   URGENT_MARK_REASONS,
   changeReasonLabels,
+  escalationContactLabel,
   withdrawalReasonLabels,
   type CancelTransportReason,
   type DiversionReason,
@@ -123,6 +124,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { deskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import { escalationHistory, escalationNextLabel, escalationSentence } from "./escalation-history";
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 const URGENT_FLAG_UNCHOSEN = "Choose why this patient is being flagged urgent first.";
 const CANCEL_TRANSPORT_UNCHOSEN = "Choose why the transport job is being cancelled first.";
@@ -230,14 +232,14 @@ export function MovementWorkspaceCockpit({
   });
   const reachedIndex = MOVEMENT_STAGES.indexOf(patient.stage);
 
-  const answeredCount = patient.declines.length + (patient.acceptedUnitId === undefined ? 0 : 1);
+  const answeredCount = refusalDeclines(patient).length + (patient.acceptedUnitId === undefined ? 0 : 1);
   const acceptedName = patient.acceptedUnitId === undefined ? undefined : unitName(patient.acceptedUnitId);
   const referredSub =
     progressText ??
     (patient.referredUnitIds.length > 0
       ? `Waiting on ${patient.referredUnitIds.map((unitId) => unitName(unitId)).join(", ")}.`
       : answeredCount > 0
-        ? `No referral is open. ${patient.declines.length === 0 ? "No ward declined" : `${patient.declines.length} ward${patient.declines.length === 1 ? "" : "s"} declined`}${acceptedName ? `, and ${acceptedName} accepted.` : " and none accepted."}`
+        ? `No referral is open. ${refusalDeclines(patient).length === 0 ? "No ward declined" : `${refusalDeclines(patient).length} ward${refusalDeclines(patient).length === 1 ? "" : "s"} declined`}${acceptedName ? `, and ${acceptedName} accepted.` : " and none accepted."}`
         : patient.withdrawnReferrals.length > 0
           ? `No referral is open. ${patient.withdrawnReferrals.length} ${patient.withdrawnReferrals.length === 1 ? "was" : "were"} withdrawn, and no ward has answered.`
           : "No ward has been asked to take this patient.");
@@ -251,7 +253,7 @@ export function MovementWorkspaceCockpit({
 
   const { flagged, withheldFlags } = urgentFigureFlags({
     deadlineBreached,
-    declined: presentation.kind === "record" && open && patient.declines.length > 0,
+    declined: presentation.kind === "record" && open && refusalDeclines(patient).length > 0,
     pullExpired,
   });
 
@@ -365,7 +367,7 @@ export function MovementWorkspaceCockpit({
     ...(patient.examination
       ? [{ at: patient.examination.at, label: `Examined · ${examinationOutcomeShort(patient.examination.outcome)}` }]
       : []),
-    ...escalations.map((entry) => ({ at: entry.at, label: `Escalated to ${entry.contact}` })),
+    ...escalations.map((entry) => ({ at: entry.at, label: `Escalated to ${escalationContactLabel(entry.contact)}` })),
     ...(patient.acceptedAt !== undefined && patient.acceptedUnitId !== undefined
       ? [{ at: patient.acceptedAt, label: `Accepted by ${unitName(patient.acceptedUnitId)}` }]
       : []),
@@ -493,8 +495,8 @@ export function MovementWorkspaceCockpit({
               {progressText ??
                 (patient.referredUnitIds.length > 0
                   ? `${patient.referredUnitIds.length} ward${patient.referredUnitIds.length === 1 ? "" : "s"} yet to answer.`
-                  : patient.declines.length > 0
-                    ? `All ${patient.declines.length} wards asked declined.`
+                  : refusalDeclines(patient).length > 0
+                    ? `All ${refusalDeclines(patient).length} wards asked declined.`
                     : "No ward asked yet.")}
             </p>
           )}
@@ -591,8 +593,8 @@ export function MovementWorkspaceCockpit({
                 : (progressText ??
                   (patient.referredUnitIds.length > 0
                     ? `No destination yet — ${patient.referredUnitIds.length} referral${patient.referredUnitIds.length === 1 ? " is" : "s are"} still open.`
-                    : patient.declines.length > 0
-                      ? `No destination yet. ${patient.declines.length} ward${patient.declines.length === 1 ? " has" : "s have"} declined and none has accepted.`
+                    : refusalDeclines(patient).length > 0
+                      ? `No destination yet. ${refusalDeclines(patient).length} ward${refusalDeclines(patient).length === 1 ? " has" : "s have"} declined and none has accepted.`
                       : patient.referralAbsence?.reason === "none_raised"
                         ? "No destination yet. No ward asked."
                         : "No destination yet."))}
@@ -705,16 +707,18 @@ export function MovementWorkspaceCockpit({
                   ? presentation.kind === "unavailable"
                     ? "Unavailable"
                     : "Not shown"
-                  : patient.declines.length === 0
+                  : refusalDeclines(patient).length === 0
                     ? "None"
-                    : String(patient.declines.length)
+                    : String(refusalDeclines(patient).length)
               }
               flagged={flagged.has("declines")}
               sub={
                 progressText ??
-                (patient.declines.length === 0
+                (refusalDeclines(patient).length === 0
                   ? "No ward has refused this patient"
-                  : patient.declines.map((decline) => unitName(decline.unitId)).join(", "))
+                  : refusalDeclines(patient)
+                      .map((decline) => unitName(decline.unitId))
+                      .join(", "))
               }
             />
             {deadline !== undefined && patient.legalForm ? (
@@ -975,14 +979,15 @@ export function MovementWorkspaceCockpit({
             <div data-testid="ward-patient-declines" className={styles.panelCard}>
               <div className={styles.panelCardHeader}>
                 <h2 className={styles.panelCardTitle}>Declines</h2>
-                {presentation.kind === "record" && patient.declines.length > 0 ? (
-                  <span className={styles.panelCountBadge}>{patient.declines.length}</span>
+                {presentation.kind === "record" && refusalDeclines(patient).length > 0 ? (
+                  <span className={styles.panelCountBadge}>{refusalDeclines(patient).length}</span>
                 ) : null}
               </div>
               <div className={styles.panelCardBody}>
-                {patient.declines.length > 0 ? (
+                {refusalDeclines(patient).length > 0 ? (
                   <ol className={styles.timelineList}>
-                    {patient.declines.map((decline, index) => (
+                    {/* Fable SF3: the list matches its count; a standing "no bed yet" is not a decline. */}
+                    {refusalDeclines(patient).map((decline, index) => (
                       <li className={styles.timelineItem} key={`${decline.unitId}-${decline.at}-${index}`}>
                         <time className={styles.timelineWhen}>{formatInstantWithDay(decline.at, now)}</time>
                         <span className={styles.timelineWhat}>

@@ -54,7 +54,7 @@ describe("medical clearance tracker, one patient (Josh sign-off, 9 Nov 2026)", (
     expect(edClearanceTime(ARRIVED, undefined, ARRIVED + 6 * 60 - 1).flagged).toBe(false);
     const atSix = edClearanceTime(ARRIVED, undefined, ARRIVED + 6 * 60);
     expect(atSix.flagged).toBe(true);
-    expect(atSix.words).toBe("Not recorded · 6 h 00 min since arrival");
+    expect(atSix.words).toBe("Not recorded · 6 h since arrival");
     // A recorded answer is never flagged by the tracker: the clinician has spoken.
     expect(edClearanceTime(ARRIVED, { cleared: false, at: ARRIVED + 10 }, ARRIVED + 600).flagged).toBe(false);
   });

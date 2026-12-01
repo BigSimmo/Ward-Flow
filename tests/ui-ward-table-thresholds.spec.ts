@@ -808,7 +808,7 @@ test("@mockup print-only referral tables have measurable thresholds", async ({ p
   await page.waitForLoadState("networkidle");
   // Option A (9 Oct 2026) puts each table in its own view tab, so open that tab before measuring.
   const views = [
-    ["ward-referral-board-queued-table", /^Queue/u],
+    ["ward-referral-board-queued-table", /^(Queue|To decide)/u], // n5 (30 Nov 2026): the coordinator reads "To decide"
     ["ward-referral-board-decided-table", /^History/u],
   ] as const;
   for (const [id, tab] of views) {

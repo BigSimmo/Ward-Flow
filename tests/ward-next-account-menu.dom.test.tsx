@@ -294,12 +294,15 @@ function deskAsBedManager() {
 }
 
 describe("Demo desk wording only in the public demo", () => {
-  it("the rail says Demo desk in the local demo and Signed in on the shared signed-in site", () => {
+  it("the account menu says Demo desk in the local demo and the rail says Signed in on the shared signed-in site", () => {
     deskAsBedManager();
     const demo = renderRail();
     let trigger = screen.getByTestId("ward-rail-persona-trigger");
-    expect(trigger).toHaveTextContent("Demo desk");
-    expect(screen.getByTestId("ward-rail")).toHaveTextContent("Demo desk");
+    // U56 (30 Nov 2026): the rail card names the desk by its role alone; the opened account menu
+    // still says "Demo desk" once.
+    expect(trigger).toHaveTextContent(/bed manager/iu);
+    expect(screen.getByTestId("ward-rail")).not.toHaveTextContent(/Demo desk/u);
+    expect(openAccountMenu()).toHaveTextContent("Demo desk");
     demo.unmount();
 
     renderRail(session());

@@ -863,7 +863,13 @@ export function WardBedDossierDrawer({
     // Audit four item 36: one entry for a ward referral. Raise ward referral already opens the full
     // form with this person filled in, so the second "Open full referral form" entry went.
   ];
-  const mainId = mainActionId(bedItem, isOccupied);
+  // Mock-up U7 (30 Nov 2026): once a destination is chosen on Leaving, Record discharge is the filled
+  // foot step, whatever the stay's usual next step is. The confirm, identity line, transport question
+  // and paper authority all stay.
+  const mainId =
+    drawerLeavingDestination && bedActions.some((action) => action.id === "leave")
+      ? "leave"
+      : mainActionId(bedItem, isOccupied);
 
   // Audit two B5: the facts and the two board tools are built once, so the phone sheet and the
   // desktop drawer show the same rows in the same order.

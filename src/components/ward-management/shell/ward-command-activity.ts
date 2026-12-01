@@ -1,3 +1,4 @@
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
@@ -138,7 +139,7 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
       events.push({
         at: movement.escalation.at,
         id: `escalation:${movement.id}:${movement.escalation.at}`,
-        text: `${movement.id} escalated to ${movement.escalation.contact}.`,
+        text: `${movement.id} escalated to ${escalationContactLabel(movement.escalation.contact)}.`,
         tone: "warning",
         category: "escalation",
       });

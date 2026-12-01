@@ -50,7 +50,7 @@ import { useWardFeatureFlagCheck } from "@/components/ward-management/shell/ward
 import { isPhoneDesktopOnlyPath } from "@/components/ward-management/shell/ward-phone-desktop-only";
 import { useDeskRoleLabel, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { CountChip, countIn } from "@/components/ward-management/shell/ward-phone-menu-parts";
-import { usePhoneCreateOptions } from "@/components/ward-management/shell/ward-phone-create-options";
+import { phoneCreateLabel, usePhoneCreateOptions } from "@/components/ward-management/shell/ward-phone-create-options";
 import styles from "@/components/ward-management/shell/ward-phone-menu.module.css";
 import pageDock from "@/components/ward-management/shell/ward-phone-page-dock.module.css";
 import dockStyles from "@/components/ward-management/shell-next/next-phone-dock.module.css";
@@ -404,6 +404,7 @@ function PhoneDock({
   onGo,
   onCreate,
   canCreate,
+  createLabel,
   onDrawer,
   onCapacity,
 }: {
@@ -420,6 +421,8 @@ function PhoneDock({
   onCreate: (opener: HTMLElement) => void;
   /** False on a desk with nothing to start (executive, access admin): no + is drawn. */
   canCreate: boolean;
+  /** C4: the +'s spoken name, built from the same gated list as its sheet. */
+  createLabel: string;
   onDrawer: (id: DrawerId, opener?: HTMLElement) => void;
   /** The coordinator's Capacity tab opens Capacity at a glance instead of the page. */
   onCapacity?: (opener: HTMLElement) => void;
@@ -598,7 +601,7 @@ function PhoneDock({
           <button
             type="button"
             className={styles.rise}
-            aria-label="Create: new referral, triage, delay, bed or patient"
+            aria-label={createLabel}
             aria-haspopup="dialog"
             data-testid="ward-phone-create"
             onClick={(event) => onCreate(event.currentTarget)}
@@ -928,6 +931,7 @@ export function NextPhoneMenu({
           onGo={(entry) => announceGo(pathname, entry)}
           onCreate={create}
           canCreate={createOptions.any}
+          createLabel={phoneCreateLabel(createOptions)}
           onDrawer={drawer}
           onCapacity={
             shellRole === "coordinator"

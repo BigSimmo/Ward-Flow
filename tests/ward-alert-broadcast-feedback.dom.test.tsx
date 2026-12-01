@@ -21,6 +21,7 @@ vi.mock("@/components/ward-management/ward-flow-reducer", async (importOriginal)
 import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { authoriseBroadcast } from "./helpers/broadcast-authorise";
 
 afterEach(() => {
   harness.refuse = false;
@@ -42,7 +43,7 @@ function prepareBroadcast() {
   fireEvent.click(screen.getByRole("radio", { name: /Tell desks something/ }));
   fireEvent.click(screen.getByRole("radio", { name: "By group" }));
   fireEvent.click(screen.getByRole("button", { name: /Regional \(WACHS\)/ }));
-  fireEvent.click(screen.getByLabelText(/I'm authorised to send this to/i));
+  authoriseBroadcast(/I'm authorised to send this to/i);
 }
 
 it("announces accepted dispatch for the selected scope and restores keyboard focus", () => {

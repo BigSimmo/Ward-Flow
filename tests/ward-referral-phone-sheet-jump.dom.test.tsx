@@ -62,4 +62,19 @@ describe("phone referral step sheet", () => {
     fireEvent.click(steps.getByRole("button", { name: /^Clearance/ }));
     expect(screen.getByText(/^\d+ · Clearance$/)).toBeInTheDocument();
   });
+
+  it("keeps Refer to in step 1's sheet head on a phone, and only there (U62)", () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardReferralDrawer onClose={vi.fn()} initialCategory="ed" initialDestination="ward" />
+      </WardFlowProvider>,
+    );
+    // The phone opens on step 1; its sheet head holds the Ward, Community or ED switch.
+    const community = screen.getByTestId("ward-referral-sheet-refer-to-community");
+    fireEvent.click(community);
+    expect(community).toHaveAttribute("aria-pressed", "true");
+    const steps = within(screen.getByRole("group", { name: "Referral sections" }));
+    fireEvent.click(steps.getAllByRole("button")[1]!);
+    expect(screen.queryByTestId("ward-referral-sheet-refer-to-community")).not.toBeInTheDocument();
+  });
 });

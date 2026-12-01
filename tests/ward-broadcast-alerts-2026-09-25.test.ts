@@ -18,6 +18,7 @@ function dispatchAlert(
     title: "Statewide capacity alert",
     message: "All units please review discharge candidates.",
     severity: "critical",
+    criticalReason: "Synthetic reason",
     category: "capacity_gridlock",
     targetScope: "all",
     targetScopeLabel: "All units",
@@ -70,6 +71,20 @@ describe("DISPATCH_BROADCAST_ALERT validates its allowed-value fields (audit fol
     const next = dispatchAlert(state);
     expect(next.broadcastAlerts).toHaveLength(1);
     expect(next.broadcastAlerts[0].durationMinutes).toBe(240);
+  });
+
+  it("D-320: refuses a Critical broadcast with no reason, or only spaces, and keeps the reason it accepts", () => {
+    const state = seedWardFlowState();
+    expect(dispatchAlert(state, { criticalReason: undefined }).broadcastAlerts ?? []).toHaveLength(0);
+    expect(dispatchAlert(state, { criticalReason: "   " }).broadcastAlerts ?? []).toHaveLength(0);
+    const sent = dispatchAlert(state, { criticalReason: "  Two EDs over capacity  " });
+    expect(sent.broadcastAlerts[0].criticalReason).toBe("Two EDs over capacity");
+  });
+
+  it("D-320: a Warning or Advisory broadcast still needs no reason", () => {
+    const state = seedWardFlowState();
+    expect(dispatchAlert(state, { severity: "warning", criticalReason: undefined }).broadcastAlerts).toHaveLength(1);
+    expect(dispatchAlert(state, { severity: "advisory", criticalReason: undefined }).broadcastAlerts).toHaveLength(1);
   });
 });
 

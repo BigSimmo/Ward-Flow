@@ -19,6 +19,8 @@ import { shortlistVerdict, stageCopy } from "../ward-derivations";
 import { lockedBedsFree, lockedForOpenBedNeed } from "@/components/ward-management/ward-bed-designation";
 import { useSharedReadyLookup } from "../use-shared-ready";
 import { legalFormName } from "../ward-legal-forms";
+import { chooseFactsLine, pullAsksLegalForm } from "../pull-bed-facts";
+import { PullBedLegalFacts } from "./patient-transit-pull-legal-facts";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "../ward-legal-form-progression";
 import { typedClock } from "../ward-legal-time-as-typed";
 import { CAD_TO_FOLLOW, cadNumberLine, cadNumberToFollow } from "../ward-cad-number";
@@ -47,7 +49,16 @@ import {
 import { MovementWorkspaceCockpit } from "../movements/movement-workspace-cockpit";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import { ChipGroup, FilterChip, ListPicker, StateLine, StatusGlyph, buttonClass, RowUndo } from "@/components/wf";
+import {
+  ChipGroup,
+  FilterChip,
+  ListPicker,
+  StateLine,
+  StatusGlyph,
+  buttonClass,
+  RowUndo,
+  useToastShown,
+} from "@/components/wf";
 import { undoWindowEnds } from "../ward-undo-until";
 import { useUndoableStep } from "../use-undoable-step";
 import { referToUnitsUndoStep } from "../coordinator/shortlist-release-undo";
@@ -255,6 +266,18 @@ export function PatientTransitOperations({
   const [pullInterval, setPullInterval] = useState<number | null>(null);
   const [pullLevelError, setPullLevelError] = useState<string | null>(null);
   const levelSave = useWardFormSave(`${movement.id}:pull-level`);
+  // U8 (Q2, Josh 30 Nov 2026): Pull the bed here asks for a missing legal form, as the Home form does,
+  // with the same "Not recorded" source line; recorded, legal status and form are two read lines and
+  // the pull stays one tap (D-262). The journey always holds a legal status, so only the form can be
+  // missing. Item 46 (30 Nov 2026 rulings): the chosen form stays on the pull and is never saved to
+  // the journey (D-188 point b, D-289), so nothing is recorded and every pulling desk is asked.
+  const pullFormAsked = pullAsksLegalForm(movement);
+  const [pullForm, setPullForm] = useState<string>("");
+  // U61 (30 Nov 2026): while the pull's toast shows, it is the one notice and the one Undo; the kept
+  // row's Undo and the "Recorded" banner return once the toast has gone. Fable M2: tied to the real
+  // toast, so dismissing it (or its closing) brings the row Undo back at once.
+  const [pullToastId, setPullToastId] = useState<string | null>(null);
+  const pullToastShowing = useToastShown(pullToastId);
   const nextActionRef = useRef<HTMLHeadingElement>(null);
   const workflowCheckpoint = [
     movement.stage,
@@ -757,6 +780,17 @@ export function PatientTransitOperations({
               because a hold is a bed kept while a patient is on leave. */}
           {open && movement.stage === "accepted_awaiting_bed" && destination && (
             <>
+              <PullBedLegalFacts
+                movement={movement}
+                formAsked={pullFormAsked}
+                form={pullForm}
+                pending={levelSave.pending}
+                desk={routeRole === "ward" ? "ward" : "coordinator"}
+                onChoose={(value) => {
+                  setPullForm(value);
+                  setPullLevelError(null);
+                }}
+              />
               {levelAsked ? (
                 <>
                   <p className={styles.deckHint} data-testid="ward-transit-pull-level-hint">
@@ -838,15 +872,31 @@ export function PatientTransitOperations({
                           }),
                         // A9-02: the Undo stays offered for the whole Undo window, or until dismissed.
                         undoToastMs: BED_PULL_UNDO_TOAST_MS,
+                        // Fable M2: set only once the pull is accepted and its toast is shown.
+                        onToastShown: setPullToastId,
                       },
                     );
                   };
+                  // U8: a missing form and a missing level are chosen before anything is recorded.
+                  const missingLine = chooseFactsLine([
+                    ...(pullFormAsked && pullForm === "" ? (["legalForm"] as const) : []),
+                    ...(levelAsked && pullLevel === "" ? (["observation"] as const) : []),
+                  ]);
+                  if (missingLine) {
+                    setPullLevelError(
+                      missingLine === "Choose observation level" ? "Choose an observation level" : missingLine,
+                    );
+                    return;
+                  }
+                  // Item 46 (30 Nov 2026 rulings): the chosen form stays on the pull; nothing records it
+                  // to the journey, so the pull goes ahead once it is chosen.
                   if (!levelAsked) {
                     pullBed();
                     return;
                   }
-                  if (pullLevel === "" || (pullLevel === "intermittent" && pullInterval === null)) {
-                    setPullLevelError(pullLevel === "" ? "Choose an observation level" : NO_INTERVAL_ERROR);
+                  if (pullLevel === "") return;
+                  if (pullLevel === "intermittent" && pullInterval === null) {
+                    setPullLevelError(NO_INTERVAL_ERROR);
                     return;
                   }
                   setPullLevelError(null);
@@ -907,7 +957,7 @@ export function PatientTransitOperations({
                 : `Bed pulled · ${splitDuration(remaining)} left · Pull time limit ${formatInstantWithDay(movement.pullExpiresAt!, now)}${movement.pullExtensions?.length ? " · extended" : ""}`}
             </p>
           )}
-          {rowUndoPull ? (
+          {rowUndoPull && !pullToastShowing ? (
             <RowUndo
               verb="pull"
               until={calendarDateOf(rowUndoPull.endsAt, dayZero)}
@@ -1450,7 +1500,7 @@ export function PatientTransitOperations({
       <div aria-live="polite" aria-atomic="true" className={styles.feedback}>
         {errors.length > 0 ? (
           <p role="alert">{errors.map((e) => e.reason).join(" · ")}</p>
-        ) : latestAudit ? (
+        ) : latestAudit && !(pullToastShowing && movement.stage === "pulled") ? (
           <p>
             {latestAudit.outcome === "accepted"
               ? `Recorded: ${historyLineWording(latestAudit.action as Parameters<typeof historyLineWording>[0])}.`

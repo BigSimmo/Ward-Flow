@@ -37,9 +37,23 @@ export function HomeReferralDecision({
 }
 
 /** The referral's note: other desks are told where they decide, since only the coordinator decides here. */
-export function HomeReferralNote({ className }: { className: string }) {
+export function HomeReferralNote({ className, referral }: { className: string; referral: Referral }) {
   const here = useRouteRole() === "coordinator";
-  return <p className={className}>A request for a bed.{here ? "" : " Accept or decline it on the Referrals board."}</p>;
+  return (
+    <p className={className}>
+      {referralAskSentence(referral)}
+      {here ? "" : " Accept or decline it on the Referrals board."}
+    </p>
+  );
+}
+
+/** U34: the note's first sentence names what was asked, so an ED review never reads as a bed request. */
+export function referralAskSentence(referral: Pick<Referral, "destinations">): string {
+  const kinds = new Set(referral.destinations.map((addressing) => addressing.destination.kind));
+  if (kinds.has("psychiatric_ward")) return "A request for a bed.";
+  if (kinds.has("emergency_department")) return "A request for a psychiatric review in the ED, not a bed.";
+  if (kinds.has("community_team")) return "A request for a community team, not a bed.";
+  return "A request for a bed.";
 }
 
 function Decision({

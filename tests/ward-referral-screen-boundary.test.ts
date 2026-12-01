@@ -417,10 +417,15 @@ function collectModuleGraph(entryFiles: readonly string[]): Map<string, string> 
 
 /** The ward's OWN code: reachable from a ward-facing entry and from no surface allowed to see
  *  everything. See section 2 of this file's doc comment for why the set is computed, not listed. */
+let wardOnlyCache: Map<string, string> | null = null;
 function wardOnlyModules(): Map<string, string> {
+  // Walked once per run: the sources do not change while the file runs, and five walks of the
+  // whole graph took the file past the 30 s test limit on a loaded CI runner.
+  if (wardOnlyCache) return wardOnlyCache;
   const wardGraph = collectModuleGraph(WARD_FACING);
   const sharedGraph = collectModuleGraph(SEES_EVERYTHING.map((entry) => entry.file));
-  return new Map([...wardGraph].filter(([file]) => !sharedGraph.has(file)));
+  wardOnlyCache = new Map([...wardGraph].filter(([file]) => !sharedGraph.has(file)));
+  return wardOnlyCache;
 }
 
 /**

@@ -665,6 +665,7 @@ describe("shared workspace connection", () => {
       title: "Invented directive title",
       message: "Invented free text",
       severity: "critical",
+      criticalReason: "Synthetic reason",
       category: "capacity_gridlock",
       targetScope: "all",
       targetScopeLabel: "Invented scope",

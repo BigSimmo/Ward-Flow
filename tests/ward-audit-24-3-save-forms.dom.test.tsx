@@ -170,6 +170,18 @@ describe("SV-1 seclusion, restraint and incident forms (shared mode)", () => {
     expectSaid("seclusion-incident-failure", mode);
   });
 
+  // Item 26 (30 Nov 2026 rulings): the incident time is never prefilled and gets a one-tap Now;
+  // the seclusion and restraint start time stays a typed entry with no Now.
+  it("Record incident offers a one-tap Now that fills the board time; the start time has none", () => {
+    renderScreen("accepted");
+    const incident = screen.getByTestId("seclusion-incident-time") as HTMLInputElement;
+    expect(incident).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: /^Now/u }));
+    expect(incident.value).toMatch(/^\d{2}:\d{2}$/u);
+    expect(screen.getAllByRole("group", { name: /quick times$/u })).toHaveLength(1);
+    expect(screen.getByTestId("seclusion-start-time")).toHaveValue("");
+  });
+
   it("Record incident: a later Retry that confirms the unconfirmed save clears the form, with no second send", async () => {
     let confirm!: (outcome: WardCommandOutcome) => void;
     const confirmation = new Promise<WardCommandOutcome>((resolve) => (confirm = resolve));
@@ -364,8 +376,7 @@ describe("SV-2 community transport dialogs (shared mode)", () => {
     fireEvent.change(within(dialog).getByTestId(`ward-community-transport-estimated-time-${id}`), {
       target: { value: "14:30" },
     });
-    // The redesigned form starts with neither Today nor Tomorrow chosen (Josh, 31 Oct 2026).
-    fireEvent.click(within(dialog).getByTestId(`ward-community-transport-estimated-day-today-${id}`));
+    // Item 44 (30 Nov 2026 rulings): the time is still to come today, so the day is worked out.
     // D-187 item 10: no medical clearance is recorded, so the booking asks for a reason.
     fireEvent.change(within(dialog).getByTestId(`ward-community-transport-legal-reason-${id}`), {
       target: { value: "paper_sighted" },

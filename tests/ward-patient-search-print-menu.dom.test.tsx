@@ -108,6 +108,10 @@ describe("Patients Print menu", () => {
     expect(within(sheet).getByRole("heading", { name: "ED and placement" })).toBeInTheDocument();
     expect(sheet).toHaveTextContent(/Printed \w{3} \d{1,2} \w{3} \d{4}, \d{2}:\d{2}/u);
     expect(sheet).toHaveTextContent("BedChart prototype · Synthetic data only");
+    // Item 39 (30 Nov 2026 rulings): the sheet prints alone, so it carries its own "printed by, when" footer.
+    expect(within(sheet).getByTestId("ward-print-footer")).toHaveTextContent(
+      /Printed by .+ at \d{2}:\d{2} board time/u,
+    );
 
     const groups = [...sheet.querySelectorAll<HTMLElement>("[data-census-print-group]")];
     expect(groups.length).toBeGreaterThan(0);

@@ -202,7 +202,13 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     const steps = sheet.getByRole("group", { name: "Referral sections" });
 
     // Refer to a ward, for a new synthetic person: Adult, recorded sex and gender Female.
-    await sheet.getByTestId("ward-referral-refer-to-ward").click();
+    // The phone sheet head draws its own chooser (ward-referral-sheet-refer-to-*); use the sheet's when both show.
+    await sheet
+      .getByTestId("ward-referral-sheet-refer-to-ward")
+      .or(sheet.getByTestId("ward-referral-refer-to-ward"))
+      .filter({ visible: true })
+      .last()
+      .click();
     await sheet.getByTestId("ward-referral-new-patient-toggle").click();
     const newPatient = sheet.getByTestId("ward-referral-new-patient");
     await newPatient.getByLabel("Family name", { exact: true }).fill("Communityfield");
@@ -263,10 +269,17 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await steps.getByRole("button", { name: "Wards", exact: true }).click();
     await tapChoice(sheet.getByRole("list", { name: "Destinations" }).getByRole("checkbox").first());
     // No transport needed: patient or carer accompanied.
+    // Mock-up R5 (30 Nov 2026): the arrival plan opens on its own button.
+    await sheet.getByRole("button", { name: "Add arrival plan", exact: true }).click();
     await sheet.getByLabel("Transport", { exact: true }).selectOption("Family or carer");
 
     await sheet.getByRole("button", { name: "Review and send", exact: true }).click();
     await expect(sheet.getByRole("heading", { name: "Confirm and send" })).toBeVisible();
+    // Mock-up R6 (30 Nov 2026): profile details show as one line; Change opens the boxes.
+    const changeContact = sheet
+      .getByTestId("ward-referral-contact-line")
+      .getByRole("button", { name: "Change", exact: true });
+    if (await changeContact.count()) await changeContact.click();
     await sheet.getByLabel("Your name", { exact: true }).fill("Synthetic Referrer");
     await sheet.getByLabel("Email address", { exact: true }).fill("referrer@example.org");
     await sheet.getByLabel("Phone number", { exact: true }).fill("0412345678");
@@ -496,8 +509,11 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     const legalReason = page.getByTestId(`ward-ed-transport-legal-reason-${movementId}`);
     if (await legalReason.isVisible()) await legalReason.selectOption("treating_team_confirmed");
     await page.getByTestId(`ward-ed-transport-estimated-time-${movementId}`).fill("14:30");
-    // Josh, 31 Oct 2026: neither Today nor Tomorrow starts chosen.
-    await page.getByTestId(`ward-ed-transport-estimated-day-today-${movementId}`).check();
+    // Item 44 (30 Nov 2026 rulings): the day is asked only once the typed time has passed today.
+    {
+      const day = page.getByTestId(`ward-ed-transport-estimated-day-today-${movementId}`);
+      if (await day.isVisible()) await day.check();
+    }
     await page.getByTestId(`ward-ed-book-transport-confirm-${movementId}`).click();
 
     const handoverButton = edScreen.getByTestId(`ward-ed-handover-${movementId}`);

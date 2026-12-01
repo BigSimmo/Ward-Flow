@@ -731,6 +731,12 @@ export function HandoverPage() {
         onSignOff={handleSignOff}
         onUndoSignOff={handleUndoSignOff}
       />
+      {/* U26: signing before the handover's own time says so, in one line. */}
+      {!passed && signedAt === null ? (
+        <p className={styles.signEarly} data-testid="ward-handover-sign-early">
+          Signing off early: the handover is at {formatInstantWithDay(shiftAt, now)}.
+        </p>
+      ) : null}
       {!passed ? signOffGate.note : null}
     </div>
   );
@@ -1066,7 +1072,8 @@ export function HandoverPage() {
       title={
         <>
           <SrOnly>{`Handover, ${scopeLabel}:`}</SrOnly>{" "}
-          {ownWard ? desk.peopleToHandOver(handoverCount) : `${handoverCount} to hand over`}
+          {/* U26 (30 Nov 2026): the figure says it is part of the Patients tab's whole. */}
+          {ownWard ? desk.peopleToHandOver(handoverCount) : `${handoverCount} flagged of ${rows.length}`}
         </>
       }
       aside={
@@ -1170,6 +1177,15 @@ export function HandoverPage() {
                   />
                 ),
               },
+              // U65 (30 Nov 2026): Open on TV sits in the hero chip row, as on ED (one place, one name).
+              {
+                id: "tv",
+                label: present ? "Close TV view" : "Open on TV",
+                icon: <Icon icon={MonitorPlay} size={16} />,
+                pressed: present,
+                onClick: () => setPresent((on) => !on),
+                testId: "ward-handover-open-tv",
+              },
             ]}
           />
         }
@@ -1196,19 +1212,7 @@ export function HandoverPage() {
       testId="ward-handover-tabs"
       more={
         <span className={styles.folderTools}>
-          {/* Audit four item 6: the one-item dots menu is the Open on TV button itself, as on Capacity
-              and ED (A2-80, one name, one door). Keyboard shortcuts stays an icon. */}
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={MonitorPlay}
-            className={`${folderTabClasses.more} ${folderTabClasses.moreOutlined}`}
-            aria-pressed={present}
-            onClick={() => setPresent((on) => !on)}
-            data-testid="ward-handover-open-tv"
-          >
-            {present ? "Close TV view" : "Open on TV"}
-          </Button>
+          {/* U65: Open on TV moved to the hero chip row. Keyboard shortcuts stays an icon here. */}
           <Popover
             label="Keyboard shortcuts"
             align="end"

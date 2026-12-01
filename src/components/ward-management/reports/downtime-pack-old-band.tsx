@@ -85,10 +85,10 @@ export function DowntimeOldPacksBand({ now }: { now: Instant }) {
   const hours = Math.round(PACK_OLD_AFTER_MINUTES / 60);
   const title =
     counts.overAge === 0
-      ? "Outage packs never printed"
+      ? "Downtime packs never printed"
       : counts.neverPrinted === 0
-        ? `Outage packs over ${hours}h old`
-        : `Outage packs never printed or over ${hours}h old`;
+        ? `Downtime packs over ${hours}h old`
+        : `Downtime packs never printed or over ${hours}h old`;
   const wardsWord = `${oldPackWords(counts)} · all ${units.length} ${units.length === 1 ? "ward" : "wards"}`;
   // Screen only: the printed pack is the board, not this list.
   return (

@@ -485,7 +485,14 @@ describe("the on-call screen for a transport officer (WF-45)", () => {
       setWardAccess({ role: "officer", scope: { kind: "jobs" } });
     });
     renderOnCall();
-    expect(screen.getByRole("tab", { name: /^State(?! bed)/u })).toHaveAttribute("aria-selected", "true");
+    // Item 50 (30 Nov 2026 rulings): only State has anything for an officer, so no tab row is drawn.
+    expect(screen.queryByTestId("ward-on-call-tabs")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /^State(?! bed)/u })).not.toBeInTheDocument();
     expect(row("sw-sja")).toBeInTheDocument();
+  });
+
+  it("keeps the tab row for a desk with more than one filled tab", () => {
+    renderOnCall();
+    expect(screen.getByTestId("ward-on-call-tabs")).toBeInTheDocument();
   });
 });

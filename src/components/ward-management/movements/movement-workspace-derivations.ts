@@ -16,7 +16,7 @@ import {
   restrictionNotice,
   transportNeedState,
 } from "@/components/ward-management/ward-derivations";
-import { changeReasonLabels } from "@/components/ward-management/ward-change-reasons";
+import { changeReasonLabels, escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { legalFormNameLabelFirst } from "@/components/ward-management/ward-legal-forms";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
@@ -32,6 +32,7 @@ import {
 import { type WardChipLevel } from "@/components/ward-management/ward-chip";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { movementProgressText, type MovementPresentation } from "../ward-partial-view-presenters";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 /**
  * Task 10 (spec item 8). `changeReasonLabels` covers the four reason lists in
@@ -438,25 +439,25 @@ export function attentionItems({
 
   if (
     (!presentation || presentation.kind === "record") &&
-    movement.declines.length > 0 &&
+    refusalDeclines(movement).length > 0 &&
     movement.acceptedUnitId === undefined
   ) {
     items.push({
       key: "stalled",
-      who: `${movement.declines.length} ward${movement.declines.length === 1 ? "" : "s"} declined`,
+      who: `${refusalDeclines(movement).length} ward${refusalDeclines(movement).length === 1 ? "" : "s"} declined`,
       chip: "Stalled",
       level: "stalled",
-      say: `${movement.declines.length} ward${movement.declines.length === 1 ? "" : "s"} declined, none accepted.`,
+      say: `${refusalDeclines(movement).length} ward${refusalDeclines(movement).length === 1 ? "" : "s"} declined, none accepted.`,
     });
   }
 
   if ((!presentation || presentation.kind === "record") && movement.escalation) {
     items.push({
       key: "escalation",
-      who: movement.escalation.contact,
+      who: escalationContactLabel(movement.escalation.contact),
       chip: "Escalated",
       level: "stalled",
-      say: `Escalated to ${movement.escalation.contact} at ${formatInstantWithDay(movement.escalation.at, now)}. No answer recorded.`,
+      say: `Escalated to ${escalationContactLabel(movement.escalation.contact)} at ${formatInstantWithDay(movement.escalation.at, now)}. No answer recorded.`,
     });
   }
 

@@ -38,6 +38,7 @@ import {
 } from "./statistics-small-numbers";
 import { useCanOpenHref } from "../shell/ward-access";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 export type JourneyStageId = "waiting" | "referred" | "accepted" | "moving" | "ward" | "planned" | "discharged";
 
@@ -168,7 +169,7 @@ export function journeyStages({
       breakdown: [
         { label: `Over ${LONG_WAIT_HOURS}h`, value: pastADay(referred), tone: warnIf(pastADay(referred)) },
         { label: "Urgent", value: urgent(referred) },
-        { label: "Declined", value: referred.filter((movement) => movement.declines.length > 0).length },
+        { label: "Declined", value: referred.filter((movement) => refusalDeclines(movement).length > 0).length },
       ],
     },
     {

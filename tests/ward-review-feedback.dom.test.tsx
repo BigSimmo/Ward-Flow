@@ -144,7 +144,7 @@ describe("final Tell command feedback survives its outstanding-queue removal (WF
         </WardFlowProvider>
       </ToastProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /^Record and tell/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Forms to record/ }));
     fireEvent.click(screen.getAllByRole("button", { name: "Tell next" })[0]!);
     fireEvent.click(screen.getByRole("button", { name: "Record Carer" }));
     const form = screen.getByRole("form", { name: "Record Carer" });

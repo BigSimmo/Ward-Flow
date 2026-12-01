@@ -68,18 +68,18 @@ describe("Daily check: Mark all checked", () => {
 
     const line = screen.getByTestId("ward-missed-check");
     expect(line).toHaveTextContent(`all checked by Bed coordinator at ${formatInstantWithDay(NOW_ANCHOR, NOW_ANCHOR)}`);
-    expect(line).toHaveTextContent("Daily check");
+    expect(line).toHaveTextContent("Missed requests");
     expect(screen.queryByRole("button", { name: MARK_ALL })).toBeNull();
   });
 
   it("laptop tile: shows the count in the header, and the list with its tick only once opened", () => {
     render(inProvider(<Laptop />));
     const tile = screen.getByTestId("ward-missed-check");
-    expect(tile).toHaveTextContent(/Daily check\s*\d+ to check/u);
+    expect(tile).toHaveTextContent(/Missed requests\s*\d+ to check/u);
     expect(screen.queryByRole("button", { name: MARK_ALL })).toBeNull();
 
     fireEvent.click(within(tile).getByRole("button", { name: "Show list" }));
-    const list = screen.getByRole("region", { name: "Daily check" });
+    const list = screen.getByRole("region", { name: "Missed requests" });
     fireEvent.click(within(list).getByRole("button", { name: MARK_ALL }));
 
     expect(list).toHaveTextContent(`Checked by Bed coordinator at ${formatInstantWithDay(NOW_ANCHOR, NOW_ANCHOR)}`);
@@ -100,7 +100,7 @@ describe("Daily check: Mark all checked", () => {
 
     render(inProvider(<Laptop />));
     fireEvent.click(screen.getByRole("button", { name: "Show list" }));
-    const list = screen.getByRole("region", { name: "Daily check" });
+    const list = screen.getByRole("region", { name: "Missed requests" });
     fireEvent.click(within(list).getByRole("button", { name: MARK_ALL }));
     fireEvent.click(within(list).getByRole("button", { name: "Reopen" }));
     expect(list).toHaveTextContent("Not checked today");
@@ -110,9 +110,9 @@ describe("Daily check: Mark all checked", () => {
   it("laptop tile: Hide closes the list under the header", () => {
     render(inProvider(<Laptop />));
     fireEvent.click(screen.getByRole("button", { name: "Show list" }));
-    const list = screen.getByRole("region", { name: "Daily check" });
+    const list = screen.getByRole("region", { name: "Missed requests" });
     fireEvent.click(within(list).getByRole("button", { name: "Hide" }));
-    expect(screen.queryByRole("region", { name: "Daily check" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Missed requests" })).toBeNull();
     expect(screen.getByRole("button", { name: "Show list" })).toHaveAttribute("aria-expanded", "false");
   });
 });

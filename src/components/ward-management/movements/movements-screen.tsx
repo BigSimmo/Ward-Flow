@@ -1382,7 +1382,7 @@ export function MovementsScreen() {
                 <span>Tier</span>
                 <span>Patient</span>
                 <span>Route</span>
-                <span>{boardTab === "resolved" ? "Outcome" : "Held up by"}</span>
+                <span>{boardTab === "resolved" ? "Outcome" : "Why waiting"}</span>
                 <span>Legal</span>
                 <span className={flow.columnEnd}>{boardTab === "resolved" ? "Took" : "Waited"}</span>
                 <span className={flow.columnEnd}>{boardTab === "resolved" ? "Closed" : "Next step"}</span>

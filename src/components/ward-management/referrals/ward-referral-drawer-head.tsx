@@ -121,6 +121,39 @@ function ReferralDrawerPhoneHero({ s }: { s: WardReferralDrawerState }) {
 }
 
 /** The slide-out's head: the phone hero, the title and view tabs, Refer to, the step list and the inbox ward picker. */
+/** The Ward, Community or ED choice, drawn the same in the desktop head and the phone sheet head (U62). */
+function ReferToChoices({
+  s,
+  labelId,
+  testIdPrefix,
+}: {
+  s: WardReferralDrawerState;
+  labelId: string;
+  testIdPrefix: string;
+}) {
+  const { destType, sendPending, chooseDestination } = s;
+  return (
+    <div className={styles.categoryTrack} role="group" aria-labelledby={labelId}>
+      {(["ward", "community", "ed"] as const).map((kind) => {
+        const KindIcon = DESTINATIONS[kind].icon;
+        return (
+          <button
+            key={kind}
+            type="button"
+            aria-pressed={destType === kind}
+            data-testid={`${testIdPrefix}-${kind}`}
+            disabled={sendPending}
+            onClick={() => chooseDestination(kind)}
+          >
+            <KindIcon aria-hidden="true" />
+            {DESTINATIONS[kind].label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ReferralDrawerHead({ s }: { s: WardReferralDrawerState }) {
   const {
     view,
@@ -128,7 +161,6 @@ export function ReferralDrawerHead({ s }: { s: WardReferralDrawerState }) {
     sectionId,
     previewOpen,
     confirmationOpen,
-    sendPending,
     sentReferralId,
     attempted,
     isPhone,
@@ -139,7 +171,6 @@ export function ReferralDrawerHead({ s }: { s: WardReferralDrawerState }) {
     requestClose,
     needed,
     originLabel,
-    chooseDestination,
     selectSection,
     phStepHint,
     phOpenStep,
@@ -179,24 +210,7 @@ export function ReferralDrawerHead({ s }: { s: WardReferralDrawerState }) {
               <span className={styles.destLabel} id={`${sectionId}-refer-to`}>
                 Refer to
               </span>
-              <div className={styles.categoryTrack} role="group" aria-labelledby={`${sectionId}-refer-to`}>
-                {(["ward", "community", "ed"] as const).map((kind) => {
-                  const KindIcon = DESTINATIONS[kind].icon;
-                  return (
-                    <button
-                      key={kind}
-                      type="button"
-                      aria-pressed={destType === kind}
-                      data-testid={`ward-referral-refer-to-${kind}`}
-                      disabled={sendPending}
-                      onClick={() => chooseDestination(kind)}
-                    >
-                      <KindIcon aria-hidden="true" />
-                      {DESTINATIONS[kind].label}
-                    </button>
-                  );
-                })}
-              </div>
+              <ReferToChoices s={s} labelId={`${sectionId}-refer-to`} testIdPrefix="ward-referral-refer-to" />
               {originLabel ? (
                 <span className={styles.fromText} data-testid="ward-referral-from">
                   From <strong>{originLabel}</strong>
@@ -296,7 +310,20 @@ function offersJump(s: WardReferralDrawerState): boolean {
 }
 
 export function ReferralDrawerPhoneSheetHead({ s }: { s: WardReferralDrawerState }) {
-  const { previewOpen, confirmationOpen, activeSection, destType, needed, phCloseSheet, phStepIndex, sectionIds } = s;
+  const {
+    previewOpen,
+    confirmationOpen,
+    activeSection,
+    destType,
+    needed,
+    phCloseSheet,
+    phStepIndex,
+    sectionIds,
+    sectionId,
+  } = s;
+  // U62 fix (30 Nov 2026): the phone opens on step 1, so the Ward, Community or ED choice sits in this
+  // sheet's head there, and is never hidden behind the step list.
+  const firstStep = !previewOpen && !confirmationOpen && phStepIndex === 0;
   return (
     <div className={styles.phSheetHead}>
       <span className={styles.phSheetGrip} aria-hidden="true" />
@@ -332,6 +359,14 @@ export function ReferralDrawerPhoneSheetHead({ s }: { s: WardReferralDrawerState
           <X aria-hidden="true" />
         </button>
       </div>
+      {firstStep ? (
+        <div className={styles.phSheetDest}>
+          <span className={styles.destLabel} id={`${sectionId}-sheet-refer-to`}>
+            Refer to
+          </span>
+          <ReferToChoices s={s} labelId={`${sectionId}-sheet-refer-to`} testIdPrefix="ward-referral-sheet-refer-to" />
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -1752,7 +1752,7 @@
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
         "line": 1,
-        "sha256": "eb1c638b744b4a87ab7e247c97d412b70d1a974211d4b669974f7d31d9c430e7"
+        "sha256": "5d2836ed949b533ef2ff883a93853e8c3b753926ddb8011f12fa1d8fd522777e"
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-sheets.tsx",
@@ -1761,8 +1761,8 @@
       },
       {
         "path": "src/components/ward-management/patients/add-patient.tsx",
-        "line": 78,
-        "sha256": "175a8ee64214657d33bdbf8864d7aba5a7992ef895712f85a3328c7ccbc6c68a"
+        "line": 80,
+        "sha256": "bcd0fa4a73e3cee04df6eb84081bb580383ca6f149e6095e99c6cee4bd34c69e"
       },
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -1787,7 +1787,7 @@
       {
         "path": "src/components/ward-management/ward-change-reasons.ts",
         "line": 1,
-        "sha256": "1ce389c8740f3d29bdcd9b08f859e9b57955837d90376e19c8385b55a8d53fda"
+        "sha256": "b36c445b6735413f2c5d85447412f3b13eff75b8133dbfc81f9aa97fb34429d6"
       },
       {
         "path": "src/components/ward-management/ward-configuration.ts",
@@ -1802,7 +1802,7 @@
       {
         "path": "src/components/ward-management/ward-derivations.ts",
         "line": 1,
-        "sha256": "2bd79fd39ff67cd479a50f52c141d185697e26247436677629889e8f8a4b907a"
+        "sha256": "b7f87005d34228f856ea9f571af8128d274358a167e3f5de8404263ac1ec2c67"
       },
       {
         "path": "src/components/ward-management/ward-duplicate-bed-requests.ts",
@@ -1832,7 +1832,7 @@
       {
         "path": "src/components/ward-management/ward-flow-events.ts",
         "line": 1,
-        "sha256": "af062ff0bd6361bae12e270668172f12a49b08c4118e0d3294a4c7bb4e44aa64"
+        "sha256": "c0db1904618ce6f89518b4677556631c7ffcc4e9cf35f17a9c647c188e86ece5"
       },
       {
         "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1877,7 +1877,7 @@
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
         "line": 457,
-        "sha256": "a191dc28f586daeb5b93ba8b85d55d034726b40e3743b8a3d6fc6341f95c993b"
+        "sha256": "a35d416c6a2decfa232158748edfa1cf69e3a764e938f822e3b46115378aa342"
       },
       {
         "path": "src/components/ward-management/ward-flow-transport-events.ts",

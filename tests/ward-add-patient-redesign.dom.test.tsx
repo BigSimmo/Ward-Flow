@@ -74,6 +74,24 @@ describe("Add a patient redesign", () => {
     }
   });
 
+  // Item 20 (30 Nov 2026 rulings, P43): Sex and Gender stay two questions; Gender is a closed row
+  // straight under Sex, no longer in Optional details. Fable SF2: it says it is used for matching.
+  it("keeps Gender as its own closed row under Sex, saying it is used for ward matching", () => {
+    renderForm();
+    const sex = screen.getByRole("radiogroup", { name: "Sex" });
+    const fold = screen.getByTestId("ward-add-patient-fold-gender");
+    expect(fold.tagName).toBe("DETAILS");
+    expect(fold).not.toHaveAttribute("open");
+    expect(fold).toHaveTextContent("Gender");
+    expect(fold).toHaveTextContent("Used for ward matching");
+    expect(fold).not.toHaveTextContent("Only when it differs from sex");
+    expect(sex.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      within(screen.getByTestId("ward-add-patient-more-details")).queryByRole("radiogroup", { name: "Gender" }),
+    ).toBeNull();
+    expect(within(fold).getByRole("radiogroup", { name: "Gender" })).toBeInTheDocument();
+  });
+
   // RF7 (Josh, 3 Nov 2026): core details on top, then folded sections, closed, for the rest.
   it("puts the core details on top and folds the rest underneath, closed, with no browser controls", () => {
     const { container } = renderForm();

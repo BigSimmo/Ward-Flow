@@ -231,6 +231,23 @@ describe("the Movements screen", () => {
     }
   });
 
+  it("Fable SF8: with Review patient out of the tab order, the keyboard still reaches the Patient page", () => {
+    renderScreen();
+    const board = screen.getByRole("region", { name: /Movement worklist/u });
+    const movement = wardMovements.filter(onWorklist)[0]!;
+    const row = findRecordRow(board, movement.id);
+    expect(within(row).getByRole("link", { name: /Review patient/u })).toHaveAttribute("tabindex", "-1");
+    // The row's name button is a tab stop and opens the drawer, whose footer links to the Patient page.
+    const name = row.querySelector<HTMLButtonElement>("button[data-movement-name]")!;
+    expect(name).not.toHaveAttribute("tabindex", "-1");
+    fireEvent.click(name);
+    const pageLinks = screen
+      .getAllByRole("link", { name: /^Patient page$/u })
+      .filter((link) => link.getAttribute("href") === movementHref(movement.id));
+    expect(pageLinks.length).toBeGreaterThan(0);
+    expect(pageLinks.some((link) => link.getAttribute("tabindex") !== "-1")).toBe(true);
+  });
+
   /**
    * ⚠️ **THE FALLBACK WORDING IS IMPORTED FROM PRODUCTION, NOT RE-STATED HERE — and that is a
    * division of labour rather than a shortcut.** This file used to carry its own copy of the
@@ -858,7 +875,7 @@ describe("the Corridors strip", () => {
 describe("the movement detail drawer", () => {
   function openFirstDrawer() {
     renderScreen();
-    const triggers = screen.getAllByRole("button", { name: /What is recorded/u });
+    const triggers = Array.from(document.querySelectorAll<HTMLElement>("button[data-movement-name]"));
     expect(triggers.length, "no row offers the drawer — every assertion below would prove nothing").toBeGreaterThan(0);
     fireEvent.click(triggers[0]);
     return screen.getByRole("dialog");
@@ -935,7 +952,7 @@ describe("the movement drawer's one action — the urgent flag", () => {
     for (const node of rowNodes) {
       const row = node;
       if (!row) continue;
-      const trigger = within(row as HTMLElement).queryByRole("button", { name: /What is recorded/u });
+      const trigger = (row as HTMLElement).querySelector<HTMLElement>("button[data-movement-name]");
       if (trigger) {
         fireEvent.click(trigger);
         return screen.getByRole("dialog");
@@ -1026,7 +1043,7 @@ describe("the movement drawer resets its urgent-flag reason between patients (P2
     for (const node of rowNodes) {
       const row = node;
       if (!row) continue;
-      const trigger = within(row as HTMLElement).queryByRole("button", { name: /What is recorded/u });
+      const trigger = (row as HTMLElement).querySelector<HTMLElement>("button[data-movement-name]");
       if (trigger) {
         fireEvent.click(trigger);
         return screen.getByRole("dialog");
@@ -1260,7 +1277,7 @@ describe("movement detail browser history", () => {
     window.history.replaceState(nextState, "", "/bedchart/movements");
     renderScreen();
     const row = findRecordRow(screen.getByRole("region", { name: /Movement worklist/u }), "WF-001");
-    fireEvent.click(within(row).getByRole("button", { name: /What is recorded/u }));
+    fireEvent.click(row.querySelector<HTMLElement>("button[data-movement-name]")!);
     const detailState = window.history.state;
     expect(detailState).toMatchObject({ ...nextState, wardMovementDetail: "WF-001" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();

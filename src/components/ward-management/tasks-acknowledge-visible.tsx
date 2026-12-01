@@ -272,8 +272,8 @@ export function AcknowledgeVisibleButton({
           onClick={() => setAsking({ rows: offered, isCurrent: capture?.() ?? (() => true) })}
         >
           <UserCheck aria-hidden="true" />
-          Acknowledge visible
-          <span className={classes.count}>{offered.length}</span>
+          {/* U28 (30 Nov 2026): the button says what it clears, "Acknowledge 9 alerts". */}
+          {`Acknowledge ${plural(offered.length, "alert", "alerts")}`}
         </button>
       ) : null}
       <SrOnly id={scopeId}>

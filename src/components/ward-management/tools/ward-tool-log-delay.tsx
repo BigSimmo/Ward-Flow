@@ -13,6 +13,8 @@ import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-rol
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
+import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
+import { usePathname } from "next/navigation";
 import { Button, Radio, ShowMoreRow, TextInput, foldHidden, foldLimit } from "@/components/wf";
 import remind from "./ward-tool-remind-me.module.css";
 import styles from "./ward-tool-call-log.module.css";
@@ -25,6 +27,12 @@ const PERSON_LIMIT = 5;
  * the same "what is holding this up" note as the movement panel (`RECORD_MOVEMENT_BLOCKER`), with
  * the same roles and the same words-only rule. People this desk may open, longest open first.
  */
+/** The page is this address or below it: "/a/PT-1" matches "/a/PT-1" and "/a/PT-1/x", never "/a/PT-12". */
+export function onPath(pathname: string, href: string): boolean {
+  const base = href.split(/[?#]/u)[0]!.replace(/\/+$/u, "");
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
 export function ToolLogDelay() {
   const { movements, patients, referrals } = useWardFlowSelect("movements", "patients", "referrals");
   const now = useWardFlowClock();
@@ -35,7 +43,10 @@ export function ToolLogDelay() {
   const save = useWardFormSave("tools-log-delay");
   const baseId = useId();
 
-  const [personId, setPersonId] = useState<string | null>(null);
+  const pathname = usePathname() ?? "";
+  // Mock-up G1 (30 Nov 2026): opened over a person's page or movement, that person starts chosen.
+  // It is the page in view, not an answer carried from another form; the pick can still change.
+  const [pickedId, setPersonId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   const [draft, setDraft] = useState("");
@@ -49,6 +60,13 @@ export function ToolLogDelay() {
         .map((movement) => ({ movement, who: resolveSubjectPatient(movement, { patients, referrals, movements }) })),
     [movements, patients, referrals, canOpen],
   );
+  // Fable SF6: the whole path segment must match, so one address code is never a prefix of another.
+  const inView = people.find(
+    ({ movement, who }) =>
+      onPath(pathname, movementHref(movement.id)) ||
+      (who.patient !== undefined && onPath(pathname, patientHref(who.patient.id))),
+  );
+  const personId = pickedId ?? (saved === null ? (inView?.movement.id ?? null) : null);
   const needle = query.trim().toLowerCase();
   const matches = needle
     ? people.filter(

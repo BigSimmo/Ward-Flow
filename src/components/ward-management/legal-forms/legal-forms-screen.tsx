@@ -924,7 +924,8 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             {
               id: "none",
               value: noDeadline.length,
-              label: "no time written",
+              // U25 (30 Nov 2026): one phrase for no end time, the group's own words.
+              label: "no end time recorded",
               onClick: () => toggleHighlight({ kind: "none" }),
               pressed: highlight?.kind === "none",
               testId: "ward-legal-figure-none",
@@ -974,7 +975,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               : [
                   {
                     id: "tasks",
-                    label: "Record and tell",
+                    label: "Forms to record",
                     icon: <ClipboardList strokeWidth={1.75} aria-hidden="true" />,
                     count: phoneTaskCount,
                     countTone: "quiet" as const,
@@ -988,7 +989,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               : [
                   {
                     id: "handover",
-                    label: copied === "handover" ? "Copied" : "Copy for handover",
+                    label: copied === "handover" ? "Copied" : "Copy forms for handover",
                     icon: <ClipboardCopy strokeWidth={1.75} aria-hidden="true" />,
                     count: handover.length,
                     countTone: "quiet" as const,
@@ -1138,7 +1139,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                   ) : (
                     <>
                       <div className={styles.groupHead}>
-                        <span>Expiry typed</span>
+                        <span>End time recorded</span>
                         <span className={styles.groupCount}>{withDeadline.length}</span>
                         <span className={styles.groupOrder}>earliest typed time first</span>
                       </div>
@@ -1148,7 +1149,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                         ))}
                       </ul>
                       <div className={styles.groupHead}>
-                        <span>Time not written</span>
+                        <span>No end time recorded</span>
                         <span className={styles.groupCount}>{noDeadline.length}</span>
                         <span className={styles.groupOrder}>longest open first</span>
                       </div>
@@ -1174,7 +1175,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               {showAdmittedOnAForm ? admittedList : null}
               {shownView === "history" ? historyList : null}
             </Card>
-            <PhoneSheet open={tasksOpen} onClose={() => setTasksOpen(false)} title="Record and tell">
+            <PhoneSheet open={tasksOpen} onClose={() => setTasksOpen(false)} title="Forms to record">
               {taskStrip}
             </PhoneSheet>
             {formDrawer}
@@ -1245,7 +1246,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                             <span className={tableClasses.th}>Next step</span>
                           </DataRow>
                           <div className={styles.groupHead}>
-                            <span>Expiry typed</span>
+                            <span>End time recorded</span>
                             <span className={styles.groupCount}>{withDeadline.length}</span>
                             <span className={styles.groupOrder}>earliest typed time first</span>
                             <span className={styles.srOnly}>Forms with a deadline recorded</span>
@@ -1262,7 +1263,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                             </p>
                           )}
                           <div className={styles.groupHead}>
-                            <span>Time not written</span>
+                            <span>No end time recorded</span>
                             <span className={styles.groupCount}>{noDeadline.length}</span>
                             <span className={styles.groupOrder}>longest open first</span>
                             <span className={styles.srOnly}>Forms with no deadline recorded</span>
@@ -1308,7 +1309,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               <Drawer
                 open={tasksOpen}
                 onClose={() => setTasksOpen(false)}
-                title="Record and tell"
+                title="Forms to record"
                 description={`${phoneTaskCount} items to record across ${phoneTaskForms} forms`}
                 testId="ward-legal-tasks-sheet"
               >

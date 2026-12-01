@@ -156,6 +156,8 @@ test.describe("real-worker recovery and update ownership @mockup", () => {
       name: "New referral",
       exact: true,
     });
+    // U62 (30 Nov 2026): the phone sheet opens on step 1; close it to reach the step list.
+    await referral.getByRole("button", { name: "Close step", exact: true }).click();
     await referral
       .getByRole("group", { name: "Referral sections" })
       .getByRole("button", { name: "Referral", exact: true })
@@ -208,6 +210,7 @@ test.describe("real-worker recovery and update ownership @mockup", () => {
     await second.getByRole("button", { name: "Reload", exact: true }).click();
     await expect(second.locator("html")).not.toHaveAttribute("data-pwa-document", "second");
     await ready(second);
+    await second.getByRole("button", { name: "Close step", exact: true }).click();
     await second
       .getByRole("group", { name: "Referral sections" })
       .getByRole("button", { name: "Referral", exact: true })

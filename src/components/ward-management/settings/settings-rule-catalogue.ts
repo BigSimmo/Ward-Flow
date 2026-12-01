@@ -34,7 +34,7 @@ export const RULES: readonly RuleEntry[] = [
     label: "ED wait target",
     group: "ED and placement",
     shownOn: "Home, ED, Movements",
-    display: (v) => `${v / 60}h`,
+    display: (v) => `${v / 60} h`, // item 47 (30 Nov 2026 rulings): "24 h"
   },
   {
     key: "cap",
@@ -55,7 +55,7 @@ export const RULES: readonly RuleEntry[] = [
   {
     key: "soon",
     setting: "early-warning",
-    label: "Early warning",
+    label: "Form early warning",
     group: "Form warnings",
     shownOn: "Home, every legal due time",
     display: shortDuration,
@@ -63,7 +63,7 @@ export const RULES: readonly RuleEntry[] = [
   {
     key: "urgent",
     setting: "final-warning",
-    label: "Final warning",
+    label: "Form final warning",
     group: "Form warnings",
     shownOn: "Home, every legal due time",
     display: shortDuration,

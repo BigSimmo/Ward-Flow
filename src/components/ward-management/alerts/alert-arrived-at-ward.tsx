@@ -15,6 +15,9 @@ import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failu
 import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import { ARRIVED_AT_WARD_UNDO_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
 import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
+import { usePermit } from "@/components/ward-management/shell/use-permit";
+import { useRouteRole } from "@/components/ward-management/ward-role-gate";
+import type { Change } from "@/components/ward-management/ward-permit";
 
 /**
  * True only where `PATIENT_ARRIVED` would be accepted straight from a pulled bed: a person recorded
@@ -66,7 +69,11 @@ function ArrivedAtWardControl({
     nowRef.current = now;
   }, [now]);
   const [asking, setAsking] = useState(false);
-  if (!arrivedAtWardOffered(movement)) return null;
+  // Item 31 (30 Nov 2026 rulings, Fable S1): only the receiving side records an arrival. A desk the
+  // server's place rule would refuse for this journey (the sending side) is not offered the button.
+  const routeRole = useRouteRole();
+  const arrivalPermit = usePermit({ type: "PATIENT_ARRIVED", role: routeRole, movementId: movement.id } as Change);
+  if (!arrivedAtWardOffered(movement) || arrivalPermit.kind === "never") return null;
   const unitId = movement.acceptedUnitId!;
   const ward = placeDisplayName(unitId, units);
 

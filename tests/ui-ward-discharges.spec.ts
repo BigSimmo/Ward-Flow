@@ -485,10 +485,9 @@ test.describe("@mockup WA disposition pathways", () => {
       const picker = drawer.getByRole("group", { name: "Where are they going?" });
       await expect(picker.getByRole("button")).toHaveCount(LEAVING_DESTINATIONS.length);
       await picker.getByRole("button", { name: destination.label, exact: true }).click();
-      // Audit four: the drawer's leaving step is now named Record discharge and asks once in its own
-      // confirm. This stay is not due yet, so its filled step is the hold-up and leaving is under More.
-      await drawer.getByRole("button", { name: "More", exact: true }).click();
-      await page.getByRole("menuitem", { name: "Record discharge", exact: true }).click();
+      // Audit four: the drawer's leaving step is named Record discharge and asks once in its own
+      // confirm. Mock-up U7 (30 Nov 2026): with a destination chosen it is the drawer's filled step.
+      await drawer.getByRole("button", { name: "Record discharge", exact: true }).click();
       await page
         .getByRole("dialog", { name: "Record discharge" })
         .getByRole("button", { name: "Record discharge", exact: true })

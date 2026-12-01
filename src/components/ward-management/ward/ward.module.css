@@ -3338,10 +3338,6 @@
 }
 
 @media (min-width: 46.5rem) and (max-width: 64rem) {
-  .toolSolo {
-    display: none;
-  }
-
   /* Layout sweep CRIT-08: the find box shrinks so Find, More and Raise referral stay on one row
      beside the tabs instead of Raise referral dropping to a second line. */
   .tabTools {

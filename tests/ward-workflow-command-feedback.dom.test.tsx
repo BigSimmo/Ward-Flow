@@ -177,10 +177,18 @@ describe("ward command feedback follows its own completion", () => {
       const leave = getBedStep(/^Record discharge/);
       // Audit 1 (CS-07): each tap asks once before it records; a second confirm still records once.
       fireEvent.click(leave);
-      fireEvent.click(screen.getByRole("button", { name: "Record discharge" }));
+      fireEvent.click(
+        within(screen.getByRole("dialog", { name: "Record discharge" })).getByRole("button", {
+          name: "Record discharge",
+        }),
+      );
       fireEvent.click(leave);
-      if (screen.queryByRole("button", { name: "Record discharge" }))
-        fireEvent.click(screen.getByRole("button", { name: "Record discharge" }));
+      if (screen.queryByRole("dialog", { name: "Record discharge" }))
+        fireEvent.click(
+          within(screen.getByRole("dialog", { name: "Record discharge" })).getByRole("button", {
+            name: "Record discharge",
+          }),
+        );
       expect(record).toHaveBeenCalledTimes(1);
       expect(getBedStep(/^Record discharge/)).toBeInTheDocument();
       expect(screen.queryByText(/Recorded: .* has left the ward/)).not.toBeInTheDocument();
@@ -197,7 +205,11 @@ describe("ward command feedback follows its own completion", () => {
     fireEvent.click(occupied);
     chooseCommunityDestination();
     fireEvent.click(getBedStep(/^Record discharge/));
-    fireEvent.click(screen.getByRole("button", { name: "Record discharge" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Record discharge" })).getByRole("button", {
+        name: "Record discharge",
+      }),
+    );
     const admissionId = record.mock.calls[0][0] as string;
     await act(async () =>
       reply.resolve({
