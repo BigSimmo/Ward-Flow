@@ -2,6 +2,7 @@
 
 // The ED screen's phone-only pieces: the Board, Needs you and Lists switch, and a board row as a
 // phone list row. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { Fragment, type ReactNode } from "react";
 import { isClockBreached, splitDuration } from "@/components/ward-management/ward-clock";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
@@ -130,7 +131,7 @@ export function renderEdBoardPhoneRow(
   const { accessTarget, now, dayZero, isBoardRowDim, isPhone, setPhoneSheetReason, setPhoneSheetFor } = ctx;
   // At or over, never strictly over: the one ED long-wait rule (ward-pressure.ts, ops-16, 13 Oct
   // 2026) is red "once the longest wait reaches the ED access target".
-  const phoneOverTarget = minutesInDepartment >= accessTarget;
+  const phoneOverTarget = minutesInDepartment !== undefined && minutesInDepartment >= accessTarget;
   const phoneWaitTone = edWaitTone(movement.urgency, minutesInDepartment, accessTarget);
   const phoneNextLabel =
     movement.edOutcome !== undefined && !movement.leftDepartmentAt
@@ -197,7 +198,8 @@ export function renderEdBoardPhoneRow(
           .join(" · ")}
         value={
           <>
-            {phoneWaitTone ? <StatusGlyph tone={phoneWaitTone} size={8} /> : null} {splitDuration(minutesInDepartment)}
+            {phoneWaitTone ? <StatusGlyph tone={phoneWaitTone} size={8} /> : null}{" "}
+            {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
             {phoneOverTarget ? <span className="sr-only"> · at or over the access target</span> : null}
           </>
         }

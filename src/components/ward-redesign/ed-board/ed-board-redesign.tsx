@@ -1,7 +1,12 @@
 "use client";
 
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
-import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
+import {
+  edWaitPast,
+  longestInEd,
+  notWaitingParts,
+  waitingSplit,
+} from "@/components/ward-management/ward-shared-figures";
 import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
 
 import { useMemo, type FormEvent } from "react";
@@ -454,20 +459,18 @@ export function EdBoardRedesign({ edId }: EdScreenProps) {
             const candidateMovements = movements.filter(
               (movement) => movement.originEdId === candidate.id && isWaitingInEd(movement),
             );
+            // Item 2c (D-296): a person with no recorded ED arrival is left out of the longest wait.
+            const candidateLongest = longestInEd(candidateMovements, now);
             return {
               id: candidate.id,
               name: candidate.name,
               code: candidateSite?.code ?? candidate.siteCode,
               service: candidateSite?.service ?? "Service not identified",
               waiting: candidateMovements.length,
-              longest: candidateMovements.length
-                ? splitDuration(Math.max(...candidateMovements.map((movement) => Math.max(now - movement.openedAt, 0))))
-                : "—",
+              longest: candidateLongest === undefined ? "—" : splitDuration(candidateLongest),
               // At or over: the one ED long-wait rule (ward-pressure.ts, ops-16) counts a wait that reaches the target.
               // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past the target.
-              breaches: candidateMovements.filter(
-                (movement) => !movement.edArrivalNotRecorded && now - movement.openedAt >= accessTarget,
-              ).length,
+              breaches: candidateMovements.filter((movement) => edWaitPast(movement, now, accessTarget)).length,
             };
           })}
           onBoard={patients.length}

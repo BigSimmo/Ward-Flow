@@ -267,6 +267,11 @@ export type WardFlowEvent =
        * so an older toast's Undo can never overwrite a later correction, from this desk or another.
        */
       expectedArrivedAt?: Instant;
+      /**
+       * Undo of "Add ED arrival time" only (item 2c): put the row back to "ED arrival time not
+       * recorded", its clock back at `arrivedAt` (the raise). Needs `expectedArrivedAt`.
+       */
+      restoreNotRecorded?: true;
       /** The ED desk recording it; must be the movement's origin ED. */
       actingPlaceId?: string;
     }

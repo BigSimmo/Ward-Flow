@@ -9,6 +9,7 @@ import type { ResolvedPatientInfo } from "@/components/ward-management/ward-pati
 import { Drawer, durMinutes } from "@/components/wf";
 import { patientFitLine, type ReferralFit } from "./ward-referral-fit";
 import styles from "./ward-home-tab.module.css";
+import { ED_ARRIVAL_NOT_RECORDED, inEdWaitText, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import { originName as movementOriginName } from "@/components/ward-management/ward-movement-origin";
 
 // The full referral loads when a ward opens it, so its sections and the seeded referral details
@@ -95,7 +96,10 @@ export function AwaitingIdentity({
         {[
           movement.cohort,
           `${securityWord(movement.security)} ward`,
-          `Waiting ${durMinutes(Math.max(0, now - movement.openedAt))}`,
+          // Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait.
+          minutesInEd(movement, now) === undefined
+            ? ED_ARRIVAL_NOT_RECORDED
+            : `Waiting ${inEdWaitText(movement, now, durMinutes)}`,
           originName ? `Now at ${originName}` : undefined,
         ]
           .filter(Boolean)

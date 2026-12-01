@@ -38,6 +38,7 @@ import {
 } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { ColumnContext } from "./handover-columns";
+import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import {
   HANDOVER_SHIFTS,
   handoverStatusLabel,
@@ -195,8 +196,8 @@ function PatientRow({
       </span>
       <span className={styles.prowEnd}>
         <b className={styles.wait}>
-          <SrOnly>Waiting </SrOnly>
-          {durMinutes(ctx.now - row.openedAt)}
+          {edWaitStart(row) === undefined ? null : <SrOnly>Waiting </SrOnly>}
+          {inEdWaitText(row, ctx.now, durMinutes)}
         </b>
         <span className={styles.prowOwner}>{row.ownerShort}</span>
       </span>
@@ -282,7 +283,7 @@ function IsbarSheet({
             {handoverStatusLabel(row)}
           </StatusPill>
           <StatusPill size="sm">T{row.tier}</StatusPill>
-          <StatusPill size="sm">waiting {durMinutes(ctx.now - row.openedAt)}</StatusPill>
+          <StatusPill size="sm">{inEdWaitText(row, ctx.now, (minutes) => `waiting ${durMinutes(minutes)}`)}</StatusPill>
         </div>
         <FactGrid
           facts={[

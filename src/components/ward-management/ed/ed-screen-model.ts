@@ -473,9 +473,11 @@ export { isEdInitiatedWithdrawal } from "@/components/ward-management/ward-ed-pr
  */
 export function edWaitTone(
   urgency: number,
-  minutesInDepartment: number,
+  minutesInDepartment: number | undefined,
   accessTarget: number,
 ): "danger" | "warning" | undefined {
+  // Item 2c (D-296): no recorded ED arrival is never coloured by its wait.
+  if (minutesInDepartment === undefined) return undefined;
   const thresholds = queueWaitThresholds(urgency);
   if (minutesInDepartment >= accessTarget) return "danger";
   if (minutesInDepartment >= thresholds.overdue || minutesInDepartment >= thresholds.dueSoon) return "warning";

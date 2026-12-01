@@ -7,7 +7,8 @@ import type { WardFlowContextValue } from "@/components/ward-management/ward-flo
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import { examinationOutcomeLabel, legalFormName } from "@/components/ward-management/ward-legal-forms";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
-import { isLongWait, LONG_WAIT_TEXT } from "@/components/ward-management/ward-operational-defaults";
+import { LONG_WAIT_MINUTES, LONG_WAIT_TEXT } from "@/components/ward-management/ward-operational-defaults";
+import { edWaitPast, edWaitStart, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { movementMedicalClearance } from "./ed-screen-model";
@@ -88,11 +89,15 @@ export function edDepartmentTimelineEvents({
       referrals,
       movements,
     });
-    if (now - m.openedAt <= 24 * 60 || isMovementOpen) {
-      const longWait = isLongWait(now - m.openedAt) && isMovementOpen;
+    // Item 2c (D-296): with no ED arrival recorded, `openedAt` is the raise time, so no arrival row is
+    // drawn at it and no wait is counted from it.
+    const arrivedAt = edWaitStart(m);
+    const inEdMinutes = minutesInEd(m, now);
+    if (arrivedAt !== undefined && inEdMinutes !== undefined && (inEdMinutes <= 24 * 60 || isMovementOpen)) {
+      const longWait = edWaitPast(m, now, LONG_WAIT_MINUTES) && isMovementOpen;
       timelineEvents.push({
-        id: `arrival-${m.id}-${m.openedAt}`,
-        min: m.openedAt,
+        id: `arrival-${m.id}-${arrivedAt}`,
+        min: arrivedAt,
         tone: longWait ? "warn" : "quiet",
         category: "arrivals",
         categoryLabel: "Arrivals & Departures",
@@ -101,7 +106,7 @@ export function edDepartmentTimelineEvents({
         badgeText: "Arrived",
         badgeTone: longWait ? "warn" : "quiet",
         primaryText: "Arrived at Emergency Department",
-        detailText: longWait ? `Waiting ${splitDuration(now - m.openedAt)} (${LONG_WAIT_TEXT})` : undefined,
+        detailText: longWait ? `Waiting ${splitDuration(inEdMinutes)} (${LONG_WAIT_TEXT})` : undefined,
         by: null,
         isOpenMovement: isMovementOpen,
         what: (
@@ -110,7 +115,7 @@ export function edDepartmentTimelineEvents({
             {longWait && (
               <span>
                 {" "}
-                &mdash; waiting {LONG_WAIT_TEXT} ({splitDuration(now - m.openedAt)})
+                &mdash; waiting {LONG_WAIT_TEXT} ({splitDuration(inEdMinutes)})
               </span>
             )}
           </>

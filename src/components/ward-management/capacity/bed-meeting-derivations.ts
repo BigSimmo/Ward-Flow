@@ -4,7 +4,11 @@ import {
   groupDischarges,
 } from "@/components/ward-management/discharges/discharge-board-model";
 import { delayGroups, type DelayCause } from "@/components/ward-management/delays/delays-derivations";
-import { edOpenSummaries, elapsedOpenMinutes } from "@/components/ward-management/ed/ed-home-derivations";
+import {
+  edArrivalElapsedMinutes,
+  edOpenSummaries,
+  elapsedOpenMinutes,
+} from "@/components/ward-management/ed/ed-home-derivations";
 import type { ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
@@ -359,7 +363,10 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
     waiting: edSummaries.reduce((sum, summary) => sum + summary.waiting, 0),
     detained: edSummaries.reduce((sum, summary) => sum + summary.detained, 0),
     // Audit 6 (Josh, 20 Oct 2026): "over 24h" is 24 hours or more, as Waiting counts it.
-    overLongWait: edPeople.filter((person) => person.waitMinutes >= LONG_WAIT_MINUTES).length,
+    // An ED-arrival measure: a request with no ED arrival recorded is never "over 24h" (item 2c).
+    overLongWait: edSummaries
+      .flatMap((summary) => summary.open)
+      .filter((movement) => (edArrivalElapsedMinutes(movement, now) ?? 0) >= LONG_WAIT_MINUTES).length,
     departments: [...edSummaries]
       .sort(
         (a, b) =>

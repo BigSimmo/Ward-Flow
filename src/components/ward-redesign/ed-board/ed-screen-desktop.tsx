@@ -8,6 +8,7 @@
 // The ED screen's wider-screen board row: one row of the full board table, read-only, with one Next
 // button and every edit in the person sheet. Split out of `ed-screen.tsx` unchanged (fix list 2.5
 // and 9.6, 15 Oct 2026).
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { clockState, formatClock24WithDay, splitDuration } from "@/components/ward-management/ward-clock";
@@ -67,7 +68,7 @@ export function renderEdBoardTableRow(
   const { accessTarget, isBoardRowDim, isTabletPortrait, setPhoneSheetReason, setPhoneSheetFor, now, thresholds } = ctx;
   // At or over, never strictly over: the one ED long-wait rule (ward-pressure.ts, ops-16, 13 Oct
   // 2026) is red "once the longest wait reaches the ED access target".
-  const overTarget = minutesInDepartment >= accessTarget;
+  const overTarget = minutesInDepartment !== undefined && minutesInDepartment >= accessTarget;
   const waitTone = edWaitTone(movement.urgency, minutesInDepartment, accessTarget);
   const openSheet = () => {
     setPhoneSheetReason(undefined);
@@ -252,7 +253,9 @@ export function renderEdBoardTableRow(
       <td className={styles.a2Wait}>
         <span className={styles.a2Value}>
           {waitTone ? <StatusGlyph tone={waitTone} size={8} /> : null}
-          <b className={styles.a2Mono}>{splitDuration(minutesInDepartment)}</b>
+          <b className={styles.a2Mono}>
+            {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+          </b>
         </span>
         {edWaitStep(minutesInDepartment) ? (
           <span

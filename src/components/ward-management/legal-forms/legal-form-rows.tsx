@@ -25,6 +25,7 @@ import {
 import { typedClock } from "./legal-time-as-typed";
 import { extensionsOfCurrentForm } from "./legal-form-ledger";
 import styles from "./legal-forms.module.css";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 
 /**
  * The Legal forms list rows (split from `legal-forms-screen.tsx` to keep it under the line cap). A
@@ -173,7 +174,9 @@ export function FormRow({
                 No end time recorded
               </span>
             </span>
-            <span className={cx(styles.sub, styles.mono)}>In ED {durText(now - movement.openedAt)}</span>
+            <span className={cx(styles.sub, styles.mono)}>
+              {inEdWaitText(movement, now, (minutes) => `In ED ${durText(minutes)}`)}
+            </span>
           </>
         )}
         <span className={styles.srOnly}>{reason}</span>
@@ -259,7 +262,13 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
           </span>
         ) : (
           <span className={styles.leftLine}>
-            {durText(now - movement.openedAt)} <span className={styles.phoneTimeWord}>in ED</span>
+            {edWaitStart(movement) === undefined ? (
+              ED_ARRIVAL_NOT_RECORDED
+            ) : (
+              <>
+                {inEdWaitText(movement, now, durText)} <span className={styles.phoneTimeWord}>in ED</span>
+              </>
+            )}
           </span>
         )
       }

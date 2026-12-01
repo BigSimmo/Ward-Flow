@@ -3,6 +3,7 @@ import type { Movement } from "../ward-model";
 import { lastRecordedActivity } from "./delays-derivations";
 import { legalDeadlineMinutes, type DelayCause } from "./delays-derivations";
 import { edHealthService } from "../ward-service-scope";
+import { edWaitPast, edWaitStart, longestInEd, minutesInEd } from "../ward-shared-figures";
 import { HEALTH_SERVICES, type HealthService } from "../ward-model";
 import {
   DUE_SOON_MINUTES,
@@ -36,22 +37,23 @@ export function delayCatchments(records: readonly DelayRecord[], now: Instant) {
       const people = records.filter(
         ({ movement }) => (edHealthService(movement.originEdId) ?? "unrecorded") === origin,
       );
-      const waitOf = (movement: Movement) => Math.max(0, now - movement.openedAt);
+      // Item 2c (D-296): no ED arrival recorded is never counted past a wait limit.
+      const past = (movement: Movement, minutes: number) => edWaitPast(movement, now, minutes);
       return {
         origin,
         people,
         total: people.length,
-        over8: people.filter(({ movement }) => waitOf(movement) >= ED_SEVERE_PRESSURE_WAIT_MINUTES).length,
-        over12: people.filter(({ movement }) => waitOf(movement) >= overTwelveHoursMinutes).length,
-        over24: people.filter(({ movement }) => waitOf(movement) >= LONG_WAIT_MINUTES).length,
+        over8: people.filter(({ movement }) => past(movement, ED_SEVERE_PRESSURE_WAIT_MINUTES)).length,
+        over12: people.filter(({ movement }) => past(movement, overTwelveHoursMinutes)).length,
+        over24: people.filter(({ movement }) => past(movement, LONG_WAIT_MINUTES)).length,
         /** Open people whose recorded arrival was already at least 4h or 8h ago. */
-        stillWaiting4hAgo: people.filter(({ movement }) => waitOf(movement) >= fourHoursMinutes).length,
-        stillWaiting8hAgo: people.filter(({ movement }) => waitOf(movement) >= ED_SEVERE_PRESSURE_WAIT_MINUTES).length,
+        stillWaiting4hAgo: people.filter(({ movement }) => past(movement, fourHoursMinutes)).length,
+        stillWaiting8hAgo: people.filter(({ movement }) => past(movement, ED_SEVERE_PRESSURE_WAIT_MINUTES)).length,
         /** If nobody leaves, how many cross 8h and 12h within the next 4 hours. */
-        expectedOver8: people.filter(
-          ({ movement }) => waitOf(movement) + fourHoursMinutes >= ED_SEVERE_PRESSURE_WAIT_MINUTES,
+        expectedOver8: people.filter(({ movement }) =>
+          past(movement, ED_SEVERE_PRESSURE_WAIT_MINUTES - fourHoursMinutes),
         ).length,
-        expectedOver12: people.filter(({ movement }) => waitOf(movement) + fourHoursMinutes >= overTwelveHoursMinutes)
+        expectedOver12: people.filter(({ movement }) => past(movement, overTwelveHoursMinutes - fourHoursMinutes))
           .length,
       };
     })
@@ -76,9 +78,11 @@ export function delayRadarBand(movement: Movement, now: Instant): RadarBand {
 export function delayRadarGroups(records: readonly DelayRecord[], now: Instant, windowMinutes = LONG_WAIT_MINUTES) {
   const interval = 240;
   const bands: RadarBand[] = ["breached", "imminent", "severe", "routine"];
-  const wait = ({ movement }: DelayRecord) => Math.max(0, now - movement.openedAt);
-  const visible = records.filter((record) => wait(record) <= windowMinutes);
-  const beyond = records
+  // Item 2c (D-296): no ED arrival recorded goes in no wait bin; its lane still lists it (`all`).
+  const wait = ({ movement }: DelayRecord) => minutesInEd(movement, now) ?? 0;
+  const timed = records.filter(({ movement }) => edWaitStart(movement) !== undefined);
+  const visible = timed.filter((record) => wait(record) <= windowMinutes);
+  const beyond = timed
     .filter((record) => wait(record) > windowMinutes)
     .sort((a, b) => a.movement.openedAt - b.movement.openedAt);
   const lanes = bands.map((band) => {
@@ -102,7 +106,7 @@ export function delayRadarGroups(records: readonly DelayRecord[], now: Instant, 
 
 /** A linear time scale shared by every visible timeline row. All values are minutes. */
 export function delayTimelineScale(movements: readonly Movement[], now: Instant): number {
-  const longest = movements.reduce((max, movement) => Math.max(max, now - movement.openedAt), 0);
+  const longest = longestInEd(movements, now) ?? 0;
   const tickMinutes =
     [180, 240, 480, 720, 1440, 2880, 4320, 10080].find((tick) => tick * 4 >= longest) ??
     Math.ceil(longest / (4 * 10080)) * 10080;
@@ -110,12 +114,15 @@ export function delayTimelineScale(movements: readonly Movement[], now: Instant)
 }
 
 export function delayTimelineSegments(movement: Movement, now: Instant, scaleMinutes: number) {
-  const waiting = Math.max(0, now - movement.openedAt);
+  // Item 2c (D-296): no ED arrival recorded draws no wait, never one past a limit.
+  const start = edWaitStart(movement);
+  const waiting = minutesInEd(movement, now) ?? 0;
   const latest = lastRecordedActivity(movement, now);
   // Opening the journey is the arrival baseline, not a later update.
   const activity = latest?.what === "the movement opened" ? undefined : latest;
   // Records before arrival or after the current demo time cannot extend the drawn wait.
-  const beforeUpdate = activity === undefined ? 0 : Math.min(waiting, Math.max(0, activity.at - movement.openedAt));
+  const beforeUpdate =
+    activity === undefined || start === undefined ? 0 : Math.min(waiting, Math.max(0, activity.at - start));
   const width = (minutes: number) => (Math.min(minutes, scaleMinutes) / scaleMinutes) * 100;
   return {
     waiting,

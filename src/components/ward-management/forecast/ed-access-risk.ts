@@ -18,6 +18,7 @@ import { type Admission } from "@/components/ward-management/ward-admissions";
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import { dayOf, MINUTES_PER_DAY, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
+import { edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import type { BedRelease, Movement, Unit } from "@/components/ward-management/ward-model";
 import { bedKindOfBed, bedKindOfNeed, isWaitingForBed } from "./forecast-by-kind";
 import { forecastReleaseAt } from "./forecast-release-date";
@@ -168,7 +169,12 @@ export function edAccessRisk(
     // `isWaitingInEd` already leaves out a journey from a community team (D-76), which has no ED.
     const edId = movement.originEdId;
     if (edId === undefined) continue;
-    const passesAt = movement.openedAt + targetMinutes;
+    // Item 2c: the target counts from the recorded ED arrival. With none recorded there is no time
+    // it passes, so the person is never counted over or at risk; they still hold their place in
+    // the line above, so the people behind them are unaffected.
+    const arrivedAt = edWaitStart(movement);
+    if (arrivedAt === undefined) continue;
+    const passesAt = arrivedAt + targetMinutes;
     if (passesAt <= now) {
       alreadyOver += 1;
       overByEd.set(edId, (overByEd.get(edId) ?? 0) + 1);

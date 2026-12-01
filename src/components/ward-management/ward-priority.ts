@@ -14,6 +14,7 @@ import {
   type UrgencyLevel,
 } from "@/components/ward-management/ward-model";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 
 /** One plain reason a wait is long. Audit 1, Josh 20 Oct (CS-05): no points and no total. */
 export type WaitFactor = { label: string; detail: string };
@@ -143,12 +144,15 @@ export function waitFactors(
 ): WaitFactor[] {
   const factors: WaitFactor[] = [];
 
-  const waitedMinutes = Math.max(0, now - movement.openedAt);
-  if (waitedMinutes > 0) {
+  // Item 2c (D-296): no recorded ED arrival says so in the same place, never a raise-time wait.
+  const waitedMinutes = minutesInEd(movement, now);
+  if (waitedMinutes === undefined) {
+    factors.push({ label: "Time waiting", detail: ED_ARRIVAL_NOT_RECORDED });
+  } else if (waitedMinutes > 0) {
     factors.push({
       label: "Time waiting",
       // "in ED", not "since the placement request" — the same figure, from the same field
-      // (`now - movement.openedAt`), and `delays-screen.tsx`'s own ED clock states it in exactly
+      // (`minutesInEd`, from `openedAt`), and `delays-screen.tsx`'s own ED clock states it in exactly
       // those words. See `tests/ward-priority.test.ts`'s own pin.
       detail: `${splitDuration(waitedMinutes)} in ED`,
     });

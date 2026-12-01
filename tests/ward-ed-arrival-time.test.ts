@@ -4,6 +4,14 @@
 // earlier time is kept. Synthetic data only.
 import { describe, expect, it } from "vitest";
 
+import {
+  edArrivalElapsedMinutes,
+  edHomeSummaries,
+  edHomeTotals,
+} from "@/components/ward-management/ed/ed-home-derivations";
+import { edClearanceMedian, edClearanceTime } from "@/components/ward-management/ed/ed-clearance-time";
+import { edAccessRisk } from "@/components/ward-management/forecast/ed-access-risk";
+import { referralStillOpen } from "@/components/ward-management/referral-still-open";
 import { missedRequestCheck } from "@/components/ward-management/coordinator/missed-requests-check";
 import {
   ED_ARRIVAL_AFTER_REQUEST_REFUSAL,
@@ -27,6 +35,13 @@ import { isValidStoredWardFlowState } from "@/components/ward-management/ward-fl
 import { GENERAL_OBSERVATION } from "@/components/ward-management/ward-observation";
 import { shiftInstants } from "@/components/ward-management/ward-reanchor";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  edWaitPast,
+  edWaitStart,
+  inEdWaitText,
+  minutesInEd,
+} from "@/components/ward-management/ward-shared-figures";
 
 const NOW = NOW_ANCHOR;
 const ED_ID = "jhc-ed";
@@ -84,11 +99,22 @@ describe("item 2: the ED arrival time on RAISE_REFERRAL", () => {
     expect(movement.stageChanges[0]?.at).toBe(NOW);
   });
 
-  it("with no typed arrival opens at the raise, as today (B1 writes no not-recorded flag)", () => {
-    const { movement } = raised();
+  it("with no typed arrival opens at the raise and says the ED arrival time is not recorded (2c)", () => {
+    const { state, movement } = raised();
     expect(movement.openedAt).toBe(NOW);
     expect(movement.requestedAt).toBe(NOW);
     expect(movement.edArrivalHistory).toBeUndefined();
+    expect(movement.edArrivalNotRecorded).toBe(true);
+    // Never counted past a wait limit, and no in-ED figure, however long it stays open.
+    expect(edWaitStart(movement)).toBeUndefined();
+    expect(minutesInEd(movement, NOW + 2000)).toBeUndefined();
+    expect(edWaitPast(movement, NOW + 2000, 24 * 60)).toBe(false);
+    expect(inEdWaitText(movement, NOW + 2000, String)).toBe(ED_ARRIVAL_NOT_RECORDED);
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(state)))).toBe(true);
+  });
+
+  it("a typed arrival is never flagged", () => {
+    const { movement } = raised({ edArrivedAt: NOW - 30 });
     expect(movement).not.toHaveProperty("edArrivalNotRecorded");
   });
 
@@ -169,12 +195,44 @@ describe("item 2: RECORD_ED_ARRIVAL_TIME corrects the time and keeps the earlier
     expect(lastReason(correct(notEd, movement.id, NOW - 5))).toBe(ED_ARRIVAL_NOT_ED_REFUSAL);
   });
 
-  it("the first correction of a request with no history keeps the time it replaces", () => {
+  it("the first correction of an older request keeps the time it replaces", () => {
+    const { state, movement } = raised({ edArrivedAt: NOW - 60 });
+    const older = {
+      ...state,
+      movements: state.movements.map((candidate) =>
+        candidate.id === movement.id ? { ...candidate, edArrivalHistory: undefined } : candidate,
+      ),
+    };
+    const after = correct(older, movement.id, NOW - 45);
+    const fixed = after.movements.find((candidate) => candidate.id === movement.id)!;
+    expect(fixed.edArrivalHistory).toEqual([{ arrivedAt: NOW - 60 }, { at: NOW + 10, by: "ed", arrivedAt: NOW - 45 }]);
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(after)))).toBe(true);
+  });
+
+  it("adding a time to a not-recorded row clears the flag and keeps no raise time as an arrival", () => {
     const { state, movement } = raised();
     const after = correct(state, movement.id, NOW - 45);
     const fixed = after.movements.find((candidate) => candidate.id === movement.id)!;
-    expect(fixed.edArrivalHistory).toEqual([{ arrivedAt: NOW }, { at: NOW + 10, by: "ed", arrivedAt: NOW - 45 }]);
-    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(after)))).toBe(true);
+    expect(fixed).not.toHaveProperty("edArrivalNotRecorded");
+    expect(fixed.openedAt).toBe(NOW - 45);
+    expect(fixed.edArrivalHistory).toEqual([{ at: NOW + 10, by: "ed", arrivedAt: NOW - 45 }]);
+    // The raise time itself is a real answer when typed: it clears the flag too.
+    const atRaise = correct(state, movement.id, NOW).movements.find((candidate) => candidate.id === movement.id)!;
+    expect(atRaise).not.toHaveProperty("edArrivalNotRecorded");
+  });
+
+  it("the Undo of an added time puts the row back to not recorded, and only while unchanged", () => {
+    const { state, movement } = raised();
+    const added = correct(state, movement.id, NOW - 45);
+    const undo = { restoreNotRecorded: true, expectedArrivedAt: NOW - 45 };
+    const undone = correct(added, movement.id, NOW, "ed", undo);
+    const back = undone.movements.find((candidate) => candidate.id === movement.id)!;
+    expect(undone.rejections).toEqual([]);
+    expect(back.edArrivalNotRecorded).toBe(true);
+    expect(back.openedAt).toBe(NOW);
+    expect(lastReason(correct(undone, movement.id, NOW, "ed", undo))).toBe(ED_ARRIVAL_CHANGED_SINCE_REFUSAL);
+    const changedAgain = correct(added, movement.id, NOW - 50);
+    expect(lastReason(correct(changedAgain, movement.id, NOW, "ed", undo))).toBe(ED_ARRIVAL_CHANGED_SINCE_REFUSAL);
   });
 
   it("an Undo is refused once the time has been corrected again", () => {
@@ -240,5 +298,68 @@ describe("item 2: the form's day logic and required field", () => {
     expect(referralDraftMissingFields(answers)[0]).toBe("edArrivalTime");
     // Other callers that do not ask it are unchanged.
     expect(referralDraftMissingFields({ ...answers, edArrival: undefined })).not.toContain("edArrivalTime");
+  });
+});
+
+describe("item 2c: no ED-arrival measure counts from the raise time (review of #1752)", () => {
+  const LATER = NOW + 30 * 60; // 30 hours on: past every ED wait limit if the raise time were used.
+  const target = 12 * 60;
+  const flaggedOnly = () => {
+    const { state, movement } = raised();
+    return { state, movement, others: state.movements.filter((m) => m.id !== movement.id) };
+  };
+
+  it("the ED home never counts it past the access target or as the longest ED wait", () => {
+    const { state, movement, others } = flaggedOnly();
+    const withIt = edHomeSummaries(state.movements, LATER, target).find((row) => row.ed.id === ED_ID)!;
+    const without = edHomeSummaries(others, LATER, target).find((row) => row.ed.id === ED_ID)!;
+    expect(withIt.waiting).toBe(without.waiting + 1);
+    expect(withIt.pastAccessTarget).toBe(without.pastAccessTarget);
+    expect(withIt.detainedAndPastAccessTarget).toBe(without.detainedAndPastAccessTarget);
+    expect(withIt.longestWaitMinutes).toBe(without.longestWaitMinutes);
+    expect(edArrivalElapsedMinutes(movement, LATER)).toBeUndefined();
+    const totals = edHomeTotals(edHomeSummaries(state.movements, LATER, target), LATER);
+    expect(totals.longestWait?.movement.id).not.toBe(movement.id);
+  });
+
+  it("the clearance line counts no time from the raise and never shows the six-hour flag", () => {
+    const { movement } = flaggedOnly();
+    const none = edClearanceTime(edWaitStart(movement), undefined, LATER);
+    expect(none).toEqual({ kind: "not_recorded", words: `Not recorded · ${ED_ARRIVAL_NOT_RECORDED}`, flagged: false });
+    const cleared = edClearanceTime(edWaitStart(movement), { cleared: true, at: NOW + 60 }, LATER);
+    expect(cleared.kind).toBe("cleared_arrival_not_recorded");
+    expect(cleared.words).toBe(`Cleared · ${ED_ARRIVAL_NOT_RECORDED}`);
+    const still = referralStillOpen({
+      personId: undefined,
+      referrals: [],
+      edMovement: movement,
+      formSaysDone: false,
+      now: LATER,
+    }).find((item) => item.id === "clearance")!;
+    expect(still.flagged).toBe(false);
+    expect(still.words).toContain(ED_ARRIVAL_NOT_RECORDED);
+  });
+
+  it("the clearance median leaves out a journey with no ED arrival recorded", () => {
+    const { movement } = flaggedOnly();
+    const { edArrivalNotRecorded: _flag, ...recorded } = movement;
+    void _flag;
+    const timed: (typeof movement)[] = Array.from({ length: 5 }, (_, i) => ({ ...recorded, id: `WF-T${i}` as const }));
+    const withClearance = (m: typeof movement): typeof movement => ({
+      ...m,
+      medicalClearance: { cleared: true, at: NOW + 60 },
+    });
+    const median = edClearanceMedian([...timed, movement].map(withClearance), [], LATER);
+    expect(median.count).toBe(5);
+  });
+
+  it("the access-risk forecast never counts it over or at risk", () => {
+    const { state, movement, others } = flaggedOnly();
+    const risk = (movements: typeof state.movements) =>
+      edAccessRisk(movements, state.units, state.bedReleases, state.admissions, LATER, target, state.referrals);
+    const withIt = risk(state.movements);
+    const without = risk(others);
+    expect(withIt.alreadyOver).toBe(without.alreadyOver);
+    expect(withIt.atRisk.map((row) => row.movementId)).not.toContain(movement.id);
   });
 });

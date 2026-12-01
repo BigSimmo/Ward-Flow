@@ -95,6 +95,7 @@ import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-valu
 import { identityAbsenceNote } from "./ward-screen-derivations";
 import { WardAnswerCensus } from "./ward-answer-census";
 import { wardRecentAnswers } from "./ward-recent-answers";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 
 const ANSWER_ALERT_LINE = CLINICAL_VALUES.bedAlertLine.value; // the hero ring's signed alert line
 
@@ -532,7 +533,10 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
   }
 
   // The request waiting longest, for the hero's sub line.
-  const oldestWaiting = [...incoming].sort((left, right) => left.openedAt - right.openedAt)[0];
+  // Item 2c (D-296): the oldest wait leaves out anyone with no ED arrival recorded.
+  const oldestWaiting = [...incoming]
+    .filter((movement) => edWaitStart(movement) !== undefined)
+    .sort((left, right) => left.openedAt - right.openedAt)[0];
 
   const phoneGatesVerdict = activeMovement ? eligibility(activeMovement, unit, now) : undefined;
   const identityNote = activeMovement && identityAbsenceNote(resolvePatientIdentity(activeMovement));
@@ -723,7 +727,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
             titleMeta={
               isPhone
                 ? activeMovement
-                  ? `Tier ${activeMovement.urgency} · waiting ${elapsedLabel(activeMovement, now).replace(/ waiting$/, "")} · from an ED`
+                  ? `Tier ${activeMovement.urgency} · ${edWaitStart(activeMovement) === undefined ? ED_ARRIVAL_NOT_RECORDED : `waiting ${elapsedLabel(activeMovement, now).replace(/ waiting$/, "")}`} · from an ED`
                   : // Round 2: the Ready figure below carries the bed count, so the line keeps only the last answer.
                     recentAnswers[0]?.at !== undefined
                     ? `Last answer at ${formatInstantWithDay(recentAnswers[0].at, now)}`
@@ -978,7 +982,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                               <div className={styles.patientMetaLine}>
                                 {/* Audit two #60 (P59): the wait only; the facts below carry cohort,
                                     bed and sex. */}
-                                {elapsedLabel(activeMovement, now)}
+                                {edWaitStart(activeMovement) === undefined
+                                  ? ED_ARRIVAL_NOT_RECORDED
+                                  : elapsedLabel(activeMovement, now)}
                               </div>
                             </div>
                             <div className={styles.patientDossierBadges}>
@@ -1062,9 +1068,14 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                           <div>
                             <dt>Referred</dt>
                             <dd>
+                              {/* Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait. */}
                               {activeMovement.referredAt === undefined
-                                ? `No ward-referral time recorded; ${elapsedLabel(activeMovement, now)} since this movement opened`
-                                : `At ${formatInstantWithDay(activeMovement.referredAt, now)}, ${elapsedLabel(activeMovement, now)}`}
+                                ? edWaitStart(activeMovement) === undefined
+                                  ? `No ward-referral time recorded; ${ED_ARRIVAL_NOT_RECORDED}`
+                                  : `No ward-referral time recorded; ${elapsedLabel(activeMovement, now)} since this movement opened`
+                                : edWaitStart(activeMovement) === undefined
+                                  ? `At ${formatInstantWithDay(activeMovement.referredAt, now)}; ${ED_ARRIVAL_NOT_RECORDED}`
+                                  : `At ${formatInstantWithDay(activeMovement.referredAt, now)}, ${elapsedLabel(activeMovement, now)}`}
                             </dd>
                           </div>
                         </dl>

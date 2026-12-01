@@ -125,6 +125,7 @@ import { deskActingWard } from "@/components/ward-management/ward-desk-acting-wa
 import { escalationHistory, escalationNextLabel, escalationSentence } from "./escalation-history";
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { edWaitStart, requestMadeAt } from "@/components/ward-management/ward-shared-figures";
 
 const URGENT_FLAG_UNCHOSEN = "Choose why this patient is being flagged urgent first.";
 const CANCEL_TRANSPORT_UNCHOSEN = "Choose why the transport job is being cancelled first.";
@@ -244,7 +245,12 @@ export function MovementWorkspaceCockpit({
           ? `No referral is open. ${patient.withdrawnReferrals.length} ${patient.withdrawnReferrals.length === 1 ? "was" : "were"} withdrawn, and no ward has answered.`
           : "No ward has been asked to take this patient.");
 
-  const ranMinutes = Math.max((open ? now : (patient.closure?.at ?? now)) - patient.openedAt, 0);
+  // Item 2c (D-296): a journey's run time, not an ED wait. With no ED arrival recorded it runs from
+  // when the request was made, so the raise time never poses as an arrival.
+  const ranMinutes = Math.max(
+    (open ? now : (patient.closure?.at ?? now)) - (edWaitStart(patient) ?? requestMadeAt(patient)),
+    0,
+  );
 
   // Audit H4 (14 Nov 2026): the typed expiry still in force, never an ended form's old time.
   const deadline = currentLegalDueAt(patient);

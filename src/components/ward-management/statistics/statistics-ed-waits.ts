@@ -9,7 +9,7 @@ import {
   VERY_LONG_WAIT_MINUTES,
 } from "@/components/ward-management/ward-operational-defaults";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { inEdOver } from "@/components/ward-management/ward-shared-figures";
+import { inEdOver, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 
 /**
  * 🔴 **EVERY HEADLINE FIGURE ON THE ED STATISTICS SCREEN WAS COMPUTED INSIDE ITS OWN RENDER, AND
@@ -72,6 +72,13 @@ export type EdWaitFigures = {
    */
   readonly waitingMovements: readonly EdWaitingEntry[];
   /**
+   * Item 2c (D-296): the selected population with no ED arrival time recorded. They have no wait, so
+   * they are left out of `waitingMovements` and every figure read from it (the bands, the counts past
+   * a limit, the median, the longest); a screen listing people shows them with
+   * `ED_ARRIVAL_NOT_RECORDED`.
+   */
+  readonly arrivalNotRecorded: readonly Movement[];
+  /**
    * Waiting at least twenty-four hours. ⚠️ **NOT exclusive of `over48h`:** anyone past forty-eight
    * hours is also past twenty-four and is counted in both. **These two do not partition the waiting
    * population and must never be summed.**
@@ -125,6 +132,7 @@ export function edStatisticsFigures(movements: readonly Movement[], edId: string
     ...journeys,
     waitingInEd: waiting.onTheList,
     waitingMovements: waiting.waitingMovements,
+    arrivalNotRecorded: waiting.arrivalNotRecorded,
     // Waiting's own "Over 8h" rule (`inEdOver`), so Statistics and Waiting cannot drift.
     over8h: waiting.departmentMovements.filter((movement) => inEdOver(movement, now, ED_SEVERE_PRESSURE_WAIT_MINUTES))
       .length,
@@ -143,14 +151,18 @@ function edPopulationFigures(
   const departmentMovements = movements.filter((movement) => movement.originEdId === edId && population(movement));
 
   /*
-   * `Math.max(..., 0)` reproduces the screen's own guard: a movement whose `openedAt` sits after
+   * `minutesInEd` floors at zero, reproducing the screen's own guard: a movement whose `openedAt` sits after
    * `now` would otherwise read as a NEGATIVE wait. ADVANCE_CLOCK refuses negative minutes, so the
    * prototype's clock does not wind backwards; this is a defensive guard for an `openedAt` recorded
    * after the `now` these figures are read at.
    */
   const waitingMovements = departmentMovements
-    .map((movement) => ({ movement, waitMinutes: Math.max(now - movement.openedAt, 0) }))
+    .flatMap((movement) => {
+      const waitMinutes = minutesInEd(movement, now);
+      return waitMinutes === undefined ? [] : [{ movement, waitMinutes }];
+    })
     .sort((a, b) => b.waitMinutes - a.waitMinutes);
+  const arrivalNotRecorded = departmentMovements.filter((movement) => minutesInEd(movement, now) === undefined);
 
   return {
     departmentMovements,
@@ -158,6 +170,7 @@ function edPopulationFigures(
     urgent: departmentMovements.filter((movement) => movement.flaggedUrgent).length,
     unplaced: departmentMovements.filter((movement) => movement.acceptedUnitId === undefined).length,
     waitingMovements,
+    arrivalNotRecorded,
     over24h: waitingMovements.filter((entry) => entry.waitMinutes >= LONG_WAIT_MINUTES).length,
     over48h: waitingMovements.filter((entry) => entry.waitMinutes >= VERY_LONG_WAIT_MINUTES).length,
     longestWait: waitingMovements[0],

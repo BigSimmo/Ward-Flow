@@ -1427,7 +1427,10 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
                 (undoOutcome) => {
                   const undoFailure = wardCommandFailure(undoOutcome);
                   if (undoFailure) warnToast(undoFailure);
-                  else setToastMessage(undoneToastTitle(declineReasonWaitlists(declineReason) ? "Waitlist" : "Decline", who));
+                  else
+                    setToastMessage(
+                      undoneToastTitle(declineReasonWaitlists(declineReason) ? "Waitlist" : "Decline", who),
+                    );
                 },
               );
             },

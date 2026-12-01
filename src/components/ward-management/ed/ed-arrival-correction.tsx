@@ -21,7 +21,12 @@ import { EdArrivalTimeField, edArrivalAnswerFrom, type EdArrivalAnswer } from ".
 import type { EdScreenContext } from "./ed-screen-context";
 import { useRecordedDeskRole } from "../use-recorded-desk-role";
 
-export const ED_ARRIVAL_CHANGE_LABEL = "Change ED arrival time";
+const ED_ARRIVAL_CHANGE_LABEL = "Change ED arrival time";
+/** Item 2c: the same item reads "Add" until an ED arrival time is recorded. */
+const ED_ARRIVAL_ADD_LABEL = "Add ED arrival time";
+export function edArrivalActionLabel(movement: Pick<Movement, "edArrivalNotRecorded">): string {
+  return movement.edArrivalNotRecorded ? ED_ARRIVAL_ADD_LABEL : ED_ARRIVAL_CHANGE_LABEL;
+}
 
 let correctionFor: string | undefined;
 const listeners = new Set<() => void>();
@@ -78,7 +83,17 @@ export function EdArrivalCorrection({
     () => undefined,
   );
   const open = openFor === movement.id;
-  return open ? <CorrectionDialog movement={movement} who={who} umrn={umrn} ctx={ctx} /> : null;
+  // Keyed by the not-recorded flag: if another desk adds or takes back the time while the dialog is
+  // open, the box starts again from what is now recorded.
+  return open ? (
+    <CorrectionDialog
+      key={movement.edArrivalNotRecorded ? "not-recorded" : "recorded"}
+      movement={movement}
+      who={who}
+      umrn={umrn}
+      ctx={ctx}
+    />
+  ) : null;
 }
 
 function CorrectionDialog({
@@ -94,14 +109,18 @@ function CorrectionDialog({
 }) {
   const { now, dayZero, recordEdStep } = ctx;
   const role = useRecordedDeskRole("ed");
-  // Starts from the time now recorded, so Save with nothing changed changes nothing.
-  const [answer, setAnswer] = useState<EdArrivalAnswer>(() => edArrivalAnswerFrom(movement.openedAt, now, dayZero));
+  // Starts from the time now recorded, so Save with nothing changed changes nothing. With no arrival
+  // recorded (item 2c) the box starts empty: the raise time is not an arrival.
+  const notRecorded = movement.edArrivalNotRecorded === true;
+  const [answer, setAnswer] = useState<EdArrivalAnswer>(() =>
+    edArrivalAnswerFrom(notRecorded ? undefined : movement.openedAt, now, dayZero),
+  );
   const block = edArrivalCorrectionBlock(answer, movement, now, dayZero);
   const close = () => setCorrectionFor(undefined);
   const save = () => {
     const reading = readEdArrival(answer.edArrivalTime, answer.edArrivalDate, now, dayZero);
     close();
-    if (reading.kind !== "ok" || reading.arrivedAt === movement.openedAt) return;
+    if (reading.kind !== "ok" || (!notRecorded && reading.arrivedAt === movement.openedAt)) return;
     recordEdStep({
       type: "RECORD_ED_ARRIVAL_TIME",
       role,
@@ -114,7 +133,7 @@ function CorrectionDialog({
     <Dialog
       open
       onClose={close}
-      title={ED_ARRIVAL_CHANGE_LABEL}
+      title={edArrivalActionLabel(movement)}
       description={`Check: ${who} · ${umrn}. The ED wait counts from this time.`}
       size="sm"
       data-testid={`ward-ed-change-arrival-dialog-${movement.id}`}

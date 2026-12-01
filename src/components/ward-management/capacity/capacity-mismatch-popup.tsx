@@ -22,6 +22,7 @@ import type { KindForecast } from "@/components/ward-management/forecast/forecas
 import type { EmergencyDepartment, Movement, Unit } from "@/components/ward-management/ward-model";
 
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import { bedKindBreakdown, type BedKindGap } from "./capacity-derivations";
 import { FREE_THE_RIGHT_BED_NOTE, dischargesThatFree, freeTheRightBedTitle } from "./free-the-right-bed";
 import { HowWorkedOut } from "./capacity-how-worked-out";
@@ -218,7 +219,7 @@ export function MismatchPopup({
                           {movementStatusLabel(movement)}
                         </span>
                       </span>
-                      <span className={styles.popWait}>{durMinutes(Math.max(0, now - movement.openedAt))}</span>
+                      <span className={styles.popWait}>{inEdWaitText(movement, now, durMinutes)}</span>
                     </>
                   );
                   return (

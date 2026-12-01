@@ -7,6 +7,7 @@ import { ChartColumn, ChevronRight, CircleCheck, Grid3x3 } from "lucide-react";
 import { StatusGlyph } from "@/components/wf";
 import { WAIT_BANDS, waitBand } from "@/components/ward-management/delays/delays-board-model";
 import sh from "./movements-shape-of-day.module.css";
+import { inEdWaitText, minutesInEd, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
 import {
   startTransition,
   useId,
@@ -82,7 +83,11 @@ export function ShapeOfTheDay({
     .filter((stage) => stage.id !== "arrived")
     .map((stage) => {
       const cells: Movement[][] = [[], [], [], []];
-      for (const movement of stage.movements) cells[waitBand(Math.max(now - movement.openedAt, 0))].push(movement);
+      // Item 2c (D-296): no ED arrival recorded goes in no wait band; it stays on the worklist.
+      for (const movement of stage.movements) {
+        const waited = minutesInEd(movement, now);
+        if (waited !== undefined) cells[waitBand(waited)].push(movement);
+      }
       return { stage, cells };
     });
   const cellMax = Math.max(1, ...grid.flatMap((row) => row.cells.map((cell) => cell.length)));
@@ -112,8 +117,10 @@ export function ShapeOfTheDay({
   const net = raised.length - closedToday.length;
 
   // Outcomes: arrived against did not proceed, and how long the arrivals took.
+  // Item 2c: the median leaves out anyone with no ED arrival recorded (an aggregate).
   const took = arrivedMovements
-    .map((movement) => Math.max((movement.closure?.at ?? now) - movement.openedAt, 0))
+    .map((movement) => minutesInEdUntil(movement, movement.closure?.at ?? now))
+    .filter((minutes) => minutes !== undefined)
     .sort((a, b) => a - b);
   const medianTook = took.length ? took[Math.floor((took.length - 1) / 2)] : undefined;
   const name = (movement: Movement) => resolveSubjectPatient(movement, { patients, referrals }).formalName;
@@ -278,7 +285,7 @@ export function ShapeOfTheDay({
                             .map((movement) => (
                               <span key={movement.id} className={sh.peekRow}>
                                 <span>{name(movement)}</span>
-                                <b>{splitDuration(Math.max(now - movement.openedAt, 0))}</b>
+                                <b>{inEdWaitText(movement, now, splitDuration)}</b>
                               </span>
                             ))}
                           <span className={sh.peekFoot}>
@@ -413,7 +420,7 @@ export function ShapeOfTheDay({
                           <button type="button" className={sh.outcomeRow} onClick={() => openDetail(movement.id)}>
                             <strong>{name(movement)}</strong>
                             <span className={sh.outcomeTime}>
-                              {splitDuration(Math.max((movement.closure?.at ?? now) - movement.openedAt, 0))}
+                              {inEdWaitText(movement, movement.closure?.at ?? now, splitDuration)}
                             </span>
                             <small>{col.id === "arrived" ? wardOf(movement) : movement.closure?.reason}</small>
                           </button>

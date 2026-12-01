@@ -2,6 +2,7 @@ import { CLINICAL_VALUES } from "../ward-clinical-values";
 import { formatInstantWithDay, splitDuration, type Instant } from "../ward-clock";
 import type { Movement, Referral } from "../ward-model";
 import { recordedMovementMedicalClearance } from "../ward-medical-clearance";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "../ward-shared-figures";
 
 /**
  * Medical clearance tracker (Josh sign-off, 9 Nov 2026). The clinician still records cleared yes or
@@ -26,17 +27,25 @@ export type EdClearanceTime =
   | { readonly kind: "not_recorded"; readonly words: string; readonly flagged: boolean }
   | { readonly kind: "not_cleared"; readonly words: string; readonly flagged: false }
   | { readonly kind: "cleared"; readonly words: string; readonly flagged: false; readonly minutes: number }
-  | { readonly kind: "cleared_on_arrival"; readonly words: string; readonly flagged: false; readonly minutes: 0 };
+  | { readonly kind: "cleared_on_arrival"; readonly words: string; readonly flagged: false; readonly minutes: 0 }
+  /** Cleared, but no ED arrival time is recorded, so no "cleared in" figure exists (item 2c). */
+  | { readonly kind: "cleared_arrival_not_recorded"; readonly words: string; readonly flagged: false };
 
 type RecordedClearance = { readonly cleared: boolean; readonly at: Instant };
 
-/** One patient's clearance line: "Not recorded · 3h 40m since arrival", "Cleared in 2h 15m" and so on. */
+/**
+ * One patient's clearance line: "Not recorded · 3h 40m since arrival", "Cleared in 2h 15m" and so on.
+ * `arrivedAt` is the recorded ED arrival (`edWaitStart`), undefined when none is recorded (item 2c,
+ * D-296): then no elapsed time is counted, the six-hour flag never shows, and the line says so.
+ */
 export function edClearanceTime(
-  arrivedAt: Instant,
+  arrivedAt: Instant | undefined,
   clearance: RecordedClearance | undefined,
   now: Instant,
 ): EdClearanceTime {
   if (clearance === undefined) {
+    if (arrivedAt === undefined)
+      return { kind: "not_recorded", words: `Not recorded · ${ED_ARRIVAL_NOT_RECORDED}`, flagged: false };
     const elapsed = Math.max(now - arrivedAt, 0);
     return {
       kind: "not_recorded",
@@ -50,6 +59,8 @@ export function edClearanceTime(
       words: `Not cleared (recorded ${formatInstantWithDay(clearance.at, now)})`,
       flagged: false,
     };
+  if (arrivedAt === undefined)
+    return { kind: "cleared_arrival_not_recorded", words: `Cleared · ${ED_ARRIVAL_NOT_RECORDED}`, flagged: false };
   if (clearance.at <= arrivedAt)
     return { kind: "cleared_on_arrival", words: "Cleared on arrival", flagged: false, minutes: 0 };
   const minutes = clearance.at - arrivedAt;
@@ -78,7 +89,7 @@ export function clearanceMedian(minutes: readonly number[]): EdClearanceMedian {
 /**
  * The department's median time to medical clearance, over the journeys given (the ED statistics
  * screen passes every ED-origin journey from this department, open or closed) that recorded
- * "cleared". A clearance recorded before arrival counts as nought minutes.
+ * "cleared" and have an ED arrival time recorded. A clearance recorded before arrival counts as nought minutes.
  */
 export function edClearanceMedian(
   journeys: readonly Movement[],
@@ -86,7 +97,8 @@ export function edClearanceMedian(
   now: Instant,
 ): EdClearanceMedian {
   const minutes = journeys.flatMap((movement) => {
-    const time = edClearanceTime(movement.openedAt, recordedMovementMedicalClearance(movement, referrals), now);
+    // A journey with no ED arrival recorded has no time to clearance, so it is left out (item 2c).
+    const time = edClearanceTime(edWaitStart(movement), recordedMovementMedicalClearance(movement, referrals), now);
     return time.kind === "cleared" || time.kind === "cleared_on_arrival" ? [time.minutes] : [];
   });
   return clearanceMedian(minutes);

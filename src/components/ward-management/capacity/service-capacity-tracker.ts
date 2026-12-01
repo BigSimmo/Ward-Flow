@@ -2,7 +2,7 @@ import { currentLegalDueAt } from "@/components/ward-management/legal-forms/lega
 import { type Instant, isClockBreached } from "@/components/ward-management/ward-clock";
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
-import { elapsedOpenMinutes, isDetainedUnderTheAct } from "@/components/ward-management/ed/ed-home-derivations";
+import { edArrivalElapsedMinutes, isDetainedUnderTheAct } from "@/components/ward-management/ed/ed-home-derivations";
 import {
   HEALTH_SERVICES,
   type BedRelease,
@@ -402,8 +402,9 @@ export function trackServiceBedCapacity(
         serviceEdDeptsCount++;
         const ed = site.emergencyDepartment;
         const openMovements = movements.filter((m) => isWaitingInEd(m) && m.originEdId === ed.id);
-        const elapsedTimes = openMovements.map((m) => elapsedOpenMinutes(m, now));
-        const longest = elapsedTimes.length > 0 ? Math.max(...elapsedTimes) : 0;
+        // ED-arrival measures: no arrival recorded is never past a limit (item 2c).
+        const elapsedTimes = openMovements.map((m) => edArrivalElapsedMinutes(m, now) ?? -1);
+        const longest = elapsedTimes.length > 0 ? Math.max(0, ...elapsedTimes) : 0;
         const detained = openMovements.filter((m) => isDetainedUnderTheAct(m.legalStatus)).length;
         const pastTarget =
           accessTargetMinutes === undefined ? 0 : elapsedTimes.filter((mins) => mins >= accessTargetMinutes).length;

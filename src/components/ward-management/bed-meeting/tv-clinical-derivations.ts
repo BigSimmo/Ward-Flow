@@ -8,6 +8,7 @@ import {
 import {
   ED_STAGE_LABELS,
   edHomeSummaries,
+  edArrivalElapsedMinutes,
   elapsedOpenMinutes,
   isUnderAForm,
 } from "@/components/ward-management/ed/ed-home-derivations";
@@ -382,6 +383,8 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
   return summary.open
     .map((movement): EdClinicalRow => {
       const waitMinutes = elapsedOpenMinutes(movement, now);
+      // The band is an ED-arrival measure: no arrival recorded is never "over" (item 2c).
+      const edWaitMinutes = edArrivalElapsedMinutes(movement, now) ?? 0;
       const clearance = movementMedicalClearance(movement, input.referrals as Referral[]);
       // Checks read as plain words: on a wall of waiting people, colour is kept for what is late.
       const checks: ClinicalFact[] = [
@@ -389,9 +392,9 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
         { text: movement.examination ? "Psychiatry reviewed" : "Not yet reviewed" },
       ];
       const band: EdClinicalRow["band"] =
-        waitMinutes >= accessTargetMinutes
+        edWaitMinutes >= accessTargetMinutes
           ? "over"
-          : waitMinutes >= ED_SEVERE_PRESSURE_WAIT_MINUTES
+          : edWaitMinutes >= ED_SEVERE_PRESSURE_WAIT_MINUTES
             ? "eight"
             : "under";
       const accepted = unitName(movement.acceptedUnitId);

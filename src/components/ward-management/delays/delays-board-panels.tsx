@@ -50,7 +50,7 @@ import { typedTimeStanding } from "@/components/ward-management/legal-forms/lega
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import redesign from "./waiting.module.css";
 import polish from "./waiting-polish.module.css";
-import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import {
   escalationHistory,
   escalationNextLabel,
@@ -238,10 +238,15 @@ export function PersonPanel({
               <span className={styles.phJourneyNow} />
             </div>
             <div className={styles.phJourneyRow}>
-              <span>
-                <b className={styles.num}>{formatInstantWithDay(movement.openedAt, now)}</b>
-                <span className={styles.mute}>Arrived</span>
-              </span>
+              {/* Item 2c (D-296): no ED arrival recorded says so, never the raise time as the arrival. */}
+              {edWaitStart(movement) === undefined ? (
+                <span className={styles.mute}>{ED_ARRIVAL_NOT_RECORDED}</span>
+              ) : (
+                <span>
+                  <b className={styles.num}>{formatInstantWithDay(movement.openedAt, now)}</b>
+                  <span className={styles.mute}>Arrived</span>
+                </span>
+              )}
               <span className={styles.phJourneyEnd}>
                 <b>
                   <Glyph tone={row.silent ? "warning" : undefined} /> Now
@@ -917,7 +922,7 @@ export function Registers({
                     ) : null}
                   </small>
                 </span>
-                <span className={styles.num}>{splitDuration(Math.max(0, now - movement.openedAt))}</span>
+                <span className={styles.num}>{inEdWaitText(movement, now, splitDuration)}</span>
               </RegisterItem>
             ))
           )}

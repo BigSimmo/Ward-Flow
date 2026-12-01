@@ -19,7 +19,6 @@ import { edById } from "@/components/ward-management/ward-sites";
 import {
   ED_REFERRED_NOT_SEEN_MINUTES,
   ED_SEVERE_PRESSURE_WAIT_MINUTES,
-  isLongWait,
   LONG_WAIT_MINUTES,
   LONG_WAIT_TEXT,
   OPERATIONAL_DEFAULT_LABEL,
@@ -44,6 +43,13 @@ import {
 } from "./ed-screen-model";
 import { edDepartmentTimelineEvents, formatTimelineExamOutcome, type TimelineEvent } from "./ed-screen-timeline";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import {
+  edWaitPast,
+  edWaitStart,
+  inEdWaitText,
+  longestInEd,
+  minutesInEd,
+} from "@/components/ward-management/ward-shared-figures";
 
 type PriorityFlag = {
   tone: "danger" | "warn" | "good" | "quiet";
@@ -354,8 +360,8 @@ export function deriveEdScreen({
   };
   const heroHighlightMatch: Record<string, (m: Movement) => boolean> = {
     // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past a wait line.
-    past: (m) => isWaitingInEd(m) && !m.edArrivalNotRecorded && now - m.openedAt >= accessTarget,
-    severe: (m) => isWaitingInEd(m) && !m.edArrivalNotRecorded && now - m.openedAt >= ED_SEVERE_PRESSURE_WAIT_MINUTES,
+    past: (m) => isWaitingInEd(m) && edWaitPast(m, now, accessTarget),
+    severe: (m) => isWaitingInEd(m) && edWaitPast(m, now, ED_SEVERE_PRESSURE_WAIT_MINUTES),
     no_bed: edHasNoBedYet,
     under_form: (m) => isUnderAForm(m) && !isEdInitiatedWithdrawal(m),
   };
@@ -366,6 +372,9 @@ export function deriveEdScreen({
     (heroHighlight !== null && !(heroHighlightMatch[heroHighlight]?.(m) ?? true));
 
   const visiblePatients = [...patients].sort((a, b) => {
+    // Item 2c (D-296): the recorded ED arrival (`openedAt`); with none recorded, the row sorts as if
+    // its wait ran from the request, never last.
+    // A row with no ED arrival recorded opens at its raise, so it sorts among requests made then.
     if (patientSort === "longest") return a.openedAt - b.openedAt;
     if (patientSort === "name")
       return resolveSubjectPatient(a, resolveState).displayName.localeCompare(
@@ -417,7 +426,7 @@ export function deriveEdScreen({
         personName: flagPatientInfo.formalName,
         meta: `${m.cohort} · ${m.sex}`,
         why: `${m.acceptedUnitId ? (units.find((u) => u.id === m.acceptedUnitId)?.name ?? m.acceptedUnitId) + " has pulled the bed" : "A bed is pulled"} and no transport is booked. The handover cannot be marked ready until it is.`,
-        when: `waiting ${splitDuration(Math.max(now - m.openedAt, 0))}`,
+        when: inEdWaitText(m, now, (minutes) => `waiting ${splitDuration(minutes)}`),
         // Audit four item 71 (gate r10 FIX 6): the row title already says "Transport not booked".
         actionLabel: "Record booking",
         actionAriaLabel: `Record booking: transport for ${flagPatientInfo.formalName}`,
@@ -450,7 +459,7 @@ export function deriveEdScreen({
         personName: flagPatientInfo.formalName,
         meta: `${m.cohort} · ${m.sex}`,
         why: `${m.acceptedUnitId ? (units.find((u) => u.id === m.acceptedUnitId)?.name ?? m.acceptedUnitId) : "Unit"} has accepted this person. The bed has not been pulled, so they are still in the department.`,
-        when: `waiting ${splitDuration(Math.max(now - m.openedAt, 0))}`,
+        when: inEdWaitText(m, now, (minutes) => `waiting ${splitDuration(minutes)}`),
         actionLabel: "Open patient",
         onAction: () => setSelectedPatientId(m.id),
       });
@@ -483,15 +492,21 @@ export function deriveEdScreen({
         onAction: () => setArrivalPlanOpenFor(m.id),
       });
     }
-    if (m.originEdId === thisEdId && isWaitingInEd(m) && isLongWait(now - m.openedAt)) {
+    const longWaitMinutes = minutesInEd(m, now);
+    if (
+      m.originEdId === thisEdId &&
+      isWaitingInEd(m) &&
+      longWaitMinutes !== undefined &&
+      edWaitPast(m, now, LONG_WAIT_MINUTES)
+    ) {
       priorityFlags.push({
         tone: "quiet",
         kind: `Waiting ${LONG_WAIT_TEXT}`,
         recordId: m.id,
         personName: flagPatientInfo.formalName,
         meta: `${m.cohort} · ${urgencyTierLabel(m.urgency)}`,
-        why: `Waiting in the emergency department for ${splitDuration(now - m.openedAt)}, over ${LONG_WAIT_MINUTES / 60} hours (${OPERATIONAL_DEFAULT_LABEL}).`,
-        when: `waiting ${splitDuration(now - m.openedAt)}`,
+        why: `Waiting in the emergency department for ${splitDuration(longWaitMinutes)}, over ${LONG_WAIT_MINUTES / 60} hours (${OPERATIONAL_DEFAULT_LABEL}).`,
+        when: `waiting ${splitDuration(longWaitMinutes)}`,
         // Fix 3 (audit three, 28 Nov 2026): the row has its step, as the rows above it do.
         actionLabel: "Open next",
         onAction: () => setPhoneSheetFor(m.id),
@@ -545,12 +560,17 @@ export function deriveEdScreen({
   // expanded row both read this, so the two never disagree.
   function journeyEventsFor(subject: Movement): TimelineEvent[] {
     const events: TimelineEvent[] = [];
-    events.push({
-      min: subject.openedAt,
-      tone: "quiet",
-      what: "Arrived at the department",
-      by: null,
-    });
+    // Item 2c (D-296): with no ED arrival recorded, `openedAt` is the raise time, so no arrival row
+    // is drawn at it.
+    const arrivedAt = edWaitStart(subject);
+    if (arrivedAt !== undefined) {
+      events.push({
+        min: arrivedAt,
+        tone: "quiet",
+        what: "Arrived at the department",
+        by: null,
+      });
+    }
     const selMc = movementMedicalClearance(subject, referrals);
     if (selMc?.cleared) {
       events.push({
@@ -638,9 +658,8 @@ export function deriveEdScreen({
     (movement) => movement.stage === "accepted_awaiting_bed" || movement.stage === "pulled",
   ).length;
   const waitingHere = patients.filter(isWaitingInEd);
-  const longestHere = waitingHere.length
-    ? Math.max(...waitingHere.map((movement) => Math.max(now - movement.openedAt, 0)))
-    : undefined;
+  // Item 2c (D-296): a person with no recorded ED arrival is left out of the longest wait.
+  const longestHere = longestInEd(waitingHere, now);
 
   const leavingForWard = patients.filter(
     (movement) => movement.stage === "handover_ready" || movement.stage === "moving",

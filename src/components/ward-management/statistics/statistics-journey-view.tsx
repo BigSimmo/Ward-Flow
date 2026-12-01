@@ -13,6 +13,7 @@ import { isEdOriginJourney } from "@/components/ward-management/ward-ed-presence
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { BedRelease, LeaveBed, Movement, MovementStage, Unit } from "@/components/ward-management/ward-model";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { edWaitPast } from "@/components/ward-management/ward-shared-figures";
 import { allEmergencyDepartments, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { edStatisticsHref } from "@/components/ward-management/shell/ward-facade";
@@ -73,8 +74,7 @@ const shortSiteName = (name: string) =>
     .replace(/ (Memorial |General )?(Hospital|Health Campus|Health Service)$/, "");
 
 // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past a day.
-const waitedPastADay = (movement: Movement, now: Instant) =>
-  !movement.edArrivalNotRecorded && now - movement.openedAt >= LONG_WAIT_MINUTES;
+const waitedPastADay = (movement: Movement, now: Instant) => edWaitPast(movement, now, LONG_WAIT_MINUTES);
 
 /**
  * The patient journey right now, ED to discharge, as seven stages. Each figure is read from the
