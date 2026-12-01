@@ -75,6 +75,8 @@ export type TvJourneyRow = {
    * stay waitlisted with no journey (C16): nothing records when it started, so no wait is shown.
    */
   waitMinutes: number | null;
+  /** Said in place of the wait when `waitMinutes` is `null` for a reason staff should read (item 2c). */
+  waitNote?: string;
 };
 
 type TvInputs = {

@@ -166,7 +166,10 @@ Railway deployment, and it never touches the database.
    running release, or wait for it to finish. A cancel can take a minute, so carry on only when every
    such run shows as finished, then read `live` again and note where it is.
 3. Check that the earlier release still works with the current database schema and settings. Pair
-   the site and backend versions. An older build may lack a later fix.
+   the site and backend versions. An older build may lack a later fix. An older backend refuses a
+   database newer than it knows, so shared mode goes down: the rollback workflow refuses a target
+   that knows fewer migrations than `live` unless the database was rolled back first and the operator
+   types `DATABASE_MATCHES_TARGET` (audit L3-1, 1 December 2026).
 4. Move `live` back to the commit of that `live-*` release (either via `.github/workflows/rollback-live.yml` after setting `WARD_RELEASE_PAUSED=true` and typing `ROLLBACK_LIVE`, or directly with Josh's yes):
    `gh api -X PATCH repos/BigSimmo/Ward-Flow/git/refs/heads/live -f sha=<that commit> -F force=true`.
    The "Live protections" ruleset blocks this force move (D-121 status, 13 November 2026), so Josh

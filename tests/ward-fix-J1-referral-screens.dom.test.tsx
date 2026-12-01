@@ -105,3 +105,24 @@ describe("A9-10: bed security starts unanswered for a person with nothing record
     for (const option of within(security).getAllByRole("radio")) expect(option).not.toBeChecked();
   });
 });
+
+describe("D-271 (2): a ward's Decline offers Undo, and the reasons say which waitlist", () => {
+  it("marks the waitlisting reasons and takes the waitlist back with Undo", async () => {
+    mountWard();
+    fireEvent.click(await screen.findByTestId(`ward-decline-toggle-${TARGET}`));
+    const form = screen.getByTestId(`ward-decline-form-${TARGET}`);
+    expect(within(form).getAllByText("Adds to this ward's waiting list")).toHaveLength(2);
+    fireEvent.click(within(form).getByRole("radio", { name: /^No suitable bed/u }));
+    await act(async () => {
+      fireEvent.click(within(form).getByRole("button", { name: "Confirm decline" }));
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(screen.queryByTestId(`ward-incoming-${TARGET}`)).toBeNull());
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+      await Promise.resolve();
+    });
+    expect(await screen.findByTestId(`ward-incoming-${TARGET}`)).toBeInTheDocument();
+    expect(await screen.findByText(/^Undone: Waiting list place/u)).toBeInTheDocument();
+  });
+});

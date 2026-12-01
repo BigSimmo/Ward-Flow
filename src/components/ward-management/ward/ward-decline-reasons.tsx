@@ -11,6 +11,7 @@ import { Lock } from "lucide-react";
 import { Button, Radio } from "@/components/wf";
 import { MOVEMENT_DECLINE_REASONS, type DeclineReason } from "@/components/ward-management/ward-model";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
+import { DeclineReasonText, declineReasonHintId } from "./ward-decline-reason-text";
 import { canSubmitDecline, DECLINE_SUBMIT_UNAVAILABLE_REASON } from "./ward-home-tab-model";
 import styles from "./ward-decline-reasons.module.css";
 
@@ -46,7 +47,14 @@ export function WardDeclineReasons({
               onChange={() => {
                 onReason(reason);
               }}
-              label={DECLINE_REASON_LABELS[reason]}
+              aria-describedby={declineReasonHintId(movementId, reason, "home")}
+              label={
+                <DeclineReasonText
+                  reason={reason}
+                  label={DECLINE_REASON_LABELS[reason]}
+                  hintId={declineReasonHintId(movementId, reason, "home")}
+                />
+              }
             />
           ))}
         </div>

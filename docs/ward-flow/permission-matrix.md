@@ -18,7 +18,7 @@ and the reducer still limit each desk to records in its own place.
 | Backend  | `deskCommand`, the role clause of `validSharedCommand` and `commandRefusal` (`backend/ward-flow/engine.ts`): the role refusal, and a place refusal that holds whatever record is named (`FIXED_PLACE_REFUSALS`, L11); no role is refused 403 in `shared-http.mjs`                                                                                                    | Called per cell                                     |
 | Database | Row level security policies and grants in `backend/ward-flow/migrations/` and `infra/`                                                                                                                                                                                                                                                                               | SQL read as text                                    |
 
-**208 actions x 10 desks = 2080 cells.**
+**209 actions x 10 desks = 2090 cells.**
 
 ## Matrix
 
@@ -226,6 +226,7 @@ and the reducer still limit each desk to records in its own place.
 | `UNDO_SITE_HANDOVER_SIGN_OFF`               |            -            |             -             |         -         |     -     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `UNDO_SUPPORT_NOTIFICATION`                 |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UNDO_TRANSPORT_STEP`                       |            Y            |             Y             |         Y         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `UNDO_WARD_DECLINE`                         |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UNSNOOZE_INBOX_ITEM`                       |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UPDATE_EXPECTED_DISCHARGE`                 |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UPLOAD_PATIENT_FORM`                       |            Y            |             Y             |         Y         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |

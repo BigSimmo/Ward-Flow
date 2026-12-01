@@ -1,0 +1,11 @@
+/* D-271 (2): the reasons that waitlist say so on a quiet second line. Tokens only. */
+.text {
+  display: flex;
+  flex-direction: column;
+  padding: var(--wf-s-1) 0;
+}
+
+.hint {
+  font-size: var(--wf-fs-12);
+  color: var(--wf-ink-3);
+}
