@@ -32,7 +32,11 @@ import { unitHealthService } from "@/components/ward-management/ward-service-sco
 import { edById, siteByCode, siteDirectory } from "@/components/ward-management/ward-sites";
 import { type NotOnSendingWardReason } from "@/components/ward-management/ward-change-reasons";
 import { type CommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
-import { communityReferralPurposeLabel } from "@/components/ward-management/ward-referrals";
+import {
+  communityReferralPurposeLabel,
+  COORDINATOR_TO_PLACE,
+  COORDINATOR_TO_PLACE_RECIPIENT,
+} from "@/components/ward-management/ward-referrals";
 import type { DocumentationDraft } from "./referral-flow-panels";
 import {
   GENDER_UNANSWERED,
@@ -192,6 +196,15 @@ export function wardReferralDestinations(
     involuntaryBedNeeded: involuntaryBedNeededForLegalStatus(needs.legalStatus),
     highAcuityNursingNeeded: needs.highAcuity,
   }));
+}
+
+/** Item 28 (D-305): the one ward arm the bed coordinator places, when no ward matches. */
+export function coordinatorToPlaceDestination(
+  needs: Parameters<typeof wardReferralDestinations>[1],
+): Extract<ReferralDestination, { kind: "psychiatric_ward" }> {
+  const arm = wardReferralDestinations(["none"], needs)[0]!;
+  delete arm.unitId;
+  return { ...arm, coordinatorToPlace: true };
 }
 
 /**
@@ -573,6 +586,8 @@ export function recipientSummary(labels: string[], destType?: string): string {
         : destType === "ed"
           ? "No ED chosen yet"
           : "Nowhere chosen yet";
+  // Item 28 (D-305): the one coordinator arm names who places it.
+  if (labels.length === 1 && labels[0] === COORDINATOR_TO_PLACE) return COORDINATOR_TO_PLACE_RECIPIENT;
   const first = labels[0]!.split(" · ").at(-1);
   return labels.length === 1 ? `To ${first}` : `To ${first} and ${labels.length - 1} more`;
 }

@@ -1,5 +1,6 @@
 import { DELAY_CAUSE_COPY, delayGroups } from "@/components/ward-management/delays/delays-derivations";
 import type { DueSoonThresholds, Instant } from "@/components/ward-management/ward-clock";
+import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import {
   MOVEMENT_STAGES,
@@ -319,7 +320,8 @@ export function changesSinceInstant(
       .filter(
         (movement) =>
           isOpen(movement) &&
-          within(movement.openedAt) &&
+          // Item 2 (D-296): when the request was made, not when the person reached the ED.
+          within(requestMadeAt(movement)) &&
           (movement.referralId === undefined || !countedReferrals.has(movement.referralId)),
       )
       .map((movement) => movement.id),

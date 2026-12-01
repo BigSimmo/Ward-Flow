@@ -31,6 +31,8 @@ import { siteByCode } from "@/components/ward-management/ward-sites";
 import {
   referralPersonFactsStatingSex,
   acceptedAddressing,
+  awaitsCoordinatorPlacement,
+  COORDINATOR_TO_PLACE,
   SEX_NOT_HELD,
 } from "@/components/ward-management/ward-referrals";
 import {
@@ -551,7 +553,9 @@ function armChips(referral: Referral, units: readonly Unit[]) {
     const refused = arm.state === "declined";
     if (!open && !refused) continue;
     const asked = open ? openInformationNeeds(arm.informationNeeds).length : 0;
-    const words = `${shortKind(arm.destination.kind)}${
+    // Item 28 (D-305): the coordinator's own list names the arm the referrer sent to them.
+    const kind = awaitsCoordinatorPlacement(arm) ? COORDINATOR_TO_PLACE : shortKind(arm.destination.kind);
+    const words = `${kind}${
       open && arm.waitlistedAt !== undefined ? ", on the waiting list" : refused ? " refused" : ""
     }${asked > 0 ? `, needs ${asked} item${asked === 1 ? "" : "s"}` : open && arm.openedAt !== undefined ? ", opened" : ""}`;
     const title = refused

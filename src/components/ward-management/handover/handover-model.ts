@@ -49,6 +49,7 @@ import type { SenderMovementPartialView } from "@/components/ward-management/war
 import { SHIFT_PATTERN } from "@/components/ward-management/ward-operational-defaults";
 import { coordinatorOwnsAcceptedAwaitingBed } from "@/components/ward-management/ward-shared-figures";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
 /* ------------------------------------------------------------------ shifts */
 
@@ -209,6 +210,8 @@ export type HandoverRow = {
   edFull: string;
   service?: HealthService;
   openedAt: Instant;
+  /** Item 2 (D-296): when the bed request was made (`requestMadeAt`), apart from the ED clock start. */
+  requestedAt?: Instant;
   stage: MovementStage;
   owner: string;
   ownerShort: string;
@@ -298,6 +301,7 @@ export function toHandoverRow(
     edFull: ed.full,
     service: toUnit === undefined ? undefined : unitHealthService(toUnit),
     openedAt: movement.openedAt,
+    requestedAt: requestMadeAt(movement),
     stage: movement.stage,
     owner: recordedOwner || "No owner recorded",
     ownerShort: OWNER_SHORT[recordedOwner] ?? (recordedOwner || "No owner recorded"),
@@ -755,7 +759,7 @@ export function pillTest(pill: HandoverPill, row: HandoverRow, now: Instant, cut
     case "mov":
       return groupOf(row, now, cutoff) === "mov";
     case "new":
-      return row.openedAt >= newSince;
+      return (row.requestedAt ?? row.openedAt) >= newSince;
   }
 }
 

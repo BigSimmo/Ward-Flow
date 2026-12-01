@@ -118,6 +118,8 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   "formWrittenAt",
   "openedAt",
   "raisedAt",
+  // Item 2 (D-296): when the bed request was made, now kept apart from the ED clock start `openedAt`.
+  "requestedAt",
   // D-80: the discharge a ward copy's readmission flag points back to (`Movement.readmissionDischargedAt`).
   "readmissionDischargedAt",
   /**

@@ -436,6 +436,9 @@ describe("who may raise which event", () => {
     // arrived in ED"), and no other role can see who is standing in that department. The
     // coordinator is not in the building.
     RECORD_ARRIVED_IN_DEPARTMENT: ["ed", "coordinator"],
+    // Item 2 (D-296, question 6, Josh 30 Nov 2026): that ED's own desk or a coordinator corrects
+    // the ED arrival time until the request closes.
+    RECORD_ED_ARRIVAL_TIME: ["ed", "coordinator"],
     /**
      * FD-5 (O-17.11, 2026-09-12). The referrer rings to take a referral back and somebody writes it
      * down. `coordinator` alone, and this is a PLAN JUDGEMENT flagged rather than a ruling: who

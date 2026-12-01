@@ -1827,12 +1827,12 @@
       {
         "path": "src/components/ward-management/ward-flow-event-roles.ts",
         "line": 1,
-        "sha256": "f305e4436a9f754ff704a5fb04ede91c3bd1ea989ce540b23b1d02e5141e23d5"
+        "sha256": "58fbed169c3f87348065bd1872a4c8d850fe2bdc1d738d96b606f8a56999ce13"
       },
       {
         "path": "src/components/ward-management/ward-flow-events.ts",
         "line": 1,
-        "sha256": "c0db1904618ce6f89518b4677556631c7ffcc4e9cf35f17a9c647c188e86ece5"
+        "sha256": "ac87a928567342961045ce341b15303c0511190df1cb8a73af5f09da336c493a"
       },
       {
         "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1862,22 +1862,22 @@
       {
         "path": "src/components/ward-management/ward-flow-reducer.ts",
         "line": 1203,
-        "sha256": "20a646b9c4f8318d6a129427214754c5a575059a4b7c8dc41182e1abdf29dafe"
+        "sha256": "b1422f0fb767bb0999f245d6d6b89df67c896f3b805d4913d102735f0935fb42"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-        "line": 393,
-        "sha256": "b88ab86bbdb7755128b1ac18d1681f678dc27bb8bbe87eb070c5e46f89a85785"
+        "line": 399,
+        "sha256": "6acc9044381817194fecd6a74addb3ab2d8c316b2f3dd8e2ca3e9e6494e39c9b"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
-        "line": 1219,
-        "sha256": "3c204a155d078719596d6fdf3e6574d8c69050e245ffb7245fec5dd610294aef"
+        "line": 1246,
+        "sha256": "7f065464a40d89ede9491482f46eea1684a209000be9eb08556030e248e9e30c"
       },
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
         "line": 457,
-        "sha256": "a35d416c6a2decfa232158748edfa1cf69e3a764e938f822e3b46115378aa342"
+        "sha256": "70fe577961cfbd298e0e1c480598f01606e170d919e4341fc93ef56d396f7747"
       },
       {
         "path": "src/components/ward-management/ward-flow-transport-events.ts",
@@ -1912,7 +1912,7 @@
       {
         "path": "src/components/ward-management/ward-model.ts",
         "line": 1,
-        "sha256": "bda5ad9b0b48bbdb621077004299fd8abe90f81f3db945a565263fe3c0ad6b2d"
+        "sha256": "a3bf142deb153fefb45da83130aaf756d4123e6a64b8fbea85bb80b35f8e1f89"
       },
       {
         "path": "src/components/ward-management/ward-patient-registration-reducer.ts",

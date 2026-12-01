@@ -27,6 +27,8 @@ import { referralDraftBlockedReason, referralDraftMissingFields, type ReferralDr
 import missingStyles from "./ed-raise-missing.module.css";
 import { EdPickerField, EdSegmentedField, EdTimeBox } from "./ed-referral-choices";
 import { EdReferralPatientField } from "./ed-referral-patient-field";
+import { ED_ARRIVAL_LABEL, readEdArrival } from "@/components/ward-management/ward-ed-arrival-time";
+import { EdArrivalTimeField } from "./ed-arrival-time-field";
 import type { EdScreenContext } from "./ed-screen-context";
 import {
   COHORT_OPTIONS,
@@ -129,6 +131,7 @@ export function EdRaiseIntoMovementSection({ ctx }: { ctx: EdScreenContext }) {
 /** What each unanswered question is called in the "Still to answer" list. */
 const MISSING_FIELD_LABELS: Record<ReferralDraftField, string> = {
   patient: "Patient",
+  edArrivalTime: ED_ARRIVAL_LABEL,
   cohort: "Cohort",
   security: "Security",
   sex: "Sex",
@@ -146,6 +149,7 @@ const MISSING_FIELD_LABELS: Record<ReferralDraftField, string> = {
 /** The control that takes focus for each unanswered question (the first radio of a pair). */
 const MISSING_FIELD_TEST_IDS: Record<ReferralDraftField, string> = {
   patient: "ward-ed-referral-patient",
+  edArrivalTime: "ward-ed-referral-ed-arrival-time",
   cohort: "ward-ed-referral-cohort",
   security: "ward-ed-referral-security",
   sex: "ward-ed-referral-sex",
@@ -178,6 +182,8 @@ function EdRaiseIntoMovementForm({ ctx }: { ctx: EdScreenContext }) {
     referralFieldsDisabled,
     referralSaveMessage,
     movements,
+    now,
+    dayZero,
   } = ctx;
   // Item 32 (30 Nov 2026 rulings): a refused second bed request links to the open one, when this
   // desk can see it. Open is `isOpen`'s rule: not closed and not arrived.
@@ -189,7 +195,9 @@ function EdRaiseIntoMovementForm({ ctx }: { ctx: EdScreenContext }) {
       : undefined;
   const formRef = useRef<HTMLFormElement>(null);
   const [attempted, setAttempted] = useState(false);
-  const answers = { ...draft, patientFound: draft.patientId !== undefined };
+  // Item 2 (D-296, question 4): the ED arrival time is required on this form.
+  const edArrival = readEdArrival(draft.edArrivalTime, draft.edArrivalDate, now, dayZero).kind;
+  const answers = { ...draft, patientFound: draft.patientId !== undefined, edArrival };
   const referralBlocked = referralDraftBlockedReason(answers);
   const missing = attempted ? referralDraftMissingFields(answers) : [];
   const isMissing = (field: ReferralDraftField) => missing.includes(field);
@@ -267,6 +275,13 @@ function EdRaiseIntoMovementForm({ ctx }: { ctx: EdScreenContext }) {
                 };
               })
             }
+          />
+          <EdArrivalTimeField
+            answer={draft}
+            now={now}
+            dayZero={dayZero}
+            missing={isMissing("edArrivalTime")}
+            onChange={(next) => setDraft((current) => ({ ...current, ...next }))}
           />
           <EdSegmentedField<Cohort>
             label="Cohort"

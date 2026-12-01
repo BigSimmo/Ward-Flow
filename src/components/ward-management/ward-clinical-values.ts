@@ -157,6 +157,9 @@ export const CLINICAL_VALUES = {
 
   // ---- Emergency department waits -----------------------------------------------------------
   // The four ED wait steps of D-108 item 2 stand (D-187 item 5); each name says which step it is.
+  // D-296 (item 2): the ED waits below, the access target and the 24 hour mark included, are
+  // measured from the recorded ED arrival (`Movement.openedAt`, typed on the ED form). The values
+  // do not change.
   edElevatedPressure: {
     ...SIGNED_BY_JOSH,
     name: "ED pressure shown as elevated, and ED wait step 1 (Ask wards), from a wait of",

@@ -1,4 +1,5 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
+import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
@@ -137,11 +138,12 @@ export function missedRequestCheck(input: {
   // One records object, so the resolver builds its index once for the whole check.
   const records = { patients, referrals, movements };
   const windowMinutes = CLINICAL_VALUES.missedRequestWindow.value;
-  const open = movements.filter(isOpen).sort((a, b) => a.openedAt - b.openedAt);
+  // Item 2 (D-296): the window runs from when the request was made, not from the ED arrival.
+  const open = movements.filter(isOpen).sort((a, b) => requestMadeAt(a) - requestMadeAt(b));
   const items: MissedRequestItem[] = [];
 
   for (const movement of open) {
-    const due = movement.openedAt + windowMinutes;
+    const due = requestMadeAt(movement) + windowMinutes;
     // Any sign a ward was ever asked counts, including one that has since declined or been withdrawn.
     const asked =
       movement.referredAt !== undefined ||

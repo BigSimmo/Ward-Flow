@@ -440,6 +440,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     // somebody INTO this department's own list, which is the opposite of turning them away. It
     // cannot decline, cannot close a door, and carries no reason field to hold one.
     RECORD_ARRIVED_IN_DEPARTMENT: false,
+    // Item 2 (D-296): records when a person reached the ED. A time, never a refusal.
+    RECORD_ED_ARRIVAL_TIME: false,
     // Records whether a patient's medical workup is done. NOT a refusal: "not cleared" is a
     // clinical status about the patient's own state, not a decision to decline them a bed or a
     // review, and nothing in the reducer treats it as one.
@@ -1376,6 +1378,8 @@ describe("Referral privacy — structural", () => {
       "secureBedNeeded",
       "involuntaryBedNeeded",
       "highAcuityNursingNeeded",
+      // Item 28 (D-305): a fact about where the REQUEST goes, never about the person.
+      "coordinatorToPlace",
     ].sort(),
     emergency_department: ["kind", "edId", "purpose"].sort(),
     // D-74: what the arm is for, follow-up or assess for admission. A fixed list, never typed.
@@ -1405,6 +1409,7 @@ describe("Referral privacy — structural", () => {
       secureBedNeeded: false,
       involuntaryBedNeeded: false,
       highAcuityNursingNeeded: false,
+      coordinatorToPlace: true,
     };
     const canonicalEd: Required<Extract<ReferralDestination, { kind: "emergency_department" }>> = {
       kind: "emergency_department",
@@ -1499,6 +1504,8 @@ describe("Referral privacy — structural", () => {
             secureBedNeeded: false,
             involuntaryBedNeeded: false,
             highAcuityNursingNeeded: false,
+            // Item 28 (D-305): set only on an arm naming no ward; here only so every field is present.
+            coordinatorToPlace: true,
           },
           state: "accepted",
           acceptedUnitId: "rph-adult-secure",

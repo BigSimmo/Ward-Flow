@@ -17,6 +17,10 @@ governance sign-off before real patient use (D-54).
   `signedOn`. The type will not accept one without the other.
 - **Other figures seen** lists a different figure another screen or document used for the same rule.
   Where screens disagreed, the figure the main app runs on was kept.
+- **Where an ED wait starts (D-296, item 2):** every Emergency department wait below, the access
+  target and the 24 hour mark included, is measured from the person's recorded ED arrival time,
+  typed on the ED's "Ask for a bed" form. The values do not change. A request raised with no
+  typed arrival still opens at the time it was raised.
 - **Unknown legal status (D-69):** on 20 Oct 2026 (2:02 PM AWST) Josh ruled, in his own words:
   "Needs an involuntary-capable bed until status is set." A referral with no legal status recorded needs an involuntary-capable bed and
   never defaults to Voluntary. This is an allocation rule, not a threshold, so it is not in the table.

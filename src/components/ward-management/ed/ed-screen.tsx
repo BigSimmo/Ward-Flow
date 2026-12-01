@@ -20,6 +20,7 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { referralDraftBlockedReason } from "./ed-blocked-reasons";
+import { readEdArrival } from "@/components/ward-management/ward-ed-arrival-time";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { allEmergencyDepartments, edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { ArrivalTimeModal } from "@/components/ward-management/referrals/arrival-time-modal";
@@ -160,13 +161,18 @@ export function EdScreen({ edId }: EdScreenProps) {
   function recordEdStep(event: EdStepEvent) {
     const subject = "referralId" in event ? { referralId: event.referralId } : { movementId: event.movementId };
     const who = patientOf(subject).formalName;
+    const previousArrival =
+      event.type === "RECORD_ED_ARRIVAL_TIME" ? movements.find((m) => m.id === event.movementId)?.openedAt : undefined;
     runStep(event, {
       success: edStepSaid(event, who),
       // Audit 1 CS-07: a Form 1A receipt is taken back by the legal form undo, as on Legal forms.
       undo: (at) =>
         event.type === "RECORD_LEGAL_FORM_RECEIVED" || event.type === "RECORD_LEGAL_FORM_CODE"
           ? { type: "UNDO_LEGAL_FORM_RECORD", role: "ed", now: at, movementId: event.movementId }
-          : { type: "UNDO_ED_STEP", role: "ed", now: at, ...subject },
+          : event.type === "RECORD_ED_ARRIVAL_TIME" && previousArrival !== undefined
+            ? // Item 2 (D-296): Undo sends the previous time back, kept in the history like any change.
+              { ...event, now: at, arrivedAt: previousArrival, expectedArrivedAt: event.arrivedAt }
+            : { type: "UNDO_ED_STEP", role: "ed", now: at, ...subject },
       undone: edStepUndone(who, event),
     });
   }
@@ -349,8 +355,12 @@ export function EdScreen({ edId }: EdScreenProps) {
     // The patient check (A2-1) has no field to narrow, so it is read from
     // `referralDraftBlockedReason` itself: Enter must not raise a referral for nobody.
     const { cohort, security, sex, gender, legalStatus, urgency, observation, highAcuity } = draft;
+    // Item 2 (D-296): the typed ED arrival time, required here and never later than now.
+    const arrival = readEdArrival(draft.edArrivalTime, draft.edArrivalDate, now, dayZero);
     if (
-      referralDraftBlockedReason({ ...draft, patientFound: draft.patientId !== undefined }) !== undefined ||
+      arrival.kind !== "ok" ||
+      referralDraftBlockedReason({ ...draft, patientFound: draft.patientId !== undefined, edArrival: arrival.kind }) !==
+        undefined ||
       cohort === undefined ||
       security === undefined ||
       sex === undefined ||
@@ -373,6 +383,7 @@ export function EdScreen({ edId }: EdScreenProps) {
           // gender prefill in `draft.gender` above.
           referralId: raisingFromReferralId,
           ...(draft.patientId === undefined ? {} : { patientId: draft.patientId }),
+          edArrivedAt: arrival.arrivedAt,
           draft: {
             cohort,
             security,

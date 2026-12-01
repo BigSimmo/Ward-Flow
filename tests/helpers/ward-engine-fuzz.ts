@@ -2737,6 +2737,17 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       };
     },
   ],
+  // Item 2 (D-296): add or correct an ED request's arrival time, at or before when it was made. Weight
+  // 0 and last in the list, so only the coverage sweep sends it and every other builder's weighted
+  // draws (the seeded worlds the archive and M1c tests build) stay as they were.
+  [
+    0,
+    movementEvent(
+      "RECORD_ED_ARRIVAL_TIME",
+      (movement) => movement.originEdId !== undefined && !movement.closure,
+      (_state, random, movement) => ({ arrivedAt: movement.openedAt - Math.floor(random() * 240 + 1) }),
+    ),
+  ],
 ];
 
 /**

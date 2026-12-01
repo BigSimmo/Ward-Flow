@@ -249,6 +249,26 @@ export type WardFlowEvent =
        */
       referralId?: string;
       patientId?: PatientId;
+      /** Item 2 (D-296): when the person reached the ED, typed on the ED form. Never later than `now`. */
+      edArrivedAt?: Instant;
+    }
+  | {
+      /**
+       * Item 2 (D-296): add or correct the ED arrival time of an open ED bed request. The latest
+       * entry wins, since this is a correction; each earlier time stays in `edArrivalHistory`.
+       */
+      type: "RECORD_ED_ARRIVAL_TIME";
+      role: WardFlowRole;
+      now: Instant;
+      movementId: string;
+      arrivedAt: Instant;
+      /**
+       * Undo only: the time this Undo takes back. Refused when the arrival time has changed since,
+       * so an older toast's Undo can never overwrite a later correction, from this desk or another.
+       */
+      expectedArrivedAt?: Instant;
+      /** The ED desk recording it; must be the movement's origin ED. */
+      actingPlaceId?: string;
     }
   | {
       /**

@@ -43,6 +43,16 @@ import type { ReferralSendEventHelpers, WardFlowState } from "./ward-flow-reduce
 import { isCommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
 import { communityPurposeOf } from "@/components/ward-management/ward-referrals";
 import { OPEN_BED_REQUEST_REFUSAL } from "@/components/ward-management/ward-refusal-words";
+import {
+  ED_ARRIVAL_AFTER_REQUEST_REFUSAL,
+  ED_ARRIVAL_CHANGED_SINCE_REFUSAL,
+  ED_ARRIVAL_CLOSED_REFUSAL,
+  ED_ARRIVAL_FUTURE_REFUSAL,
+  ED_ARRIVAL_NEEDS_ED_REFUSAL,
+  ED_ARRIVAL_NOT_ED_REFUSAL,
+  ED_ARRIVAL_OTHER_ED_REFUSAL,
+  requestMadeAt,
+} from "@/components/ward-management/ward-ed-arrival-time";
 
 /**
  * Raising, sending, correcting and withdrawing a referral: `reduceClinicalEvent`'s cases for these
@@ -61,7 +71,8 @@ export type ReferralSendEvent = Extract<
       | "WITHDRAW_WARD_REQUEST"
       | "ADD_REFERRAL_CORRECTION"
       | "CHANGE_URGENCY"
-      | "CHANGE_LEGAL_STATUS";
+      | "CHANGE_LEGAL_STATUS"
+      | "RECORD_ED_ARRIVAL_TIME";
   }
 >;
 
@@ -318,26 +329,37 @@ export function reduceReferralSendEvent(
        * history carries the recorded request and acceptance times instead of the pull time.
        */
       const edReferral = department && continuedAcceptance ? raisedFrom : undefined;
+      // Item 2 (D-296): the ED arrival time typed on the ED form starts the ED clock. The request
+      // itself was made now, kept as `requestedAt`.
+      const typedArrival: unknown = event.edArrivedAt;
+      if (typedArrival !== undefined) {
+        if (!department) return reject(state, event, ED_ARRIVAL_NEEDS_ED_REFUSAL);
+        if (typeof typedArrival !== "number" || !Number.isFinite(typedArrival))
+          return reject(state, event, "RAISE_REFERRAL edArrivedAt must be a valid time");
+        if (typedArrival > event.now) return reject(state, event, ED_ARRIVAL_FUTURE_REFUSAL);
+      }
+      const edArrivedAt = typeof typedArrival === "number" ? typedArrival : undefined;
       /**
-       * Item 2 (30 Nov 2026 rulings, CLIN Q2): the ED 24 hour clock starts at the recorded ED
-       * arrival. The arrival is the linked referral's earliest recorded presence:
-       * `inDepartmentAt` or `triagedAt`, whichever came first (triage implies presence, as
-       * `hasArrivedInDepartment` reads it; the earlier one never hides time already waited). A journey with no recorded arrival opens as before. Marking it
-       * `edArrivalNotRecorded` (the D-210 item 4 pattern) waits for an ED arrival field.
+       * Item 2 (30 Nov 2026 rulings, CLIN Q2): with no typed arrival, a continued ED acceptance
+       * starts at the linked referral's earliest recorded presence: `inDepartmentAt` or
+       * `triagedAt`, whichever came first (triage implies presence, as `hasArrivedInDepartment`
+       * reads it; the earlier one never hides time already waited).
        */
       const presence = [raisedFrom?.inDepartmentAt, raisedFrom?.triagedAt].filter(
         (at): at is Instant => at !== undefined,
       );
-      // Fable review (30 Nov 2026): only a continued ED acceptance starts at the arrival for now. A
-      // raise from a referral that was not continued keeps the raise time, which the missed-request,
+      // Fable review (30 Nov 2026): only a continued ED acceptance starts at the arrival. A raise
+      // from a referral that was not continued keeps the raise time, which the missed-request,
       // handover and since-last-look checks read as when the request was made.
       const recordedEdArrival = edReferral && presence.length > 0 ? Math.min(...presence) : undefined;
       const openedAt =
-        recordedEdArrival !== undefined
-          ? Math.min(recordedEdArrival, event.now)
-          : edReferral
-            ? Math.min(edReferral.raisedAt, event.now)
-            : event.now;
+        edArrivedAt !== undefined
+          ? edArrivedAt
+          : recordedEdArrival !== undefined
+            ? Math.min(recordedEdArrival, event.now)
+            : edReferral
+              ? Math.min(edReferral.raisedAt, event.now)
+              : event.now;
       const acceptedAt = continuedAcceptance
         ? Math.min(continuedAcceptance.decidedAt ?? event.now, event.now)
         : undefined;
@@ -356,8 +378,12 @@ export function reduceReferralSendEvent(
                 : { transportNeed: { needed: false, at: event.now } }),
             }),
         openedAt,
-        // `edArrivalNotRecorded` is not written yet (Fable review, 30 Nov 2026): the ED form has no
-        // arrival field, so every ordinary request would lose its clock. Its readers stay in place.
+        requestedAt: event.now,
+        ...(edArrivedAt === undefined
+          ? {}
+          : { edArrivalHistory: [{ at: event.now, by: event.role, arrivedAt: edArrivedAt }] }),
+        // `edArrivalNotRecorded` is not written yet (Fable review, 30 Nov 2026): step 2c writes it
+        // once every ED wait reader uses the shared helpers. Its readers stay in place.
         patientId,
         // `undefined` when nobody referred this person, a real answer. Never a manufactured id: the
         // guard above refuses anything that does not resolve.
@@ -446,7 +472,8 @@ export function reduceReferralSendEvent(
               ]
             : [
                 {
-                  at: openedAt,
+                  // Item 2: the request was made now; only the ED clock may start earlier.
+                  at: continuedAcceptance ? openedAt : event.now,
                   to: continuedAcceptance ? "accepted_awaiting_bed" : "placement_requested",
                   by: event.role,
                 },
@@ -1285,6 +1312,36 @@ export function reduceReferralSendEvent(
           ...movement.statusChanges,
           { at: event.now, from: movement.legalStatus, to: event.legalStatus, by: event.role, reason: event.reason },
         ],
+      };
+      decision.outcome = "accepted";
+      decision.reasonCode = "none";
+      return replaceMovement(state, movement.id, updated);
+    }
+
+    case "RECORD_ED_ARRIVAL_TIME": {
+      // Item 2 (D-296, question 6): add or correct the ED arrival time. The latest entry wins, as
+      // a correction; every earlier time stays in `edArrivalHistory`. Nothing else moves.
+      const movement = findMovement(state, event.movementId);
+      if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);
+      if (movement.originEdId === undefined) return reject(state, event, ED_ARRIVAL_NOT_ED_REFUSAL);
+      if (movement.closure) return reject(state, event, ED_ARRIVAL_CLOSED_REFUSAL);
+      if (event.role === "ed" && event.actingPlaceId !== undefined && event.actingPlaceId !== movement.originEdId)
+        return reject(state, event, ED_ARRIVAL_OTHER_ED_REFUSAL);
+      const arrivedAt: unknown = event.arrivedAt;
+      if (typeof arrivedAt !== "number" || !Number.isFinite(arrivedAt) || arrivedAt > event.now)
+        return reject(state, event, ED_ARRIVAL_FUTURE_REFUSAL);
+      if (arrivedAt > requestMadeAt(movement)) return reject(state, event, ED_ARRIVAL_AFTER_REQUEST_REFUSAL);
+      if (event.expectedArrivedAt !== undefined && event.expectedArrivedAt !== movement.openedAt)
+        return reject(state, event, ED_ARRIVAL_CHANGED_SINCE_REFUSAL);
+      if (arrivedAt === movement.openedAt) return state;
+      // The first correction keeps the time it replaces, with no invented recording time or author.
+      const earlier = movement.edArrivalHistory ?? [{ arrivedAt: movement.openedAt }];
+      const updated: Movement = {
+        ...movement,
+        openedAt: arrivedAt,
+        // Kept from now on, so a later correction cannot move "when the request was made".
+        requestedAt: requestMadeAt(movement),
+        edArrivalHistory: [...earlier, { at: event.now, by: event.role, arrivedAt }],
       };
       decision.outcome = "accepted";
       decision.reasonCode = "none";

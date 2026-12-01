@@ -95,9 +95,13 @@ import {
   BED_SECURITY_UNANSWERED,
 } from "./referral-submission";
 import * as warn from "./referral-send-warnings";
+import { COORDINATOR_TO_PLACE, wardsMatchingNeed } from "@/components/ward-management/ward-referrals";
+import { deskRoleForAccess } from "@/components/ward-management/ward-desk";
+import { useWardAccessEnabled } from "@/components/ward-management/shell/ward-shell-public-context";
 import {
   type MockPatientProfile,
   NOT_RECORDED,
+  coordinatorToPlaceDestination,
   wardReferralDestinations,
   SAMPLE_PATIENTS,
   NO_PATIENT_KEY,
@@ -160,6 +164,7 @@ export function useWardReferralDrawerState({
   // Feature 11: sent as the referral's source; a ward page as its own ward (access plan 8, Josh 15 Oct 2026).
   const gate = useRoleGate();
   const access = useEffectiveWardAccess();
+  const accessEnabled = useWardAccessEnabled();
   const pathname = usePathname() ?? "";
   const deskRole = access.role === "coordinator" || access.role === "admin" ? wardChromeRole(pathname) : access.role;
   const myProfile = profileForChromeRole(deskRole); // Live audit 8 Nov 2026: a desk names itself.
@@ -741,22 +746,34 @@ export function useWardReferralDrawerState({
   /** The chosen wards still offered, so a ward the match no longer lists (the sending ward, or one a
    *  changed need rules out) neither counts toward the cap nor is sent to. */
   const offeredUnitIds = selectedUnitIds.filter((id) => realTimeMatch.sortedUnits.some((unit) => unit.unitId === id));
+  const wardNeeds = { sex: referralSex, gender: referralGender, security, legalStatus: sentLegal, highAcuity };
+  // Item 28 (D-305; Josh, 30 Nov 2026, questions 1 to 3): an ED or community referrer whose person
+  // no open ward matches sends to the bed coordinator, with no tick box. A ward closed to
+  // admissions does not match. A sending ward, or a desk the change is recorded under that is not an
+  // ED or community team (a coordinator's own referral, `stampDesk`), keeps today's empty state.
+  const coordinatorCohort = movementCohort ?? ageBand;
+  const recordedSender = accessEnabled ? deskRoleForAccess(access) : sourceKind;
+  const coordinatorToPlace =
+    destType === "ward" &&
+    !sendingWard &&
+    (recordedSender === "ed" || recordedSender === "community") &&
+    (security === "Secure" || security === "Open") &&
+    !!coordinatorCohort &&
+    offeredUnitIds.length === 0 &&
+    wardsMatchingNeed(units, { cohort: coordinatorCohort, secure: security === "Secure" }).length === 0;
   const selectedDestinations: ReferralDestination[] =
     destType === "ward"
-      ? wardReferralDestinations(offeredUnitIds, {
-          sex: referralSex,
-          gender: referralGender,
-          security,
-          legalStatus: sentLegal,
-          highAcuity,
-        })
+      ? coordinatorToPlace
+        ? [coordinatorToPlaceDestination(wardNeeds)]
+        : wardReferralDestinations(offeredUnitIds, wardNeeds)
       : !selectedRecipient
         ? []
         : destType === "community"
           ? communityDestinations(selectedRecipient, communityPurpose)
           : [{ kind: "emergency_department", edId: selectedRecipient, purpose: "psychiatric_review" }];
-  const recipientLabels =
-    destType === "ward"
+  const recipientLabels = coordinatorToPlace
+    ? [COORDINATOR_TO_PLACE]
+    : destType === "ward"
       ? selectedDestinations
           .map((destination) =>
             destination.kind === "psychiatric_ward"
@@ -1500,6 +1517,7 @@ export function useWardReferralDrawerState({
     filteredPatients,
     addNewPatient,
     realTimeMatch,
+    coordinatorToPlace,
     selectedDestinations,
     recipientLabels,
     patientError,

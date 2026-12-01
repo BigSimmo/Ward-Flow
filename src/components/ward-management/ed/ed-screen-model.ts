@@ -6,6 +6,7 @@ import { transportLeg } from "@/components/ward-management/ward-derivations";
 import {
   type DueSoonThresholds,
   formatElapsed,
+  formatInstantWithDay,
   type Instant,
   perthCalendarDay,
   perthMidnight,
@@ -323,6 +324,14 @@ export type ReferralDraftState = {
   legalFormDueAtDate: string;
   legalFormDueAtTime: string;
   /**
+   * Item 2 (D-296): the ED arrival time as typed, `HH:MM` or am/pm, and the date from "Earlier day"
+   * (`YYYY-MM-DD`, blank when the day is worked out from the time). Never prefilled with now.
+   */
+  edArrivalTime: string;
+  edArrivalDate: string;
+  /** Whether "Earlier day" was opened, so the date field shows. */
+  edArrivalEarlierDay: boolean;
+  /**
    * A2-1 (audit 13 Oct 2026): who the referral is for. A registered person found by name or UMRN,
    * or the clinician's explicit "Not yet identified". Neither chosen blocks the form, so a referral
    * is never filed for a person nobody named.
@@ -392,6 +401,10 @@ export const DEFAULT_DRAFT: ReferralDraftState = {
   // become a default here.
   legalFormDueAtDate: "",
   legalFormDueAtTime: "",
+  // Item 2 (D-296, question 4): required, and blank. "Arrived now" is never filled in for anyone.
+  edArrivalTime: "",
+  edArrivalDate: "",
+  edArrivalEarlierDay: false,
   patientId: undefined,
   unidentified: false,
 };
@@ -715,7 +728,8 @@ export type EdStepEvent = Extract<
       | "RECORD_ED_PRESENTATION"
       | "HANDOVER_READY"
       | "REQUEST_PSYCH_REVIEW"
-      | "RECORD_PSYCH_REVIEW_SEEN";
+      | "RECORD_PSYCH_REVIEW_SEEN"
+      | "RECORD_ED_ARRIVAL_TIME";
   }
 >;
 
@@ -745,6 +759,9 @@ function edStepFact(event: EdStepEvent): string {
   switch (event.type) {
     case "RECORD_ARRIVED_IN_DEPARTMENT":
       return "Marked arrived in department";
+    case "RECORD_ED_ARRIVAL_TIME":
+      // Item 2 (D-296): "ED arrival time changed to 2:20 pm", on the screen's am/pm face.
+      return `ED arrival time changed to ${formatInstantWithDay(event.arrivedAt, event.now)}`;
     case "RECORD_EXAMINATION":
       return "Examination recorded";
     case "RECORD_MEDICAL_CLEARANCE":

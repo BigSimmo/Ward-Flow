@@ -107,6 +107,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   RECORD_EXAMINATION: { category: "patient", plainWording: "Psychiatric examination outcome recorded" },
   RECORD_MEDICAL_CLEARANCE: { category: "patient", plainWording: "Medical clearance status updated" },
   RECORD_ARRIVED_IN_DEPARTMENT: { category: "patient", plainWording: "Patient arrived in department" },
+  RECORD_ED_ARRIVAL_TIME: { category: "patient", plainWording: "ED arrival time recorded" },
   RECORD_TRANSPORT_NEED: { category: "patient", plainWording: "Transport requirement recorded" },
   RECORD_NO_REFERRAL: { category: "patient", plainWording: "No external referral noted" },
   RECORD_ED_OUTCOME: { category: "patient", plainWording: "Emergency Department outcome recorded" },

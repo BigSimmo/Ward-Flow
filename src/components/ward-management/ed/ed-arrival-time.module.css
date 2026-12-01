@@ -1,0 +1,62 @@
+/* Item 2 (D-296): the ED arrival time on "Ask for a bed". One typed time box, an optional date
+ * under it after "Earlier day", and one quiet helper line under them. Kit tokens only. */
+
+.boxes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* The date sits under the time, so a full day and month never clips in the narrow column. */
+.boxes > * {
+  min-inline-size: 0;
+}
+
+.helperRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.375rem;
+  row-gap: 0.125rem;
+  margin: 0;
+}
+
+.helper {
+  margin: 0;
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.helper[data-state="read"] {
+  color: var(--wf-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.earlier {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wf-accent-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.earlier:hover {
+  text-decoration-color: currentColor;
+}
+
+.earlier:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.dateBox {
+  display: flex;
+  flex-direction: column;
+}
