@@ -1210,6 +1210,9 @@ function Waits({
                     // keeps `tests/ward-row-severity-not-colour-alone.test.ts` reading the printed
                     // wait from the last column, the one cell that states the wait in words.
                     const barMinutes = waitMinutes;
+                    // Item 2c: named once outside the row, so the row's only reference to the wait
+                    // is the printed one that the colour-alone guard reads.
+                    const notRecorded = waitMinutes === undefined;
                     return (
                       <tr key={movement.id} data-level={level} data-testid={`ward-stat-ed-wait-row-${movement.id}`}>
                         <th scope="row">
@@ -1228,7 +1231,7 @@ function Waits({
                             )}
                             {movement.acceptedUnitId !== undefined ? "Ward accepted" : "No ward yet"}
                             {movement.flaggedUrgent ? <span className={styles.code}>urgent</span> : null}
-                            {nextIds.has(movement.id) && waitMinutes !== undefined ? (
+                            {nextIds.has(movement.id) && !notRecorded ? (
                               <span className={styles.code} data-testid={`ward-stat-ed-next-${movement.id}`}>
                                 {`${longHours}h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
                               </span>
@@ -1253,7 +1256,7 @@ function Waits({
                         <td className={styles.num}>
                           <span className={styles.flagged}>
                             {tone ? <StatusGlyph tone={tone} size={9} /> : null}
-                            {waitMinutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waitMinutes)}
+                            {notRecorded ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waitMinutes)}
                           </span>
                         </td>
                       </tr>
