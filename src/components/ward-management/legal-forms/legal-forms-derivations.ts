@@ -21,7 +21,7 @@ import {
   ORDER_ENDING_FORM_CODE,
 } from "./legal-form-progression";
 export { currentLegalDueAt } from "./legal-form-progression";
-import { typedClock, typedTimePhrase } from "./legal-time-as-typed";
+import { typedClock, typedTimeLine } from "./legal-time-as-typed";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
@@ -229,11 +229,11 @@ export function legalDeadlineText(movement: Movement, now: Instant, dayZero?: Da
   if (end?.kind === "recorded") {
     return position.typedEndAt === undefined
       ? "Form ended"
-      : `Form ended; expiry was ${typedClock(position.typedEndAt, now, dayZero)}`;
+      : `Form ended; end time was ${typedClock(position.typedEndAt, now, dayZero)}`;
   }
   if (position.dueAt !== undefined) {
     // Legal times only as typed (31 Oct 2026): "Form expiry ends 15:42 as typed", never a count.
-    return `Form expiry ${typedTimePhrase(position.dueAt, now, dayZero)}`;
+    return `${typedTimeLine(position.dueAt, now, dayZero)}`;
   }
   /*
    * 🔴 ONE WORDING FOR AN ABSENT DEADLINE, NOT TWO — Ward Lead's ruling, 2026-09-12.
@@ -246,8 +246,8 @@ export function legalDeadlineText(movement: Movement, now: Instant, dayZero?: Da
    * sentence was reaching for, without asserting anything.
    */
   // Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait.
-  if (edWaitStart(movement) === undefined) return `No deadline recorded; ${ED_ARRIVAL_NOT_RECORDED}`;
-  return `No deadline recorded; ${elapsedLabel(movement, now)} in the emergency department`;
+  if (edWaitStart(movement) === undefined) return `No end time recorded; ${ED_ARRIVAL_NOT_RECORDED}`;
+  return `No end time recorded; ${elapsedLabel(movement, now)} in the emergency department`;
 }
 
 export type LegalFormBreakdownRow = {
@@ -311,7 +311,7 @@ export function legalFormRowClassification(
     throw new Error(`legalFormRowClassification called on movement ${movement.id}, which carries no legal form`);
   }
   if (isLegalDeadlineBreached(movement, now)) {
-    return { tone: "danger", chip: { level: "urgent", text: "Form expiry passed" }, reasonLevel: "danger" };
+    return { tone: "danger", chip: { level: "urgent", text: "Form end time passed" }, reasonLevel: "danger" };
   }
   const reminder = legalExpiryReminderOf(movement, now, thresholds);
   if (reminder !== undefined) {
@@ -320,7 +320,7 @@ export function legalFormRowClassification(
     const window = formatReminderHours(reminderHours(reminder, thresholds));
     return {
       tone: "warning",
-      chip: { level: reminder === "within-urgent" ? "urgent" : "stalled", text: `Expires within ${window}` },
+      chip: { level: reminder === "within-urgent" ? "urgent" : "stalled", text: `Ends within ${window}` },
       reasonLevel: "warning",
     };
   }
@@ -340,7 +340,7 @@ export function legalFormRowClassification(
      */
     return {
       tone: "warning",
-      chip: { level: "stalled", text: "No deadline recorded" },
+      chip: { level: "stalled", text: "No end time recorded" },
       reasonLevel: "warning",
     };
   }
@@ -425,5 +425,5 @@ export function legalExpiryReminderText(summary: LegalExpiryReminderSummary): st
   if (summary.withinSoon > 0) parts.push(`${summary.withinSoon} within ${formatReminderHours(summary.soonHours)}`);
   if (parts.length === 0) return undefined;
   const total = summary.withinUrgent + summary.withinSoon;
-  return `Synthetic demo reminder: ${total} recorded form ${total === 1 ? "expiry is" : "expiries are"} close (${parts.join(", ")}).`;
+  return `Synthetic demo reminder: ${total} recorded form ${total === 1 ? "end time is" : "end times are"} close (${parts.join(", ")}).`;
 }

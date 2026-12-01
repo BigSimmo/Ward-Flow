@@ -545,7 +545,7 @@ export function WardDailySheet({
         </Card>
 
         <SheetGroup
-          heading="Who is stuck"
+          heading="Who is held up"
           headingId={`${baseId}-ward-daily-sheet-stuck-heading`}
           testId="ward-daily-sheet-stuck"
           emptyText={`Nobody on this ward is recorded as held up with a discharge due ${HELD_UP_WINDOW}.`}

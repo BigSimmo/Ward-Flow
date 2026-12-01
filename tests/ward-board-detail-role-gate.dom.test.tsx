@@ -49,7 +49,7 @@ describe("the board's bed record follows the permission matrix", () => {
     expect(within(detail).getByRole("button", { name: "Move the date" })).toBeInTheDocument();
   });
 
-  it("does not offer the site bed manager steps its role may not take, and keeps Record hold-up", () => {
+  it("does not offer the site bed manager steps its role may not take, and keeps Record held-up reason", () => {
     setDeskRole("bed_manager", "/bedchart/ward/board");
     const detail = openAnOccupiedBed();
     expect(within(detail).queryByTestId("ward-board-stepdown-toggle")).toBeNull();
@@ -57,6 +57,6 @@ describe("the board's bed record follows the permission matrix", () => {
     expect(within(detail).queryByTestId("ward-board-record-leaving")).toBeNull();
     expect(within(detail).queryByTestId("ward-board-away-at-ed")).toBeNull();
     expect(within(detail).queryByRole("button", { name: "Move the date" })).toBeNull();
-    expect(within(detail).getByRole("button", { name: "Record hold-up" })).toBeInTheDocument();
+    expect(within(detail).getByRole("button", { name: "Record held-up reason" })).toBeInTheDocument();
   });
 });

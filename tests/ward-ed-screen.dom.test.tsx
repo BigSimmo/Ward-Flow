@@ -1116,7 +1116,7 @@ describe("Form 1A receipt handling (T2r fix round, finding 10: renamed — the s
     // The form column reads only the typed legalForm.dueAt, and WF-001 carries none — never a
     // computed 72h/24h figure.
     const expiryLine = screen.getByTestId("ward-ed-form-expiry-WF-001");
-    expect(expiryLine).toHaveTextContent("No expiry recorded from the form.");
+    expect(expiryLine).toHaveTextContent("No end time recorded");
     expect(expiryLine.textContent ?? "").not.toMatch(/\b(72|24)h\b|remaining \(/);
     expect(screen.queryByTestId("ward-ed-form-expiry-warning-WF-001")).not.toBeInTheDocument();
 
@@ -1129,7 +1129,7 @@ describe("Form 1A receipt handling (T2r fix round, finding 10: renamed — the s
     // Marking the form received must not fabricate an expiry: the line reads exactly the same
     // as before the click, because it is typed from legalForm.dueAt, never derived from the
     // receipt instant.
-    expect(screen.getByTestId("ward-ed-form-expiry-WF-001")).toHaveTextContent("No expiry recorded from the form.");
+    expect(screen.getByTestId("ward-ed-form-expiry-WF-001")).toHaveTextContent("No end time recorded");
   });
 
   /**
@@ -1149,7 +1149,7 @@ describe("Form 1A receipt handling (T2r fix round, finding 10: renamed — the s
 
     const expiryLine = screen.getByTestId(`ward-ed-form-expiry-${FIRST_RAISED_ID}`);
     expect(expiryLine).toBeInTheDocument();
-    expect(expiryLine).toHaveTextContent("No expiry recorded from the form.");
+    expect(expiryLine).toHaveTextContent("No end time recorded");
     expect(expiryLine.textContent ?? "").not.toMatch(/\b(72|24)h\b|remaining \(/);
     expect(screen.queryByTestId(`ward-ed-form-expiry-warning-${FIRST_RAISED_ID}`)).not.toBeInTheDocument();
   });

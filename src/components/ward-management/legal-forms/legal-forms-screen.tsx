@@ -591,7 +591,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       {
         asAt: formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone }),
         scope:
-          "Legal forms; everyone on a form on the list, including admitted on a form, expiry typed first (highlights do not narrow it)",
+          "Legal forms; everyone on a form on the list, including admitted on a form, end time typed first (highlights do not narrow it)",
       },
     );
   const addTimeTarget = rows.find((movement) => movement.id === addTimeId) ?? null;
@@ -754,7 +754,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         const openWord = form.openCount === 1 ? "open movement" : "open movements";
         const breachClause =
           form.breachedCount > 0
-            ? `, ${form.breachedCount} passed ${form.breachedCount === 1 ? "its deadline" : "their deadlines"}`
+            ? `, ${form.breachedCount} passed ${form.breachedCount === 1 ? "its end time" : "their end times"}`
             : "";
         return <span key={form.name}>{`${form.name}, ${form.openCount} ${openWord}${breachClause}. `}</span>;
       })}
@@ -1076,22 +1076,22 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         <p className={styles.srOnly}>
           {shownView === "seclusion"
             ? "Seclusion rooms, seclusion and restraint in use, and incidents, ward by ward."
-            : "Recorded forms and deadlines for open movements."}
+            : "Recorded forms and end times for open movements."}
         </p>
         <span className={`${styles.prototypeBadge} ${styles.srOnly}`} data-ward-type-floor="badge">
           Synthetic prototype
         </span>
         <dl className={styles.srOnly} aria-label="Legal forms summary">
           <div data-tone={passed > 0 ? "danger" : "quiet"}>
-            <dt>Deadline passed</dt>
+            <dt>End time passed</dt>
             <dd>{passed}</dd>
           </div>
           <div>
-            <dt>Upcoming deadlines</dt>
+            <dt>Upcoming end times</dt>
             <dd>{upcoming}</dd>
           </div>
           <div>
-            <dt>No deadline recorded</dt>
+            <dt>No end time recorded</dt>
             <dd>{noDeadline.length}</dd>
           </div>
           <div>
@@ -1133,7 +1133,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                 </p>
               ) : null}
               {shownView === "clocks" ? (
-                <section aria-label="Legal forms and deadlines" data-testid="ward-legal-forms-groups">
+                <section aria-label="Legal forms and end times" data-testid="ward-legal-forms-groups">
                   {rows.length === 0 ? (
                     <p className={styles.absent}>No open movement carries a legal form.</p>
                   ) : (
@@ -1226,7 +1226,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                 {shownView === "clocks" ? (
                   <section
                     className={styles.groups}
-                    aria-label="Legal forms and deadlines"
+                    aria-label="Legal forms and end times"
                     data-testid="ward-legal-forms-groups"
                   >
                     <p className={styles.srOnly}>
@@ -1249,7 +1249,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                             <span>End time recorded</span>
                             <span className={styles.groupCount}>{withDeadline.length}</span>
                             <span className={styles.groupOrder}>earliest typed time first</span>
-                            <span className={styles.srOnly}>Forms with a deadline recorded</span>
+                            <span className={styles.srOnly}>Forms with an end time recorded</span>
                           </div>
                           {withDeadline.length > 0 ? (
                             <ul className={styles.rowList}>
@@ -1266,7 +1266,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                             <span>No end time recorded</span>
                             <span className={styles.groupCount}>{noDeadline.length}</span>
                             <span className={styles.groupOrder}>longest open first</span>
-                            <span className={styles.srOnly}>Forms with no deadline recorded</span>
+                            <span className={styles.srOnly}>Forms with no end time recorded</span>
                           </div>
                           {noDeadline.length > 0 ? (
                             <>

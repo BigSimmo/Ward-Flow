@@ -269,7 +269,7 @@ function BedMeetingSheetView({
             data-testid="bed-meeting-stuck-referrals"
           >
             <h3 id="bed-meeting-stuck" className={styles.sectionTitle}>
-              Referrals stuck: no reply
+              Referrals held up: no reply
             </h3>
             {stuckReferrals.places.length === 0 ? (
               <p className={styles.empty}>

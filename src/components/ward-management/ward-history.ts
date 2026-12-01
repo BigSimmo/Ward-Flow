@@ -143,7 +143,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   CHANGE_LEGAL_STATUS: { category: "patient", plainWording: "Mental Health Act legal status changed" },
   RECORD_LEGAL_FORM_RECEIVED: { category: "patient", plainWording: "Statutory mental health form received" },
   CORRECT_LEGAL_FORM_RECEIPT: { category: "patient", plainWording: "Statutory form receipt record corrected" },
-  RECORD_LEGAL_FORM_EXPIRY: { category: "patient", plainWording: "Statutory form expiry date recorded" },
+  RECORD_LEGAL_FORM_EXPIRY: { category: "patient", plainWording: "Statutory form end time recorded" },
   RECORD_LEGAL_FORM_WRITTEN: { category: "patient", plainWording: "Statutory form completion recorded" },
   RECORD_LEGAL_FORM_CODE: { category: "patient", plainWording: "Statutory form recorded, written time not entered" },
   RECORD_ED_PRESENTATION: { category: "patient", plainWording: "ED presentation recorded" },

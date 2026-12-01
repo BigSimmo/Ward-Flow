@@ -98,7 +98,7 @@ describe("legalFormOrdered (sort order)", () => {
     }
   });
 
-  it("breaks a tie (typically: several rows with no deadline recorded) by longest wait first", () => {
+  it("breaks a tie (typically: several rows with no end time recorded) by longest wait first", () => {
     function key(movement: Movement): number {
       const dueAt = movement.legalForm?.dueAt;
       return dueAt === undefined ? Infinity : dueAt - NOW;
@@ -155,22 +155,22 @@ describe("legalDeadlineText (byte-for-byte — the wording the build contract's 
   it("states a real, upcoming deadline", () => {
     const movement = synthetic({ legalForm: { code: "4A", kind: "transport", dueAt: NOW + 90 } });
     // D-93 (31 Oct 2026): the typed time only, never "Form expires in 1 h 30 min".
-    expect(legalDeadlineText(movement, NOW)).toBe("Form expiry ends 12:12 pm");
+    expect(legalDeadlineText(movement, NOW)).toBe("Ends 12:12 pm");
   });
 
   it("states a real, passed deadline", () => {
     const movement = synthetic({ legalForm: { code: "4C", kind: "transfer", dueAt: NOW - 45 } });
     // D-93 (31 Oct 2026): the typed time only, never "Form expiry passed 45 min ago".
-    expect(legalDeadlineText(movement, NOW)).toBe("Form expiry ended 9:57 am");
+    expect(legalDeadlineText(movement, NOW)).toBe("Ended 9:57 am");
   });
 
   it("uses the shortlist panel's exact wording for a structurally clockless form (1A, 3B, 3D), always paired with real elapsed time", () => {
     const oneA = synthetic({ legalForm: { code: "1A", kind: "examination" } });
     expect(legalDeadlineText(oneA, NOW)).toBe(
-      `No deadline recorded; ${elapsedLabel(oneA, NOW)} in the emergency department`,
+      `No end time recorded; ${elapsedLabel(oneA, NOW)} in the emergency department`,
     );
     // Never the bare phrase alone — the build contract's central rule.
-    expect(legalDeadlineText(oneA, NOW)).not.toBe("No deadline recorded");
+    expect(legalDeadlineText(oneA, NOW)).not.toBe("No end time recorded");
   });
 
   /**
@@ -194,7 +194,7 @@ describe("legalDeadlineText (byte-for-byte — the wording the build contract's 
     const structural = synthetic({ legalForm: { code: "1A", kind: "examination" } });
 
     expect(legalDeadlineText(clockBearing, NOW)).toBe(
-      `No deadline recorded; ${elapsedLabel(clockBearing, NOW)} in the emergency department`,
+      `No end time recorded; ${elapsedLabel(clockBearing, NOW)} in the emergency department`,
     );
     for (const movement of [clockBearing, structural]) {
       const text = legalDeadlineText(movement, NOW);
@@ -265,7 +265,7 @@ describe("legalFormRowClassification (the visibly-different-row requirement)", (
     const movement = synthetic({ legalForm: { code: "4C", kind: "transfer", dueAt: NOW - 10 } });
     const classification = legalFormRowClassification(movement, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
     expect(classification.tone).toBe("danger");
-    expect(classification.chip).toEqual({ level: "urgent", text: "Form expiry passed" });
+    expect(classification.chip).toEqual({ level: "urgent", text: "Form end time passed" });
     expect(classification.reasonLevel).toBe("danger");
   });
 
@@ -273,13 +273,13 @@ describe("legalFormRowClassification (the visibly-different-row requirement)", (
     const movement = synthetic({ legalForm: { code: "4A", kind: "transport" } });
     const classification = legalFormRowClassification(movement, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
     expect(classification.tone).toBe("warning");
-    expect(classification.chip).toEqual({ level: "stalled", text: "No deadline recorded" });
+    expect(classification.chip).toEqual({ level: "stalled", text: "No end time recorded" });
     // ⚠️ The chip may not say anything about the TYPE. This branch fires only for 4A/4C, which DO
     // normally carry a deadline, so a claim about the type here states the opposite of the truth.
     expect(classification.chip?.text, "the chip asserts something about the form type").not.toMatch(
       /form type|usually|statutory/i,
     );
-    expect(classification.chip?.text).not.toBe("Form expiry passed");
+    expect(classification.chip?.text).not.toBe("Form end time passed");
   });
 
   it("gives a structurally clockless form neutral tone and NO chip — the only case WardRecordRow allows one", () => {
@@ -349,7 +349,7 @@ describe("legal expiry reminders (item 13 synthetic demo, typed expiries only)",
     );
     expect(urgent).toEqual({
       tone: "warning",
-      chip: { level: "urgent", text: "Expires within 1 h" },
+      chip: { level: "urgent", text: "Ends within 1 h" },
       reasonLevel: "warning",
     });
     const soon = legalFormRowClassification(
@@ -357,7 +357,7 @@ describe("legal expiry reminders (item 13 synthetic demo, typed expiries only)",
       NOW,
       DEFAULT_DUE_SOON_THRESHOLDS,
     );
-    expect(soon.chip).toEqual({ level: "stalled", text: "Expires within 3 h" });
+    expect(soon.chip).toEqual({ level: "stalled", text: "Ends within 3 h" });
   });
 
   it("summarises open forms only, and labels the sentence as a synthetic, not legally checked demo", () => {
@@ -370,7 +370,9 @@ describe("legal expiry reminders (item 13 synthetic demo, typed expiries only)",
     const summary = legalExpiryReminderSummary(movements, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
     expect(summary).toEqual({ withinUrgent: 1, withinSoon: 2, urgentHours: 1, soonHours: 3 });
     const text = legalExpiryReminderText(summary);
-    expect(text).toContain("Synthetic demo reminder: 3 recorded form expiries are close (1 within 1 h, 2 within 3 h).");
+    expect(text).toContain(
+      "Synthetic demo reminder: 3 recorded form end times are close (1 within 1 h, 2 within 3 h).",
+    );
     // D-218 (Josh, 14 Nov 2026): the "not legally checked" tail is gone; "Synthetic demo" stays.
     expect(text).not.toContain("not legally checked");
     expect(text, "no Act section numbers on screen (D5)").not.toMatch(/\bs(?:ection)?\.?\s*\d/i);
@@ -410,7 +412,7 @@ describe("current form deadlines across operational outputs", () => {
         thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
       }).content.changes;
     const legalTasks = (movement: Movement) =>
-      buildActionInbox([movement], NOW, []).filter((item) => item.title === "Legal due time passed");
+      buildActionInbox([movement], NOW, []).filter((item) => item.title === "Legal form end time passed");
     const legalFactors = (movement: Movement) =>
       waitFactors(movement, NOW, DEFAULT_DUE_SOON_THRESHOLDS).filter(
         (factor) => factor.label === FORM_TIMING_FACTOR_LABEL,
@@ -441,13 +443,13 @@ describe("current form deadlines across operational outputs", () => {
     const thresholds = { urgentMinutes: 75, soonMinutes: 90 };
     const urgent = synthetic({ legalForm: { code: "1A", dueAt: NOW + 70 } });
     const soon = synthetic({ legalForm: { code: "1A", dueAt: NOW + 80 } });
-    expect(legalFormRowClassification(urgent, NOW, thresholds).chip?.text).toBe("Expires within 1 h 15 min");
+    expect(legalFormRowClassification(urgent, NOW, thresholds).chip?.text).toBe("Ends within 1 h 15 min");
     expect(
       legalFormRowClassification(synthetic({ legalForm: { code: "1A", dueAt: NOW + 10 } }), NOW, {
         urgentMinutes: 15,
         soonMinutes: 90,
       }).chip?.text,
-    ).toBe("Expires within 15 min");
+    ).toBe("Ends within 15 min");
     const summary = legalExpiryReminderSummary([urgent, soon], NOW, thresholds);
     expect(summary).toEqual({ withinUrgent: 1, withinSoon: 1, urgentHours: 1.25, soonHours: 1.5 });
     expect(legalExpiryReminderText(summary)).toContain("1 within 1 h 15 min, 1 within 1 h 30 min");

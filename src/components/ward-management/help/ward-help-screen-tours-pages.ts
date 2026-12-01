@@ -337,7 +337,7 @@ export const MORE_PAGES: readonly Around[] = [
       {
         target: id("ward-board-work-band"),
         title: "Before handover",
-        body: "What needs you before the next handover. They have left, Record hold-up and Mark them back act on each row.",
+        body: "What needs you before the next handover. They have left, Record held-up reason and Mark them back act on each row.",
       },
       {
         target: { sel: '#main-content [role="tablist"][aria-label="Which side of the ward is shown"]' },

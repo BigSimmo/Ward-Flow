@@ -93,7 +93,7 @@ export function LegalFormSummary({
                   : end
                     ? NEXT_FORM_TO_RECORD
                     : movement.formedAt !== undefined
-                      ? "No expiry typed"
+                      ? "No end time recorded"
                       : standingWord(standing, thresholds)}
               </span>
               <span className={p.clockWord}>{legalDeadlineText(movement, now, dayZero)}</span>

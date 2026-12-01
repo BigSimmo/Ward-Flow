@@ -447,7 +447,8 @@ export function EdListsSection({ ctx }: { ctx: EdScreenContext }) {
                         ? "warn"
                         : "quiet";
                 // The stamp keeps the typed clock time only; the line below adds the warning word.
-                const stamp = due === null || due === undefined ? "no deadline" : formatClock24WithDay(due, now);
+                const stamp =
+                  due === null || due === undefined ? "no end time recorded" : formatClock24WithDay(due, now);
                 const typedLine =
                   due === null || due === undefined
                     ? undefined
@@ -479,7 +480,7 @@ export function EdListsSection({ ctx }: { ctx: EdScreenContext }) {
                       </span>
                       <span className={`${styles.lstWhy} ${legal.legalLine}`}>
                         {m.legalForm ? legalFormName(m.legalForm) : "Form"}
-                        {typedLine === undefined ? ". No deadline is recorded against it." : ` · ${typedLine}`}
+                        {typedLine === undefined ? ". No end time is recorded against it." : ` · ${typedLine}`}
                       </span>
                     </span>
                     <span className={styles.lstEnd}>

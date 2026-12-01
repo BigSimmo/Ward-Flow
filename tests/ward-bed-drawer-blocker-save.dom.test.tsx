@@ -88,7 +88,7 @@ function asPhone() {
 function openEditor() {
   const tab = screen.queryByRole("tab", { name: "Leaving" });
   if (tab) fireEvent.click(tab);
-  fireEvent.click(getBedStep(/^(Record|Update) hold-up$/));
+  fireEvent.click(getBedStep(/^(Record|Update) held-up reason$/));
 }
 
 afterEach(() => {
@@ -107,12 +107,12 @@ describe.each([
   it("offers no blocker control where this desk has no handler", () => {
     setup();
     render(drawer(bed()));
-    expect(queryBedStep(/^(Record|Update) hold-up$/)).toBeNull();
+    expect(queryBedStep(/^(Record|Update) held-up reason$/)).toBeNull();
     cleanup();
     render(drawer(bed("Awaiting clean")));
     const tab = screen.queryByRole("tab", { name: "Leaving" });
     if (tab) fireEvent.click(tab);
-    expect(queryBedStep(/^(Record|Update) hold-up$/)).toBeNull();
+    expect(queryBedStep(/^(Record|Update) held-up reason$/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Clear hold-up" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save hold-up" })).toBeNull();
   });
@@ -211,7 +211,7 @@ async function recordBlockerOnScreen(control: ReturnType<typeof commands>) {
   fireEvent.click(occupied.at(-1)!);
   const drawerEl = await screen.findByTestId("bed-telemetry-drawer");
   fireEvent.click(within(drawerEl).getByRole("tab", { name: "Leaving" }));
-  fireEvent.click(getBedStep("Record hold-up", drawerEl));
+  fireEvent.click(getBedStep("Record held-up reason", drawerEl));
   // A16-06: "Awaiting clean" is an empty-bed reason (draft split), so it is not offered here.
   chooseChip("Held up by", "Awaiting pharmacy", drawerEl);
   fireEvent.click(within(drawerEl).getByRole("button", { name: "Save hold-up" }));

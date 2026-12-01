@@ -310,7 +310,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           { sel: "#bed-capacity" },
           "Every bed",
           "One tile per bed with who is in it, the length of stay and any flag. Filter to Needs a look, Due out or Ready.",
-          "Select a bed to record a discharge, move the date or Record hold-up.",
+          "Select a bed to record a discharge, move the date or record a held-up reason.",
         ),
         step(
           "Your daily work",
@@ -391,7 +391,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           // The visible expiry chip: the screen-reader text's parent, beside the time drawn as typed (#1119).
           { sel: '[aria-hidden="true"] + [data-testid^="ward-ed-form-expiry-"]', up: 1 },
           "The legal form",
-          "The Form column shows the form recorded for each person. In the row's menu, Mark Form 1A received and Record expiry from the form let the receiving ward and transport see it.",
+          "The Form column shows the form recorded for each person. In the row's menu, Mark Form 1A received and Record end time from the form let the receiving ward and transport see it.",
         ),
         step(
           "Your daily work",

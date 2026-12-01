@@ -65,7 +65,7 @@ describe("Legal Forms current paper facts", () => {
     fireEvent.change(screen.getByLabelText("Date written"), { target: { value: "23/09/2026" } });
     fireEvent.change(screen.getByLabelText("Time"), { target: { value: "09:30" } });
     expect(screen.getByTestId("ward-legal-forms-clock-preview-WF-AUDIT-LEGAL")).toHaveTextContent(
-      "No expiry is calculated.",
+      "No end time is calculated.",
     );
     fireEvent.click(screen.getByRole("button", { name: "Save time written" }));
     expect(context.dispatch).toHaveBeenCalledWith(

@@ -242,10 +242,10 @@ export function EdFormsPhoneList({ ctx }: { ctx: EdScreenContext }) {
               : legal.ended
                 ? FORM_RECORDED_ENDED.toLowerCase()
                 : due === null || due === undefined
-                  ? "no deadline"
+                  ? "no end time recorded"
                   : due < now
                     ? `passed ${formatInstantWithDay(due, now)}`
-                    : `due ${formatInstantWithDay(due, now)}`;
+                    : `ends ${formatInstantWithDay(due, now)}`;
             const patientInfo = resolveSubjectPatient(m, {
               patients: registryPatients,
               referrals,
@@ -272,7 +272,7 @@ export function EdFormsPhoneList({ ctx }: { ctx: EdScreenContext }) {
                   <span className={styles.lstWhy}>
                     {/* Legal times only as typed (31 Oct 2026): never "passed … ago" or "… away". */}
                     {legal.form
-                      ? `${legalFormNowWords(m)}. ${legal.ended ? `${FORM_RECORDED_ENDED}.` : due === null || due === undefined ? "No deadline is recorded against it." : `${typedTimeLine(due, now, ctx.dayZero)}.`}`
+                      ? `${legalFormNowWords(m)}. ${legal.ended ? `${FORM_RECORDED_ENDED}.` : due === null || due === undefined ? "No end time is recorded against it." : `${typedTimeLine(due, now, ctx.dayZero)}.`}`
                       : `${m.legalStatus}. Form not recorded.`}
                   </span>
                 </span>

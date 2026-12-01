@@ -191,7 +191,7 @@ export function FormCell({
     toast?.push({
       tone: "success",
       title: to ? `Form ${to} set for ${patientName}` : `Form cleared for ${patientName}`,
-      body: to ? "Add the expiry written on the form on the Forms page." : undefined,
+      body: to ? "Add the end time written on the form on the Forms page." : undefined,
       action: {
         label: "Undo",
         onAction: () => setForm(movementId, from === recordCode ? undefined : (from ?? null)),

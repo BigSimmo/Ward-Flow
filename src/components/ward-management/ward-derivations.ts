@@ -663,7 +663,7 @@ export function buildActionInbox(
       kind: INBOX_CATEGORIES.legal_timing_breached.kind,
       tone: "danger",
       icon: CircleAlert,
-      title: "Legal due time passed",
+      title: "Legal form end time passed",
       // Legal times only as typed (31 Oct 2026): "WF-001 · Form 4C (Transfer order) · ended 10:02 as
       // typed", never "1h 15m overdue".
       detail: `${movement.id} · ${movement.legalForm ? formTimeAsTyped(movement.legalForm, now, records?.dayZero) : `Legal form · ${typedTimePhrase(dueAt, now, records?.dayZero)}`}`,

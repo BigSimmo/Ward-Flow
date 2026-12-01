@@ -105,7 +105,7 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
     fireEvent.click(screen.getByTestId("test-advance-clock"));
 
     const actNow = screen.getByRole("region", { name: "Act now" });
-    expect(within(actNow).getByText("Legal due time passed")).toBeInTheDocument();
+    expect(within(actNow).getByText("Legal form end time passed")).toBeInTheDocument();
 
     expect(
       actNowFigure(),
@@ -121,7 +121,7 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
     fireEvent.click(screen.getByTestId("test-patient-arrived"));
 
     const actNow = screen.getByRole("region", { name: "Act now" });
-    const rows = within(actNow).getAllByText("Legal due time passed");
+    const rows = within(actNow).getAllByText("Legal form end time passed");
     expect(
       rows,
       "WF-014 renders two legal rows after closing, so buildActionInbox is still being called on every movement",

@@ -108,7 +108,7 @@ export function NextPhoneMenuTop({
   const body = (
     <>
       <span className={railStyles.alertsHead}>
-        <span className={railStyles.alertsEyebrow}>Bed alerts</span>{" "}
+        <span className={railStyles.alertsEyebrow}>Beds nearly full</span>{" "}
         <span className={railStyles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
           {overLine.over > 0 ? <Dot tone="warning" /> : null}
           {overLine.label}

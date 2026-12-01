@@ -90,11 +90,13 @@ describe("handover pack model", () => {
 
   it("shows the paper expiry only as typed, never as a count", () => {
     const pack = handoverPackModel(input());
-    const expiry = value(pack, "legal", "Paper expiry");
+    const expiry = value(pack, "legal", "Paper end time");
     expect(expiry).toMatch(/^End(s|ed) \S/);
     expect(expiry).not.toMatch(/as typed/); // D-218
     expect(expiry).not.toMatch(/\b\d+\s*[hm]\b|left|overdue|ago/);
-    expect(value(handoverPackModel(input({ paperExpiryAt: undefined })), "legal", "Paper expiry")).toBe("Not recorded");
+    expect(value(handoverPackModel(input({ paperExpiryAt: undefined })), "legal", "Paper end time")).toBe(
+      "Not recorded",
+    );
   });
 
   it("reuses the referral letter words for urgency, risks and clearance", () => {
@@ -141,7 +143,7 @@ describe("handover pack model", () => {
     const text = copiedText(handoverPackText(handoverPackModel(input()), "11:40 AWST"));
     expect(text.startsWith("Synthetic prototype.")).toBe(true);
     expect(text).not.toMatch(/UM\d{6}|UMRN/);
-    expect(text).toContain("Paper expiry: ");
+    expect(text).toContain("Paper end time: ");
     expect(text).toContain("OUTSTANDING");
   });
 });

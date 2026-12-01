@@ -773,7 +773,7 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               Device audit (11 Oct 2026): the bare "86%" was cryptic, so the accessible name and the
               tooltip both lead with what it counts — "Metro occupancy 85.9%". */}
           <Tooltip
-            content={`${metroLabel} occupied\nBed alerts: ${alertCountLabel}${hottestLabel ? `. Fullest ${hottestLabel}` : ""}`}
+            content={`${metroLabel} occupied\nBeds nearly full: ${alertCountLabel}${hottestLabel ? `. Fullest ${hottestLabel}` : ""}`}
             placement="right"
             presentationOnly
             disabled={shownOpen}
@@ -785,14 +785,15 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               className={styles.compactAlertPip}
               data-alert={alertCount > 0 ? "true" : undefined}
               data-testid="ward-rail-compact-alert-pip"
-              aria-label={`${metroLabel} occupied. Bed alerts: ${alertCountLabel}. ${hottestLabel}`}
+              aria-label={`${metroLabel} occupied. Beds nearly full: ${alertCountLabel}. ${hottestLabel}`}
               aria-expanded={alertsOpen}
               aria-haspopup="dialog"
               onClick={(event) => {
                 alertsTriggerRef.current = event.currentTarget;
                 const nextOpen = !alertsOpen;
                 setOpenOverlay(nextOpen ? "alerts" : null);
-                if (nextOpen) announceToWardShell(`Bed alerts: ${alertCountLabel}. ${metroLabel}. ${hottestLabel}.`);
+                if (nextOpen)
+                  announceToWardShell(`Beds nearly full: ${alertCountLabel}. ${metroLabel}. ${hottestLabel}.`);
               }}
             >
               {alertCount > 0 ? <Dot tone="warning" /> : null}
@@ -811,8 +812,8 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
             data-open={alertsOpen ? "true" : undefined}
             data-alert={alertCount > 0 ? "true" : undefined}
             data-testid="ward-rail-capacity-alerts-trigger"
-            aria-label={`${metroLabel} ${SERVICE_SHORT_LABEL[hottest.shortName]} ${formatOccupancyPercent(hottest.occupancyPercent)}. Bed alerts: ${alertCountLabel}. ${hottestLabel}.`}
-            title={`Bed alerts: ${alertCountLabel}. Occupancy against ${BED_ALERT_THRESHOLD_PERCENT}%.`}
+            aria-label={`${metroLabel} ${SERVICE_SHORT_LABEL[hottest.shortName]} ${formatOccupancyPercent(hottest.occupancyPercent)}. Beds nearly full: ${alertCountLabel}. ${hottestLabel}.`}
+            title={`Beds nearly full: ${alertCountLabel}. Occupancy against ${BED_ALERT_THRESHOLD_PERCENT}%.`}
             aria-expanded={alertsOpen}
             aria-haspopup="dialog"
             onClick={(event) => {
@@ -837,10 +838,10 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
           </button>
 
           {alertsOpen ? (
-            <div className={styles.capacityAlertsDropdown} role="dialog" aria-label="Bed alerts">
+            <div className={styles.capacityAlertsDropdown} role="dialog" aria-label="Beds nearly full">
               <div className={styles.alertsDropdownHeader}>
                 <div>
-                  <strong className={styles.alertsDropdownTitle}>Bed alerts</strong>
+                  <strong className={styles.alertsDropdownTitle}>Beds nearly full</strong>
                   <p className={styles.alertsDropdownSub}>
                     {bedAlerts.services.length} health {bedAlerts.services.length === 1 ? "service" : "services"}
                     {bedAlerts.totalBeingMadeReady ? ` · ${bedAlerts.totalBeingMadeReady} being made ready` : ""}
@@ -1226,7 +1227,7 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
           capacityOpen ? (
             <Link href={WARD_CAPACITY_HREF} className={styles.sheetAlerts} onClick={() => setMoreOpen(false)}>
               <span className={styles.alertsHead}>
-                <span className={styles.alertsEyebrow}>Bed alerts</span>{" "}
+                <span className={styles.alertsEyebrow}>Beds nearly full</span>{" "}
                 <span className={styles.alertsChip} data-alert={alertCount > 0 ? "true" : undefined}>
                   {alertCount > 0 ? <Dot tone="warning" /> : null}
                   {alertCountLabel}
@@ -1237,7 +1238,7 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
           ) : (
             <div className={styles.sheetAlerts}>
               <span className={styles.alertsHead}>
-                <span className={styles.alertsEyebrow}>Bed alerts</span>{" "}
+                <span className={styles.alertsEyebrow}>Beds nearly full</span>{" "}
                 <span className={styles.alertsChip} data-alert={alertCount > 0 ? "true" : undefined}>
                   {alertCount > 0 ? <Dot tone="warning" /> : null}
                   {alertCountLabel}

@@ -19,9 +19,9 @@ export function formReadinessState(
   if (currentLegalPosition({ legalForm }).ended) return "Recorded as ended.";
   const standing = currentLegalStanding({ legalForm }, now, thresholds);
   if (standing === "none") return "Recorded. No deadline.";
-  if (standing === "passed") return "Recorded. Deadline passed.";
-  if (standing === "urgent" || standing === "soon") return "Recorded. Deadline close.";
-  return "Recorded. Deadline ahead.";
+  if (standing === "passed") return "Recorded. End time passed.";
+  if (standing === "urgent" || standing === "soon") return "Recorded. End time close.";
+  return "Recorded. End time ahead.";
 }
 
 export function transportReadinessState(movement: Movement, open: boolean): string {

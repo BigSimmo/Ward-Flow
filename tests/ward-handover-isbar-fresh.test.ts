@@ -58,12 +58,14 @@ describe("ISBAR Assessment names recorded risk (audit r1 item 3)", () => {
 
   it("lists the referral's recorded risk flags and the high-acuity mark", () => {
     expect(assessment({ riskFlags: ["absconding", "aggression"], highAcuity: true })).toBe(
-      "General, hourly, high acuity nursing, risk flags absconding, aggression, Form 4C, no due time typed",
+      "General, hourly, high acuity nursing, risk flags absconding, aggression, Form 4C, no end time recorded",
     );
   });
 
   it("says when none were recorded and when no referral intake is linked", () => {
-    expect(assessment({ riskFlags: [] })).toBe("General, hourly, no risk flags recorded, Form 4C, no due time typed");
-    expect(assessment({})).toBe("General, hourly, risk flags not recorded, Form 4C, no due time typed");
+    expect(assessment({ riskFlags: [] })).toBe(
+      "General, hourly, no risk flags recorded, Form 4C, no end time recorded",
+    );
+    expect(assessment({})).toBe("General, hourly, risk flags not recorded, Form 4C, no end time recorded");
   });
 });

@@ -4,7 +4,12 @@ import { commandMetadata } from "../../src/components/ward-management/ward-comma
 import { projectWardPartialView } from "../../src/components/ward-management/ward-partial-view-projector";
 import { projectExecutiveReportingFoundation } from "../../src/components/ward-management/statistics/executive-statistics-projector";
 import { activeActNowItems } from "../../src/components/ward-management/ward-act-now-items";
-import { communityAlerts, jobAlerts, type RoleAlertKind } from "../../src/components/ward-management/ward-role-alerts";
+import {
+  communityAlerts,
+  jobAlerts,
+  pullNowSentAlerts,
+  type RoleAlertKind,
+} from "../../src/components/ward-management/ward-role-alerts";
 import { wardAccessPlaces, wardPlaceLookup } from "../../src/components/ward-management/ward-access-places";
 import {
   PUSH_ROLES,
@@ -889,7 +894,8 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
     }
   }
   const alerts = actNowAlerts(alertWorld, at);
-  return alerts.filter((alert) => alert.kind === heard);
+  // A ward desk also hears a Pull now that asks it (D-327 item 3); no other desk does.
+  return alerts.filter((alert) => alert.kind === heard || (access.role === "ward" && alert.kind === "pull-now"));
 }
 
 export const BREAK_GLASS_REASON_IDS: readonly string[] = BREAK_GLASS_REASONS.map((reason) => reason.id);
@@ -1153,5 +1159,11 @@ export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
     })),
     ...jobAlerts(state).map((alert) => ({ id: alert.id, site: siteOf(alert.movementId), kind: alert.kind })),
     ...communityAlerts(state, now).map((alert) => ({ id: alert.id, site: null, kind: alert.kind })),
+    // D-327 item 3: a Pull now is on the asked ward's phone as soon as it is sent. Push only.
+    ...pullNowSentAlerts(state, now).map((alert) => ({
+      id: alert.id,
+      site: siteOf(alert.movementId),
+      kind: alert.kind,
+    })),
   ];
 }

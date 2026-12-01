@@ -159,17 +159,17 @@ export const BED_RELEASE_BODY =
   "it means a expected discharge * with no obstacle. `null` means the release is not expected at " +
   "all. The two are different and * must not be collapsed. */ waitingOn: BedReleaseWaitingOn | " +
   "null; /** * **The blocked FLAG's reason** (bed-model rework, 2026-08-28). Non-null means this " +
-  'discharge * is decided-or-expected AND currently stuck; it may sit on a `"expected"` release or ' +
+  'discharge * is decided-or-expected AND currently held up; it may sit on a `"expected"` release or ' +
   'on a * `"confirmed"` one, and a blocked-but-confirmed release still counts as confirmed. Always ' +
   '* `null` on a `"discharged"` release — once the bed is free there is nothing left being held up. ' +
   "* * Before this rework `blocked` was a fourth STATE and this field was legal only in it, which * " +
-  "is what made a stuck confirmed discharge fall out of the ward's confirmed count entirely. * " +
+  "is what made a held-up confirmed discharge fall out of the ward's confirmed count entirely. * " +
   "Always a `BedReleaseBlocker` — enforced by the type here, and by a membership check against * " +
   "`BED_RELEASE_BLOCKERS` in the reducer. */ blocker: BedReleaseBlocker | null; /** * The role that " +
   "recorded the block, non-null exactly when `blocker` is. A role — a unit or * service label — " +
   "never a personal name, the same discipline `confirmedBy` holds to. Kept * separate from " +
   "`confirmedBy` because the two answer different questions once a block can * outlive a state " +
-  "change: `confirmedBy` is who last reported this release's stage, this is who * said it was stuck " +
+  "change: `confirmedBy` is who last reported this release's stage, this is who * said it was held up " +
   "(Q3: provenance stays a role and a timestamp, never a person). */ blockedBy: string | null; /** " +
   "* When the blocker was last recorded or recorded again, which is what reviewing it means. Kept * " +
   "apart from `confirmedAt`, which every stage report and bed preparation change also restates, * " +

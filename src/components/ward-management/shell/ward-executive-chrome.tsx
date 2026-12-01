@@ -265,7 +265,7 @@ function ExecutiveMenuCapacityCard({
   const body = (
     <>
       <span className={rail.alertsHead}>
-        <span className={rail.alertsEyebrow}>Bed alerts</span>{" "}
+        <span className={rail.alertsEyebrow}>Beds nearly full</span>{" "}
         <span className={rail.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
           {overLine.over > 0 ? <Dot tone="warning" /> : null}
           {overLine.label}
@@ -324,7 +324,7 @@ function ExecutiveBedAlerts({ report }: { report: ExecutiveReportingFoundation }
   // R1-N01 (axe label-content-name-mismatch): the name reads the card's visible words in order
   // first, then which places are over the line, as the other desks' card does (CB-3).
   const metroSpoken = metroFoot === null ? "" : `, Metro wards ${formatOccupancyPercent(metroFoot)}`;
-  const spoken = `Bed alerts: ${overLine.label}. ${capacityRowsSpoken(rows)}${metroSpoken}, ${readyLabel}, ${note}.${capacityRowsOver(rows)}`;
+  const spoken = `Beds nearly full: ${overLine.label}. ${capacityRowsSpoken(rows)}${metroSpoken}, ${readyLabel}, ${note}.${capacityRowsOver(rows)}`;
   return (
     <div className={rail.alertsContainer} ref={container}>
       <button
@@ -354,7 +354,7 @@ function ExecutiveBedAlerts({ report }: { report: ExecutiveReportingFoundation }
         {/* Live audit, 8 Nov 2026: the other desks' card (D7) so a long tag wraps and the chevron
             stays inside the card instead of over the sidebar's edge. */}
         <span className={railParts.capacityHead} aria-hidden="true">
-          <span className={rail.alertsEyebrow}>Bed alerts</span>{" "}
+          <span className={rail.alertsEyebrow}>Beds nearly full</span>{" "}
           <span className={rail.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
             {overLine.over > 0 ? <Dot tone="warning" /> : null}
             {overLine.label}
@@ -373,10 +373,10 @@ function ExecutiveBedAlerts({ report }: { report: ExecutiveReportingFoundation }
         </span>
       </button>
       {open && (
-        <div className={rail.capacityAlertsDropdown} role="dialog" aria-label="Bed alerts">
+        <div className={rail.capacityAlertsDropdown} role="dialog" aria-label="Beds nearly full">
           <div className={rail.alertsDropdownHeader}>
             <div>
-              <strong className={rail.alertsDropdownTitle}>Bed alerts</strong>
+              <strong className={rail.alertsDropdownTitle}>Beds nearly full</strong>
               <p className={rail.alertsDropdownSub}>{services.length} health services</p>
             </div>
             <span className={rail.alertsTotalBadge} data-testid="ward-rail-bed-alerts-free">

@@ -868,7 +868,7 @@ export function WardBoard({
         text: `${isConfirmed ? "Confirmed out" : "Expected out"} ${daysPast > 0 ? `${daysPast} day${daysPast === 1 ? "" : "s"} ago` : "today"}, still here.${blockerPhrase}`,
         acts: [
           { word: "They have left", say: "would release this bed and make it ready" },
-          { word: "Record hold-up", tone: "warn", say: "would record what is holding this discharge up" },
+          { word: "Record held-up reason", tone: "warn", say: "would record what is holding this discharge up" },
         ],
       });
     }
@@ -1111,7 +1111,7 @@ export function WardBoard({
       );
       return;
     }
-    if (word === "Record hold-up") {
+    if (word === "Record held-up reason") {
       // One bed record (batch 3, A): on the Ward page the drawer's inline hold-up editor is the only
       // editor, so the hold-up opens the person's bed there; the board's own dialog is not drawn.
       if (embedded && item.selectableKey && pickStay(item.selectableKey)) return;

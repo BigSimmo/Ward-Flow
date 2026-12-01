@@ -125,7 +125,7 @@ function outputsAt(state: WardFlowState, now: Instant): Outputs {
       typedExpiryAt: downtimeRow?.typedExpiryAt ?? null,
     },
     printStatus: legal.rows.find((row) => row.label === "Legal status")?.value ?? "(no row)",
-    printExpiry: legal.rows.find((row) => row.label === "Paper expiry")?.value ?? "(no row)",
+    printExpiry: legal.rows.find((row) => row.label === "Paper end time")?.value ?? "(no row)",
     downtimeEnded: downtimeRow?.formEnded === true,
   };
 }
@@ -137,7 +137,7 @@ function expectAsRecorded(outputs: Outputs, movement: Movement, now: Instant, la
   const form = movement.legalForm!;
   const dueAt = form.dueAt!;
   const name = legalFormName(form);
-  expect(outputs.page, `${label}: Legal forms page`).toBe(`Form expiry ${typedTimePhrase(dueAt, now, DAY_ZERO)}`);
+  expect(outputs.page, `${label}: Legal forms page`).toBe(typedTimeLine(dueAt, now, DAY_ZERO));
   expect(outputs.shared, `${label}: shared screen wording`).toBe(`${name} · ${typedTimePhrase(dueAt, now, DAY_ZERO)}`);
   expect(outputs.tv, `${label}: TV`).toContain(name);
   expect(outputs.tv, `${label}: TV`).toContain(typedTimeLine(dueAt, now, DAY_ZERO));
@@ -260,7 +260,7 @@ describe("M17: one form, edited, replaced and lapsed, reads the same on every ou
     expect(outputs.downtimeEnded).toBe(true);
   });
 
-  // Fixed 11 Nov 2026 (Josh): the Legal forms card and row said "Ended" then "Form expiry ends 15:42
+  // Fixed 11 Nov 2026 (Josh): the Legal forms card and row said "Ended" then "Ends 15:42
   // as typed", which reads as a live expiry. The ended form's typed time is history, as typed.
   it("on the Legal forms page, an ended form's line says it ended and gives the typed expiry as history", () => {
     const { second } = journey();
@@ -276,7 +276,7 @@ describe("M17: one form, edited, replaced and lapsed, reads the same on every ou
     const dueAt = movement.legalForm!.dueAt!;
     for (const now of [NOW + 3, dueAt + 61]) {
       const page = legalDeadlineText(movement, now, DAY_ZERO);
-      expect(page).toBe(`Form ended; expiry was ${typedClock(dueAt, now, DAY_ZERO)}`);
+      expect(page).toBe(`Form ended; end time was ${typedClock(dueAt, now, DAY_ZERO)}`);
       expect(page).not.toContain(typedTimePhrase(dueAt, now, DAY_ZERO));
       expect(page).not.toMatch(COUNT);
     }

@@ -234,7 +234,7 @@ export function FocusPanel({
                 >
                   {writtenProblem
                     ? `${writtenProblem}.`
-                    : "Only the written time is recorded. No expiry is calculated."}
+                    : "Only the written time is recorded. No end time is calculated."}
                 </p>
                 <Button
                   type="submit"

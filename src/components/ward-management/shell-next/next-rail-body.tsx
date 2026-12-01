@@ -396,7 +396,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
       : `, Metro wards ${formatOccupancyPercent(bedAlerts.metroOccupancyPercent)}`;
   // CB-3 (axe 4.14 label-content-name-mismatch): the name reads the card's visible words in order
   // first ("East Metro 87%, North Metro 86%, ..."), then which places are over the line.
-  const capacityCardLabel = `Bed alerts: ${overLine.label}. ${capacityRowsLabel}${metroSpoken}, ${readyScopeShown(readyScope)} ${readyBeds} ready, ${cardScopeNote(capacityRows, deskAccess, service)}.${capacityRowsOver(capacityRows)}`;
+  const capacityCardLabel = `Beds nearly full: ${overLine.label}. ${capacityRowsLabel}${metroSpoken}, ${readyScopeShown(readyScope)} ${readyBeds} ready, ${cardScopeNote(capacityRows, deskAccess, service)}.${capacityRowsOver(capacityRows)}`;
   const handoverText = shiftProgress.handoverDue ? null : durMinutes(shiftProgress.remainingMinutes);
   // Feature 15 (9 Nov 2026): within 30 minutes of handover the open rail's card offers the Shift digest.
   const digestSoon = !shiftProgress.handoverDue && shiftProgress.remainingMinutes <= 30;
@@ -855,7 +855,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
           <Tooltip
             content={capacityRows
               .map((row) => `${row.name} ${row.percent === null ? "—" : formatOccupancyPercent(row.percent)} full`)
-              .concat(`Bed alerts: ${overLine.label}`)
+              .concat(`Beds nearly full: ${overLine.label}`)
               .join("\n")}
             placement="right"
             presentationOnly
@@ -875,7 +875,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                 alertsTriggerRef.current = event.currentTarget;
                 const nextOpen = !alertsOpen;
                 setOpenOverlay(nextOpen ? "alerts" : null);
-                if (nextOpen) announceToWardShell(`Bed alerts: ${overLine.label}.`);
+                if (nextOpen) announceToWardShell(`Beds nearly full: ${overLine.label}.`);
               }}
             >
               {/* Note 3 (Josh, 8 Nov 2026): a small ring with the figure inside, never cut-off words.
@@ -906,7 +906,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
             }}
           >
             <span className={railParts.capacityHead} aria-hidden="true">
-              <span className={styles.alertsEyebrow}>Bed alerts</span>{" "}
+              <span className={styles.alertsEyebrow}>Beds nearly full</span>{" "}
               <span className={styles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
                 {overLine.over > 0 ? <Dot tone="warning" /> : null}
                 {overLine.label}
@@ -936,7 +936,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
             <div
               className={styles.capacityAlertsDropdown}
               role="dialog"
-              aria-label="Bed alerts"
+              aria-label="Beds nearly full"
               tabIndex={-1}
               ref={(node) => {
                 // shell-next: focus moves into the list when it opens (its first row, or the list).
@@ -952,7 +952,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
             >
               <div className={styles.alertsDropdownHeader}>
                 <div>
-                  <strong className={styles.alertsDropdownTitle}>Bed alerts</strong>
+                  <strong className={styles.alertsDropdownTitle}>Beds nearly full</strong>
                   <p className={styles.alertsDropdownSub}>
                     {bedAlerts.services.length} health {bedAlerts.services.length === 1 ? "service" : "services"}
                     {bedAlerts.totalBeingMadeReady ? ` · ${bedAlerts.totalBeingMadeReady} being made ready` : ""}
@@ -1315,7 +1315,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
           capacityOpen ? (
             <Link href={WARD_CAPACITY_HREF} className={sheetAlertsClass} onClick={() => setMoreOpen(false)}>
               <span className={styles.alertsHead}>
-                <span className={styles.alertsEyebrow}>Bed alerts</span>{" "}
+                <span className={styles.alertsEyebrow}>Beds nearly full</span>{" "}
                 <span className={styles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
                   {overLine.over > 0 ? <Dot tone="warning" /> : null}
                   {overLine.label}
@@ -1327,7 +1327,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
           ) : (
             <div className={sheetAlertsClass}>
               <span className={styles.alertsHead}>
-                <span className={styles.alertsEyebrow}>Bed alerts</span>{" "}
+                <span className={styles.alertsEyebrow}>Beds nearly full</span>{" "}
                 <span className={styles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
                   {overLine.over > 0 ? <Dot tone="warning" /> : null}
                   {overLine.label}

@@ -19,15 +19,16 @@ word in the in-app Help glossary is on this list.
 | **Pulled**           | A bed kept for one named, accepted incoming patient (D-81).                                                  | bed held, held bed or hold for an incoming patient; reserved bed; "Inbound" as a bed status |
 | **Pull time limit**  | How long a pulled bed is kept. When it passes, the bed shows Pull expired and a person moves or releases it. | hold time limit; reserved time                                                              |
 | Pull the bed         | The button that pulls a bed.                                                                                 | hold the bed                                                                                |
-| **Pull expired**     | A pulled bed whose pull time limit has passed. A person decides what happens next.                           | bed hold expired                                                                            |
+| **Pull expired**     | A pulled bed whose pull time limit has passed. A person decides what happens next (D-327).                   | bed hold expired; Past pull limit                                                           |
 | Pulled bed released  | A pulled bed given back to the ward.                                                                         | bed hold released; held bed released after transport (say "Pulled bed released after ...")  |
 | the pull on the bed  | The pull itself, in a sentence.                                                                              | hold on the bed                                                                             |
 | Needs the bed pulled | A step that waits for a pull.                                                                                | needs the bed held                                                                          |
 | **Held bed**         | A bed kept for its own patient on leave or away (at an ED, absent without leave).                            | pulled, for a leave bed                                                                     |
 | **Ready**            | A bed the ward has confirmed is clean and staffed for an admission.                                          | ready vacant                                                                                |
 | **Confirmed beds**   | The bed figures a ward last confirmed, with the time it did so.                                              |                                                                                             |
-| Closed               | A bed out of service that cannot be given to anyone.                                                         |                                                                                             |
-| **Held up**          | A discharge or move that is delayed. Not a bed state.                                                        |                                                                                             |
+| **Closed**           | The ward has chosen not to offer the bed. It is physically empty and can be reopened (D-327).                |                                                                                             |
+| **Out of service**   | A bed that cannot be used, such as a repair. A separate state from Closed (D-327).                           |                                                                                             |
+| **Held up**          | A discharge or move that is delayed. Not a bed state. The action is Record held-up reason (D-327).           | who is stuck; Record hold-up                                                                |
 
 ## A patient's movement
 
@@ -181,7 +182,7 @@ Added 26 October 2026 with the Help glossary, so the two stay in step.
 | **Tier**                 | The urgency recorded on the referral, T1 to T3. Lists stay in wait order; the tier only marks a row. |
 | **Catchment**            | The area a community mental health team covers.                                                      |
 | **Constant observation** | Staff stay with the patient, shown as 1:1 or 2:1. A person records it.                               |
-| **Shift brief**          | A ward's sheet for the shift: who came in, is going, is stuck or is overdue.                         |
+| **Shift brief**          | A ward's sheet for the shift: who came in, is going, is held up or is overdue.                       |
 | **Notices**              | A ward's own messages under the bell: buzzes, urgent tasks and notices.                              |
 | **Activity**             | The header drawer of recent changes and notices.                                                     |
 | **Board time**           | The clock every screen works from, shown at the top of the menu: Perth time (AWST) when signed in.   |
@@ -259,27 +260,30 @@ This is the DESIGN-SYSTEM §6 table, with the exact phrases `tests/ward-word-lis
 "Releases held up" stays on the Ward page only (Q305). Held is only a patient's own bed kept for leave or
 away; pulled is a bed kept for an incoming patient; held up is a delay.
 
-| Say                            | Do not say                                                            |
-| ------------------------------ | --------------------------------------------------------------------- |
-| Alerts                         | Tasks, for Alerts ("Alerts or Tasks", "Tasks drawer", "called Tasks") |
-| Movement                       | Journey, as a label; journey                                          |
-| Held up                        | blockers; barrier; "With blockers"                                    |
-| held-up discharges             | held-up releases (Releases held up stays on Ward, Q305)               |
-| Discharge due                  | due out ("No discharge due", not "Nobody due out")                    |
-| Bed board                      | Stays and discharges                                                  |
-| New referral                   | Raise a referral                                                      |
-| Add patient                    | New patient; Add a patient                                            |
-| Open or close a bed            | Open, close or hold (hold is for a leave bed)                         |
-| Locked bed                     | secure bed (Secure stays only inside ward names)                      |
-| synthetic numbers              | mock numbers                                                          |
-| on Home                        | on Command                                                            |
-| Pull expired, bed still pulled | bed pull expired                                                      |
-| Stand down                     | Stand Down                                                            |
-| 4h                             | minutes for a long duration ("240 minutes")                           |
-| on the board                   | demo night (the live pill "Demo 10:42" stays, HOW-WE-WORK §6)         |
-| Nobody                         | No one ("Nobody waiting", not "No one waiting")                       |
-| Next escalation step           | Suggested next step, as the ED wait step label (D-192)                |
-| BedChart                       | Ward Flow, as the app's name (renamed 16 November 2026)               |
+| Say                              | Do not say                                                            |
+| -------------------------------- | --------------------------------------------------------------------- |
+| Alerts                           | Tasks, for Alerts ("Alerts or Tasks", "Tasks drawer", "called Tasks") |
+| Movement                         | Journey, as a label; journey                                          |
+| Held up                          | blockers; barrier; "With blockers"; who is stuck                      |
+| Record held-up reason            | Record hold-up                                                        |
+| Pull expired                     | Past pull limit                                                       |
+| Ends 15:42; No end time recorded | No expiry recorded                                                    |
+| held-up discharges               | held-up releases (Releases held up stays on Ward, Q305)               |
+| Discharge due                    | due out ("No discharge due", not "Nobody due out")                    |
+| Bed board                        | Stays and discharges                                                  |
+| New referral                     | Raise a referral                                                      |
+| Add patient                      | New patient; Add a patient                                            |
+| Open or close a bed              | Open, close or hold (hold is for a leave bed)                         |
+| Locked bed                       | secure bed (Secure stays only inside ward names)                      |
+| synthetic numbers                | mock numbers                                                          |
+| on Home                          | on Command                                                            |
+| Pull expired, bed still pulled   | bed pull expired                                                      |
+| Stand down                       | Stand Down                                                            |
+| 4h                               | minutes for a long duration ("240 minutes")                           |
+| on the board                     | demo night (the live pill "Demo 10:42" stays, HOW-WE-WORK §6)         |
+| Nobody                           | No one ("Nobody waiting", not "No one waiting")                       |
+| Next escalation step             | Suggested next step, as the ED wait step label (D-192)                |
+| BedChart                         | Ward Flow, as the app's name (renamed 16 November 2026)               |
 
 ## Plain words (wording audit, 26 October 2026)
 

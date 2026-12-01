@@ -69,7 +69,7 @@ function countInCategory(category: keyof typeof INBOX_CATEGORIES): number {
 
 /** Every condition this screen claims to watch, by its name in the hero's Checking list. */
 const CONDITIONS = [
-  "Legal due time passed",
+  "Legal form end time passed",
   "Multiple wards declined",
   "Unsuitable destination",
   "Pull expired",

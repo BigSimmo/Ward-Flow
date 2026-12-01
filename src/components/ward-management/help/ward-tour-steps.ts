@@ -318,7 +318,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           { sel: "#bed-capacity" },
           "Every bed",
           "One tile per bed with who is in it, the length of stay and any flag. Filter to Needs a look, Ready or No discharge due.",
-          "Select a bed to record a discharge, move the date or Record hold-up.",
+          "Select a bed to record a discharge, move the date or record a held-up reason.",
         ),
         step(
           "Your daily work",
@@ -405,7 +405,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
             sel: '[data-testid^="ward-ed-form-pick-"], span:has(> [aria-hidden="true"] + [data-testid^="ward-ed-form-expiry-"])',
           },
           "The legal form",
-          "The Form column shows the form recorded for each person. Choose it to change the form. In the row's menu, Mark Form 1A received and Record expiry from the form let the receiving ward and transport see it.",
+          "The Form column shows the form recorded for each person. Choose it to change the form. In the row's menu, Mark Form 1A received and Record end time from the form let the receiving ward and transport see it.",
         ),
         step(
           "Your daily work",

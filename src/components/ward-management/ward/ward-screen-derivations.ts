@@ -519,7 +519,7 @@ export function wardLiveFormAlerts({
         alerts.push({
           key: `form-${movement.id}`,
           tone: standing === "soon" ? "warning" : "critical",
-          title: formWords ? `${formWords} recorded due time` : "Legal form due",
+          title: formWords ? `${formWords} recorded end time` : "Legal form ending",
           // Legal times only as typed (31 Oct 2026): "Ends 15:42 as typed", never "1h 15m left".
           countdown: typedTimeLine(dueAt, now, dayZero),
           // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
@@ -551,7 +551,7 @@ export function wardLiveFormAlerts({
       return {
         key: `form-admitted-${movement.id}`,
         tone: "critical" as const,
-        title: formWords ? `${formWords} recorded due time passed` : "Legal form due time passed",
+        title: formWords ? `${formWords} recorded end time passed` : "Legal form end time passed",
         countdown: typedTimeLine(dueAt, now, dayZero),
         text: `${resolvePatientIdentity(movement).formalName}: recorded due ${typedClock(dueAt, now, dayZero)}. Record the next form or how this one ended.`,
         movementId: movement.id,

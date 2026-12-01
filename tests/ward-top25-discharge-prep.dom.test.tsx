@@ -94,7 +94,7 @@ describe("discharge prep on the ward screen", () => {
 
     // H-0981 / WS-17: recording a blocker is one choice. The barrier is plain text while that form is open.
     const drawer = within(select!.closest("aside, [role='dialog']") as HTMLElement);
-    fireEvent.click(drawer.getByRole("button", { name: /^(Record|Update) hold-up$/ }));
+    fireEvent.click(drawer.getByRole("button", { name: /^(Record|Update) held-up reason$/ }));
     expect(screen.queryByTestId("ward-drawer-barrier-select")).toBeNull();
     expect(drawer.getByRole("group", { name: /held up/i })).toBeInTheDocument();
     expect(drawer.queryByRole("group", { name: /long-stay reason/i })).toBeNull();

@@ -262,8 +262,8 @@ function legalFormLine(movement: Movement, now: Instant, dayZero: Date | undefin
   if (dueAt === undefined) {
     // States what the record holds, never what the Act requires (tests/ward-legal-figure-guard.test.ts).
     // Item 2c (D-296): no recorded ED arrival says so, never a wait counted from the raise time.
-    if (edWaitStart(movement) === undefined) return `${formCode} · no deadline recorded (${ED_ARRIVAL_NOT_RECORDED})`;
-    return `${formCode} · no deadline recorded (${elapsedLabel(movement, now)} in ED)`;
+    if (edWaitStart(movement) === undefined) return `${formCode} · no end time recorded (${ED_ARRIVAL_NOT_RECORDED})`;
+    return `${formCode} · no end time recorded (${elapsedLabel(movement, now)} in ED)`;
   }
   // Legal times only as typed (Josh, 31 Oct 2026, replacing D-71 item 5): "Form 4C (Transfer order)
   // · ends 15:42 as typed", never "due in 2h" or "passed its deadline 1h ago".

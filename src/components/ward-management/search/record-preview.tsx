@@ -186,7 +186,7 @@ function legalStatutoryInfo(legalStatus: string) {
     return {
       title: registerTitle,
       req: "Recorded on this patient.",
-      countdown: "Expiry not recorded",
+      countdown: "No end time recorded",
     };
   }
   // Any status without a form. The record holds the status and nothing about its authority: a
@@ -195,7 +195,7 @@ function legalStatutoryInfo(legalStatus: string) {
   return {
     title: "No legal form recorded",
     req: NOT_RECORDED,
-    countdown: /^Voluntary/i.test(legalStatus) ? "Voluntary status" : "Expiry not recorded",
+    countdown: /^Voluntary/i.test(legalStatus) ? "Voluntary status" : "No end time recorded",
   };
 }
 

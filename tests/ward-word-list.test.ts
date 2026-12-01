@@ -85,6 +85,13 @@ const BANNED: readonly Banned[] = [
   { id: "held-up releases", pattern: /\bheld-up releases?\b/i, instead: "held-up discharges" },
   { id: "blockers", pattern: /\bblockers\b/i, instead: "Held up" },
   { id: "Stand Down", pattern: /\bStand Down\b/, instead: "Stand down" },
+  // D-327 (Josh, 1 Dec 2026): one name each for a pull past its limit, a legal form with no end time,
+  // the delayed-discharge action and the delayed state.
+  { id: "Past pull limit", pattern: /\bPast pull limit\b/i, instead: "Pull expired" },
+  { id: "No expiry recorded", pattern: /\bNo expiry recorded\b/i, instead: "No end time recorded" },
+  { id: "Record hold-up", pattern: /\bRecord hold-up\b/i, instead: "Record held-up reason" },
+  // "stuck" in staff text (a whitespace-led word, or a leading "Stuck: ..."); ids and test ids never match.
+  { id: "stuck", pattern: /(?<=\s)stuck\b|^Stuck(?=[:\s])/i, instead: "held up" },
   { id: "minutes for a long duration", pattern: /\b\d{3} minutes\b/, instead: "4h" },
   { id: "demo night", pattern: /\bdemo night\b/i, instead: "on the board" },
   // #1476 review (5 Nov 2026): the §6 "Nobody, not No one" rule, now kept by this test.
@@ -118,8 +125,13 @@ const BANNED: readonly Banned[] = [
 /** Exact counts of banned phrases left in files other work owns (24 Oct and 5 Nov 2026). Lower only. */
 const KNOWN_LEFTOVERS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   // Mock-up viewer copies (D-91): approved drawings, kept as drawn; never edited or moved from here.
-  "src/app/mockups/ward-flow-redesign/_preview/build-notes.ts": { "Tasks, for Alerts": 1, "demo night": 1 },
+  "src/app/mockups/ward-flow-redesign/_preview/build-notes.ts": {
+    "Tasks, for Alerts": 1,
+    "demo night": 1,
+    "Past pull limit": 1,
+  },
   "src/app/mockups/ward-flow-redesign/_preview/screens.ts": { "Stays and discharges": 1 },
+  "src/app/mockups/ward-flow-redesign/_preview/screen-components.tsx": { "Record hold-up": 1 },
   // r10 build (approved 2026-11-28): the board and ward-home tile say "Due out today".
   "src/components/ward-management/board/ward-board-model.ts": { "due out": 1 },
   "src/components/ward-management/ward/ward-home-tab.tsx": { "due out": 1 },

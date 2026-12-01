@@ -3533,4 +3533,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the guard only shrinks. Item 2c moved those readers onto the shared ED wait helpers, and the guard asks for its numbers to be lowered when an inline figure goes.
 - **Boundary:** counts lowered only; no marker, home or rule in the guard changed.
 
-The next free number is D-324.
+## D-327. Six wording and alert rulings from the 1 December audits (1 December 2026)
+
+- **Date:** 1 December 2026, 10:06 UTC. **Decided by:** Josh, chat ("Yes to all"), answering six questions from the four audits (staff test, code health, alerts, wording; project files `audits-1-dec/staff-code-alerts-wording/`).
+- **Decision:** (1) "Closed" means the ward has chosen not to offer the bed; "Out of service" stays a separate state. The word list is corrected to say so. (2) Every screen shows a legal form's end as "Ends 15:42", or "No end time recorded" when there is none, in place of "expiry", "due time" and "deadline". (3) A "Pull now" sends a phone alert to the asked wards the moment it is sent, as well as the existing red row once its answer time passes. (4) The ward's "Bed alerts" card is renamed "Beds nearly full"; the card and its threshold are unchanged (D-191, D-313 item 23). (5) A pulled bed past its time limit is called "Pull expired" everywhere, replacing "Past pull limit". (6) A delayed discharge is shown as "Held up", with the action "Record held-up reason"; "stuck" is dropped from screen text.
+- **Why:** the audits found the same thing called different names across screens, and a Pull now reached no locked phone until its answer time had already passed.
+- **Boundary:** words and one push only; no layout change. D-218 stands (this applies it everywhere); D-254's am/pm rule and D-181's reason lists are unchanged. Mock-up shots before the PR is marked ready. Synthetic data only.
+
+The next free number is D-328.

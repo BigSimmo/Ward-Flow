@@ -764,7 +764,7 @@ export function Registers({
       count: attention.length,
       tone: "danger",
       Icon: TriangleAlert,
-      note: "Form due soon or no suitable bed. Open a person to act.",
+      note: "Form ending soon or no suitable bed. Open a person to act.",
     },
     {
       id: "escalated",

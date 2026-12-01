@@ -772,7 +772,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
           <Tooltip
             content={capacityRows
               .map((row) => `${row.name} ${row.percent === null ? "—" : formatOccupancyPercent(row.percent)} full`)
-              .concat(`Bed alerts: ${overLine.label}`)
+              .concat(`Beds nearly full: ${overLine.label}`)
               .join("\n")}
             placement="right"
             presentationOnly
@@ -785,14 +785,14 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
               className={styles.compactAlertPip}
               data-alert={overLine.over > 0 ? "true" : undefined}
               data-testid="ward-rail-compact-alert-pip"
-              aria-label={`Bed alerts: ${overLine.label}. ${capacityRowsLabel}. ${readyLabel}, ${cardScopeNote(capacityRows, deskAccess, service)}.`}
+              aria-label={`Beds nearly full: ${overLine.label}. ${capacityRowsLabel}. ${readyLabel}, ${cardScopeNote(capacityRows, deskAccess, service)}.`}
               aria-expanded={alertsOpen}
               aria-haspopup="dialog"
               onClick={(event) => {
                 alertsTriggerRef.current = event.currentTarget;
                 const nextOpen = !alertsOpen;
                 setOpenOverlay(nextOpen ? "alerts" : null);
-                if (nextOpen) announceToWardShell(`Bed alerts: ${overLine.label}.`);
+                if (nextOpen) announceToWardShell(`Beds nearly full: ${overLine.label}.`);
               }}
             >
               {overLine.over > 0 ? <Dot tone="warning" /> : null}
@@ -815,7 +815,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
             data-open={alertsOpen ? "true" : undefined}
             data-alert={overLine.over > 0 ? "true" : undefined}
             data-testid="ward-rail-capacity-alerts-trigger"
-            aria-label={`Bed alerts: ${overLine.label}. ${capacityRowsLabel}. ${readyLabel}, ${cardScopeNote(capacityRows, deskAccess, service)}.`}
+            aria-label={`Beds nearly full: ${overLine.label}. ${capacityRowsLabel}. ${readyLabel}, ${cardScopeNote(capacityRows, deskAccess, service)}.`}
             aria-expanded={alertsOpen}
             aria-haspopup="dialog"
             onClick={(event) => {
@@ -824,7 +824,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
             }}
           >
             <span className={styles.capacityHead} aria-hidden="true">
-              <span className={styles.alertsEyebrow}>Bed alerts</span>
+              <span className={styles.alertsEyebrow}>Beds nearly full</span>
               <span className={styles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
                 {overLine.over > 0 ? <Dot tone="warning" /> : null}
                 {overLine.label}
@@ -854,7 +854,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
             <div
               className={styles.capacityAlertsDropdown}
               role="dialog"
-              aria-label="Bed alerts"
+              aria-label="Beds nearly full"
               tabIndex={-1}
               ref={(node) => {
                 // Focus moves into the list when it opens (its first row, or the list).
@@ -870,7 +870,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
             >
               <div className={styles.alertsDropdownHeader}>
                 <div>
-                  <strong className={styles.alertsDropdownTitle}>Bed alerts</strong>
+                  <strong className={styles.alertsDropdownTitle}>Beds nearly full</strong>
                   <p className={styles.alertsDropdownSub}>
                     {bedAlerts.services.length} health {bedAlerts.services.length === 1 ? "service" : "services"}
                     {bedAlerts.totalBeingMadeReady ? ` · ${bedAlerts.totalBeingMadeReady} being made ready` : ""}
@@ -1258,7 +1258,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
           capacityOpen ? (
             <Link href={WARD_CAPACITY_HREF} className={sheetAlertsClass} onClick={() => setMoreOpen(false)}>
               <span className={styles.alertsHead}>
-                <span className={styles.alertsEyebrow}>Bed alerts</span>{" "}
+                <span className={styles.alertsEyebrow}>Beds nearly full</span>{" "}
                 <span className={styles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
                   {overLine.over > 0 ? <Dot tone="warning" /> : null}
                   {overLine.label}
@@ -1272,7 +1272,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
           ) : (
             <div className={sheetAlertsClass}>
               <span className={styles.alertsHead}>
-                <span className={styles.alertsEyebrow}>Bed alerts</span>{" "}
+                <span className={styles.alertsEyebrow}>Beds nearly full</span>{" "}
                 <span className={styles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
                   {overLine.over > 0 ? <Dot tone="warning" /> : null}
                   {overLine.label}
