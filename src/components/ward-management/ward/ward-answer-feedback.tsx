@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRefocusAfterRowLeaves } from "@/components/ward-management/use-refocus-after-row-leaves";
 import { StatusGlyph, useOptionalToast } from "@/components/wf";
 import styles from "./ward-answer-view.module.css";
+import { UNDO_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
 import { declineToastText } from "./ward-decline-toast-text";
 
 const DECLINE_NOT_CONFIRMED = "Decline was not confirmed. Your reason is kept; review the board before trying again.";
@@ -20,11 +21,17 @@ export function useAnswerToast() {
     return () => clearTimeout(timer);
   }, [toastMessage]);
   // 16 Nov walk: a recorded decline shows on the shared toast, where Accept's does; this page's own
-  // line carries it only where no toast region is mounted. A decline has no Undo event to offer.
+  // line carries it only where no toast region is mounted. D-271 (2): the shared toast offers Undo.
   const kit = useOptionalToast();
-  const toastDeclined = (reason: string | undefined, who?: string) => {
+  const toastDeclined = (reason: string | undefined, who?: string, onUndo?: () => void | false) => {
     const text = declineToastText(reason, who);
-    if (kit) kit.push({ tone: "success", title: text, testId: "ward-answer-decline-toast" });
+    if (kit)
+      kit.push({
+        tone: "success",
+        title: text,
+        testId: "ward-answer-decline-toast",
+        ...(onUndo ? { undo: { durationMs: UNDO_TOAST_MS, onUndo } } : {}),
+      });
     else triggerToast(text);
   };
   return { toastMessage, setToastMessage, triggerToast, toastDeclined };

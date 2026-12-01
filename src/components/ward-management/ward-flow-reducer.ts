@@ -1401,6 +1401,7 @@ function withReferralDecisionUndo(state: WardFlowState, next: WardFlowState, eve
 export const UNDO_STEP_NOTHING: Record<UndoStepType, string> = {
   UNDO_REFER_TO_UNITS: "There is no referral to wards on this patient to undo",
   UNDO_ACCEPT_IN_PRINCIPLE: "There is no acceptance on this patient to undo",
+  UNDO_WARD_DECLINE: "There is no decline on this patient to undo",
   UNDO_LEGAL_FORM_RECORD: "There is no legal form record on this patient to undo",
   UNDO_SUPPORT_NOTIFICATION: "There is no Tell record on this move to undo",
   UNDO_REPATRIATION: "There is no repatriation on this stay to undo",
@@ -1681,6 +1682,7 @@ export function reduceClinicalEvent(
     case "UNDO_PLACE_IN_BED":
     case "UNDO_REFER_TO_UNITS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
+    case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":
     case "UNDO_SUPPORT_NOTIFICATION":
     case "UNDO_REPATRIATION":

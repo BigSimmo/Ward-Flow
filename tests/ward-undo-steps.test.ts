@@ -140,6 +140,17 @@ describe("step undos restore exactly, by the role that acted or the coordinator"
     expectExactUndo("ACCEPT_IN_PRINCIPLE", "coordinator");
   });
 
+  it("UNDO_WARD_DECLINE (D-271 (2)): the ward that declined, never another ward; the coordinator always", () => {
+    const { applied, event } = step(seedWardFlowState(), "DECLINE");
+    const unitId = (event as Extract<WardFlowEvent, { type: "DECLINE" }>).unitId;
+    const otherWard = wardFlowReducer(applied, undoEventFor(event, "ward", NOW + 1, "not-this-ward"));
+    expect(lastRefusal(applied, otherWard)).toMatch(/Only the ward that made this decision|does not hold|names itself/);
+    const ed = wardFlowReducer(applied, undoEventFor(event, "ed"));
+    expect(lastRefusal(applied, ed)).toMatch(/requires role ward or coordinator/);
+    expectExactUndo("DECLINE", event.role, event.role === "ward" ? unitId : undefined);
+    expectExactUndo("DECLINE", "coordinator");
+  });
+
   it("UNDO_TRANSPORT_STEP: another permitted role that did not act is refused with a reason", () => {
     const { applied, event } = step(seedWardFlowState(), "TRANSPORT_EN_ROUTE");
     expect(event.role).toBe("officer");

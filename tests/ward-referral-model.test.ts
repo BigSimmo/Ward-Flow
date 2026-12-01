@@ -788,6 +788,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     // v10 pass 3: each step undo restores the state before one recorded step. None declines anybody.
     UNDO_REFER_TO_UNITS: false,
     UNDO_ACCEPT_IN_PRINCIPLE: false,
+    // D-271 (2): undoing a ward decline puts the referral back; it declines nobody.
+    UNDO_WARD_DECLINE: false,
     UNDO_LEGAL_FORM_RECORD: false,
     UNDO_SUPPORT_NOTIFICATION: false,
     UNDO_REPATRIATION: false,

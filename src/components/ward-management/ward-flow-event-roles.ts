@@ -674,6 +674,7 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   // The reducer narrows it to the role that acted (a ward to its own unit), or the coordinator.
   UNDO_REFER_TO_UNITS: ["coordinator"],
   UNDO_ACCEPT_IN_PRINCIPLE: ["ward", "coordinator"],
+  UNDO_WARD_DECLINE: ["ward", "coordinator"],
   UNDO_LEGAL_FORM_RECORD: ["ed", "coordinator", "ward", "community"],
   UNDO_SUPPORT_NOTIFICATION: ["ward", "coordinator"],
   UNDO_REPATRIATION: ["coordinator"],

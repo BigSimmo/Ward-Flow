@@ -44,7 +44,7 @@ import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referra
 import { CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags";
 import { ArrivalStaffingNote } from "@/components/ward-management/ward-arrival-staffing-note";
 import { referralDated } from "@/components/ward-management/referrals/referral-inbox";
-import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import { undoneToastTitle, useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { HIGH_ACUITY_STAFFING_REFUSAL, OVERRIDE_REASON_REQUIRED } from "@/components/ward-management/ward-flow-reducer";
 import {
   EXTRA_TRAVEL_HOLD_MINUTES,
@@ -74,6 +74,8 @@ import {
 import { MissingValue } from "@/components/wf/missing-value";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { agoMinutes } from "@/components/ward-management/ward-ago-text";
+import { DeclineReasonText, declineReasonHintId } from "./ward-decline-reason-text";
+import { declineReasonWaitlists } from "./ward-decline-toast-text";
 import styles from "./ward-answer-view.module.css";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import footerStyles from "@/components/ward-management/shell/ward-prototype-footer.module.css";
@@ -125,6 +127,9 @@ export interface WardAnswerViewProps {
 
 /** A decline reason in the one list's wording (D-78); a value off the list shows as written. */
 /** Why Accept waits: the pull time limit starts with nothing chosen (Josh, 31 Oct 2026). */
+
+/** Said when a decline's Undo did not save (refused, or the save failed). */
+const DECLINE_UNDO_NOT_RECORDED = "Undo was not recorded. Nothing was changed.";
 
 function declineReasonLabel(reason: DeclineReason): string {
   return DECLINE_REASON_LABELS[reason] ?? reason.replace(/_/g, " ");
@@ -406,7 +411,30 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
       if (outcome?.status === "accepted" && outcome.isCurrent?.() !== false) {
         setDeclineOpenFor(undefined);
         setDeclineReason(undefined);
-        toastDeclined(declineReason, who);
+        // D-271 (2): Undo takes back exactly this decline (or waitlist), this ward's own.
+        const step = outcome.undoStep;
+        const recordSeq =
+          step?.undoType === "UNDO_WARD_DECLINE" && step.subjectId === movementId ? step.seq : undefined;
+        const unitIdHere = currentUnit.id;
+        const waitlisted = declineReasonWaitlists(declineReason);
+        toastDeclined(
+          declineReason,
+          who,
+          recordSeq === undefined
+            ? undefined
+            : () => {
+                void Promise.resolve(
+                  raise("UNDO_WARD_DECLINE", { movementId, actingUnitId: unitIdHere, recordSeq }),
+                ).then(
+                  (undone) => {
+                    if (!undone || undone.status === "accepted")
+                      triggerToast(undoneToastTitle(waitlisted ? "Waiting list place" : "Decline", who));
+                    else triggerToast(undone.message ?? DECLINE_UNDO_NOT_RECORDED, "warning");
+                  },
+                  () => triggerToast(DECLINE_UNDO_NOT_RECORDED, "warning"),
+                );
+              },
+        );
       } else {
         setAnsweredHereId(undefined);
         decline.fail(movementId, outcome?.message);
@@ -1289,12 +1317,17 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                                       value={reason}
                                       checked={declineReason === reason}
                                       onChange={() => setDeclineReason(reason)}
+                                      aria-describedby={declineReasonHintId(activeMovement.id, reason, "sheet")}
                                       // Visual desk, 22 Oct 2026: the sheet opens on the reasons, not on ×.
                                       data-sheet-autofocus={
                                         (declineReason ? declineReason === reason : index === 0) ? "true" : undefined
                                       }
                                     />
-                                    <span>{declineReasonLabel(reason)}</span>
+                                    <DeclineReasonText
+                                      reason={reason}
+                                      label={declineReasonLabel(reason)}
+                                      hintId={declineReasonHintId(activeMovement.id, reason, "sheet")}
+                                    />
                                   </label>
                                 ))}
                               </fieldset>
@@ -1460,8 +1493,13 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                                   value={reason}
                                   checked={declineReason === reason}
                                   onChange={() => setDeclineReason(reason)}
+                                  aria-describedby={declineReasonHintId(activeMovement.id, reason, "desk")}
                                 />
-                                {declineReasonLabel(reason)}
+                                <DeclineReasonText
+                                  reason={reason}
+                                  label={declineReasonLabel(reason)}
+                                  hintId={declineReasonHintId(activeMovement.id, reason, "desk")}
+                                />
                               </label>
                             ))}
                           </fieldset>
