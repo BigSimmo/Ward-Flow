@@ -74,6 +74,8 @@ export type BedPlacementUndo = {
 export const UNDO_STEP_ACTIONS = {
   UNDO_REFER_TO_UNITS: ["REFER_TO_UNITS"],
   UNDO_ACCEPT_IN_PRINCIPLE: ["ACCEPT_IN_PRINCIPLE"],
+  // D-271 (2), D-326: a ward's Decline (or the waiting list place it records instead) has an Undo.
+  UNDO_WARD_DECLINE: ["DECLINE"],
   UNDO_LEGAL_FORM_RECORD: [
     "RECORD_LEGAL_FORM_WRITTEN",
     "RECORD_LEGAL_FORM_CODE",

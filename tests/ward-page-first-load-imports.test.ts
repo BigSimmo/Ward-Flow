@@ -23,8 +23,13 @@ const WM = "src/components/ward-management";
 describe("first-load imports", () => {
   it("the Ward screen takes the decline toast words from their own small file", () => {
     const imports = staticImportsOf(`${WM}/ward/ward-screen.tsx`);
-    expect(imports).toContain("./ward-decline-toast-text");
+    // D-326: ward Home's Decline (and its Undo toast) lives in `ward-decline-undo.ts`, which reads
+    // the same small file; neither pulls in the Answer view's feedback module.
+    expect(imports).toContain("./ward-decline-undo");
     expect(imports).not.toContain("./ward-answer-feedback");
+    const declineImports = staticImportsOf(`${WM}/ward/ward-decline-undo.ts`);
+    expect(declineImports).toContain("./ward-decline-toast-text");
+    expect(declineImports).not.toContain("./ward-answer-feedback");
   });
 
   it("the bed meeting, its sheet and the ward board read the daily sheet's model, not the printed sheet", () => {

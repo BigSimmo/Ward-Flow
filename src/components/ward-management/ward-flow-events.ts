@@ -2762,6 +2762,17 @@ export type WardFlowEvent =
       actingUnitId?: string;
     }
   | {
+      /** D-271 (2): takes back the newest `DECLINE` on this movement, or the waiting list place it recorded instead. */
+      type: "UNDO_WARD_DECLINE";
+      role: WardFlowRole;
+      now: Instant;
+      /** The record number of the step this Undo is for; a newer step on the same subject refuses it. */
+      recordSeq?: number;
+      movementId: string;
+      /** A ward undoing its own decline names itself. */
+      actingUnitId?: string;
+    }
+  | {
       /** Takes back the newest `RECORD_LEGAL_FORM_WRITTEN` or `RECORD_LEGAL_FORM_RECEIVED` on this movement. */
       type: "UNDO_LEGAL_FORM_RECORD";
       role: WardFlowRole;

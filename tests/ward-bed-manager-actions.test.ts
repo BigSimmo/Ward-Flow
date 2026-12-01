@@ -139,6 +139,7 @@ describe("the site bed manager's bed flow actions (D-80)", () => {
       "ACCEPT_IN_PRINCIPLE",
       "UNDO_ACCEPT_IN_PRINCIPLE",
       "DECLINE",
+      "UNDO_WARD_DECLINE",
       "ACCEPT_REFERRAL",
       "DECLINE_REFERRAL",
       "UNDO_REFERRAL_DECISION",
