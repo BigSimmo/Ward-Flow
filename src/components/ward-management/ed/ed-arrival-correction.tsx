@@ -50,7 +50,7 @@ export function openEdArrivalCorrection(movementId: string) {
 }
 
 /** Why Save cannot go yet, in the form's own words, or `undefined` when it can. */
-export function edArrivalCorrectionBlock(
+function edArrivalCorrectionBlock(
   answer: EdArrivalAnswer,
   movement: Pick<Movement, "openedAt" | "requestedAt">,
   now: number,

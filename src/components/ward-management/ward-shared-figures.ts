@@ -411,6 +411,3 @@ export {
   isFreeingToday,
   releasesExpectedToFree,
 } from "@/components/ward-management/ward-releases-expected-to-free";
-
-/** Item 2 (D-296): when the bed request was made, apart from the ED clock start. A leaf module, re-exported. */
-export { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";

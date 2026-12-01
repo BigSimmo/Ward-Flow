@@ -335,6 +335,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-319](#d-319-fable-designs-item-28s-engine-shape-first-it-is-built-next-round-30-november-2026)                                                                        | Item 28: Fable designs the engine shape first, built next round                                               | Active                                           |
 | [D-320](#d-320-the-real-build-refuses-a-critical-broadcast-with-no-reason-30-november-2026)                                                                              | Critical broadcast with no reason refused                                                                     | Active                                           |
 | [D-321](#d-321-item-28-routing-and-the-ed-arrival-time-six-design-rulings-mock-ups-first-30-november-2026)                                                               | Item 28 routing and ED arrival time: six design rulings                                                       | Active                                           |
+| [D-322](#d-322-sheet-three-ticked-item-28-and-the-ed-arrival-time-are-built-as-mocked-up-1-december-2026)                                                                | Sheet three ticked: item 28 and ED arrival time built                                                         | Active                                           |
 
 ---
 
