@@ -83,7 +83,17 @@ export function EdArrivalCorrection({
     () => undefined,
   );
   const open = openFor === movement.id;
-  return open ? <CorrectionDialog movement={movement} who={who} umrn={umrn} ctx={ctx} /> : null;
+  // Keyed by the not-recorded flag: if another desk adds or takes back the time while the dialog is
+  // open, the box starts again from what is now recorded.
+  return open ? (
+    <CorrectionDialog
+      key={movement.edArrivalNotRecorded ? "not-recorded" : "recorded"}
+      movement={movement}
+      who={who}
+      umrn={umrn}
+      ctx={ctx}
+    />
+  ) : null;
 }
 
 function CorrectionDialog({

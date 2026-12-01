@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, configure, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, configure, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -88,5 +88,37 @@ describe("Change ED arrival time", () => {
     const opened = movement().openedAt;
     expect(movement().edArrivalHistory).toBeUndefined();
     expect(movement().openedAt).toBe(opened);
+  });
+});
+
+describe("Item 2c: a request with no ED arrival time recorded", () => {
+  it("reads 'ED arrival time not recorded', offers Add, and the added time clears it", () => {
+    renderBoard();
+    const raisedAt = movement().openedAt;
+    // The Undo of an added time is the one command that puts a row back to "not recorded".
+    act(() => {
+      seen.flow!.dispatch({
+        type: "RECORD_ED_ARRIVAL_TIME",
+        role: "ed",
+        now: NOW_ANCHOR,
+        movementId: ID,
+        arrivedAt: raisedAt,
+        expectedArrivedAt: raisedAt,
+        restoreNotRecorded: true,
+      });
+    });
+    expect(movement().edArrivalNotRecorded).toBe(true);
+    expect(screen.getAllByText("ED arrival time not recorded").length).toBeGreaterThan(0);
+    expect(screen.getByTestId(`ward-ed-change-arrival-${ID}`)).toHaveTextContent("Add ED arrival time");
+
+    const dialog = openCorrection();
+    const box = within(dialog).getByTestId("ward-ed-referral-ed-arrival-time") as HTMLInputElement;
+    // The raise time is not an arrival, so the box starts empty.
+    expect(box.value).toBe("");
+    const target = raisedAt - 30;
+    fireEvent.change(box, { target: { value: formatClock24(target) } });
+    fireEvent.click(within(dialog).getByTestId(`ward-ed-change-arrival-save-${ID}`));
+    expect(movement().edArrivalNotRecorded).toBeUndefined();
+    expect(movement().openedAt).toBe(target);
   });
 });
