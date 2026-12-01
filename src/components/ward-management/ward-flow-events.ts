@@ -262,6 +262,11 @@ export type WardFlowEvent =
       now: Instant;
       movementId: string;
       arrivedAt: Instant;
+      /**
+       * Undo only: the time this Undo takes back. Refused when the arrival time has changed since,
+       * so an older toast's Undo can never overwrite a later correction, from this desk or another.
+       */
+      expectedArrivedAt?: Instant;
       /** The ED desk recording it; must be the movement's origin ED. */
       actingPlaceId?: string;
     }

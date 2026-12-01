@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { missedRequestCheck } from "@/components/ward-management/coordinator/missed-requests-check";
 import {
   ED_ARRIVAL_AFTER_REQUEST_REFUSAL,
+  ED_ARRIVAL_CHANGED_SINCE_REFUSAL,
   ED_ARRIVAL_CLOSED_REFUSAL,
   ED_ARRIVAL_FUTURE_REFUSAL,
   ED_ARRIVAL_NEEDS_ED_REFUSAL,
@@ -166,6 +167,26 @@ describe("item 2: RECORD_ED_ARRIVAL_TIME corrects the time and keeps the earlier
       ),
     };
     expect(lastReason(correct(notEd, movement.id, NOW - 5))).toBe(ED_ARRIVAL_NOT_ED_REFUSAL);
+  });
+
+  it("the first correction of a request with no history keeps the time it replaces", () => {
+    const { state, movement } = raised();
+    const after = correct(state, movement.id, NOW - 45);
+    const fixed = after.movements.find((candidate) => candidate.id === movement.id)!;
+    expect(fixed.edArrivalHistory).toEqual([{ arrivedAt: NOW }, { at: NOW + 10, by: "ed", arrivedAt: NOW - 45 }]);
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(after)))).toBe(true);
+  });
+
+  it("an Undo is refused once the time has been corrected again", () => {
+    const { state, movement } = raised({ edArrivedAt: NOW - 60 });
+    const first = correct(state, movement.id, NOW - 90);
+    const second = correct(first, movement.id, NOW - 120);
+    const staleUndo = correct(second, movement.id, NOW - 60, "ed", { expectedArrivedAt: NOW - 90 });
+    expect(lastReason(staleUndo)).toBe(ED_ARRIVAL_CHANGED_SINCE_REFUSAL);
+    expect(staleUndo.movements.find((candidate) => candidate.id === movement.id)?.openedAt).toBe(NOW - 120);
+    const freshUndo = correct(second, movement.id, NOW - 90, "ed", { expectedArrivedAt: NOW - 120 });
+    expect(freshUndo.rejections.length).toBe(second.rejections.length);
+    expect(freshUndo.movements.find((candidate) => candidate.id === movement.id)?.openedAt).toBe(NOW - 90);
   });
 
   it("a coordinator may correct it; a ward may not", () => {

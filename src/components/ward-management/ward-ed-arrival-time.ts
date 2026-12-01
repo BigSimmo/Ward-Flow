@@ -38,6 +38,8 @@ export const ED_ARRIVAL_CLOSED_REFUSAL =
   "This bed request is closed. Its ED arrival time can no longer be changed. Ask the bed coordinator if it is wrong.";
 export const ED_ARRIVAL_OTHER_ED_REFUSAL =
   "Only this person's own emergency department records their ED arrival time. Ask that department to change it.";
+export const ED_ARRIVAL_CHANGED_SINCE_REFUSAL =
+  "The ED arrival time was changed again after this. Check the time shown and correct it if it is wrong.";
 export const ED_ARRIVAL_AFTER_REQUEST_REFUSAL =
   "ED arrival time cannot be after the bed request was made. Check the time and try again.";
 

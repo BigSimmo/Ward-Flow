@@ -171,7 +171,7 @@ export function EdScreen({ edId }: EdScreenProps) {
           ? { type: "UNDO_LEGAL_FORM_RECORD", role: "ed", now: at, movementId: event.movementId }
           : event.type === "RECORD_ED_ARRIVAL_TIME" && previousArrival !== undefined
             ? // Item 2 (D-296): Undo sends the previous time back, kept in the history like any change.
-              { ...event, now: at, arrivedAt: previousArrival }
+              { ...event, now: at, arrivedAt: previousArrival, expectedArrivedAt: event.arrivedAt }
             : { type: "UNDO_ED_STEP", role: "ed", now: at, ...subject },
       undone: edStepUndone(who, event),
     });

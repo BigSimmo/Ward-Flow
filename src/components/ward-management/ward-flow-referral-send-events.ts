@@ -45,6 +45,7 @@ import { communityPurposeOf } from "@/components/ward-management/ward-referrals"
 import { OPEN_BED_REQUEST_REFUSAL } from "@/components/ward-management/ward-refusal-words";
 import {
   ED_ARRIVAL_AFTER_REQUEST_REFUSAL,
+  ED_ARRIVAL_CHANGED_SINCE_REFUSAL,
   ED_ARRIVAL_CLOSED_REFUSAL,
   ED_ARRIVAL_FUTURE_REFUSAL,
   ED_ARRIVAL_NEEDS_ED_REFUSAL,
@@ -1330,13 +1331,17 @@ export function reduceReferralSendEvent(
       if (typeof arrivedAt !== "number" || !Number.isFinite(arrivedAt) || arrivedAt > event.now)
         return reject(state, event, ED_ARRIVAL_FUTURE_REFUSAL);
       if (arrivedAt > requestMadeAt(movement)) return reject(state, event, ED_ARRIVAL_AFTER_REQUEST_REFUSAL);
+      if (event.expectedArrivedAt !== undefined && event.expectedArrivedAt !== movement.openedAt)
+        return reject(state, event, ED_ARRIVAL_CHANGED_SINCE_REFUSAL);
       if (arrivedAt === movement.openedAt) return state;
+      // The first correction keeps the time it replaces, with no invented recording time or author.
+      const earlier = movement.edArrivalHistory ?? [{ arrivedAt: movement.openedAt }];
       const updated: Movement = {
         ...movement,
         openedAt: arrivedAt,
         // Kept from now on, so a later correction cannot move "when the request was made".
         requestedAt: requestMadeAt(movement),
-        edArrivalHistory: [...(movement.edArrivalHistory ?? []), { at: event.now, by: event.role, arrivedAt }],
+        edArrivalHistory: [...earlier, { at: event.now, by: event.role, arrivedAt }],
       };
       decision.outcome = "accepted";
       decision.reasonCode = "none";

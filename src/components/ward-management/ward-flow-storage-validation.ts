@@ -515,7 +515,9 @@ const movement = z
     openedAt: finite,
     // Item 2 (D-296): when the request was made, and each recorded ED arrival time.
     requestedAt: z.optional(finite),
-    edArrivalHistory: z.optional(z.array(z.strictObject({ at: finite, by: text, arrivedAt: finite }))),
+    edArrivalHistory: z.optional(
+      z.array(z.strictObject({ at: z.optional(finite), by: z.optional(text), arrivedAt: finite })),
+    ),
     flaggedUrgent: bool,
     observation: observationRule,
     observationChanges: z.optional(z.array(observationChangeRule)),

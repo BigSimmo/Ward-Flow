@@ -71,7 +71,10 @@ describe("Change ED arrival time", () => {
     expect(within(again).getByTestId("ward-ed-referral-ed-arrival-helper")).toHaveTextContent(/in ED/);
     fireEvent.click(within(again).getByTestId(`ward-ed-change-arrival-save-${ID}`));
     expect(movement().openedAt).toBe(target);
-    expect(movement().edArrivalHistory).toEqual([expect.objectContaining({ by: "ed", arrivedAt: target })]);
+    expect(movement().edArrivalHistory).toEqual([
+      { arrivedAt: before.openedAt },
+      expect.objectContaining({ by: "ed", arrivedAt: target }),
+    ]);
   });
 
   it("will not save a blank time and says what to do beside Save", () => {
