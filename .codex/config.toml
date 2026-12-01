@@ -1,0 +1,7 @@
+# Ward Flow project Codex configuration (synthetic-only, secret-free).
+# All remote MCP stubs remain disabled by default and never reference external production projects.
+
+[mcp_servers.supabase_wardflow]
+url = "https://mcp.supabase.com/mcp?project_ref=zakzoemeedfepxcstsou&read_only=true&features=docs%2Cdevelopment"
+enabled = false
+default_tools_approval_mode = "prompt"
