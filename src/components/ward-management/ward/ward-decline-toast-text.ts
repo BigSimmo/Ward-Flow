@@ -14,7 +14,7 @@ export function declineReasonWaitlists(reason: string | undefined): boolean {
 }
 
 /** D-271 (2): the reason list says which reasons waitlist, under the reason itself. */
-export const DECLINE_REASON_WAITLIST_HINT = "Waitlists for this ward";
+export const DECLINE_REASON_WAITLIST_HINT = "Adds to this ward's waiting list";
 
 export function declineToastText(reason: string | undefined, who?: string) {
   const waitlisted = declineReasonWaitlists(reason);

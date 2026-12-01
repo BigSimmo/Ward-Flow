@@ -111,7 +111,7 @@ describe("D-271 (2): a ward's Decline offers Undo, and the reasons say which wai
     mountWard();
     fireEvent.click(await screen.findByTestId(`ward-decline-toggle-${TARGET}`));
     const form = screen.getByTestId(`ward-decline-form-${TARGET}`);
-    expect(within(form).getAllByText("Waitlists for this ward")).toHaveLength(2);
+    expect(within(form).getAllByText("Adds to this ward's waiting list")).toHaveLength(2);
     fireEvent.click(within(form).getByRole("radio", { name: /^No suitable bed/u }));
     await act(async () => {
       fireEvent.click(within(form).getByRole("button", { name: "Confirm decline" }));
@@ -123,6 +123,6 @@ describe("D-271 (2): a ward's Decline offers Undo, and the reasons say which wai
       await Promise.resolve();
     });
     expect(await screen.findByTestId(`ward-incoming-${TARGET}`)).toBeInTheDocument();
-    expect(await screen.findByText(/^Undone: Waitlist/u)).toBeInTheDocument();
+    expect(await screen.findByText(/^Undone: Waiting list place/u)).toBeInTheDocument();
   });
 });

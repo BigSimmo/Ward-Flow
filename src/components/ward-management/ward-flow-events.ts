@@ -2759,7 +2759,7 @@ export type WardFlowEvent =
       actingUnitId?: string;
     }
   | {
-      /** D-271 (2): takes back the newest `DECLINE` on this movement, or the waitlist it recorded instead. */
+      /** D-271 (2): takes back the newest `DECLINE` on this movement, or the waiting list place it recorded instead. */
       type: "UNDO_WARD_DECLINE";
       role: WardFlowRole;
       now: Instant;

@@ -1832,7 +1832,7 @@
       {
         "path": "src/components/ward-management/ward-flow-events.ts",
         "line": 1,
-        "sha256": "3bcc1ae8a38476318cc94d9741f1206557b5656a8531297f68faf2dc0620a6f1"
+        "sha256": "f9aa2ba4a7e65e891a46713d8a573e67f000810b652412e056c1f89f8886c484"
       },
       {
         "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1927,7 +1927,7 @@
       {
         "path": "src/components/ward-management/ward-undo.ts",
         "line": 1,
-        "sha256": "cb89d92279cb5eac0e9d3de6adfe69c4ae38697dd5629e41e1c4b60c0accfbdf"
+        "sha256": "ec943ef33877bf23be15e3bb724c028c2c740a84771678a32dd50d2095587a77"
       },
       {
         "path": "src/components/ward-management/ward-observation.ts",

@@ -3553,7 +3553,7 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 ## D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026)
 
 - **Date:** 1 December 2026, 08:21 UTC. **Decided by:** Josh, in this thread: "Four small fixes left until after the demo: Decline Undo... Do these now", then "Yes to all recommendation" (08:53 UTC).
-- **Decision:** the ward's Decline toast (ward Home and the Answer view) offers Undo for the Undo window, through a new audited step undo `UNDO_WARD_DECLINE` (ward that declined, or the coordinator). It restores the referral exactly, including a waitlist recorded instead of a decline. "No suitable bed" and "Bed pulled for earlier referral" carry a quiet second line, "Waitlists for this ward". This finishes D-271 item (2). The other three after-demo fixes (the saved-on-this-device note, the ED "?" key, Tools focus) were already fixed in main.
+- **Decision:** the ward's Decline toast (ward Home and the Answer view) offers Undo for the Undo window, through a new audited step undo `UNDO_WARD_DECLINE` (ward that declined, or the coordinator). It restores the referral exactly, including a waitlist recorded instead of a decline. "No suitable bed" and "Bed pulled for earlier referral" carry a quiet second line, "Adds to this ward's waiting list" (the word list's "waiting list"). This finishes D-271 item (2). The other three after-demo fixes (the saved-on-this-device note, the ED "?" key, Tools focus) were already fixed in main.
 - **Boundary:** no decline reason, rule or wait-list behaviour changed.
 
 The next free number is D-327.

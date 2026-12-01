@@ -428,7 +428,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                 ).then(
                   (undone) => {
                     if (!undone || undone.status === "accepted")
-                      triggerToast(undoneToastTitle(waitlisted ? "Waitlist" : "Decline", who));
+                      triggerToast(undoneToastTitle(waitlisted ? "Waiting list place" : "Decline", who));
                     else triggerToast(undone.message ?? DECLINE_UNDO_NOT_RECORDED, "warning");
                   },
                   () => triggerToast(DECLINE_UNDO_NOT_RECORDED, "warning"),
