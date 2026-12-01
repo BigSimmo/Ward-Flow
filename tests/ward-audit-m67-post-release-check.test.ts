@@ -14,6 +14,7 @@ import {
   buildIdCheck,
   postReleaseCheck,
   readBuildIds,
+  serviceUnchanged,
   waitForDeployments,
 } from "../scripts/ward-flow/post-release-check.mjs";
 
@@ -266,5 +267,43 @@ describe("item 12: the keyless build id check", () => {
     expect(job).toMatch(/Compare each service's build with live\n {8}#[^\n]*\n {8}#[^\n]*\n {8}timeout-minutes: 20\n/u);
     expect(job).not.toMatch(/secrets\.|--yes-live/u);
     expect(job).toMatch(/^ {4}permissions:\n {6}contents: read\n {6}issues: write\n/mu);
+  });
+});
+
+describe("audit L3-2: a service Railway rightly skipped is not a blocked release", () => {
+  it("passes a service on an older build only when the caller says nothing it watches changed", async () => {
+    const deployed = { "ward-flow": live, "ward-flow-shared": live, "ward-flow-backend": older };
+    const skipped = await waitForDeployments(async () => deployed, live, {
+      attempts: 1,
+      unchanged: (service, sha) => service === "ward-flow-backend" && sha === older,
+    });
+    expect(skipped.pass).toBe(true);
+    const changed = await waitForDeployments(async () => deployed, live, { attempts: 1, unchanged: () => false });
+    expect(changed).toMatchObject({ pass: false, detail: "not on aaaaaaa: ward-flow-backend" });
+    const strict = await waitForDeployments(async () => deployed, live, { attempts: 1 });
+    expect(strict.pass).toBe(false);
+  });
+
+  it("never passes a service that reported no build at all", async () => {
+    const record = await waitForDeployments(async () => ({ "ward-flow": live, "ward-flow-shared": live }), live, {
+      attempts: 1,
+      unchanged: () => true,
+    });
+    expect(record.pass).toBe(false);
+  });
+
+  it("reads each service's watched files: backend by its contract, the sites skip documentation only", () => {
+    expect(serviceUnchanged("ward-flow-backend", ["docs/a.md", "tests/x.test.ts", ".github/workflows/y.yml"])).toBe(
+      true,
+    );
+    expect(serviceUnchanged("ward-flow-backend", ["src/lib/clock.ts"])).toBe(false);
+    expect(serviceUnchanged("ward-flow", ["docs/a.md", "README.md"])).toBe(true);
+    expect(serviceUnchanged("ward-flow-shared", ["docs/a.md", "tests/x.test.ts"])).toBe(false);
+  });
+
+  it("the daily release passes --allow-unchanged with full history", () => {
+    const release = readFileSync(".github/workflows/daily-release.yml", "utf8");
+    expect(release).toContain("--attempts 30 --allow-unchanged --out check-live.json");
+    expect(release).toMatch(/persist-credentials: false\n(?: {10}#[^\n]*\n)+ {10}fetch-depth: 0\n/u);
   });
 });

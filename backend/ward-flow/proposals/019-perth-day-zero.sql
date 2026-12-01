@@ -1,3 +1,5 @@
+-- NOT NEEDED (D-327, 1 Dec 2026): a read-only live check found both prototype worlds' day zero already
+-- at a Perth midnight (16:00 UTC), drift 0. Do not run. Kept for history.
 -- HELD, NOT APPLIED. A one-off data fix that needs Josh's approval before it is run anywhere.
 -- Synthetic data only. Findings Desks-R5-1 and Together-X1a-2 (master stress test, 14 Nov 2026).
 --

@@ -3,6 +3,9 @@ name: Ward Flow live rollback (guarded)
 # Operator-only workflow implementing docs/ward-flow/OPERATIONS-RUNBOOK.md ("Rolling back the app").
 # Requires BOTH WARD_RELEASE_PAUSED == 'true' AND typed confirmation == 'ROLLBACK_LIVE'.
 # Never edits main history and never touches the Supabase database.
+# Audit L3-1 (Josh's yes, 1 Dec 2026): an older build refuses a database newer than it knows and shared
+# mode goes down, so the move is refused when the target build knows fewer migrations than live does,
+# unless the operator confirms the database was first rolled back to the target's version.
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +17,11 @@ on:
         description: "Type ROLLBACK_LIVE to confirm moving the live branch backward"
         required: true
         type: string
+      database_rolled_back:
+        description: "Leave blank. Type DATABASE_MATCHES_TARGET only if the database was rolled back to the target build's migration first"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -37,6 +45,7 @@ jobs:
           RELEASE_PAUSED: ${{ vars.WARD_RELEASE_PAUSED }}
           TAG_NAME: ${{ inputs.tag_name }}
           CONFIRM_TEXT: ${{ inputs.confirm_rollback }}
+          DATABASE_ROLLED_BACK: ${{ inputs.database_rolled_back }}
         run: |
           set -euo pipefail
           [ "$REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected repository" >&2; exit 1; }
@@ -46,6 +55,24 @@ jobs:
           target_sha="$(gh api "repos/$REPOSITORY/commits/$TAG_NAME" --jq .sha)"
           [[ "$target_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Could not resolve commit SHA for $TAG_NAME" >&2; exit 1; }
           current_sha="$(gh api "repos/$REPOSITORY/git/ref/heads/live" --jq .object.sha)"
+          [[ "$current_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Could not read the current live commit" >&2; exit 1; }
+          # Highest migration each build knows (backend/ward-flow/migrations.mjs). Unreadable fails closed.
+          latest_migration() {
+            gh api -H "Accept: application/vnd.github.raw" \
+              "repos/$REPOSITORY/contents/backend/ward-flow/migrations.mjs?ref=$1" |
+              grep -oE 'version: [0-9]+' | awk '{print $2}' | sort -n | tail -1
+          }
+          target_migration="$(latest_migration "$target_sha" || true)"
+          live_migration="$(latest_migration "$current_sha" || true)"
+          [[ "$target_migration" =~ ^[0-9]+$ && "$live_migration" =~ ^[0-9]+$ ]] || {
+            echo "Could not read the migration version of the target or live build; aborted." >&2; exit 1; }
+          echo "Target build knows migrations up to $target_migration; live build knows up to $live_migration."
+          if [ "$target_migration" -lt "$live_migration" ] && [ "${DATABASE_ROLLED_BACK:-}" != "DATABASE_MATCHES_TARGET" ]; then
+            echo "Refused: the target build only knows database version $target_migration, but live knows $live_migration." >&2
+            echo "The shared database is likely at $live_migration, and the older build would refuse it (shared mode down)." >&2
+            echo "Roll the database back first (backend/ward-flow/infra/rollback-*.sql, owner's yes), then rerun with DATABASE_MATCHES_TARGET." >&2
+            exit 1
+          fi
           echo "Rolling back live from $current_sha to $target_sha ($TAG_NAME)"
           gh api -X PATCH "repos/$REPOSITORY/git/refs/heads/live" -f sha="$target_sha" -F force=true >/dev/null
           echo "## Live rollback completed" >> "$GITHUB_STEP_SUMMARY"

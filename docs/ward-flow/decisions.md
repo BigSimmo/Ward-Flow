@@ -337,6 +337,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-321](#d-321-item-28-routing-and-the-ed-arrival-time-six-design-rulings-mock-ups-first-30-november-2026)                                                               | Item 28 routing and ED arrival time: six design rulings                                                       | Active                                           |
 | [D-322](#d-322-sheet-three-ticked-item-28-and-the-ed-arrival-time-are-built-as-mocked-up-1-december-2026)                                                                | Sheet three ticked: item 28 and ED arrival time built                                                         | Active                                           |
 | [D-323](#d-323-lower-the-inline-figure-guard-counts-that-item-2c-reduced-1-december-2026)                                                                                | Inline-figure guard counts lowered after 2c                                                                   | Active                                           |
+| [D-327](#d-327-access-time-and-release-audit-rulings-1-december-2026)                                                                                                    | Access, time and release audit rulings                                                                        | Active                                           |
 
 ---
 
@@ -3533,4 +3534,12 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the guard only shrinks. Item 2c moved those readers onto the shared ED wait helpers, and the guard asks for its numbers to be lowered when an inline figure goes.
 - **Boundary:** counts lowered only; no marker, home or rule in the guard changed.
 
-The next free number is D-324.
+## D-327. Access, time and release audit rulings (1 December 2026)
+
+- **Date:** 1 December 2026, 10:00 UTC. **Decided by:** Josh, chat ("Go to all. Yes to all your recommendations"), on the audit of role access, times and dates, and release and rollback (project files `audits-1-dec/access-time-release/`).
+- **Decision:** (1) only the bed meeting's "Longest ED waits" list (sheet, TV and the TV's "longest" line) becomes an ED-arrival measure: a request with no ED arrival recorded shows "ED arrival time not recorded" and is never the longest. Patient search's "Waiting over 24h", the TV journey rows and the clinical table keep "time since the request" (they cover transfers too). The ED wait guard test also names every `elapsedOpenMinutes` and `minutesUntil(.., openedAt)` reader. (2) The guarded rollback refuses a target build that knows fewer database migrations than `live`, unless the operator types `DATABASE_MATCHES_TARGET` after rolling the database back first. (3) A read-only live check of the shared world's day zero (done 1 Dec, 10:06 UTC): both prototype worlds start at a Perth midnight (16:00 UTC), drift 0, so the clock is right and the held `proposals/019-perth-day-zero.sql` is not needed. (4) The daily release's check-live step passes a service Railway rightly skipped: its build is an ancestor of `live` and none of its watched files changed (backend by `watch-paths.mjs`; the sites skip documentation only). (5) The rollback rehearsal waits for the pilot. (6) Break glass stays as D-313 items 35 and 36.
+- **Why:** the audit found the meeting list disagreeing with the ED board for the same person, a rollback that would take shared mode down after migration 019, and a release check that could raise false alarms.
+- **Boundary:** (2) and (4) change guard files with Josh's own yes. No database change. Synthetic data only.
+- **Numbering:** D-324 is claimed by open PR #1753. D-325 is claimed by open PR #1753. D-326 is claimed by open PR #1753.
+
+The next free number is D-328.

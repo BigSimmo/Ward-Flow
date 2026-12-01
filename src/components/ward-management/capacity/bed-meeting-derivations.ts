@@ -132,7 +132,11 @@ type BedMeetingEdRow = {
   detained: number;
 };
 
-type BedMeetingEdPerson = { id: string; name: string; department: string; waitMinutes: number };
+/**
+ * `waitMinutes` is the ED-arrival wait (item 2c, D-322): `null` when no ED arrival time is recorded, so
+ * the list says "ED arrival time not recorded" instead of timing the person from the raise.
+ */
+type BedMeetingEdPerson = { id: string; name: string; department: string; waitMinutes: number | null };
 
 type BedMeetingEd = {
   waiting: number;
@@ -157,7 +161,14 @@ type BedMeetingDelays = {
 };
 
 /** One person in the sheet's single "Waiting longest" list: where they are and what holds them. */
-type BedMeetingWaitingPerson = { id: string; name: string; department?: string; cause?: string; waitMinutes: number };
+type BedMeetingWaitingPerson = {
+  id: string;
+  name: string;
+  department?: string;
+  cause?: string;
+  /** `null` for an ED request with no ED arrival time recorded (item 2c). */
+  waitMinutes: number | null;
+};
 
 export type BedMeetingSheet = {
   service: HealthService | null;
@@ -222,8 +233,9 @@ export type BedMeetingInput = {
 };
 
 /** Longest first, then by id so two prints of the same picture never reshuffle. */
-function byWaitThenId<T extends { waitMinutes: number; id: string }>(a: T, b: T): number {
-  return b.waitMinutes - a.waitMinutes || a.id.localeCompare(b.id);
+/** Longest first; a wait that is not recorded (`null`) sorts after every recorded one. */
+function byWaitThenId<T extends { waitMinutes: number | null; id: string }>(a: T, b: T): number {
+  return (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1) || a.id.localeCompare(b.id);
 }
 
 /**
@@ -355,7 +367,8 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
         id: movement.id,
         name: nameOf(movement),
         department: summary.ed.name,
-        waitMinutes: elapsedOpenMinutes(movement, now),
+        // An ED-arrival measure (item 2c, D-322): never timed from the raise when no arrival is recorded.
+        waitMinutes: edArrivalElapsedMinutes(movement, now) ?? null,
       })),
     )
     .sort(byWaitThenId);
