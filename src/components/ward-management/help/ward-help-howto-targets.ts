@@ -103,7 +103,7 @@ export const REFERRAL_FORM: readonly ShowMeStep[] = [
     body: "Worked out from the suburb on the record. Use this catchment to accept it, or choose another.",
   },
   {
-    target: [tid("ward-referral-summary-rail"), tid("ward-referral-phone-continue")],
+    target: [tid("ward-referral-summary-rail"), tid("ward-referral-phone-continue"), tid("ward-referral-phone-next")],
     title: "Before you send",
     body: "Lists each step still needed. Choose the destinations and the legal status if known; a step opens from its row.",
   },
@@ -114,7 +114,12 @@ export const REFERRAL_FORM: readonly ShowMeStep[] = [
     body: "Keeps the referral in this tab until it reloads, if you are called away.",
   },
   {
-    target: [tid("ward-referral-send-locked"), tid("ward-referral-send-early"), tid("ward-referral-phone-continue")],
+    target: [
+      tid("ward-referral-send-locked"),
+      tid("ward-referral-send-early"),
+      tid("ward-referral-phone-continue"),
+      tid("ward-referral-phone-next"),
+    ],
     title: "Review and send",
     body: "Stays locked until every step is in. Then Review and send shows a last check: press Confirm and send.",
   },

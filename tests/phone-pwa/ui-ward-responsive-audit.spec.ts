@@ -10,6 +10,8 @@ test("@mockup global alert title remains readable on small and large phones", as
   const composer = page.getByRole("dialog", { name: "New broadcast" });
   await composer.getByRole("radio", { name: /Tell desks something/u }).click();
   await composer.getByRole("button", { name: "HDU full", exact: true }).click();
+  // n6 (30 Nov 2026): a Critical broadcast says in one line why it is Critical.
+  await composer.getByRole("textbox", { name: "Why it is Critical" }).fill("Synthetic demo: HDU full");
   await composer.getByRole("checkbox", { name: /^I'm authorised to send this to/u }).check();
   await composer.getByTestId("ward-alerts-broadcast-confirm").click();
   const strip = page.getByTestId("ward-broadcast-banner");

@@ -7,6 +7,7 @@ import { PARALLEL_REFERRAL_CAP } from "@/components/ward-management/ward-model";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { HELP_TIPS_OFF_KEY } from "@/components/ward-management/help-content/ward-help-tips-off";
 import { movementById } from "@/components/ward-management/ward-movements";
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 import {
@@ -1257,7 +1258,8 @@ test.describe("@mockup BedChart coordinator screen", () => {
 
     // The pre-authored fixture record renders correctly before anything is dispatched.
     const record = shortlist.getByTestId("ward-shortlist-escalation-record");
-    await expect(record).toContainText(wf009.escalation!.contact);
+    // U29: the screen shows the office's short name; the saved value is unchanged.
+    await expect(record).toContainText(escalationContactLabel(wf009.escalation!.contact));
     const toggle = shortlist.getByTestId("ward-shortlist-escalation-toggle");
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveText("Update escalation");

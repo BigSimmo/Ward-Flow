@@ -349,6 +349,14 @@ test.describe("@mockup Ward design sweep: text size, target size and sticky bars
       for (const viewport of VIEWPORTS) {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await openSettled(page, href);
+        // U62 (30 Nov 2026): on a phone the new referral opens on step 1's sheet, a full-screen modal
+        // layer. Close it so the sweep measures the screen itself, as it did before; the sheet's own
+        // controls are checked by the referral form specs.
+        const closeStep = page.getByRole("button", { name: "Close step", exact: true });
+        if (viewport.width < 744 && (await closeStep.isVisible())) {
+          await closeStep.click();
+          await expect(closeStep).toBeHidden();
+        }
         const findings = await settledSweep(page);
         const hard = findings.filter((finding) => finding.rule !== "target");
         const targets = findings.filter((finding) => finding.rule === "target");
@@ -423,7 +431,9 @@ test.describe("@mockup Phone hit boxes: popup and form-step controls (Q377)", ()
   test("referral risk flag checkboxes are drawn 40px tall", async ({ page }) => {
     await openSettled(page, "/bedchart/referrals/new");
     const risk = page.getByRole("group", { name: /^Risk flags/u });
-    // The Referral step (source, legal status, urgency) holds the risk flags.
+    // The Referral step (source, legal status, urgency) holds the risk flags. U62 (30 Nov 2026): the
+    // phone sheet opens on step 1, so close it to reach the step list first.
+    await page.getByRole("button", { name: "Close step", exact: true }).click();
     await page
       .locator("button, a")
       .filter({ hasText: /Source · legal status/u })

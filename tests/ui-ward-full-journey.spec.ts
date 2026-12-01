@@ -202,7 +202,13 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     const steps = sheet.getByRole("group", { name: "Referral sections" });
 
     // Refer to a ward, for a new synthetic person: Adult, recorded sex and gender Female.
-    await sheet.getByTestId("ward-referral-refer-to-ward").click();
+    // The phone sheet head draws its own chooser (ward-referral-sheet-refer-to-*); use the sheet's when both show.
+    await sheet
+      .getByTestId("ward-referral-sheet-refer-to-ward")
+      .or(sheet.getByTestId("ward-referral-refer-to-ward"))
+      .filter({ visible: true })
+      .last()
+      .click();
     await sheet.getByTestId("ward-referral-new-patient-toggle").click();
     const newPatient = sheet.getByTestId("ward-referral-new-patient");
     await newPatient.getByLabel("Family name", { exact: true }).fill("Communityfield");

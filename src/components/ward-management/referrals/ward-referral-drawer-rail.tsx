@@ -355,6 +355,7 @@ export function ReferralDrawerFoot({ s }: { s: WardReferralDrawerState }) {
             <button
               type="button"
               className={styles.btnSendReferral}
+              data-testid="ward-referral-phone-next"
               disabled={sendPending}
               onClick={activeSection === "placement" ? handleDispatch : () => goNext(activeSection)}
             >

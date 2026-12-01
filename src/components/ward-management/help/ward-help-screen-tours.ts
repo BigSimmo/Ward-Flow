@@ -225,10 +225,10 @@ const MORE_SCREENS: readonly Around[] = [
         title: "The referral so far",
         body: "Where the referral is going. It reads Fill in and send until it has gone.",
       }),
-      step(id("ward-referral-phone-continue"), {
+      step([id("ward-referral-phone-continue"), id("ward-referral-phone-next")], {
         device: "phone",
-        title: "Continue",
-        body: "Takes you to the next step still needed. It sends once every step is in.",
+        title: "Next",
+        body: "Takes you to the next step. Review and send appears once every step is in.",
       }),
     ],
   },
@@ -559,11 +559,11 @@ const AROUND: readonly Around[] = [
         body: "Longest wait first. Open a row to deal with what is holding it up.",
       }),
       step(id("delays-export"), { device: "desk", title: "Export", body: "Saves the list as a spreadsheet." }),
-      // The follow-up opens beside the list from Follow-up on its head (Audit three #21).
-      step([named("Escalations and resolved", "section"), id("delays-follow-up")], {
+      // U27 (30 Nov 2026): the follow-up opens beside the list from the Filters menu's first item.
+      step([named("Escalations and resolved", "section"), id("delays-filters")], {
         device: "desk",
         title: "Today's follow-up",
-        body: "Follow-up opens Attention, Escalated and Done today. Open a person to act or to read the reply.",
+        body: "Follow-up, first in Filters, opens Attention, Escalated and Done today. Open a person to act or to read the reply.",
       }),
       step(named("Delay graphs", "section"), {
         device: "desk",

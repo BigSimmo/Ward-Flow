@@ -138,8 +138,14 @@ async function raiseReferralInSlideOut(page: Page, referral: SlideOutReferral) {
   await expect(sheet).toBeVisible({ timeout: 15_000 });
 
   // Refer to: a ward. That names the last two steps Clearance and Wards.
-  await sheet.getByTestId("ward-referral-refer-to-ward").click();
-  await expect(sheet.getByTestId("ward-referral-refer-to-ward")).toHaveAttribute("aria-pressed", "true");
+  // The phone sheet head draws its own chooser (ward-referral-sheet-refer-to-*); use the sheet's when both show.
+  const referToWard = sheet
+    .getByTestId("ward-referral-sheet-refer-to-ward")
+    .or(sheet.getByTestId("ward-referral-refer-to-ward"))
+    .filter({ visible: true })
+    .last();
+  await referToWard.click();
+  await expect(referToWard).toHaveAttribute("aria-pressed", "true");
 
   // Patient: register a new synthetic person and give the age band.
   await openReferralStep(sheet, "Patient");
@@ -164,7 +170,13 @@ async function raiseReferralInSlideOut(page: Page, referral: SlideOutReferral) {
   await sheet.getByLabel("Home region", { exact: true }).selectOption(referral.homeRegion);
   await sheet.getByTestId("ward-referral-use-catchment").click();
   await expect(sheet.getByTestId("ward-referral-use-catchment")).toHaveCount(0);
-  await expect(sheet.getByText(/Catchment confirmed/u).first()).toBeVisible();
+  // U35 / R2 (30 Nov 2026): with a suburb on the record the catchment is one line that reads confirmed.
+  await expect(
+    sheet
+      .getByTestId("ward-referral-catchment-line")
+      .or(sheet.getByText(/Catchment confirmed/u))
+      .first(),
+  ).toContainText(/confirmed/iu);
 
   // Referral: from a community service, voluntary, the bed security, the urgency and bed needs.
   await openReferralStep(sheet, "Referral");

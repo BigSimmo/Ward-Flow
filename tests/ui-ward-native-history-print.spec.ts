@@ -101,6 +101,12 @@ test.describe("native history and handover print @mockup", () => {
         .getByRole("button", { name: /New referral/u })
         .click();
       const referral = page.getByRole("dialog", { name: "New referral", exact: true });
+      // U62 (30 Nov 2026): a fresh phone referral opens on step 1's sheet; close it to reach the step
+      // list. A kept draft may reopen on the list instead.
+      const closeStep = referral.getByRole("button", { name: "Close step", exact: true });
+      const sections = referral.getByRole("group", { name: "Referral sections" });
+      await expect(closeStep.or(sections).first()).toBeVisible();
+      if (await closeStep.isVisible()) await closeStep.click();
       await referral
         .getByRole("group", { name: "Referral sections" })
         .getByRole("button", { name: "Referral", exact: true })

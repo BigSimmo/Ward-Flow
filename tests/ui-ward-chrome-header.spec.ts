@@ -377,9 +377,9 @@ test.describe("@mockup Ward shell bar", () => {
     const before = await readChrome();
     const graph = page.getByRole("region", { name: "Delay graphs", exact: true });
     const graphWidth = (await graph.boundingBox())!.width;
-    // r10: the registers left the page column for a side sheet opened from the list's Follow-up
-    // button, so that opener is what must stay put under the drawer; the registers are opened last.
-    const rail = page.getByTestId("delays-follow-up");
+    // r10: the registers left the page column for a side sheet. U27 (30 Nov 2026): it opens from the
+    // Filters menu's first item, so that opener must stay put under the drawer; the registers open last.
+    const rail = page.getByTestId("delays-filters");
     const registers = page.getByRole("region", { name: "Escalations and resolved", exact: true });
     // Simplification mock-up (26 Nov 2026): on a laptop the coordinator's person opens in the
     // Movement drawer, named for the person and "what is recorded".
@@ -398,6 +398,7 @@ test.describe("@mockup Ward shell bar", () => {
     await expect(rail).toBeVisible();
     await expect.poll(readChrome).toEqual(before);
     await rail.click();
+    await page.getByRole("menuitem", { name: /^Follow-up/u }).click();
     await expect(registers).toBeVisible();
     await expect(registers).toHaveCount(1);
   });
@@ -925,6 +926,8 @@ test("@mockup compact Referrals opens from Tools and retains a draft across sect
   // v10 phone (11 Oct 2026): each step opens as a sheet over the step list; closing it returns to
   // the list, where the next step is chosen. The draft must survive the round trip.
   const closeStep = referral.getByRole("button", { name: "Close step", exact: true });
+  // U62 (30 Nov 2026): the phone sheet opens on step 1, so close it to reach the step list.
+  await closeStep.click();
   await sections.getByRole("button", { name: "Referral", exact: true }).click();
   await referral.locator("#refDocInput").fill("Synthetic draft clinician");
   await closeStep.click();
