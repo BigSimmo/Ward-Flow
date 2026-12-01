@@ -49,6 +49,7 @@ import {
 } from "./handover-model";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { handoverScopeValue } from "./handover-scope";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import styles from "./handover-refined.module.css";
 
 /* Q40, Q61 to Q63 (Josh, 31 Oct 2026): the site bed manager's own site sign-off. Its code loads only
@@ -187,6 +188,8 @@ export function HandoverFlowPanel({
     ["Escalated", row.escalated ? "Yes, state desk" : "No"],
     ["Referred", formatInstantWithDay(row.openedAt, now)],
   ];
+  // Item 2c: no ED arrival recorded shows the words in place of the wait (D-296).
+  const waitStart = edWaitStart(row);
   const stepIcon =
     step.tone === "act" ? (
       <StatusGlyph tone="danger" size={9} />
@@ -204,10 +207,16 @@ export function HandoverFlowPanel({
       subtitle={
         <>
           <span className={styles.mono}>{row.umrn}</span> · {row.edShort} ·{" "}
-          <span className={styles.mono} title={`Waiting since ${formatInstantWithDay(row.openedAt, now)}`}>
-            {durMinutes(now - row.openedAt)}
-          </span>{" "}
-          waiting
+          {waitStart === undefined ? (
+            <span>{ED_ARRIVAL_NOT_RECORDED}</span>
+          ) : (
+            <>
+              <span className={styles.mono} title={`Waiting since ${formatInstantWithDay(waitStart, now)}`}>
+                {durMinutes(now - waitStart)}
+              </span>{" "}
+              waiting
+            </>
+          )}
         </>
       }
       tag={
@@ -267,7 +276,11 @@ export function HandoverFlowPanel({
           <span className={`${styles.pin} ${styles.pinFrom}`} />
           <span className={styles.routeBody}>
             <b>{row.edFull}</b>
-            <span className={styles.cap}>Waiting since {formatInstantWithDay(row.openedAt, now)}</span>
+            <span className={styles.cap}>
+              {waitStart === undefined
+                ? ED_ARRIVAL_NOT_RECORDED
+                : `Waiting since ${formatInstantWithDay(waitStart, now)}`}
+            </span>
           </span>
           <span className={styles.routeTime}>From</span>
         </div>

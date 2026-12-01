@@ -9,6 +9,7 @@ import { confirmedWardCommand } from "../ward-command-completion";
 import { wardCommandFailure } from "../ward/use-ward-command-completion";
 import { StatusGlyph } from "@/components/wf";
 import { ED_CLEARANCE_FLAG_WORDS, edClearanceTime } from "./ed-clearance-time";
+import { edWaitStart } from "../ward-shared-figures";
 import styles from "./ed.module.css";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
 
@@ -39,7 +40,7 @@ export function EdMedicalPlacementControls({
   const movement = movements.find((record) => record.id === movementId);
   const clearance = movement ? recordedMovementMedicalClearance(movement, referrals) : undefined;
   // Medical clearance tracker (Josh sign-off, 9 Nov 2026): elapsed from arrival, never a countdown.
-  const clearanceTime = movement ? edClearanceTime(movement.openedAt, clearance, now) : undefined;
+  const clearanceTime = movement ? edClearanceTime(edWaitStart(movement), clearance, now) : undefined;
   const [choice, setChoice] = useState<Choice | null>(null);
   const [saved, setSaved] = useState<MedicalSave | null>(null);
   const active = useRef<MedicalSave | null>(null);

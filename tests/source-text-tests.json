@@ -122,6 +122,7 @@
     "tests/ward-ed-css-classes-exist.test.ts",
     "tests/ward-ed-observation-control.dom.test.tsx",
     "tests/ward-ed-raise-quick-answers.dom.test.tsx",
+    "tests/ward-ed-wait-readers-guard.test.ts",
     "tests/ward-engine-rulings-wave1.test.ts",
     "tests/ward-error-boundaries.dom.test.tsx",
     "tests/ward-escalation-calls.test.ts",

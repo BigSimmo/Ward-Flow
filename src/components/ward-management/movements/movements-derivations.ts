@@ -23,6 +23,7 @@ import { isOpen, stageCopy, transportLeg, type TransportLeg } from "@/components
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { edWaitStart, requestMadeAt } from "@/components/ward-management/ward-shared-figures";
 import {
   MOVEMENT_STAGES,
   type DeclineReason,
@@ -60,11 +61,17 @@ export type JourneyStage = {
   movements: Movement[];
 };
 
+/** Item 2c (D-296): where a wait ordering starts a movement's clock. No ED arrival recorded sorts
+ *  from when the request was made (`requestMadeAt`), never last; every other row from `openedAt`. */
+function waitStartForOrder(movement: Movement): Instant {
+  return edWaitStart(movement) ?? requestMadeAt(movement);
+}
+
 /** The shared ordering for both lists this file returns: longest-waiting (earliest `openedAt`)
  *  first, then the id. Audit 1, Josh 20 Oct (CS-04, NB-6c): an expiring legal authority used to
  *  sort first; re-sorting the waiting list is on the never-build list, so it is a highlight only. */
 function byWait(a: Movement, b: Movement): number {
-  return a.openedAt - b.openedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return waitStartForOrder(a) - waitStartForOrder(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
 /**
@@ -414,7 +421,8 @@ export function refusedCorridorCounts(movements: Movement[], now: Instant): Refu
  * from the definition every other population on both screens uses.
  */
 export function waitedMinutes(movement: Movement, now: Instant): number {
-  return (isOpen(movement) ? now : (movement.closure?.at ?? now)) - movement.openedAt;
+  // Item 2c: an unknown ED arrival orders from the request time; the row itself shows the words.
+  return (isOpen(movement) ? now : (movement.closure?.at ?? now)) - waitStartForOrder(movement);
 }
 
 /**

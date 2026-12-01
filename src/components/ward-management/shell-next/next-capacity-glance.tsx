@@ -25,6 +25,7 @@ import {
 import type { BedKindId } from "@/components/ward-management/capacity/capacity-derivations";
 import { BED_KIND_LABEL, bedKindOfBed } from "@/components/ward-management/forecast/forecast-by-kind";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
+import { ED_ARRIVAL_NOT_RECORDED, inEdWaitText, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import styles from "./next-capacity-glance.module.css";
 
 const CAPACITY_HREF = "/bedchart/capacity";
@@ -274,7 +275,14 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
                     {next && who ? (
                       <span className={styles.next}>
                         Next <b>{who.formalName}</b> ·{" "}
-                        <span className={styles.mono}>{durMinutes(Math.max(0, now - next.openedAt))}</span> waiting
+                        {/* Item 2c (D-296): no recorded ED arrival says so, without "waiting". */}
+                        {minutesInEd(next, now) === undefined ? (
+                          ED_ARRIVAL_NOT_RECORDED
+                        ) : (
+                          <>
+                            <span className={styles.mono}>{inEdWaitText(next, now, durMinutes)}</span> waiting
+                          </>
+                        )}
                       </span>
                     ) : null}
                     {planCount > 0 ? (

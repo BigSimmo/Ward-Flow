@@ -9,6 +9,7 @@ import { WardFigure, WardFigureStrip } from "@/components/ward-management/ward-f
 import { durMinutes } from "@/components/wf";
 import { clockState, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import { elapsedLabel, isOpen } from "@/components/ward-management/ward-derivations";
+import { edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { remainingSpeciallingCapacity } from "@/components/ward-management/ward-admissions";
 import { bedsPendingPreparation, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { serviceRollup } from "@/components/ward-management/ward-morning-rollup";
@@ -89,8 +90,14 @@ function legalCounts(movements: Movement[], now: Instant, thresholds: DueSoonThr
 }
 
 function longestOpen(open: Movement[], now: Instant): StandingFigure {
+  // Item 2c (D-296): the longest wait leaves out anyone with no ED arrival recorded.
   const worst = open.reduce<Movement | undefined>(
-    (found, movement) => (found === undefined || movement.openedAt < found.openedAt ? movement : found),
+    (found, movement) =>
+      edWaitStart(movement) === undefined
+        ? found
+        : found === undefined || movement.openedAt < found.openedAt
+          ? movement
+          : found,
     undefined,
   );
   return {

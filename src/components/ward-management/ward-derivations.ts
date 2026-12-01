@@ -71,6 +71,7 @@ import {
   type ArrivalTimingMovement,
 } from "@/components/ward-management/ward-arrival-timing";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
+import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
 /** UI-only role concept; not part of the domain model. */
 export type WardRole = "flow" | "ed" | "ward";
@@ -1042,9 +1043,12 @@ export function allDeclines(movements: Movement[]): DeclineEntry[] {
 export function handoverSnapshot(movements: Movement[], units: Unit[], now: Instant): HandoverSnapshot {
   const open = movements.filter(isOpen);
 
-  const longestWaits = [...open]
-    .sort((a, b) => now - b.openedAt - (now - a.openedAt))
-    .map((movement) => ({ movement }));
+  // Longest wait first. Item 2c (D-296): no recorded ED arrival sorts by when the request was made,
+  // never last. The flag is read here, not through `edWaitStart` (`ward-shared-figures.ts`), which
+  // imports this module.
+  const waitFrom = (movement: Movement) =>
+    movement.edArrivalNotRecorded ? requestMadeAt(movement) : movement.openedAt;
+  const longestWaits = [...open].sort((a, b) => waitFrom(a) - waitFrom(b)).map((movement) => ({ movement }));
 
   const stoppedAwaitingRelease = movements.filter(isStoppedTransportAwaitingRelease);
   const openIds = new Set(open.map((openMovement) => openMovement.id));

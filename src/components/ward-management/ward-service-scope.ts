@@ -47,6 +47,7 @@ import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
 import { type HealthService, type Movement, type Referral, type Unit } from "@/components/ward-management/ward-model";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { edWaitPast } from "@/components/ward-management/ward-shared-figures";
 
 /** A unit's service is its site's service — the whole of the first membership rule. */
 export function unitHealthService(unit: Unit): HealthService | undefined {
@@ -221,7 +222,7 @@ export function movementIsUrgent(movement: Movement, now: Instant): boolean {
  * `delayGroups`' own `no_eligible_bed` only fires when EVERY shortlisted ward is ineligible, so a
  * movement with an eligible bed somewhere in the network, just not offered or not yet answered,
  * reads as none of the first three conditions no matter how long it has waited. WF-019 (waited
- * about 62 hours) and WF-020 (about 29 hours) are exactly this shape. `now - movement.openedAt` is
+ * about 62 hours) and WF-020 (about 29 hours) are exactly this shape. `edWaitPast` reads
  * the SAME clock Delays' own "Over 24 hours" figure and the ED access-target line
  * (`ed-screen.tsx`'s `accessTargetLine`/`minutesInDepartment`) already read — reused here, never a
  * new clock, so this can never disagree with either about how long someone has waited.
@@ -240,9 +241,7 @@ export function movementIsUrgentForServiceSafety(
   const [soleGroup] = delayGroups([movement], units, now, dueSoonThresholdsOf(configuration));
   if (soleGroup !== undefined && SEVERE_CAUSES.includes(soleGroup.cause)) return true;
   // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past the access target.
-  return (
-    isOpen(movement) && !movement.edArrivalNotRecorded && now - movement.openedAt >= configuration.edAccessTargetMinutes
-  );
+  return isOpen(movement) && edWaitPast(movement, now, configuration.edAccessTargetMinutes);
 }
 
 /**

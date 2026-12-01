@@ -154,6 +154,7 @@ import { HandoverDigestSlot, useHandoverDigestOpen } from "./handover-digest-slo
 import { handoverSinceItems } from "./handover-since-items";
 import { useDigestNight } from "./handover-digest-first-look";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 
 export {
   handoverScopeLabel,
@@ -934,8 +935,9 @@ export function HandoverPage() {
     </Popover>
   );
 
+  // Item 2c: the longest wait leaves out anyone with no ED arrival recorded (an aggregate).
   const longest = rows.reduce<HandoverRow | null>(
-    (best, row) => (best === null || row.openedAt < best.openedAt ? row : best),
+    (best, row) => (edWaitStart(row) === undefined ? best : best === null || row.openedAt < best.openedAt ? row : best),
     null,
   );
   // Feature 15: the Shift digest reads the hero's own figures, so the two never disagree.
@@ -1536,8 +1538,8 @@ export function HandoverPage() {
                 id: row.id,
                 name: row.name,
                 sub: `${row.umrn} · T${row.tier} · ${handoverStatusLabel(row)}`,
-                figure: durMinutes(now - row.openedAt),
-                figureNote: "waiting",
+                figure: inEdWaitText(row, now, durMinutes),
+                figureNote: edWaitStart(row) === undefined ? undefined : "waiting",
                 tone: rowTone(row, ctx),
                 next: next.text,
                 actNow: isActOrUrgent(row, now),

@@ -336,6 +336,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-320](#d-320-the-real-build-refuses-a-critical-broadcast-with-no-reason-30-november-2026)                                                                              | Critical broadcast with no reason refused                                                                     | Active                                           |
 | [D-321](#d-321-item-28-routing-and-the-ed-arrival-time-six-design-rulings-mock-ups-first-30-november-2026)                                                               | Item 28 routing and ED arrival time: six design rulings                                                       | Active                                           |
 | [D-322](#d-322-sheet-three-ticked-item-28-and-the-ed-arrival-time-are-built-as-mocked-up-1-december-2026)                                                                | Sheet three ticked: item 28 and ED arrival time built                                                         | Active                                           |
+| [D-323](#d-323-lower-the-inline-figure-guard-counts-that-item-2c-reduced-1-december-2026)                                                                                | Inline-figure guard counts lowered after 2c                                                                   | Active                                           |
 
 ---
 
@@ -3525,4 +3526,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** builds what D-319 and D-321 asked to design and mock up.
 - **Boundary:** 2c ships as the next step, after every ED wait reader uses the shared helpers (Fable's B2), so no screen reads "over 24 h" while another reads "not recorded". Synthetic data only.
 
-The next free number is D-323.
+## D-323. Lower the inline-figure guard counts that item 2c reduced (1 December 2026)
+
+- **Date:** 1 December 2026, 08:24 UTC. **Decided by:** Josh, decision card ("Yes, lower the counts").
+- **Decision:** the `ed-over` counts in `tests/ward-figure-dictionary-inline-baseline.json` are lowered to match the code after item 2c: seven files now read the ED wait limits through the shared helpers, so five entries go and two drop by one.
+- **Why:** the guard only shrinks. Item 2c moved those readers onto the shared ED wait helpers, and the guard asks for its numbers to be lowered when an inline figure goes.
+- **Boundary:** counts lowered only; no marker, home or rule in the guard changed.
+
+The next free number is D-324.

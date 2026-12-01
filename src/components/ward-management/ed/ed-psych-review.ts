@@ -9,8 +9,9 @@ import type { Movement } from "@/components/ward-management/ward-model";
 export type PsychReviewStage = {
   /** "Review asked 09:10 · 2h 05m", "Consultant pending · 2h 05m", or "Review not asked for". */
   line: string;
-  /** Minutes since the review was asked for, or since arrival when it has not been. */
-  waitedMinutes: number;
+  /** Minutes since the review was asked for, or since arrival when it has not been. Undefined
+   *  when it has not been asked for and no ED arrival is recorded (item 2c, D-296). */
+  waitedMinutes: number | undefined;
   /** What the minutes count from, for the column and screen readers. */
   from: "request" | "arrival";
   /** The next one-tap step, if any: ask, or record who has seen the person. */
@@ -21,7 +22,11 @@ export type PsychReviewStage = {
 const REVIEW_NOT_ASKED = "Review not asked for";
 
 /** `minutesInDepartment` is the wait shown only before a review is asked for; once asked, the wait runs from the request. */
-export function psychReviewStage(movement: Movement, now: Instant, minutesInDepartment: number): PsychReviewStage {
+export function psychReviewStage(
+  movement: Movement,
+  now: Instant,
+  minutesInDepartment: number | undefined,
+): PsychReviewStage {
   const review = movement.psychReview;
   if (!review)
     return {

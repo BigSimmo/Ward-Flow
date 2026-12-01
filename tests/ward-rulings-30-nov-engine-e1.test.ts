@@ -407,7 +407,7 @@ describe("item 2: the ED 24 hour clock starts at the recorded ED arrival", () =>
     legalFormCode: null,
   } as const;
 
-  it("a bed request with no arrival recorded keeps its clock for now, and the guard holds a flagged one", () => {
+  it("a bed request with no arrival recorded is flagged (2c), and the guard holds it", () => {
     const seed = seedWardFlowState();
     const next = wardFlowReducer(seed, {
       type: "RAISE_REFERRAL",
@@ -417,11 +417,9 @@ describe("item 2: the ED 24 hour clock starts at the recorded ED arrival", () =>
       draft,
     } as never);
     expect(next.rejections.slice(seed.rejections.length)).toEqual([]);
-    const unflagged = next.movements.at(-1)!;
-    // Fable review (30 Nov 2026): the flag waits for an ED arrival field, so the clock still runs.
-    expect(unflagged.edArrivalNotRecorded).toBeUndefined();
-    expect(minutesInEd(unflagged, NOW + 30)).toBe(30);
-    const raised = { ...unflagged, edArrivalNotRecorded: true as const };
+    const raised = next.movements.at(-1)!;
+    // Item 2c (D-322): with no ED arrival typed or recorded, the request says so.
+    expect(raised.edArrivalNotRecorded).toBe(true);
     const later = NOW + 30 * 60;
     expect(edWaitStart(raised)).toBeUndefined();
     expect(minutesInEd(raised, later)).toBeUndefined();
@@ -430,7 +428,7 @@ describe("item 2: the ED 24 hour clock starts at the recorded ED arrival", () =>
     expect(ED_ARRIVAL_NOT_RECORDED).toBe("ED arrival time not recorded");
   });
 
-  it("a bed request raised from a referral that was not continued keeps the raise time for now", () => {
+  it("a bed request raised from a referral that was not continued keeps the raise time and is flagged until a time is typed", () => {
     let state = seedWardFlowState();
     state = wardFlowReducer(state, {
       type: "RECEIVE_REFERRAL",
@@ -465,7 +463,8 @@ describe("item 2: the ED 24 hour clock starts at the recorded ED arrival", () =>
     } as never);
     expect(next.rejections.slice(state.rejections.length).map((rejection) => rejection.reason)).toEqual([]);
     const raised = next.movements.at(-1)!;
-    expect(raised.edArrivalNotRecorded).toBeUndefined();
+    // Item 2c: the ED form fills the arrival from this presence; a raise with none typed is flagged.
+    expect(raised.edArrivalNotRecorded).toBe(true);
     // Fable review (30 Nov 2026): back-dating this path broke the missed-request and handover checks.
     expect(raised.openedAt).toBe(NOW);
     expect(arrivedAt).toBeLessThan(NOW);

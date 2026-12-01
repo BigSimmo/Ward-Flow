@@ -5,6 +5,7 @@
 // A12-04 (Josh, 13 Nov 2026): the sheet's "Open patient" now opens the patient page instead.
 import { useId } from "react";
 import { elapsedLabel } from "@/components/ward-management/ward-derivations";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { NAME_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
@@ -144,8 +145,15 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
               <div className={styles.pair}>
                 <dt>In the department</dt>
                 <dd>
-                  <b>{elapsedLabel(selectedPatient, now)}</b>, from{" "}
-                  {formatInstantWithDay(selectedPatient.openedAt, now)}
+                  {/* Item 2c (D-296): no recorded ED arrival says so, never the raise time as arrival. */}
+                  {edWaitStart(selectedPatient) === undefined ? (
+                    ED_ARRIVAL_NOT_RECORDED
+                  ) : (
+                    <>
+                      <b>{elapsedLabel(selectedPatient, now)}</b>, from{" "}
+                      {formatInstantWithDay(selectedPatient.openedAt, now)}
+                    </>
+                  )}
                 </dd>
               </div>
               <div className={styles.pair}>

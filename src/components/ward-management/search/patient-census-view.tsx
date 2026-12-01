@@ -1456,9 +1456,13 @@ export function PhoneCensus(props: PhoneCensusProps) {
                           <span className={styles.phoneEnd}>
                             <span className={styles.phoneTime}>
                               {row.longWait ? <StatusGlyph tone="warning" size={9} /> : null}
-                              {row.waitMinutes !== null || row.group === "ward" ? row.timeText : ""}
+                              {row.waitMinutes !== null || row.group === "ward" || row.edArrivalNotRecorded
+                                ? row.timeText
+                                : ""}
                             </span>
-                            <span className={styles.phoneTimeWord}>{TIME_WORD[row.group]}</span>
+                            <span className={styles.phoneTimeWord}>
+                              {row.edArrivalNotRecorded ? "" : TIME_WORD[row.group]}
+                            </span>
                           </span>
                         </button>
                       </li>

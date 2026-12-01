@@ -121,8 +121,29 @@ export const ED_HELD_STAGES: readonly MovementStage[] = [...ED_ACCEPTED_NO_BED_S
 /** On their way out of the department. */
 export const ED_LEAVING_STAGES: readonly MovementStage[] = ["handover_ready", "moving"];
 
+/** Minutes the movement has been open: its "waiting" figure. For a request raised with no ED
+ *  arrival time recorded (item 2c) this is the time since the request, never an ED wait. */
 export function elapsedOpenMinutes(movement: Pick<Movement, "openedAt">, now: Instant): number {
   return Math.max(0, minutesUntil(now, movement.openedAt));
+}
+
+/**
+ * Minutes since the recorded ED arrival, or undefined when no ED arrival time is recorded
+ * (item 2c, D-296). Every ED-arrival measure reads this: the access target, the longest ED wait,
+ * "over 24h". Such a person is never counted past a wait limit (the D-210 item 4 pattern).
+ * Kept here rather than importing `minutesInEd`, because ward-shared-figures imports this module.
+ */
+export function edArrivalElapsedMinutes(
+  movement: Pick<Movement, "openedAt" | "edArrivalNotRecorded">,
+  now: Instant,
+): number | undefined {
+  return movement.edArrivalNotRecorded ? undefined : elapsedOpenMinutes(movement, now);
+}
+
+/** The longest recorded ED wait among `movements`, 0 when none has an arrival recorded. */
+function longestRecordedEdWait(movements: readonly Movement[], now: Instant): number {
+  const waits = movements.map((movement) => edArrivalElapsedMinutes(movement, now) ?? 0);
+  return waits.length ? Math.max(...waits) : 0;
 }
 
 export type EdSummary = {
@@ -173,14 +194,13 @@ export type EdOpenSummary = Omit<EdSummary, "pastAccessTarget" | "detainedAndPas
 export function edOpenSummaries(movements: readonly Movement[], now: Instant): EdOpenSummary[] {
   return allEmergencyDepartments().map((ed) => {
     const open = movements.filter((movement) => isWaitingInEd(movement) && movement.originEdId === ed.id);
-    const elapsed = open.map((movement) => elapsedOpenMinutes(movement, now));
     return {
       ed,
       service: healthServiceOf(ed),
       siteName: siteNameOf(ed),
       open,
       waiting: open.length,
-      longestWaitMinutes: elapsed.length ? Math.max(...elapsed) : 0,
+      longestWaitMinutes: longestRecordedEdWait(open, now),
       detained: open.filter((movement) => isDetainedUnderTheAct(movement.legalStatus)).length,
     };
   });
@@ -198,7 +218,6 @@ export function edJourneySummaries(movements: readonly Movement[], now: Instant)
     const open = movements.filter(
       (movement) => isOpen(movement) && isEdOriginJourney(movement) && movement.originEdId === ed.id,
     );
-    const elapsed = open.map((movement) => elapsedOpenMinutes(movement, now));
     const stillInEd = open.filter(
       (movement) => movement.stage !== "moving" && recordedEdDeparture(movement) === undefined,
     ).length;
@@ -210,7 +229,7 @@ export function edJourneySummaries(movements: readonly Movement[], now: Instant)
       waiting: open.length,
       stillInEd,
       inTransit: open.length - stillInEd,
-      longestWaitMinutes: elapsed.length ? Math.max(...elapsed) : 0,
+      longestWaitMinutes: longestRecordedEdWait(open, now),
       detained: open.filter((movement) => isDetainedUnderTheAct(movement.legalStatus)).length,
     };
   });
@@ -229,12 +248,15 @@ export function edHomeSummaries(
   accessTargetMinutes: number,
 ): EdSummary[] {
   return edOpenSummaries(movements, now).map((summary) => {
-    const elapsed = summary.open.map((movement) => elapsedOpenMinutes(movement, now));
+    const past = summary.open.map((movement) => {
+      const minutes = edArrivalElapsedMinutes(movement, now);
+      return minutes !== undefined && minutes >= accessTargetMinutes;
+    });
     return {
       ...summary,
-      pastAccessTarget: elapsed.filter((minutes) => minutes >= accessTargetMinutes).length,
+      pastAccessTarget: past.filter(Boolean).length,
       detainedAndPastAccessTarget: summary.open.filter(
-        (movement, index) => isDetainedUnderTheAct(movement.legalStatus) && elapsed[index] >= accessTargetMinutes,
+        (movement, index) => isDetainedUnderTheAct(movement.legalStatus) && past[index],
       ).length,
     };
   });
@@ -258,7 +280,8 @@ export function edHomeTotals(summaries: readonly EdSummary[], now: Instant): EdH
   let longestWait: NetworkLongestWait | undefined;
   for (const summary of summaries) {
     for (const movement of summary.open) {
-      const waitMinutes = elapsedOpenMinutes(movement, now);
+      const waitMinutes = edArrivalElapsedMinutes(movement, now);
+      if (waitMinutes === undefined) continue;
       if (longestWait === undefined || waitMinutes > longestWait.waitMinutes) {
         longestWait = { movement, summary, waitMinutes };
       }

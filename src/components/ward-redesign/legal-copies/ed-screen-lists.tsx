@@ -30,6 +30,7 @@ import styles from "@/components/ward-management/ed/ed.module.css";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import { typedTimeStanding } from "@/components/ward-redesign/legal-forms/typed-time-words";
 import legal from "./legal-copies.module.css";
+import { inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 
 export function EdListsSection({ ctx }: { ctx: EdScreenContext }) {
   const {
@@ -249,7 +250,9 @@ export function EdListsSection({ ctx }: { ctx: EdScreenContext }) {
                       </span>
                     </span>
                     <span className={styles.lstEnd}>
-                      <span className={styles.stamp}>{splitDuration(Math.max(now - m.openedAt, 0))} here</span>
+                      <span className={styles.stamp}>
+                        {inEdWaitText(m, now, (minutes) => `${splitDuration(minutes)} here`)}
+                      </span>
                     </span>
                   </li>
                 );

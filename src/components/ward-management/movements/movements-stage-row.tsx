@@ -60,6 +60,7 @@ import { isConstantObservation, observationSummary } from "@/components/ward-man
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
 
 /** The ED wait cue's words on a Movements row (P099): wait time, never a form deadline. */
 const WAIT_FLAG_WORDS = { soon: "Long wait", over: "Over target" };
@@ -301,7 +302,9 @@ export function StageRow({
         : "No ward asked yet";
   }
 
-  const waitedMinutes = Math.max(clockEnd - movement.openedAt, 0);
+  // Item 2c (D-296): undefined when no ED arrival is recorded; the row shows the words, with no
+  // timer, tone or meter past a limit.
+  const waitedMinutes = minutesInEdUntil(movement, clockEnd);
   if (progressText && !movement.acceptedUnitId && !leg) routeSub = progressText;
   // ED wait cue, not a form deadline (P099, Josh 27 Oct 2026): "Long wait" from the named ED
   // severe-pressure default, "Over target" past the configured ED access target. No tier-specific
@@ -309,20 +312,24 @@ export function StageRow({
   const waitThresholds = { dueSoon: ED_SEVERE_PRESSURE_WAIT_MINUTES, overdue: accessTargetMinutes };
   // Items 21, 25 and 48 (30 Nov 2026 rulings): a wait past the ED target is drawn in strong neutral,
   // as the Wait legend's Over 24h swatch is; red stays for legal-time alerts and expired pulls.
-  const waitTone: "over" | "warning" | undefined = closure
-    ? undefined
-    : waitedMinutes >= waitThresholds.overdue
-      ? "over"
-      : waitedMinutes >= waitThresholds.dueSoon
-        ? "warning"
-        : undefined;
-  const waitWord = closure
-    ? "in journey before it ended"
-    : waitTone === "over"
-      ? WAIT_FLAG_WORDS.over
-      : waitTone === "warning"
-        ? WAIT_FLAG_WORDS.soon
-        : "waited";
+  const waitTone: "over" | "warning" | undefined =
+    closure || waitedMinutes === undefined
+      ? undefined
+      : waitedMinutes >= waitThresholds.overdue
+        ? "over"
+        : waitedMinutes >= waitThresholds.dueSoon
+          ? "warning"
+          : undefined;
+  const waitWord =
+    waitedMinutes === undefined
+      ? ""
+      : closure
+        ? "in journey before it ended"
+        : waitTone === "over"
+          ? WAIT_FLAG_WORDS.over
+          : waitTone === "warning"
+            ? WAIT_FLAG_WORDS.soon
+            : "waited";
   const barrierText = closure ? closure.reason : (blocker ?? stageCopy[movement.stage].label);
   const barrierTone: WfTone = closure
     ? "closed"
@@ -487,29 +494,37 @@ export function StageRow({
         ) : null}
       </span>
       <span className={flow.wait}>
-        <Timer
-          at={movement.openedAt * MS_PER_MINUTE}
-          now={clockEnd * MS_PER_MINUTE}
-          wholeMinutes
-          direction="waiting"
-          thresholds={
-            closure
-              ? undefined
-              : { dueSoon: waitThresholds.dueSoon * MS_PER_MINUTE, overdue: waitThresholds.overdue * MS_PER_MINUTE }
-          }
-          hideFlagWord
-          flagWords={WAIT_FLAG_WORDS}
-          hideDirection
-          overTone="neutral"
-        />
+        {waitedMinutes === undefined ? (
+          <span>{ED_ARRIVAL_NOT_RECORDED}</span>
+        ) : (
+          <Timer
+            at={movement.openedAt * MS_PER_MINUTE}
+            now={clockEnd * MS_PER_MINUTE}
+            wholeMinutes
+            direction="waiting"
+            thresholds={
+              closure
+                ? undefined
+                : { dueSoon: waitThresholds.dueSoon * MS_PER_MINUTE, overdue: waitThresholds.overdue * MS_PER_MINUTE }
+            }
+            hideFlagWord
+            flagWords={WAIT_FLAG_WORDS}
+            hideDirection
+            overTone="neutral"
+          />
+        )}
         {/* Task 6 (2026-09-16): the meter reads the configured ED access target, never 24h. */}
         <span
           className={flow.meter}
           data-tone={waitTone}
           aria-hidden="true"
-          title={`${splitDuration(waitedMinutes)} of ${splitDuration(accessTargetMinutes)}`}
+          title={
+            waitedMinutes === undefined
+              ? ED_ARRIVAL_NOT_RECORDED
+              : `${splitDuration(waitedMinutes)} of ${splitDuration(accessTargetMinutes)}`
+          }
         >
-          <i style={{ width: `${Math.min(100, (waitedMinutes / accessTargetMinutes) * 100).toFixed(0)}%` }} />
+          <i style={{ width: `${Math.min(100, ((waitedMinutes ?? 0) / accessTargetMinutes) * 100).toFixed(0)}%` }} />
         </span>
         <span className="sr-only">{waitWord}</span>
       </span>

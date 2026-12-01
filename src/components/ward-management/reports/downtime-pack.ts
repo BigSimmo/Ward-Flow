@@ -3,6 +3,7 @@ import { bedStates, networkNamedHolds, type BedStateCounts } from "@/components/
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { onWardSessionEnd } from "@/components/ward-management/ward-browser-data";
 import { isEdOriginJourney, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
+import { edWaitStart, minutesInEd, requestMadeAt } from "@/components/ward-management/ward-shared-figures";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -45,7 +46,10 @@ type DowntimeEdLine = {
   person: string;
   ed: string;
   openedAt: Instant;
-  waitedMinutes: number;
+  /** Item 2c (D-296): undefined when no ED arrival time is recorded; show `ED_ARRIVAL_NOT_RECORDED`. */
+  waitedMinutes: number | undefined;
+  /** Item 2c (D-296): `openedAt` is then the raise time, not an ED arrival. */
+  edArrivalNotRecorded?: true;
   urgency: number;
   legalStatus: string;
   stage: string;
@@ -185,13 +189,19 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
     (movement) => movement.stage !== "moving" && recordedEdDeparture(movement) === undefined,
   );
 
+  // Longest wait first within each ED. Item 2c (D-296): an unknown arrival sorts by when the
+  // request was made, never last.
+  const waitFrom = new Map<string, Instant>(
+    stillInEd.map((movement) => [movement.id, edWaitStart(movement) ?? requestMadeAt(movement)]),
+  );
   const edQueue = stillInEd
-    .map((movement) => ({
+    .map((movement): DowntimeEdLine => ({
       movementId: movement.id,
       person: identify(movement),
       ed: originLabel(movement, admissions, units),
       openedAt: movement.openedAt,
-      waitedMinutes: Math.max(0, now - movement.openedAt),
+      waitedMinutes: minutesInEd(movement, now),
+      ...(movement.edArrivalNotRecorded ? { edArrivalNotRecorded: true as const } : {}),
       urgency: movement.urgency,
       legalStatus: movement.legalStatus,
       stage: isStoppedTransportAwaitingRelease(movement)
@@ -200,7 +210,7 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
       acceptedWard: unitName(movement.acceptedUnitId),
       observation: observationSummary(movement.observation),
     }))
-    .sort((a, b) => a.ed.localeCompare(b.ed) || b.waitedMinutes - a.waitedMinutes);
+    .sort((a, b) => a.ed.localeCompare(b.ed) || waitFrom.get(a.movementId)! - waitFrom.get(b.movementId)!);
 
   const pendingMoves = open
     .filter((movement) => movement.acceptedUnitId !== undefined)

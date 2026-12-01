@@ -4,6 +4,7 @@ import { sourceWardName } from "@/components/ward-management/ward-movement-origi
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { isOpen } from "@/components/ward-management/ward-derivations";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import type { BedRelease, EmergencyDepartment, Movement, Unit } from "@/components/ward-management/ward-model";
 import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
 
@@ -111,7 +112,8 @@ export function pinnedRows(
     if (movement) {
       const stage = flowStageOf(movement);
       const ed = movement.originEdId === undefined ? undefined : edsById.get(movement.originEdId);
-      const waitedMinutes = Math.max(0, now - movement.openedAt);
+      // Item 2c (D-296): no recorded ED arrival shows the words and carries no minutes.
+      const waitedMinutes = minutesInEd(movement, now);
       patients.push({
         kind: "patient",
         id,
@@ -122,8 +124,9 @@ export function pinnedRows(
             ? "In transit"
             : (sourceWardName(movement, world.admissions, world.units) ?? (ed ? `${ed.siteCode} ED` : "Community")),
         step: STEP_LABEL.get(stage) ?? "Not recorded",
-        wait: durMinutes(waitedMinutes),
-        waitedMinutes,
+        ...(waitedMinutes === undefined
+          ? { wait: ED_ARRIVAL_NOT_RECORDED }
+          : { wait: durMinutes(waitedMinutes), waitedMinutes }),
       });
       continue;
     }

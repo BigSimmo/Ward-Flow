@@ -47,7 +47,13 @@ import { currentLegalPosition } from "@/components/ward-management/ward-legal-fo
 import { hasCurrentLegalMismatch, LEGAL_MISMATCH_WARNING } from "@/components/ward-management/ward-stay-legal";
 import type { SenderMovementPartialView } from "@/components/ward-management/ward-partial-view-contract";
 import { SHIFT_PATTERN } from "@/components/ward-management/ward-operational-defaults";
-import { coordinatorOwnsAcceptedAwaitingBed } from "@/components/ward-management/ward-shared-figures";
+import {
+  coordinatorOwnsAcceptedAwaitingBed,
+  ED_ARRIVAL_NOT_RECORDED,
+  edWaitPast,
+  edWaitStart,
+  inEdWaitText,
+} from "@/components/ward-management/ward-shared-figures";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
@@ -210,6 +216,11 @@ export type HandoverRow = {
   edFull: string;
   service?: HealthService;
   openedAt: Instant;
+  /**
+   * Item 2c (D-296): carried from the movement, so every wait reader on this row knows `openedAt`
+   * is the raise time, not the ED arrival, and shows "ED arrival time not recorded" instead.
+   */
+  edArrivalNotRecorded?: true;
   /** Item 2 (D-296): when the bed request was made (`requestMadeAt`), apart from the ED clock start. */
   requestedAt?: Instant;
   stage: MovementStage;
@@ -301,6 +312,7 @@ export function toHandoverRow(
     edFull: ed.full,
     service: toUnit === undefined ? undefined : unitHealthService(toUnit),
     openedAt: movement.openedAt,
+    ...(movement.edArrivalNotRecorded ? { edArrivalNotRecorded: true as const } : {}),
     requestedAt: requestMadeAt(movement),
     stage: movement.stage,
     owner: recordedOwner || "No owner recorded",
@@ -649,6 +661,12 @@ export function handoverStatusLabel(row: HandoverRow): string {
   return row.movement.stage === undefined ? STAGE_LABEL[row.stage] : movementStatusLabel(row.movement);
 }
 
+/** " since <ED arrival>", or ", ED arrival time not recorded" when none is recorded (item 2c). */
+function sinceArrival(row: HandoverRow, now: Instant): string {
+  const start = edWaitStart(row);
+  return start === undefined ? `, ${ED_ARRIVAL_NOT_RECORDED}` : ` since ${formatInstantWithDay(start, now)}`;
+}
+
 export function situationState(row: HandoverRow, now: Instant): string {
   const to = row.to?.name ?? "the ward";
   if (isStoppedAwaitingRelease(row)) return `Transport stopped, bed pulled at ${to} awaiting release`;
@@ -705,7 +723,7 @@ export function isbarLines(
     {
       key: "S",
       label: "Situation",
-      text: `${row.edShort} since ${formatInstantWithDay(row.openedAt, now)}, ${situationState(row, now)}`,
+      text: `${row.edShort}${sinceArrival(row, now)}, ${situationState(row, now)}`,
     },
     { key: "B", label: "Background", text: backgroundLine(row, now) },
     { key: "A", label: "Assessment", text: `${obsLong(row)}${riskWords(row)}${form}` },
@@ -739,7 +757,7 @@ export const HANDOVER_CHIPS: {
   { id: "spec", label: "Constant obs", test: (row) => isConstantObservation(row.movement.observation) },
   { id: "form", label: "Form recorded", test: (row) => row.formCode !== undefined },
   { id: "dec", label: "Declined", test: (row) => row.declines.length > 0 },
-  { id: "day", label: "Over a day", test: (row, now) => now - row.openedAt >= MINUTES_PER_DAY },
+  { id: "day", label: "Over a day", test: (row, now) => edWaitPast(row, now, MINUTES_PER_DAY) },
   { id: "mine", label: "Mine", test: (row, _now, role = "coordinator") => inboxOwnerRoles(row.owner).includes(role) },
   { id: "esc", label: "Escalated", test: (row) => row.escalated },
 ];
@@ -766,11 +784,17 @@ export function pillTest(pill: HandoverPill, row: HandoverRow, now: Instant, cut
 export type HandoverSort = "wait" | "tier" | "due";
 export type HandoverGrouping = "meet" | "ed" | "ward" | "owner" | "none";
 
+/** Item 2c: where a row sorts by wait; an unknown ED arrival sorts from the request time. */
+function waitSortKey(row: HandoverRow): Instant {
+  return edWaitStart(row) ?? requestMadeAt(row);
+}
+
 export function sortRows(rows: HandoverRow[], sort: HandoverSort): HandoverRow[] {
   const dueKey = (row: HandoverRow) =>
     Math.min(row.pullExpiresAt ?? Number.MAX_SAFE_INTEGER, row.formDueAt ?? Number.MAX_SAFE_INTEGER);
   const compare: Record<HandoverSort, (a: HandoverRow, b: HandoverRow) => number> = {
-    wait: (a, b) => a.openedAt - b.openedAt,
+    // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
+    wait: (a, b) => waitSortKey(a) - waitSortKey(b),
     tier: (a, b) => a.tier - b.tier || a.openedAt - b.openedAt,
     due: (a, b) => dueKey(a) - dueKey(b) || a.openedAt - b.openedAt,
   };
@@ -944,7 +968,7 @@ export function summaryText(
       // D-254: the handover sheet text is a printed or exported copy, so its legal times are 24-hour.
       const due = dueLong(row, now, dayZero, "sheet");
       lines.push(
-        `- ${row.name} ${row.umrn}, T${row.tier}, ${row.edShort}, waiting ${durMinutes(now - row.openedAt)}, ${handoverStatusLabel(
+        `- ${row.name} ${row.umrn}, T${row.tier}, ${row.edShort}, waiting ${inEdWaitText(row, now, durMinutes)}, ${handoverStatusLabel(
           row,
         )}, ${row.ownerShort}${due ? `, ${due}` : ""}`,
       );

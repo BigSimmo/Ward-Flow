@@ -26,15 +26,21 @@ import {
 import { ReferralIntakeSummary } from "@/components/ward-management/referrals/referral-intake-summary";
 import { psychReviewStage } from "./ed-psych-review";
 import handover from "./ed-handover.module.css";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
+import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
 /** What every list table shares: who a row is, the name button, and the review list, longest here first. */
 function listParts(ctx: EdScreenContext) {
   const { now, movements, referrals, registryPatients, setSelectedPatientId, awaitingReviewPatients } = ctx;
   const who = (subject: Parameters<typeof resolveSubjectPatient>[0]) =>
     resolveSubjectPatient(subject, { patients: registryPatients, referrals, movements });
-  const minutesHere = (m: (typeof awaitingReviewPatients)[number]) =>
-    Math.max(Math.min(now, recordedEdDeparture(m) ?? now) - m.openedAt, 0);
-  const review = [...awaitingReviewPatients].sort((a, b) => minutesHere(b) - minutesHere(a));
+  const endOf = (m: (typeof awaitingReviewPatients)[number]) => Math.min(now, recordedEdDeparture(m) ?? now);
+  // Item 2c (D-296): undefined when no ED arrival time is recorded; the row says so instead.
+  const minutesHere = (m: (typeof awaitingReviewPatients)[number]) => minutesInEdUntil(m, endOf(m));
+  // An unknown arrival sorts as if the wait ran from the request, never last.
+  const orderMinutes = (m: (typeof awaitingReviewPatients)[number]) =>
+    minutesHere(m) ?? Math.max(endOf(m) - requestMadeAt(m), 0);
+  const review = [...awaitingReviewPatients].sort((a, b) => orderMinutes(b) - orderMinutes(a));
   const name = (id: string, formal: string, umrn: string) => (
     <span className={handover.listWho}>
       <button type="button" className={handover.listName} onClick={() => setSelectedPatientId(id)}>
@@ -247,11 +253,13 @@ export function EdReviewTable({ ctx }: { ctx: EdScreenContext }) {
             const person = who(m);
             const minutes = minutesHere(m);
             const tone =
-              minutes >= ctx.accessTarget
-                ? "danger"
-                : minutes >= ED_SEVERE_PRESSURE_WAIT_MINUTES
-                  ? "warning"
-                  : undefined;
+              minutes === undefined
+                ? undefined
+                : minutes >= ctx.accessTarget
+                  ? "danger"
+                  : minutes >= ED_SEVERE_PRESSURE_WAIT_MINUTES
+                    ? "warning"
+                    : undefined;
             // Psychiatry review tracker (Josh, 9 Nov 2026): the stage as recorded, in the row's
             // own place. The list keeps its order; the stage never moves a row.
             const stage = psychReviewStage(m, now, minutes);
@@ -324,7 +332,7 @@ export function EdReviewTable({ ctx }: { ctx: EdScreenContext }) {
                 <td className={handover.alignEnd}>
                   <span className={handover.listTime}>
                     {tone ? <StatusGlyph tone={tone} size={8} /> : null}
-                    {splitDuration(minutes)}
+                    {minutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutes)}
                   </span>
                 </td>
               </tr>

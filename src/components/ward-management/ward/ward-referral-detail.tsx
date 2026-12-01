@@ -25,6 +25,7 @@ import {
   type ReferralDossier,
 } from "@/components/ward-management/ward-referral-dossier-seed";
 import { originName } from "@/components/ward-management/ward-movement-origin";
+import { ED_ARRIVAL_NOT_RECORDED, inEdWaitText, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import { formatReferralIntakeTime } from "@/components/ward-management/ward-referral-seed-time";
 import {
   CLEARANCE_CHECK_LABELS,
@@ -268,8 +269,11 @@ export function WardReferralDetail({
           ))}
         </div>
         <p className={styles.sub}>
-          Waiting {durMinutes(Math.max(0, now - movement.openedAt))} ·{" "}
-          {origin ? `Now at ${origin}` : "Origin not recorded"}
+          {/* Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait. */}
+          {minutesInEd(movement, now) === undefined
+            ? ED_ARRIVAL_NOT_RECORDED
+            : `Waiting ${inEdWaitText(movement, now, durMinutes)}`}{" "}
+          · {origin ? `Now at ${origin}` : "Origin not recorded"}
         </p>
       </div>
 

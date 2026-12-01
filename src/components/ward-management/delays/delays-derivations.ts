@@ -22,6 +22,7 @@ import {
   shortlistCandidates,
 } from "@/components/ward-management/ward-derivations";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import { edWaitPast, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import {
   ED_SEVERE_PRESSURE_WAIT_MINUTES,
   LONG_WAIT_MINUTES,
@@ -513,18 +514,19 @@ export function lastRecordedActivity(movement: Movement, now: Instant): { at: In
  * Ascending, mildest first.
  */
 export function waitingSplit(movements: Movement[], now: Instant): WardBarSegment[] {
-  const open = movements.filter(isOpen);
-  const waited = (movement: Movement) => now - movement.openedAt;
+  // Item 2c (D-296): no ED arrival recorded goes in no wait band.
+  const open = movements.filter(isOpen).filter((movement) => edWaitStart(movement) !== undefined);
   return [
     {
       label: `Under ${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} hours`,
-      value: open.filter((movement) => waited(movement) < ED_SEVERE_PRESSURE_WAIT_MINUTES).length,
+      value: open.filter((movement) => !edWaitPast(movement, now, ED_SEVERE_PRESSURE_WAIT_MINUTES)).length,
       tone: "good",
     },
     {
       label: `${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} to ${LONG_WAIT_MINUTES / 60} hours`,
       value: open.filter(
-        (movement) => waited(movement) >= ED_SEVERE_PRESSURE_WAIT_MINUTES && waited(movement) < LONG_WAIT_MINUTES,
+        (movement) =>
+          edWaitPast(movement, now, ED_SEVERE_PRESSURE_WAIT_MINUTES) && !edWaitPast(movement, now, LONG_WAIT_MINUTES),
       ).length,
       tone: "warning",
     },
@@ -533,7 +535,7 @@ export function waitingSplit(movements: Movement[], now: Instant): WardBarSegmen
     // danger/warning colour of its own.
     {
       label: `Over ${LONG_WAIT_MINUTES / 60}h`,
-      value: open.filter((movement) => waited(movement) >= LONG_WAIT_MINUTES).length,
+      value: open.filter((movement) => edWaitPast(movement, now, LONG_WAIT_MINUTES)).length,
       tone: "rest",
     },
   ];

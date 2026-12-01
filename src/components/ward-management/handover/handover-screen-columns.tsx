@@ -2,6 +2,7 @@
 
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import { StatusGlyph, durMinutes } from "@/components/wf";
 
 import { rowTone, type HandoverColumn, type HandoverColumnId } from "./handover-columns";
@@ -54,9 +55,10 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
               const due = dueUnderWait
                 ? dueParts(row, cellCtx.now, cellCtx.dayZero, cellCtx.thresholds, cellCtx.face)
                 : null;
+              const start = edWaitStart(row);
               return (
                 <span className={styles.two}>
-                  <b className={styles.mono}>{durMinutes(cellCtx.now - row.openedAt)}</b>
+                  <b className={styles.mono}>{inEdWaitText(row, cellCtx.now, durMinutes)}</b>
                   {due ? (
                     <span className={`${styles.sub} ${styles.dueSub}`} title={`${due.what} ${due.when}`}>
                       <StatusGlyph tone="warning" size={8} />
@@ -64,9 +66,9 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
                         {due.what} <b className={styles.mono}>{due.when}</b>
                       </span>
                     </span>
-                  ) : (
+                  ) : start === undefined ? null : (
                     <span className={`${styles.sub} ${styles.mono} ${styles.trunc} ${styles.sinceWrap}`}>
-                      since {formatInstantWithDay(row.openedAt, cellCtx.now)}
+                      since {formatInstantWithDay(start, cellCtx.now)}
                     </span>
                   )}
                 </span>

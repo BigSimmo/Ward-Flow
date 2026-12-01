@@ -110,8 +110,15 @@ export function reduceEscalationCall(
   if (!isEdOriginJourney(movement)) return reject(state, event, "Escalation calls are for an ED wait only.");
   // The step must have been reached by now, timed the same way as the ED board row. An earlier step
   // stays recordable, so a call made at step 2 can still be noted once the wait has reached step 3.
-  const waited = Math.max(Math.min(event.now, recordedEdDeparture(movement) ?? event.now) - movement.openedAt, 0);
-  const reached = edWaitStep(waited)?.step;
+  // Item 2c (D-296): with no ED arrival recorded the wait has no start, so no step has been reached.
+  // The flag is read here rather than through `minutesInEdUntil` (`ward-shared-figures.ts`), which
+  // would import the reducer back into itself.
+  const edStart = movement.edArrivalNotRecorded ? undefined : movement.openedAt;
+  const waited =
+    edStart === undefined
+      ? undefined
+      : Math.max(Math.min(event.now, recordedEdDeparture(movement) ?? event.now) - edStart, 0);
+  const reached = waited === undefined ? undefined : edWaitStep(waited)?.step;
   if (reached === undefined || event.step > reached)
     return reject(state, event, "That escalation step has not been reached yet.");
   const record: EscalationCallRecord = {
