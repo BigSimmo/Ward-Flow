@@ -337,6 +337,10 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-321](#d-321-item-28-routing-and-the-ed-arrival-time-six-design-rulings-mock-ups-first-30-november-2026)                                                               | Item 28 routing and ED arrival time: six design rulings                                                       | Active                                           |
 | [D-322](#d-322-sheet-three-ticked-item-28-and-the-ed-arrival-time-are-built-as-mocked-up-1-december-2026)                                                                | Sheet three ticked: item 28 and ED arrival time built                                                         | Active                                           |
 | [D-323](#d-323-lower-the-inline-figure-guard-counts-that-item-2c-reduced-1-december-2026)                                                                                | Inline-figure guard counts lowered after 2c                                                                   | Active                                           |
+| [D-324](#d-324-apply-migration-019-to-the-hosted-ward-flow-database-1-december-2026)                                                                                     | Migration 019 applied to the hosted database                                                                  | Active                                           |
+| [D-325](#d-325-referrals-wording-more-than-one-ask-wards-that-fit-no-bed-needed-1-december-2026)                                                                         | Referrals chip and Fit column wording (U52)                                                                   | Active                                           |
+| [D-326](#d-326-undo-for-a-wards-decline-and-the-reasons-that-waitlist-say-so-1-december-2026)                                                                            | Undo for ward Decline; waitlisting reasons marked                                                             | Active                                           |
+| [D-327](#d-327-access-time-and-release-audit-rulings-1-december-2026)                                                                                                    | Access, time and release audit rulings                                                                        | Active                                           |
 
 ---
 
@@ -3533,11 +3537,39 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the guard only shrinks. Item 2c moved those readers onto the shared ED wait helpers, and the guard asks for its numbers to be lowered when an inline figure goes.
 - **Boundary:** counts lowered only; no marker, home or rule in the guard changed.
 
-## D-327. Six wording and alert rulings from the 1 December audits (1 December 2026)
+## D-324. Apply migration 019 to the hosted Ward Flow database (1 December 2026)
+
+- **Date:** 1 December 2026, 08:28 UTC. **Decided by:** Josh, in this thread: "Apply migration 019 to the hosted database... Yes do this tell me what it requires".
+- **Decision:** migration 019 was applied to the hosted Ward Flow Supabase project in one locked transaction; the database now reports version 19 and its health check passes.
+- **Rollback:** `backend/ward-flow/infra/rollback-019-list-revision-and-exports.sql` reverses it, and needs its own yes before it is run.
+- **Boundary:** Supabase backups stay off (Free plan) and remain deferred; no other migration, setting or plan changed.
+
+## D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026)
+
+- **Date:** 1 December 2026, 08:38 UTC. **Decided by:** Josh, decision card U52 ("Yes, mock up then build"), then "Yes to all recommendation" (08:53 UTC).
+- **Decision:** on the Referrals board the "More than one" chip reads "More than one ask", the Fit column reads "Wards that fit", and a referral with no ward bed asked for reads "No bed needed". A referral whose every asked ward declined reads "None left" in that column, not "No bed needed". The column is widened so each reads on one line.
+- **Why:** the card proposed "More than one ward asked", but the chip counts referrals that ask for more than one kind of place (ward bed, ED review, community), not more than one ward, so that wording would be wrong. "More than one ask" was the recommendation; mock-up shots are on the PR.
+- **Boundary:** wording and the column width only; the chip counts and the Fit figure are unchanged.
+
+## D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026)
+
+- **Date:** 1 December 2026, 08:21 UTC. **Decided by:** Josh, in this thread: "Four small fixes left until after the demo: Decline Undo... Do these now", then "Yes to all recommendation" (08:53 UTC).
+- **Decision:** the ward's Decline toast (ward Home and the Answer view) offers Undo for the Undo window, through a new audited step undo `UNDO_WARD_DECLINE` (ward that declined, or the coordinator). It restores the referral exactly, including a waitlist recorded instead of a decline. "No suitable bed" and "Bed pulled for earlier referral" carry a quiet second line, "Adds to this ward's waiting list" (the word list's "waiting list"). This finishes D-271 item (2). The other three after-demo fixes (the saved-on-this-device note, the ED "?" key, Tools focus) were already fixed in main.
+- **Boundary:** no decline reason, rule or wait-list behaviour changed.
+
+## D-327. Access, time and release audit rulings (1 December 2026)
+
+- **Date:** 1 December 2026, 10:00 UTC. **Decided by:** Josh, chat ("Go to all. Yes to all your recommendations"), on the audit of role access, times and dates, and release and rollback (project files `audits-1-dec/access-time-release/`).
+- **Decision:** (1) only the bed meeting's "Longest ED waits" list (sheet, TV and the TV's "longest" line) becomes an ED-arrival measure: a request with no ED arrival recorded shows "ED arrival time not recorded" and is never the longest. Patient search's "Waiting over 24h", the TV journey rows and the clinical table keep "time since the request" (they cover transfers too). The ED wait guard test also names every `elapsedOpenMinutes` and `minutesUntil(.., openedAt)` reader. (2) The guarded rollback refuses a target build that knows fewer database migrations than `live`, unless the operator types `DATABASE_MATCHES_TARGET` after rolling the database back first. (3) A read-only live check of the shared world's day zero (done 1 Dec, 10:06 UTC): both prototype worlds start at a Perth midnight (16:00 UTC), drift 0, so the clock is right and the held `proposals/019-perth-day-zero.sql` is not needed. (4) The daily release's check-live step passes a service Railway rightly skipped: its build is an ancestor of `live` and none of its watched files changed (backend by `watch-paths.mjs`; the sites skip documentation only). (5) The rollback rehearsal waits for the pilot. (6) Break glass stays as D-313 items 35 and 36.
+- **Why:** the audit found the meeting list disagreeing with the ED board for the same person, a rollback that would take shared mode down after migration 019, and a release check that could raise false alarms.
+- **Boundary:** (2) and (4) change guard files with Josh's own yes. No database change. Synthetic data only.
+- **Numbering:** D-324 is claimed by open PR #1753. D-325 is claimed by open PR #1753. D-326 is claimed by open PR #1753.
+
+## D-328. Six wording and alert rulings from the 1 December audits (1 December 2026)
 
 - **Date:** 1 December 2026, 10:06 UTC. **Decided by:** Josh, chat ("Yes to all"), answering six questions from the four audits (staff test, code health, alerts, wording; project files `audits-1-dec/staff-code-alerts-wording/`).
 - **Decision:** (1) "Closed" means the ward has chosen not to offer the bed; "Out of service" stays a separate state. The word list is corrected to say so. (2) Every screen shows a legal form's end as "Ends 15:42", or "No end time recorded" when there is none, in place of "expiry", "due time" and "deadline". (3) A "Pull now" sends a phone alert to the asked wards the moment it is sent, as well as the existing red row once its answer time passes. (4) The ward's "Bed alerts" card is renamed "Beds nearly full"; the card and its threshold are unchanged (D-191, D-313 item 23). (5) A pulled bed past its time limit is called "Pull expired" everywhere, replacing "Past pull limit". (6) A delayed discharge is shown as "Held up", with the action "Record held-up reason"; "stuck" is dropped from screen text.
 - **Why:** the audits found the same thing called different names across screens, and a Pull now reached no locked phone until its answer time had already passed.
 - **Boundary:** words and one push only; no layout change. D-218 stands (this applies it everywhere); D-254's am/pm rule and D-181's reason lists are unchanged. Mock-up shots before the PR is marked ready. Synthetic data only.
 
-The next free number is D-328.
+The next free number is D-329.

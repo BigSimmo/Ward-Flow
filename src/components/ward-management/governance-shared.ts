@@ -140,6 +140,7 @@ export const actionLabels: Record<AuditEvent["action"], string> = {
   UNDO_PLACE_IN_BED: "Undo bed move",
   UNDO_REFER_TO_UNITS: "Undo referral to wards",
   UNDO_ACCEPT_IN_PRINCIPLE: "Undo acceptance",
+  UNDO_WARD_DECLINE: "Undo decline",
   UNDO_LEGAL_FORM_RECORD: "Undo legal form record",
   UNDO_SUPPORT_NOTIFICATION: "Undo Tell record",
   UNDO_REPATRIATION: "Undo repatriation",

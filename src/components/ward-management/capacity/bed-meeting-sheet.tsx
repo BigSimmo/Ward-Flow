@@ -9,6 +9,7 @@ import { WardPrintFooter } from "@/components/ward-management/shell/ward-access"
 import { asAtStamp } from "@/components/ward-management/board/ward-daily-sheet-model";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import {
   LONG_WAIT_MINUTES,
@@ -254,7 +255,9 @@ function BedMeetingSheetView({
                     {person.department ? <span>{shortDepartment(person.department)}</span> : null}
                     {person.cause ? <span className={styles.rowCause}>{person.cause}</span> : null}
                   </span>
-                  <span className={styles.cell}>{splitDuration(person.waitMinutes)}</span>
+                  <span className={styles.cell}>
+                    {person.waitMinutes === null ? ED_ARRIVAL_NOT_RECORDED : splitDuration(person.waitMinutes)}
+                  </span>
                 </li>
               ))}
             </ol>

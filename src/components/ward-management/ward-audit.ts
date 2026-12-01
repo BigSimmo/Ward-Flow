@@ -511,6 +511,7 @@ function typedAuditCategory(event: WardFlowEvent): AuditCategory | null {
     case "UNDO_REFERRAL_DECISION":
     case "UNDO_REFER_TO_UNITS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
+    case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":
     case "UNDO_SUPPORT_NOTIFICATION":
     case "UNDO_REPATRIATION":
@@ -885,6 +886,7 @@ export function captureAuditEvent(
     }
     case "UNDO_REFER_TO_UNITS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
+    case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":
     case "UNDO_SUPPORT_NOTIFICATION":
     case "UNDO_REPATRIATION":

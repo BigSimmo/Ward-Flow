@@ -85,7 +85,7 @@ const BANNED: readonly Banned[] = [
   { id: "held-up releases", pattern: /\bheld-up releases?\b/i, instead: "held-up discharges" },
   { id: "blockers", pattern: /\bblockers\b/i, instead: "Held up" },
   { id: "Stand Down", pattern: /\bStand Down\b/, instead: "Stand down" },
-  // D-327 (Josh, 1 Dec 2026): one name each for a pull past its limit, a legal form with no end time,
+  // D-328 (Josh, 1 Dec 2026): one name each for a pull past its limit, a legal form with no end time,
   // the delayed-discharge action and the delayed state.
   { id: "Past pull limit", pattern: /\bPast pull limit\b/i, instead: "Pull expired" },
   { id: "No expiry recorded", pattern: /\bNo expiry recorded\b/i, instead: "No end time recorded" },

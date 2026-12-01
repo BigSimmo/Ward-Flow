@@ -165,7 +165,7 @@ export function pushPayload(alerts) {
       url: ALERTS_PATH,
       tag: "ward-flow-team",
     };
-  // D-327 item 3: a Pull now just sent. Count only; no ward, patient or bed is named.
+  // D-328 item 3: a Pull now just sent. Count only; no ward, patient or bed is named.
   if (kinds.size === 1 && kinds.has("pull-now"))
     return {
       title: count === 1 ? "BedChart: Pull now. A bed is needed." : `BedChart: ${count} Pull now requests`,

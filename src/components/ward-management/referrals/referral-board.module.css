@@ -658,7 +658,8 @@ button.runwayCardRow:focus-visible {
 }
 
 .colFit {
-  width: 5.5rem;
+  /* U52 (Josh, 1 Dec 2026): room for "Wards that fit" and "No bed needed" on one line. */
+  width: 8rem;
 }
 
 /* Layout sweep (REF-07): with a referral open on a tablet or small desktop the queue column is

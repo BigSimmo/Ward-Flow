@@ -19,16 +19,16 @@ word in the in-app Help glossary is on this list.
 | **Pulled**           | A bed kept for one named, accepted incoming patient (D-81).                                                  | bed held, held bed or hold for an incoming patient; reserved bed; "Inbound" as a bed status |
 | **Pull time limit**  | How long a pulled bed is kept. When it passes, the bed shows Pull expired and a person moves or releases it. | hold time limit; reserved time                                                              |
 | Pull the bed         | The button that pulls a bed.                                                                                 | hold the bed                                                                                |
-| **Pull expired**     | A pulled bed whose pull time limit has passed. A person decides what happens next (D-327).                   | bed hold expired; Past pull limit                                                           |
+| **Pull expired**     | A pulled bed whose pull time limit has passed. A person decides what happens next (D-328).                   | bed hold expired; Past pull limit                                                           |
 | Pulled bed released  | A pulled bed given back to the ward.                                                                         | bed hold released; held bed released after transport (say "Pulled bed released after ...")  |
 | the pull on the bed  | The pull itself, in a sentence.                                                                              | hold on the bed                                                                             |
 | Needs the bed pulled | A step that waits for a pull.                                                                                | needs the bed held                                                                          |
 | **Held bed**         | A bed kept for its own patient on leave or away (at an ED, absent without leave).                            | pulled, for a leave bed                                                                     |
 | **Ready**            | A bed the ward has confirmed is clean and staffed for an admission.                                          | ready vacant                                                                                |
 | **Confirmed beds**   | The bed figures a ward last confirmed, with the time it did so.                                              |                                                                                             |
-| **Closed**           | The ward has chosen not to offer the bed. It is physically empty and can be reopened (D-327).                |                                                                                             |
-| **Out of service**   | A bed that cannot be used, such as a repair. A separate state from Closed (D-327).                           |                                                                                             |
-| **Held up**          | A discharge or move that is delayed. Not a bed state. The action is Record held-up reason (D-327).           | who is stuck; Record hold-up                                                                |
+| **Closed**           | The ward has chosen not to offer the bed. It is physically empty and can be reopened (D-328).                |                                                                                             |
+| **Out of service**   | A bed that cannot be used, such as a repair. A separate state from Closed (D-328).                           |                                                                                             |
+| **Held up**          | A discharge or move that is delayed. Not a bed state. The action is Record held-up reason (D-328).           | who is stuck; Record hold-up                                                                |
 
 ## A patient's movement
 

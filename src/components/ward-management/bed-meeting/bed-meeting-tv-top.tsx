@@ -56,7 +56,8 @@ export function MeetingTvTop({
   // meeting room never show different discharge figures. The by-tomorrow window (D-191 item 5) stays
   // in the held-up line and the service table's "Due by tomorrow" column, where it is named.
   const freeingToday = discharges.freeingToday;
-  const longest = ed.longestWaits[0];
+  // Item 2c (D-322): the longest RECORDED ED wait; a person with no ED arrival recorded is never "longest".
+  const longest = ed.longestWaits.find((person) => person.waitMinutes !== null);
   // Plan item 43 (D-137): a figure that changed since the last refresh says when, for a while. A
   // screen that is not live records no change.
   const changed = useTvChangeMarks(
@@ -149,9 +150,11 @@ export function MeetingTvTop({
                   <span className={styles.actRight} data-testid="bed-meeting-tv-longest">
                     {longest ? (
                       <>
-                        longest {splitDuration(longest.waitMinutes)}
+                        longest {splitDuration(longest.waitMinutes ?? 0)}
                         {longestPlace ? <span className={styles.wideOnly}> · {longestPlace}</span> : null}
                       </>
+                    ) : ed.longestWaits.length > 0 ? (
+                      "ED arrival not recorded"
                     ) : (
                       "nobody waiting"
                     )}

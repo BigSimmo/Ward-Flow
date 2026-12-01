@@ -86,7 +86,7 @@ export function communityAlerts(state: Pick<WardFlowState, "referrals" | "admiss
 }
 
 /**
- * D-327 item 3 (Josh, 1 Dec 2026): a Pull now reaches an asked ward's phone the moment it is sent,
+ * D-328 item 3 (Josh, 1 Dec 2026): a Pull now reaches an asked ward's phone the moment it is sent,
  * not only once its answer time passes (that later red row keeps its own id). One push-only id per
  * live Pull now that no asked ward has answered, named by the broadcast alert's id, so it is
  * announced once, stops when a ward answers or the alert ends, and never appears on a screen.
