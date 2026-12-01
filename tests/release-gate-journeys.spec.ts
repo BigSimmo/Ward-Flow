@@ -131,6 +131,10 @@ test("ED referral to bed offer: the ED raises a referral, the coordinator offers
     await expectEdKitChoice(page, testId, value);
   }
   await page.getByTestId("ward-ed-referral-high-acuity-not-required").click();
+  // Item 2 (D-322): ED arrival time is required. It fills from an arrival already recorded; when
+  // there is none, type midnight today, which is never later than the request.
+  const edArrival = page.getByTestId("ward-ed-referral-ed-arrival-time");
+  if (!(await edArrival.inputValue())) await edArrival.fill("00:00");
   for (const [testId, value] of raiseAnswers) await expectEdKitChoice(page, testId, value);
   await expect(page.getByTestId("ward-ed-referral-submit")).toBeEnabled();
   await expectAccessible(page, testInfo, "ED raise form, filled");

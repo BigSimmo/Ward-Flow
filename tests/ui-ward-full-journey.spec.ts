@@ -348,6 +348,10 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await chooseEdKitChoice(page, "ward-ed-referral-urgency", "3");
     await chooseEdKitChoice(page, "ward-ed-referral-observation", "general");
     await page.getByTestId("ward-ed-referral-high-acuity-not-required").click();
+    // Item 2 (D-322): ED arrival time is required. It fills from an arrival already recorded; when
+    // there is none, type midnight today, which is never later than the request.
+    const edArrival = page.getByTestId("ward-ed-referral-ed-arrival-time");
+    if (!(await edArrival.inputValue())) await edArrival.fill("00:00");
     await page.getByTestId("ward-ed-referral-submit").click();
 
     // r10: Board and My list are two tabs on a desktop too, so step back to the Board, as the
