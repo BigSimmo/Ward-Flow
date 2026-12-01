@@ -2744,7 +2744,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 387,
-          "sha256": "fdb09efb93956045207fb70accd84ecf38cb1b2b451844d54d0cadf2a16bb875"
+          "sha256": "1fbd4b47f27c6394897c75caf6be395a5e127c478119e77c49a7d8eed244e1ed"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -3549,7 +3549,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 974,
-          "sha256": "fdb09efb93956045207fb70accd84ecf38cb1b2b451844d54d0cadf2a16bb875"
+          "sha256": "1fbd4b47f27c6394897c75caf6be395a5e127c478119e77c49a7d8eed244e1ed"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -3628,7 +3628,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 997,
-          "sha256": "fdb09efb93956045207fb70accd84ecf38cb1b2b451844d54d0cadf2a16bb875"
+          "sha256": "1fbd4b47f27c6394897c75caf6be395a5e127c478119e77c49a7d8eed244e1ed"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -3707,7 +3707,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1093,
-          "sha256": "fdb09efb93956045207fb70accd84ecf38cb1b2b451844d54d0cadf2a16bb875"
+          "sha256": "1fbd4b47f27c6394897c75caf6be395a5e127c478119e77c49a7d8eed244e1ed"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -3845,7 +3845,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1085,
-          "sha256": "fdb09efb93956045207fb70accd84ecf38cb1b2b451844d54d0cadf2a16bb875"
+          "sha256": "1fbd4b47f27c6394897c75caf6be395a5e127c478119e77c49a7d8eed244e1ed"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
