@@ -1,5 +1,5 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
-import { requestMadeAt } from "@/components/ward-management/ed/ed-arrival-time";
+import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";

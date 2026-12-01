@@ -26,16 +26,20 @@ export const ED_ARRIVAL_HELPER = "When the person reached this ED. The ED wait c
 export const ED_ARRIVAL_EARLIER_DAY = "Earlier day";
 
 /** Refusals, one constant each so the form, the reducer and the tests cannot spell them apart. */
-export const ED_ARRIVAL_FUTURE_REFUSAL = "ED arrival time cannot be in the future.";
+export const ED_ARRIVAL_FUTURE_REFUSAL = "ED arrival time cannot be in the future. Check the time and try again.";
 /** The form's line by its buttons, in the form's own "before raising this referral" wording. */
 export const ED_ARRIVAL_MISSING_BLOCK = "Type the ED arrival time before raising this referral.";
 export const ED_ARRIVAL_FUTURE_BLOCK = "Change the ED arrival time before raising this referral.";
 export const ED_ARRIVAL_NEEDS_ED_REFUSAL =
-  "An ED arrival time is recorded only on a request raised at an emergency department.";
-export const ED_ARRIVAL_NOT_ED_REFUSAL = "Only a request raised at an emergency department has an ED arrival time.";
-export const ED_ARRIVAL_CLOSED_REFUSAL = "This bed request is closed. Its ED arrival time can no longer be changed.";
-export const ED_ARRIVAL_OTHER_ED_REFUSAL = "Only this person's own emergency department records their ED arrival time.";
-export const ED_ARRIVAL_AFTER_REQUEST_REFUSAL = "ED arrival time cannot be after the bed request was made.";
+  "An ED arrival time is recorded only on a request raised at an emergency department. Remove it to send this request.";
+export const ED_ARRIVAL_NOT_ED_REFUSAL =
+  "Only a request raised at an emergency department has an ED arrival time. Check that this is an ED request.";
+export const ED_ARRIVAL_CLOSED_REFUSAL =
+  "This bed request is closed. Its ED arrival time can no longer be changed. Ask the bed coordinator if it is wrong.";
+export const ED_ARRIVAL_OTHER_ED_REFUSAL =
+  "Only this person's own emergency department records their ED arrival time. Ask that department to change it.";
+export const ED_ARRIVAL_AFTER_REQUEST_REFUSAL =
+  "ED arrival time cannot be after the bed request was made. Check the time and try again.";
 
 /** When the bed request was made. Older records have no `requestedAt`; their `openedAt` is it. */
 export function requestMadeAt(movement: { openedAt: Instant; requestedAt?: Instant }): Instant {

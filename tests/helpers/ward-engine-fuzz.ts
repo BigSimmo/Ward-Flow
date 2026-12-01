@@ -1875,6 +1875,15 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       (_state, random) => ({ grade: pick(random, ["registrar", "consultant"] as const) }),
     ),
   ],
+  // Item 2 (D-296): add or correct an ED request's arrival time, at or before when it was made.
+  [
+    1,
+    movementEvent(
+      "RECORD_ED_ARRIVAL_TIME",
+      (movement) => movement.originEdId !== undefined && !movement.closure,
+      (_state, random, movement) => ({ arrivedAt: movement.openedAt - Math.floor(random() * 240 + 1) * 60_000 }),
+    ),
+  ],
   [1, movementEvent("CLEAR_MOVEMENT_URGENT_FLAG", (movement) => Boolean(movement.flaggedUrgent))],
   [1, movementEvent("RECORD_MOVEMENT_BLOCKER", undefined, () => ({ blocker: SYNTHETIC_NOTE }))],
   [1, movementEvent("CLEAR_MOVEMENT_BLOCKER")],

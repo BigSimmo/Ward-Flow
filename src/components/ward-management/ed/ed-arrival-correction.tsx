@@ -12,7 +12,11 @@
 import { useState, useSyncExternalStore } from "react";
 import { Dialog } from "@/components/wf";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { ED_ARRIVAL_AFTER_REQUEST_REFUSAL, readEdArrival, requestMadeAt } from "./ed-arrival-time";
+import {
+  ED_ARRIVAL_AFTER_REQUEST_REFUSAL,
+  readEdArrival,
+  requestMadeAt,
+} from "@/components/ward-management/ward-ed-arrival-time";
 import { EdArrivalTimeField, edArrivalAnswerFrom, type EdArrivalAnswer } from "./ed-arrival-time-field";
 import type { EdScreenContext } from "./ed-screen-context";
 import { useRecordedDeskRole } from "../use-recorded-desk-role";

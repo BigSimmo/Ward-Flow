@@ -9,7 +9,7 @@ import {
   ED_ARRIVAL_LABEL,
   edArrivalHelperText,
   readEdArrival,
-} from "./ed-arrival-time";
+} from "@/components/ward-management/ward-ed-arrival-time";
 import { EdTimeBox } from "./ed-referral-choices";
 import arrivalStyles from "./ed-arrival-time.module.css";
 import missingStyles from "./ed-raise-missing.module.css";

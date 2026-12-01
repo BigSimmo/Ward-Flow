@@ -15,7 +15,7 @@ import {
   edArrivalHelperText,
   readEdArrival,
   requestMadeAt,
-} from "@/components/ward-management/ed/ed-arrival-time";
+} from "@/components/ward-management/ward-ed-arrival-time";
 import {
   referralDraftBlockedReason,
   referralDraftMissingFields,
@@ -100,7 +100,7 @@ describe("item 2: the ED arrival time on RAISE_REFERRAL", () => {
     // An ED-less raise needs an accepted community referral first, which is refused before this.
     expect(noEd.rejections.length).toBeGreaterThan(0);
     expect(ED_ARRIVAL_NEEDS_ED_REFUSAL).toBe(
-      "An ED arrival time is recorded only on a request raised at an emergency department.",
+      "An ED arrival time is recorded only on a request raised at an emergency department. Remove it to send this request.",
     );
   });
 

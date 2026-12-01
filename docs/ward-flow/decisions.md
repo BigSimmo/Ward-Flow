@@ -3517,4 +3517,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** settles the engine shape D-319 asked Fable to design, and the field D-315 asked to mock up.
 - **Boundary:** design rulings only. Items 28 and 2 are not built here; each gets a mock-up first. D-296 stands. Synthetic data only.
 
-The next free number is D-322.
+## D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026)
+
+- **Date:** 1 December 2026, about 03:00 UTC. **Decided by:** Josh, tick sheet three (28b, 28c, 28d, 2a, 2b, 2c all yes) and a decision card for 28a ("Yes, build all of item 28").
+- **Decision:** (28a) when no ward matches the cohort and bed security, the Wards step says the referral goes to the bed coordinator to place, and Send works with no extra control. (28b) It lands on the coordinator's To decide list as "Bed coordinator to place", placed with the existing Place and Decline. (28c) A coordinator's own referral keeps today's "no wards match" state. (28d) The coordinator's Home card and shortlist read "Bed coordinator to place". (2a) A required "ED arrival time" box sits after Patient on Ask for a bed. It fills from an arrival already recorded for the person and can be typed over; this replaces D-321 (4)'s "not prefilled". A future time is refused. (2b) "Change ED arrival time" in the ED row menu corrects it, keeping the earlier time, with Undo. (2c) An ED request accepted with no arrival time reads "ED arrival time not recorded".
+- **Why:** builds what D-319 and D-321 asked to design and mock up.
+- **Boundary:** 2c ships as the next step, after every ED wait reader uses the shared helpers (Fable's B2), so no screen reads "over 24 h" while another reads "not recorded". Synthetic data only.
+
+The next free number is D-323.

@@ -74,6 +74,14 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for items 28 and 2 (1 December 2026, D-322, 11 cited files). Baseline was `main` at `fb3be21e0` (and the mock-up branch for the new citations); every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- `ward-flow-events.ts`, `ward-flow-event-roles.ts`, `ward-flow-reducer.ts`, `ward-permit-place-rules.ts`: the new `RECORD_ED_ARRIVAL_TIME` event, its roles (ED and coordinator), its reducer case and its own-ED place rule, plus the optional `edArrivedAt` on `RAISE_REFERRAL`. Additive; no other event's payload, role or guard changed. Its command model is in `event-dispositions.json`.
+- `ward-flow-referral-send-events.ts`: `RAISE_REFERRAL` takes a typed ED arrival (refused when not from an ED or in the future), records `requestedAt` and the first `edArrivalHistory` entry, and its referred stage change is stamped at the send, not the ED arrival. The continued-acceptance arrival rule of #1749 is unchanged when no arrival is typed. `edArrivalNotRecorded` is still not written (step 2c).
+- `ward-flow-referral-answer-events.ts`: `RECEIVE_REFERRAL` accepts a ward arm marked `coordinatorToPlace` only from ED or community, only with no ward named and only while no ward matches; a ward cannot answer that arm until the coordinator places it. The `RECEIVE_REFERRAL` and ward-answer notes say so.
+- `ward-model.ts`, `ward-flow-storage-validation.ts`: the optional `requestedAt`, `edArrivalHistory` and `coordinatorToPlace` fields and their stored shapes. Additive.
+- `ed/ed-screen.tsx`, `ed/ed-screen-row-menu.tsx`, `referrals/use-ward-referral-drawer-state.ts`: the ED form's arrival box, the row menu's "Change ED arrival time" and the referral form's send to the bed coordinator. No other dispatch changed.
+
 Source digests re-reviewed for the r10 build (28 November 2026, simplification audit four, 46 cited files):
 
 - Each cited dispatch was compared against `origin/main`. Nothing changed an event name, a payload field, a role or a guard. Cited lines moved with the edits, and each was mapped through a line-by-line diff of the file and checked by its surrounding code, except where noted below.

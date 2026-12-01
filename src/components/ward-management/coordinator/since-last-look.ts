@@ -1,6 +1,6 @@
 import { DELAY_CAUSE_COPY, delayGroups } from "@/components/ward-management/delays/delays-derivations";
 import type { DueSoonThresholds, Instant } from "@/components/ward-management/ward-clock";
-import { requestMadeAt } from "@/components/ward-management/ed/ed-arrival-time";
+import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import {
   MOVEMENT_STAGES,

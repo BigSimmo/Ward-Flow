@@ -9,7 +9,11 @@ import type {
 } from "@/components/ward-management/ward-model";
 import { NO_INTERVAL_ERROR, type ObservationLevel } from "@/components/ward-management/ward-observation";
 import { minuteOfDayFromClockText } from "@/components/ward-management/ward-clock";
-import { ED_ARRIVAL_FUTURE_BLOCK, ED_ARRIVAL_MISSING_BLOCK, type EdArrivalReading } from "./ed-arrival-time";
+import {
+  ED_ARRIVAL_FUTURE_BLOCK,
+  ED_ARRIVAL_MISSING_BLOCK,
+  type EdArrivalReading,
+} from "@/components/ward-management/ward-ed-arrival-time";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
 import {

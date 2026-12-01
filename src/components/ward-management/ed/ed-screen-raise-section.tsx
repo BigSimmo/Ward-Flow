@@ -27,7 +27,7 @@ import { referralDraftBlockedReason, referralDraftMissingFields, type ReferralDr
 import missingStyles from "./ed-raise-missing.module.css";
 import { EdPickerField, EdSegmentedField, EdTimeBox } from "./ed-referral-choices";
 import { EdReferralPatientField } from "./ed-referral-patient-field";
-import { ED_ARRIVAL_LABEL, readEdArrival } from "./ed-arrival-time";
+import { ED_ARRIVAL_LABEL, readEdArrival } from "@/components/ward-management/ward-ed-arrival-time";
 import { EdArrivalTimeField } from "./ed-arrival-time-field";
 import type { EdScreenContext } from "./ed-screen-context";
 import {

@@ -20,7 +20,7 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { referralDraftBlockedReason } from "./ed-blocked-reasons";
-import { readEdArrival } from "./ed-arrival-time";
+import { readEdArrival } from "@/components/ward-management/ward-ed-arrival-time";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { allEmergencyDepartments, edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { ArrivalTimeModal } from "@/components/ward-management/referrals/arrival-time-modal";

@@ -16,7 +16,7 @@ import {
 import { ReferralIntakeSummary } from "../referrals/referral-intake-summary";
 import { declineReasonBlockedReason } from "./ed-blocked-reasons";
 import { EdPickerField } from "./ed-referral-choices";
-import { recordedPresenceAt } from "./ed-arrival-time";
+import { recordedPresenceAt } from "@/components/ward-management/ward-ed-arrival-time";
 import { edArrivalAnswerFrom } from "./ed-arrival-time-field";
 import type { EdScreenContext } from "./ed-screen-context";
 import {

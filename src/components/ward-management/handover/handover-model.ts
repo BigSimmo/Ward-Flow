@@ -49,7 +49,7 @@ import type { SenderMovementPartialView } from "@/components/ward-management/war
 import { SHIFT_PATTERN } from "@/components/ward-management/ward-operational-defaults";
 import { coordinatorOwnsAcceptedAwaitingBed } from "@/components/ward-management/ward-shared-figures";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
-import { requestMadeAt } from "@/components/ward-management/ed/ed-arrival-time";
+import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
 /* ------------------------------------------------------------------ shifts */
 

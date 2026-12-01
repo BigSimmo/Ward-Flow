@@ -792,6 +792,15 @@ function candidatesForMovements(
     case "CLEAR_EXPECT_FLAG":
     case "REQUEST_PSYCH_REVIEW":
       return movementIds.map((movementId) => ({ type, role, now, movementId }));
+    // Item 2 (D-296): an arrival well before any request, on every journey; non-ED ones are refused.
+    case "RECORD_ED_ARRIVAL_TIME":
+      return movementIds.map((movementId) => ({
+        type,
+        role,
+        now,
+        movementId,
+        arrivedAt: now - 365 * 24 * 60 * 60_000,
+      }));
     case "RECORD_PSYCH_REVIEW_SEEN":
       return movementIds.flatMap((movementId) =>
         (["registrar", "consultant"] as const).map((grade) => ({ type, role, now, movementId, grade })),

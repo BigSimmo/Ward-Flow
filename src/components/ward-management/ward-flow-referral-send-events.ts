@@ -51,7 +51,7 @@ import {
   ED_ARRIVAL_NOT_ED_REFUSAL,
   ED_ARRIVAL_OTHER_ED_REFUSAL,
   requestMadeAt,
-} from "@/components/ward-management/ed/ed-arrival-time";
+} from "@/components/ward-management/ward-ed-arrival-time";
 
 /**
  * Raising, sending, correcting and withdrawing a referral: `reduceClinicalEvent`'s cases for these
@@ -358,7 +358,7 @@ export function reduceReferralSendEvent(
             ? Math.min(recordedEdArrival, event.now)
             : edReferral
               ? Math.min(edReferral.raisedAt, event.now)
-            : event.now;
+              : event.now;
       const acceptedAt = continuedAcceptance
         ? Math.min(continuedAcceptance.decidedAt ?? event.now, event.now)
         : undefined;
