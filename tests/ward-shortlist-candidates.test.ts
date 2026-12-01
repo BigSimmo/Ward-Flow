@@ -227,7 +227,14 @@ describe("a ward that declined before is still reachable", () => {
 
 describe("shortlistCandidates — ordering", () => {
   it("groups eligible first, then overridable, then unavailable", () => {
-    const rank = { eligible: 0, previously_declined: 1, overridable: 2, waitlist: 3, unavailable: 4 } as const;
+    const rank = {
+      eligible: 0,
+      previously_declined: 1,
+      waits_for_bed: 1,
+      overridable: 2,
+      waitlist: 3,
+      unavailable: 4,
+    } as const;
     const ranks = all.map((c) => rank[c.availability]);
     expect(ranks, "never a lower group before a higher one").toEqual([...ranks].sort((a, b) => a - b));
   });
@@ -292,7 +299,14 @@ describe("no catchment-priority ordering, for any patient", () => {
   );
 
   it("orders a secure-bed patient's wards by fit group, then health service and name only", () => {
-    const rank = { eligible: 0, previously_declined: 1, overridable: 2, waitlist: 3, unavailable: 4 } as const;
+    const rank = {
+      eligible: 0,
+      previously_declined: 1,
+      waits_for_bed: 1,
+      overridable: 2,
+      waitlist: 3,
+      unavailable: 4,
+    } as const;
     const keys = secure.map(
       (c) => [rank[c.availability], siteByCode(c.unit.siteCode)?.service ?? "", c.unit.name] as const,
     );

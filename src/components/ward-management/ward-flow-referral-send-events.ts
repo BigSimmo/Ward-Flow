@@ -1,3 +1,5 @@
+import { movementWaitsForBed } from "@/components/ward-management/ward-eligibility";
+import { sharedReadyLookup } from "@/components/ward-management/ward-shared-ready";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
 import { type AuditDecision } from "./ward-audit";
@@ -855,7 +857,15 @@ export function reduceReferralSendEvent(
         // reason reopens it; only reopening the ward does.
         const refusal = candidate
           ? (closedToAdmissionsRefusal(candidate) ??
-            eligibilityRefusal(event, movementForEligibility, candidate, event.now))
+            eligibilityRefusal(
+              event,
+              movementForEligibility,
+              candidate,
+              event.now,
+              [],
+              // D-324: asking a full ward needs no reason for its bed counts.
+              movementWaitsForBed(movementForEligibility, candidate, sharedReadyLookup(state)),
+            ))
           : null;
         targets.push({
           unitId: uniqueRecord(state.units, unitId)?.id ?? null,

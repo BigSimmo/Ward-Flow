@@ -1713,13 +1713,18 @@ export function ShortlistPanel({
               {offerable.length === 0 && groups["no-bed"].length === 0 ? (
                 <p className={styles.placeholder}>No eligible destination.</p>
               ) : null}
-              {/* The wards that fit lead: a bed ready, then fits with no bed now (never selectable: the
-              engine refuses a ward with no bed). */}
+              {/* The wards that fit lead: a bed ready, then fits with no bed now. D-324 (Josh, 1 Dec
+              2026): a full ward the person fits is choosable and asked with nothing recorded; it
+              may accept and wait for a bed. Taking a bed still needs one. */}
               <FitGroup kind="bed" title="Fits, bed ready">
                 {groups.bed.map((candidate) => renderCandidate(candidate, "bed"))}
               </FitGroup>
               <FitGroup kind="no-bed" title="Fits, no bed now">
-                {groups["no-bed"].map((candidate) => renderUnavailable(candidate, "no-bed"))}
+                {groups["no-bed"].map((candidate) =>
+                  candidate.availability === "waits_for_bed"
+                    ? renderCandidate(candidate, "no-bed")
+                    : renderUnavailable(candidate, "no-bed"),
+                )}
               </FitGroup>
 
               {/* H8 (D-210 (Josh, 14 Nov 2026)): every check passes except an old bed count. Still

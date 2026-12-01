@@ -495,6 +495,8 @@ export type CandidateWards = {
 function candidateText(candidate: ShortlistCandidate): string {
   const detail = candidateReason(candidate.verdict);
   if (candidate.availability === "eligible") return "Eligible now";
+  // D-324: the person fits and only a bed is missing; the ward can accept and wait for a bed.
+  if (candidate.availability === "waits_for_bed") return "Fits, waits for a bed";
   if (candidate.availability === "overridable") return `Override needs a reason: ${detail}`;
   if (candidate.verdict.gates.some((gate) => !gate.pass && gate.gate === "gender_designation"))
     return `Needs a recorded gender placement: ${detail}`;

@@ -8,7 +8,11 @@ import {
   type CatchmentAnswer,
 } from "@/components/ward-management/ward-catchment";
 import { minutesUntil, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
-import { referralEligibility, type ReadyBedsLookup } from "@/components/ward-management/ward-eligibility";
+import {
+  acceptsWaitingForBed,
+  referralEligibility,
+  type ReadyBedsLookup,
+} from "@/components/ward-management/ward-eligibility";
 import {
   HOME_REGIONS,
   REFERRAL_DESTINATION_KINDS,
@@ -306,18 +310,15 @@ function wardFigures(inputs: DestinationOptionInputs, ward: WardReferralDestinat
   };
   const verdicts = inputs.units.map((unit) => referralEligibility(probe, ward, unit, inputs.now, inputs.ready));
   const accepting = verdicts.filter((verdict) => verdict.eligible).length;
-  const noBed = verdicts.filter(
-    (verdict) => verdict.gates.find((gate) => gate.gate === "allocatable_bed")?.pass === false,
-  ).length;
+  // D-324 (Josh, 1 Dec 2026): a ward the person fits with no bed now can still be asked, and can
+  // accept and wait for a bed. Wards run near full, so this is the usual case, not an exception.
+  const waiting = verdicts.filter((verdict) => acceptsWaitingForBed(verdict)).length;
+  // ⚠️ "ready", NOT "free": OWNER RULING R-B-09, 2026-09-04, one word for one number. `accepting`
+  // counts units passing every gate, including `allocatable_bed` (`availableNow > 0`, the ruled
+  // `min(allocatable, empty)` figure).
   return [
-    `${accepting} of ${inputs.units.length} units accept this referral right now.`,
-    // ⚠️ "ready", NOT "free" — OWNER RULING R-B-09, 2026-09-04, one word for one number, and the
-    // link to that ruling is not obvious from here. `noBed` counts units failing
-    // `referralEligibility`'s `allocatable_bed` gate, which passes on `availableNow > 0` — i.e.
-    // `min(allocatable, empty)`, the ruled figure. That gate's own `detail` was renamed on the day;
-    // this sentence, built from the same verdicts, was missed because it names the figure in prose
-    // and prose reads no label constant. Census row 7: the same quantity stated as an absence.
-    `${noBed} of ${inputs.units.length} units have no ready bed right now.`,
+    `${accepting} of ${inputs.units.length} units fit with a ready bed right now.`,
+    `${waiting} of ${inputs.units.length} units fit with no bed now; they can still be asked and can accept and wait for a bed.`,
   ];
 }
 
@@ -401,10 +402,10 @@ function reasonsFor(
       }
       // Read off the very sentence shown above it, never re-counted in parallel: two counts of one
       // fact are how a screen comes to disagree with itself.
-      const noneAccept = figures.some((figure) => figure.startsWith("0 of "));
-      if (noneAccept) {
+      const noReadyBed = figures[0]?.startsWith("0 of ") === true;
+      if (noReadyBed) {
         reasons.push(
-          "No unit accepts this referral right now — it is still offered, because a ward with no free bed is still the right place to ask.",
+          "No unit has a ready bed right now. It is still offered: a ward with no bed now can accept and wait for a bed.",
         );
         return reasons;
       }

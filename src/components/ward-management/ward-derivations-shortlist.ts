@@ -7,6 +7,7 @@ import {
   type EligibilityGate,
   type GateResult,
   type ReadyBedsLookup,
+  acceptsWaitingForBed,
   eligibility,
   readyBedsFor,
   SUITABILITY_GATES,
@@ -161,7 +162,12 @@ export function eligibilityWarning(movement: Movement, unit: Unit, now: Instant)
  *                 them like an overridable ward would be offering a coordinator something they can
  *                 never have. The owner's rule: no reason typed into a form creates a bed.
  */
-export type ShortlistAvailability = "eligible" | "previously_declined" | "overridable" | "waitlist" | "unavailable";
+/**
+ * `waits_for_bed` (D-324, Josh, 1 Dec 2026): the person fits and only a bed is missing
+ * (`acceptsWaitingForBed`). Asked with nothing recorded; the ward can accept and wait for a bed.
+ */
+export type ShortlistAvailability =
+  "eligible" | "previously_declined" | "waits_for_bed" | "overridable" | "waitlist" | "unavailable";
 
 /**
  * ⚠️ GATES THAT INFORM AND DO NOT BLOCK — a third kind, and neither of the two this file started
@@ -210,7 +216,7 @@ export const INFORMATIONAL_GATES: readonly EligibilityGate[] = ["prior_decline"]
  * `verdict.eligible`.
  */
 export function needsNoRecordedReason(availability: ShortlistAvailability): boolean {
-  return availability === "eligible" || availability === "previously_declined";
+  return availability === "eligible" || availability === "previously_declined" || availability === "waits_for_bed";
 }
 
 export type ShortlistCandidate = {
@@ -307,12 +313,14 @@ export function shortlistCandidates(
       const judgements = failing.filter((gate) => SUITABILITY_GATES.includes(gate.gate));
       const availability: ShortlistAvailability = verdict.eligible
         ? "eligible"
-        : blocking.length > 0
-          ? "unavailable"
-          : judgements.length > 0
-            ? "overridable"
-            : // Only informational gates failed — usable, needing nothing, with a note.
-              "previously_declined";
+        : !unit.isClosed && acceptsWaitingForBed(verdict)
+          ? "waits_for_bed"
+          : blocking.length > 0
+            ? "unavailable"
+            : judgements.length > 0
+              ? "overridable"
+              : // Only informational gates failed — usable, needing nothing, with a note.
+                "previously_declined";
 
       const available = movement.security === "Secure" ? lockedBedsFree(unit) : unit.allocatable.value;
 
@@ -407,7 +415,7 @@ export function closureAwareVerdict(
 function rankOf(availability: ShortlistAvailability): number {
   if (availability === "eligible") return 0;
   // A ward that only declined before needs nothing recorded, so it sits above one that does.
-  if (availability === "previously_declined") return 1;
+  if (availability === "previously_declined" || availability === "waits_for_bed") return 1;
   if (availability === "overridable") return 2;
   if (availability === "waitlist") return 3;
   return 4;

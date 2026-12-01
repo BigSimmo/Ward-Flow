@@ -12,7 +12,12 @@ import {
   type OverrideReason,
 } from "@/components/ward-management/ward-change-reasons";
 import { candidateAccepts, matchReason, type ReferralCandidate } from "@/components/ward-management/ward-referrals";
-import { checkedGates, gateMark, placementFit } from "@/components/ward-management/ward-eligibility";
+import {
+  acceptsWaitingForBed,
+  checkedGates,
+  gateMark,
+  placementFit,
+} from "@/components/ward-management/ward-eligibility";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import styles from "./referrals.module.css";
 import { GATE_LABELS, OVERRIDE_REASON_UNCHOSEN } from "./referral-match-model";
@@ -47,7 +52,9 @@ export function MatchRow({
     needsGenderPlacement &&
     candidate.verdict.gates.some((gate) => gate.gate === "gender_designation" && !gate.pass) &&
     candidate.verdict.gates.filter((gate) => !gate.pass).length === 1;
-  const accepts = candidateAccepts(candidate) || genderPlacementPending;
+  // D-324 (Josh, 1 Dec 2026): a ward the person fits with no bed now accepts too, waiting for a bed.
+  const waitsForBed = !candidateAccepts(candidate) && acceptsWaitingForBed(candidate.verdict);
+  const accepts = candidateAccepts(candidate) || waitsForBed || genderPlacementPending;
   // Information-only gates (acuity, specialling) are listed but never counted as criteria met.
   const totalGates = checkedGates(candidate.verdict.gates).length;
   const passingGates = checkedGates(candidate.verdict.gates).filter((gate) => gate.pass).length;
@@ -68,7 +75,7 @@ export function MatchRow({
         </div>
         {accepts ? (
           <span className={styles.acceptsLabel} data-testid={`ward-referral-match-accepts-${unit.id}`}>
-            Accepts this referral
+            {waitsForBed ? "Accepts, waits for a bed" : "Accepts this referral"}
           </span>
         ) : (
           <span className={styles.declinedBadge}>Ineligible / full</span>
