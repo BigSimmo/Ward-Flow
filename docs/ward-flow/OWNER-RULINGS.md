@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**876 rulings/items extracted, across 43 of 44 files.**
+**877 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 626 distinct IDs
+## ID index — 627 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -485,6 +485,7 @@ safe global key across 30 files.
 | `D-321` | `decisions.md`:3515 | D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026) |
 | `D-322` | `decisions.md`:3522 | D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026) |
 | `D-323` | `decisions.md`:3529 | D-323. Lower the inline-figure guard counts that item 2c reduced (1 December 2026) |
+| `D-327` | `decisions.md`:3536 | D-327. Six wording and alert rulings from the 1 December audits (1 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -793,7 +794,7 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-314 item(s):
+315 item(s):
 
 - `D-1` — line 343, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
 - `D-2` — line 353, heading: "D-2. Railway is disconnected"
@@ -1109,6 +1110,7 @@ safe global key across 30 files.
 - `D-321` — line 3515, heading: "D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026)"
 - `D-322` — line 3522, heading: "D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026)"
 - `D-323` — line 3529, heading: "D-323. Lower the inline-figure guard counts that item 2c reduced (1 December 2026)"
+- `D-327` — line 3536, heading: "D-327. Six wording and alert rulings from the 1 December audits (1 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
