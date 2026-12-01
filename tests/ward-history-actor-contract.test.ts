@@ -198,7 +198,9 @@ describe("History lines through the reducer (D-222 findings)", () => {
   });
 
   it("Pull the bed writes one line for the one tap, and releasing the pulled bed writes its own (A2-4)", () => {
-    const [item] = acceptedReferralsAwaitingPull(seed.referrals, seed.units, seed.movements);
+    const item = acceptedReferralsAwaitingPull(seed.referrals, seed.units, seed.movements).find(
+      (entry) => entry.startsJourney,
+    );
     const { referral, unitId } = item!;
     const destination = acceptedAddressing(referral)!.destination;
     if (destination.kind !== "psychiatric_ward") throw new Error("seed referral was not accepted at a ward");

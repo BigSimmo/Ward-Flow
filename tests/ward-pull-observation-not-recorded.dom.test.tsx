@@ -48,7 +48,9 @@ function Capture() {
 
 function FormFirst() {
   const value = useWardFlow();
-  const [[item]] = useState(() => acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements));
+  const [item] = useState(() =>
+    acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements).find((entry) => entry.startsJourney),
+  );
   return item ? <PullAcceptedReferral item={item} onDone={() => {}} /> : <p>Nothing to pull</p>;
 }
 
@@ -67,7 +69,9 @@ describe("Pull the bed: observation recorded as not recorded, D-188 (tightened 1
         </WardFlowProvider>
       </ToastProvider>,
     );
-    const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     const observation = screen.getByTestId("ward-pull-accepted-observation");
     expect(within(observation).queryByRole("radio", { checked: true })).toBeNull();
     expect(observation).toHaveTextContent("Not recorded");
@@ -99,7 +103,9 @@ describe("Pull the bed: observation recorded as not recorded, D-188 (tightened 1
         </WardFlowProvider>
       </ToastProvider>,
     );
-    const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     const observation = screen.getByTestId("ward-pull-accepted-observation");
     fireEvent.click(within(observation).getByRole("radio", { name: "Intermittent" }));
     const interval = screen.getByTestId<HTMLSelectElement>("ward-pull-accepted-interval");

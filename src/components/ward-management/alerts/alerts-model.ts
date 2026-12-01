@@ -58,6 +58,8 @@ const KIND_PREFIXES: [AlertKind, string][] = [
   ["legal", INBOX_CATEGORIES.legal_timing_breached.idPrefix],
   ["declines", INBOX_CATEGORIES.destinations_declined.idPrefix],
   ["unsuitable", INBOX_CATEGORIES.destination_unlawful.idPrefix],
+  // Mechanism review (1 Dec 2026), item 6: the accepting ward has closed. Same tone, icon and Review link.
+  ["unsuitable", INBOX_CATEGORIES.accepted_ward_closed.idPrefix],
   // Clinical owner ruling (14 Oct 2026): no eligible bed anywhere; the bed coordinator is notified.
   ["nobed", INBOX_CATEGORIES.no_eligible_bed.idPrefix],
   ["hold", INBOX_CATEGORIES.bed_pull_expired.idPrefix],

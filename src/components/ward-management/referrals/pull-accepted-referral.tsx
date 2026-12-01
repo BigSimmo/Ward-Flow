@@ -151,7 +151,21 @@ function ChoiceRows<T extends string>({
  * accepted, in one event, so a refused pull starts nothing. Only after a refusal is the journey
  * offered on its own, where the reasons live. Each engine event follows a tap, never an effect.
  */
-export function PullAcceptedReferral({
+export function PullAcceptedReferral(props: PullAcceptedReferralProps) {
+  // Mechanism review Q1 (1 Dec 2026): a referral no journey can start from is listed with a link to
+  // the accepting ward's bed board, so this form never draws for it.
+  return props.item.startsJourney ? <PullAcceptedReferralForm {...props} /> : null;
+}
+
+type PullAcceptedReferralProps = {
+  item: AcceptedAwaitingPull;
+  onDone: () => void;
+  onPulled?: (pulled: PulledBed) => void;
+  onCancel?: () => void;
+  footSlot?: HTMLElement | null;
+};
+
+function PullAcceptedReferralForm({
   item,
   onDone,
   onPulled,

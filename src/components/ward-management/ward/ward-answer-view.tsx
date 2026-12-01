@@ -98,7 +98,7 @@ import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-manageme
 const ANSWER_ALERT_LINE = CLINICAL_VALUES.bedAlertLine.value; // the hero ring's signed alert line
 
 const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
-  ACCEPT_IN_PRINCIPLE: "Accept in principle",
+  ACCEPT_IN_PRINCIPLE: "Accept",
   PULL_PATIENT: "Pull the bed",
   PATIENT_ARRIVED: "Record arrival",
 };
@@ -1316,7 +1316,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                                     openPhoneAccept();
                                   }}
                                 >
-                                  Accept in principle
+                                  Accept
                                 </button>
                               </div>
                             </div>
@@ -1324,11 +1324,11 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                           <PhoneSheet
                             open={phoneSheet === "accept" && !blocked}
                             onClose={() => setPhoneSheet(null)}
-                            title="Accept in principle"
+                            title="Accept referral"
                             description={`${resolvePatientIdentity(activeMovement).formalName} · ${activeMovement.cohort}, ${activeMovement.security === "Secure" ? "locked" : "open"}`}
                             secondary={{ label: "Cancel", onAction: () => setPhoneSheet(null) }}
                             primary={{
-                              label: "Accept in principle",
+                              label: "Accept",
                               onAction: () => {
                                 setPhoneSheet(null);
                                 handleAccept(activeMovement.id, extendedHoldFor(activeMovement.id));
@@ -1436,7 +1436,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                                 handleAccept(activeMovement.id, extendedHoldFor(activeMovement.id));
                               }}
                             >
-                              Accept in principle
+                              Accept
                             </button>
                           ) : null}
                         </div>

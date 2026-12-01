@@ -40,7 +40,9 @@ function Capture() {
 
 function FormFirst() {
   const value = useWardFlow();
-  const [[item]] = useState(() => acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements));
+  const [item] = useState(() =>
+    acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements).find((entry) => entry.startsJourney),
+  );
   return item ? <PullAcceptedReferral item={item} onDone={() => {}} /> : <p>Nothing to pull</p>;
 }
 
@@ -140,7 +142,9 @@ describe("Pull the bed form (D-188)", () => {
 
   it("changes nothing on the referral it was filled from", async () => {
     renderWith(<FormFirst />);
-    const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     const before = JSON.stringify(current!.referrals.find((referral) => referral.id === first!.referral.id));
     // Review F-13: the person's own record is not changed either (D-188 point b).
     const patientOf = () =>
@@ -173,7 +177,9 @@ describe("After a pull (ruling item 3)", () => {
 
   it("keeps the row with Undo pull until HH:MM, moves focus to the next row, and Undo releases the pull", async () => {
     renderWith(<ActNow />);
-    const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     const row = screen.getByTestId("rows").querySelector(`[data-referral-id="${first!.referral.id}"]`) as HTMLElement;
     fireEvent.click(
       within(row)
@@ -196,7 +202,8 @@ describe("After a pull (ruling item 3)", () => {
       const active = document.activeElement as HTMLElement;
       expect(active.closest("section")).toHaveAccessibleName("Act now");
       expect(active.closest("li")).not.toBe(keptRow);
-      expect(active.tagName).toBe("BUTTON");
+      // Mechanism review Q1: the next row may be one with no journey to start, whose control is the ward link.
+      expect(["BUTTON", "A"]).toContain(active.tagName);
     });
     // After-pull mock-up (F-57): when another accepted row follows, focus is on its name, the row's
     // open control, whose name says the visible text (CB-3).
@@ -232,7 +239,9 @@ describe("Undo pull from the kept row (review FA-2, FA-10, FR-1)", () => {
 
   it("names the button by its words, closes the pull's toast and keeps focus in the list", async () => {
     renderWith(<ActNow />);
-    const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     const row = screen.getByTestId("rows").querySelector(`[data-referral-id="${first!.referral.id}"]`) as HTMLElement;
     fireEvent.click(
       within(row)
@@ -272,7 +281,9 @@ describe("Undo pull keeps the person on the list (review P4-1, D-262)", () => {
 
   it("brings the row and the count back after Undo, ends the journey the tap started, and Pull the bed starts afresh (D-262)", async () => {
     renderWith(<ActNow />);
-    const before = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const before = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).filter(
+      (entry) => entry.startsJourney,
+    );
     const [first] = before;
     const referralId = first!.referral.id;
     const rowFor = () =>
@@ -289,16 +300,20 @@ describe("Undo pull keeps the person on the list (review P4-1, D-262)", () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId("ward-pull-accepted-confirm"));
     });
-    expect(acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements)).toHaveLength(
-      before.length - 1,
-    );
+    expect(
+      acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).filter(
+        (entry) => entry.startsJourney,
+      ),
+    ).toHaveLength(before.length - 1);
     await act(async () => {
       fireEvent.click(await screen.findByTestId("pulled-row-undo"));
     });
     await screen.findByText(/^Bed pull undone for .*The referral is back, ready for Pull the bed\.$/u);
 
     // D-262: the count and the row are back, and the journey this tap started has ended.
-    const after = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const after = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).filter(
+      (entry) => entry.startsJourney,
+    );
     expect(after).toHaveLength(before.length);
     const ended = current!.movements.filter((movement) => movement.referralId === referralId);
     expect(ended).toHaveLength(1);
@@ -323,9 +338,11 @@ describe("Undo pull keeps the person on the list (review P4-1, D-262)", () => {
     expect(open).toHaveLength(1);
     expect(open[0]!.id).not.toBe(ended[0]!.id);
     expect(open[0]!.stage).toBe("pulled");
-    expect(acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements)).toHaveLength(
-      before.length - 1,
-    );
+    expect(
+      acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).filter(
+        (entry) => entry.startsJourney,
+      ),
+    ).toHaveLength(before.length - 1);
   });
 });
 
@@ -337,7 +354,9 @@ describe("Desk act-now row for an accepted referral (FS-3, FS-6, FS-7)", () => {
 
   it("puts the tag on the name line, names the place in words and fills Pull the bed", () => {
     renderWith(<ActNow />);
-    const toPull = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const toPull = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).filter(
+      (entry) => entry.startsJourney,
+    );
     const first = toPull[0]!;
     const row = screen.getByTestId("rows").querySelector(`[data-referral-id="${first.referral.id}"]`) as HTMLElement;
     const who = row.querySelector("button")!.parentElement!;
@@ -345,7 +364,15 @@ describe("Desk act-now row for an accepted referral (FS-3, FS-6, FS-7)", () => {
     const pull = within(row)
       .getAllByRole("button", { name: /^Pull the bed for / })
       .at(-1)!;
-    for (const name of buttonClass({ variant: "pri", size: "sm" }).split(" ")) expect(pull).toHaveClass(name);
+    // Only the panel's first row is filled (R-HOME-1); an earlier row with no journey to start takes it.
+    const all = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const filledRow = screen
+      .getByTestId("rows")
+      .querySelector(`[data-referral-id="${all[0]!.referral.id}"]`) as HTMLElement;
+    for (const name of buttonClass({ variant: "pri", size: "sm" }).split(" "))
+      expect(filledRow.querySelector("[data-placement-action]")).toHaveClass(name);
+    if (all[0]!.referral.id !== first.referral.id)
+      for (const name of buttonClass({ variant: "sec", size: "sm" }).split(" ")) expect(pull).toHaveClass(name);
     // Site names in full, never a code to decode (Home notes item 6).
     const code = first.referral.originSiteCode;
     if (code) expect(row).toHaveTextContent(`from ${originPlace(first.referral)}`);
@@ -381,7 +408,9 @@ describe("Phone act-now row for an accepted referral (wave 4 H10)", () => {
 
   it("shows the name as plain text and pulls from its own Pull the bed button", async () => {
     renderWith(<PhoneRows />);
-    const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     const row = screen
       .getByTestId("phone-rows")
       .querySelector(`[data-referral-id="${first!.referral.id}"]`) as HTMLElement;
@@ -405,7 +434,9 @@ describe("Home keeps the pulled row (ruling item 3)", () => {
 
   it("shows the pulled row in Act now with Undo pull until HH:MM", async () => {
     renderWith(<CoordinatorScreen />);
-    const toPull = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const toPull = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).filter(
+      (entry) => entry.startsJourney,
+    );
     const first = toPull[0]!;
     const rows = screen.getByTestId("home-accepted-to-pull");
     const row = rows.querySelector(`[data-referral-id="${first.referral.id}"]`) as HTMLElement;

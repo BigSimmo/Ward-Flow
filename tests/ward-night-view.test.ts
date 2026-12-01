@@ -5,6 +5,7 @@ import {
   nightContacts,
   nightEdWaits,
   nightOnTheWay,
+  nightPromisedBeds,
   nightReadyBeds,
 } from "@/components/ward-management/night-view-figures";
 import { KEY_LINE_IDS } from "@/components/ward-management/on-call/on-call-directory";
@@ -94,6 +95,41 @@ describe("Night view figures match the day screens", () => {
     expect(contacts.map((contact) => contact.entry.id)).toEqual([...KEY_LINE_IDS]);
     // A15-14/A15-19: every number shown is an invented one in the fictional (08) 5550 range.
     for (const contact of contacts) expect(contact.number ?? "").not.toMatch(/^(?!08 5550)\d/);
+  });
+});
+
+describe("Night view: Beds promised (mechanism review 1 Dec 2026, item 3)", () => {
+  const promised = nightPromisedBeds(state.movements, state.referrals, state.units, now);
+  const idOf = (row: (typeof promised)[number]) => (row.kind === "referral" ? row.item.referral.id : row.movement.id);
+
+  it("lists open pulled and accepted journeys, and accepted referrals with no bed pulled", () => {
+    const expectedMovements = state.movements.filter(
+      (movement) => !movement.closure && (movement.stage === "pulled" || movement.stage === "accepted_awaiting_bed"),
+    );
+    const movementRows = promised.filter((row) => row.kind !== "referral");
+    expect(movementRows.map(idOf).sort()).toEqual(expectedMovements.map((movement) => movement.id).sort());
+    for (const row of promised.filter((entry) => entry.kind === "referral")) {
+      expect(row.kind === "referral" && row.item.movementId).toBeUndefined();
+    }
+  });
+
+  it("puts pulled beds first, then the rest oldest first", () => {
+    const kinds = promised.map((row) => row.kind);
+    const firstUnpulled = kinds.findIndex((kind) => kind !== "pulled");
+    if (firstUnpulled !== -1) expect(kinds.slice(firstUnpulled).includes("pulled")).toBe(false);
+  });
+
+  it("never lists a person on the way again: a moving journey is only under On the way", () => {
+    const movingIds = new Set(nightOnTheWay(state.movements, now).map((movement) => movement.id));
+    expect(promised.some((row) => row.kind !== "referral" && movingIds.has(row.movement.id))).toBe(false);
+    const asMoving = state.movements.map((movement, index) =>
+      !movement.closure && movement.stage === "pulled" && index >= 0
+        ? { ...movement, stage: "moving" as const }
+        : movement,
+    );
+    const after = nightPromisedBeds(asMoving, state.referrals, state.units, now);
+    expect(after.filter((row) => row.kind === "pulled")).toEqual([]);
+    expect(nightOnTheWay(asMoving, now).length).toBeGreaterThanOrEqual(nightOnTheWay(state.movements, now).length);
   });
 });
 

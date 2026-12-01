@@ -45,7 +45,7 @@ describe("a ward's referrals on the site bed manager's ward page (D-80)", () => 
     });
   });
 
-  it("shows the referral with Accept in principle unavailable, saying the ward answers it", () => {
+  it("shows the referral with Accept unavailable, saying the ward answers it", () => {
     renderAs("bed_manager");
     expect(screen.getByTestId("ward-incoming-WF-017")).toBeInTheDocument();
     const accept = screen.getByTestId("ward-accept-WF-017");
@@ -53,7 +53,7 @@ describe("a ward's referrals on the site bed manager's ward page (D-80)", () => 
     expect(screen.getByTestId("ward-incoming-WF-017")).toHaveTextContent(`${WARD.name} answers its own referrals.`);
   });
 
-  it("leaves Accept in principle available to the ward itself", () => {
+  it("leaves Accept available to the ward itself", () => {
     renderAs("ward");
     expect(screen.getByTestId("ward-accept-WF-017")).not.toHaveAttribute("aria-disabled", "true");
   });

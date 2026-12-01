@@ -231,6 +231,8 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
     referralGender,
     setReferralGender,
     identityFromRecord,
+    sexFromRecord,
+    genderFromRecord,
     highAcuity,
     setHighAcuity,
     destType,
@@ -270,6 +272,10 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
   // Audit two #104: asked once. A record that holds both is stated here, with Change to reopen the questions.
   const [identityOpen, setIdentityOpen] = useState(false);
   const showIdentityQuestions = !identityFromRecord || identityOpen;
+  // Q2 follow-on (D-328): a record holding one of the two states it and asks only the other.
+  const askSex = showIdentityQuestions && (!sexFromRecord || identityOpen);
+  const askGender = showIdentityQuestions && (!genderFromRecord || identityOpen);
+  const onRecordLine = showIdentityQuestions && !identityOpen && (sexFromRecord || genderFromRecord);
   const community = destType === "community";
   // The location and referring service block only when the sending desk could not fill them
   // (`referralError`), so they are asked, marked and named here only then.
@@ -668,48 +674,65 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                   </button>
                 </div>
               )}
+              {onRecordLine && (
+                <div className={styles.formField} data-testid="ward-referral-identity-on-record">
+                  <div className={styles.fieldLabelRow}>
+                    <span>{sexFromRecord ? "Recorded sex" : "Gender identity"}</span>
+                  </div>
+                  <span className={styles.identityOnRecord}>
+                    {sexFromRecord ? referralSex : genderLabel(referralGender)}, from the patient record
+                  </span>
+                  <button type="button" className={styles.textLink} onClick={() => setIdentityOpen(true)}>
+                    Change
+                  </button>
+                </div>
+              )}
               {showIdentityQuestions && (
                 <>
-                  <Field label="Recorded sex" htmlFor={`${sectionId}-sex`}>
-                    <SelectBox>
-                      <select
-                        id={`${sectionId}-sex`}
-                        className={styles.fieldSelect}
-                        value={referralSex}
-                        onChange={(e) => setReferralSex(e.target.value as RecordedSex)}
-                      >
-                        {RECORDED_SEXES.map((sex) => (
-                          <option key={sex}>{sex}</option>
-                        ))}
-                      </select>
-                    </SelectBox>
-                  </Field>
+                  {askSex && (
+                    <Field label="Recorded sex" htmlFor={`${sectionId}-sex`}>
+                      <SelectBox>
+                        <select
+                          id={`${sectionId}-sex`}
+                          className={styles.fieldSelect}
+                          value={referralSex}
+                          onChange={(e) => setReferralSex(e.target.value as RecordedSex)}
+                        >
+                          {RECORDED_SEXES.map((sex) => (
+                            <option key={sex}>{sex}</option>
+                          ))}
+                        </select>
+                      </SelectBox>
+                    </Field>
+                  )}
                   {/* WS-01 (workflow speed audit, 26 Oct 2026): gender decides which bed, so it is asked
                   before Send. "Not yet recorded" is a real answer; leaving it unanswered is not. */}
-                  <Field
-                    label="Gender identity"
-                    htmlFor={`${sectionId}-gender`}
-                    required
-                    error={attempted.referral && genderUnanswered ? GENDER_UNANSWERED : null}
-                  >
-                    <SelectBox>
-                      <select
-                        id={`${sectionId}-gender`}
-                        className={styles.fieldSelect}
-                        value={referralGender}
-                        onChange={(e) => setReferralGender(e.target.value as ReferralGenderAnswer)}
-                        data-testid="ward-referral-gender"
-                      >
-                        <option value="">Choose a gender</option>
-                        <option value={REFERRAL_GENDER_NOT_RECORDED}>Not yet recorded</option>
-                        {REFERRAL_GENDERS.map((gender) => (
-                          <option key={gender} value={gender}>
-                            {genderLabel(gender)}
-                          </option>
-                        ))}
-                      </select>
-                    </SelectBox>
-                  </Field>
+                  {askGender && (
+                    <Field
+                      label="Gender identity"
+                      htmlFor={`${sectionId}-gender`}
+                      required
+                      error={attempted.referral && genderUnanswered ? GENDER_UNANSWERED : null}
+                    >
+                      <SelectBox>
+                        <select
+                          id={`${sectionId}-gender`}
+                          className={styles.fieldSelect}
+                          value={referralGender}
+                          onChange={(e) => setReferralGender(e.target.value as ReferralGenderAnswer)}
+                          data-testid="ward-referral-gender"
+                        >
+                          <option value="">Choose a gender</option>
+                          <option value={REFERRAL_GENDER_NOT_RECORDED}>Not yet recorded</option>
+                          {REFERRAL_GENDERS.map((gender) => (
+                            <option key={gender} value={gender}>
+                              {genderLabel(gender)}
+                            </option>
+                          ))}
+                        </select>
+                      </SelectBox>
+                    </Field>
+                  )}
                 </>
               )}
               <div className={styles.formField}>

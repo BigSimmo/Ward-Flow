@@ -189,7 +189,13 @@ export function waitingText(count: number): string {
  * Counting only: nothing here orders, ranks or hides anybody.
  */
 type NotWaitingReason =
-  "in_transit" | "ward_transfer" | "community_origin" | "for_discharge" | "for_follow_up" | "withdrawn";
+  | "in_transit"
+  | "ward_transfer"
+  | "community_origin"
+  | "for_discharge"
+  | "for_follow_up"
+  | "other_ending"
+  | "withdrawn";
 
 const NOT_WAITING_REASONS: readonly NotWaitingReason[] = [
   "in_transit",
@@ -197,6 +203,7 @@ const NOT_WAITING_REASONS: readonly NotWaitingReason[] = [
   "community_origin",
   "for_discharge",
   "for_follow_up",
+  "other_ending",
   "withdrawn",
 ];
 
@@ -206,6 +213,8 @@ const NOT_WAITING_WORDS: Record<NotWaitingReason, string> = {
   community_origin: "from community",
   for_discharge: "for discharge",
   for_follow_up: "for community follow-up or assessment",
+  // Q3 (D-328): medical bed, another hospital, left before being seen, died. Never "withdrawn".
+  other_ending: "other ED ending",
   withdrawn: "withdrawn",
 };
 
@@ -221,6 +230,7 @@ function notWaitingReason(movement: Movement): NotWaitingReason | null {
   if (!isEdOriginJourney(movement)) return "community_origin";
   if (movement.edOutcome === "for_discharge") return "for_discharge";
   if (movement.edOutcome === "for_community_follow_up") return "for_follow_up";
+  if (movement.edOutcome !== undefined) return "other_ending";
   if (movement.closure) return "withdrawn";
   return "in_transit";
 }
@@ -242,6 +252,7 @@ export function waitingSplit(listed: readonly Movement[]): WaitingSplit {
     community_origin: 0,
     for_discharge: 0,
     for_follow_up: 0,
+    other_ending: 0,
     withdrawn: 0,
   };
   let waiting = 0;

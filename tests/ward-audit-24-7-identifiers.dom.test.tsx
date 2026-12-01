@@ -94,7 +94,7 @@ describe("patient page placement sheet names the patient (B-05, CT-19)", () => {
   it("puts Name · UMRN beside Release pull", () => {
     const identity = openPlacementSheet();
     askOneWard();
-    fireEvent.click(screen.getByRole("button", { name: /^Accept bed at / }));
+    fireEvent.click(screen.getByRole("button", { name: /^Accept at / }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Pull the bed" }));
     expect(screen.getByTestId("live-stage")).toHaveTextContent("pulled");
     fireEvent.click(screen.getByText("Release bed pull"));

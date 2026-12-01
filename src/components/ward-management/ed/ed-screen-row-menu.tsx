@@ -397,7 +397,6 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
     referrals,
     thisEdId,
     boardTable,
-    raise,
     recordEdStep,
     toggleExamination,
     setEdOutcomeOpenFor,
@@ -537,16 +536,20 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
         </button>
       ) : null}
       {movement.referralId === undefined && movementReferralLink(movement, referrals).kind === "not_recorded" ? (
-        // Audit 1 CS-07: the engine has no undo for this record, so it asks first.
+        // Audit 1 CS-07: it asks first; item 7 (D-328): the toast then offers Undo.
         <EdConfirmedStep
           label="Record no referral"
           title={`Record that no referral was raised for ${row.patientInfo.displayName}?`}
-          consequence="This cannot be undone here."
+          consequence="Undo is offered once recorded."
           who={row.patientInfo.displayName}
           umrn={row.patientInfo.umrn}
           testId={`ward-ed-no-referral-raised-${movement.id}`}
           className={styles.acceptButton}
-          onConfirm={() => raise("RECORD_NO_REFERRAL", { movementId: movement.id })}
+          onConfirm={() =>
+            ctx.recordEdEnding
+              ? ctx.recordEdEnding({ type: "RECORD_NO_REFERRAL", movementId: movement.id })
+              : ctx.raise("RECORD_NO_REFERRAL", { movementId: movement.id })
+          }
         />
       ) : null}
       <button
@@ -669,7 +672,7 @@ export function renderEdRowNextGroup(
   const editPresentation = () => document.getElementById(`ward-ed-outstanding-${row.movement.id}`)?.click();
   const editPlan = () => document.getElementById(`ward-ed-plan-${row.movement.id}`)?.click();
   const { movement, patientInfo } = row;
-  const { raise, boardTable, phoneSheetReason, setPhoneSheetReason } = ctx;
+  const { boardTable, phoneSheetReason, setPhoneSheetReason } = ctx;
   const { unavailableFacts, transportNoticeFact, extensionHistoryFacts, withdrawUnavailableFact, cmhtNoticeFact } =
     facts;
   return (
@@ -679,12 +682,16 @@ export function renderEdRowNextGroup(
           <EdConfirmedStep
             label="Left the department"
             title={`${patientInfo.displayName} has left the department?`}
-            consequence="This takes them off this board and cannot be undone here."
+            consequence="This takes them off this board. Undo is offered once recorded."
             who={patientInfo.displayName}
             umrn={patientInfo.umrn}
             testId={`ward-ed-mark-left-${movement.id}`}
             className={`${styles.acceptButton} ${styles.primaryActionButton}`}
-            onConfirm={() => raise("RECORD_LEFT_DEPARTMENT", { movementId: movement.id })}
+            onConfirm={() =>
+              ctx.recordEdEnding
+                ? ctx.recordEdEnding({ type: "RECORD_LEFT_DEPARTMENT", movementId: movement.id })
+                : ctx.raise("RECORD_LEFT_DEPARTMENT", { movementId: movement.id })
+            }
           />
         </div>
       ) : movement.closure ? (

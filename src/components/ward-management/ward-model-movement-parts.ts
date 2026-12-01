@@ -588,8 +588,30 @@ export type PsychReview = {
   consultantSeenAt?: Instant;
 };
 
-export const ED_OUTCOMES = ["for_discharge", "for_community_follow_up"] as const;
+/**
+ * Q3 (D-328, 1 Dec 2026): an ED bed request can also end as admitted to a medical bed, transferred
+ * to another hospital, left before being seen, or died. Each ends the bed search as discharge does.
+ * Order is the screen's order (`ED_OUTCOME_LABELS`).
+ */
+export const ED_OUTCOMES = [
+  "for_discharge",
+  "for_community_follow_up",
+  "medical_admission",
+  "transferred_other_hospital",
+  "left_before_seen",
+  "died",
+] as const;
 export type EdOutcome = (typeof ED_OUTCOMES)[number];
+
+/** Q3 (D-328): what each ED ending reads on screen, in notices and in the closure reason. */
+export const ED_OUTCOME_LABELS: Record<EdOutcome, string> = {
+  for_discharge: "For discharge",
+  for_community_follow_up: "For community follow-up",
+  medical_admission: "Admitted to a medical bed",
+  transferred_other_hospital: "Transferred to another hospital",
+  left_before_seen: "Left before being seen",
+  died: "Died",
+};
 
 export type CapacityRefreshRequest = {
   /** Creation identity, retained through trimming and serialization; absent on legacy saves. */

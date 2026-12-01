@@ -679,7 +679,7 @@ export function ReferralBoard({
           >
             Open movement
           </Link>
-        ) : readOnly ? null : selectedToPull &&
+        ) : readOnly ? null : selectedToPull?.startsJourney &&
           !("refusal" in acceptedPullDesk(routeRole, access, selectedToPull.unitId)) ? (
           // WS-03: the bed is pulled here in one step, with the recorded details. D-191 build
           // answers: by the coordinator or the ward desk of the ward that accepted.
@@ -839,7 +839,14 @@ export function ReferralBoard({
   };
   const longestFigure =
     !phoneLayout && deskOldest !== undefined
-      ? [{ id: "oldest", value: deskOldest, label: "Longest wait", testId: "ward-referral-figure-oldest" }]
+      ? [
+          {
+            id: "oldest",
+            value: deskOldest,
+            label: edDesk ? "Longest in ED" : "Longest referral wait",
+            testId: "ward-referral-figure-oldest",
+          },
+        ]
       : [];
   const deskFigures: HeroFigureItem[] = edHero
     ? [

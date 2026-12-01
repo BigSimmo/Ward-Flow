@@ -32,6 +32,7 @@ import {
   ED_DECLINE_REASONS,
   REFERRAL_DECLINE_REASONS,
   genderReviewNeeded,
+  sexNotRecordedOnly,
   type CommunityDeclineReason,
   type Referral,
   type ReferralDeclineReason,
@@ -1290,6 +1291,12 @@ export function ReferralMatchView({
             {pickPromised && pick ? (
               <p className={ph.note} role="status" data-testid="ward-referral-match-ready-promised">
                 {readyBedsPromisedSentence(pick.unit.name, pickPromised)}
+              </p>
+            ) : null}
+            {/* Q2 (D-328): said beside the accept, never a block. */}
+            {sexNotRecordedOnly(ward.destination.gender, ward.destination.sex) ? (
+              <p className={ph.note} data-testid="ward-referral-match-sex-not-recorded">
+                Sex not recorded. Add it to the patient&apos;s details when known.
               </p>
             ) : null}
             {/* R2 (Josh, 3 Nov 2026): one quiet line. The reasons open on a tap, so the safeguard words

@@ -823,12 +823,11 @@ export function useWardReferralDrawerState({
   // Audit two #104 (28 Nov 2026): sex and gender are asked once. When the patient record already holds
   // both and the referral still carries them, Bed requirements states them instead of asking again.
   const onRecord = recordedSexAndGender(patientRecord, undefined);
-  const identityFromRecord =
-    !!patientRecord &&
-    onRecord.sex !== "Not recorded" &&
-    onRecord.gender !== "" &&
-    referralSex === onRecord.sex &&
-    referralGender === onRecord.gender;
+  // Q2 follow-on (D-328): each field is asked once on its own, so a record holding only one of them
+  // states that one and asks the other.
+  const sexFromRecord = !!patientRecord && onRecord.sex !== "Not recorded" && referralSex === onRecord.sex;
+  const genderFromRecord = !!patientRecord && onRecord.gender !== "" && referralGender === onRecord.gender;
+  const identityFromRecord = sexFromRecord && genderFromRecord;
   // A9-10: a ward referral answers bed security; it no longer starts on "Open".
   const securityUnanswered = destType === "ward" && security !== "Secure" && security !== "Open";
   const originValid = !!sendingWard || (!senderMissing && isListedOrigin(originSiteCode, sourceKind));
@@ -1451,6 +1450,8 @@ export function useWardReferralDrawerState({
     referralGender,
     setReferralGender,
     identityFromRecord,
+    sexFromRecord,
+    genderFromRecord,
     highAcuity,
     setHighAcuity,
     arrivalEta,

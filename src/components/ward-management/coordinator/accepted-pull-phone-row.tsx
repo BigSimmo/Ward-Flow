@@ -8,7 +8,7 @@ import Link from "next/link";
 
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
-import { Badge, Button, StatusGlyph } from "@/components/wf";
+import { Badge, Button, StatusGlyph, buttonClass } from "@/components/wf";
 
 import styles from "./accepted-pull-phone-row.module.css";
 
@@ -23,6 +23,8 @@ export function AcceptedPullPhoneRow({
   ageNote,
   openLabel,
   onPull,
+  holdHref,
+  holdTitle,
   filled = true,
 }: {
   data: Record<string, string | undefined>;
@@ -36,6 +38,9 @@ export function AcceptedPullPhoneRow({
   ageNote: string;
   openLabel: string;
   onPull: () => void;
+  /** Q1: a referral no journey can start from links to the accepting ward's bed board instead of opening the pull. */
+  holdHref?: string;
+  holdTitle?: string;
   /** One filled button per panel (R-HOME-1): only the first row in a list is filled. */
   filled?: boolean;
 }) {
@@ -65,15 +70,27 @@ export function AcceptedPullPhoneRow({
         </Badge>
         <span className={styles.line}>{line}</span>
         <span className={styles.action}>
-          <Button
-            variant={filled ? "pri" : "sec"}
-            data-placement-action
-            aria-current={selected ? "true" : undefined}
-            aria-label={openLabel}
-            onClick={onPull}
-          >
-            Pull the bed
-          </Button>
+          {holdHref ? (
+            <Link
+              href={holdHref}
+              className={buttonClass({ variant: filled ? "pri" : "sec", size: "md" })}
+              title={holdTitle}
+              data-placement-action
+              aria-label={openLabel}
+            >
+              Pull the bed
+            </Link>
+          ) : (
+            <Button
+              variant={filled ? "pri" : "sec"}
+              data-placement-action
+              aria-current={selected ? "true" : undefined}
+              aria-label={openLabel}
+              onClick={onPull}
+            >
+              Pull the bed
+            </Button>
+          )}
         </span>
       </span>
     </li>

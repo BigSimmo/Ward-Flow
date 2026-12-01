@@ -3,13 +3,13 @@
 import { useCallback, type RefObject } from "react";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import type { Movement } from "@/components/ward-management/ward-model";
+import { sexNotRecordedOnly, type Movement } from "@/components/ward-management/ward-model";
 import { Button, Dialog, Radio } from "@/components/wf";
 
 import styles from "./ward-answer-accept-dialog.module.css";
 
 /**
- * The ward's Accept in principle dialog, moved out of `ward-answer-view.tsx` (H-0283, 27 Oct 2026).
+ * The ward's accept dialog, moved out of `ward-answer-view.tsx` (H-0283, 27 Oct 2026).
  * The answer view keeps the state, the focus return and the dispatch, and passes them in.
  * Redesign (Josh, 31 Oct 2026), on the kit Dialog: the facts as a short list, the no-bed sentence
  * as a note, and the pull time limit as a choice; item 26 (30 Nov 2026 rulings) starts it on the
@@ -27,6 +27,8 @@ export function WardAcceptDialog({
   onChooseHold,
   onCancel,
   onConfirm,
+  canPullNow = false,
+  onConfirmAndPull,
 }: {
   movement: Movement;
   patientName: string;
@@ -40,7 +42,15 @@ export function WardAcceptDialog({
   onChooseHold: (extended: boolean) => void;
   onCancel: () => void;
   onConfirm: () => void;
+  /**
+   * Q4 (D-328): a ready bed fits now (`readyBedsNow`), the ward is open, nothing blocks the answer
+   * and the observation level is recorded (D-188), so "Accept and pull bed" is offered.
+   */
+  canPullNow?: boolean;
+  /** Q4 (D-328): records the accept, then the pull, as the two steps the ward would tap. */
+  onConfirmAndPull?: () => void;
 }) {
+  const offerPull = canPullNow && onConfirmAndPull !== undefined;
   // Item 26 (30 Nov 2026 rulings): the standard pull time limit starts chosen (the page's `extended`
   // starts false), amending the 31 Oct "nothing starts chosen" rule for this choice only.
   // The page's own modal-focus hook holds `dialogRef` (capture-phase Escape and Tab, and the focus
@@ -56,8 +66,8 @@ export function WardAcceptDialog({
     <Dialog
       open
       onClose={onCancel}
-      title="Accept referral in principle"
-      closeLabel="Close accept in principle"
+      title="Accept referral"
+      closeLabel="Close accept referral"
       size="md"
       data-testid="ward-accept-dialog"
     >
@@ -87,8 +97,16 @@ export function WardAcceptDialog({
         </dl>
 
         <p className={styles.note} data-testid="ward-answer-no-bed-named">
-          Accepting does not allocate a bed.
+          {offerPull
+            ? "Accept does not allocate a bed. Accept and pull bed pulls one now."
+            : "Accepting does not allocate a bed."}
         </p>
+        {/* Q2 (D-328): a Female or Male gender with sex not recorded no longer needs a reason; it is said, never blocks. */}
+        {sexNotRecordedOnly(movement.gender, movement.sex) ? (
+          <p className={styles.note} data-testid="ward-answer-sex-not-recorded">
+            Sex not recorded. Add it to the patient&apos;s details when known.
+          </p>
+        ) : null}
 
         <fieldset className={styles.options} id="hold-duration-select">
           <legend className={styles.legend}>Pull time limit</legend>
@@ -110,8 +128,13 @@ export function WardAcceptDialog({
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
+          {offerPull ? (
+            <Button variant="sec" onClick={onConfirmAndPull} data-testid="ward-accept-and-pull">
+              Accept and pull bed
+            </Button>
+          ) : null}
           <Button variant="pri" onClick={onConfirm}>
-            Confirm acceptance
+            Accept
           </Button>
         </div>
       </div>

@@ -337,6 +337,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-321](#d-321-item-28-routing-and-the-ed-arrival-time-six-design-rulings-mock-ups-first-30-november-2026)                                                               | Item 28 routing and ED arrival time: six design rulings                                                       | Active                                           |
 | [D-322](#d-322-sheet-three-ticked-item-28-and-the-ed-arrival-time-are-built-as-mocked-up-1-december-2026)                                                                | Sheet three ticked: item 28 and ED arrival time built                                                         | Active                                           |
 | [D-323](#d-323-lower-the-inline-figure-guard-counts-that-item-2c-reduced-1-december-2026)                                                                                | Inline-figure guard counts lowered after 2c                                                                   | Active                                           |
+| [D-328](#d-328-mechanism-review-five-answers-and-the-top-ten-build-1-december-2026)                                                                                      | Mechanism review: five answers and top-ten build                                                              | Active                                           |
 
 ---
 
@@ -3533,4 +3534,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the guard only shrinks. Item 2c moved those readers onto the shared ED wait helpers, and the guard asks for its numbers to be lowered when an inline figure goes.
 - **Boundary:** counts lowered only; no marker, home or rule in the guard changed.
 
-The next free number is D-324.
+## D-328. Mechanism review: five answers and the top-ten build (1 December 2026)
+
+- **Date:** 1 December 2026, 10:00 UTC. **Decided by:** Josh, yes to all five question recommendations and to the top-ten list in the mechanism review.
+- **Decision:** (Q1) "Accepted, bed not pulled" lists every accepted referral with no bed pulled, whatever its source; one the engine cannot start a journey from links to the accepting ward. (Q2) A Female or Male gender with recorded sex blank no longer stops a ward accepting; the screen says "Sex not recorded" instead. This amends R7 and answer 9 (T12) for that one case; every other gender review stands. (Q3) An ED bed request can also end as admitted to a medical bed, transferred to another hospital, left before being seen, or died; each frees the bed and transport as discharge does. (Q4) The ward's accept dialog offers "Accept and pull bed" beside "Accept" when a ready bed fits; it records the same two steps. (Q5) "They have left" has an optional "Bed ready now" tick; unticked, the bed is still "Being made ready" (D-179 item 8). Also built: the accept button reads "Accept" everywhere ("at [ward]" only where a ward is picked); sex or gender already on the record is not asked again on a referral; Night shows "Beds promised"; a ward closed to admissions puts one coordinator row per accepted or pulled patient; "Left the department", "Withdraw referral" and "Record no referral" get the standard Undo; "Longest referral wait" and "Longest in ED" replace "Longest wait", and the Tools figure counts only people waiting in ED; Discharges "Confirm date" confirms the shown date with Undo.
+- **Why:** each closes a gap the 1 December mechanism review found: an accepted patient on nobody's list, a skipped box holding up a bed, endings that left a bed held, and steps that could not be put right.
+- **Boundary:** the Tools Ready figure already used the shared Ready (NA3-05); a test now holds it. Where a journey starts (A9-13, D-76), the observation level on every pull (D-188), the accept dialog itself (Q93) and the legal-form gate on discharge are unchanged. An ED outcome itself still has no Undo. Synthetic data only.
+
+The next free number is D-329.

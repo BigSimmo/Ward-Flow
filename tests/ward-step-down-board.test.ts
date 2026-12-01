@@ -164,7 +164,8 @@ describe("inter-ward step-down swap pairing (Top 25 item 16, D-30)", () => {
     const { state, row } = rowWithWard();
     const unit = withBeds(row.fromUnit, 3);
     const base = deriveStepDownSwapCandidates({ fromUnit: unit, movements: state.movements, now: NOW_ANCHOR });
-    const sexVariants: Movement["sex"][] = ["Not recorded", "Another term"];
+    // Q2 (D-328): a Female or Male gender with sex "Not recorded" no longer needs the review.
+    const sexVariants: Movement["sex"][] = ["Another term"];
     let routed = 0;
     for (const { incomingMovement } of base.candidates) {
       for (const sex of sexVariants) {

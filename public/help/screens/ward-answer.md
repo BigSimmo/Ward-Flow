@@ -13,7 +13,7 @@ One bed request at a time, for this ward to accept or decline.
 5. The referral. What the sender wrote, set out as situation, background, assessment and request.
 6. Your gates. Each gate reads Pass or Does not pass. They inform your answer and decide nothing.
 7. Decline. Opens the decline reasons. Choose one, then confirm the decline.
-8. Accept in principle. Opens Accept referral in principle to check and confirm. A person always chooses the bed.
+8. Accept. Opens Accept referral to check and confirm. With a ready bed, Accept and pull bed pulls one too.
 9. Confirm your beds. Set Free beds and press Confirm, so the network sees this ward's figure. It changes this ward only.
 10. Census. One square per bed: ready, pulled, closed or occupied.
 11. Recent answers. What this ward answered lately, and when.

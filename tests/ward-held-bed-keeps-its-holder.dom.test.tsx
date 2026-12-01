@@ -17,7 +17,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 
 /**
- * Audit 1, CS-01 (20 Oct 2026): one tap on "Accept in principle" relabelled a held bed. The pulled
+ * Audit 1, CS-01 (20 Oct 2026): one tap on "Accept" relabelled a held bed. The pulled
  * bed took its name and hold timer from the open movements accepted for the ward by list position,
  * and a referral accepted with no bed pulled could sit first in that list. The real holder and her
  * timer dropped off the board while the records stayed right. Synthetic demo data only.

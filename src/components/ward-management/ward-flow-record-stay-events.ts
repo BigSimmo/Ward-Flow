@@ -220,6 +220,7 @@ export function reduceRecordedStayEvent(
         event.leavingDestination,
         event.role,
         event.awaitingTransport === true,
+        event.bedReadyNow === true,
       );
     }
 

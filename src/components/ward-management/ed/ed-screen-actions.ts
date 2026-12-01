@@ -9,10 +9,12 @@ import type { TransportBookingSubmission } from "@/components/ward-management/tr
 import type { WardFormSave } from "@/components/ward-management/use-ward-form-save";
 import type { useEdRowPanels } from "./use-ed-screen-state";
 import type { useEdRecordSave } from "./use-ed-record-save";
+import type { EdEndingStep } from "./ed-screen-model";
 
 export function edScreenActions({
   raise,
   thisEdId,
+  recordEdEnding,
   submitExamination,
   submitLegalFormExpiry,
   recordSave,
@@ -22,6 +24,8 @@ export function edScreenActions({
   now: Instant;
   dayZero: WardFlowContextValue["dayZero"];
   thisEdId: string;
+  /** Item 7 (D-328): a withdrawal is recorded as an ED step, so its toast offers Undo. */
+  recordEdEnding?: (step: EdEndingStep) => void;
   submitExamination: (event: FormEvent<HTMLFormElement>, movementId: string) => void;
   submitLegalFormExpiry: (
     event: FormEvent<HTMLFormElement>,
@@ -37,7 +41,11 @@ export function edScreenActions({
   const { setWithdrawOpenFor, closeTransportDialog } = panels;
 
   function confirmWithdrawReferral(movementId: string) {
-    raise("WITHDRAW_REFERRAL", { movementId, actingPlaceId: thisEdId });
+    if (recordEdEnding) {
+      recordEdEnding({ type: "WITHDRAW_REFERRAL", movementId, actingPlaceId: thisEdId });
+    } else {
+      raise("WITHDRAW_REFERRAL", { movementId, actingPlaceId: thisEdId });
+    }
     setWithdrawOpenFor(undefined);
   }
 

@@ -611,7 +611,7 @@ const PAGE_HELP: readonly PageHelp[] = [
     purpose: "One bed request at a time, for this ward to accept or decline.",
     actions: [
       "Read the request and check each gate: Pass or Does not pass.",
-      "Choose Accept in principle, or Decline with a reason.",
+      "Choose Accept, or Decline with a reason.",
       "Use Previous and Next when more than one request is waiting.",
     ],
     questions: [

@@ -4,6 +4,8 @@
 // file under the line cap.
 
 import { WardIntakeWindowControl } from "./ward-intake-window-control";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useAcceptThenPull } from "./use-accept-pull-offer";
 import type { FormEvent } from "react";
 import { absentOnOrder } from "@/components/ward-management/ward-absence-tasks";
 import { formatInstant } from "@/components/ward-management/ward-clock";
@@ -52,7 +54,12 @@ type WardScreenHomeSectionProps = {
   bedQuery: string;
   setBedQuery: Dispatch<SetStateAction<string>>;
   unit: Unit;
-  handleAcceptInPrinciple: (movementId: string, unitId: string) => void;
+  handleAcceptInPrinciple: (
+    movementId: string,
+    unitId: string,
+    extendedHold?: boolean,
+    report?: (recorded?: boolean) => void,
+  ) => void;
   answerBlockedReason?: string;
   units: Unit[];
   capacity: ReturnType<typeof unitCapacity>;
@@ -224,6 +231,13 @@ export function WardScreenHomeSection({
   // inside WardScreen, which the compiler skips. Memoising it changed nothing visible but added
   // several KB to the phone download (script-budget.json).
   "use no memo";
+  // Q4 (D-328): "Accept and pull bed" records the accept, then the existing pull once it has landed.
+  const { movements } = useWardFlowSelect("movements");
+  const handleAcceptAndPull = useAcceptThenPull(
+    movements,
+    (movementId) => handlePullPatient(movementId, unit.id),
+    (movementId, unitId, extendedHold, report) => handleAcceptInPrinciple(movementId, unitId, extendedHold, report),
+  );
   return (
     <section
       className={styles.tabPanel}
@@ -278,6 +292,7 @@ export function WardScreenHomeSection({
         phoneFind={isPhone ? <WardPhoneFind value={bedQuery} onChange={setBedQuery} /> : undefined}
         unit={unit}
         onAcceptInPrinciple={handleAcceptInPrinciple}
+        onAcceptAndPull={handleAcceptAndPull}
         answerBlockedReason={answerBlockedReason}
         units={units}
         capacity={capacity}

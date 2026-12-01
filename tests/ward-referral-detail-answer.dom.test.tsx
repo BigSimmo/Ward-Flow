@@ -1,5 +1,5 @@
 // D-79 (Josh, 23 Oct 2026): a ward reads the full referral before it answers, so the drawer carries its
-// own Decline and Accept in principle. They act exactly as the card's do, for that referral only:
+// own Decline and Accept. They act exactly as the card's do, for that referral only:
 // Accept raises ACCEPT_IN_PRINCIPLE, Decline opens the one decline list (D-78), and a ward that may not
 // answer (the site bed manager, D-80) gets both unavailable with nothing raised.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -66,11 +66,11 @@ afterEach(() => {
   });
 });
 
-/** Q93: Accept in principle opens the named dialog; choose the standard pull time limit and confirm. */
+/** Q93: Accept opens the named dialog; choose the standard pull time limit and confirm. */
 function confirmNamedAccept() {
   const dialog = screen.getByTestId("ward-accept-dialog");
   fireEvent.click(within(dialog).getAllByRole("radio")[0]!);
-  fireEvent.click(within(dialog).getByRole("button", { name: "Confirm acceptance" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
 }
 
 describe("answering from the full referral (D-79)", () => {
@@ -81,7 +81,7 @@ describe("answering from the full referral (D-79)", () => {
     expect(otherWards.length).toBeGreaterThan(0);
   });
 
-  it("Accept in principle raises the accept for that referral only and closes the drawer", async () => {
+  it("Accept raises the accept for that referral only and closes the drawer", async () => {
     const events: WardFlowEvent[] = [];
     mount(events);
     const detail = await openReferral(TARGET);

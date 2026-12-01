@@ -40,7 +40,13 @@ import { EdAccessRiskCard } from "@/components/ward-management/forecast/forecast
 import type { EdScreenContext } from "./ed-screen-context";
 import { deriveEdScreen } from "./ed-screen-derivations";
 import { EdMyList } from "./ed-my-list";
-import { edStepSaid, edStepUndone, instantFromDateAndTimeInputs, type EdStepEvent } from "./ed-screen-model";
+import {
+  edStepSaid,
+  edStepUndone,
+  instantFromDateAndTimeInputs,
+  type EdEndingStep,
+  type EdStepEvent,
+} from "./ed-screen-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { EdPatientDialog } from "./ed-screen-patient-dialog";
 import { EdBoardTabs } from "./ed-screen-phone";
@@ -187,6 +193,10 @@ export function EdScreen({ edId }: EdScreenProps) {
     });
   }
   const ED_ROUTE_ROLE = "ed" as const;
+  // Item 7 (D-328): these three are ED steps too, so their toast offers the standard Undo.
+  function recordEdEnding(step: EdEndingStep) {
+    recordEdStep({ ...step, role: ED_ROUTE_ROLE, now } as EdStepEvent);
+  }
   // Audit two #94: the table's Form cell opens the Forms page's "Record a form" sheet; its Save lands
   // here, records the form with its written time and offers the same Undo the Forms page does.
   function saveWrittenForm(input: Parameters<EdScreenContext["saveWrittenForm"]>[0]) {
@@ -345,6 +355,7 @@ export function EdScreen({ edId }: EdScreenProps) {
     now,
     dayZero,
     thisEdId,
+    recordEdEnding,
     submitExamination: examinationSave.submitExamination,
     submitLegalFormExpiry: expirySave.submitLegalFormExpiry,
     recordSave,
@@ -449,6 +460,7 @@ export function EdScreen({ edId }: EdScreenProps) {
     boardTable,
     needsRailSlides,
     recordEdStep,
+    recordEdEnding,
     saveWrittenForm,
     openPatientPage: (patientId) => router?.push(patientHref(patientId)),
     submitReferral,

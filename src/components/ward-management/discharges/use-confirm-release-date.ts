@@ -1,0 +1,57 @@
+import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
+import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import type { BedRelease } from "@/components/ward-management/ward-model";
+
+import { releaseActionPart } from "./discharge-release-actions";
+import { recordName } from "./discharge-board-model";
+import type { useDischargeWorkspaceState } from "./use-discharge-workspace-state";
+
+type Workspace = ReturnType<typeof useDischargeWorkspaceState>;
+
+/**
+ * Mechanism review (1 Dec 2026), item 10: Confirm date confirms the date a release row shows
+ * (`CONFIRM_BED_RELEASE`, acting as the release's own ward), as the ward's Sign off does, and offers
+ * the same short Undo (`UNDO_RELEASE_STEP`, M37 words). A refusal is said as any step's is.
+ */
+export function useConfirmReleaseDate(
+  s: Pick<Workspace, "dispatch" | "rejections" | "now" | "toast" | "recordActorFor">,
+  records: Parameters<typeof recordName>[0][] | readonly Parameters<typeof recordName>[0][],
+  canChangeDate: boolean,
+) {
+  const { run } = useUndoableStep({
+    dispatch: s.dispatch,
+    rejections: s.rejections,
+    now: s.now,
+    routeRole: s.recordActorFor().role,
+    toast: s.toast,
+    onMessage: announceToWardShell,
+  });
+  const confirmDate = (release: BedRelease) => {
+    const actor = s.recordActorFor(release.unitId);
+    const linked = records.find((candidate) => candidate.admissionId === release.admissionId);
+    const who = linked ? recordName(linked) : "The person";
+    run(
+      {
+        type: "CONFIRM_BED_RELEASE",
+        role: actor.role,
+        now: s.now,
+        releaseId: release.id,
+        actingUnitId: release.unitId,
+      },
+      {
+        success: `${who} signed off`,
+        who,
+        undo: (at) => ({
+          type: "UNDO_RELEASE_STEP",
+          role: actor.role,
+          now: at,
+          releaseId: release.id,
+          actingUnitId: release.unitId,
+        }),
+        undone: `Sign off undone for ${who}`,
+      },
+    );
+  };
+  const confirmsDate = (release: BedRelease) => releaseActionPart(release, canChangeDate) === "date";
+  return { confirmDate, confirmsDate };
+}
