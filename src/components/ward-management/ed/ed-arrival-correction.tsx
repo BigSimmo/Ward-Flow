@@ -21,9 +21,9 @@ import { EdArrivalTimeField, edArrivalAnswerFrom, type EdArrivalAnswer } from ".
 import type { EdScreenContext } from "./ed-screen-context";
 import { useRecordedDeskRole } from "../use-recorded-desk-role";
 
-export const ED_ARRIVAL_CHANGE_LABEL = "Change ED arrival time";
+const ED_ARRIVAL_CHANGE_LABEL = "Change ED arrival time";
 /** Item 2c: the same item reads "Add" until an ED arrival time is recorded. */
-export const ED_ARRIVAL_ADD_LABEL = "Add ED arrival time";
+const ED_ARRIVAL_ADD_LABEL = "Add ED arrival time";
 export function edArrivalActionLabel(movement: Pick<Movement, "edArrivalNotRecorded">): string {
   return movement.edArrivalNotRecorded ? ED_ARRIVAL_ADD_LABEL : ED_ARRIVAL_CHANGE_LABEL;
 }
