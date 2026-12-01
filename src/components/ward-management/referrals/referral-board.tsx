@@ -811,7 +811,8 @@ export function ReferralBoard({
   const oldestLine =
     phoneLayout && deskOldest !== undefined ? (
       <>
-        Oldest <b>{deskOldest}</b>
+        {/* Item 9 (D-328): the same words as the wider hero, so "longest" means one thing. */}
+        Longest referral wait <b>{deskOldest}</b>
       </>
     ) : null;
   // ROLE BRANCH (bed_manager): read only is said under the title, unless the note under an empty

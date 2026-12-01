@@ -5955,6 +5955,16 @@
   line-height: 1.5;
 }
 
+/* Q5 (D-328): the quiet hint under "Bed ready now", in the kit's help ink and size (form .help),
+ * indented to start under the label, not the box. */
+.confirmDialogHint {
+  margin: 2px 0 0;
+  padding-inline-start: 26px;
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+  color: var(--wf-ink-3);
+}
+
 /* Change 10 (D-77, 21 Oct 2026): every bed on the phone, above the day figures, two to a row.
  * The colour legend is left off, because the day count on each tile carries the meaning. A tapped
  * bed opens its record in a sheet (`.detailSheetBody`). */

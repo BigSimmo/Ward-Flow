@@ -1504,10 +1504,13 @@ export function WardBoard({
               <div data-testid="ward-board-confirm-bed-ready">
                 <Checkbox
                   label="Bed ready now"
+                  aria-describedby="ward-board-confirm-bed-ready-hint"
                   checked={pendingConfirm.bedReadyNow === true}
                   onChange={(event) => setPendingConfirm({ ...pendingConfirm, bedReadyNow: event.target.checked })}
                 />
-                <p className={styles.confirmDialogText}>Leave unticked and the bed shows as Being made ready.</p>
+                <p id="ward-board-confirm-bed-ready-hint" className={styles.confirmDialogHint}>
+                  Leave unticked and the bed shows as Being made ready.
+                </p>
               </div>
             ) : null}
           </Dialog>

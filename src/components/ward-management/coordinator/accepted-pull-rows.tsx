@@ -14,7 +14,6 @@ import { splitDuration, type Instant } from "@/components/ward-management/ward-c
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { Button, buttonClass } from "@/components/wf";
-import { BedSingle } from "lucide-react";
 import Link from "next/link";
 
 import { AcceptedPullPhoneRow } from "./accepted-pull-phone-row";
@@ -118,11 +117,10 @@ export function AcceptedPullRows({
                   href={holdHref}
                   className={buttonClass({ variant: first ? "pri" : "sec", size: "sm" })}
                   title={`Open ${entry.unitName} bed board`}
-                  aria-label={shared.openLabel}
+                  aria-label={`Open ${entry.unitName} bed board for ${name}`}
                   data-placement-action
                 >
-                  <BedSingle size={14} strokeWidth={1.75} aria-hidden="true" />
-                  Pull the bed
+                  Open bed board
                 </Link>
               ) : (
                 // FS-3: the panel's one filled button (the first row's), as on the phone row and the Ward page.

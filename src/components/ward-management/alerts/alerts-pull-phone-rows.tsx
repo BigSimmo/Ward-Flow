@@ -97,9 +97,9 @@ export function AlertPullPhoneRows({
                   className={`${buttonClass({ variant: index === 0 ? "pri" : "sec", size: "sm" })} ${styles.btn}`}
                   title={`Open ${entry.unitName} bed board`}
                   data-placement-action
-                  aria-label={`Pull bed for ${name} at ${entry.unitName}`}
+                  aria-label={`Open ${entry.unitName} bed board for ${name}`}
                 >
-                  Pull bed
+                  Open bed board
                 </Link>
               ) : (
                 <Button

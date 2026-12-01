@@ -76,9 +76,9 @@ export function AcceptedPullPhoneRow({
               className={buttonClass({ variant: filled ? "pri" : "sec", size: "md" })}
               title={holdTitle}
               data-placement-action
-              aria-label={openLabel}
+              aria-label={holdTitle ? `${holdTitle} for ${name}` : openLabel}
             >
-              Pull the bed
+              Open bed board
             </Link>
           ) : (
             <Button
