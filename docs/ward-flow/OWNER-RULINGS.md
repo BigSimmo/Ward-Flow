@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**874 rulings/items extracted, across 43 of 44 files.**
+**875 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 624 distinct IDs
+## ID index — 625 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -483,6 +483,7 @@ safe global key across 30 files.
 | `D-319` | `decisions.md`:3499 | D-319. Fable designs item 28's engine shape first; it is built next round (30 November 2026) |
 | `D-320` | `decisions.md`:3506 | D-320. The real build refuses a Critical broadcast with no reason (30 November 2026) |
 | `D-321` | `decisions.md`:3513 | D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026) |
+| `D-322` | `decisions.md`:3520 | D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -791,7 +792,7 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-312 item(s):
+313 item(s):
 
 - `D-1` — line 341, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
 - `D-2` — line 351, heading: "D-2. Railway is disconnected"
@@ -1105,6 +1106,7 @@ safe global key across 30 files.
 - `D-319` — line 3499, heading: "D-319. Fable designs item 28's engine shape first; it is built next round (30 November 2026)"
 - `D-320` — line 3506, heading: "D-320. The real build refuses a Critical broadcast with no reason (30 November 2026)"
 - `D-321` — line 3513, heading: "D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026)"
+- `D-322` — line 3520, heading: "D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
