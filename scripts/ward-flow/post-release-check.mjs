@@ -20,12 +20,17 @@
 // read with no Railway key. `--build-ids` runs only that comparison and the three health checks:
 //   node scripts/ward-flow/post-release-check.mjs --build-ids --live-sha <40 hex>
 //     --demo-url <url> --shared-url <url> --backend-url <url> [--attempts <n>] [--out <result.json>]
+//     [--allow-unchanged]
+// --allow-unchanged (audit L3-2): a service still on an older build passes when that build is an
+// ancestor of live in the local checkout and no file the service watches changed since.
 // It reads three public health checks and nothing else (no sign-in, no secret, no write), so the
 // daily release runs it after moving live under Josh's one standing yes for this automated check
 // (30 Nov 2026). That replaces the per-run --yes-live for this mode only; the full check above,
 // which signs in, still needs --yes-live each time.
+import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { watched, BACKEND_WATCH_PATHS } from "../../backend/ward-flow/watch-paths.mjs";
 
 export const SERVICES = ["ward-flow", "ward-flow-shared", "ward-flow-backend"];
 
@@ -55,7 +60,12 @@ export const CSP_PARTS = [
 const result = (name, pass, detail = "") => ({ name, pass, detail });
 
 /** @typedef {(input: string | URL, init?: RequestInit) => Promise<Response>} Fetcher */
-/** @typedef {{ attempts?: number, delayMs?: number, sleep?: (ms: number) => Promise<void> }} WaitOptions */
+/**
+ * `unchanged(service, deployedSha)` is true when Railway may rightly have skipped that service: its
+ * build is an older commit and no file it watches changed since (audit L3-2, Josh's yes 1 Dec 2026).
+ * @typedef {{ attempts?: number, delayMs?: number, sleep?: (ms: number) => Promise<void>,
+ *   unchanged?: (service: string, deployedSha: string) => boolean }} WaitOptions
+ */
 
 /**
  * Waits until every service's newest successful deployment runs `liveSha`. `read` returns {service: sha}.
@@ -63,7 +73,7 @@ const result = (name, pass, detail = "") => ({ name, pass, detail });
  * @param {string} liveSha
  * @param {WaitOptions} [options]
  */
-export async function waitForDeployments(read, liveSha, { attempts = 20, delayMs = 30_000, sleep } = {}) {
+export async function waitForDeployments(read, liveSha, { attempts = 20, delayMs = 30_000, sleep, unchanged } = {}) {
   const pause = sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   let behind = SERVICES;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
@@ -73,7 +83,11 @@ export async function waitForDeployments(read, liveSha, { attempts = 20, delayMs
     } catch {
       deployed = {};
     }
-    behind = SERVICES.filter((service) => deployed[service] !== liveSha);
+    behind = SERVICES.filter(
+      (service) =>
+        deployed[service] !== liveSha &&
+        !(typeof deployed[service] === "string" && unchanged?.(service, deployed[service]) === true),
+    );
     if (!behind.length) return result("railway-runs-live-commit", true);
     if (attempt < attempts) await pause(delayMs);
   }
@@ -103,6 +117,43 @@ export async function readBuildIds(fetcher, { demoUrl, sharedUrl, backendUrl }) 
     }
   }
   return found;
+}
+
+/**
+ * Audit L3-2 (Josh's yes, 1 Dec 2026): Railway skips a service when none of its watch paths changed,
+ * so that service keeps reporting an older build. The backend's watch paths are the source contract
+ * in watch-paths.mjs. The two sites watch code, assets, scripts and build settings and skip only
+ * documentation (docs/hosting.md), so for them only docs/ and Markdown count as unwatched.
+ * @param {string} service
+ * @param {readonly string[]} changedPaths repository paths, no leading slash
+ */
+export function serviceUnchanged(service, changedPaths) {
+  if (service === "ward-flow-backend") return !changedPaths.some((path) => watched(path, BACKEND_WATCH_PATHS));
+  return changedPaths.every((path) => path.startsWith("docs/") || path.endsWith(".md"));
+}
+
+/**
+ * The paths changed from `fromSha` to `toSha` in the local checkout, or undefined when `fromSha` is
+ * not an ancestor of `toSha` or git cannot answer (then the service counts as behind: fail closed).
+ * Uses `--no-renames` so moving a file out of a watched path reports both the removed source and the
+ * destination.
+ * @param {string} fromSha
+ * @param {string} toSha
+ * @param {{ cwd?: string }} [options]
+ */
+export function changedPathsSince(fromSha, toSha, { cwd } = {}) {
+  if (!/^[0-9a-f]{40}$/u.test(fromSha) || !/^[0-9a-f]{40}$/u.test(toSha)) return undefined;
+  const gitOptions = cwd ? { cwd } : {};
+  try {
+    execFileSync("git", ["merge-base", "--is-ancestor", fromSha, toSha], { stdio: "ignore", ...gitOptions });
+    const out = execFileSync("git", ["diff", "--name-only", "--no-renames", fromSha, toSha], {
+      encoding: "utf8",
+      ...gitOptions,
+    });
+    return out.split("\n").filter(Boolean);
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -231,7 +282,7 @@ const loopback = (value) => ["localhost", "127.0.0.1", "[::1]"].includes(new URL
 async function main(args) {
   const at = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
   const liveSha = at("--live-sha") ?? "";
-  if (args.includes("--build-ids")) return mainBuildIds(at, liveSha);
+  if (args.includes("--build-ids")) return mainBuildIds(at, liveSha, args.includes("--allow-unchanged"));
   const urls = {
     demoUrl: at("--demo-url"),
     sharedUrl: at("--shared-url"),
@@ -266,7 +317,7 @@ async function main(args) {
 }
 
 /** Item 12: `--build-ids`, the keyless read-only comparison the daily release runs (see the header). */
-async function mainBuildIds(at, liveSha) {
+async function mainBuildIds(at, liveSha, allowUnchanged = false) {
   const urls = { demoUrl: at("--demo-url"), sharedUrl: at("--shared-url"), backendUrl: at("--backend-url") };
   const attempts = Number(at("--attempts") ?? 20);
   if (
@@ -286,7 +337,13 @@ async function mainBuildIds(at, liveSha) {
     console.error("The build id check reads hosted health checks over HTTPS only.");
     return 1;
   }
-  const record = await buildIdCheck({ liveSha, urls, wait: { attempts } });
+  const unchanged = allowUnchanged
+    ? (/** @type {string} */ service, /** @type {string} */ deployedSha) => {
+        const paths = changedPathsSince(deployedSha, liveSha);
+        return paths !== undefined && serviceUnchanged(service, paths);
+      }
+    : undefined;
+  const record = await buildIdCheck({ liveSha, urls, wait: { attempts, unchanged } });
   const text = `${JSON.stringify(record, null, 2)}\n`;
   const out = at("--out");
   if (out) writeFileSync(out, text);

@@ -340,6 +340,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-324](#d-324-apply-migration-019-to-the-hosted-ward-flow-database-1-december-2026)                                                                                     | Migration 019 applied to the hosted database                                                                  | Active                                           |
 | [D-325](#d-325-referrals-wording-more-than-one-ask-wards-that-fit-no-bed-needed-1-december-2026)                                                                         | Referrals chip and Fit column wording (U52)                                                                   | Active                                           |
 | [D-326](#d-326-undo-for-a-wards-decline-and-the-reasons-that-waitlist-say-so-1-december-2026)                                                                            | Undo for ward Decline; waitlisting reasons marked                                                             | Active                                           |
+| [D-327](#d-327-access-time-and-release-audit-rulings-1-december-2026)                                                                                                    | Access, time and release audit rulings                                                                        | Active                                           |
 
 ---
 
@@ -3556,4 +3557,12 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Decision:** the ward's Decline toast (ward Home and the Answer view) offers Undo for the Undo window, through a new audited step undo `UNDO_WARD_DECLINE` (ward that declined, or the coordinator). It restores the referral exactly, including a waitlist recorded instead of a decline. "No suitable bed" and "Bed pulled for earlier referral" carry a quiet second line, "Adds to this ward's waiting list" (the word list's "waiting list"). This finishes D-271 item (2). The other three after-demo fixes (the saved-on-this-device note, the ED "?" key, Tools focus) were already fixed in main.
 - **Boundary:** no decline reason, rule or wait-list behaviour changed.
 
-The next free number is D-327.
+## D-327. Access, time and release audit rulings (1 December 2026)
+
+- **Date:** 1 December 2026, 10:00 UTC. **Decided by:** Josh, chat ("Go to all. Yes to all your recommendations"), on the audit of role access, times and dates, and release and rollback (project files `audits-1-dec/access-time-release/`).
+- **Decision:** (1) only the bed meeting's "Longest ED waits" list (sheet, TV and the TV's "longest" line) becomes an ED-arrival measure: a request with no ED arrival recorded shows "ED arrival time not recorded" and is never the longest. Patient search's "Waiting over 24h", the TV journey rows and the clinical table keep "time since the request" (they cover transfers too). The ED wait guard test also names every `elapsedOpenMinutes` and `minutesUntil(.., openedAt)` reader. (2) The guarded rollback refuses a target build that knows fewer database migrations than `live`, unless the operator types `DATABASE_MATCHES_TARGET` after rolling the database back first. (3) A read-only live check of the shared world's day zero (done 1 Dec, 10:06 UTC): both prototype worlds start at a Perth midnight (16:00 UTC), drift 0, so the clock is right and the held `proposals/019-perth-day-zero.sql` is not needed. (4) The daily release's check-live step passes a service Railway rightly skipped: its build is an ancestor of `live` and none of its watched files changed (backend by `watch-paths.mjs`; the sites skip documentation only). (5) The rollback rehearsal waits for the pilot. (6) Break glass stays as D-313 items 35 and 36.
+- **Why:** the audit found the meeting list disagreeing with the ED board for the same person, a rollback that would take shared mode down after migration 019, and a release check that could raise false alarms.
+- **Boundary:** (2) and (4) change guard files with Josh's own yes. No database change. Synthetic data only.
+- **Numbering:** D-324 is claimed by open PR #1753. D-325 is claimed by open PR #1753. D-326 is claimed by open PR #1753.
+
+The next free number is D-328.

@@ -346,6 +346,9 @@ jobs:
         with:
           ref: ${{ needs.release.outputs.released }}
           persist-credentials: false
+          # Full history, so a service Railway rightly skipped (no watched file changed) is told apart
+          # from one that failed to deploy (audit L3-2, Josh's yes 1 Dec 2026).
+          fetch-depth: 0
       - name: Compare each service's build with live
         # Bounded below the job's 25 minutes, so a stalled health check still leaves time for the
         # issue step below to run.
@@ -360,7 +363,7 @@ jobs:
           [ "$GITHUB_REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected release repository" >&2; exit 1; }
           node scripts/ward-flow/post-release-check.mjs --build-ids --live-sha "$LIVE_SHA" \
             --demo-url "$DEMO_URL" --shared-url "$SHARED_URL" --backend-url "$BACKEND_URL" \
-            --attempts 30 --out check-live.json
+            --attempts 30 --allow-unchanged --out check-live.json
       - name: Raise the release-blocked issue when a service is not on live
         if: ${{ failure() }}
         env:
