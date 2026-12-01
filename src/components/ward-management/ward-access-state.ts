@@ -49,6 +49,7 @@ import { diversionReturnsForTeam } from "./community/diversion-return-review";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
 import { MINUTES_PER_DAY } from "./ward-clock";
 import { isBreakGlassReviewId } from "./ward-break-glass-review-id";
+import { stepUndoFor } from "./ward-undo";
 
 type Context = {
   readonly state: WardFlowState;
@@ -750,6 +751,21 @@ function commandRecordReferences(
  * service; asking wards across services is the statewide coordinator's. A referral's destinations
  * and the team a contact is made with are requests to another place, so they may lie outside it.
  */
+/**
+ * D-326: a decline that is not a waitlist takes the movement out of the declining ward's scope, so
+ * that ward's own Undo of it is let through on its own record only: the newest decline on this
+ * movement, made by this ward desk for a ward it holds. The reducer still checks the window, the
+ * record number and "unchanged since".
+ */
+function ownDeclineUndo(state: WardFlowState, access: WardAccess, command: Record<string, unknown>): boolean {
+  if (command.type !== "UNDO_WARD_DECLINE" || access.role !== "ward" || access.scope.kind !== "ward") return false;
+  const { movementId, actingUnitId } = command;
+  if (typeof movementId !== "string" || typeof actingUnitId !== "string") return false;
+  if (!access.scope.unitIds.includes(actingUnitId)) return false;
+  const record = stepUndoFor(state.undoRecords, "UNDO_WARD_DECLINE", movementId);
+  return record?.role === "ward" && record.unitId === actingUnitId;
+}
+
 export function commandScopeRefusal(
   state: WardFlowState,
   access: WardAccess,
@@ -762,6 +778,7 @@ export function commandScopeRefusal(
   // reads `OUTSIDE_PLACE`, so running the table before the record-reference pass gives the same words.
   const placeRefusal = placeRuleRefusal({ state, access, command, places: options.places });
   if (placeRefusal) return placeRefusal.refusal;
+  if (ownDeclineUndo(state, access, command)) return null;
   const { state: scopedWithoutGrants } = scopeWardFlowState(state, access, { ...options, grants: undefined });
   const { breakGlassPatientIds } = options.grants?.length
     ? scopeWardFlowState(state, access, options)

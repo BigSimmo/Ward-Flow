@@ -337,6 +337,9 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-321](#d-321-item-28-routing-and-the-ed-arrival-time-six-design-rulings-mock-ups-first-30-november-2026)                                                               | Item 28 routing and ED arrival time: six design rulings                                                       | Active                                           |
 | [D-322](#d-322-sheet-three-ticked-item-28-and-the-ed-arrival-time-are-built-as-mocked-up-1-december-2026)                                                                | Sheet three ticked: item 28 and ED arrival time built                                                         | Active                                           |
 | [D-323](#d-323-lower-the-inline-figure-guard-counts-that-item-2c-reduced-1-december-2026)                                                                                | Inline-figure guard counts lowered after 2c                                                                   | Active                                           |
+| [D-324](#d-324-apply-migration-019-to-the-hosted-ward-flow-database-1-december-2026)                                                                                     | Migration 019 applied to the hosted database                                                                  | Active                                           |
+| [D-325](#d-325-referrals-wording-more-than-one-ask-wards-that-fit-no-bed-needed-1-december-2026)                                                                         | Referrals chip and Fit column wording (U52)                                                                   | Active                                           |
+| [D-326](#d-326-undo-for-a-wards-decline-and-the-reasons-that-waitlist-say-so-1-december-2026)                                                                            | Undo for ward Decline; waitlisting reasons marked                                                             | Active                                           |
 
 ---
 
@@ -3533,4 +3536,24 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the guard only shrinks. Item 2c moved those readers onto the shared ED wait helpers, and the guard asks for its numbers to be lowered when an inline figure goes.
 - **Boundary:** counts lowered only; no marker, home or rule in the guard changed.
 
-The next free number is D-324.
+## D-324. Apply migration 019 to the hosted Ward Flow database (1 December 2026)
+
+- **Date:** 1 December 2026, 08:28 UTC. **Decided by:** Josh, in this thread: "Apply migration 019 to the hosted database... Yes do this tell me what it requires".
+- **Decision:** migration 019 was applied to the hosted Ward Flow Supabase project in one locked transaction; the database now reports version 19 and its health check passes.
+- **Rollback:** `backend/ward-flow/infra/rollback-019-list-revision-and-exports.sql` reverses it, and needs its own yes before it is run.
+- **Boundary:** Supabase backups stay off (Free plan) and remain deferred; no other migration, setting or plan changed.
+
+## D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026)
+
+- **Date:** 1 December 2026, 08:38 UTC. **Decided by:** Josh, decision card U52 ("Yes, mock up then build"), then "Yes to all recommendation" (08:53 UTC).
+- **Decision:** on the Referrals board the "More than one" chip reads "More than one ask", the Fit column reads "Wards that fit", and a referral with no ward bed asked for reads "No bed needed". A referral whose every asked ward declined reads "None left" in that column, not "No bed needed". The column is widened so each reads on one line.
+- **Why:** the card proposed "More than one ward asked", but the chip counts referrals that ask for more than one kind of place (ward bed, ED review, community), not more than one ward, so that wording would be wrong. "More than one ask" was the recommendation; mock-up shots are on the PR.
+- **Boundary:** wording and the column width only; the chip counts and the Fit figure are unchanged.
+
+## D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026)
+
+- **Date:** 1 December 2026, 08:21 UTC. **Decided by:** Josh, in this thread: "Four small fixes left until after the demo: Decline Undo... Do these now", then "Yes to all recommendation" (08:53 UTC).
+- **Decision:** the ward's Decline toast (ward Home and the Answer view) offers Undo for the Undo window, through a new audited step undo `UNDO_WARD_DECLINE` (ward that declined, or the coordinator). It restores the referral exactly, including a waitlist recorded instead of a decline. "No suitable bed" and "Bed pulled for earlier referral" carry a quiet second line, "Adds to this ward's waiting list" (the word list's "waiting list"). This finishes D-271 item (2). The other three after-demo fixes (the saved-on-this-device note, the ED "?" key, Tools focus) were already fixed in main.
+- **Boundary:** no decline reason, rule or wait-list behaviour changed.
+
+The next free number is D-327.

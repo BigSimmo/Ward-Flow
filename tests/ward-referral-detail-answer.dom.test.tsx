@@ -116,7 +116,8 @@ describe("answering from the full referral (D-79)", () => {
     const radios = within(form).getAllByRole("radio");
     expect(radios).toHaveLength(MOVEMENT_DECLINE_REASONS.length);
     for (const reason of MOVEMENT_DECLINE_REASONS) {
-      expect(within(form).getByLabelText(DECLINE_REASON_LABELS[reason])).toBeInTheDocument();
+      // D-326: a waitlisting reason carries a hint as its description, so match the radio by name.
+      expect(within(form).getByRole("radio", { name: DECLINE_REASON_LABELS[reason] })).toBeInTheDocument();
     }
 
     fireEvent.click(radios[0]);

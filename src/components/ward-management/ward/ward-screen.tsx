@@ -93,7 +93,7 @@ import { EarlyMenu } from "@/components/ward-management/menu-early";
 import { savedAtToast } from "@/components/ward-management/ward-saved-at-toast";
 import { useActionToast } from "@/components/ward-management/use-action-toast";
 import { useWardUnitQueues } from "./use-ward-unit-queues";
-import { declineToastText } from "./ward-decline-toast-text";
+import { recordWardDecline } from "./ward-decline-undo";
 import { bedPulledToast, undoableToast } from "./ward-undo-toast";
 import styles from "./ward.module.css";
 import { wardAlerts } from "./ward-alert-counts";
@@ -1388,28 +1388,23 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   function submitDecline(event: FormEvent<HTMLFormElement>, movementId: string) {
     event.preventDefault();
     if (!canSubmitDecline(declineReason)) return;
-    completeCommand(
-      `movement:${movementId}`,
-      () =>
-        raise("DECLINE", {
-          movementId,
-          unitId: wardUnitId,
-          actingUnitId: wardUnitId,
-          reason: declineReason,
-        }),
-      (outcome) => {
-        const failure = wardCommandFailure(outcome);
-        if (failure) {
-          warnToast(failure);
-          return;
-        }
+    const declined = movements.find((movement) => movement.id === movementId);
+    recordWardDecline({
+      complete: completeCommand,
+      raise,
+      toast,
+      movementId,
+      unitId: wardUnitId,
+      reason: declineReason,
+      who: declined && resolvePatientIdentity(declined).formalName,
+      undoLimit: roleLimitReason(routeRole, "UNDO_WARD_DECLINE"),
+      say: setToastMessage,
+      warn: warnToast,
+      onRecorded: () => {
         setDeclineOpenFor(undefined);
         setDeclineReason(undefined);
-        // A9-05: say what was recorded, as the Answer view does ("waitlisted" or "declined").
-        const declined = movements.find((movement) => movement.id === movementId);
-        setToastMessage(declineToastText(declineReason, declined && resolvePatientIdentity(declined).formalName));
       },
-    );
+    });
   }
 
   /**
