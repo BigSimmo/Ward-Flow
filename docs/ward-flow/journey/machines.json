@@ -1772,7 +1772,7 @@
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner-body.tsx",
         "line": 1,
-        "sha256": "4972f8e592f5bab1544ce0998af5d730600ac0c6f2c0d91f698e998c594a26b8"
+        "sha256": "2ff4d9725f7cf196c839f1cead691783a633640b179d314b286f84d1eecaf235"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner.tsx",
@@ -1802,7 +1802,7 @@
       {
         "path": "src/components/ward-management/ward-derivations.ts",
         "line": 1,
-        "sha256": "b7f87005d34228f856ea9f571af8128d274358a167e3f5de8404263ac1ec2c67"
+        "sha256": "b5bac7fc9618356c00c45bf5fbc4d9b7a18aa9dbc90c7e2143dbc1478085dd3f"
       },
       {
         "path": "src/components/ward-management/ward-duplicate-bed-requests.ts",
@@ -1832,7 +1832,7 @@
       {
         "path": "src/components/ward-management/ward-flow-events.ts",
         "line": 1,
-        "sha256": "ac87a928567342961045ce341b15303c0511190df1cb8a73af5f09da336c493a"
+        "sha256": "33f39dc5dd80ac2237f7a433d80d30725f600c6688135844ff20f51e4a7e7c87"
       },
       {
         "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1871,13 +1871,13 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
-        "line": 1246,
-        "sha256": "7f065464a40d89ede9491482f46eea1684a209000be9eb08556030e248e9e30c"
+        "line": 1250,
+        "sha256": "877af74fe0956733c819917e2daf754fae2d832e468d766e9080e635499f3b88"
       },
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
         "line": 457,
-        "sha256": "70fe577961cfbd298e0e1c480598f01606e170d919e4341fc93ef56d396f7747"
+        "sha256": "04629e2d7e6d9e7f08bc5684f83b6b31b088f6a1df5937fea052fb9262847558"
       },
       {
         "path": "src/components/ward-management/ward-flow-transport-events.ts",

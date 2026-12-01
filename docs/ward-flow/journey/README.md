@@ -74,6 +74,12 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for item 2c (1 December 2026, D-322 2c). Baseline was this branch after #1751; cited lines were mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- `ward-flow-referral-send-events.ts`: `RAISE_REFERRAL` now writes `edArrivalNotRecorded` when a request is raised at an ED with no arrival typed and none recorded on a continued acceptance. `RECORD_ED_ARRIVAL_TIME` clears it, keeps no raise time as an arrival, takes an Undo guard (`expectedArrivedAt`) and, for the Undo of an added time, `restoreNotRecorded`. No role, place rule or other event changed.
+- `ward-flow-events.ts`, `ward-model.ts`, `ward-flow-storage-validation.ts`: the two optional Undo fields and the stored flag. Additive.
+- ED screens, handover, movements, delays, statistics, reports and search: every ED wait now reads the shared helpers, so a flagged row reads "ED arrival time not recorded" and is never past a wait limit. No dispatch changed; the row menu's item reads "Add ED arrival time" until a time is recorded.
+
 Source digests re-reviewed for items 28 and 2 (1 December 2026, D-322, 11 cited files). Baseline was `main` at `fb3be21e0` (and the mock-up branch for the new citations); every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
 - `ward-flow-events.ts`, `ward-flow-event-roles.ts`, `ward-flow-reducer.ts`, `ward-permit-place-rules.ts`: the new `RECORD_ED_ARRIVAL_TIME` event, its roles (ED and coordinator), its reducer case and its own-ED place rule, plus the optional `edArrivedAt` on `RAISE_REFERRAL`. Additive; no other event's payload, role or guard changed. Its command model is in `event-dispositions.json`.

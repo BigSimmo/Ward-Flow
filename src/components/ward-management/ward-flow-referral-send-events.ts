@@ -1352,6 +1352,7 @@ export function reduceReferralSendEvent(
       const earlier =
         movement.edArrivalHistory ?? (movement.edArrivalNotRecorded ? [] : [{ arrivedAt: movement.openedAt }]);
       const { edArrivalNotRecorded: _wasNotRecorded, ...recorded } = movement;
+      void _wasNotRecorded;
       const updated: Movement = {
         ...recorded,
         openedAt: arrivedAt,
