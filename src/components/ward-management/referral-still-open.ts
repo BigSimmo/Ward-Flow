@@ -2,6 +2,7 @@ import { edClearanceTime } from "@/components/ward-management/ed/ed-clearance-ti
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { recordedMovementMedicalClearance } from "@/components/ward-management/ward-medical-clearance";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
 import { openInformationNeeds, referralInformationNeedLabel } from "./referrals/referral-information-needs";
 import { latestReferralForPerson } from "./referrals/referral-sheet-latest";
@@ -50,8 +51,13 @@ export function referralStillOpen(input: StillOpenInput): StillOpenItem[] {
     if (recorded === undefined) {
       items.push({
         id: "clearance",
-        words: `Medical clearance not recorded (since ${formatInstantWithDay(edMovement.openedAt, now)})`,
-        flagged: edClearanceTime(edMovement.openedAt, undefined, now).flagged,
+        // Item 2c: with no ED arrival recorded there is no "since" time and never the six-hour flag.
+        words: `Medical clearance not recorded (${
+          edWaitStart(edMovement) === undefined
+            ? ED_ARRIVAL_NOT_RECORDED
+            : `since ${formatInstantWithDay(edMovement.openedAt, now)}`
+        })`,
+        flagged: edClearanceTime(edWaitStart(edMovement), undefined, now).flagged,
       });
     } else if (!recorded.cleared) {
       items.push({

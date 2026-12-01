@@ -244,8 +244,9 @@ export function ChecksCell({
   movementId: string;
   patientName: string;
   clearance: { cleared: boolean; at: Instant } | undefined;
-  /** The movement's `openedAt`: the clearance line counts from arrival (Josh sign-off, 9 Nov 2026). */
-  arrivedAt: Instant;
+  /** The recorded ED arrival (`edWaitStart`): the clearance line counts from it (Josh sign-off, 9 Nov
+   *  2026). Undefined when no ED arrival time is recorded (item 2c): no elapsed time or flag shows. */
+  arrivedAt: Instant | undefined;
   reviewed: boolean;
   /** The revoked-while-bed-held notice, word for word, when it applies. */
   revokedNotice: string | undefined;

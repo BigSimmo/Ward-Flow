@@ -4,6 +4,14 @@
 // earlier time is kept. Synthetic data only.
 import { describe, expect, it } from "vitest";
 
+import {
+  edArrivalElapsedMinutes,
+  edHomeSummaries,
+  edHomeTotals,
+} from "@/components/ward-management/ed/ed-home-derivations";
+import { edClearanceMedian, edClearanceTime } from "@/components/ward-management/ed/ed-clearance-time";
+import { edAccessRisk } from "@/components/ward-management/forecast/ed-access-risk";
+import { referralStillOpen } from "@/components/ward-management/referral-still-open";
 import { missedRequestCheck } from "@/components/ward-management/coordinator/missed-requests-check";
 import {
   ED_ARRIVAL_AFTER_REQUEST_REFUSAL,
@@ -290,5 +298,68 @@ describe("item 2: the form's day logic and required field", () => {
     expect(referralDraftMissingFields(answers)[0]).toBe("edArrivalTime");
     // Other callers that do not ask it are unchanged.
     expect(referralDraftMissingFields({ ...answers, edArrival: undefined })).not.toContain("edArrivalTime");
+  });
+});
+
+describe("item 2c: no ED-arrival measure counts from the raise time (review of #1752)", () => {
+  const LATER = NOW + 30 * 60; // 30 hours on: past every ED wait limit if the raise time were used.
+  const target = 12 * 60;
+  const flaggedOnly = () => {
+    const { state, movement } = raised();
+    return { state, movement, others: state.movements.filter((m) => m.id !== movement.id) };
+  };
+
+  it("the ED home never counts it past the access target or as the longest ED wait", () => {
+    const { state, movement, others } = flaggedOnly();
+    const withIt = edHomeSummaries(state.movements, LATER, target).find((row) => row.ed.id === ED_ID)!;
+    const without = edHomeSummaries(others, LATER, target).find((row) => row.ed.id === ED_ID)!;
+    expect(withIt.waiting).toBe(without.waiting + 1);
+    expect(withIt.pastAccessTarget).toBe(without.pastAccessTarget);
+    expect(withIt.detainedAndPastAccessTarget).toBe(without.detainedAndPastAccessTarget);
+    expect(withIt.longestWaitMinutes).toBe(without.longestWaitMinutes);
+    expect(edArrivalElapsedMinutes(movement, LATER)).toBeUndefined();
+    const totals = edHomeTotals(edHomeSummaries(state.movements, LATER, target), LATER);
+    expect(totals.longestWait?.movement.id).not.toBe(movement.id);
+  });
+
+  it("the clearance line counts no time from the raise and never shows the six-hour flag", () => {
+    const { movement } = flaggedOnly();
+    const none = edClearanceTime(edWaitStart(movement), undefined, LATER);
+    expect(none).toEqual({ kind: "not_recorded", words: `Not recorded · ${ED_ARRIVAL_NOT_RECORDED}`, flagged: false });
+    const cleared = edClearanceTime(edWaitStart(movement), { cleared: true, at: NOW + 60 }, LATER);
+    expect(cleared.kind).toBe("cleared_arrival_not_recorded");
+    expect(cleared.words).toBe(`Cleared · ${ED_ARRIVAL_NOT_RECORDED}`);
+    const still = referralStillOpen({
+      personId: undefined,
+      referrals: [],
+      edMovement: movement,
+      formSaysDone: false,
+      now: LATER,
+    }).find((item) => item.id === "clearance")!;
+    expect(still.flagged).toBe(false);
+    expect(still.words).toContain(ED_ARRIVAL_NOT_RECORDED);
+  });
+
+  it("the clearance median leaves out a journey with no ED arrival recorded", () => {
+    const { movement } = flaggedOnly();
+    const { edArrivalNotRecorded: _flag, ...recorded } = movement;
+    void _flag;
+    const timed: (typeof movement)[] = Array.from({ length: 5 }, (_, i) => ({ ...recorded, id: `WF-T${i}` as const }));
+    const withClearance = (m: typeof movement): typeof movement => ({
+      ...m,
+      medicalClearance: { cleared: true, at: NOW + 60 },
+    });
+    const median = edClearanceMedian([...timed, movement].map(withClearance), [], LATER);
+    expect(median.count).toBe(5);
+  });
+
+  it("the access-risk forecast never counts it over or at risk", () => {
+    const { state, movement, others } = flaggedOnly();
+    const risk = (movements: typeof state.movements) =>
+      edAccessRisk(movements, state.units, state.bedReleases, state.admissions, LATER, target, state.referrals);
+    const withIt = risk(state.movements);
+    const without = risk(others);
+    expect(withIt.alreadyOver).toBe(without.alreadyOver);
+    expect(withIt.atRisk.map((row) => row.movementId)).not.toContain(movement.id);
   });
 });

@@ -3,7 +3,7 @@
 // The ED screen's wider-screen board row: one row of the full board table, read-only, with one Next
 // button and every edit in the person sheet. Split out of `ed-screen.tsx` unchanged (fix list 2.5
 // and 9.6, 15 Oct 2026).
-import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import {
@@ -135,7 +135,7 @@ export function renderEdBoardTableRow(
       movementId={movement.id}
       patientName={patientInfo.formalName}
       clearance={medicalClearance}
-      arrivedAt={movement.openedAt}
+      arrivedAt={edWaitStart(movement)}
       reviewed={movement.examination !== undefined}
       revokedNotice={examinationRevokedWhileBedHeld(movement) ? examinationBedHeldNotice(movement) : undefined}
       revokedChip={movement.examination ? examinationOutcomeShort(movement.examination.outcome) : undefined}

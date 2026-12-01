@@ -6287,8 +6287,8 @@
         },
         {
           "path": "src/components/ward-management/ed/ed-medical-placement-controls.tsx",
-          "line": 148,
-          "sha256": "a76e9b87a2c90a8b073127f053f9edfb1564ba33df31810fcf37811af78e6519"
+          "line": 149,
+          "sha256": "916874babe97431981c4feba1c608fd52b5484d51b3386b5d4d70153be0a48d1"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
