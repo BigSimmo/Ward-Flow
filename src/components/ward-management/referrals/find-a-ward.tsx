@@ -124,6 +124,31 @@ export function noWardFitsLine(
     : `${why} Find a bed elsewhere.`;
 }
 
+/**
+ * Which ticked wards a host may ask, and whether the ask needs a recorded reason. D-324 (Josh, 1 Dec
+ * 2026): a ward that fits with no bed now is asked like a fit, with no reason. A ward under "Needs a
+ * recorded reason" is askable only while no ward fits (`noWardFitsLine`), and then needs a reason.
+ */
+export function askTargets(
+  selected: readonly string[],
+  rows: readonly Pick<FindAWardRow, "unit" | "fit" | "unsuitable" | "noBed">[],
+  host: { noFitLine: string | undefined; alreadyAsked: readonly string[]; eligible: (unitId: string) => boolean },
+) {
+  const reasonTickable = host.noFitLine !== undefined;
+  const rowOf = (id: string) => rows.find((row) => row.unit.id === id);
+  const needsReason = (id: string) => {
+    const row = rowOf(id);
+    return row !== undefined && !row.fit && !row.noBed && !row.unsuitable;
+  };
+  const selectedTargets = selected.filter((id) => {
+    if (host.alreadyAsked.includes(id)) return false;
+    const row = rowOf(id);
+    if (row?.noBed && !row.unsuitable) return true;
+    return host.eligible(id) || (reasonTickable && needsReason(id));
+  });
+  return { reasonTickable, selectedTargets, askWithReason: reasonTickable && selectedTargets.some(needsReason) };
+}
+
 const byName = (a: FindAWardRow, b: FindAWardRow) => a.unit.name.localeCompare(b.unit.name);
 
 /** Every typed word is found in the ward name or its hospital. A host filters its own asked rows with it. */

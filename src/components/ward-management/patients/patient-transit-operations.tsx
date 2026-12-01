@@ -82,7 +82,12 @@ import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-iden
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import ph from "../referrals/referral-match-phone.module.css";
 import styles from "./patient-transit-operations.module.css";
-import { FindAWard, noWardFitsLine, wardMatchesQuery } from "@/components/ward-management/referrals/find-a-ward";
+import {
+  askTargets,
+  FindAWard,
+  noWardFitsLine,
+  wardMatchesQuery,
+} from "@/components/ward-management/referrals/find-a-ward";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
@@ -325,7 +330,6 @@ export function PatientTransitOperations({
         ready: readyBedsFor(unit, ready),
         ...(kind === "stale_count" ? { stale: staleCountWords(unit, now) } : {}),
         ...(kind === "not_suitable" ? { unsuitable: true } : {}),
-        // D-324: only a ward the person fits, missing only a bed, is "no bed now" and askable.
         ...(kind === "no_bed" && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
         // D-228: a fully locked ward for a movement that needs an open bed reads "Locked", not "Fits".
         ...(lockedForOpenBedNeed(movement, unit) ? { locked: true } : {}),
@@ -390,21 +394,12 @@ export function PatientTransitOperations({
     needed: movement.security === "Secure",
     anyFree: notAskedRows.some((row) => lockedBedsFree(row.unit) > 0),
   });
-  const reasonTickable = noFitLine !== undefined;
-  // D-324 (Josh, 1 Dec 2026): a ward that fits with no bed now is asked like a fit, with no reason.
-  const rowOf = (id: string) => notAskedRows.find((row) => row.unit.id === id);
-  const needsReason = (id: string) => {
-    const row = rowOf(id);
-    return row !== undefined && !row.fit && !row.noBed && !row.unsuitable;
-  };
-  const selectedTargets = selected.filter((id) => {
-    if (movement.referredUnitIds.includes(id)) return false;
-    const row = rowOf(id);
-    if (row?.noBed && !row.unsuitable) return true;
-    if (candidates.some((c) => c.unit.id === id && c.verdict.eligible)) return true;
-    return reasonTickable && needsReason(id);
+  // D-324: a full ward that fits is asked with no reason (`askTargets`).
+  const { reasonTickable, selectedTargets, askWithReason } = askTargets(selected, notAskedRows, {
+    noFitLine,
+    alreadyAsked: movement.referredUnitIds,
+    eligible: (id) => candidates.some((c) => c.unit.id === id && c.verdict.eligible),
   });
-  const askWithReason = reasonTickable && selectedTargets.some(needsReason);
   // Finding 188 (Josh, 27 Oct 2026): the cap is a warning everywhere. More wards than the usual
   // limit, counting wards already asked, may still be asked, and the screen says so.
   const referralCap = configuration.parallelReferralCap;
