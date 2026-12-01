@@ -2,10 +2,11 @@
 // knows fewer database migrations than live does, because an older backend refuses a newer database
 // and shared mode goes down. Runs the workflow's own script against a fake `gh`; no network.
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { removePathSync } from "../scripts/retryable-fs.mjs";
 
 const workflow = readFileSync(".github/workflows/rollback-live.yml", "utf8");
 const script = workflow
@@ -57,9 +58,9 @@ function rollback(tag: string, override = ""): { ok: boolean; out: string } {
   }
 }
 
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+afterAll(() => removePathSync(dir, { recursive: true }));
 
-describe.skipIf(process.platform === "win32")("rollback refuses a build older than the database", () => {
+describe.runIf(process.platform !== "win32")("rollback refuses a build older than the database", () => {
   it("refuses a target that knows fewer migrations than live", () => {
     const result = rollback("live-old");
     expect(result.ok).toBe(false);

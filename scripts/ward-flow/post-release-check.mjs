@@ -135,14 +135,21 @@ export function serviceUnchanged(service, changedPaths) {
 /**
  * The paths changed from `fromSha` to `toSha` in the local checkout, or undefined when `fromSha` is
  * not an ancestor of `toSha` or git cannot answer (then the service counts as behind: fail closed).
+ * Uses `--no-renames` so moving a file out of a watched path reports both the removed source and the
+ * destination.
  * @param {string} fromSha
  * @param {string} toSha
+ * @param {{ cwd?: string }} [options]
  */
-export function changedPathsSince(fromSha, toSha) {
+export function changedPathsSince(fromSha, toSha, { cwd } = {}) {
   if (!/^[0-9a-f]{40}$/u.test(fromSha) || !/^[0-9a-f]{40}$/u.test(toSha)) return undefined;
+  const gitOptions = cwd ? { cwd } : {};
   try {
-    execFileSync("git", ["merge-base", "--is-ancestor", fromSha, toSha], { stdio: "ignore" });
-    const out = execFileSync("git", ["diff", "--name-only", fromSha, toSha], { encoding: "utf8" });
+    execFileSync("git", ["merge-base", "--is-ancestor", fromSha, toSha], { stdio: "ignore", ...gitOptions });
+    const out = execFileSync("git", ["diff", "--name-only", "--no-renames", fromSha, toSha], {
+      encoding: "utf8",
+      ...gitOptions,
+    });
     return out.split("\n").filter(Boolean);
   } catch {
     return undefined;
