@@ -50,6 +50,7 @@ export function activityUndo(
   switch (record.undoType) {
     case "UNDO_REFER_TO_UNITS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
+    case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":
     case "UNDO_TRANSPORT_STEP":
       if (movement) return { event: { ...base, type: record.undoType, movementId: id } };

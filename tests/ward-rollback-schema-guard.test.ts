@@ -57,9 +57,10 @@ function rollback(tag: string, override = ""): { ok: boolean; out: string } {
   }
 }
 
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+afterAll(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 
-describe.skipIf(process.platform === "win32")("rollback refuses a build older than the database", () => {
+// Needs bash, as the workflow runner has (Linux CI; Git Bash on Windows).
+describe("rollback refuses a build older than the database", () => {
   it("refuses a target that knows fewer migrations than live", () => {
     const result = rollback("live-old");
     expect(result.ok).toBe(false);

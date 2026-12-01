@@ -296,7 +296,7 @@ describe("audit L3-2: a service Railway rightly skipped is not a blocked release
     expect(serviceUnchanged("ward-flow-backend", ["docs/a.md", "tests/x.test.ts", ".github/workflows/y.yml"])).toBe(
       true,
     );
-    expect(serviceUnchanged("ward-flow-backend", ["src/lib/clock.ts"])).toBe(false);
+    expect(serviceUnchanged("ward-flow-backend", ["backend/ward-flow/server.mjs"])).toBe(false);
     expect(serviceUnchanged("ward-flow", ["docs/a.md", "README.md"])).toBe(true);
     expect(serviceUnchanged("ward-flow-shared", ["docs/a.md", "tests/x.test.ts"])).toBe(false);
   });
