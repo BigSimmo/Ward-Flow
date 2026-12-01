@@ -93,7 +93,7 @@ import { EarlyMenu } from "@/components/ward-management/menu-early";
 import { savedAtToast } from "@/components/ward-management/ward-saved-at-toast";
 import { useActionToast } from "@/components/ward-management/use-action-toast";
 import { useWardUnitQueues } from "./use-ward-unit-queues";
-import { declineReasonWaitlists, declineToastText } from "./ward-decline-toast-text";
+import { recordWardDecline } from "./ward-decline-undo";
 import { bedPulledToast, undoableToast } from "./ward-undo-toast";
 import styles from "./ward.module.css";
 import { wardAlerts } from "./ward-alert-counts";
@@ -1388,56 +1388,23 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   function submitDecline(event: FormEvent<HTMLFormElement>, movementId: string) {
     event.preventDefault();
     if (!canSubmitDecline(declineReason)) return;
-    completeCommand(
-      `movement:${movementId}`,
-      () =>
-        raise("DECLINE", {
-          movementId,
-          unitId: wardUnitId,
-          actingUnitId: wardUnitId,
-          reason: declineReason,
-        }),
-      (outcome) => {
-        const failure = wardCommandFailure(outcome);
-        if (failure) {
-          warnToast(failure);
-          return;
-        }
+    const declined = movements.find((movement) => movement.id === movementId);
+    recordWardDecline({
+      complete: completeCommand,
+      raise,
+      toast,
+      movementId,
+      unitId: wardUnitId,
+      reason: declineReason,
+      who: declined && resolvePatientIdentity(declined).formalName,
+      undoLimit: roleLimitReason(routeRole, "UNDO_WARD_DECLINE"),
+      say: setToastMessage,
+      warn: warnToast,
+      onRecorded: () => {
         setDeclineOpenFor(undefined);
         setDeclineReason(undefined);
-        // A9-05: say what was recorded, as the Answer view does ("waitlisted" or "declined").
-        const declined = movements.find((movement) => movement.id === movementId);
-        const who = declined && resolvePatientIdentity(declined).formalName;
-        const title = declineToastText(declineReason, who);
-        // D-271 (2): a ward's Decline offers Undo, as Accept in principle does.
-        const recordSeq = wardCommandUndoSeq(outcome, "UNDO_WARD_DECLINE", movementId);
-        if (!toast || (outcome && recordSeq === undefined)) {
-          setToastMessage(title);
-          return;
-        }
-        const undoLimit = roleLimitReason(routeRole, "UNDO_WARD_DECLINE");
-        toast.push(
-          undoableToast(title, undoLimit, {
-            durationMs: UNDO_TOAST_MS,
-            onUndo: () => {
-              if (wardUndoBlocked(outcome, warnToast)) return false;
-              return completeCommand(
-                wardCommandKey("undo-decline", movementId),
-                () => raise("UNDO_WARD_DECLINE", { movementId, actingUnitId: wardUnitId, recordSeq }),
-                (undoOutcome) => {
-                  const undoFailure = wardCommandFailure(undoOutcome);
-                  if (undoFailure) warnToast(undoFailure);
-                  else
-                    setToastMessage(
-                      undoneToastTitle(declineReasonWaitlists(declineReason) ? "Waitlist" : "Decline", who),
-                    );
-                },
-              );
-            },
-          }),
-        );
       },
-    );
+    });
   }
 
   /**
