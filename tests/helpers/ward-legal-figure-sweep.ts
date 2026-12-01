@@ -799,7 +799,7 @@ function candidatesForMovements(
         role,
         now,
         movementId,
-        arrivedAt: now - 365 * 24 * 60 * 60_000,
+        arrivedAt: now - 365 * 24 * 60,
       }));
     case "RECORD_PSYCH_REVIEW_SEEN":
       return movementIds.flatMap((movementId) =>
