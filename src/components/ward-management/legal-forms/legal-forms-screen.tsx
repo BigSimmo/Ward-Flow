@@ -1014,7 +1014,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         ) : (
           <>
             <SrOnly>Legal forms, </SrOnly>
-            Form deadlines
+            Form end times
           </>
         )
       }

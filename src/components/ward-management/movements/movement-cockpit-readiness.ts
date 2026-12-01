@@ -18,7 +18,7 @@ export function formReadinessState(
   // never read as live, and its old typed end never as a passed deadline.
   if (currentLegalPosition({ legalForm }).ended) return "Recorded as ended.";
   const standing = currentLegalStanding({ legalForm }, now, thresholds);
-  if (standing === "none") return "Recorded. No deadline.";
+  if (standing === "none") return "Recorded. No end time.";
   if (standing === "passed") return "Recorded. End time passed.";
   if (standing === "urgent" || standing === "soon") return "Recorded. End time close.";
   return "Recorded. End time ahead.";
