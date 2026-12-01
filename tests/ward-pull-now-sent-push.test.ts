@@ -4,7 +4,11 @@
 import { describe, expect, it } from "vitest";
 
 import { actNowAlerts, scopedActNowAlerts, seedWorld, worldNow, type SharedWorld } from "../backend/ward-flow/engine";
-import { pushPayload } from "../backend/ward-flow/push.mjs";
+// Loaded by path so the untyped push module stays out of the typecheck program.
+const PUSH_MODULE: string = "../backend/ward-flow/push.mjs";
+type PushPayload = (alerts: ReadonlyArray<Record<string, unknown>>) => { title: string; body: string; tag: string };
+const pushPayload: PushPayload = ((await import(/* @vite-ignore */ PUSH_MODULE)) as { pushPayload: PushPayload })
+  .pushPayload;
 import { PULL_NOW_ANSWER_MINUTES } from "../src/components/ward-management/alerts/ward-broadcast-model";
 import { activeActNowItems, taskItems } from "../src/components/ward-management/ward-act-now-items";
 import type { WardFlowEvent } from "../src/components/ward-management/ward-flow-events";
