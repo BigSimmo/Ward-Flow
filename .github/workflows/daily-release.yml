@@ -4,7 +4,8 @@ name: Ward Flow daily release
 # this prepares a draft record, moves `live` to the newest main commit that passed CI, then publishes
 # "what changed" release note, so the live site changes once a day instead of on every merge. A manual
 # run is the "release now" button for an urgent fix. It only fast-forwards `live`: it never rewrites
-# history, checks out nothing and runs no repository code. Rolling back follows the one route in
+# history, and the release job checks out nothing and runs no repository code (the check-live job
+# below reads health checks only, after live has moved). Rolling back follows the one route in
 # docs/ward-flow/OPERATIONS-RUNBOOK.md ("Rolling back the app"): first set the repository variable
 # WARD_RELEASE_PAUSED to true, so neither the 6 am run nor "release now" ships the bad commit again,
 # then move `live` back to the previous `live-*` tag with Josh's yes. If live ever points at a commit
@@ -13,6 +14,10 @@ name: Ward Flow daily release
 # When a 6 am run does not finish (a failure, a refusal or an acceptance veto), the notify job opens
 # one `release-blocked` issue that @mentions the owner, or adds a comment to the open one, so live
 # cannot sit behind main unnoticed (17 and 18 Nov 2026). A day with nothing new raises nothing.
+# Item 12 (30 Nov 2026 rulings, reliability R1): once live has moved, the check-live job reads each
+# service's public health check until all three report the released commit as their build, and
+# raises the same issue if one never does. It holds no key and no secret, and writes nothing but
+# that issue: Josh's one standing yes for this read-only check (no Railway key is stored).
 on:
   # 22:00 UTC is 6 am in Perth. (Paused on 31 Oct 2026 while the redesign merged, and restored after
   # that night's "release now".)
@@ -41,6 +46,7 @@ jobs:
       contents: write
     outputs:
       reason: ${{ steps.release.outputs.reason }}
+      released: ${{ steps.release.outputs.released }}
     steps:
       - name: Release
         id: release
@@ -274,6 +280,8 @@ jobs:
           gh api -X PATCH "repos/$REPOSITORY/git/refs/heads/live" -f sha="$target" -F force=false >/dev/null
           finish_release "$record" "$target"
           echo "Released $target with its preserved release record."
+          # Item 12 (30 Nov 2026 rulings): the commit live moved to, for the check-live job below.
+          echo "released=$target" >> "${GITHUB_OUTPUT:-/dev/null}"
 
   # Nobody was told when the 6 am run refused to move live on 17 and 18 Nov 2026. This job runs only
   # after a scheduled run whose release job did not succeed: any failing exit above, a timeout or a
@@ -314,4 +322,66 @@ jobs:
             gh issue comment "$open" --body "$body"
           else
             gh issue create --label "$LABEL" --title "Daily release did not run: $day" --body "$body"
+          fi
+
+  # Item 12 (30 Nov 2026 rulings, reliability R1): Railway builds the three services from `live` on
+  # its own, so one could fail while the others go live. After a release that moved live, this reads
+  # each service's public health check (`build`, the commit Railway built it from) with the
+  # repository's own post-release check in its keyless --build-ids mode: no sign-in, no key, no
+  # secret, no write. If a service is not on the released commit within about 15 minutes, it raises
+  # the release-blocked issue. Josh's standing yes for this automated read-only check (30 Nov 2026)
+  # replaces the per-run --yes-live for this mode only.
+  check-live:
+    name: Check every service runs the released commit
+    needs: release
+    if: ${{ needs.release.result == 'success' && needs.release.outputs.released != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out the released commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.released }}
+          persist-credentials: false
+      - name: Compare each service's build with live
+        # Bounded below the job's 25 minutes, so a stalled health check still leaves time for the
+        # issue step below to run.
+        timeout-minutes: 20
+        env:
+          LIVE_SHA: ${{ needs.release.outputs.released }}
+          DEMO_URL: https://ward-flow-production.up.railway.app
+          SHARED_URL: https://bedchart.com
+          BACKEND_URL: https://ward-flow-backend-production.up.railway.app
+        run: |
+          set -euo pipefail
+          [ "$GITHUB_REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected release repository" >&2; exit 1; }
+          node scripts/ward-flow/post-release-check.mjs --build-ids --live-sha "$LIVE_SHA" \
+            --demo-url "$DEMO_URL" --shared-url "$SHARED_URL" --backend-url "$BACKEND_URL" \
+            --attempts 30 --out check-live.json
+      - name: Raise the release-blocked issue when a service is not on live
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LABEL: release-blocked
+          OWNER: BigSimmo
+          LIVE_SHA: ${{ needs.release.outputs.released }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [ "$GH_REPO" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected release repository" >&2; exit 1; }
+          # The failed checks, names and short details only (no addresses beyond the public ones).
+          failed="$(jq -r '.checks[] | select(.pass == false) | "- \(.name): \(.detail)"' check-live.json 2>/dev/null | cut -c1-200 | sed "s/\`/'/g" || true)"
+          [ -n "$failed" ] || failed="The check left no result. Open the run for its log."
+          body="$(printf '@%s Live moved to %s, but not every service reported that commit on its health check within about 15 minutes. Run: %s\n\nWhat failed:\n\n%s\n\nA service on an older build may refuse saves or miss features. Check its deploy on Railway. Close this issue once every service runs live.\n' \
+            "$OWNER" "${LIVE_SHA:0:7}" "$RUN_URL" "$failed")"
+          gh label create "$LABEL" --color D93F0B --description "The 6 am daily release did not move live" --force
+          open="$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --label "$LABEL" --title "Release did not land on every service: ${LIVE_SHA:0:7}" --body "$body"
           fi
