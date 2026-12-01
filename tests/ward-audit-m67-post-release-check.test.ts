@@ -262,6 +262,8 @@ describe("item 12: the keyless build id check", () => {
     const job = workflow.split("\n  check-live:\n")[1]!;
     expect(job).toContain("needs.release.outputs.released != ''");
     expect(job).toContain("post-release-check.mjs --build-ids");
+    // A stalled health check must time out before the job does, so the issue step still runs.
+    expect(job).toMatch(/Compare each service's build with live\n {8}#[^\n]*\n {8}#[^\n]*\n {8}timeout-minutes: 20\n/u);
     expect(job).not.toMatch(/secrets\.|--yes-live/u);
     expect(job).toMatch(/^ {4}permissions:\n {6}contents: read\n {6}issues: write\n/mu);
   });

@@ -347,6 +347,9 @@ jobs:
           ref: ${{ needs.release.outputs.released }}
           persist-credentials: false
       - name: Compare each service's build with live
+        # Bounded below the job's 25 minutes, so a stalled health check still leaves time for the
+        # issue step below to run.
+        timeout-minutes: 20
         env:
           LIVE_SHA: ${{ needs.release.outputs.released }}
           DEMO_URL: https://ward-flow-production.up.railway.app
