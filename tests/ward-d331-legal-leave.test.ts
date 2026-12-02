@@ -1,4 +1,4 @@
-// D-330 (Josh, 2 Dec 2026): mental health safety audit, legal time and leave items 1, 2, 3, 6, 8,
+// D-331 (Josh, 2 Dec 2026): mental health safety audit, legal time and leave items 1, 2, 3, 6, 8,
 // 10 and 12 (amber row). Typed times only, never a countdown (D-70, D-93). Synthetic seed only.
 import { describe, expect, it } from "vitest";
 
@@ -113,7 +113,7 @@ function onLeave(legalStatus: string | undefined, extra: Partial<LeaveBed> = {})
     leaveBeds: [
       ...seed.leaveBeds,
       {
-        id: "LB-d330",
+        id: "LB-d331",
         unitId: stay.unitId,
         admissionId: stay.id,
         expectedReturn: now + 60,
@@ -127,7 +127,7 @@ function onLeave(legalStatus: string | undefined, extra: Partial<LeaveBed> = {})
 
 describe("item 2: the absence red row is fail-safe", () => {
   const absent = { absentWithoutLeave: { since: now - 10, steps: [] } };
-  const listed = (state: WardFlowState) => absentOnOrder(state).some(({ leaveBed }) => leaveBed.id === "LB-d330");
+  const listed = (state: WardFlowState) => absentOnOrder(state).some(({ leaveBed }) => leaveBed.id === "LB-d331");
 
   it("keeps a blank or not-recorded status on the list, and leaves out only a recorded Voluntary", () => {
     expect(listed(onLeave(undefined, absent))).toBe(true);
@@ -139,7 +139,7 @@ describe("item 2: the absence red row is fail-safe", () => {
 
 describe("item 12: a voluntary person's passed return time raises one amber row on the ward", () => {
   const rows = (state: WardFlowState) =>
-    voluntaryLeaveReturnPassed(state, now).filter(({ leaveBed }) => leaveBed.id === "LB-d330");
+    voluntaryLeaveReturnPassed(state, now).filter(({ leaveBed }) => leaveBed.id === "LB-d331");
 
   it("raises for a recorded Voluntary once the typed return time has passed, and not before", () => {
     expect(rows(onLeave("Voluntary", { expectedReturn: now - 5 }))).toHaveLength(1);
@@ -177,12 +177,12 @@ describe("item 10: On leave leaves out people absent without leave", () => {
     const state = onLeave("Involuntary inpatient order", { absentWithoutLeave: { since: now - 10, steps: [] } });
     const unit = state.units.find((u) => u.id === state.leaveBeds.at(-1)!.unitId)!;
     const lists = capacityBreakdownLists(unit, state.bedReleases, state.leaveBeds, now);
-    expect(lists.onLeave.map((bed) => bed.id)).not.toContain("LB-d330");
+    expect(lists.onLeave.map((bed) => bed.id)).not.toContain("LB-d331");
     expect(capacityBreakdown(unit, state.bedReleases, state.leaveBeds, now).onLeave).toBe(lists.onLeave.length);
     const approved = onLeave("Involuntary inpatient order");
     expect(
       capacityBreakdownLists(unit, approved.bedReleases, approved.leaveBeds, now).onLeave.map((b) => b.id),
-    ).toContain("LB-d330");
+    ).toContain("LB-d331");
   });
 });
 

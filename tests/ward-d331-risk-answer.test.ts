@@ -10,7 +10,7 @@ import { isRecoverableReferralDraft } from "@/components/ward-management/referra
 import { observationAt } from "@/components/ward-management/ward-observation";
 import { speciallingGate } from "@/components/ward-management/ward-eligibility";
 
-describe("D-330 item 4: risk answer", () => {
+describe("D-331 item 4: risk answer", () => {
   it("reads untouched, explicit none and ticks apart", () => {
     expect(riskFlagsWords([], undefined)).toBe("None ticked on the referral");
     expect(riskFlagsWords([], true)).toBe("No known risks");
@@ -28,7 +28,7 @@ describe("D-330 item 4: risk answer", () => {
   });
 });
 
-describe("D-330 item 5: specialling sentence", () => {
+describe("D-331 item 5: specialling sentence", () => {
   it("says the ward has no specialling staff, information only", () => {
     const gate = speciallingGate(observationAt("two_staff"), { speciallingCapacity: 0 });
     expect(gate.info).toBe(true);
