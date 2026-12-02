@@ -379,13 +379,19 @@ describe("referral pressure and last week (D-331)", () => {
     const earlier = f.movement("WF-W2", {
       referralAnswerHistory: [{ unitId: f.unit.id, at: week.start - 30, answer: "waitlisted" }],
     });
+    // A wait list answer that a withdrawal later ended is history, not a place on a wait list now.
+    const withdrawn = f.movement("WF-W3", {
+      referralAnswerHistory: [{ unitId: f.unit.id, at: week.start + 40, answer: "waitlisted" }],
+      waitlistedUnitIds: [f.unit.id],
+      withdrawnReferrals: [{ unitId: f.unit.id, at: week.start + 90, reason: "another_unit_accepted" }],
+    });
     const accepted = (id: string, at: number) => f.movement(id, { acceptedAt: at, acceptedUnitId: f.unit.id });
     const a1 = accepted("WF-A1", week.start + 100);
     const a2 = accepted("WF-A2", week.start + 200);
     const a3 = accepted("WF-A3", week.start + 300); // never reached a bed
     const report = weeklyOperationsReport(
       inputOf(f, {
-        movements: [waited, earlier, a1, a2, a3],
+        movements: [waited, earlier, withdrawn, a1, a2, a3],
         admissions: [
           f.admission("ADM-1", { movementId: a1.id, arrivedAt: week.start + 160 }),
           f.admission("ADM-2", { movementId: a2.id, arrivedAt: week.start + 500 }),
@@ -393,7 +399,7 @@ describe("referral pressure and last week (D-331)", () => {
       }),
       week,
     );
-    expect(report.referralPressure.waitedForBed).toBe(1);
+    expect(report.referralPressure.waitedForBed).toBe(2);
     expect(report.referralPressure.onWaitListsNow).toBe(1);
     expect(report.referralPressure.acceptedToBed).toEqual({ medianMinutes: 180, arrived: 2 });
     const none = weeklyOperationsReport(inputOf(f, {}), week);

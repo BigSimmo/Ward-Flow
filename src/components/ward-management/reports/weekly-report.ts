@@ -16,6 +16,7 @@ import { occupiedBeds } from "@/components/ward-management/statistics/statistics
 import { edInpatientWaitEnd, isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { reasonLabel } from "./patient-chronology";
+import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 
 /**
  * WEEKLY OPERATIONS REPORT — read-only figures for one calendar week (Monday to Sunday), derived
@@ -317,7 +318,13 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
   for (const movement of movements) {
     if (movement.referralAnswerHistory?.some((entry) => entry.answer === "waitlisted" && inWeek(entry.at, week)))
       waitedForBed.add(movement.id);
-    if (!movement.closure && movement.acceptedUnitId === undefined && (movement.waitlistedUnitIds?.length ?? 0) > 0)
+    // Only a wait list answer that still stands: the reducer keeps the marker after a withdrawal or
+    // a later decline, so the marker alone is history, not membership.
+    if (
+      !movement.closure &&
+      movement.acceptedUnitId === undefined &&
+      (movement.waitlistedUnitIds ?? []).some((unitId) => waitlistStands(movement, unitId))
+    )
       onWaitListsNow += 1;
     if (inWeek(movement.acceptedAt, week)) {
       const arrivals = admissions
