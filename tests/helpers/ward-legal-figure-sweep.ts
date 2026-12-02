@@ -3618,7 +3618,7 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
       now: NOW_ANCHOR,
       movementId: countryTarget.id,
     });
-    expect(country.rejections.at(-1)?.reason).toContain("recorded as a typed expiry");
+    expect(country.rejections.at(-1)?.reason).toContain("recorded as a typed end time");
     expect(country.movements).toBe(countryBase.movements);
     expect(country.units).toBe(countryBase.units);
     expect(country.admissions).toBe(countryBase.admissions);
