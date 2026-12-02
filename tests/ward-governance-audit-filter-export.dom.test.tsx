@@ -15,7 +15,7 @@ import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
- * D-330 (Josh, 2 Dec 2026): the Governance audit list filters by day and by desk, and exports the
+ * D-331 (Josh, 2 Dec 2026): the Governance audit list filters by day and by desk, and exports the
  * filtered list for the governance (coordinator) desk only. Synthetic data only.
  */
 
@@ -53,7 +53,7 @@ function openAudit() {
 
 const rowCount = () => document.querySelectorAll("[data-audit-row]").length;
 
-describe("Audit list filters (D-330)", () => {
+describe("Audit list filters (D-331)", () => {
   it("adds By and From and To beside the existing filters, and narrows the list", () => {
     openAudit();
     expect(screen.getByTestId("governance-filter-by")).toBeInTheDocument();
@@ -78,7 +78,7 @@ describe("Audit list filters (D-330)", () => {
   });
 });
 
-describe("Audit list export (D-330)", () => {
+describe("Audit list export (D-331)", () => {
   it("is offered to the coordinator and downloads the filtered rows as fixed labels", async () => {
     openAudit();
     fireEvent.click(screen.getByTestId("governance-audit-export"));

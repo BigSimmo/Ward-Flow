@@ -160,7 +160,7 @@ function ExecutiveWeeklyReport({ offset, setOffset }: WeekPicker) {
   const data = useExecutiveStatistics();
   const controls = useExecutiveStatisticsControl();
   const selected = data?.weeks.find((entry) => entry.week.offset === offset);
-  // D-330: the week before, from the same foundation; the oldest offered week has none.
+  // D-331: the week before, from the same foundation; the oldest offered week has none.
   const before = data?.weeks.find((entry) => entry.week.offset === offset + 1);
   if (!data || !selected)
     return (
@@ -237,7 +237,7 @@ function OperationalWeeklyReport({ offset, setOffset }: WeekPicker) {
       week,
     ],
   );
-  // D-330: the week before, derived the same way, for the "Last week" figures.
+  // D-331: the week before, derived the same way, for the "Last week" figures.
   const lastWeek = useMemo(() => {
     const before = reportWeek(offset + 1, now, dayZero);
     return headlineFigures(
@@ -359,7 +359,7 @@ function WeeklyReportView({
   configuration: WardConfiguration | null;
   week: ReportWeek;
   report: WeeklyViewReport;
-  /** D-330: the week before this one, same derivation; absent when none can be shown. */
+  /** D-331: the week before this one, same derivation; absent when none can be shown. */
   lastWeek?: LastWeek;
   pilot: WeeklyPilot;
   dayZero: Date;

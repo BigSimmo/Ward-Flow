@@ -1,5 +1,5 @@
 // Q93 (Josh approved, 1 Nov 2026): no referral is accepted in one tap without naming the person. The
-// Ward home tab's Accept in principle, on the waiting card and in the full referral, opens the same
+// Ward home tab's Accept, on the waiting card and in the full referral, opens the same
 // named accept dialog as the answer view, with its pull time limit, and nothing is raised until the
 // ward confirms. Synthetic seed data only.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -57,7 +57,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe("the Ward home tab's Accept in principle (Q93)", () => {
+describe("the Ward home tab's Accept (Q93)", () => {
   it("opens the named dialog from the card, and Cancel accepts nothing", async () => {
     const events: WardFlowEvent[] = [];
     mount(events);
@@ -89,7 +89,7 @@ describe("the Ward home tab's Accept in principle (Q93)", () => {
 
     fireEvent.click(within(dialog).getByRole("radio", { name: /extra travel/u }));
     await act(async () => {
-      fireEvent.click(within(dialog).getByRole("button", { name: "Confirm acceptance" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
       await Promise.resolve();
     });
 
@@ -118,7 +118,7 @@ describe("the Ward home tab's Accept in principle (Q93)", () => {
 
     fireEvent.click(within(dialog).getAllByRole("radio")[0]!);
     await act(async () => {
-      fireEvent.click(within(dialog).getByRole("button", { name: "Confirm acceptance" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
       await Promise.resolve();
     });
     expect(accepts(events)).toHaveLength(1);

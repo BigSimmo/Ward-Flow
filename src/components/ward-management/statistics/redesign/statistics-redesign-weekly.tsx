@@ -71,7 +71,7 @@ export type WeeklyBodyProps = {
   };
   declines: Decisions;
   overrides: Decisions;
-  /** D-330: operational desks only. `typicalToBed` is the median acceptance-to-arrival time, "—" when none. */
+  /** D-331: operational desks only. `typicalToBed` is the median acceptance-to-arrival time, "—" when none. */
   referralPressure?: { waited: number; onListsNow: number; typicalToBed: string; arrived: number };
   waitingHref: string;
   /** The phone's week switch (the desktop picker is on the band). */

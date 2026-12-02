@@ -76,11 +76,11 @@ function ReferWF009ToBrmAdultSecure() {
 // made-up forensic Broome for this file only.
 markBroomeForensicForThisFile();
 
-/** Q93: Accept in principle opens the named dialog; choose the standard pull time limit and confirm. */
+/** Q93: Accept opens the named dialog; choose the standard pull time limit and confirm. */
 function confirmNamedAccept() {
   const dialog = screen.getByTestId("ward-accept-dialog");
   fireEvent.click(within(dialog).getAllByRole("radio")[0]!);
-  fireEvent.click(within(dialog).getByRole("button", { name: "Confirm acceptance" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
 }
 
 describe("ward screen eligibility warning — fixture sanity", () => {

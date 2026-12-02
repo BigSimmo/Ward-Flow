@@ -38,7 +38,7 @@
   line-height: 1.45;
 }
 
-/* D-330: a change to how people work is named in the ink of the title, never a new colour. */
+/* D-331: a change to how people work is named in the ink of the title, never a new colour. */
 .workflow {
   color: var(--wf-ink-1);
   font-weight: 600;

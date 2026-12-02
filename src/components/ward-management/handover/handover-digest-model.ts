@@ -233,7 +233,7 @@ export function buildHandoverDigest(input: HandoverDigestInput): HandoverDigest 
     pending.push({
       id: "longest",
       value: null,
-      text: `Longest wait ${inEdWaitText(input.longest, now, durMinutes)}`,
+      text: `Longest in ED ${inEdWaitText(input.longest, now, durMinutes)}`,
       detail: input.longest.place,
       action: { kind: "patient", movementId: input.longest.movementId },
     });

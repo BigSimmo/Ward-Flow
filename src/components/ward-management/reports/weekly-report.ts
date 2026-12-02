@@ -104,7 +104,7 @@ export type WeeklyReport = {
   declines: { placement: number; referral: number; byReason: ReasonCount[] };
   overrides: { placement: number; referral: number; byReason: ReasonCount[] };
   /**
-   * Referral pressure (D-330). Wards run near full, so a referral often goes to a ward with no bed.
+   * Referral pressure (D-331). Wards run near full, so a referral often goes to a ward with no bed.
    * `waitedForBed`: people a ward put on its wait list (answered "waitlisted") during the week, once
    * each. `onWaitListsNow`: people on a ward wait list at this moment, whatever week is chosen.
    * `acceptedToBed`: for referrals accepted during the week that have since reached a bed, the typical
@@ -192,7 +192,7 @@ function medianOf(values: number[]): number | null {
   return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
-/** The headline figures as text or numbers, for the "Last week" line beside each (D-330). */
+/** The headline figures as text or numbers, for the "Last week" line beside each (D-331). */
 export function headlineFigures(
   report: {
     edWaits: { count: number | string };

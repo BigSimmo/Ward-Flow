@@ -4,7 +4,7 @@ import { deskRoleLabel } from "./settings/workstation-desks";
 import { shortDeskLabel } from "./governance-access-review";
 
 /**
- * D-330 (Josh, 2 Dec 2026): the audit event list also filters by day and by who (the desk), and its
+ * D-331 (Josh, 2 Dec 2026): the audit event list also filters by day and by who (the desk), and its
  * filtered rows can be exported. "Who" is the desk or role the event records, the same word the By
  * column shows; the list never records or invents a person's name.
  */

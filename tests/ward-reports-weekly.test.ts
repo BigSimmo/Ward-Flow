@@ -364,7 +364,7 @@ describe("weeklyOperationsReport", () => {
   });
 });
 
-describe("referral pressure and last week (D-330)", () => {
+describe("referral pressure and last week (D-331)", () => {
   const week = reportWeek(0, NOW, WEDNESDAY);
 
   it("counts wait-listed referrals in the week, people on wait lists now, and acceptance to bed", () => {

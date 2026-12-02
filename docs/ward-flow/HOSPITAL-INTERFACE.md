@@ -2,7 +2,7 @@
 
 <!-- last-checked: 2026-12-02 -->
 
-**Document only. No build is approved (D-330).** Nothing here connects BedChart to a hospital system, and the owner is holding integrations (see [backlog.md](backlog.md)). BedChart holds synthetic data only. This page describes what the code does today, drawn from `src/components/ward-management/integration/hospital-feed.ts`.
+**Document only. No build is approved (D-331).** Nothing here connects BedChart to a hospital system, and the owner is holding integrations (see [backlog.md](backlog.md)). BedChart holds synthetic data only. This page describes what the code does today, drawn from `src/components/ward-management/integration/hospital-feed.ts`.
 
 ## Status
 

@@ -301,7 +301,7 @@ describe("What's new stays out of the way (WF-25)", () => {
   });
 });
 
-describe("What's new leads with changes to how people work, for each desk (D-330)", () => {
+describe("What's new leads with changes to how people work, for each desk (D-331)", () => {
   const list: WhatsNewEntry[] = [
     { id: "2026-12-01-a-wording", date: "2026-12-01", line: "Clearer words." },
     { id: "2026-12-01-b-ed-flow", date: "2026-12-01", line: "ED requests changed.", workflow: true, desks: ["ed"] },

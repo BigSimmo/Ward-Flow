@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { edHandoverBands } from "@/components/ward-management/ed/ed-handover-board";
 
-describe("ED handover bands (D-330)", () => {
+describe("ED handover bands (D-331)", () => {
   const bands = edHandoverBands(12 * 60);
   const bandOf = (minutes: number | undefined) => bands.filter((band) => band.test(minutes)).map((band) => band.id);
 

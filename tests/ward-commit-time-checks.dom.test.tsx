@@ -267,7 +267,7 @@ describe("accept in principle is checked when it is saved (M2)", () => {
     const name = dialog.querySelector("#ward-answer-allocating-movement strong")?.textContent ?? "";
     expect(name).not.toBe("");
     fireEvent.click(within(dialog).getAllByRole("radio")[0]!);
-    return { confirm: within(dialog).getByRole("button", { name: "Confirm acceptance" }), name };
+    return { confirm: within(dialog).getByRole("button", { name: "Accept" }), name };
   }
 
   it("refuses an acceptance after the coordinator withdrew this ward's request", async () => {

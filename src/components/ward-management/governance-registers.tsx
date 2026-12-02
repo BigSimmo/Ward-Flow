@@ -269,7 +269,7 @@ function GovernanceSession({
   const [category, setCategory] = useState<"all" | AuditCategory>("all");
   const [outcome, setOutcome] = useState<"all" | AuditEvent["outcome"]>("all");
   const [reviewFilter, setReviewFilter] = useState<"all" | "unreviewed" | AuditReview["decision"]>("all");
-  // D-330: day range (YYYY-MM-DD, "" for open) and who (the desk or role the event records).
+  // D-331: day range (YYYY-MM-DD, "" for open) and who (the desk or role the event records).
   const [fromDay, setFromDay] = useState("");
   const [toDay, setToDay] = useState("");
   const [byFilter, setByFilter] = useState("all");
@@ -356,7 +356,7 @@ function GovernanceSession({
     .reverse();
   const byOptions = [...new Set(rows.map(auditEventByLabel))].sort();
   const dateFiltered = fromDay !== "" || toDay !== "";
-  // D-330: the filtered list as a spreadsheet, for the governance (record-access) role only. Fixed
+  // D-331: the filtered list as a spreadsheet, for the governance (record-access) role only. Fixed
   // labels only; the download is logged by `downloadBlob` (item 39).
   const exportEvents = async () => {
     const [{ downloadCsv }, { formatSheetMoment }] = await Promise.all([

@@ -103,7 +103,7 @@ it.each([false, true])(
   },
 );
 
-it("shows Last week beside each headline figure and a Referral pressure block (D-330)", () => {
+it("shows Last week beside each headline figure and a Referral pressure block (D-331)", () => {
   report();
   chooseWeek(0);
   // ED waits, out of area, delayed discharge and occupancy each carry the week before.

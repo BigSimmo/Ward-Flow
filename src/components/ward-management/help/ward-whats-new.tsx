@@ -29,9 +29,9 @@ export type WhatsNewEntry = {
   readonly id: string;
   readonly date: string;
   readonly line: string;
-  /** D-330: the change alters how people work, so the note lists it first and marks it. */
+  /** D-331: the change alters how people work, so the note lists it first and marks it. */
   readonly workflow?: true;
-  /** D-330: the desks (access roles) the change is for; absent means every desk. */
+  /** D-331: the desks (access roles) the change is for; absent means every desk. */
   readonly desks?: readonly string[];
 };
 
@@ -121,7 +121,7 @@ export function unseenWhatsNew(
       .slice(at + 1)
       .filter((entry) => !ids?.has(entry.id) && whatsNewForDesk(entry, desk))
       .toReversed()
-      // D-330: changes to how people work come first, each group still newest first.
+      // D-331: changes to how people work come first, each group still newest first.
       .toSorted((a, b) => Number(Boolean(b.workflow)) - Number(Boolean(a.workflow)))
       .slice(0, WHATS_NEW_CARD_LIMIT)
   );

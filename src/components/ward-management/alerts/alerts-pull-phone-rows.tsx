@@ -10,7 +10,9 @@ import { withSendingTeam } from "@/components/ward-management/referrals/referral
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { Badge, Button, StatusGlyph } from "@/components/wf";
+import { unitHref } from "@/components/ward-management/shell/ward-facade";
+import { Badge, Button, StatusGlyph, buttonClass } from "@/components/wf";
+import Link from "next/link";
 
 import { minutesText } from "./alerts-model";
 import { AlertPhoneRowLayout } from "./alerts-queue";
@@ -49,6 +51,8 @@ export function AlertPullPhoneRows({
         const name = nameFor(who.formalName, who.umrn);
         const decidedAt = acceptedAt(entry);
         const openLabel = `Pull the bed for ${name} at ${entry.unitName}`;
+        // Mechanism review Q1: no journey can start from this referral, so the action is the ward link.
+        const holdHref = entry.startsJourney ? undefined : `${unitHref(entry.unitId)}?tab=board`;
         // FS-7: the place in words, as Home says it.
         const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
         return (
@@ -62,15 +66,21 @@ export function AlertPullPhoneRows({
             }}
             glyph={<StatusGlyph tone="danger" />}
             open={
-              <button
-                type="button"
-                className={styles.rowOpen}
-                aria-current={pulling?.referral.id === referral.id ? "true" : undefined}
-                aria-label={`${openLabel}: Accepted, bed not pulled`}
-                onClick={() => setPulling(entry)}
-              >
-                <span className={styles.rowOpenText}>{name}</span>
-              </button>
+              holdHref ? (
+                <Link href={holdHref} className={styles.rowOpen} aria-label={`${openLabel}: Accepted, bed not pulled`}>
+                  <span className={styles.rowOpenText}>{name}</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.rowOpen}
+                  aria-current={pulling?.referral.id === referral.id ? "true" : undefined}
+                  aria-label={`${openLabel}: Accepted, bed not pulled`}
+                  onClick={() => setPulling(entry)}
+                >
+                  <span className={styles.rowOpenText}>{name}</span>
+                </button>
+              )
             }
             // Gate r10 F8: name first, as every other alert row; the alert is the tag on line two.
             who={
@@ -81,17 +91,29 @@ export function AlertPullPhoneRows({
             }
             line={`${entry.unitName} accepted · ${from}`}
             action={
-              <Button
-                size="sm"
-                // As the desk's rows: the first is the panel's one filled button.
-                variant={index === 0 ? "pri" : "sec"}
-                className={styles.btn}
-                data-placement-action
-                aria-label={`Pull bed for ${name} at ${entry.unitName}`}
-                onClick={() => setPulling(entry)}
-              >
-                Pull bed
-              </Button>
+              holdHref ? (
+                <Link
+                  href={holdHref}
+                  className={`${buttonClass({ variant: index === 0 ? "pri" : "sec", size: "sm" })} ${styles.btn}`}
+                  title={`Open ${entry.unitName} bed board`}
+                  data-placement-action
+                  aria-label={`Open bed board for ${name} at ${entry.unitName}`}
+                >
+                  Open bed board
+                </Link>
+              ) : (
+                <Button
+                  size="sm"
+                  // As the desk's rows: the first is the panel's one filled button.
+                  variant={index === 0 ? "pri" : "sec"}
+                  className={styles.btn}
+                  data-placement-action
+                  aria-label={`Pull bed for ${name} at ${entry.unitName}`}
+                  onClick={() => setPulling(entry)}
+                >
+                  Pull bed
+                </Button>
+              )
             }
             age={decidedAt === undefined ? "" : minutesText(Math.max(0, now - decidedAt))}
           />

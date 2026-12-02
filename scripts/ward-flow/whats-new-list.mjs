@@ -68,7 +68,7 @@ export function readWhatsNewEntries(root = process.cwd(), now = new Date()) {
     } catch (error) {
       throw new Error(`${WHATS_NEW_DIR}/${name}: not valid JSON (${error.message}).`, { cause: error });
     }
-    // D-330 (Josh, 2 Dec 2026): an entry may also say it changes how people work ("workflow": true)
+    // D-331 (Josh, 2 Dec 2026): an entry may also say it changes how people work ("workflow": true)
     // and which desks it is for ("desks": ["ed", "coordinator"]), so the note leads with those lines
     // and each desk sees only its own.
     const keys = data && typeof data === "object" ? Object.keys(data) : [];

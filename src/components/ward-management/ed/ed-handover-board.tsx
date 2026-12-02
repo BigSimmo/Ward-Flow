@@ -100,7 +100,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
     };
   }, [fullscreenBoard, setFullscreenBoard]);
 
-  // Item 2c (D-296): undefined when no ED arrival time is recorded. D-330 (Josh, 2 Dec 2026): such a
+  // Item 2c (D-296): undefined when no ED arrival time is recorded. D-331 (Josh, 2 Dec 2026): such a
   // person gets their own band at the top, so a printed list never files them under the calm band.
   const minutesOf = (movement: (typeof visiblePatients)[number]) =>
     minutesInEdUntil(movement, Math.min(now, recordedEdDeparture(movement) ?? now));

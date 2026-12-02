@@ -6,7 +6,7 @@ import { HelpNews } from "@/components/ward-management/help/ward-help-views";
 
 afterEach(cleanup);
 
-it("marks a change to how people work in Help's What's new list (D-330)", () => {
+it("marks a change to how people work in Help's What's new list (D-331)", () => {
   render(
     <HelpNews
       entries={[
