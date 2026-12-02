@@ -22,7 +22,11 @@ import {
   LONG_WAIT_MINUTES,
   VERY_LONG_WAIT_MINUTES,
 } from "@/components/ward-management/ward-operational-defaults";
-import { queueOrder } from "@/components/ward-management/ward-priority";
+import { queueOrder, queueWaitStartedAt } from "@/components/ward-management/ward-priority";
+import {
+  acceptedReferralsAwaitingPull,
+  type AcceptedAwaitingPull,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { minutesInEd } from "@/components/ward-management/ward-shared-figures";
 
@@ -126,6 +130,58 @@ export function nightEdWaits(movements: readonly Movement[], now: Instant): Nigh
 /** Open movements in Home's Moving stage (`flowStageOf`), oldest first as Home lists them. */
 export function nightOnTheWay(movements: readonly Movement[], now: Instant): Movement[] {
   return queueOrder([...movements], now).filter((movement) => movement.stage === "moving");
+}
+
+/** One bed promised and not yet used: a journey with a bed pulled or accepted, or an accepted referral with none. */
+export type NightPromised =
+  | { kind: "pulled"; movement: Movement }
+  | { kind: "accepted"; movement: Movement }
+  | { kind: "referral"; item: AcceptedAwaitingPull };
+
+/**
+ * Mechanism review (1 Dec 2026), item 3: "Beds promised". Beds pulled for a person, then wards that
+ * accepted a person and have not pulled a bed, so nobody is promised a bed that appears nowhere else:
+ * open movements at the pulled stage, open movements at "accepted, awaiting a bed", and every accepted
+ * referral with no bed pulled. Pulled first, then oldest first. A pulled bed whose person is already
+ * moving is under On the way (`nightOnTheWay`) and is not listed again. It suggests no ward (D-71).
+ */
+export function nightPromisedBeds(
+  movements: readonly Movement[],
+  referrals: readonly Referral[],
+  units: readonly Pick<Unit, "id" | "name">[],
+  now: Instant,
+): NightPromised[] {
+  const moving = new Set(nightOnTheWay(movements, now).map((movement) => movement.id));
+  const open = queueOrder([...movements], now).filter((movement) => !moving.has(movement.id));
+  const pulled: NightPromised[] = open
+    // Handover ready keeps its pulled bed until collection moves the person to On the way.
+    .filter((movement) => movement.stage === "pulled" || movement.stage === "handover_ready")
+    .map((movement) => ({ kind: "pulled", movement }));
+  const decidedAt = (referral: Referral, unitId: string): Instant =>
+    referral.destinations.find(
+      (arm) =>
+        arm.state === "accepted" &&
+        arm.destination.kind === "psychiatric_ward" &&
+        (arm.acceptedUnitId ?? arm.destination.unitId) === unitId,
+    )?.decidedAt ?? referral.raisedAt;
+  const waiting: { at: Instant; id: string; row: NightPromised }[] = [
+    ...open
+      .filter((movement) => movement.stage === "accepted_awaiting_bed")
+      .map((movement) => ({
+        at: movement.acceptedAt ?? queueWaitStartedAt(movement),
+        id: movement.id,
+        row: { kind: "accepted", movement } as NightPromised,
+      })),
+    // A journey whose pull was undone is the movement above; the referral list names it again.
+    ...acceptedReferralsAwaitingPull(referrals, units, movements)
+      .filter((item) => item.movementId === undefined)
+      .map((item) => ({
+        at: decidedAt(item.referral, item.unitId),
+        id: item.referral.id,
+        row: { kind: "referral", item } as NightPromised,
+      })),
+  ].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return [...pulled, ...waiting.map((entry) => entry.row)];
 }
 
 export type NightContact = {

@@ -10,7 +10,8 @@ import type { WardChromeRole } from "../ward-chrome-role";
  */
 import { durMinutes } from "@/components/wf";
 import { deliveredAwaitingWard, movementStatusLabel, stageCopy } from "@/components/ward-management/ward-stage-copy";
-import { bedHold, bedHoldLapsed, PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
+import { bedHold, bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
+import { pulledBedText } from "@/components/ward-management/ward-pulled-bed-text";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import {
   type DueSoonThresholds,
@@ -671,13 +672,7 @@ export function situationState(row: HandoverRow, now: Instant): string {
   const to = row.to?.name ?? "the ward";
   if (isStoppedAwaitingRelease(row)) return `Transport stopped, bed pulled at ${to} awaiting release`;
   if (deliveredAwaitingWard(row.movement)) return movementStatusLabel(row.movement);
-  if (row.stage === "pulled") {
-    // D-187 (F-46): a pull with no limit recorded says so.
-    if (row.pullExpiresAt === undefined) return `Bed pulled at ${to} · ${PULL_NO_LIMIT_RECORDED}`;
-    return isTimePassed(row.pullExpiresAt, now)
-      ? `Bed pull at ${to} expired ${durMinutes(now - row.pullExpiresAt)} ago`
-      : `Bed pulled at ${to} until ${formatInstantWithDay(row.pullExpiresAt, now)}`;
-  }
+  if (row.stage === "pulled") return pulledBedText(to, row.pullExpiresAt, now);
   if (row.stage === "placement_requested" || row.stage === "destination_review") return destinationText(row);
   if (row.stage === "accepted_awaiting_bed") return `Accepted by ${to}, awaiting a bed`;
   if (row.stage === "moving")
@@ -716,7 +711,7 @@ export function isbarLines(
       : row.formCode && row.formDueAt !== undefined
         ? `, Form ${row.formCode} due ${typedClock(row.formDueAt, now, dayZero)}`
         : row.formCode
-          ? `, Form ${row.formCode}, no due time typed`
+          ? `, Form ${row.formCode}, no end time recorded`
           : "";
   return [
     { key: "I", label: "Identify", text: `${row.umrn}, ${legalLong(row)}` },

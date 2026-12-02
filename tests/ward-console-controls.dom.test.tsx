@@ -479,7 +479,7 @@ describe("finding 3 — a statutory deadline must carry its day and its breach s
     // Readiness states the verdict and points at the panel above. It must not carry a second copy
     // of the clock face — that is the duplication the ruling names.
     const readiness = screen.getByTestId("ward-console-readiness");
-    expect(within(readiness).getByText("Recorded. Deadline ahead.")).toBeInTheDocument();
+    expect(within(readiness).getByText("Recorded. End time ahead.")).toBeInTheDocument();
     expect(within(readiness).queryByText(/15:42/)).toBeNull();
 
     // Advance `now` by 350 minutes: the deadline (NOW_ANCHOR + 300) is now 50 minutes in the past.
@@ -490,7 +490,7 @@ describe("finding 3 — a statutory deadline must carry its day and its breach s
     expect(within(legalPanel).queryByText(/overdue/i)).toBeNull();
     // And the breach reaches the reader who is scanning rather than reading: the attention rail
     // carries the typed time, and Readiness says the deadline has passed and where to read it.
-    expect(within(readiness).getByText("Recorded. Deadline passed.")).toBeInTheDocument();
+    expect(within(readiness).getByText("Recorded. End time passed.")).toBeInTheDocument();
     const rail = screen.getByTestId("ward-console-attention");
     expect(within(rail).getByText(/ended 3:42 pm/)).toBeInTheDocument();
     expect(within(rail).queryByText(/50 min overdue/)).toBeNull();

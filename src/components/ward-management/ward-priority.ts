@@ -30,7 +30,7 @@ export type WaitFactor = { label: string; detail: string };
  * the Mental Health Act requires or when its authority lapses, so the label states the fact the
  * record actually holds.
  */
-export const FORM_TIMING_FACTOR_LABEL = "Form due time";
+export const FORM_TIMING_FACTOR_LABEL = "Form end time";
 
 /**
  * Urgency tier text carries its own direction wherever a tier is shown OR CHOSEN (Task 5

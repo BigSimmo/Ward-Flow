@@ -366,7 +366,7 @@ export function MovementDrawer({
       ? movement.legalForm
         ? currentLegalPosition(movement).typedEndAt !== undefined
           ? "ended"
-          : "no recorded expiry"
+          : "no end time recorded"
         : ""
       : // Legal times only as typed (D-93): "ended 15:42 · passed", never a count.
         `${typedTimePhrase(dueAt, now, dayZero)}${standingSuffix(standing)}`;

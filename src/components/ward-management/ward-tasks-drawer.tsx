@@ -276,7 +276,7 @@ function rowDetail(
   }
   const legal = movement ? currentLegalPosition(movement) : undefined;
   if (movement && legal && /legal/i.test(item.title) && legal.dueAt !== undefined) {
-    return `${legal.formWords} recorded due time ${typedClock(legal.dueAt, now, dayZero)} has passed`;
+    return `${legal.formWords} recorded end time ${typedClock(legal.dueAt, now, dayZero)} has passed`;
   }
   return item.detail.replace(`${item.movementId} · `, "");
 }

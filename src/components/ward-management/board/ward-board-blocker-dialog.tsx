@@ -95,7 +95,7 @@ export function WardBoardBlockerDialog({
       onClose={closeBlockerDialog}
       // The title is the tile's own action word; the person (not the tile's label) and the
       // tile's tag move to the line under it.
-      title="Record hold-up"
+      title="Record held-up reason"
       description={
         <>
           <strong className={blocker.name}>{who}</strong> · {item.label}

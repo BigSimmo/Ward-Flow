@@ -54,7 +54,7 @@ function referAndAccept(): number {
   fireEvent.click(screen.getByLabelText("Placement checked with the ward"));
   fireEvent.click(refer);
   expect(screen.getByTestId("live-stage")).toHaveTextContent("destination_review");
-  fireEvent.click(screen.getByRole("button", { name: /^Accept bed at / }));
+  fireEvent.click(screen.getByRole("button", { name: /^Accept at / }));
   expect(screen.getByTestId("live-stage")).toHaveTextContent("accepted_awaiting_bed");
   expect(screen.getByRole("heading", { name: "Receiving ward and transport" })).toHaveFocus();
   return Number(screen.getByTestId("live-bed-count").textContent);

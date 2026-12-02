@@ -337,7 +337,7 @@ export const MORE_PAGES: readonly Around[] = [
       {
         target: id("ward-board-work-band"),
         title: "Before handover",
-        body: "What needs you before the next handover. They have left, Record hold-up and Mark them back act on each row.",
+        body: "What needs you before the next handover. They have left, Record held-up reason and Mark them back act on each row.",
       },
       {
         target: { sel: '#main-content [role="tablist"][aria-label="Which side of the ward is shown"]' },
@@ -399,8 +399,8 @@ export const MORE_PAGES: readonly Around[] = [
       {
         acts: ["ACCEPT_IN_PRINCIPLE"],
         target: [starts("ward-accept-"), named("Awaiting your answer", "section")],
-        title: "Accept in principle",
-        body: "Opens Accept referral in principle to check and confirm. A person always chooses the bed.",
+        title: "Accept",
+        body: "Opens Accept referral to check and confirm. With a ready bed, Accept and pull bed pulls one too.",
       },
       {
         acts: ["CONFIRM_CAPACITY"],

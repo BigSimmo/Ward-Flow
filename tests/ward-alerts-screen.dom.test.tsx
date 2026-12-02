@@ -69,7 +69,7 @@ function countInCategory(category: keyof typeof INBOX_CATEGORIES): number {
 
 /** Every condition this screen claims to watch, by its name in the hero's Checking list. */
 const CONDITIONS = [
-  "Legal due time passed",
+  "Legal form end time passed",
   "Multiple wards declined",
   "Unsuitable destination",
   "Pull expired",
@@ -223,6 +223,13 @@ describe("the Alerts screen reports on every condition it watches, firing or not
   it("actually rendered the fixture's rows, so the assertions above are not over an empty page", () => {
     const rows =
       countInCategory("bed_pull_expired") +
+      // Mechanism review item 6: the sample day's closed ward flags each person it accepted.
+      (() => {
+        const seed = seedWardFlowState();
+        return buildActionInbox(seed.movements.filter(isOpen), NOW, seed.units).filter((item) =>
+          item.id.startsWith(INBOX_CATEGORIES.accepted_ward_closed.idPrefix),
+        ).length;
+      })() +
       countInCategory("destinations_declined") +
       countInCategory("transport_awaiting_departure") +
       // Clinical owner ruling (14 Oct 2026): no eligible bed notifies the bed coordinator.

@@ -262,8 +262,8 @@ function legalFormLine(movement: Movement, now: Instant, dayZero: Date | undefin
   if (dueAt === undefined) {
     // States what the record holds, never what the Act requires (tests/ward-legal-figure-guard.test.ts).
     // Item 2c (D-296): no recorded ED arrival says so, never a wait counted from the raise time.
-    if (edWaitStart(movement) === undefined) return `${formCode} · no deadline recorded (${ED_ARRIVAL_NOT_RECORDED})`;
-    return `${formCode} · no deadline recorded (${elapsedLabel(movement, now)} in ED)`;
+    if (edWaitStart(movement) === undefined) return `${formCode} · no end time recorded (${ED_ARRIVAL_NOT_RECORDED})`;
+    return `${formCode} · no end time recorded (${elapsedLabel(movement, now)} in ED)`;
   }
   // Legal times only as typed (Josh, 31 Oct 2026, replacing D-71 item 5): "Form 4C (Transfer order)
   // · ends 15:42 as typed", never "due in 2h" or "passed its deadline 1h ago".
@@ -1713,13 +1713,18 @@ export function ShortlistPanel({
               {offerable.length === 0 && groups["no-bed"].length === 0 ? (
                 <p className={styles.placeholder}>No eligible destination.</p>
               ) : null}
-              {/* The wards that fit lead: a bed ready, then fits with no bed now (never selectable: the
-              engine refuses a ward with no bed). */}
+              {/* The wards that fit lead: a bed ready, then fits with no bed now. D-328 (Josh, 1 Dec
+              2026): a full ward the person fits is choosable and asked with nothing recorded; it
+              may accept and wait for a bed. Taking a bed still needs one. */}
               <FitGroup kind="bed" title="Fits, bed ready">
                 {groups.bed.map((candidate) => renderCandidate(candidate, "bed"))}
               </FitGroup>
               <FitGroup kind="no-bed" title="Fits, no bed now">
-                {groups["no-bed"].map((candidate) => renderUnavailable(candidate, "no-bed"))}
+                {groups["no-bed"].map((candidate) =>
+                  candidate.availability === "waits_for_bed"
+                    ? renderCandidate(candidate, "no-bed")
+                    : renderUnavailable(candidate, "no-bed"),
+                )}
               </FitGroup>
 
               {/* H8 (D-210 (Josh, 14 Nov 2026)): every check passes except an old bed count. Still

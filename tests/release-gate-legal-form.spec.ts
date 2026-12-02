@@ -51,7 +51,7 @@ test("Legal form: a Form 1A gets its time written and is marked received, the re
   // person's name (on the phone after the form code it shows, then their UMRN further on). The phone
   // row takes its name from its content (no aria-label), so the name is read from the accessibility
   // tree, and on the phone the person's name from the row's own name line.
-  const rowLabel = /^(?:1A )?([^,]+, [^,]+), (?:UM\d+, )?Form 1A \(.*No deadline recorded/u;
+  const rowLabel = /^(?:1A )?([^,]+, [^,]+), (?:UM\d+, )?Form 1A \(.*No end time recorded/u;
   const row = page.getByRole("button", { name: rowLabel }).first();
   await expect(row).toBeVisible();
   const spoken = /^- button "(.*)"/mu.exec(await row.ariaSnapshot())?.[1] ?? "";

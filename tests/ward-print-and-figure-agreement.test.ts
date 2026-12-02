@@ -4,7 +4,7 @@ import { isNearFull } from "@/components/ward-management/wards/ward-index";
 
 const row = (key: string, percent: number | null) => ({ key, name: key, counts: key, percent });
 
-describe("rail Bed alerts chip counts every service at or over the line (RV1a-7)", () => {
+describe("rail Beds nearly full chip counts every service at or over the line (RV1a-7)", () => {
   const services = [
     { occupancyPercent: 88 },
     { occupancyPercent: 87 },

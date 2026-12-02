@@ -56,7 +56,18 @@ export function acceptedWardOf(
  * `movementId` is set when its journey is already open without a bed because a pull was undone
  * (review P4-1): Pull the bed then pulls on that journey instead of starting a new one.
  */
-export type AcceptedAwaitingPull = { referral: Referral; unitId: string; unitName: string; movementId?: string };
+export type AcceptedAwaitingPull = {
+  referral: Referral;
+  unitId: string;
+  unitName: string;
+  movementId?: string;
+  /**
+   * Whether the coordinator can start a journey from this referral in one step (A9-13, D-76). When
+   * false (a GP or crisis referral, say) the row is listed and links to the accepting ward's bed
+   * board, where the bed is pulled; the pull sheet never opens for it.
+   */
+  startsJourney: boolean;
+};
 
 type PullJourney = Pick<Movement, "id" | "referralId" | "closure" | "stage" | "unwinds">;
 
@@ -72,8 +83,10 @@ function releasedPullJourney(movement: PullJourney): boolean {
 
 /**
  * WS-02 (workflow speed audit, 26 Oct 2026): every referral a ward has accepted that still has no
- * bed pulled, oldest decision first. Only the referrals a journey can start from directly: an ED
- * referral, a community referral (D-76), or one recorded at an emergency department (A9-13), accepted on a ward arm that its referrer has not
+ * bed pulled, oldest decision first, whatever its source (mechanism review 1 Dec 2026, Q1). One a
+ * journey can start from directly (an ED referral, a community referral (D-76), or one recorded at an
+ * emergency department (A9-13)) has `startsJourney` true; any other is listed with it false and links
+ * to the accepting ward's bed board. Accepted on a ward arm that its referrer has not
  * withdrawn, with no bed held on that arm and no live journey raised from it. A journey that closed
  * "did not proceed" does not count, as `RAISE_REFERRAL` allows a new one then. Nor does a journey
  * whose pull was undone and that waits for a bed again (review P4-1): the item then names it.
@@ -85,7 +98,6 @@ export function acceptedReferralsAwaitingPull(
 ): AcceptedAwaitingPull[] {
   return referrals
     .flatMap((referral) => {
-      if (!startsAcceptedJourney(referral)) return [];
       const accepted = acceptedAddressing(referral);
       if (!accepted || accepted.destination.kind !== "psychiatric_ward" || accepted.withdrawnAt !== undefined)
         return [];
@@ -101,6 +113,7 @@ export function acceptedReferralsAwaitingPull(
             {
               referral,
               ...ward,
+              startsJourney: startsAcceptedJourney(referral),
               ...(released ? { movementId: released.id } : {}),
               decidedAt: accepted.decidedAt ?? referral.raisedAt,
             },
@@ -108,10 +121,11 @@ export function acceptedReferralsAwaitingPull(
         : [];
     })
     .sort((a, b) => a.decidedAt - b.decidedAt)
-    .map(({ referral, unitId, unitName, movementId }) => ({
+    .map(({ referral, unitId, unitName, movementId, startsJourney }) => ({
       referral,
       unitId,
       unitName,
+      startsJourney,
       ...(movementId === undefined ? {} : { movementId }),
     }));
 }

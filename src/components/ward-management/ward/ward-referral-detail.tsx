@@ -512,7 +512,7 @@ function ReferralDetailFooter({
         data-testid={`ward-referral-detail-accept-${movementId}`}
         onClick={blocked ? ignoreUnavailableActivation : onAccept}
       >
-        Accept in principle
+        Accept
       </Button>
     </div>
   );

@@ -111,7 +111,7 @@ describe("the daily sheet exists on the board and says what it is", () => {
     expect(headings).toEqual([
       "Who came in",
       "Who is going",
-      "Who is stuck",
+      "Who is held up",
       "Who is overdue",
       "Nobody has said when they are going",
       // "Who is off the ward" was briefly a sixth heading here. The owner removed the column on

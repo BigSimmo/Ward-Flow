@@ -105,7 +105,7 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
   const countryExtensionUnavailable = !extensionGate.allowed || !countryExtensionEligible(movement) || !expiry;
   const countryExtensionReason = !countryExtensionEligible(movement)
     ? "A country extension requires a current Form 1A with a country paper setting."
-    : "Enter the new expiry written on the extension paper first.";
+    : "Enter the new end time written on the extension paper first.";
 
   return (
     <section className={styles.panelCardBody} aria-label="Movement workflow actions">
@@ -317,7 +317,7 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
           </label>
           <label>
             Expiry written on paper
-            <DateTimeField label="Expiry" value={expiry} onValueChange={setExpiry} />
+            <DateTimeField label="End time" value={expiry} onValueChange={setExpiry} />
           </label>
           {continuationGate.never ? null : (
             <button
@@ -376,7 +376,7 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
                   ? ignoreUnavailableActivation
                   : () => {
                       if (!Number.isFinite(due)) {
-                        setLocalError("Enter the new expiry written on the extension form.");
+                        setLocalError("Enter the new end time written on the extension form.");
                         return;
                       }
                       before();

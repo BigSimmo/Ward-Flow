@@ -193,7 +193,10 @@ describe("step undos restore exactly, by the role that acted or the coordinator"
             type !== "RELEASE_HELD_BED" &&
             // ARCHIVE_PATIENT needs a record added in error, which the seed has none of; it is
             // taken back exactly in tests/ward-tier1-undo.test.ts.
-            type !== "ARCHIVE_PATIENT",
+            type !== "ARCHIVE_PATIENT" &&
+            // D-330 item 7: RECORD_LEFT_DEPARTMENT needs a recorded ED outcome, which no seeded journey
+            // has; it is taken back exactly in tests/ward-ed-step-undo-d330.test.ts.
+            type !== "RECORD_LEFT_DEPARTMENT",
         )
         .map((type) => [undoType, type] as const),
     ),

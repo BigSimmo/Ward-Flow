@@ -174,10 +174,10 @@ describe("the ED screen's form-expiry line never reads formedAt", () => {
     expect(row.textContent ?? "").not.toMatch(/\b(72|24)h\b|remaining \(/);
   });
 
-  it("Form 3D, no formedAt, no dueAt: shows 'No expiry recorded from the form.', never a computed figure", () => {
+  it("Form 3D, no formedAt, no dueAt: shows 'No end time recorded', never a computed figure", () => {
     render(<EdScreen edId="peel-ed" />);
     const row = screen.getByTestId(`ward-ed-form-expiry-${FORM_3D_NOT_FORMED_ID}`);
-    expect(row).toHaveTextContent("No expiry recorded from the form.");
+    expect(row).toHaveTextContent("No end time recorded");
     expect(row.textContent ?? "").not.toMatch(/\b(72|24)h\b|remaining \(/);
     expect(screen.queryByTestId(`ward-ed-form-expiry-warning-${FORM_3D_NOT_FORMED_ID}`)).not.toBeInTheDocument();
   });
@@ -185,7 +185,7 @@ describe("the ED screen's form-expiry line never reads formedAt", () => {
   it("Form 3D, formedAt present but still no dueAt: reads identically — formedAt makes no difference (control)", () => {
     render(<EdScreen edId="peel-ed" />);
     const row = screen.getByTestId(`ward-ed-form-expiry-${FORM_3D_FORMED_ID}`);
-    expect(row).toHaveTextContent("No expiry recorded from the form.");
+    expect(row).toHaveTextContent("No end time recorded");
     expect(row.textContent ?? "").not.toMatch(/\b(72|24)h\b|remaining \(/);
     expect(screen.queryByTestId(`ward-ed-form-expiry-warning-${FORM_3D_FORMED_ID}`)).not.toBeInTheDocument();
   });

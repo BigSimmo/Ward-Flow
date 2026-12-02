@@ -18,7 +18,7 @@ import {
   type LegalStatusChangeReason,
   type UrgencyChangeReason,
 } from "@/components/ward-management/ward-change-reasons";
-import type { LegalStatus } from "@/components/ward-management/ward-model";
+import { ED_OUTCOME_LABELS, type EdOutcome, type LegalStatus } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { currentLegalDueAt, legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import { EXAMINATION_OUTCOME_LABEL } from "@/components/ward-management/ward-legal-forms";
@@ -38,6 +38,17 @@ import styles from "./ed.module.css";
 import { isPhoneWidth } from "@/components/ward-management/ward-phone-width";
 import { COMMUNITY_REFERRAL_PURPOSES } from "@/components/ward-management/ward-model-referral-parts";
 import { communityReferralPurposeLabel } from "@/components/ward-management/ward-referrals";
+
+/** Q3 (D-330): the endings after discharge and community follow-up, in the screen's order. */
+const OTHER_ED_ENDINGS: readonly {
+  outcome: Exclude<EdOutcome, "for_discharge" | "for_community_follow_up">;
+  slug: string;
+}[] = [
+  { outcome: "medical_admission", slug: "medical" },
+  { outcome: "transferred_other_hospital", slug: "other-hospital" },
+  { outcome: "left_before_seen", slug: "left-before-seen" },
+  { outcome: "died", slug: "died" },
+];
 
 const OUTCOME_CONSEQUENCE =
   "This ends the bed search: live ward requests are withdrawn, a pulled bed is released and uncollected transport is cancelled.";
@@ -140,11 +151,9 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
     <>
       {/*
        * ⚠️ **TWO STEPS, AND NOT FOR SYMMETRY WITH THE PANELS AROUND IT.** Withdrawing
-       * closes the movement, and NOTHING IN THE MODEL REVERSES IT — there is no
-       * un-withdraw event, so a mis-click is permanent and the record would then say a
-       * referrer took this patient back when nobody did. The other controls on this
-       * card open a panel because they need answers; this one opens a panel because it
-       * needs a second before something irreversible happens.
+       * closes the movement. Item 7 (D-330): the toast now offers the standard Undo
+       * (UNDO_ED_STEP) for the engine's undo window, but the confirm stays, because a
+       * mis-click would otherwise say a referrer took this patient back when nobody did.
        *
        * Not a `<form>`, for the reason the transport panel states in full above: a
        * form submits on Enter regardless of what its button advertises.
@@ -155,7 +164,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
             {liveRequestCount === 1
               ? `Withdraw the referral for ${withdrawWho}? This says the patient no longer needs a bed, so it withdraws that referral${releasesPulledBed} and closes the movement.`
               : `Withdraw every live referral for ${withdrawWho}? This says the patient no longer needs a bed, so it withdraws all ${liveRequestCount} of them at once${releasesPulledBed} and closes the movement.`}{" "}
-            It cannot be undone, and it does not say where the patient went.
+            Undo is offered once recorded. It does not say where the patient went.
           </p>
           <div className={styles.actionRow}>
             <button
@@ -315,6 +324,23 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
                   setEdOutcomeOpenFor(undefined);
                 }}
               />
+              {/* Q3 (D-330): the other four endings, the same step and the same consequence. */}
+              {OTHER_ED_ENDINGS.map(({ outcome, slug }) => (
+                <EdConfirmedStep
+                  key={outcome}
+                  label={ED_OUTCOME_LABELS[outcome]}
+                  title={`Record ${patientInfo.displayName}: ${ED_OUTCOME_LABELS[outcome].toLowerCase()}?`}
+                  consequence={OUTCOME_CONSEQUENCE}
+                  who={patientInfo.displayName}
+                  umrn={patientInfo.umrn}
+                  testId={`ward-ed-outcome-${slug}-${movement.id}`}
+                  className={styles.acceptButton}
+                  onConfirm={() => {
+                    raise("RECORD_ED_OUTCOME", { movementId: movement.id, outcome });
+                    setEdOutcomeOpenFor(undefined);
+                  }}
+                />
+              ))}
             </div>
             {dischargeBlocked ? (
               <p
@@ -473,9 +499,9 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
             <legend className={styles.declineLegend}>
               {legalFormExpiryIsExtension
                 ? `Extension written on the form for ${patientInfo.displayName}`
-                : `Expiry written on the form for ${patientInfo.displayName}`}
+                : `End time written on the form for ${patientInfo.displayName}`}
             </legend>
-            {legalFormExpiryIsExtension ? <p className={styles.cardMeta}>New expiry written on the form</p> : null}
+            {legalFormExpiryIsExtension ? <p className={styles.cardMeta}>New end time written on the form</p> : null}
             <label className={styles.referralField}>
               Date
               <DateField
@@ -525,7 +551,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
             }
             data-testid={`ward-ed-legal-form-expiry-save-${movement.id}`}
           >
-            {legalFormExpiryIsExtension ? "Save extension" : "Save expiry"}
+            {legalFormExpiryIsExtension ? "Save extension" : "Save end time"}
           </button>
           {legalFormExpirySaveMessage ? (
             <p role="status" id={`ward-ed-legal-form-expiry-message-${movement.id}`}>

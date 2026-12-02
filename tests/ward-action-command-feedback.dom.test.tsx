@@ -141,7 +141,7 @@ describe("Ward command feedback", () => {
     mount(control, <WardScreen unitId={UNIT} />);
     selectOccupiedBoardBed();
     const drawer = within(screen.getByTestId("bed-telemetry-drawer"));
-    fireEvent.click(getBedStep(/^(Record|Update) hold-up$/, screen.getByTestId("bed-telemetry-drawer")));
+    fireEvent.click(getBedStep(/^(Record|Update) held-up reason$/, screen.getByTestId("bed-telemetry-drawer")));
     chooseChip("Held up by", "Awaiting accommodation", screen.getByTestId("bed-telemetry-drawer"));
     fireEvent.click(drawer.getByRole("button", { name: "Save hold-up" }));
     expect(control.record).toHaveBeenCalledTimes(1);

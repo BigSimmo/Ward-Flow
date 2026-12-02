@@ -76,7 +76,7 @@ describe("the site bed manager is not shown referral answers it may not give (Jo
     );
   }
 
-  it("offers the nurse in charge Decline and Accept in principle", () => {
+  it("offers the nurse in charge Decline and Accept", () => {
     setDeskRole("ward");
     const { container } = renderAnswer();
     expect(container.querySelector('[data-testid^="ward-decline-toggle-"]')).not.toBeNull();

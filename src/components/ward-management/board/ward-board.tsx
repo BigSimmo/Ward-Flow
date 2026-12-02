@@ -4,7 +4,7 @@ import { useUndoableStep } from "@/components/ward-management/use-undoable-step"
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
-import { Dialog, useIsPhone, useModalFocus } from "@/components/wf";
+import { Checkbox, Dialog, useIsPhone, useModalFocus } from "@/components/wf";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import {
@@ -216,6 +216,7 @@ export function WardBoard({
     admissionId?: string;
     offerTransport?: boolean; // Item 18: transport still pending, so the dialog asks about it.
     awaitingTransport?: boolean; // Item 18: left the ward, waiting for transport. Unset until chosen.
+    bedReadyNow?: boolean; // Q5 (D-330): "Bed ready now", unticked until the ward ticks it.
   } | null>(null);
   const dialogTriggerRef = useRef<HTMLElement | null>(null);
   const blockerDialogRef = useRef<HTMLDivElement | null>(null);
@@ -868,7 +869,7 @@ export function WardBoard({
         text: `${isConfirmed ? "Confirmed out" : "Expected out"} ${daysPast > 0 ? `${daysPast} day${daysPast === 1 ? "" : "s"} ago` : "today"}, still here.${blockerPhrase}`,
         acts: [
           { word: "They have left", say: "would release this bed and make it ready" },
-          { word: "Record hold-up", tone: "warn", say: "would record what is holding this discharge up" },
+          { word: "Record held-up reason", tone: "warn", say: "would record what is holding this discharge up" },
         ],
       });
     }
@@ -954,15 +955,18 @@ export function WardBoard({
       if (!admissionId || leavingDestination === "") return;
       if (ask.unanswered) return;
       const awaitingTransport = ask.awaiting === true;
+      // Q5 (D-330): the tick only matters when the bed would otherwise go to Being made ready.
+      const bedReadyNow = !awaitingTransport && pendingConfirm.bedReadyNow === true;
       recordDepartureAndReport(
         () =>
           recordWardDeparture
-            ? recordWardDeparture(admissionId, unit.id, leavingDestination, "ward", { awaitingTransport })
+            ? recordWardDeparture(admissionId, unit.id, leavingDestination, "ward", { awaitingTransport, bedReadyNow })
             : raise("RECORD_LEAVING", {
                 admissionId: admissionId,
                 actingUnitId: unit.id,
                 leavingDestination,
                 ...(awaitingTransport ? { awaitingTransport: true as const } : {}),
+                ...(bedReadyNow ? { bedReadyNow: true as const } : {}),
               }),
         awaitingTransport
           ? `Recorded: ${pendingConfirm.who} has left the ward and is waiting for transport. The bed is ready.`
@@ -1111,7 +1115,7 @@ export function WardBoard({
       );
       return;
     }
-    if (word === "Record hold-up") {
+    if (word === "Record held-up reason") {
       // One bed record (batch 3, A): on the Ward page the drawer's inline hold-up editor is the only
       // editor, so the hold-up opens the person's bed there; the board's own dialog is not drawn.
       if (embedded && item.selectableKey && pickStay(item.selectableKey)) return;
@@ -1454,7 +1458,8 @@ export function WardBoard({
                 <TransportWaitConfirmText who={pendingConfirm.who} destination={confirmDestination} />
               ) : pendingConfirm.kind === "leaving" ? (
                 <>
-                  Record that <strong>{pendingConfirm.who}</strong> has left the ward? The bed goes to Being made ready.
+                  Record that <strong>{pendingConfirm.who}</strong> has left the ward?{" "}
+                  {pendingConfirm.bedReadyNow ? "The bed is ready." : "The bed goes to Being made ready."}
                   {confirmDestination ? (
                     <span data-testid="ward-board-confirm-destination-text">
                       {" "}
@@ -1492,6 +1497,21 @@ export function WardBoard({
                 value={ask.awaiting}
                 onChange={(awaitingTransport) => setPendingConfirm({ ...pendingConfirm, awaitingTransport })}
               />
+            ) : null}
+
+            {/* Q5 (D-330): optional, unticked; a bed left waiting for transport is Ready already (item 18). */}
+            {pendingConfirm.kind === "leaving" && ask.awaiting !== true ? (
+              <div data-testid="ward-board-confirm-bed-ready">
+                <Checkbox
+                  label="Bed ready now"
+                  aria-describedby="ward-board-confirm-bed-ready-hint"
+                  checked={pendingConfirm.bedReadyNow === true}
+                  onChange={(event) => setPendingConfirm({ ...pendingConfirm, bedReadyNow: event.target.checked })}
+                />
+                <p id="ward-board-confirm-bed-ready-hint" className={styles.confirmDialogHint}>
+                  Leave unticked and the bed shows as Being made ready.
+                </p>
+              </div>
             ) : null}
           </Dialog>
         ) : null}

@@ -102,7 +102,7 @@ describe("Alerts — all-clear KPI captions state a count (F3.2)", () => {
 
     if (legal.length === 0) {
       expect(
-        screen.getByText(new RegExp(`0 of ${withDeadline.length} with a written deadline passed`)),
+        screen.getByText(new RegExp(`0 of ${withDeadline.length} with a written end time passed`)),
       ).toBeInTheDocument();
     }
     if (declined.length === 0) {

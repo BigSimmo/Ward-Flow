@@ -155,7 +155,7 @@ export function admittedLegalInboxItems(
       kind: INBOX_CATEGORIES.legal_timing_breached.kind,
       tone: "danger",
       icon: CircleAlert,
-      title: "Legal due time passed",
+      title: "Legal form end time passed",
       detail: `${movement.id} · admitted · ${formTimeAsTyped(movement.legalForm!, now, source.dayZero)}`,
       owner: ADMITTED_LEGAL_OWNER,
       movementId: movement.id,

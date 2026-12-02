@@ -333,7 +333,7 @@ export function caseloadStatutoryFormCode(row: CaseloadRow): string | undefined 
 export function caseloadRecordedExpiryLabel(row: CaseloadRow, now: Instant, dayZero: Date | undefined): string {
   if (currentLegalPosition(row).ended) return FORM_RECORDED_ENDED;
   const expiresAt = currentLegalDueAt(row);
-  return expiresAt !== undefined ? typedClock(expiresAt, now, dayZero) : "No expiry recorded";
+  return expiresAt !== undefined ? typedClock(expiresAt, now, dayZero) : "No end time recorded";
 }
 export function caseloadRowsForTeam(
   referrals: readonly CommunityScopedReferral[],

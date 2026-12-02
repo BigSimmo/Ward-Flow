@@ -1,7 +1,7 @@
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
 import type { AuditDecision } from "./ward-audit";
 import type { Instant } from "./ward-clock";
-import { candidateReason, placementFit, referralEligibility } from "./ward-eligibility";
+import { acceptsWaitingForBed, candidateReason, placementFit, referralEligibility } from "./ward-eligibility";
 import { sharedReadyLookup } from "./ward-shared-ready";
 import type { findReferral, findUnit, reject, replaceReferral, WardFlowState } from "./ward-flow-reducer";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "./ward-flow-roles";
@@ -81,7 +81,9 @@ export function reduceReferralAskEvent(
     const fit = placementFit(verdict).kind;
     const why =
       closedToAdmissionsRefusal(unit) ??
-      (fit === "fits" || fit === "stale_count"
+      // D-328 (Josh, 1 Dec 2026): a full ward the person fits can be asked too; it may accept and
+      // wait for a bed.
+      (fit === "fits" || fit === "stale_count" || acceptsWaitingForBed(verdict)
         ? null
         : `${unit.name} does not fit this referral now: ${candidateReason(verdict)}`);
     if (why) return refuse(why);

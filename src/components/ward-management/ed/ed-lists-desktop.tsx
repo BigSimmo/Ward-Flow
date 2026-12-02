@@ -438,7 +438,7 @@ export function EdFormsTable({ ctx }: { ctx: EdScreenContext }) {
           <th scope="col">Person</th>
           <th scope="col">Bay</th>
           <th scope="col">Form</th>
-          <th scope="col">Expiry</th>
+          <th scope="col">End time</th>
         </tr>
       </thead>
       <tbody>

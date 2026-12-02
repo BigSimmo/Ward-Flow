@@ -70,6 +70,12 @@ const baseMovement = wardMovements.find((movement) => movement.id === "WF-002");
 if (!baseMovement)
   throw new Error("Fixture movement WF-002 is required as a template for the inbox classification tests");
 
+/** Mechanism review (1 Dec 2026), item 6: one ward closed to admissions, for `accepted_ward_closed`. */
+const CLOSED_UNIT_ID = "fsh-older-adult";
+function unitsWithOneClosed() {
+  return allUnits().map((unit) => (unit.id === CLOSED_UNIT_ID ? { ...unit, isClosed: true } : unit));
+}
+
 function movementFrom(id: string, overrides: Partial<Movement>): Movement {
   return Object.assign({}, baseMovement, overrides, { id: id as Movement["id"] });
 }
@@ -120,6 +126,8 @@ function movementsCoveringEveryCategory(): Movement[] {
         },
       };
     })(),
+    // accepted_ward_closed (item 6): an accepted person whose accepting ward has closed to admissions.
+    movementFrom("WF-T13", { stage: "accepted_awaiting_bed", acceptedUnitId: CLOSED_UNIT_ID, referredUnitIds: [] }),
     // Stream A, 9 Oct 2026: the three decision-target categories, each long past its default.
     movementFrom("WF-T04", {
       stage: "destination_review",
@@ -163,7 +171,7 @@ function movementsCoveringEveryCategory(): Movement[] {
  *  decision-target rows screens append. */
 function allInboxRows(movements: Movement[]): InboxItem[] {
   return [
-    ...buildActionInbox(movements, NOW, allUnits(), {
+    ...buildActionInbox(movements, NOW, unitsWithOneClosed(), {
       ...recordsCoveringSupportNotifications(),
       plannedAdmissions: seedWardFlowState().plannedAdmissions,
     }),

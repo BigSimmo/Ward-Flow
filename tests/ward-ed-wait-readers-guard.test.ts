@@ -63,6 +63,90 @@ function openedAtSubtractions(path: string): string[] {
   return [...code.matchAll(SUBTRACTION)].filter((match) => !/\.openedAt!?$/u.test(match[1]!)).map((match) => match[0]);
 }
 
+/**
+ * The subtraction above is one way to time from `openedAt`; `minutesUntil(x, y.openedAt)` and
+ * `elapsedOpenMinutes(..)` are the others (audit L2-1, 1 Dec 2026: the bed meeting's "Longest ED waits"
+ * list timed a person with no ED arrival recorded from the raise, and the subtraction guard missed it).
+ * Each file that keeps such a "time since the request" reader is named with its count and why it is
+ * not an ED-arrival wait. An ED-arrival wait reads `edArrivalElapsedMinutes` / `edWaitStart` instead.
+ */
+const KEEPS_TIME_SINCE_REQUEST = new Map<string, { count: number; reason: string }>([
+  [
+    "src/components/ward-management/ed/ed-home-derivations.ts",
+    {
+      count: 3,
+      reason:
+        "Defines elapsedOpenMinutes (its name and its minutesUntil body) and wraps it in edArrivalElapsedMinutes, which reads the not-recorded flag.",
+    },
+  ],
+  [
+    "src/components/ward-management/capacity/bed-meeting-derivations.ts",
+    {
+      count: 2,
+      reason: "The Delays people and causes: time since the request opened, by design. Not the ED waits list.",
+    },
+  ],
+  [
+    "src/components/ward-management/bed-meeting/tv-derivations.ts",
+    {
+      count: 2,
+      reason: "TV journey rows say time since the journey opened (20 Oct review); kept by owner ruling 1 Dec 2026.",
+    },
+  ],
+  [
+    "src/components/ward-management/bed-meeting/tv-clinical-derivations.ts",
+    {
+      count: 1,
+      reason: "Clinical table time since the request; its over-24h band reads edArrivalElapsedMinutes separately.",
+    },
+  ],
+  [
+    "src/components/ward-management/search/search-filters.ts",
+    {
+      count: 1,
+      reason: "Search's waitedHours covers transfers too: time since the request, kept by owner ruling 1 Dec 2026.",
+    },
+  ],
+  [
+    "src/components/ward-management/ward-derivations.ts",
+    {
+      count: 1,
+      reason: "elapsedLabel: a queue row's time since the movement opened, formatted as elapsed, not an ED wait.",
+    },
+  ],
+]);
+
+const TIME_SINCE_REQUEST = /\belapsedOpenMinutes\s*\(|\bminutesUntil\s*\([^,()]+,\s*[\w.?!]+\.openedAt\b/gu;
+
+function timeSinceRequestReaders(path: string): string[] {
+  return [...stripSourceComments(readFileSync(path, "utf8")).matchAll(TIME_SINCE_REQUEST)].map((match) => match[0]);
+}
+
+describe("audit L2-1: every time-since-request reader is named", () => {
+  const found = new Map(
+    ROOTS.flatMap(sourceFiles)
+      .map((path) => [path.replaceAll("\\", "/"), timeSinceRequestReaders(path)] as const)
+      .filter(([, hits]) => hits.length > 0),
+  );
+
+  it("no file times from openedAt through elapsedOpenMinutes or minutesUntil unless it is named", () => {
+    const unexplained = [...found].filter(([path]) => !KEEPS_TIME_SINCE_REQUEST.has(path)).map(([path]) => path);
+    expect(unexplained, "Use edArrivalElapsedMinutes / edWaitStart for an ED wait, or name the file here").toEqual([]);
+  });
+
+  it("each named file keeps exactly its counted readers", () => {
+    const drift = [...KEEPS_TIME_SINCE_REQUEST]
+      .map(([path, { count }]) => ({ path, expected: count, actual: found.get(path)?.length ?? 0 }))
+      .filter(({ expected, actual }) => expected !== actual);
+    expect(drift).toEqual([]);
+  });
+
+  it("the guard would catch the reader it was written for", () => {
+    const sample = "waitMinutes: elapsedOpenMinutes(movement, now), b: minutesUntil(now, movement.openedAt)";
+    expect([...sample.matchAll(TIME_SINCE_REQUEST)]).toHaveLength(2);
+  });
+});
+
 describe("item 2c: ED waits are read through the shared helpers", () => {
   const found = new Map(
     ROOTS.flatMap(sourceFiles)

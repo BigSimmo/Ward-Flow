@@ -946,8 +946,10 @@ function DecidedRowActions({
   // Any other accepted ward bed with no bed held yet: the same link the decide panel gives, to the
   // accepting ward's bed board, where the bed is held.
   const accepted = acceptedAddressing(referral);
+  // Q1 (1 Dec 2026): a listed referral no journey can start from has no sheet; it takes this link too.
+  const pullHere = toPull?.startsJourney ? toPull : undefined;
   const wardToHold =
-    !movement && !toPull && onPull && accepted && accepted.heldBedNumber === undefined && !accepted.withdrawnAt
+    !movement && !pullHere && onPull && accepted && accepted.heldBedNumber === undefined && !accepted.withdrawnAt
       ? acceptedWardOf(referral, units)
       : undefined;
   // M11 and owner question 8 (D-210 (Josh, 14 Nov 2026)): the coordinator's Home flag opens here.
@@ -957,7 +959,7 @@ function DecidedRowActions({
     undoRole === "coordinator" && flow && people
       ? heldBedElsewhereOf({ ...people, movements }, referral.id)
       : undefined;
-  if (!canUndo && !movement && !toPull && !wardToHold && !heldElsewhere) return null;
+  if (!canUndo && !movement && !pullHere && !wardToHold && !heldElsewhere) return null;
   return (
     <span className={a.decidedActions} data-testid={`ward-referral-board-decided-actions-${referral.id}${suffix}`}>
       {heldElsewhere ? (
@@ -1008,13 +1010,13 @@ function DecidedRowActions({
         >
           Open movement
         </Link>
-      ) : toPull && onPull ? (
+      ) : pullHere && onPull ? (
         <Button
           variant="ghost"
           size="sm"
           icon={BedSingle}
           data-testid={`ward-referral-board-decided-pull-${referral.id}${suffix}`}
-          onClick={() => onPull(toPull)}
+          onClick={() => onPull(pullHere)}
         >
           Pull bed
         </Button>

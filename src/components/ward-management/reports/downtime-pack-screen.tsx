@@ -856,7 +856,7 @@ export function DowntimePackScreen() {
                   <th scope="col">Legal status</th>
                   <th scope="col">Made</th>
                   {formsReceived ? <th scope="col">Received</th> : null}
-                  <th scope="col">Typed expiry</th>
+                  <th scope="col">Typed end time</th>
                 </tr>
               </thead>
               <tbody>
@@ -1033,7 +1033,7 @@ export function DowntimePackScreen() {
                           { id: "received", label: "Received", value: at(line.receivedAt) },
                           {
                             id: "expiry",
-                            label: "Typed expiry",
+                            label: "Typed end time",
                             value: line.formEnded ? FORM_RECORDED_ENDED : at(line.typedExpiryAt),
                           },
                         ],

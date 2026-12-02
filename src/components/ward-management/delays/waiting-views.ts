@@ -36,7 +36,7 @@ function windowText(minutes: number): string {
 
 export function waitingViewLabel(view: WaitingViewId, thresholds: DueSoonThresholds): string {
   if (view === "needs-me") return "Due soon or on you";
-  if (view === "form") return `Form due within ${windowText(thresholds.soonMinutes)}`;
+  if (view === "form") return `Form ends within ${windowText(thresholds.soonMinutes)}`;
   return "For handover";
 }
 
@@ -45,7 +45,7 @@ export function waitingViewHint(view: WaitingViewId, thresholds: DueSoonThreshol
   const soon = windowText(thresholds.soonMinutes);
   if (view === "needs-me")
     return `Waiting on you, plus anyone with a recorded form time within ${soon} or passed, or flagged urgent`;
-  if (view === "form") return `A recorded form due time within ${soon}, or already passed`;
+  if (view === "form") return `A recorded form end time within ${soon}, or already passed`;
   return "Anything to act on now, plus anything due before the next handover";
 }
 

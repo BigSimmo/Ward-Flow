@@ -21,6 +21,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { useWardFeatureFlag, useWardFeatureFlags } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { splitDuration } from "@/components/ward-management/ward-clock";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { HELD_UP_BY_TOMORROW_LABEL } from "@/components/ward-management/ward-held-up";
 import {
   useDueSoonThresholds,
@@ -129,6 +130,14 @@ function edName(department: string): string {
 const MEETING_TV_ROWS = 3;
 /** Delay causes that fit under the ED waits on a 1080p State TV (DR-02). */
 const DELAYS_SHORT_ROWS = 1;
+
+/** The department of the longest RECORDED ED wait (item 2c, D-322), never one with no arrival recorded. */
+function longestRecordedPlace(
+  people: readonly { department: string; waitMinutes: number | null }[],
+): string | undefined {
+  const longest = people.find((person) => person.waitMinutes !== null);
+  return longest ? edName(longest.department) : undefined;
+}
 
 function Figure({ value }: { value: number | string }) {
   return <>{value === 0 ? "None" : value}</>;
@@ -303,7 +312,11 @@ function JourneyList({
             {/* Overall review (20 Oct 2026): the time says what it measures, the whole wait since
                 the journey opened, so "In transit · 8h 00m" is not read as 8 hours on the road. */}
             {/* C16: a waitlisted stay with no journey has no start time, so no wait is shown for it. */}
-            {row.waitMinutes === null ? null : (
+            {row.waitMinutes === null ? (
+              row.waitNote ? (
+                <span className={styles.wait}>{row.waitNote}</span>
+              ) : null
+            ) : (
               <span className={styles.wait}>
                 {/* D-24, restored by D-194 (Josh, 13 Nov 2026): a wait past 24 hours is neutral, no act-now glyph or red;
                     the time itself reads in days ("1d 1h"). */}
@@ -590,6 +603,7 @@ function BedMeetingTvView({
                 where: "",
                 stage: edName(person.department),
                 waitMinutes: person.waitMinutes,
+                waitNote: person.waitMinutes === null ? ED_ARRIVAL_NOT_RECORDED : undefined,
               }))}
               more={ed.morePeople + Math.max(0, ed.longestWaits.length - MEETING_TV_ROWS)}
               noun="waiting"
@@ -850,7 +864,7 @@ function EdTvView({ sheet, now, scenario }: { sheet: EdTvSheet; now: number; sce
             testId: "ed-tv-past-target",
           },
           {
-            label: "Longest wait",
+            label: "Longest in ED",
             value: summary.waiting === 0 ? 0 : splitDuration(summary.longestWaitMinutes),
             detail: summary.waiting === 0 ? "Nobody waiting" : "The longest anyone here has waited",
             tone: undefined, // D-24, restored by D-194: a wait past 24 hours is Josh's default, shown neutral.
@@ -1424,7 +1438,7 @@ export function BedMeetingTvScreen({
         <MeetingTvTop
           sheet={view.sheet}
           scope={meetingScope}
-          longestPlace={view.sheet.ed.longestWaits[0] ? edName(view.sheet.ed.longestWaits[0].department) : undefined}
+          longestPlace={longestRecordedPlace(view.sheet.ed.longestWaits)}
           checking={meetingCheckingText(view.sheet, view.extras, shownNow)}
           live={live}
           local={shared?.enabled !== true}

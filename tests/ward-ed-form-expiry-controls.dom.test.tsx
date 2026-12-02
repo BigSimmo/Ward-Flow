@@ -152,7 +152,7 @@ describe("intake: the typed expiry reaches the movement for any selected form", 
 });
 
 describe("the actions block: recording a first expiry and an extension", () => {
-  it("Record expiry from the form dispatches the first typed expiry, and never shows an extension history line for it", () => {
+  it("Record end time from the form dispatches the first typed expiry, and never shows an extension history line for it", () => {
     renderEdScreen();
     openReferralForm();
     fillRequiredFields();
@@ -163,7 +163,7 @@ describe("the actions block: recording a first expiry and an extension", () => {
     showBoard();
 
     const toggle = screen.getByTestId(`ward-ed-legal-form-expiry-toggle-${id}`);
-    expect(toggle.textContent).toBe("Record expiry from the form");
+    expect(toggle.textContent).toBe("Record end time from the form");
     fireEvent.click(toggle);
 
     const save = screen.getByTestId(`ward-ed-legal-form-expiry-save-${id}`) as HTMLButtonElement;
@@ -223,7 +223,7 @@ describe("the actions block: recording a first expiry and an extension", () => {
     expect(lastMovementProbeParts()).toEqual({ id, code: "1A", dueAt: "2040" });
 
     const historyLine = screen.getByTestId(`ward-ed-legal-form-expiry-history-${id}`);
-    expect(historyLine.textContent).toMatch(/^Extension recorded .+: new expiry .+$/);
+    expect(historyLine.textContent).toMatch(/^Extension recorded .+: new end time .+$/);
   });
 });
 
@@ -244,7 +244,7 @@ describe("a past expiry only ever warns — it never blocks a clinical control",
 
     const warning = screen.getByTestId(`ward-ed-form-expiry-warning-${breached.id}`);
     expect(warning.textContent, "the breach must actually be showing, or this test proves nothing").toBe(
-      "Warning: past the expiry written on the form. Check the form.",
+      "Warning: past the end time written on the form. Check the form.",
     );
 
     // Movement B: no legal form at all, otherwise identical.

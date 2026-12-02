@@ -196,7 +196,7 @@ const ROLE_LABELS: Partial<Record<WardFlowRole, string>> = {
 
 /** A standing fact whose own time has already passed: the legal due time or the bed pull. */
 function isOverdue(item: InboxItem) {
-  return item.tone === "danger" && /due time passed|expired/i.test(item.title);
+  return item.tone === "danger" && /(?:due|end) time passed|expired/i.test(item.title);
 }
 
 function rowIcon(item: InboxItem) {
@@ -222,7 +222,7 @@ function rowTiming(
     // Mock-up: "Past pull limit", not "Overdue", which on these screens means form times.
     return {
       value: durMinutes(now - movement.pullExpiresAt),
-      state: "Past pull limit",
+      state: "Pull expired",
       tone: "danger",
       stateTone: "danger",
     };
@@ -308,7 +308,7 @@ function rowDetail(
     return `${unit?.name ?? "The pulled bed"}: the pull time limit passed at ${formatInstantWithDay(movement.pullExpiresAt, now)}`;
   }
   if (movement && /legal/i.test(item.title) && movement.legalForm?.dueAt !== undefined) {
-    return `Form ${movement.legalForm.code} recorded due time ${formatClock24WithDay(movement.legalForm.dueAt, now)} has passed`;
+    return `Form ${movement.legalForm.code} recorded end time ${formatClock24WithDay(movement.legalForm.dueAt, now)} has passed`;
   }
   return item.detail.replace(`${item.movementId} · `, "");
 }

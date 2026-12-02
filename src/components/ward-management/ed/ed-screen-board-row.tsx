@@ -7,7 +7,7 @@ import { Fragment, type ReactNode } from "react";
 import { communityTeamOptionsForSuburb } from "@/components/ward-management/referrals/referral-destination-options";
 import { openReferralSheet } from "@/components/ward-management/shell/ward-drawer-bus";
 import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
-import type { Movement } from "@/components/ward-management/ward-model";
+import { ED_OUTCOME_LABELS, type Movement } from "@/components/ward-management/ward-model";
 import { communityPurposeOf } from "@/components/ward-management/ward-referrals";
 import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
@@ -136,7 +136,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     legalFormExpiryDraftInstant === undefined
       ? "Enter both date and time from the paper record."
       : legalFormDueAt !== undefined && legalFormExpiryDraftInstant <= legalFormDueAt
-        ? "The extension must be later than the expiry already recorded."
+        ? "The extension must be later than the end time already recorded."
         : undefined;
   const legalFormExpirySaveBlocked = legalFormExpirySaveBlockedReason !== undefined;
   // T4: offered only once a receipt is actually recorded — the reducer's own
@@ -250,8 +250,9 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
       ? communityPurposeOf({ purpose: movement.communityPurpose }) === "assess_for_admission"
         ? "For community assessment for admission"
         : "For community follow-up"
-      : movement.edOutcome === "for_discharge"
-        ? "For discharge"
+      : movement.edOutcome !== undefined
+        ? // Q3 (D-330): every other ending prints its label from the one map.
+          ED_OUTCOME_LABELS[movement.edOutcome]
         : acceptedUnit
           ? acceptedUnit.name
           : movement.referredUnitIds.length > 0

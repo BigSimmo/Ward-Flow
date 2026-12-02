@@ -32,7 +32,7 @@ describe("legal end as typed (D-93)", () => {
   });
   it("says when nothing was typed or the form was recorded as ended", () => {
     const blank = { ...typed, legalForm: { ...typed.legalForm!, dueAt: undefined } } as Movement;
-    expect(legalEndAsTyped(blank, NOW_ANCHOR, dayZero)).toBe("No expiry recorded from the form");
+    expect(legalEndAsTyped(blank, NOW_ANCHOR, dayZero)).toBe("No end time recorded");
     const ended = { ...typed, legalForm: { ...typed.legalForm!, endedBy: {} } } as unknown as Movement;
     expect(legalEndAsTyped(ended, NOW_ANCHOR, dayZero)).toBe("Recorded as ended");
   });

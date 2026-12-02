@@ -39,7 +39,9 @@ function Capture() {
 
 function PullFirst() {
   const value = useWardFlow();
-  const [[item]] = useState(() => acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements));
+  const [item] = useState(() =>
+    acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements).find((entry) => entry.startsJourney),
+  );
   return item ? <PullAcceptedReferral item={item} onDone={() => {}} /> : <p>Nothing to pull</p>;
 }
 
@@ -52,7 +54,9 @@ function renderAs(access: (unitId: string, otherUnitId: string) => WardAccess | 
       </WardFlowProvider>
     </ToastProvider>,
   );
-  const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+  const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+    (entry) => entry.startsJourney,
+  );
   expect(first).toBeDefined();
   const other = current!.units.find((unit) => unit.id !== first!.unitId)!;
   const desk = access(first!.unitId, other.id);

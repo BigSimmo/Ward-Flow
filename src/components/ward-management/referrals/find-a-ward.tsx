@@ -11,7 +11,8 @@
  * - Listed A to Z, never ranked (D-71): wards already asked first (when the host has them), then
  *   "Fits, bed ready", then "Needs a recorded reason" and "Not suitable" (R-BEDS-10). No ward is suggested or pre-ticked.
  * - Each row: a checkbox, the ward name and its hospital in full (they wrap, never "…"), then the
- *   ready beds for a fit or the reason for a review. Only a fitting ward can be ticked.
+ *   ready beds for a fit or the reason for a review. A fitting ward can be ticked, with or without a
+ *   bed ready now (D-328).
  * - Needs review opens on its first three, then the one Show more (`parts/show-more-row.tsx`). A
  *   search shows every match.
  *
@@ -59,7 +60,11 @@ export type FindAWardRow = {
    * under "Needs a recorded reason". Display grouping only; who can be ticked is unchanged.
    */
   unsuitable?: boolean;
-  /** D-227: set when only the ward's beds fail (the shared classifier's `no_bed`). Listed under "No bed now". */
+  /**
+   * D-227: set when only the ward's beds fail (`acceptsWaitingForBed`). Listed under "Fits, no bed
+   * now". D-328 (Josh, 1 Dec 2026): such a ward can be ticked and asked; it may accept and wait for
+   * a bed, since wards run near full.
+   */
   noBed?: boolean;
   /**
    * D-228 (Josh, 14 Nov 2026): a fitting ward whose every bed is locked, for a movement that needs an
@@ -105,14 +110,43 @@ export function noWardFitsLine(
 ): string | undefined {
   if (rows.length === 0 || rows.some((row) => row.fit)) return undefined;
   const one = rows.length === 1;
+  // D-328 (Josh, 1 Dec 2026): wards run near full, so "no bed" is the usual answer, not a dead end.
+  if (rows.some((row) => row.noBed && !row.unsuitable)) {
+    return `${one ? "This ward has" : "None of these wards has"} a ready bed now. A ward that fits can still be asked, and can accept and wait for a bed.`;
+  }
   const why =
     lockedBedNeeded.needed && !lockedBedNeeded.anyFree
       ? `Needs a locked bed, and ${one ? "the one ward here has none" : `none of these ${rows.length} wards has one`} free.`
       : `${one ? "The one ward here does not" : `None of these ${rows.length} wards`} fit${one ? "" : "s"} every check.`;
-  const reasonable = rows.some((row) => !row.unsuitable && !row.noBed);
+  const reasonable = rows.some((row) => !row.unsuitable);
   return reasonable
     ? `${why} Tick a ward to ask it with a recorded reason, or find a bed elsewhere.`
     : `${why} Find a bed elsewhere.`;
+}
+
+/**
+ * Which ticked wards a host may ask, and whether the ask needs a recorded reason. D-328 (Josh, 1 Dec
+ * 2026): a ward that fits with no bed now is asked like a fit, with no reason. A ward under "Needs a
+ * recorded reason" is askable only while no ward fits (`noWardFitsLine`), and then needs a reason.
+ */
+export function askTargets(
+  selected: readonly string[],
+  rows: readonly Pick<FindAWardRow, "unit" | "fit" | "unsuitable" | "noBed">[],
+  host: { noFitLine: string | undefined; alreadyAsked: readonly string[]; eligible: (unitId: string) => boolean },
+) {
+  const reasonTickable = host.noFitLine !== undefined;
+  const rowOf = (id: string) => rows.find((row) => row.unit.id === id);
+  const needsReason = (id: string) => {
+    const row = rowOf(id);
+    return row !== undefined && !row.fit && !row.noBed && !row.unsuitable;
+  };
+  const selectedTargets = selected.filter((id) => {
+    if (host.alreadyAsked.includes(id)) return false;
+    const row = rowOf(id);
+    if (row?.noBed && !row.unsuitable) return true;
+    return host.eligible(id) || (reasonTickable && needsReason(id));
+  });
+  return { reasonTickable, selectedTargets, askWithReason: reasonTickable && selectedTargets.some(needsReason) };
 }
 
 const byName = (a: FindAWardRow, b: FindAWardRow) => a.unit.name.localeCompare(b.unit.name);
@@ -154,7 +188,7 @@ export function FindAWard({
   const row = ({ unit, fit, reason, ready, stale, unsuitable, noBed, locked }: FindAWardRow) => {
     const checked = chosen.includes(unit.id);
     const site = siteByCode(unit.siteCode)?.name;
-    const askable = fit || (reasonTickable && !unsuitable && !noBed);
+    const askable = fit || (noBed && !unsuitable) || (reasonTickable && !unsuitable);
     const tickable = askable && !disabled && (checked || (canTick?.(unit.id) ?? true));
     return (
       <label
@@ -187,7 +221,7 @@ export function FindAWard({
         <span className={ph.who}>
           <span className={cx(ph.nm, styles.wrap)}>{unit.name}</span>
           <span className={cx(ph.sub, styles.wrap)} id={`${baseId}-sub-${unit.id}`}>
-            {[site, fit ? (stale ?? `${ready} ready`) : reason].filter(Boolean).join(" · ")}
+            {[site, fit ? (stale ?? `${ready} ready`) : noBed ? `${ready} ready` : reason].filter(Boolean).join(" · ")}
           </span>
         </span>
         <span className={ph.lab}>
@@ -278,9 +312,9 @@ export function FindAWard({
       {noBedRows.length > 0 ? (
         <section className={styles.group} aria-labelledby={`${baseId}-nobed`}>
           <p className={ph.ch} id={`${baseId}-nobed`}>
-            No bed now <span className={ph.k}>{noBedRows.length}</span>
+            Fits, no bed now <span className={ph.k}>{noBedRows.length}</span>
           </p>
-          <div className={styles.rows} role="group" aria-label="No bed now">
+          <div className={styles.rows} role="group" aria-label="Fits, no bed now">
             {noBedRows.map(row)}
           </div>
         </section>

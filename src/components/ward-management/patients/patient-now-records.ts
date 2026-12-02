@@ -167,7 +167,7 @@ export const STAGES = [
 export const PATIENT_NOW_RECORDS: Record<string, PatientNowRecord> = {
   "WF-009": {
     id: "WF-009",
-    example: "Stuck",
+    example: "Held up",
     exampleNote: "Every locked adult ward asked, every one declined, and fitness to travel never assessed.",
     known: "known as Toby",
     arrival: "brought in by police",
@@ -275,7 +275,7 @@ export const PATIENT_NOW_RECORDS: Record<string, PatientNowRecord> = {
         route: "Police vehicle",
         tier: 1,
         legal:
-          "Detained awaiting examination on arrival, Form 1A recorded. Changed to Voluntary 5 Jul 2021, reason recorded by the treating team. No statutory deadline is recorded for a Form 1A in this model.",
+          "Detained awaiting examination on arrival, Form 1A recorded. Changed to Voluntary 5 Jul 2021, reason recorded by the treating team. No statutory end time is recorded for a Form 1A in this model.",
         forms: [
           {
             code: "1A",

@@ -411,7 +411,7 @@ export function DelaysBoard({
   // Decision 1: the colour key shows only when a row carries a typed legal time for it to explain.
   const urgentMinutes = thresholds.urgentMinutes;
   // B4 (Josh, 19 Oct 2026): the 1 hour chip names its noun, beside the 3 hour Form due view.
-  const dueSoonLabel = `Form due within ${windowText(urgentMinutes)}`;
+  const dueSoonLabel = `Form ends within ${windowText(urgentMinutes)}`;
   // Referrals in the Referrals decision queue are not movements yet, so the list only counts them.
   const scope = useServiceScope();
   const queuedReferrals = useMemo(() => queuedReferralCount(allReferrals, scope, units), [allReferrals, scope, units]);
@@ -724,7 +724,7 @@ export function DelaysBoard({
             type="button"
             className={`${styles.gin} ${polish.ginStack}`}
             aria-expanded={attentionOpen}
-            aria-label={`Act now, ${pinned.length}, ${attentionOpen ? "form due soon or no suitable bed, act first" : "folded"}`}
+            aria-label={`Act now, ${pinned.length}, ${attentionOpen ? "form ending soon or no suitable bed, act first" : "folded"}`}
             onClick={() => setAttentionOpen((open) => !open)}
             data-testid="delays-attention-group"
           >
@@ -733,7 +733,7 @@ export function DelaysBoard({
             <span className={styles.gTitle}>Act now</span> <span className={styles.k}>{pinned.length}</span>{" "}
             <span className={styles.sp} />{" "}
             <span className={styles.mut}>
-              {attentionOpen ? "Form due soon or no suitable bed · act first" : "folded"}
+              {attentionOpen ? "Form ending soon or no suitable bed · act first" : "folded"}
             </span>
           </button>
         </td>
@@ -930,7 +930,7 @@ export function DelaysBoard({
         id: "attention",
         title: "Act now",
         tone: "danger" as const,
-        note: "Form due soon or no suitable bed · act first",
+        note: "Form ending soon or no suitable bed · act first",
         rows: pinned.map(portraitRow),
       },
       ...bands,

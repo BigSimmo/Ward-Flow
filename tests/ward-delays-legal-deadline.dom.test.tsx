@@ -52,7 +52,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
  * Legal times only as typed (D-93, Josh 31 Oct 2026): the Waiting page states the form's full
  * register name and the time typed on it, never a countdown. None of these may appear beside it.
  */
-const COUNTDOWN_WORDS = /due in|\bleft\b|overdue|remaining|passed its deadline|-\d+\s?m/iu;
+const COUNTDOWN_WORDS = /due in|\bleft\b|overdue|remaining|passed its end time|-\d+\s?m/iu;
 
 /**
  * The redesigned table folds "Under 8 hours" and shows the first few of "8 to 24 hours". A person
@@ -159,7 +159,7 @@ describe("the delays screen states the legal deadline it is already reacting to"
       const form = movement.legalForm;
       expect(form, `${movement.id} lost its form between the filter and the assertion`).toBeDefined();
       const dueAt = form!.dueAt;
-      expect(dueAt, `${movement.id} lost its deadline between the filter and the assertion`).toBeDefined();
+      expect(dueAt, `${movement.id} lost its end time between the filter and the assertion`).toBeDefined();
       const clock = typedClock(movement.id);
       expect(clock.textContent ?? "", `${movement.id}: the drawer does not state its form and typed time`).toContain(
         `${legalFormName(form!)} · ends ${formatInstantWithDay(dueAt!, NOW_ANCHOR)}`,

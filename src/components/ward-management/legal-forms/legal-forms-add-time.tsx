@@ -166,7 +166,7 @@ export function AddTimeDialog({
           className={own.asWritten}
           data-testid={`ward-legal-forms-clock-preview-${id}`}
         >
-          Only the written time is recorded. No expiry is calculated.
+          Only the written time is recorded. No end time is calculated.
         </p>
         <div className={own.actions}>
           <Button variant="ghost" onClick={close}>

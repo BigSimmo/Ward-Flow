@@ -51,7 +51,7 @@ function formEndWords(movement: EdExportMovement, at: (instant: Instant) => stri
   const legal = currentLegalPosition(movement);
   if (!legal.form) return "";
   if (legal.ended) return FORM_RECORDED_ENDED;
-  return legal.dueAt === undefined ? "No expiry recorded from the form" : at(legal.dueAt);
+  return legal.dueAt === undefined ? "No end time recorded" : at(legal.dueAt);
 }
 
 /** Item 2c (D-296): the recorded ED arrival, or the words saying none is recorded. */

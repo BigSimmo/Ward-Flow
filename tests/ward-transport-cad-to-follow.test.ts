@@ -211,7 +211,7 @@ describe("the admitting ward records a form's expiry (#219)", () => {
     const open = state.movements.find((movement) => !movement.closure && movement.legalForm)!;
     const next = expiry(state, open.id);
     expect(next.rejections.at(-1)?.reason).toBe(
-      "A ward records a form's expiry only for a person admitted to its own bed.",
+      "A ward records a form's end time only for a person admitted to its own bed.",
     );
   });
 });

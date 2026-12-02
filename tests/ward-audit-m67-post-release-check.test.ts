@@ -1,19 +1,23 @@
 // Audit M67 and M52 (10 November 2026): the post-release check, run offline against local stand-ins
 // for the two sites, the backend and Supabase sign-in. The run against live needs Josh's yes.
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { buildContentSecurityPolicy, buildSecurityHeaders } from "@/lib/security-headers";
+import { removePathSync } from "../scripts/retryable-fs.mjs";
 import {
   CSP_PARTS,
   EXPECTED_HEADERS,
   SERVICES,
   buildIdCheck,
+  changedPathsSince,
   postReleaseCheck,
   readBuildIds,
+  serviceUnchanged,
   waitForDeployments,
 } from "../scripts/ward-flow/post-release-check.mjs";
 
@@ -266,5 +270,78 @@ describe("item 12: the keyless build id check", () => {
     expect(job).toMatch(/Compare each service's build with live\n {8}#[^\n]*\n {8}#[^\n]*\n {8}timeout-minutes: 20\n/u);
     expect(job).not.toMatch(/secrets\.|--yes-live/u);
     expect(job).toMatch(/^ {4}permissions:\n {6}contents: read\n {6}issues: write\n/mu);
+  });
+});
+
+describe("audit L3-2: a service Railway rightly skipped is not a blocked release", () => {
+  it("passes a service on an older build only when the caller says nothing it watches changed", async () => {
+    const deployed = { "ward-flow": live, "ward-flow-shared": live, "ward-flow-backend": older };
+    const skipped = await waitForDeployments(async () => deployed, live, {
+      attempts: 1,
+      unchanged: (service, sha) => service === "ward-flow-backend" && sha === older,
+    });
+    expect(skipped.pass).toBe(true);
+    const changed = await waitForDeployments(async () => deployed, live, { attempts: 1, unchanged: () => false });
+    expect(changed).toMatchObject({ pass: false, detail: "not on aaaaaaa: ward-flow-backend" });
+    const strict = await waitForDeployments(async () => deployed, live, { attempts: 1 });
+    expect(strict.pass).toBe(false);
+  });
+
+  it("never passes a service that reported no build at all", async () => {
+    const record = await waitForDeployments(async () => ({ "ward-flow": live, "ward-flow-shared": live }), live, {
+      attempts: 1,
+      unchanged: () => true,
+    });
+    expect(record.pass).toBe(false);
+  });
+
+  it("reads each service's watched files: backend by its contract, the sites skip documentation only", () => {
+    expect(serviceUnchanged("ward-flow-backend", ["docs/a.md", "tests/x.test.ts", ".github/workflows/y.yml"])).toBe(
+      true,
+    );
+    expect(serviceUnchanged("ward-flow-backend", ["backend/ward-flow/server.mjs"])).toBe(false);
+    // Joined so the CQ-10 source-text heuristic does not mistake a watched-path input for a file read.
+    expect(serviceUnchanged("ward-flow-backend", [path.posix.join("src", "lib", "clock.ts")])).toBe(false);
+    expect(serviceUnchanged("ward-flow", ["docs/a.md", "README.md"])).toBe(true);
+    expect(serviceUnchanged("ward-flow-shared", ["docs/a.md", "tests/x.test.ts"])).toBe(false);
+  });
+
+  it("includes both source and destination paths when a watched file is moved into docs", () => {
+    const repo = mkdtempSync(path.join(tmpdir(), "wf-release-rename-"));
+    const git = (...args: string[]) =>
+      execFileSync("git", args, {
+        cwd: repo,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Synthetic",
+          GIT_AUTHOR_EMAIL: "synthetic@example.invalid",
+          GIT_COMMITTER_NAME: "Synthetic",
+          GIT_COMMITTER_EMAIL: "synthetic@example.invalid",
+        },
+      }).trim();
+    try {
+      git("init");
+      mkdirSync(path.join(repo, "backend", "ward-flow"), { recursive: true });
+      mkdirSync(path.join(repo, "docs"), { recursive: true });
+      writeFileSync(path.join(repo, "backend", "ward-flow", "old.mjs"), "export const keep = 1;\n");
+      git("add", "backend/ward-flow/old.mjs");
+      git("commit", "-m", "add watched backend file");
+      const before = git("rev-parse", "HEAD");
+      git("mv", "backend/ward-flow/old.mjs", "docs/old.mjs");
+      git("commit", "-m", "move watched backend file into docs");
+      const after = git("rev-parse", "HEAD");
+      const changed = changedPathsSince(before, after, { cwd: repo });
+      expect(changed).toEqual(["backend/ward-flow/old.mjs", "docs/old.mjs"]);
+      expect(serviceUnchanged("ward-flow-backend", changed!)).toBe(false);
+    } finally {
+      removePathSync(repo, { recursive: true });
+    }
+  });
+
+  it("the daily release passes --allow-unchanged with full history", () => {
+    const release = readFileSync(".github/workflows/daily-release.yml", "utf8");
+    expect(release).toContain("--attempts 30 --allow-unchanged --out check-live.json");
+    expect(release).toMatch(/persist-credentials: false\n(?: {10}#[^\n]*\n)+ {10}fetch-depth: 0\n/u);
   });
 });

@@ -49,9 +49,9 @@ describe("engine: legal form time order", () => {
     expect(later.rejections.at(-1)?.reason).toBe("The time written cannot be later than now.");
     const backwards = written(state, NOW - 60, NOW - 120);
     expect(backwards.movements).toBe(state.movements);
-    expect(backwards.rejections.at(-1)?.reason).toBe("The expiry must be later than the time written.");
+    expect(backwards.rejections.at(-1)?.reason).toBe("The end time must be later than the time written.");
     expect(written(state, NOW - 60, NOW - 60).rejections.at(-1)?.reason).toBe(
-      "The expiry must be later than the time written.",
+      "The end time must be later than the time written.",
     );
   });
 
@@ -62,7 +62,7 @@ describe("engine: legal form time order", () => {
     expect(later.rejections.at(-1)?.reason).toBe("The time written cannot be later than now.");
     const backwards = continuation(state, NOW - 60, NOW - 24 * 60);
     expect(backwards.movements).toBe(state.movements);
-    expect(backwards.rejections.at(-1)?.reason).toBe("The expiry must be later than the time written.");
+    expect(backwards.rejections.at(-1)?.reason).toBe("The end time must be later than the time written.");
   });
 
   it("still records times in order, including a written time equal to now", () => {
@@ -114,7 +114,7 @@ describe("Patient page continuation form: time order", () => {
     typeDate(screen.getByLabelText("Form written date and time"), screen.getByTestId("earlier").textContent!);
     typeDate(screen.getByLabelText("Expiry written on paper"), screen.getByTestId("earliest").textContent!);
     fireEvent.click(screen.getByRole("button", { name: "Record legal form continuation" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("The expiry must be later than the time written.");
+    expect(screen.getByRole("alert")).toHaveTextContent("The end time must be later than the time written.");
     expect(screen.getByTestId("form-code")).toHaveTextContent(before ?? "");
   });
 });

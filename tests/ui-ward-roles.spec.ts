@@ -756,9 +756,7 @@ test.describe("@mockup Emergency department screen", () => {
     // form column reads only a clinician's own typed expiry, never the department's arrival time.
     // ED handover table (1 Nov 2026): the department clock is the table's own In ED column.
     await expect(page.getByRole("columnheader", { name: "In ED" }).first()).toBeVisible();
-    await expect(page.getByTestId("ward-ed-screen")).toContainText(
-      /expiry written on the form|no expiry recorded from the form/i,
-    );
+    await expect(page.getByTestId("ward-ed-screen")).toContainText(/expiry written on the form|no end time recorded/i);
 
     // At least one patient carrying a legal form shows the form-expiry line — the form column is
     // rendered as its own thing, not folded into the department clock above it.
@@ -809,7 +807,7 @@ test.describe("@mockup Emergency department screen", () => {
    * the test this replaces pinned. And the two deleted attributes, `data-community-formed` and
    * `data-minutes-legal-clock`, must not have quietly come back on either row.
    */
-  test("a form with no recorded expiry reads identically for every patient who carries one, and the department clock is unmoved", async ({
+  test("a form with no end time recorded reads identically for every patient who carries one, and the department clock is unmoved", async ({
     page,
   }) => {
     // Keep the fixture's exact department duration stable across hydration and network waits.
@@ -824,12 +822,12 @@ test.describe("@mockup Emergency department screen", () => {
 
     const communityRow = page.getByTestId("ward-ed-patient-WF-005");
     await expect(communityRow).toHaveAttribute("data-minutes-in-department", "330");
-    await expect(page.getByTestId("ward-ed-form-expiry-WF-005")).toHaveText("No expiry recorded from the form.");
+    await expect(page.getByTestId("ward-ed-form-expiry-WF-005")).toHaveText("No end time recorded");
     await expect(communityRow).not.toHaveAttribute("data-community-formed");
     await expect(communityRow).not.toHaveAttribute("data-minutes-legal-clock");
 
     const plainRow = page.getByTestId("ward-ed-patient-WF-009");
-    await expect(page.getByTestId("ward-ed-form-expiry-WF-009")).toHaveText("No expiry recorded from the form.");
+    await expect(page.getByTestId("ward-ed-form-expiry-WF-009")).toHaveText("No end time recorded");
     await expect(plainRow).not.toHaveAttribute("data-community-formed");
     await expect(plainRow).not.toHaveAttribute("data-minutes-legal-clock");
   });
@@ -1415,11 +1413,11 @@ test.describe("@mockup Role switcher — the loop", () => {
     // v6 ward home: Awaiting your answer is its own card beside Every bed, always shown (no switch).
     const incoming = page.getByTestId("ward-incoming-WF-315");
     await expect(incoming).toBeVisible();
-    await incoming.getByRole("button", { name: "Accept in principle" }).click();
+    await incoming.getByRole("button", { name: "Accept", exact: true }).click();
     // Q93: Accept opens the named accept dialog; choose the standard pull time limit and confirm.
     const acceptDialog = page.getByTestId("ward-accept-dialog");
     await acceptDialog.getByRole("radio", { name: /standard/u }).click();
-    await acceptDialog.getByRole("button", { name: "Confirm acceptance" }).click();
+    await acceptDialog.getByRole("button", { name: "Accept", exact: true }).click();
     await expect(acceptDialog).toHaveCount(0);
 
     // --- Step 4: Ward — hold a bed. ---

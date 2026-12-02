@@ -346,7 +346,7 @@ add({
   w: ED.w,
   h: 112,
   label: "The department decides no bed is needed",
-  sub: "Two labels, one behaviour: 'for community follow-up' raises no referral and tells no team — only the separate action below does that. Unwinds a held bed, an uncollected transport job and every live ward request. Refused once transport has collected them.",
+  sub: "Six endings (discharge, community follow-up, medical admission, other hospital, left before seen, died), one behaviour: 'for community follow-up' raises no referral and tells no team — only the separate action below does that. Unwinds a held bed, an uncollected transport job and every live ward request. Refused once transport has collected them.",
 });
 add({
   id: "edToCommunity",

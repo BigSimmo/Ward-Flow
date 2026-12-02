@@ -8,6 +8,7 @@ import { ArrowRight, BedSingle, Check, Hospital, Info, ShieldCheck, Ambulance } 
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { wardRaise } from "../ward-flow-raise";
 import {
+  acceptsWaitingForBed,
   candidateReason,
   eligibility,
   gateMark,
@@ -81,7 +82,12 @@ import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-iden
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import ph from "../referrals/referral-match-phone.module.css";
 import styles from "./patient-transit-operations.module.css";
-import { FindAWard, noWardFitsLine, wardMatchesQuery } from "@/components/ward-management/referrals/find-a-ward";
+import {
+  askTargets,
+  FindAWard,
+  noWardFitsLine,
+  wardMatchesQuery,
+} from "@/components/ward-management/referrals/find-a-ward";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
@@ -324,7 +330,7 @@ export function PatientTransitOperations({
         ready: readyBedsFor(unit, ready),
         ...(kind === "stale_count" ? { stale: staleCountWords(unit, now) } : {}),
         ...(kind === "not_suitable" ? { unsuitable: true } : {}),
-        ...(kind === "no_bed" ? { noBed: true } : {}),
+        ...(kind === "no_bed" && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
         // D-228: a fully locked ward for a movement that needs an open bed reads "Locked", not "Fits".
         ...(lockedForOpenBedNeed(movement, unit) ? { locked: true } : {}),
         reason: candidateReason(verdict),
@@ -388,13 +394,12 @@ export function PatientTransitOperations({
     needed: movement.security === "Secure",
     anyFree: notAskedRows.some((row) => lockedBedsFree(row.unit) > 0),
   });
-  const askWithReason = noFitLine !== undefined;
-  const selectedTargets = askWithReason
-    ? selected.filter((id) => notAskedRows.some((row) => row.unit.id === id && !row.unsuitable && !row.noBed))
-    : selected.filter(
-        (id) =>
-          candidates.some((c) => c.unit.id === id && c.verdict.eligible) && !movement.referredUnitIds.includes(id),
-      );
+  // D-328: a full ward that fits is asked with no reason (`askTargets`).
+  const { reasonTickable, selectedTargets, askWithReason } = askTargets(selected, notAskedRows, {
+    noFitLine,
+    alreadyAsked: movement.referredUnitIds,
+    eligible: (id) => candidates.some((c) => c.unit.id === id && c.verdict.eligible),
+  });
   // Finding 188 (Josh, 27 Oct 2026): the cap is a warning everywhere. More wards than the usual
   // limit, counting wards already asked, may still be asked, and the screen says so.
   const referralCap = configuration.parallelReferralCap;
@@ -576,7 +581,7 @@ export function PatientTransitOperations({
           chosen={selectedTargets}
           onToggle={(unitId, on) => setSelected(on ? [...selected, unitId] : selected.filter((id) => id !== unitId))}
           disabled={!canRefer}
-          reasonTickable={askWithReason}
+          reasonTickable={reasonTickable}
           asked={{
             count: askedRows.length,
             rows: askedRows.map(({ unit, verdict }) => {
@@ -619,7 +624,7 @@ export function PatientTransitOperations({
                           });
                         }}
                       >
-                        Accept bed at {unit.name} <ArrowRight size={15} aria-hidden="true" />
+                        Accept at {unit.name} <ArrowRight size={15} aria-hidden="true" />
                       </button>
                       {acceptGate.note}
                     </>
@@ -1538,8 +1543,8 @@ export function PatientTransitOperations({
               {legalPosition.ended
                 ? FORM_RECORDED_ENDED
                 : legalPosition.dueAt === undefined
-                  ? "No paper expiry recorded"
-                  : `Paper expiry ${typedClock(legalPosition.dueAt, now, dayZero)}`}
+                  ? "No end time recorded"
+                  : `Paper end time ${typedClock(legalPosition.dueAt, now, dayZero)}`}
             </small>
           </div>
           <div>
