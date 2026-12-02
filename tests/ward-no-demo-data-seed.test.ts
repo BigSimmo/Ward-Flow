@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-// What a live shared build bundles in place of the demo data (next.config.ts).
+// What a live shared build bundles in place of the demo/seed data (`next.config.ts`).
 for (const name of [
   "ward-movements",
   "ward-patients-seed",
@@ -8,6 +8,19 @@ for (const name of [
   "ward-rulings-demo",
   "ward-demo-planned-moves",
   "ward-demo-example-lists",
+  "ward-governance-seed",
+  "ward-demo-network",
+  "community/community-demo-cohort",
+  "ward-referral-dossier-seed",
+  "patients/patient-record-extras",
+  "ward-referral-intake-seed",
+  "ward-loop-checks-demo",
+  "ward-staff-names-seed",
+  "ward-demo-waitlist",
+  "community/team-2026/midland-demo",
+  "coordinator/since-last-look-seed",
+  "ward-demo-stage-times",
+  "ward-seed-clock",
 ])
   vi.doMock(
     `@/components/ward-management/${name}`,
@@ -15,15 +28,30 @@ for (const name of [
   );
 
 describe("the local world of a live shared build", () => {
-  it("starts empty of records, with the scenario's wards and settings", async () => {
+  it("starts empty of records, demo overlays and synthetic governance entries, with safe module-load callers", async () => {
     const { seedWardFlowStateAt } = await import("@/components/ward-management/ward-flow-reducer");
+    const { governanceAuditEvents } = await import("@/components/ward-management/ward-audit");
+    const { DESK_PERSONAS } = await import("@/components/ward-management/shell/ward-desk-personas");
+    const { SETTINGS_DEMO_PROFILE } = await import("@/components/ward-management/settings/settings-profile");
+    const { resolveCommunityTeamConfig } = await import("@/components/ward-management/community/community-demo-cohort");
+
     const world = seedWardFlowStateAt(0);
     for (const field of ["movements", "patients", "admissions", "referrals", "bedReleases", "leaveBeds"] as const)
       expect(world[field], field).toEqual([]);
     expect(world.plannedAdmissions).toEqual([]);
-    // S6 example data: no invented seclusion, restraint or incident record either.
+    // S6 + H5: no invented seclusion, restraint, incident, closure, intake constraint or closed bed.
     expect(world.units.filter((unit) => unit.restrictivePractice)).toEqual([]);
+    expect(world.units.filter((unit) => unit.isClosed)).toEqual([]);
+    expect(world.units.filter((unit) => (unit.intakeConstraints ?? []).length > 0)).toEqual([]);
+    expect(world.units.filter((unit) => (unit.closedBeds ?? []).length > 0)).toEqual([]);
     expect(world.units.length).toBeGreaterThan(0);
     expect(world.scenario).toBe("standard");
+    // H4: no synthetic governance seed entries in live builds.
+    expect(governanceAuditEvents(world)).toEqual([]);
+    // H5: module-load callers tolerate empty staff/community stubs without throwing.
+    expect(DESK_PERSONAS.coordinator.name).toBe("Bed coordinator");
+    expect(SETTINGS_DEMO_PROFILE.name).toBe("Bed coordinator");
+    expect(SETTINGS_DEMO_PROFILE.email).toBe("");
+    expect(resolveCommunityTeamConfig({ id: "midland", name: "Midland CMHT" }).caseload).toBe(0);
   });
 });

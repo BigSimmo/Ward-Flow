@@ -35,9 +35,13 @@ function wardRelease(): string {
   return /^[A-Za-z0-9_.-]+$/.test(release) ? release : "dev";
 }
 
-/** The demo data modules a live shared build replaces (`webpack` below). */
+/**
+ * The demo/seed data modules a live shared build replaces (`webpack` below).
+ * Matches both `@/` alias requests (`beforeResolve`) and resolved POSIX/Windows resource paths
+ * (`afterResolve`) so relative imports are stripped alongside `@/` imports.
+ */
 export const LIVE_BUILD_DEMO_DATA =
-  /^@\/components\/ward-management\/(ward-movements|ward-patients-seed|ward-admissions-seed|ward-rulings-demo|ward-demo-planned-moves|ward-demo-example-lists)$/;
+  /(?:^@\/|[\\/]src[\\/])components[\\/]ward-management[\\/](?:ward-movements|ward-patients-seed|ward-admissions-seed|ward-rulings-demo|ward-demo-planned-moves|ward-demo-example-lists|ward-governance-seed|ward-demo-network|community[\\/]community-demo-cohort|ward-referral-dossier-seed|patients[\\/]patient-record-extras|ward-referral-intake-seed|ward-loop-checks-demo|ward-staff-names-seed|ward-demo-waitlist|community[\\/]team-2026[\\/]midland-demo|coordinator[\\/]since-last-look-seed|ward-demo-stage-times|ward-seed-clock)(?:\.tsx?)?$/;
 
 const nextConfig: NextConfig = {
   distDir: requestedDistDir || ".next",

@@ -652,13 +652,23 @@ function seedAuthoredWorld(
   // A16-14 (Josh, 13 Nov 2026): the legal-form worked examples are opt-in, as the hard cases are,
   // so the ordinary day's headlines come from ordinary people. The presenter switches them on.
   const withExamples = workedExamples ? applyRulingsDemoOverlay(seed, NOW_ANCHOR) : seed;
-  const demo = network ? seed : applyLoopChecksDemoOverlay(withExamples, NOW_ANCHOR);
+  const liveSharedBuild = process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true";
+  const skipLoopChecksDemo =
+    liveSharedBuild || (withExamples.movements.length === 0 && withExamples.admissions.length === 0);
+  const demo = network
+    ? seed
+    : skipLoopChecksDemo
+      ? withExamples
+      : applyLoopChecksDemoOverlay(withExamples, NOW_ANCHOR);
   // Feature item 13's intake windows and the staff request belong to a clock face, so they are
   // added after any reseed shift (`withSeedClockFaceRecords`, time audit G1).
   // H10, D-210 (Josh, 14 Nov 2026): seeded stays carry no bed kind or number; each takes them once,
   // from its seat and the ward's own free locked and open figures (`withDerivedStayBeds`).
   return withDerivedStayBeds(
-    applyExampleListsOverlay(network ? demo : applyWaitlistDemoOverlay(demo, NOW_ANCHOR), NOW_ANCHOR),
+    applyExampleListsOverlay(
+      network || liveSharedBuild ? demo : applyWaitlistDemoOverlay(demo, NOW_ANCHOR),
+      NOW_ANCHOR,
+    ),
   );
 }
 
