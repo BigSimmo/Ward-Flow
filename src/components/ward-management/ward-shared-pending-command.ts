@@ -35,9 +35,10 @@ type QueuedCommand = {
 /**
  * What an open popup has shown (audit CS-19): the revision this tab held when it opened, and the
  * records (by the server's opaque tokens) it has since seen at a later revision through this tab's
- * own saves from it.
+ * own saves from it. `boardPin` distinguishes synthetic offline/restore board pins from real open
+ * popups (`openSheetsNoted()`), so same-batch offline pins never cross-contaminate live popups.
  */
-type SheetSeen = { revision: number; records: Map<string, number> };
+type SheetSeen = { revision: number; records: Map<string, number>; boardPin?: true };
 export type { QueuedCommand, SheetSeen };
 
 /**
@@ -82,7 +83,20 @@ export function markOwnSave(
   // nobody else changed those since, so the popups have now seen them at this save.
   if (!Array.isArray(covered)) return;
   for (const sheet of sheets ?? [])
-    for (const token of covered) if (typeof token === "string") sheetSeen.get(sheet)?.records.set(token, to);
+    for (const token of covered)
+      if (typeof token === "string") {
+        const seen = sheetSeen.get(sheet);
+        if (seen) seen.records.set(token, Math.max(seen.records.get(token) ?? 0, to));
+      }
+  // H2: propagate covered tokens to tracked board-pinned queued commands whose pin revision is
+  // within [from, to) so sequential offline commands do not self-conflict after an unrelated
+  // foreign save (`to > from + 1`), while keeping real open popups (`!seen.boardPin`) isolated.
+  for (const sheet of held) {
+    const seen = sheetSeen.get(sheet);
+    if (!seen?.boardPin || seen.revision < from || seen.revision >= to) continue;
+    for (const token of covered)
+      if (typeof token === "string") seen.records.set(token, Math.max(seen.records.get(token) ?? 0, to));
+  }
 }
 
 /**
@@ -115,18 +129,26 @@ export function ownSeenSince(ownSeen: Map<string, number>, revision: number): Re
  * Tier 1 item 1: a save held while offline is pinned to the board it was made on, so when it is
  * sent later the server refuses it if another desk changed the record meanwhile, rather than it
  * overwriting that change (CS-19). One already tied to an open popup keeps that popup's basis.
+ * H2: unpinned commands in the same batch share one `boardPin` entry (seeded with any own-save
+ * tokens already newer than `revision` when pinning offline), kept separate from live popups.
  */
 export function pinToBoard(
   queue: QueuedCommand[],
   sheetSeen: WeakMap<object, SheetSeen>,
   revision: number,
   offline: boolean,
+  ownSeen?: ReadonlyMap<string, number>,
 ) {
+  let pin: object | undefined;
   for (const queued of queue) {
     queued.offline ||= offline;
     if (queued.sheets?.some((sheet) => sheetSeen.has(sheet))) continue;
-    const pin = {};
-    sheetSeen.set(pin, { revision, records: new Map() });
+    if (!pin) {
+      pin = {};
+      const records = new Map<string, number>();
+      if (offline && ownSeen) for (const [token, at] of ownSeen) if (at > revision) records.set(token, at);
+      sheetSeen.set(pin, { revision, records, boardPin: true });
+    }
     queued.sheets = [pin];
   }
 }

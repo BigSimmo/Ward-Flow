@@ -61,9 +61,9 @@ function renderPlacement(
   );
 }
 
-describe("accepted referral placement respects the desk's ED scope", () => {
-  it("sends a ward-only desk outside the source ED to the coordinator instead of offering Start placement", () => {
-    renderPlacement((deskId) => deskId === "scgh-adult-open");
+describe("accepted referral placement respects the desk's accepting-ward scope (H1)", () => {
+  it("sends a ward desk outside the accepting ward to the coordinator instead of offering Start placement", () => {
+    renderPlacement((deskId) => deskId === "fsh-adult-secure");
     expect(screen.queryByRole("button", { name: "Start placement" })).not.toBeInTheDocument();
     expect(screen.getByTestId("ward-accepted-placement-coordinator")).toHaveTextContent(
       /Ask the bed coordinator to start it/,
@@ -71,12 +71,13 @@ describe("accepted referral placement respects the desk's ED scope", () => {
   });
 
   it.each([
+    ["the accepting ward-only desk outside the source ED (H1)", (deskId: string) => deskId === "scgh-adult-open"],
     [
-      "a desk whose scope includes the source ED",
+      "a desk whose scope includes both the accepting ward and the source ED",
       (deskId: string) => deskId === "scgh-adult-open" || deskId === "scgh-ed",
     ],
     ["a whole-network desk", undefined],
-  ])("still offers Start placement to %s", (_label, deskInScope) => {
+  ])("offers Start placement to %s", (_label, deskInScope) => {
     renderPlacement(deskInScope);
     fireEvent.click(screen.getByRole("button", { name: "Start placement" }));
     expect(screen.getByRole("button", { name: "Confirm and start placement" })).toBeInTheDocument();

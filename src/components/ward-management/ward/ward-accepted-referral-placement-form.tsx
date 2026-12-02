@@ -48,8 +48,9 @@ export function WardAcceptedReferralPlacementForm({
   const inboxEntries = wardReferralInbox(unitId);
   const raise = useWardRaise("ward");
   const completeCommand = useWardCommandCompletion();
-  // Starting an ED journey raises it for the source ED, so a desk scoped to its own ward(s) only is refused
-  // by the engine. Send that desk to the coordinator instead of offering a button that cannot succeed.
+  // H1: the accepting ward desk (and a coordinator covering that ward) may start an accepted ED
+  // placement from the referral's recorded origin ED (`ward-permit-place-rules.ts`). Desks outside
+  // the accepting ward are still directed to the bed coordinator.
   // A community journey (D-76) names no ED, so the accepting ward may start it.
   const deskInScope = useDeskInScope();
   const [placementDraft, setPlacementDraft] = useState<{
@@ -263,7 +264,7 @@ export function WardAcceptedReferralPlacementForm({
                 </button>
               </div>
             </form>
-          ) : ed && deskInScope && !deskInScope(ed.id) ? (
+          ) : ed && deskInScope && !deskInScope(unitId) ? (
             <p className={styles.cardMeta} data-testid="ward-accepted-placement-coordinator">
               This desk cannot start a placement from {ed.name}. Ask the bed coordinator to start it.
             </p>
