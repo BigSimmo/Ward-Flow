@@ -62,7 +62,11 @@ import { BROADCAST_ANSWER_LABELS, type BroadcastAnswer } from "./alerts/ward-bro
 import { TRIBUNAL_OUTCOMES } from "./ward-patient-care-plans";
 import type { WardFlowState } from "./ward-flow-reducer";
 import { inboxRowMovementId } from "./ward-inbox-reducer";
-import { seededGovernanceAuditEntry, syntheticGovernanceAuditEvents } from "./ward-governance-seed";
+import {
+  governanceSeedEnabled,
+  seededGovernanceAuditEntry,
+  syntheticGovernanceAuditEvents,
+} from "./ward-governance-seed";
 import {
   bedPlacementUndoFor,
   referralDecisionUndoFor,
@@ -1466,7 +1470,9 @@ export function readAuditEvents(state: WardFlowState, actor: WardRecordActor): R
  * return after a reset and can be reviewed like any other entry.
  */
 export function governanceAuditEvents(state: WardFlowState): readonly AuditEvent[] {
-  return [...syntheticGovernanceAuditEvents(state), ...state.auditEvents];
+  return governanceSeedEnabled()
+    ? [...syntheticGovernanceAuditEvents(state), ...state.auditEvents]
+    : [...state.auditEvents];
 }
 
 /**
@@ -1475,7 +1481,9 @@ export function governanceAuditEvents(state: WardFlowState): readonly AuditEvent
  */
 export function governanceAuditEntry(state: WardFlowState, id: unknown): AuditEvent | undefined {
   return (
-    uniqueRecord(governanceAuditEvents(state), id) ?? seededGovernanceAuditEntry(state, id) ?? openingEntry(state, id)
+    uniqueRecord(governanceAuditEvents(state), id) ??
+    (governanceSeedEnabled() ? seededGovernanceAuditEntry(state, id) : undefined) ??
+    openingEntry(state, id)
   );
 }
 
