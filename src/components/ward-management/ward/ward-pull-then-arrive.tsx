@@ -278,15 +278,13 @@ export function useWardPullThenArrive(unitId: string, raise: WardRaise, screen: 
 /** The pull step, open while `step.asking` names a movement on the record. */
 export function WardPullBedChoice({
   step,
-  unitName,
-  speciallingPlaces,
+  unit,
   beds,
   isMixed,
 }: {
   step: WardPullThenArrive;
-  unitName: string;
-  /** This ward's authored specialling staff total (D-330 item 5, information only). */
-  speciallingPlaces: number;
+  /** The ward: its name, and its authored specialling staff total (D-330 item 5, information only). */
+  unit: { readonly name: string; readonly speciallingCapacity: number };
   beds: readonly BoardBed[];
   isMixed: boolean;
 }) {
@@ -325,11 +323,11 @@ export function WardPullBedChoice({
   return (
     <PullBedChoiceSheet
       riskLine={riskLine}
-      speciallingPlaces={speciallingPlaces}
+      speciallingPlaces={unit.speciallingCapacity}
       key={`${movement.id}:${asking.askBed}`}
       movement={movement}
       name={resolvePatientIdentity(movement).formalName}
-      unitName={unitName}
+      unitName={unit.name}
       beds={beds}
       isMixed={isMixed}
       askBed={asking.askBed}
