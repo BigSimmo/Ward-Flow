@@ -161,7 +161,7 @@ describe("discharge checklist (feature 37)", () => {
       ["belongings", "outstanding", "none"],
     ]);
     expect(dischargeChecklistTally(rows)).toEqual({ settled: 3, total: 7 });
-    // D-331 item 3: the three added lines are advisory and listed with the rest.
+    // D-333 item 3: the three added lines are advisory and listed with the rest.
     expect(outstandingDischargeChecks(rows)).toEqual([
       "Legal order ended, or order in place",
       "Safety plan given",

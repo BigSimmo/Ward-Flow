@@ -328,7 +328,7 @@ export const DELAYED_DISCHARGE_REASON_SHORT: Record<DelayedDischargeReason, stri
 };
 
 /**
- * D-331 item 2 (Josh, 2 Dec 2026): who chases a held-up discharge, and by when. The longest delays
+ * D-333 item 2 (Josh, 2 Dec 2026): who chases a held-up discharge, and by when. The longest delays
  * (housing, NDIS, guardianship, aged care) wait on outside services, so each gets an owner on the
  * team and a chase-by day. Chosen, never typed; a role, never a person's name.
  */
@@ -850,9 +850,9 @@ export type Admission = {
   clinicallyReadySince?: Instant | null;
   /** Why a clinically ready person has not gone, from `DELAYED_DISCHARGE_REASONS`. */
   delayedDischargeReason?: DelayedDischargeReason | null;
-  /** D-331 item 2: who chases the delay, from `DELAY_OWNERS`. Absent in older saves. */
+  /** D-333 item 2: who chases the delay, from `DELAY_OWNERS`. Absent in older saves. */
   delayedDischargeOwner?: DelayOwner | null;
-  /** D-331 item 2: the Perth midnight of the day to chase it by. Absent when not set. */
+  /** D-333 item 2: the Perth midnight of the day to chase it by. Absent when not set. */
   delayedDischargeChaseBy?: Instant | null;
   /** Criteria led discharge (D-60): set by the treating psychiatrist for a voluntary patient only. */
   dischargeCriteria?: DischargeCriteriaRecord | null;

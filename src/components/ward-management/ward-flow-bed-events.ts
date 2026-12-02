@@ -807,7 +807,7 @@ export function reduceBedEvent(
         ) {
           return reject(state, event, "SET_CLINICALLY_READY date must fall between arrival and today");
         }
-        // D-331 item 2: an owner from the fixed list, and a chase-by day from today onward.
+        // D-333 item 2: an owner from the fixed list, and a chase-by day from today onward.
         if (ready.owner !== undefined && !isDelayOwner(ready.owner)) {
           return reject(state, event, "SET_CLINICALLY_READY owner must be chosen from DELAY_OWNERS");
         }

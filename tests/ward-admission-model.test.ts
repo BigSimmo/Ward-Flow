@@ -605,7 +605,7 @@ describe("Admission privacy — structural", () => {
     // listed reason the stay has not ended. Chosen, never typed.
     "clinicallyReadySince",
     "delayedDischargeReason",
-    // WIDENED ON PURPOSE, 2 Dec 2026 — Josh, D-331 item 2: who on the team chases the delay (a
+    // WIDENED ON PURPOSE, 2 Dec 2026 — Josh, D-333 item 2: who on the team chases the delay (a
     // role from a fixed list) and the day to chase it by. Chosen, never typed.
     "delayedDischargeOwner",
     "delayedDischargeChaseBy",

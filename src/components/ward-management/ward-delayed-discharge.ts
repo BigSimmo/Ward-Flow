@@ -31,7 +31,7 @@ export type DischargeReasonEvent =
       now: Instant;
       actingUnitId?: string;
       admissionId: string;
-      /** D-331 item 2: `owner` and `chaseBy` (a Perth midnight, today or later) are optional. */
+      /** D-333 item 2: `owner` and `chaseBy` (a Perth midnight, today or later) are optional. */
       ready: { since: Instant; reason: DelayedDischargeReason; owner?: DelayOwner; chaseBy?: Instant } | null;
     };
 
@@ -40,7 +40,7 @@ export type ClinicallyReadyLine = {
   since: Instant;
   reason: DelayedDischargeReason;
   days: number;
-  /** D-331 item 2: who chases it, and the day to chase it by, when recorded. */
+  /** D-333 item 2: who chases it, and the day to chase it by, when recorded. */
   owner?: DelayOwner;
   chaseBy?: Instant;
   /** True once the chase-by day has passed with the person still on the ward. */
