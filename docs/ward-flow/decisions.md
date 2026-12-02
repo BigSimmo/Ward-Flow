@@ -343,6 +343,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-327](#d-327-access-time-and-release-audit-rulings-1-december-2026)                                                                                                    | Access, time and release audit rulings                                                                        | Active                                           |
 | [D-328](#d-328-a-full-ward-can-be-asked-and-can-accept-before-a-bed-is-ready-1-december-2026)                                                                            | A full ward can be asked and can accept before a bed is ready                                                 | Active                                           |
 | [D-329](#d-329-six-wording-and-alert-rulings-from-the-1-december-audits-1-december-2026)                                                                                 | Six wording and alert rulings from the audits                                                                 | Active                                           |
+| [D-330](#d-330-reliability-audit-rulings-overnight-alerts-board-clean-up-night-shift-day-stale-referrals-idle-lock-2-december-2026)                                      | Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock      | Active                                           |
 
 ---
 
@@ -3581,4 +3582,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audits found the same thing called different names across screens, and a Pull now reached no locked phone until its answer time had already passed.
 - **Boundary:** words and one push only; no layout change. D-218 stands (this applies it everywhere); D-254's am/pm rule and D-181's reason lists are unchanged. Mock-up shots before the PR is marked ready. Synthetic data only.
 
-The next free number is D-330.
+## D-330. Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock (2 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC, resumed 2 December 2026. **Decided by:** Josh, chat ("Yes to all recommendations"), answering six questions from the reliability audit (project files `audits-1-dec/reliability/`), and "Complete the tasks there".
+- **Decision:** (1) While BedChart is a demo, an overnight outage sends a phone alert to Josh only; a named backup person is added before any pilot. (2) Discharged stays leave the live board for History 30 days after departure (7 days under size pressure, as for journeys), so the live board cannot fill and refuse saves. (3) The working day for the review list, handover lists, "left today" and "expected today" runs 07:00 to 07:00; Statistics stay calendar days and say "since midnight". (4) Unanswered referrals never close by themselves: after 72 hours they read "Needs a decision", and the coordinator gets a one-tap close as no longer needed. (5) Typed work survives the idle lock when the same account signs back in within the session; a full sign-out or a different person still clears it. (6) A read-only check of whether error reporting is on for the live site is approved (done 2 December: it is set on the backend and the signed-in site).
+- **Why:** the audit found a live board that fills until it refuses every save, lists that empty at midnight in the middle of a night shift, a silent overnight check and outage alerts that reach no phone.
+- **Boundary:** the shared-PC clearing rule (D-300 item 13) stands for sign-out and a different user. No auto-close of referrals. Synthetic data only.
+
+The next free number is D-331.
