@@ -1,7 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { WardOfflineBanner } from "@/components/ward-management/shell/ward-offline-banner";
+import { WardOfflineBanner, offlineNoticeLines } from "@/components/ward-management/shell/ward-offline-banner";
+import { WardSharedSaveContext } from "@/components/ward-management/shell/ward-shared-save-context";
 
 function setOnline(value: boolean) {
   vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(value);
@@ -42,5 +43,51 @@ describe("WardOfflineBanner", () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
     render(<WardOfflineBanner />);
     expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("counts the saves waiting on this page and asks to keep it open (D-330 item 6)", () => {
+    setOnline(false);
+    render(
+      <WardSharedSaveContext.Provider
+        value={{ unconfirmedSave: true, status: "unavailable", error: null, retry: () => {}, pendingCount: 3 }}
+      >
+        <WardOfflineBanner />
+      </WardSharedSaveContext.Provider>,
+    );
+    expect(screen.getByTestId("ward-offline-banner").textContent).toContain(
+      "3 changes waiting to save. Keep this page open.",
+    );
+  });
+});
+
+/** D-330 item 6: the notice gives the pack's taken time and this desk's last print, never "printed or saved". */
+describe("offlineNoticeLines", () => {
+  const now = 14 * 60 + 30; // 2:30 pm on the opening day
+  const base = { lastUpdatedAt: null, waiting: 0, packTakenAt: null, lastPrintedAt: null, now };
+
+  it("gives the pack's taken time and the last print here", () => {
+    const lines = offlineNoticeLines({ ...base, packTakenAt: 14 * 60, lastPrintedAt: 7 * 60 + 5 });
+    expect(lines.pack).toBe("If BedChart stops: downtime pack taken 2:00 pm, last printed here 7:05 am.");
+    expect(lines.pack).not.toMatch(/printed or saved/u);
+  });
+
+  it("says never printed here, and to print it now", () => {
+    expect(offlineNoticeLines({ ...base, packTakenAt: 14 * 60 }).pack).toBe(
+      "If BedChart stops: downtime pack taken 2:00 pm, never printed here. Print it now.",
+    );
+  });
+
+  it("with no pack held, names the last print here, or that none was printed", () => {
+    expect(offlineNoticeLines({ ...base, lastPrintedAt: 7 * 60 + 5 }).pack).toBe(
+      "If BedChart stops, use the downtime pack last printed here 7:05 am.",
+    );
+    expect(offlineNoticeLines(base).pack).toBe("If BedChart stops: no downtime pack printed here yet.");
+  });
+
+  it("adds the last update and the waiting saves, one or many", () => {
+    expect(offlineNoticeLines({ ...base, lastUpdatedAt: 13 * 60 + 42, waiting: 1 }).status).toBe(
+      "You can keep working. Other people's changes will not show until you are back online. Last updated 1:42 pm. 1 change waiting to save. Keep this page open.",
+    );
+    expect(offlineNoticeLines(base).status).not.toMatch(/waiting|Last updated/u);
   });
 });

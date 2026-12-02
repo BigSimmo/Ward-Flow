@@ -25,6 +25,11 @@ export const BED_MEETING_ACTION_KINDS = [
   // Referral response timer (Josh, 9 Nov 2026): a ward's answer is past the time limit and the
   // coordinator escalated it with one tap. A task for the ward, recorded by a person, never automatic.
   { id: "escalate_ward_answer", label: "Escalate ward answer" },
+  // D-330 item 5 (Josh, 1 Dec 2026): two asks a bed huddle often makes. Like every kind they attach to
+  // a person's row (a bed request or a stay), because an action's target model has no ward-level
+  // subject: the chair picks the person the escalation or closure review is about.
+  { id: "escalate_executive_on_call", label: "Escalate to executive on call" },
+  { id: "review_bed_closure", label: "Review bed closure" },
 ] as const;
 
 export type BedMeetingActionKind = (typeof BED_MEETING_ACTION_KINDS)[number]["id"];

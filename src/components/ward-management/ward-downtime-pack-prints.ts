@@ -95,6 +95,22 @@ export function lastPackPrintedAt(
   return latest;
 }
 
+/**
+ * When a print by `role` last covered any of these wards, or `null`: the "Last printed" line under
+ * the pack's Print button (Batch 4 item 24, D-142; the offline notice too, D-330 item 6). Ids and times only.
+ */
+export function lastPrintedByRole(
+  records: readonly DowntimePackPrintRecord[] | undefined,
+  unitIds: readonly string[],
+  role: string,
+): Instant | null {
+  let latest: Instant | null = null;
+  for (const record of records ?? [])
+    if (record.by === role && unitIds.includes(record.unitId) && (latest === null || record.at > latest))
+      latest = record.at;
+  return latest;
+}
+
 export type WardPackPrint = { unitId: string; lastPrintedAt: Instant | null };
 
 /** The last print time of each ward, in the order given. */

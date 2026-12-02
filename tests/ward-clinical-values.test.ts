@@ -130,6 +130,7 @@ describe("clinical values file", () => {
       awolBedHoldWarning: 240,
       ctoFollowUpWindow: 7,
       longStayPrompt: 7,
+      noExpectedDatePrompt: 48,
       delayedDischargeEscalation: 72,
       readmissionWindow: 28,
       eddSlipFlag: 3,

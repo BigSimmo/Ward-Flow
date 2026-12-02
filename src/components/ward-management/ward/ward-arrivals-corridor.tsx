@@ -168,6 +168,8 @@ export function WardArrivalsCorridor({
   const confirmArrival = (
     movement: Movement,
     exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason },
+    /** D-330 item 3: the typed real time of an arrival done on paper during a recorded outage. */
+    happenedAt?: number,
   ) => {
     priorRejectionCountRef.current = rejections.length;
     const unitId = unit.id;
@@ -179,6 +181,7 @@ export function WardArrivalsCorridor({
         movementId: movement.id,
         actingUnitId: unitId,
         ...(exception ? { exception } : {}),
+        ...(happenedAt === undefined ? {} : { happenedAt }),
       },
       {
         success: arrivalRecordedWords(resolvePatientIdentity(movement).displayName, movement, beds),
@@ -676,9 +679,10 @@ export function WardArrivalsCorridor({
         wardName={unit.name}
         comingFrom={arriveConfirmMovement ? originPlaceLabel(arriveConfirmMovement) : undefined}
         onClose={() => setArriveConfirmId(null)}
-        onConfirm={() => {
+        enteredLate
+        onConfirm={(late) => {
           setArriveConfirmId(null);
-          if (arriveConfirmMovement) confirmArrival(arriveConfirmMovement);
+          if (arriveConfirmMovement) confirmArrival(arriveConfirmMovement, undefined, late.happenedAt);
         }}
       />
     </section>

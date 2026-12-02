@@ -3581,4 +3581,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audits found the same thing called different names across screens, and a Pull now reached no locked phone until its answer time had already passed.
 - **Boundary:** words and one push only; no layout change. D-218 stands (this applies it everywhere); D-254's am/pm rule and D-181's reason lists are unchanged. Mock-up shots before the PR is marked ready. Synthetic data only.
 
-The next free number is D-330.
+## D-330. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, chat ("Yes to all recommendations"), on the resilience and bed-flow practice audit (project files `audits-1-dec/resilience-practice/`).
+- **Decision:** (1) The idle sign-out keeps turning a phone's alerts off, and every sign-in on a phone asks "Turn phone alerts on for this desk?"; the Alerts screen shows one line when this phone will not buzz. (2) The "Restricted" and "Confidential" patient label is removed until the privacy officer defines it (D-311), because nothing can set it. (3) After a recorded outage, a person may type the real time of an admission, discharge or transfer done on paper, inside the recorded outage window; it is optional and shows as "Entered late, happened at 02:10". (4) A stay with no expected discharge date is prompted after 48 hours, never blocked. (5) The bed meeting agenda gains "Discharges today and tomorrow", and its actions gain "Escalate to executive on call" and "Review bed closure"; staffing waits for a clinical ruling. (6) The offline notice gives the pack's taken time and this desk's last print time ("never printed" when none), not "printed or saved at". (7) The downtime pack carries the bed-by-bed list for the desk's own wards.
+- **Why:** the audit found the offline notice naming paper that may not exist, a pack that could not say who is in each bed, phone alerts that went quiet without telling anyone, and gaps against common discharge and huddle practice.
+- **Boundary:** (3) keeps D-135's "nothing guessed": the time is typed by a person and the entry time is kept beside it. D-72 (pack in tab memory only) and D-129 (push a prompt only) stand. Mock-up shots before the PR is marked ready. Synthetic data only.
+
+The next free number is D-331.

@@ -25,7 +25,9 @@ import {
   type Admission,
   type LeavingDestination,
   type DischargeBarrier,
+  type DelayedDischargeReason,
 } from "@/components/ward-management/ward-admissions";
+import { DischargeDateMoveReason } from "@/components/ward-management/ward/discharge-date-move-reason";
 import { calendarDateOf, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { resolveSubjectPatient, type ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
@@ -191,6 +193,8 @@ export function WardBoardDetailPanel({
   unit: Unit;
 }) {
   const [dateTimeWrong, setDateTimeWrong] = useState(false);
+  // D-330 item 4: the optional reason for moving a recorded date.
+  const [moveReason, setMoveReason] = useState<DelayedDischargeReason | null>(null);
   // Demo-Actions-AC1-1/2/3: the bed steps here are offered only to a desk whose role may take them
   // (the permission matrix). The site bed manager keeps Record hold-up and sees no step that would
   // save nothing (DESIGN-SYSTEM.md, Actions; F-54).
@@ -258,6 +262,7 @@ export function WardBoardDetailPanel({
     }
     const admission = admissions.find((row) => row.id === selectedTile.key);
     setDateTimeWrong(false);
+    setMoveReason(null);
     if (admission)
       setDateEdit({
         admissionId: admission.id,
@@ -428,6 +433,9 @@ export function WardBoardDetailPanel({
                               actingUnitId: unit.id,
                               admissionId: admission.id,
                               expectedDischargeAt,
+                              ...(admission.expectedDischargeAt !== null && moveReason !== null
+                                ? { reason: moveReason }
+                                : {}),
                             }),
                           "Expected discharge updated.",
                           nameFor(admission.id),
@@ -466,6 +474,9 @@ export function WardBoardDetailPanel({
                           }}
                         />
                       </Field>
+                      {admissions.find((row) => row.id === selectedTile.key)?.expectedDischargeAt != null ? (
+                        <DischargeDateMoveReason value={moveReason} onChange={setMoveReason} />
+                      ) : null}
                       <button type="submit" className={SEC_BUTTON}>
                         Save departure date
                       </button>

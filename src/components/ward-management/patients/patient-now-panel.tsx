@@ -76,7 +76,7 @@ export type PatientNowPanelProps = {
   isTransportBooked: boolean;
   leaveLegal: { form: string; onOrder: boolean };
   liveMovement: Movement | undefined;
-  livePatient: (Patient & { confidential?: boolean }) | undefined;
+  livePatient: Patient | undefined;
   markAbsent: () => void;
   mode: PatientMode;
   movementInForce: boolean;

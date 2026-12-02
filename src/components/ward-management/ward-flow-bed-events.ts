@@ -252,9 +252,19 @@ export function reduceBedEvent(
       if (typeof stayStart === "number" && event.expectedDischargeAt < stayStart) {
         return reject(state, event, "The expected discharge cannot be before the stay began");
       }
+      if (event.reason !== undefined && !isDelayedDischargeReason(event.reason)) {
+        return reject(state, event, `UPDATE_EXPECTED_DISCHARGE reason must be chosen from DELAYED_DISCHARGE_REASONS`);
+      }
       decision.outcome = "accepted";
       decision.reasonCode = "none";
-      return updateExpectedDischargeDate(state, admission, event.expectedDischargeAt, event.now, event.role);
+      return updateExpectedDischargeDate(
+        state,
+        admission,
+        event.expectedDischargeAt,
+        event.now,
+        event.role,
+        event.reason,
+      );
     }
 
     case "CLEAR_STAY_DISCHARGE_BLOCKER": {

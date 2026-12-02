@@ -37,6 +37,7 @@ import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-rest
 import { sameObservation, journeyObservationWins } from "./ward-observation";
 import type { TransportEventHelpers, WardFlowState } from "./ward-flow-reducer";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
+import { enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
 
 /**
  * Handover, transport and arrival: `reduceClinicalEvent`'s cases for these events, moved here
@@ -424,6 +425,23 @@ export function reduceTransportEvent(
       }
       const unit = findUnit(state, movement.acceptedUnitId);
       if (!unit) return reject(state, event, `no unit found for id ${movement.acceptedUnitId}`);
+      // D-330 item 3: an arrival done on paper during a recorded outage may carry its real time. It
+      // is the arrival's timeline fact; `event.now` stays the entry time.
+      const lastStepAt = Math.max(
+        ...[
+          movement.openedAt,
+          movement.stageChanges.at(-1)?.at,
+          movement.transport?.collectedAt,
+          movement.transport?.arrivedAt,
+          movementSourceAdmission(state, movement)?.arrivedAt,
+        ].filter((value): value is number => typeof value === "number" && Number.isFinite(value)),
+      );
+      const lateRefusal = enteredLateRefusal(state, event.happenedAt, event.now, {
+        at: Number.isFinite(lastStepAt) ? lastStepAt : undefined,
+        message: "The time they arrived cannot be before the last recorded step of this journey",
+      });
+      if (lateRefusal) return reject(state, event, lateRefusal);
+      const arrivedAt = happenedAtOr(event);
 
       /**
        * A4-16 (Josh): the receiving ward closes the transfer on arrival and handover. The officer's
@@ -449,7 +467,7 @@ export function reduceTransportEvent(
         decision.reasonCode = "none";
         return replaceMovement(state, movement.id, {
           ...movement,
-          transport: movement.transport && { ...movement.transport, arrivedAt: event.now },
+          transport: movement.transport && { ...movement.transport, arrivedAt },
         });
       }
 
@@ -629,7 +647,7 @@ export function reduceTransportEvent(
                   ...((movement.admissionId ?? linkedAdmission?.id ?? unpulledStayId) === undefined
                     ? {}
                     : { admissionId: movement.admissionId ?? linkedAdmission?.id ?? unpulledStayId }),
-                  at: event.now,
+                  at: arrivedAt,
                 },
               ],
             }
@@ -645,10 +663,10 @@ export function reduceTransportEvent(
         transport:
           movement.transport === undefined || noTransportNeeded
             ? movement.transport
-            : { ...movement.transport, arrivedAt: movement.transport.arrivedAt ?? event.now },
+            : { ...movement.transport, arrivedAt: movement.transport.arrivedAt ?? arrivedAt },
         ...(arrivalException ? { arrivalException } : {}),
         closure: {
-          at: event.now,
+          at: arrivedAt,
           outcome: "arrived",
           reason: noTransportNeeded
             ? "Patient arrived at the accepting unit (no transport needed)"
@@ -659,7 +677,7 @@ export function reduceTransportEvent(
         // `closure.at` above agrees with this entry's `at` — see `StageChange`'s doc comment.
         stageChanges: [
           ...movement.stageChanges,
-          { at: event.now, from: movement.stage, to: "arrived", by: event.role },
+          { at: arrivedAt, from: movement.stage, to: "arrived", by: event.role },
         ],
       };
       const withUnit = replaceUnit(state, unit.id, updatedUnit);
@@ -706,7 +724,7 @@ export function reduceTransportEvent(
             : {}),
           state: "occupied",
           gender: movement.gender,
-          arrivedAt: event.now,
+          arrivedAt,
           ...(arrivalBedNumber === undefined ? {} : { bedNumber: arrivalBedNumber }),
           ...(isBedTurnaround ? { blockReason: "Awaiting clean" } : {}),
         });
@@ -757,8 +775,8 @@ export function reduceTransportEvent(
           bedKind: unpulledBedKind,
           ...(unpulledBedNumber === undefined ? {} : { bedNumber: unpulledBedNumber }),
           state: "occupied",
-          pulledAt: event.now,
-          arrivedAt: event.now,
+          pulledAt: arrivedAt,
+          arrivedAt,
           awayAtEmergencyDepartmentSince: null,
           expectedDischargeAt: null,
           dischargeDateMoves: 0,
@@ -804,7 +822,7 @@ export function reduceTransportEvent(
           withPerson,
           source,
           sendingUnit,
-          event.now,
+          arrivedAt,
           "transferred-to-another-psychiatric-ward",
           event.role,
         );

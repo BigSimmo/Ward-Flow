@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import { Dialog } from "@/components/wf";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
-import { calendarDateOf } from "@/components/ward-management/ward-clock";
+import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { formatDateOfBirth, patientAgeYears } from "@/components/ward-management/ward-patients";
 import { UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
@@ -33,6 +34,7 @@ export function ArrivalIdentityDialog({
   confirmDisabledReason,
   children,
   step = "arrival",
+  enteredLate = false,
 }: {
   open: boolean;
   /** The linked person, when there is one; otherwise the check reads `identity`. */
@@ -42,7 +44,8 @@ export function ArrivalIdentityDialog({
   wardName: string;
   /** Where the person is coming from, when known. */
   comingFrom?: string;
-  onConfirm: () => void;
+  /** D-330 item 3: `happenedAt` is the typed real time, when `enteredLate` offered it and one was typed. */
+  onConfirm: (late: { happenedAt?: Instant }) => void;
   onClose: () => void;
   testId?: string;
   /** Why Record arrival cannot be pressed yet, drawn under it; left out, it can. */
@@ -54,7 +57,15 @@ export function ArrivalIdentityDialog({
    * person. "collection" words the title and button for the collection; the facts are the same.
    */
   step?: "arrival" | "collection";
+  /**
+   * D-330 item 3: offer "It happened earlier (during the outage)" while a recorded outage ended in
+   * the last 24 hours. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
+   */
+  enteredLate?: boolean;
 }) {
+  const late = useEnteredLateField(`${testId}-happened-at`, open);
+  const offerLate = enteredLate && step === "arrival" && late.field !== null;
+  const disabledReason = confirmDisabledReason ?? (offerLate ? late.block : undefined);
   const now = useWardFlowClock(0);
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const age =
@@ -74,8 +85,8 @@ export function ArrivalIdentityDialog({
       secondary={[{ label: "Not yet", onAction: onClose }]}
       primary={{
         label: step === "collection" ? "Identity checked · collected" : "Record arrival",
-        onAction: onConfirm,
-        ...(confirmDisabledReason ? { disabledReason: confirmDisabledReason } : {}),
+        onAction: () => onConfirm(offerLate && late.happenedAt !== undefined ? { happenedAt: late.happenedAt } : {}),
+        ...(disabledReason ? { disabledReason } : {}),
       }}
       data-testid={testId}
     >
@@ -108,6 +119,7 @@ export function ArrivalIdentityDialog({
         ) : null}
       </dl>
       {children}
+      {offerLate ? late.field : null}
     </Dialog>
   );
 }

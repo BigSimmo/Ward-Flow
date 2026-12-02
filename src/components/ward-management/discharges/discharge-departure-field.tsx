@@ -16,6 +16,7 @@ import {
   transportPendingFor,
 } from "@/components/ward-management/ward-left-ward";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import pageStyles from "./discharges-third-edition.module.css";
 
 const TRANSPORT_ITEMS: { id: "" | "waiting" | "collected"; label: string }[] = [
@@ -34,7 +35,17 @@ export function useDischargeDepartureField(
 ) {
   const [answer, setAnswer] = useState<{ releaseId: string; waiting: boolean } | null>(null);
   const { admissions } = useWardFlowSelect("admissions");
-  if (!release) return { field: null, unanswered: false, awaitingTransport: false, asksFor: () => false };
+  // D-330 item 3: after a recorded outage, the real time they left may be typed.
+  const late = useEnteredLateField("ward-discharge-departure-happened-at", release?.id);
+  if (!release)
+    return {
+      field: null,
+      unanswered: false,
+      awaitingTransport: false,
+      asksFor: () => false,
+      happenedAt: undefined,
+      lateBlock: undefined,
+    };
   // The same reading as the ward board and the reducer: the stay's own hold-up counts too.
   const stay = admissions.find((admission) => admission.id === release.admissionId);
   const pending = stay ? transportPendingFor(stay, [release]) : releaseTransportPending(release);
@@ -72,10 +83,13 @@ export function useDischargeDepartureField(
           />
         </div>
       ) : null}
+      {late.field ? <div className={pageStyles.departDest}>{late.field}</div> : null}
     </>
   );
   return {
     field,
+    happenedAt: late.happenedAt,
+    lateBlock: late.block,
     unanswered: destination === "" || (asks && waiting === undefined),
     awaitingTransport: waiting === true,
     /** Audit three #32: whether choosing `next` would still leave the transport question to answer. */
@@ -97,7 +111,10 @@ export function DischargeRecordDeparture({
 }: {
   variant: "pri" | "sec";
   destination: LeavingDestination | "";
-  departure: Pick<ReturnType<typeof useDischargeDepartureField>, "unanswered" | "awaitingTransport" | "asksFor">;
+  departure: Pick<
+    ReturnType<typeof useDischargeDepartureField>,
+    "unanswered" | "awaitingTransport" | "asksFor" | "lateBlock"
+  >;
   onChoose: (destination: LeavingDestination) => void;
   onRecord: (destination: LeavingDestination, awaitingTransport: boolean) => void;
 }) {
@@ -129,9 +146,9 @@ export function DischargeRecordDeparture({
       className={className}
       data-testid="ward-discharge-record-departure"
       // #84: the kit disabled button and its reason, not a browser-disabled one.
-      disabledReason={departure.unanswered ? "Say if their transport has come" : undefined}
+      disabledReason={departure.unanswered ? "Say if their transport has come" : departure.lateBlock}
       onClick={() => {
-        if (departure.unanswered) return;
+        if (departure.unanswered || departure.lateBlock) return;
         onRecord(destination, departure.awaitingTransport);
       }}
     >

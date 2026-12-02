@@ -121,7 +121,7 @@ function ShortPrintRow({ row }: { row: CensusRow }) {
       </td>
       <td>
         <b>{row.name}</b> <span className={styles.mono}>{row.umrn}</span>
-        {row.confidential ? <span className={styles.restricted}>Restricted</span> : null}
+        {/* D-330 item 2: no "Restricted" label. */}
       </td>
       <td>
         {row.group === "ask" ? (

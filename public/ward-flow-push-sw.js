@@ -24,11 +24,17 @@ const FALLBACK = { title: "BedChart: act now", body: "Open Alerts to review. Syn
 const PUSH_WHERE = "(?:BedChart network|Ward Flow network|\\d{1,5} sites|[A-Za-z0-9][A-Za-z0-9 '&.()-]{0,59})";
 const PUSH_TITLES = [
   /^(?:BedChart|Ward Flow): \d{1,5} new act now items?$/,
+  // D-330 item 1: the desk's current total waiting, not the batch size.
+  /^(?:BedChart|Ward Flow): \d{1,5} act now items? waiting$/,
+  // D-329 item 3: a Pull now just sent.
+  /^BedChart: Pull now\. A bed is needed\.$/,
+  /^BedChart: \d{1,5} Pull now requests$/,
   /^(?:BedChart|Ward Flow): \d{1,5} new or changed transport jobs?$/,
   /^(?:BedChart|Ward Flow): \d{1,5} updates? for your team$/,
 ];
 const PUSH_BODIES = [
   new RegExp(`^${PUSH_WHERE}\\. Open (?:Alerts|Transport jobs) to review\\. Synthetic demo data\\.$`),
+  /^Open Alerts to answer\. Synthetic demo data\.$/,
   /^A referral answered, or a client admitted or discharged\. Open Alerts to review\. Synthetic demo data\.$/,
 ];
 // One notification slot per kind, as pushPayload tags them: act-now rows (the default), an

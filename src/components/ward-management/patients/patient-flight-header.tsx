@@ -48,7 +48,7 @@ export function PatientFlightHeader({
 }: {
   displayName: string;
   preferredName?: string | null;
-  patient?: Patient & { confidential?: boolean };
+  patient?: Patient;
   displayToday: Date;
   isLiveBedflow: boolean;
   /** Not active records: the same band hero, with no stepper, no timers and no red. */
@@ -112,11 +112,7 @@ export function PatientFlightHeader({
           PT1: with the at a glance row, the interpreter shows once, under Alerts. */}
       {tags}
       {glance ? null : interpreterTag}
-      {patient?.confidential ? (
-        <span className={styles.v6Confidential} data-testid="ward-patient-confidential-pill">
-          Confidential
-        </span>
-      ) : null}
+      {/* D-330 item 2: the "Confidential" pill is removed until the privacy officer defines it (D-311). */}
     </span>
   );
   const isPhone = useIsPhone();

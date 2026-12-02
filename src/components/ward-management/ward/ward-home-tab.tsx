@@ -1095,12 +1095,20 @@ export function WardHomeTab({
   const routeRole = useRouteRole();
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
   const arriveRowMovement = movements.find((item) => item.id === arriveRowId);
-  function recordRowArrival(movement: Movement) {
+  /** `happenedAt`: D-330 item 3, the typed real time of an arrival done on paper in an outage. */
+  function recordRowArrival(movement: Movement, happenedAt?: number) {
     priorRejectionCountRef.current = rejections.length;
     const who = resolvePatientIdentity(movement).displayName;
     runStep(
       // Screens send the route's role; the shell's desk stamp decides (D-222).
-      { type: "PATIENT_ARRIVED", role: routeRole, now, movementId: movement.id, actingUnitId: unit.id },
+      {
+        type: "PATIENT_ARRIVED",
+        role: routeRole,
+        now,
+        movementId: movement.id,
+        actingUnitId: unit.id,
+        ...(happenedAt === undefined ? {} : { happenedAt }),
+      },
       {
         success: arrivalRecordedWords(who, movement, bedsList ?? []),
         who,
@@ -1783,9 +1791,10 @@ export function WardHomeTab({
           wardName={unit.name}
           comingFrom={arriveRowMovement ? originPlaceLabel(arriveRowMovement) : undefined}
           onClose={() => setArriveRowId(null)}
-          onConfirm={() => {
+          enteredLate
+          onConfirm={(late) => {
             setArriveRowId(null);
-            recordRowArrival(arriveRowMovement);
+            recordRowArrival(arriveRowMovement, late.happenedAt);
           }}
         />
       ) : null}

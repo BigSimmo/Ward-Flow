@@ -1,5 +1,6 @@
 import { pulledBedAvailability } from "./ward-ready-beds";
 import { leftWardRefusal } from "./ward-left-ward";
+import { enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
 import { withoutRecordNumbers } from "./ward-patient-resolver";
 import { validCareChange, careChangeRefusal, applyCareChange, emptyCareJourney } from "./ward-care-journey";
 import { PROTECTED_REFUSAL_REASONS, UNLINKED_CARE_REFUSAL } from "./ward-protected-refusal-reasons";
@@ -485,6 +486,12 @@ export function reduceProtectedRecordEvent(
   if (!isLeavingDestination(event.leavingDestination)) return deny("invalid-payload");
   if (admission.state !== "occupied") return deny("transition");
   if (admission.arrivedAt !== null && event.now < admission.arrivedAt) return deny("invalid-payload");
+  // D-330 item 3: a discharge done on paper during a recorded outage may carry its real time.
+  const lateRefusal = enteredLateRefusal(state, event.happenedAt, event.now, {
+    at: admission.arrivedAt,
+    message: "The time they left cannot be before they arrived",
+  });
+  if (lateRefusal) return deny("invalid-payload", "denied", lateRefusal);
 
   // Involuntary patient discharge boundary (WA Mental Health Act 2014), one rule with the bed drawer.
   if (departureNeedsPaperAuthority(state, admission, event.leavingDestination))
@@ -508,7 +515,15 @@ export function reduceProtectedRecordEvent(
   if (leftWardProblem) return deny("transition", "denied", leftWardProblem);
   return appendAudit(
     state,
-    departAdmission(state, admission, unit, event.now, event.leavingDestination, event.role, awaitingTransport),
+    departAdmission(
+      state,
+      admission,
+      unit,
+      happenedAtOr(event),
+      event.leavingDestination,
+      event.role,
+      awaitingTransport,
+    ),
     event,
     {
       outcome: "accepted",

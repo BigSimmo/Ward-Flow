@@ -9,7 +9,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // untyped backend module. The tests below run its real output through the worker.
 type PushPayload = { title: string; body: string; url: string; tag: string };
 const { pushPayload } = (await import(new URL("../backend/ward-flow/push.mjs", import.meta.url).href)) as {
-  pushPayload: (alerts: readonly { id: string; site: string | null; kind?: string }[]) => PushPayload;
+  pushPayload: (
+    alerts: readonly { id?: string; site: string | null; kind?: string }[],
+    waiting?: number,
+  ) => PushPayload;
 };
 
 /**
@@ -451,6 +454,22 @@ describe("what a push may show (PS-13)", () => {
     ],
   ])("shows the fallback words for %s", async (_label, title, body) => {
     expect(await shown({ title, body, url: "/bedchart/alerts" })).toEqual({ ...FALLBACK, url: "/bedchart/alerts" });
+  });
+
+  it.each([
+    ["the desk's total waiting (D-330 item 1)", [{ id: "x", site: "Royal Perth Hospital", kind: "act-now" }], 4],
+    ["a Pull now", [{ id: "p", site: "Royal Perth Hospital", kind: "pull-now" }], undefined],
+    [
+      "two Pull now requests",
+      [
+        { site: null, kind: "pull-now" },
+        { site: null, kind: "pull-now" },
+      ],
+      undefined,
+    ],
+  ])("shows the server's own words for %s as sent", async (_label, alerts, waiting) => {
+    const payload = pushPayload(alerts, waiting);
+    expect(await shown(payload)).toEqual({ title: payload.title, body: payload.body, url: payload.url });
   });
 
   it("checks the title and body separately, and keeps the length limits", async () => {
