@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffectiveWardAccess } from "../shell/ward-access-store";
+import { readWardAccessSnapshot, useEffectiveWardAccess } from "../shell/ward-access-store";
 
 import { Flag, Keyboard, ListChecks, ListTodo, Search, UserRound, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -38,7 +38,7 @@ import { useTourFacts } from "./ward-tour-facts";
 import { HelpDesk, HelpKeys, HelpNews } from "./ward-help-views";
 import { HelpReport } from "./ward-help-report-view";
 import { WardHelpChecklistView } from "./ward-help-checklist-view";
-import { markWhatsNewSeen, unseenWhatsNew, WHATS_NEW, WHATS_NEW_STORAGE_KEY } from "./ward-whats-new";
+import { markWhatsNewSeen, unseenWhatsNew, WHATS_NEW, WHATS_NEW_STORAGE_KEY, whatsNewForDesk } from "./ward-whats-new";
 
 /**
  * Help's four tabs are How do I…, Common questions, Reference and What's new; Your desk and Shortcuts
@@ -99,7 +99,7 @@ function readUnread(): number {
     // Without storage nothing can be marked seen, so no dots are drawn (as the corner card).
     return 0;
   }
-  return unseenWhatsNew(seen, NEWS).length;
+  return unseenWhatsNew(seen, NEWS, readWardAccessSnapshot().access.role).length;
 }
 
 type WardHelpSheetProps = {
@@ -777,7 +777,7 @@ function WardHelpSheetView({
           ) : null}
           {tab === "new" ? (
             <HelpNews
-              entries={NEWS}
+              entries={NEWS.filter((entry) => whatsNewForDesk(entry, access.role))}
               unread={unread}
               onSeen={() => {
                 markWhatsNewSeen();

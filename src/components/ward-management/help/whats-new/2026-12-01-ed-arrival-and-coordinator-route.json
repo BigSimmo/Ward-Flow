@@ -1,3 +1,5 @@
 {
-  "line": "Ask for a bed now records the ED arrival time, and a referral no ward fits goes to the bed coordinator."
+  "line": "Ask for a bed now records the ED arrival time, and a referral no ward fits goes to the bed coordinator.",
+  "workflow": true,
+  "desks": ["ed", "coordinator", "bed_manager"]
 }

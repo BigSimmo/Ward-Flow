@@ -230,9 +230,15 @@ export function HelpReport({
           </Button>
         </div>
         <p className={s.note} data-testid="ward-help-report-destination">
-          {email
-            ? `Then paste it into an email to ${email}.`
-            : "Then paste it into an email or message to your pilot lead."}
+          {email ? (
+            <>
+              {/* Josh, 2 Dec 2026: a tap opens the reporter's own email to this address, with
+                  nothing filled in; the reporter still writes and sends it (never-build rule). */}
+              Then paste it into an email to <a href={`mailto:${email}`}>{email}</a>.
+            </>
+          ) : (
+            "Then paste it into an email or message to your pilot lead."
+          )}
         </p>
         <p
           className={`${s.footStatus} ${s.reportStatus}`}
