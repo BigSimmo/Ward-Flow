@@ -92,6 +92,8 @@ export function recordViewsStore({
    * elsewhere never crowd those out of the limit: the desks that have opened anything are few, so
    * each is checked here and only those inside are asked for. The HTTP layer refuses everyone else
    * before this runs. `minutes` is the opening's time as minutes from the server's now.
+   * @param {any} view
+   * @param {string | null} [patientId]
    */
   async function recordViews(view, patientId = null) {
     if (!(view.version >= RECORD_ACCESS_MIGRATION)) return [];
@@ -198,6 +200,8 @@ export function recordViewsStore({
    * L10b: reads the access-log report (`views`, plus `openings` and `covers` for coordinators) so
    * `GET /v1/workspace/record-access` verifies locked authority once (`postgres.mjs`) instead of
    * opening three concurrent `currentRecordRead` transactions on the same `view`.
+   * @param {any} view
+   * @param {string | null} [patientId]
    */
   async function recordAccessReport(view, patientId = null) {
     const views = await recordViews(view, patientId);

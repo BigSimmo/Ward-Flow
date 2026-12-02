@@ -135,6 +135,19 @@ export function jsonByteLength(value) {
 /** Migration 10 single-row body limit (`octet_length(body::text) <= 1048576`). */
 export const MAX_RECORD_BYTES = 1_048_576;
 
+/** L8: true when any planned upsert row exceeds migration 10's 1 MiB jsonb body check. */
+export const hasOversizedRecord = (upserts) =>
+  upserts.some((part) => jsonbTextByteLength(part.body) > MAX_RECORD_BYTES);
+
+/** L8: true when PostgreSQL rejected a `workspace_records` body size CHECK (SQLSTATE 23514). */
+export function isRecordSizeConstraintError(error) {
+  const pg = /** @type {{ code?: unknown, table?: unknown, constraint?: unknown } | null | undefined} */ (error);
+  return (
+    pg?.code === "23514" &&
+    (pg.table === "workspace_records" || /workspace_records.*body|body_check/i.test(String(pg.constraint ?? "")))
+  );
+}
+
 /**
  * The UTF-8 byte length of `value` as stored jsonb prints it, which is what every size CHECK in the
  * migrations measures (`octet_length(payload::text)` on a jsonb column). jsonb's text form puts a
@@ -553,6 +566,51 @@ export const conflictRecordType = (collection) => (collection && RECORD_TYPES[co
 export const staleReason = (collection) =>
   `Another desk changed this ${conflictRecordType(collection)} first. Review the latest board before trying again.`;
 
+/** L7: existing-record reference fields mapped to their live collection name in `state`. */
+const RECORD_REFERENCE_COLLECTIONS = {
+  patientId: "patients",
+  movementId: "movements",
+  admissionId: "admissions",
+  sourceAdmissionId: "admissions",
+  referralSourceAdmissionId: "admissions",
+  referralId: "referrals",
+  nextReferralId: "referrals",
+  plannedAdmissionId: "plannedAdmissions",
+  releaseId: "bedReleases",
+  leaveBedId: "leaveBeds",
+  nextLeaveBedId: "leaveBeds",
+  noticeId: "notices",
+  alertId: "broadcastAlerts",
+  reviewId: "auditReviews",
+  handedItemId: "handedItems",
+  callbackId: "carerCallbacks",
+};
+function namedRecordReferences(value, found = [], depth = 0) {
+  if (depth > 8) return found;
+  if (Array.isArray(value)) for (const entry of value) namedRecordReferences(entry, found, depth + 1);
+  else if (isPlainObject(value)) {
+    if (
+      (value.type === "RECORD_BED_MEETING_ACTION" ||
+        value.type === "COMPLETE_BED_MEETING_ACTION" ||
+        value.type === "UNDO_BED_MEETING_ACTION") &&
+      isPlainObject(value.subject) &&
+      typeof value.subject.id === "string" &&
+      (value.subject.kind === "movement" || value.subject.kind === "admission")
+    ) {
+      found.push({
+        collection: value.subject.kind === "movement" ? "movements" : "admissions",
+        recordId: value.subject.id,
+      });
+    }
+    for (const [field, entry] of Object.entries(value)) {
+      if (typeof entry === "string" && Object.hasOwn(RECORD_REFERENCE_COLLECTIONS, field))
+        found.push({ collection: RECORD_REFERENCE_COLLECTIONS[field], recordId: entry });
+      else namedRecordReferences(entry, found, depth + 1);
+    }
+  }
+  return found;
+}
+
 /**
  * As `conflicts`, but names the collection of the first record that clashed: "" for a clash on a
  * field kept whole, `null` for no clash.
@@ -590,5 +648,16 @@ export function conflictingCollection({
       scalarRevision(field) > expectedRevision
     )
       return field;
+  // L7: a command sent against an older revision whose target record was deleted or archived in the
+  // meantime is denied (`after === before`) and absent from live `was`/`now` keys; classify as stale.
+  if (after === before) {
+    const live = splitWorld(before).parts;
+    for (const { collection, recordId } of namedRecordReferences(event)) {
+      if (!Object.hasOwn(before.state, collection)) continue;
+      const key = partKey(collection, recordId);
+      if (live.has(key)) continue;
+      if (checkedFrom(key, { collection }) < priorRevision) return collection;
+    }
+  }
   return null;
 }

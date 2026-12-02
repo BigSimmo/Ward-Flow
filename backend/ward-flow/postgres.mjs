@@ -14,8 +14,9 @@ import {
   conflictingCollection,
   conflictRecordType,
   coveredRecords,
+  hasOversizedRecord,
+  isRecordSizeConstraintError,
   jsonbTextByteLength,
-  MAX_RECORD_BYTES,
   staleReason,
   markerKind,
   planSave,
@@ -788,9 +789,7 @@ export function createWorkspaceStore(
     }
     if (bytes > MAX_WORLD_BYTES) throw new WorkspaceTooLargeError();
     const plan = planSave(row.stored, world, revision, row.core);
-    // L8: match migration 10's per-row 1 MiB CHECK before hitting PostgreSQL so single-row overflows return 413.
-    if (plan.upserts.some((part) => jsonbTextByteLength(part.body) > MAX_RECORD_BYTES))
-      throw new WorkspaceTooLargeError();
+    if (hasOversizedRecord(plan.upserts)) throw new WorkspaceTooLargeError();
     // One round trip under the workspace lock: the workspace row, the records gone and the
     // records changed are written by one statement, so they still commit or fail together.
     await writeRecords(client, plan, at, { revision, core: plan.core });
@@ -967,20 +966,13 @@ export function createWorkspaceStore(
     }
     const last = steps.pop();
     if (!last) return;
-    try {
-      await client.query(
-        steps.length ? `WITH ${steps.map((step, index) => `step${index} AS (${step})`).join(", ")} ${last}` : last,
-        values,
-      );
-    } catch (error) {
-      const pg = /** @type {{ code?: unknown, table?: unknown, constraint?: unknown } | null | undefined} */ (error);
-      if (
-        pg?.code === "23514" &&
-        (pg.table === "workspace_records" || /workspace_records.*body|body_check/i.test(String(pg.constraint ?? "")))
-      )
-        throw new WorkspaceTooLargeError();
+    const sql = steps.length
+      ? `WITH ${steps.map((step, index) => `step${index} AS (${step})`).join(", ")} ${last}`
+      : last;
+    await client.query(sql, values).catch((error) => {
+      if (isRecordSizeConstraintError(error)) throw new WorkspaceTooLargeError();
       throw error;
-    }
+    });
   }
   /** A signed-in bootstrap coordinator's view (no membership), once the server names the list. */
   const bootstrapView = (view) =>
@@ -1447,6 +1439,9 @@ export function createWorkspaceStore(
       // Decision 41 (Josh, 31 Oct 2026): a ward's handover sign-off names its ward. A one-ward desk's
       // ward comes from its membership, as the team does above; a desk working several wards must
       // name one, and commandRefusal keeps it to the desk's own wards.
+      // M6: compute the canonical receipt fingerprint from the pre-injection client payload so
+      // adding or losing ward cover before a retry never turns a replay into a 422 mismatch.
+      const preInjected = event;
       if (
         view?.access?.role === "ward" &&
         view.access.scope.kind === "ward" &&
@@ -1461,6 +1456,13 @@ export function createWorkspaceStore(
       const storable = engine.storableCommand(event);
       // H-0694, H-0179: a whole-network desk is recorded under its own role, never the screen's.
       event = view?.access ? engine.deskCommand(view.access, storable) : storable;
+      const storableClient = preInjected === supplied ? storable : engine.storableCommand(preInjected);
+      const fingerprintedEvent =
+        preInjected === supplied
+          ? event
+          : view?.access
+            ? engine.deskCommand(view.access, storableClient)
+            : storableClient;
       // Audit E-06: a guard refusal is a refusal with its reason, like any other, not a bad request.
       const privacyRefusal = engine.privacyRefusal(event);
       if (!privacyRefusal && !engine.validCommand(event)) throw new Error("invalid-command");
@@ -1478,12 +1480,12 @@ export function createWorkspaceStore(
             ),
           )
           .digest("hex");
-      const fingerprint = fingerprintOf(event);
-      // Audit F-01: a receipt written before file content was dropped was fingerprinted with it, so
-      // an older tab retrying that same command still matches its receipt.
-      const legacyFingerprint = supplied === event ? fingerprint : fingerprintOf(supplied);
-      // A receipt written before the desk role was stamped holds the stored, unstamped command.
-      const unstampedFingerprint = storable === event ? fingerprint : fingerprintOf(storable);
+      const fingerprint = fingerprintOf(fingerprintedEvent);
+      // Audit F-01 & M6: keep matching older/in-flight receipts fingerprinted with file content,
+      // unstamped roles, or server-injected unitId.
+      const legacyFingerprint = supplied === fingerprintedEvent ? fingerprint : fingerprintOf(supplied);
+      const unstampedFingerprint = storable === fingerprintedEvent ? fingerprint : fingerprintOf(storable);
+      const injectedFingerprint = event === fingerprintedEvent ? fingerprint : fingerprintOf(event);
       let queued = false;
       /** The archive count this save leaves, kept for later reads once the save commits (PS-11). */
       let archiveSettled = null;
@@ -1519,7 +1521,9 @@ export function createWorkspaceStore(
         if (previous.rowCount) {
           row.archived = await archivedCount(client, row.payload, row.revision);
           const receipt = previous.rows[0];
-          if (![fingerprint, legacyFingerprint, unstampedFingerprint].includes(receipt.fingerprint))
+          if (
+            ![fingerprint, legacyFingerprint, unstampedFingerprint, injectedFingerprint].includes(receipt.fingerprint)
+          )
             return {
               status: 422,
               body: {
