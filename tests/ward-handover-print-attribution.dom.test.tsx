@@ -164,3 +164,18 @@ it("keeps one ResizeObserver across re-renders instead of rebuilding it each ren
     vi.unstubAllGlobals();
   }
 });
+
+it("says a sheet printed in training is a training copy (Josh, 2 Dec 2026)", async () => {
+  const { startTraining, stopTraining } = await import("@/components/ward-management/demo-reset/ward-training-mode");
+  setWardFeatureFlagOnDevice("role-access", true);
+  setWardAccess({ role: "ward", scope: { kind: "ward", unitIds: ["brm-adult-secure"] } });
+  startTraining();
+  try {
+    renderSheet(NOW_ANCHOR);
+    for (const stamp of screen.getAllByTestId("ward-print-attribution")) {
+      expect(stamp).toHaveTextContent("Training copy, practice patients only. Synthetic data.");
+    }
+  } finally {
+    stopTraining();
+  }
+});
