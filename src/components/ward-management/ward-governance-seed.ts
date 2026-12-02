@@ -41,8 +41,8 @@ export function governanceSeedEnabled(env?: Record<string, string | undefined>):
     if (dataMode && dataMode !== "prototype") return false;
     return true;
   }
-  if (typeof process === "undefined") return true;
   if (process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true") return false;
+  if (typeof process === "undefined") return true;
   if (process.env.WARD_SHARED_ENABLED === "true") return false;
   const dataMode = process.env.WARD_DATA_MODE?.trim();
   if (dataMode && dataMode !== "prototype") return false;
