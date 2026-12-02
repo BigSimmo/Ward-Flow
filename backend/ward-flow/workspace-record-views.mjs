@@ -113,10 +113,18 @@ export function recordViewsStore({
       // opening that may be logged pays for reading and scoping the whole board. The insert below
       // checks both again under its lock.
       const since = new Date(at.getTime() - VIEW_REPEAT_MS);
+      // A movement view passed a `WF-*` journey ID is stored under its canonical `PT-*` patient ID
+      // once resolved inside `currentRecordRead`, so when rate-limited only short-circuit early if
+      // this desk has no recent movement view that could match it.
+      const movementLookup = surface === "movement" && typeof patientId === "string" && !patientId.startsWith("PT-");
       const { rows: recent } = await pool
         .query(
-          "SELECT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $7::uuid AND patient_id=$3 AND surface=$4 AND viewed_at > $5) AS repeated, (SELECT count(*) FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND viewed_at > $5) >= $6 AS limited",
-          [workspaceId, view.actorId, patientId, surface, since, VIEW_RATE_LIMIT, view.membershipId ?? null],
+          movementLookup
+            ? "SELECT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $6::uuid AND surface=$3 AND viewed_at > $4) AS repeated, (SELECT count(*) FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND viewed_at > $4) >= $5 AS limited"
+            : "SELECT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $7::uuid AND patient_id=$3 AND surface=$4 AND viewed_at > $5) AS repeated, (SELECT count(*) FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND viewed_at > $5) >= $6 AS limited",
+          movementLookup
+            ? [workspaceId, view.actorId, surface, since, VIEW_RATE_LIMIT, view.membershipId ?? null]
+            : [workspaceId, view.actorId, patientId, surface, since, VIEW_RATE_LIMIT, view.membershipId ?? null],
         )
         .catch((error) => {
           forgetVersionOnMissing(error);
@@ -129,22 +137,8 @@ export function recordViewsStore({
           if (current?.access?.role === "executive")
             return { status: 403, body: { error: "Record access is not part of your role" } };
           if (!stored || !engine.validWorld(stored.payload)) return { status: 200, body: { logged: false } };
-          // Recheck the repeat window at the refreshed time after both locks. A preliminary repeat
-          // may have expired while waiting, and its earlier authority never authorises this reply.
-          const { rows: lockedRecent } = await client.query(
-            "SELECT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $7::uuid AND patient_id=$3 AND surface=$4 AND viewed_at > $5) AS repeated, (SELECT count(*) FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND viewed_at > $5) >= $6 AS limited",
-            [
-              workspaceId,
-              current.actorId,
-              patientId,
-              surface,
-              new Date(loggedAt.getTime() - VIEW_REPEAT_MS),
-              VIEW_RATE_LIMIT,
-              current.membershipId ?? null,
-            ],
-          );
-          if (lockedRecent[0]?.limited && !lockedRecent[0]?.repeated) return { status: 200, body: { logged: false } };
-          const { state } = engine.scopeWorld(stored.payload, current.access, loggedAt, current.grants);
+          const scopedView = engine.scopeWorldForRecordAccess(stored.payload, current.access, loggedAt, current.grants);
+          const { state } = scopedView;
           const visible =
             surface === "patient"
               ? state.patients.some((patient) => patient.id === patientId)
@@ -154,21 +148,50 @@ export function recordViewsStore({
                   state.movements.some((movement) => movement.patientId === patientId)
                 : state.movements.some((movement) => movement.id === patientId || movement.patientId === patientId);
           if (!visible) return { status: 404, body: { error: "That record is not one this desk can open" } };
-          // A movement page names its journey; the detail is its patient's.
-          const opened = state.patients.some((patient) => patient.id === patientId)
-            ? patientId
-            : state.movements.find((movement) => movement.id === patientId)?.patientId;
-          const patient = state.patients.find((candidate) => candidate.id === opened);
+          // A movement page names its journey; resolve to its canonical patient ID when identified
+          // so audit queries, break-glass attribution, and repeat deduplication share one key,
+          // while falling back to the movement ID on unidentified journeys (never null/undefined).
+          const opened =
+            surface === "movement"
+              ? state.patients.some((patient) => patient.id === patientId)
+                ? patientId
+                : state.movements.find((movement) => movement.id === patientId)?.patientId
+              : state.patients.some((patient) => patient.id === patientId)
+                ? patientId
+                : undefined;
+          const patient = opened ? state.patients.find((candidate) => candidate.id === opened) : undefined;
+          const canonicalPatientId = patient?.id ?? patientId;
+          // [H7]: withhold the 24-field `recordDetailOf(patient)` when visibility rests solely on
+          // a catchment `datesOnlyAdmission`, while still logging and returning 200 `{ opened, logged }`.
+          const canReadDetail = Boolean(patient && scopedView.hasFullPatientAccess(canonicalPatientId));
+          // Recheck the repeat window at the refreshed time after both locks using the canonical ID.
+          // A preliminary repeat may have expired while waiting, and earlier authority never authorises this reply.
+          const repeatSince = new Date(loggedAt.getTime() - VIEW_REPEAT_MS);
+          const { rows: lockedRecent } = await client.query(
+            "SELECT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $7::uuid AND patient_id=$3 AND surface=$4 AND viewed_at > $5) AS repeated, (SELECT count(*) FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND viewed_at > $5) >= $6 AS limited",
+            [
+              workspaceId,
+              current.actorId,
+              canonicalPatientId,
+              surface,
+              repeatSince,
+              VIEW_RATE_LIMIT,
+              current.membershipId ?? null,
+            ],
+          );
+          if (lockedRecent[0]?.limited && !lockedRecent[0]?.repeated) return { status: 200, body: { logged: false } };
           const sent = (logged) => ({
             status: 200,
             body: {
               logged,
               ...(patient
-                ? {
-                    opened: patient.id,
-                    detail: recordDetailOf(patient),
-                    generation: stored.payload.state.worldGeneration,
-                  }
+                ? canReadDetail
+                  ? {
+                      opened: canonicalPatientId,
+                      detail: recordDetailOf(patient),
+                      generation: stored.payload.state.worldGeneration,
+                    }
+                  : { opened: canonicalPatientId }
                 : {}),
             },
           });
@@ -182,10 +205,10 @@ export function recordViewsStore({
                 current.membershipId ?? null,
                 current.access.role,
                 current.access.scope,
-                patientId,
+                canonicalPatientId,
                 surface,
                 loggedAt,
-                new Date(loggedAt.getTime() - VIEW_REPEAT_MS),
+                repeatSince,
                 VIEW_RATE_LIMIT,
               ],
             )
@@ -197,14 +220,7 @@ export function recordViewsStore({
           if (rowCount > 0) return sent(true);
           const { rows: again } = await client.query(
             "SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $6::uuid AND patient_id=$3 AND surface=$4 AND viewed_at > $5",
-            [
-              workspaceId,
-              current.actorId,
-              patientId,
-              surface,
-              new Date(loggedAt.getTime() - VIEW_REPEAT_MS),
-              current.membershipId ?? null,
-            ],
+            [workspaceId, current.actorId, canonicalPatientId, surface, repeatSince, current.membershipId ?? null],
           );
           return again.length ? sent(false) : { status: 200, body: { logged: false } };
         },
