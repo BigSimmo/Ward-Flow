@@ -43,7 +43,7 @@ describe("shared build settings (CB-5)", () => {
       "https://zakzoemeedfepxcstsou.supabase.co/extra",
     ]) {
       expect(sharedBuildSettingProblems({ ...READY, NEXT_PUBLIC_WARD_SUPABASE_URL: badSupabaseUrl })).toEqual([
-        "NEXT_PUBLIC_WARD_SUPABASE_URL must match the pinned Ward Flow Supabase origin.",
+        "NEXT_PUBLIC_WARD_SUPABASE_URL must match the pinned Supabase project address.",
       ]);
     }
     expect(

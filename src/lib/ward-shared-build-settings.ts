@@ -32,7 +32,7 @@ function supabaseAddressProblem(value: string | undefined): string | null {
   if (baseProblem) return baseProblem;
   const normalized = value!.trim().replace(/\/$/, "");
   if (normalized !== PINNED_WARD_SUPABASE_ORIGIN) {
-    return "NEXT_PUBLIC_WARD_SUPABASE_URL must match the pinned Ward Flow Supabase origin.";
+    return "NEXT_PUBLIC_WARD_SUPABASE_URL must match the pinned Supabase project address.";
   }
   return null;
 }
