@@ -69,7 +69,7 @@ describe("Discharges: Confirm date confirms", () => {
     fireEvent.click(within(row!).getByRole("button", { name: "Confirm date" }));
     await waitFor(() => expect(stateOf(id)).toBe("confirmed"));
     const undo = await screen.findByRole("button", { name: /^Undo/ });
-    expect(screen.getByText(/signed off/)).toBeInTheDocument();
+    expect(screen.getByText(/Date confirmed for/)).toBeInTheDocument();
 
     fireEvent.click(undo);
     await waitFor(() => expect(stateOf(id)).toBe("expected"));

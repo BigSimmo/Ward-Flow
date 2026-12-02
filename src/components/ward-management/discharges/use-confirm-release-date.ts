@@ -39,7 +39,7 @@ export function useConfirmReleaseDate(
         actingUnitId: release.unitId,
       },
       {
-        success: `${who} signed off`,
+        success: `Date confirmed for ${who}`,
         who,
         undo: (at) => ({
           type: "UNDO_RELEASE_STEP",
@@ -48,7 +48,7 @@ export function useConfirmReleaseDate(
           releaseId: release.id,
           actingUnitId: release.unitId,
         }),
-        undone: `Sign off undone for ${who}`,
+        undone: `Date confirmation undone for ${who}`,
       },
     );
   };
