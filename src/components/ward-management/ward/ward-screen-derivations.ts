@@ -38,6 +38,7 @@ import { lockedBedsFree } from "@/components/ward-management/ward-bed-designatio
 import { bedReviewLine } from "../ward-bed-closure-review";
 import { arrivalIsLate } from "./ward-screen-helpers";
 import type { Admission } from "@/components/ward-management/ward-admissions";
+import type { AdmittedLegalUpcoming } from "@/components/ward-management/ward-legal-admitted";
 import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 import type { BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
@@ -477,6 +478,16 @@ type WardLiveFormAlertsInputs = {
    */
   admittedLegalPassed?: readonly Movement[];
   /**
+   * D-330 items 1 and 6: people admitted to this ward on a form whose typed end is within the
+   * Settings bands, or who have no end time typed (`admittedLegalUpcoming`). Left out, none.
+   */
+  admittedLegalUpcoming?: readonly AdmittedLegalUpcoming[];
+  /**
+   * D-330 item 12: this ward's voluntary people whose typed leave return time has passed
+   * (`voluntaryLeaveReturnPassed`). Left out, none.
+   */
+  voluntaryReturnPassed?: readonly { leaveBed: LeaveBed; admission: Admission }[];
+  /**
    * R-HOME-11 (Josh, 14 Nov 2026): how many people on this ward have stayed `longStayPrompt` days
    * with no expected discharge date recorded. Left out or 0, no row.
    */
@@ -492,6 +503,8 @@ export function wardLiveFormAlerts({
   unit,
   dayZero,
   admittedLegalPassed = [],
+  admittedLegalUpcoming = [],
+  voluntaryReturnPassed = [],
   longStayNoPlanCount = 0,
 }: WardLiveFormAlertsInputs) {
   const liveFormAlerts = [
@@ -557,6 +570,39 @@ export function wardLiveFormAlerts({
         movementId: movement.id,
       };
     }),
+    // D-330 items 1 and 6: the same bands before the typed end as an open journey, and one amber
+    // row when no end time is typed. Words only ("Ends 3:42 pm"), never a countdown (D-93).
+    ...admittedLegalUpcoming.map(({ movement, standing }) => {
+      const formWords = legalFormNowWords(movement);
+      const name = resolvePatientIdentity(movement).formalName;
+      const dueAt = currentLegalDueAt(movement);
+      if (standing === "not_recorded" || dueAt === undefined) {
+        return {
+          key: `form-admitted-${movement.id}`,
+          tone: "warning" as const,
+          title: "No end time recorded",
+          countdown: formWords ?? "Legal form",
+          text: `${name}: ${formWords ?? "the form"} has no end time recorded. Type it from the form.`,
+          movementId: movement.id,
+        };
+      }
+      return {
+        key: `form-admitted-${movement.id}`,
+        tone: standing === "soon" ? ("warning" as const) : ("critical" as const),
+        title: formWords ? `${formWords} recorded end time` : "Legal form ending",
+        countdown: typedTimeLine(dueAt, now, dayZero),
+        text: `${name}: recorded due ${typedClock(dueAt, now, dayZero)}.`,
+        movementId: movement.id,
+      };
+    }),
+    // D-330 item 12: a voluntary person's typed return time has passed. Amber, words only.
+    ...voluntaryReturnPassed.map(({ leaveBed, admission }) => ({
+      key: `leave-return-${admission.id}`,
+      tone: "warning" as const,
+      title: "Return time has passed",
+      countdown: `Due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
+      text: `${resolvePatientIdentity(admission).formalName} (voluntary) was due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}, as typed by the ward. No return recorded.`,
+    })),
     ...overdueLeaveBeds.map((leaveBed) => ({
       key: `leave-${leaveBed.id}`,
       tone: "info" as const,

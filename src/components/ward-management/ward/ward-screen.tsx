@@ -2396,7 +2396,13 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           undoPullFor={pullThenArrive.undoPullFor}
           onPullThenArrive={pullThenArrive.onPullThenArrive}
         />
-        <WardPullBedChoice step={pullThenArrive} unitName={unit.name} beds={bedsList} isMixed={isMixed} />
+        <WardPullBedChoice
+          step={pullThenArrive}
+          unitName={unit.name}
+          speciallingPlaces={unit.speciallingCapacity}
+          beds={bedsList}
+          isMixed={isMixed}
+        />
 
         {/* ───────── REFERRALS: the ward's own referral inbox (WH7, WH9) ───────── */}
         <WardScreenReferralsTab

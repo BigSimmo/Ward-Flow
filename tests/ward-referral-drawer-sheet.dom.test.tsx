@@ -523,7 +523,7 @@ describe("referral letter text", () => {
     expect(text).toContain("Still to confirm: Reason, history and referrer contact.");
     expect(text).not.toContain("Reason:");
     expect(text).toContain("REFERRER\nNot recorded");
-    expect(text).toContain("Risks: None selected");
+    expect(text).toContain("Risks: None ticked on the referral");
   });
 
   it("builds an ISBAR note with the send and due times, never the referral number", () => {

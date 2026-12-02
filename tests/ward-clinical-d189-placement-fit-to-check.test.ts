@@ -70,7 +70,7 @@ describe("the fit check's To check group", () => {
     });
     const intake = { riskFlags: [] as string[], medicalClearance: { cleared: false } };
     const rows = fitToCheck(cleared, intake, { riskFlags: ["suicide"] }, NOW, riskFlagLabel);
-    expect(rows[0]).toEqual({ key: "risk", label: "Recorded risk", value: "None recorded" });
+    expect(rows[0]).toEqual({ key: "risk", label: "Recorded risk", value: "None ticked on the referral" });
     expect(rows[1]).toEqual({ key: "escort", label: "Escort need", value: "No" });
     expect(rows[3]?.value).toMatch(/^Cleared at /u);
 

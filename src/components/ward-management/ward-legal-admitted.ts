@@ -1,6 +1,10 @@
 import { admittedStayForArrival, type Admission } from "@/components/ward-management/ward-admissions";
-import { isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
-import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
+import { isClockBreached, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  currentLegalDueAt,
+  currentLegalPosition,
+  currentLegalStanding,
+} from "@/components/ward-management/ward-legal-form-progression";
 import type { Movement } from "@/components/ward-management/ward-model";
 
 /**
@@ -32,5 +36,29 @@ export function admittedLegalExpiryPassed(
   return admittedOnAForm(movements, admissions).filter((movement) => {
     const dueAt = currentLegalDueAt(movement);
     return dueAt !== undefined && isClockBreached(dueAt, now);
+  });
+}
+
+/**
+ * WHERE AN ADMITTED PERSON'S FORM STANDS BEFORE ITS TYPED END (D-330 (Josh, 2 Dec 2026), items 1
+ * and 6). The same Settings bands an open journey gets (`currentLegalStanding`): "urgent" within the
+ * urgent warning (red), "soon" within the soon warning (amber). "not_recorded" is a form still in
+ * force with no end time typed (amber, "No end time recorded", D-329 item 2). A passed end time is
+ * `admittedLegalExpiryPassed`'s, so it is left out here; so is a typed time beyond the soon warning.
+ * Typed times only: nothing is calculated or counted down (D-70, D-93).
+ */
+export type AdmittedLegalUpcoming = { movement: Movement; standing: "urgent" | "soon" | "not_recorded" };
+
+export function admittedLegalUpcoming(
+  movements: readonly Movement[],
+  admissions: readonly Admission[],
+  now: Instant,
+  thresholds: DueSoonThresholds,
+): AdmittedLegalUpcoming[] {
+  return admittedOnAForm(movements, admissions).flatMap((movement): AdmittedLegalUpcoming[] => {
+    const standing = currentLegalStanding(movement, now, thresholds);
+    if (standing === "urgent" || standing === "soon") return [{ movement, standing }];
+    if (standing === "none" && currentLegalPosition(movement).inForce) return [{ movement, standing: "not_recorded" }];
+    return [];
   });
 }

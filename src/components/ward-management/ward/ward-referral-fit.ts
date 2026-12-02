@@ -5,6 +5,7 @@ import {
   type EligibilityGate,
   type GateResult,
 } from "@/components/ward-management/ward-eligibility";
+import { riskFlagsWords } from "@/components/ward-management/referrals/referral-risk-flags";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { observationSummary } from "@/components/ward-management/ward-observation";
 
@@ -104,21 +105,20 @@ export type FitToCheckRow = {
 
 /**
  * The four "to check" rows, each from the record only. Risk flags come from the submitted intake,
- * else the referral letter; "None recorded" when either exists with no flag, "Not recorded" when
+ * else the referral letter; "None ticked on the referral" (or "No known risks" when the sender said so) when either exists with no flag, "Not recorded" when
  * neither does. Escort need is the transport booking's own answer. Medical clearance is the
  * movement's recorded clearance, else the intake's. `riskLabel` turns a flag into words (the
  * referral screens' `riskFlagLabel`), passed in so this file adds no screen-to-screen import.
  */
 export function fitToCheck(
   movement: Pick<Movement, "transport" | "observation" | "medicalClearance">,
-  intake: { riskFlags: readonly string[]; medicalClearance: { cleared: boolean } } | undefined,
+  intake: { riskFlags: readonly string[]; noKnownRisks?: boolean; medicalClearance: { cleared: boolean } } | undefined,
   dossier: { riskFlags: readonly string[] } | undefined,
   now: Instant,
   riskLabel: (flag: string) => string = (flag) => flag,
 ): FitToCheckRow[] {
   const flags = intake?.riskFlags ?? dossier?.riskFlags;
-  const risk =
-    flags === undefined ? "Not recorded" : flags.length === 0 ? "None recorded" : flags.map(riskLabel).join(", ");
+  const risk = flags === undefined ? "Not recorded" : riskFlagsWords(flags, intake?.noKnownRisks, riskLabel);
   const escort = movement.transport === undefined ? "Not recorded" : movement.transport.escortRequired ? "Yes" : "No";
   const clearance = movement.medicalClearance
     ? movement.medicalClearance.cleared

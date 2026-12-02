@@ -132,11 +132,20 @@ export function stayLegalShort(admission: Admission, source: StayLegalSource): s
  * has passed". Not for an absence (its own row), a departed stay or a recorded Voluntary; "legal
  * status not recorded", including a blank status, counts as on an order.
  */
+/**
+ * D-330 (Josh, 2 Dec 2026), item 2: the fail-safe rule for a person away from the ward. Only a
+ * recorded Voluntary is left out; "legal status not recorded", a blank status included, counts as on
+ * an order (as D-69). The absence row and the return-passed row both read this.
+ */
+export function awayStayCountsAsOnOrder(admission: Admission, source: StayLegalSource): boolean {
+  return classifyLegalStatus(stayLegalStatus(admission, source)) !== "voluntary";
+}
+
 export function leaveReturnPassedApplies(
   leaveBed: Pick<LeaveBed, "expectedReturn" | "absentWithoutLeave">,
   admission: Admission | undefined,
   source: StayLegalSource,
 ): admission is Admission {
   if (leaveBed.absentWithoutLeave || !admission || admission.state === "departed") return false;
-  return classifyLegalStatus(stayLegalStatus(admission, source)) !== "voluntary";
+  return awayStayCountsAsOnOrder(admission, source);
 }

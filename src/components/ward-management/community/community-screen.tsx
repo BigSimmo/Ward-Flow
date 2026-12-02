@@ -7,6 +7,7 @@ import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-fo
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { currentCareContactCompleted } from "../ward-care-journey";
+import { followUpWithinWindowCheck } from "../discharges/discharge-follow-up-check";
 import type { DischargeOpenHandle } from "../ward-discharge-records";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
@@ -767,7 +768,15 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     (a) =>
       followUpFilter === "all" ||
       (followUpFilter === "missing_arrangement"
-        ? a.followUp?.state !== "arranged"
+        ? // D-330 item 9: "arranged, no date" is not done; the 7-day window check decides.
+          followUpWithinWindowCheck({
+            followUp: a.followUp,
+            careJourney: a.careJourney,
+            leftAt: a.leftAt,
+            expectedDischargeAt: a.expectedDischargeAt,
+            now,
+            onCto: false,
+          }).warning
         : !currentCareContactCompleted(a.careJourney)),
   );
   const unattributable = admissionsWithNoCommunityTeam(source, sourceReferrals);
