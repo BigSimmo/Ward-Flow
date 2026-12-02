@@ -1530,3 +1530,33 @@ export function seenThroughBreakGlass(
 ): boolean {
   return typeof record.patientId === "string" && breakGlassPatientIds.has(record.patientId);
 }
+
+export type FullPatientAccessScope = Pick<
+  ScopedWorkspace<ScopableWorkspace>,
+  "patients" | "movements" | "referrals" | "admissions" | "datesOnlyAdmissionIds" | "breakGlassPatientIds"
+>;
+
+/**
+ * Whether a scoped workspace holds full-access eligibility for `patientId`, as opposed to
+ * visibility resting solely on a `datesOnlyAdmission`.
+ *
+ * Mirrors `scopeWorkspace`'s `ownPatientIds` + active break-glass grant rule: true when
+ * `patientId` is in `scoped.patients` and either has no `datesOnlyAdmission`, or concurrently
+ * holds a full admission (not in `datesOnlyAdmissionIds`), a visible movement, a visible
+ * referral, or an active break-glass grant (`breakGlassPatientIds`).
+ */
+export function hasFullPatientAccess(scoped: FullPatientAccessScope, patientId: string): boolean {
+  if (!scoped.patients.some((patient) => patient.id === patientId)) return false;
+  if (scoped.breakGlassPatientIds.has(patientId)) return true;
+  let hasDatesOnlyAdmission = false;
+  for (const admission of scoped.admissions) {
+    if (admission.patientId !== patientId) continue;
+    if (!scoped.datesOnlyAdmissionIds.has(admission.id)) return true;
+    hasDatesOnlyAdmission = true;
+  }
+  if (!hasDatesOnlyAdmission) return true;
+  return (
+    scoped.movements.some((movement) => movement.patientId === patientId) ||
+    scoped.referrals.some((referral) => referral.patientId === patientId)
+  );
+}
