@@ -13,7 +13,7 @@ import { observationIsRecorded } from "@/components/ward-management/ward-observa
  * now: a Ready bed (`readyBedsNow`, the shared Ready), the ward open to admissions, nothing blocking
  * the answer (no answer-blocked or override reason) and the observation level recorded (D-188).
  */
-export function acceptCanPullNow({
+function acceptCanPullNow({
   unit,
   movement,
   admissions,
