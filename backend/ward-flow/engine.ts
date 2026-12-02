@@ -58,12 +58,16 @@ import { isValidSharedWardFlowState } from "../../src/components/ward-management
 import { checkSyntheticPayload } from "../../src/lib/synthetic-data-guard";
 import { SITE_FEATURE_SWITCH_ROLE } from "../../src/components/ward-management/ward-site-feature-switches";
 import { boundAudit, PERSISTED_AUDIT_EVENTS } from "../../src/components/ward-management/ward-audit";
+import {
+  governanceSeedEnabled,
+  syntheticGovernanceAuditEvents,
+} from "../../src/components/ward-management/ward-governance-seed";
 import { stampDesk, stampedRole } from "../../src/components/ward-management/ward-desk-stamp";
 import { withoutDeskStamp } from "../../src/components/ward-management/ward-desk-stamp-shape";
 import { cleanReferralFields } from "../../src/components/ward-management/referrals/referral-text-clean";
 import { offlineEntryTime } from "../../src/components/ward-management/ward-offline-entry";
 
-export { checkSyntheticPayload, hasFullPatientAccess };
+export { checkSyntheticPayload, governanceSeedEnabled, hasFullPatientAccess, syntheticGovernanceAuditEvents };
 
 export type SharedWorld = { version: 1; state: WardFlowState; dayZero: string; startedAt: string };
 
