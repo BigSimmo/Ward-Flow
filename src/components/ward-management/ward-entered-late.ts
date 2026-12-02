@@ -1,4 +1,5 @@
 import { formatInstantWithDay, pastInstantFromClockText, type Instant } from "@/components/ward-management/ward-clock";
+import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import type { OutageWindowRecord } from "@/components/ward-management/ward-outage-catch-up";
 
 /**
@@ -103,4 +104,12 @@ export function enteredLateBlock(
   if (reading.kind === "unreadable") return "Type the time it happened as a clock time, for example 2:10 am or 02:10.";
   if (reading.kind === "outside") return `Type a time inside the outage, ${outageSpan(outage, now)}.`;
   return undefined;
+}
+
+/** D-331 item 3: a "they have arrived" step, with the typed real time when one was given. */
+export function arrivedEvent(
+  base: { role: WardFlowRole; now: Instant; movementId: string; actingUnitId: string },
+  happenedAt?: Instant,
+): Extract<WardFlowEvent, { type: "PATIENT_ARRIVED" }> {
+  return { type: "PATIENT_ARRIVED", ...base, ...(happenedAt === undefined ? {} : { happenedAt }) };
 }
