@@ -104,13 +104,28 @@ describe("Night view: Beds promised (mechanism review 1 Dec 2026, item 3)", () =
 
   it("lists open pulled and accepted journeys, and accepted referrals with no bed pulled", () => {
     const expectedMovements = state.movements.filter(
-      (movement) => !movement.closure && (movement.stage === "pulled" || movement.stage === "accepted_awaiting_bed"),
+      (movement) =>
+        !movement.closure &&
+        (movement.stage === "pulled" ||
+          movement.stage === "handover_ready" ||
+          movement.stage === "accepted_awaiting_bed"),
     );
     const movementRows = promised.filter((row) => row.kind !== "referral");
     expect(movementRows.map(idOf).sort()).toEqual(expectedMovements.map((movement) => movement.id).sort());
     for (const row of promised.filter((entry) => entry.kind === "referral")) {
       expect(row.kind === "referral" && row.item.movementId).toBeUndefined();
     }
+  });
+
+  it("keeps a handover-ready journey under Beds promised: its bed stays pulled until collection", () => {
+    const target = state.movements.find((movement) => !movement.closure && movement.stage === "pulled");
+    expect(target).toBeDefined();
+    const handed = state.movements.map((movement) =>
+      movement.id === target?.id ? { ...movement, stage: "handover_ready" as const } : movement,
+    );
+    const rows = nightPromisedBeds(handed, state.referrals, state.units, now);
+    expect(rows.some((row) => row.kind === "pulled" && row.movement.id === target?.id)).toBe(true);
+    expect(nightOnTheWay(handed, now).some((movement) => movement.id === target?.id)).toBe(false);
   });
 
   it("puts pulled beds first, then the rest oldest first", () => {
@@ -123,7 +138,7 @@ describe("Night view: Beds promised (mechanism review 1 Dec 2026, item 3)", () =
     const movingIds = new Set(nightOnTheWay(state.movements, now).map((movement) => movement.id));
     expect(promised.some((row) => row.kind !== "referral" && movingIds.has(row.movement.id))).toBe(false);
     const asMoving = state.movements.map((movement, index) =>
-      !movement.closure && movement.stage === "pulled" && index >= 0
+      !movement.closure && (movement.stage === "pulled" || movement.stage === "handover_ready") && index >= 0
         ? { ...movement, stage: "moving" as const }
         : movement,
     );

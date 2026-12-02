@@ -154,7 +154,8 @@ export function nightPromisedBeds(
   const moving = new Set(nightOnTheWay(movements, now).map((movement) => movement.id));
   const open = queueOrder([...movements], now).filter((movement) => !moving.has(movement.id));
   const pulled: NightPromised[] = open
-    .filter((movement) => movement.stage === "pulled")
+    // Handover ready keeps its pulled bed until collection moves the person to On the way.
+    .filter((movement) => movement.stage === "pulled" || movement.stage === "handover_ready")
     .map((movement) => ({ kind: "pulled", movement }));
   const decidedAt = (referral: Referral, unitId: string): Instant =>
     referral.destinations.find(
