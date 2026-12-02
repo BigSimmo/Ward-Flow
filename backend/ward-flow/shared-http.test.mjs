@@ -1352,3 +1352,53 @@ test("M8: POST /v1/workspace/forecast-history refuses admin even when reason is 
   assert.equal(allowed.status, 200);
   assert.deepEqual(wardRecorded, [{ generation: 0, snapshot }]);
 });
+
+test("L8: PG 23514 on record body size constraint maps to 413 workspace_full while other 23514 stays 500", async () => {
+  for (const constraint of ["workspace_records_body_check", "archived_records_body_check"]) {
+    const { handler, logs } = setup(coordinator, "prototype", {
+      command: async () => {
+        throw Object.assign(new Error("new row violates check constraint"), { code: "23514", constraint });
+      },
+    });
+    const response = await handler(request("/commands", body));
+    assert.equal(response.status, 413, constraint);
+    assert.equal((await response.json()).code, "workspace-full");
+    assert.equal(logs.at(-1).outcome, "workspace_full");
+  }
+  const otherConstraint = setup(coordinator, "prototype", {
+    command: async () => {
+      throw Object.assign(new Error("new row violates check constraint"), {
+        code: "23514",
+        constraint: "other_check",
+      });
+    },
+  });
+  const serverFault = await otherConstraint.handler(request("/commands", body));
+  assert.equal(serverFault.status, 500);
+  assert.equal(otherConstraint.logs.at(-1).outcome, "server_error");
+});
+
+test("L10b: GET /v1/workspace/record-access prefers store.recordAccessReport single-transaction method when available", async () => {
+  const reportCalls = [];
+  const legacyCalls = [];
+  const { handler } = setup(coordinator, "prototype", {
+    recordAccessReport: async (view, patient) => {
+      reportCalls.push([view.access.role, patient]);
+      return { views: [{ id: 1 }], openings: [{ id: 2 }], covers: [{ id: 3 }] };
+    },
+    recordViews: async () => (legacyCalls.push("recordViews"), []),
+    breakGlassOpenings: async () => (legacyCalls.push("breakGlassOpenings"), []),
+    coversGiven: async () => (legacyCalls.push("coversGiven"), []),
+  });
+  const all = await handler(request("/record-access"));
+  assert.equal(all.status, 200);
+  assert.deepEqual(await all.json(), { views: [{ id: 1 }], openings: [{ id: 2 }], covers: [{ id: 3 }] });
+
+  const onePatient = await handler(request("/record-access?patient=PT-0001"));
+  assert.equal(onePatient.status, 200);
+  assert.deepEqual(reportCalls, [
+    ["coordinator", null],
+    ["coordinator", "PT-0001"],
+  ]);
+  assert.deepEqual(legacyCalls, [], "legacy 3-way Promise.all methods are bypassed when recordAccessReport exists");
+});

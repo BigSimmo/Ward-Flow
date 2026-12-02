@@ -653,7 +653,11 @@ export function createSharedHandler({
             return reply(403, { error: "The record access log is not part of your role" }, "role_denied");
           const patient = new URL(request.url).searchParams.get("patient");
           if (patient !== null && !RECORD_ID.test(patient)) return reply(400, { error: "A patient is required" });
-          // #839: both lists are read at once, as each is its own round trip to the database.
+          // L10b: when the store provides `recordAccessReport`, read views, openings and covers
+          // inside one shared `currentRecordRead` transaction instead of three concurrent pool reads.
+          if (typeof store.recordAccessReport === "function")
+            return reply(200, await store.recordAccessReport(view, patient));
+          // #839: fallback for mock/legacy stores without `recordAccessReport`.
           // M58 (D-129): each cover given joins the coordinator's review list beside the openings.
           const [views, openings, covers] = await Promise.all([
             store.recordViews ? store.recordViews(view, patient) : [],
@@ -883,11 +887,19 @@ export function createSharedHandler({
         return reply(503, { error: "Executive reporting is unavailable" }, "report_unavailable");
       if (messageOf(error) === "invalid-command")
         return reply(400, { error: "The command is invalid; no change was saved" });
-      // H-0291: the save would take the workspace past its size limit. It rolled back, so this
-      // change is definitely not saved, and retrying the same change cannot succeed.
+      // H-0291 / L8: the save would take the workspace or a single record past its size limit. It
+      // rolled back, so this change is definitely not saved, and retrying the same change cannot succeed.
+      const recordTooLarge =
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "23514" &&
+        "constraint" in error &&
+        (error.constraint === "workspace_records_body_check" || error.constraint === "archived_records_body_check");
       if (
         (typeof error === "object" && error !== null && "name" in error && error.name === "WorkspaceTooLargeError") ||
-        messageOf(error) === "Workspace too large"
+        messageOf(error) === "Workspace too large" ||
+        recordTooLarge
       )
         return reply(
           413,

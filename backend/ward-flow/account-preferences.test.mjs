@@ -70,6 +70,32 @@ test("before migration 17 the store says Help is not shared, and touches no tabl
   assert.deepEqual(queries, []);
 });
 
+test("L12: full tips_seen and whats_new_seen lists evict by max(at) so re-seen marks stay newest", async () => {
+  const queries = [];
+  const store = accountPreferencesStore({
+    pool: {
+      query: async (sql) => {
+        queries.push(sql);
+        return { rows: [{ tours_seen: [], tips_seen: [], tips_off: null, whats_new_seen: [] }] };
+      },
+    },
+    workspaceId: randomUUID(),
+    schemaVersion: async () => 17,
+    forgetVersionOnMissing: () => {},
+  });
+  await store.recordAccountPreferences({ actorId: randomUUID() }, { tips, whatsNew });
+  assert.equal(queries.length, 1);
+  assert.match(
+    queries[0],
+    /tips_seen = ARRAY\(SELECT mark FROM \(SELECT mark, max\(at\) AS at .* ORDER BY max\(at\) DESC LIMIT 200\)/,
+  );
+  assert.match(
+    queries[0],
+    /whats_new_seen = ARRAY\(SELECT id FROM \(SELECT id, max\(at\) AS at .* ORDER BY max\(at\) DESC LIMIT 200\)/,
+  );
+  assert.doesNotMatch(queries[0], /\bmin\(at\)/);
+});
+
 test("the route keys Help by the signed-in account, checks the body, and answers an older store as not shared", async () => {
   const actor = "33333333-3333-4333-8333-333333333333";
   const seen = [];
@@ -136,7 +162,7 @@ test(
       assert.deepEqual(both, {
         shared: true,
         tours: ["coordinator", "ward"],
-        tips: ["ward:ward", "coordinator:capacity"],
+        tips: ["coordinator:capacity", "ward:ward"],
         whatsNew,
         tipsOff: null,
       });
@@ -157,6 +183,14 @@ test(
       assert.equal(full.tips.length, 200);
       assert.equal(full.tips.at(-1), `ward:topic-${letters(199)}`);
       assert.ok(!full.tips.includes("ward:ward"), "the oldest mark dropped off");
+      // L12: re-seeing the oldest remaining mark refreshes its position so a new mark evicts the
+      // truly oldest untouched item instead.
+      const refreshed = await store.recordAccountPreferences(account, {
+        tips: [`ward:topic-${letters(0)}`, `ward:topic-${letters(200)}`],
+      });
+      assert.equal(refreshed.tips.length, 200);
+      assert.ok(refreshed.tips.includes(`ward:topic-${letters(0)}`), "re-seen oldest mark stays kept");
+      assert.ok(!refreshed.tips.includes(`ward:topic-${letters(1)}`), "oldest untouched mark drops off");
 
       // The table refuses a shape the route would, even if a caller skipped the check.
       await assert.rejects(

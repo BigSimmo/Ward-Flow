@@ -455,3 +455,69 @@ test("every file the engine bundle is built from is under the backend's redeploy
   assert.ok(watched("package-lock.json"), "root packages are rebuilt through the root lockfile");
   assert.equal(watched("src/app/page.tsx", BACKEND_WATCH_PATHS), false);
 });
+
+test("L9: HEAD /healthz succeeds with no body, HEAD /readyz returns 405 before sign-in, and listen() suppresses HEAD bodies", async () => {
+  const { request: httpRequest } = await import("node:http");
+  const { handler, calls } = setup();
+  const getHealth = await handler(healthRequest());
+  const expectedLength = Buffer.byteLength(await getHealth.text());
+  const headHealth = await handler(
+    new Request("http://localhost/healthz", { method: "HEAD", headers: { "x-ward-flow-uptime-token": UPTIME } }),
+  );
+  assert.equal(headHealth.status, 200);
+  assert.equal(await headHealth.text(), "");
+  assert.equal(headHealth.headers.get("content-type"), "application/json");
+  assert.equal(Number(headHealth.headers.get("content-length")), expectedLength);
+
+  // POST /healthz is refused with 405, not 404.
+  const postHealth = await handler(new Request("http://localhost/healthz", { method: "POST" }));
+  assert.equal(postHealth.status, 405);
+  assert.equal(postHealth.headers.get("allow"), "GET, HEAD");
+
+  // HEAD /readyz must return 405 without calling authenticate().
+  const headReady = await handler(new Request("http://localhost/readyz", { method: "HEAD" }));
+  assert.equal(headReady.status, 405);
+  assert.equal(headReady.headers.get("allow"), "GET, OPTIONS");
+  assert.equal(await headReady.text(), "");
+  assert.equal(calls.length, 0, "HEAD /readyz must not run authenticate() before 405");
+
+  // Over real HTTP through listen(), HEAD sends headers only and zero body bytes, even when a
+  // custom handler returns a JSON body.
+  const server = listen(
+    async (req) => {
+      if (new URL(req.url).pathname === "/custom") return Response.json({ hello: "world" });
+      return handler(req);
+    },
+    { ...config, port: 0, host: "127.0.0.1" },
+  );
+  await new Promise((resolve) => server.once("listening", resolve));
+  try {
+    const address = /** @type {import("node:net").AddressInfo} */ (server.address());
+    const sendHead = (path, headers = {}) =>
+      new Promise((resolve, reject) => {
+        const req = httpRequest({ host: "127.0.0.1", port: address.port, path, method: "HEAD", headers }, (res) => {
+          const chunks = /** @type {Buffer[]} */ ([]);
+          res.on("data", (chunk) => chunks.push(chunk));
+          res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+        });
+        req.on("error", reject);
+        req.end();
+      });
+    const healthWire = await sendHead("/healthz", { "x-ward-flow-uptime-token": UPTIME });
+    assert.equal(healthWire.status, 200);
+    assert.equal(healthWire.body.length, 0);
+    assert.equal(Number(healthWire.headers["content-length"]), expectedLength);
+
+    const readyWire = await sendHead("/readyz");
+    assert.equal(readyWire.status, 405);
+    assert.equal(readyWire.body.length, 0);
+    assert.equal(calls.length, 0);
+
+    const customWire = await sendHead("/custom");
+    assert.equal(customWire.status, 200);
+    assert.equal(customWire.body.length, 0);
+    assert.equal(Number(customWire.headers["content-length"]), Buffer.byteLength(JSON.stringify({ hello: "world" })));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
