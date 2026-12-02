@@ -241,6 +241,37 @@ describe("buildActionInbox", () => {
     ).toEqual([]);
   });
 
+  // Mechanism review (1 Dec 2026), item 6: closing a ward flags each accepted or pulled person once.
+  describe("accepted ward closed to admissions", () => {
+    const closedRows = (movements: Movement[], units: ReturnType<typeof allUnits>) =>
+      buildActionInbox(movements, NOW_ANCHOR, units).filter((item) => item.id.startsWith("accepted-ward-closed-"));
+    const wardId = "scgh-adult-open";
+    const withClosed = (isClosed: boolean) =>
+      allUnits().map((unit) => (unit.id === wardId ? { ...unit, isClosed } : unit));
+    const accepted = (id: string, stage: Movement["stage"]) =>
+      movementFrom({ id: id as MovementId, stage, acceptedUnitId: wardId, closure: undefined } as Partial<Movement>);
+
+    it("raises one row for each accepted, pulled or handover-ready person when the ward closes", () => {
+      const movements = [
+        accepted("WF-C01", "accepted_awaiting_bed"),
+        accepted("WF-C02", "pulled"),
+        accepted("WF-C03", "handover_ready"),
+      ];
+      const rows = closedRows(movements, withClosed(true));
+      expect(rows.map((row) => row.movementId).sort()).toEqual(["WF-C01", "WF-C02", "WF-C03"]);
+      expect(rows[0]).toMatchObject({ title: "Accepting ward closed to admissions", tone: "danger" });
+      expect(rows[0]!.detail).toMatch(/^WF-C0\d · .+ closed to admissions\. Confirm with the ward or re-place\.$/);
+    });
+
+    it("raises nothing once the ward reopens", () => {
+      expect(closedRows([accepted("WF-C01", "accepted_awaiting_bed")], withClosed(false))).toEqual([]);
+    });
+
+    it("raises nothing for a person already moving", () => {
+      expect(closedRows([accepted("WF-C04", "moving")], withClosed(true))).toEqual([]);
+    });
+  });
+
   /**
    * ⚠️ **THIS TEST WAS BLIND TO A WHOLE CATEGORY BY CONSTRUCTION, AND ITS OWN NAME SAID SO.**
    *

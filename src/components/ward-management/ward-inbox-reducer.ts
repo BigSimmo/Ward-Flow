@@ -64,6 +64,10 @@ export function inboxItemCompletionState(entries: readonly InboxCompletionEntry[
 export const INBOX_CATEGORIES = {
   /** An accepted destination that is not authorised to hold this patient's legal status. */
   destination_unlawful: { idPrefix: "destination-unlawful-", kind: "fact" },
+  /** Mechanism review (1 Dec 2026), item 6: an accepted or pulled person whose accepting ward has
+   *  since closed to admissions. Act now, one row per open journey. Leaves when the ward reopens, the
+   *  person is re-placed or they move. Remainder is the movement id. */
+  accepted_ward_closed: { idPrefix: "accepted-ward-closed-", kind: "fact" },
   /** A statutory form past its recorded deadline. */
   legal_timing_breached: { idPrefix: "legal-", kind: "fact" },
   /** A bed hold that has lapsed. */

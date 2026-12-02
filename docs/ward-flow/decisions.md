@@ -343,6 +343,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-327](#d-327-access-time-and-release-audit-rulings-1-december-2026)                                                                                                    | Access, time and release audit rulings                                                                        | Active                                           |
 | [D-328](#d-328-a-full-ward-can-be-asked-and-can-accept-before-a-bed-is-ready-1-december-2026)                                                                            | A full ward can be asked and can accept before a bed is ready                                                 | Active                                           |
 | [D-329](#d-329-six-wording-and-alert-rulings-from-the-1-december-audits-1-december-2026)                                                                                 | Six wording and alert rulings from the audits                                                                 | Active                                           |
+| [D-330](#d-330-mechanism-review-five-answers-and-the-top-ten-build-1-december-2026)                                                                                      | Mechanism review: five answers and top-ten build                                                              | Active                                           |
 
 ---
 
@@ -3581,4 +3582,12 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audits found the same thing called different names across screens, and a Pull now reached no locked phone until its answer time had already passed.
 - **Boundary:** words and one push only; no layout change. D-218 stands (this applies it everywhere); D-254's am/pm rule and D-181's reason lists are unchanged. Mock-up shots before the PR is marked ready. Synthetic data only.
 
-The next free number is D-330.
+## D-330. Mechanism review: five answers and the top-ten build (1 December 2026)
+
+- **Date:** 1 December 2026, 10:00 UTC. **Decided by:** Josh, yes to all five question recommendations and to the top-ten list in the mechanism review.
+- **Decision:** (Q1) "Accepted, bed not pulled" lists every accepted referral with no bed pulled, whatever its source; one the engine cannot start a journey from links to the accepting ward. (Q2) A Female or Male gender with recorded sex blank no longer stops a ward accepting; the screen says "Sex not recorded" instead. This amends R7 and answer 9 (T12) for that one case; every other gender review stands. (Q3) An ED bed request can also end as admitted to a medical bed, transferred to another hospital, left before being seen, or died; each frees the bed and transport as discharge does. (Q4) The ward's accept dialog offers "Accept and pull bed" beside "Accept" when a ready bed fits; it records the same two steps. (Q5) "They have left" has an optional "Bed ready now" tick; unticked, the bed is still "Being made ready" (D-179 item 8). Also built: the accept button reads "Accept" everywhere ("at [ward]" only where a ward is picked); sex or gender already on the record is not asked again on a referral; Night shows "Beds promised"; a ward closed to admissions puts one coordinator row per accepted or pulled patient; "Left the department", "Withdraw referral" and "Record no referral" get the standard Undo; "Longest referral wait" and "Longest in ED" replace "Longest wait", and the Tools figure counts only people waiting in ED; Discharges "Confirm date" confirms the shown date with Undo.
+- **Why:** each closes a gap the 1 December mechanism review found: an accepted patient on nobody's list, a skipped box holding up a bed, endings that left a bed held, and steps that could not be put right.
+- **Boundary:** the Tools Ready figure already used the shared Ready (NA3-05); a test now holds it. Where a journey starts (A9-13, D-76), the observation level on every pull (D-188), the accept dialog itself (Q93) and the legal-form gate on discharge are unchanged. An ED outcome itself still has no Undo. Synthetic data only.
+- **Mock-ups:** approved by Josh on 2 December 2026 (decision card, 00:33 UTC).
+
+The next free number is D-331.

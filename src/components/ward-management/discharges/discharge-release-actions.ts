@@ -6,9 +6,10 @@ import { HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-held-u
 import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, type GroupKey } from "./discharge-board-model";
 
 /**
- * The one action a bed release row offers, named for what it needs next (approved 31 Oct 2026). Each
- * opens the release's panel on the part it names (Chase: its barriers; Confirm date: the expected
- * departure date), so no button here records anything on its own.
+ * The one action a bed release row offers, named for what it needs next (approved 31 Oct 2026). Chase
+ * opens the release's panel on its barriers and Open on its milestones. Confirm date (mechanism review,
+ * 1 Dec 2026, item 10) confirms the date the row shows (`CONFIRM_BED_RELEASE`) and offers Undo from
+ * the board; it no longer opens the date control.
  *
  * `canChangeDate`: only the ward or the coordinator can change an expected date (`canChange` in
  * discharge-dependencies-panel.tsx). The site bed manager cannot, so there an expected release offers

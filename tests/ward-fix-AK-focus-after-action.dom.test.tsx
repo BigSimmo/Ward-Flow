@@ -77,7 +77,9 @@ describe("F-57: Home pull", () => {
         </WardFlowProvider>
       </ToastProvider>,
     );
-    const [first] = acceptedReferralsAwaitingPull(flow!.referrals, flow!.units, flow!.movements);
+    const first = acceptedReferralsAwaitingPull(flow!.referrals, flow!.units, flow!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     expect(first, "the seed has an accepted referral with no bed pulled").toBeDefined();
     const row = screen
       .getByTestId("home-accepted-to-pull")
