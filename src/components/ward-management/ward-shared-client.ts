@@ -458,7 +458,13 @@ export class SharedWorkspaceClient {
       }
       if (folded === "invalid" || folded === "reread" || !this.rawPayload) return;
       const { held, value } = reply;
-      const records: ArchivedRecords = { movements: [], referrals: [], broadcastAlerts: [] };
+      const records: ArchivedRecords = {
+        movements: [],
+        referrals: [],
+        broadcastAlerts: [],
+        admissions: [],
+        bedReleases: [],
+      };
       for (const entry of folded.entries) records[entry.collection].push(entry.body);
       // Sender progress is trusted only if bound to this reply's revision and access view, and not
       // older than when the read was asked; a reply without a valid one still shows the records.

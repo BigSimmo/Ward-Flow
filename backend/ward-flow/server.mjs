@@ -186,7 +186,14 @@ export function createHandler({
       return respond(
         200,
         uptimeTokenMatches(uptimeToken, request.headers.get(UPTIME_TOKEN_HEADER))
-          ? { service: "ward-flow-backend", database: await database(), ...(buildId ? { build: buildId } : {}) }
+          ? {
+              service: "ward-flow-backend",
+              database: await database(),
+              // D-330: when the overnight sweep last ran and whether it succeeded, so the uptime
+              // workflow can warn when it goes quiet. Null until the first run after a start.
+              sweep: { lastSweepAt: sweepHeartbeat.lastSweepAt, lastSweepOk: sweepHeartbeat.lastSweepOk },
+              ...(buildId ? { build: buildId } : {}),
+            }
           : { service: "ward-flow-backend", status: "ok", ...(buildId ? { build: buildId } : {}) },
       );
     if (path !== "/readyz") return respond(404, { error: "Not found" });
@@ -376,6 +383,12 @@ export function processCacheNotice(env = process.env, log = (event) => console.i
   return true;
 }
 
+/** D-330: the last sweep's time and outcome, in memory only; reported on the token-protected /healthz. */
+export const sweepHeartbeat = {
+  lastSweepAt: /** @type {string | null} */ (null),
+  lastSweepOk: /** @type {boolean | null} */ (null),
+};
+
 /** One phone-push re-check. A failure is logged with closed diagnostic fields, never exception text. */
 export async function sweepPush(sharedStore, log = logFailure) {
   try {
@@ -390,13 +403,17 @@ export async function sweepPush(sharedStore, log = logFailure) {
  * raised whether or not push is on; then, where push is on, the act-now list is re-checked, since
  * time alone can turn a row red. A failure in one never stops the other.
  */
-export async function sweep(sharedStore, log = logFailure) {
+export async function sweep(sharedStore, log = logFailure, now = () => Date.now()) {
+  let ok = true;
   try {
     await sharedStore.sweepLateNotices();
   } catch (error) {
+    ok = false;
     log({ event: "ward_backend_late_notice_sweep_failure", ...errorFields(error) });
   }
-  if (sharedStore.pushEnabled) await sweepPush(sharedStore, log);
+  if (sharedStore.pushEnabled) await sweepPush(sharedStore, (event) => ((ok = false), log(event)));
+  sweepHeartbeat.lastSweepAt = new Date(now()).toISOString();
+  sweepHeartbeat.lastSweepOk = ok;
 }
 
 /**

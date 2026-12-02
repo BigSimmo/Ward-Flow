@@ -104,6 +104,10 @@ jobs:
           done
           echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "Backend state: $state"
+          # D-330: the overnight sweep's last run, judged in its own step below.
+          last=""
+          if [ "$state" = "up" ]; then last=$(printf '%s' "$body" | jq -r '.sweep.lastSweepAt // empty' 2>/dev/null) || last=""; fi
+          echo "last_sweep=$last" >> "$GITHUB_OUTPUT"
       - name: Sign in as the monitor account and load the shared workspace
         if: ${{ !inputs.test_alert }}
         id: workspace
@@ -170,6 +174,59 @@ jobs:
           curl --silent --max-time 10 --output /dev/null --header "apikey: $PUBLISHABLE_KEY" \
             --header "authorization: Bearer $token" --data '' "$SUPABASE_URL/auth/v1/logout?scope=local" || true
           finish "$state" "$detail"
+      - name: Warn when the overnight sweep has gone quiet
+        # D-330: the five-minute sweep raises late notices and re-checks phone alerts. It reports
+        # when it last ran on /healthz; older than 15 minutes raises (or keeps) one issue.
+        if: ${{ !inputs.test_alert }}
+        id: sweepcheck
+        env:
+          LAST_SWEEP: ${{ steps.check.outputs.last_sweep }}
+        run: |
+          # Stale: last ran over 15 minutes ago. Unknown: hidden answer, older backend or a fresh start.
+          SWEEP=unknown
+          if [ -n "$LAST_SWEEP" ] && last_s=$(date -d "$LAST_SWEEP" +%s 2>/dev/null); then
+            if [ $(( $(date +%s) - last_s )) -gt 900 ]; then SWEEP=stale; else SWEEP=fresh; fi
+          fi
+          echo "Sweep state: $SWEEP"
+          open=$(gh issue list --label sweep-stalled --state open --json number --jq '.[0].number // empty')
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$SWEEP" = "stale" ]; then
+            echo "::warning::The overnight sweep last ran over 15 minutes ago."
+            if [ -z "$open" ]; then
+              gh label create sweep-stalled --color B60205 --description "Overnight sweep has gone quiet" --force
+              gh issue create --label sweep-stalled --title "Overnight sweep has gone quiet" --body "@$OWNER The backend's five-minute sweep (late notices and phone alert re-checks) last ran over 15 minutes ago ($BACKEND_URL/healthz, $run). Late notices and time-driven phone alerts may not be raised. Check the ward-flow-backend service logs in Railway. This issue closes itself when the sweep runs again."
+              echo "alert=Ward Flow: overnight sweep has stopped. Check the backend." >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "$SWEEP" = "fresh" ] && [ -n "$open" ]; then
+            gh issue comment "$open" --body "@$OWNER The sweep is running again ($run)."
+            gh issue close "$open"
+          fi
+      - name: Check the signed-in site (06:00 to 22:00 Perth only)
+        # D-330: the signed-in site sleeps when idle, so it is only asked in staffed hours.
+        if: ${{ !inputs.test_alert }}
+        id: site
+        env:
+          SITE_URL: https://bedchart.com
+        run: |
+          hour=$(TZ=Australia/Perth date +%H)
+          if [ "$((10#$hour))" -lt 6 ] || [ "$((10#$hour))" -ge 22 ]; then echo "Outside 06:00-22:00 Perth; site not checked."; exit 0; fi
+          open=$(gh issue list --label site-down --state open --json number --jq '.[0].number // empty')
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          up=""
+          for attempt in 1 2 3; do
+            if curl --silent --show-error --max-time 30 --fail --output /dev/null "$SITE_URL/api/health"; then up=yes; break; fi
+            [ "$attempt" -lt 3 ] && sleep 31
+          done
+          if [ -n "$up" ]; then
+            if [ -n "$open" ]; then gh issue comment "$open" --body "@$OWNER The signed-in site answers again ($run)."; gh issue close "$open"; fi
+            exit 0
+          fi
+          echo "::warning::The signed-in site did not answer its health check three times."
+          if [ -z "$open" ]; then
+            gh label create site-down --color B60205 --description "Signed-in site not answering" --force
+            gh issue create --label site-down --title "Signed-in site is not answering" --body "@$OWNER The signed-in Ward Flow site ($SITE_URL/api/health) did not answer three times in a row during staffed hours ($run). Check the ward-flow-shared service in Railway. This issue closes itself when it answers again."
+            echo "alert=Ward Flow: the signed-in site is not answering." >> "$GITHUB_OUTPUT"
+          fi
       - name: Raise or close the monitor-not-set-up issue
         if: ${{ !inputs.test_alert }}
         env:
@@ -222,6 +279,7 @@ jobs:
           exit 0
       - name: Raise or close the backend-down issue
         if: ${{ !inputs.test_alert }}
+        id: raise
         env:
           HEALTH: ${{ steps.check.outputs.state }}
           WORKSPACE: ${{ steps.workspace.outputs.state }}
@@ -256,6 +314,7 @@ jobs:
             exit 0
           fi
           if [ -z "$open" ]; then
+            echo "alert=Ward Flow: the shared backend is down ($state). Check Railway and Supabase." >> "$GITHUB_OUTPUT"
             gh label create "$LABEL" --color B60205 --description "Hosted backend not answering" --force
             case "$state" in
               database)
@@ -270,3 +329,17 @@ jobs:
           fi
           if [ -n "$hidden" ]; then echo "$hidden"; fi
           exit 1
+      # D-330 item 1: while BedChart is a demo, a new outage sends one short phone message to Josh
+      # only, with no patient detail. WARD_FLOW_ALERT_PUSH_URL is an ntfy.sh topic URL or any
+      # webhook; unset, this step is skipped cleanly. A named backup person is added before any pilot.
+      - name: Send a phone alert to the owner
+        if: ${{ always() && !inputs.test_alert }}
+        env:
+          PUSH_URL: ${{ secrets.WARD_FLOW_ALERT_PUSH_URL }}
+          MESSAGE: ${{ steps.raise.outputs.alert }}${{ steps.sweepcheck.outputs.alert }}${{ steps.site.outputs.alert }}
+        run: |
+          [ -n "$MESSAGE" ] || exit 0
+          if [ -z "$PUSH_URL" ]; then echo "::notice::Phone alert not sent: WARD_FLOW_ALERT_PUSH_URL is not set."; exit 0; fi
+          echo "::add-mask::$PUSH_URL"
+          curl --silent --max-time 15 --output /dev/null --header "Title: Ward Flow alert" --data "$MESSAGE" "$PUSH_URL" \
+            || echo "::warning::The phone alert did not send."

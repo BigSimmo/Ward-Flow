@@ -107,6 +107,11 @@ export const MIGRATIONS = Object.freeze([
     file: "019-list-revision-and-exports.sql",
     sha256: "dbaa2da14cbdcb99e37e5cfb8dbfcb1291b4d28f7ad16910598db0b0566cd681",
   },
+  {
+    version: 20,
+    file: "020-archive-admissions.sql",
+    sha256: "97c4b58d65c25c135ee1c63644de418f9885a77016fadc2cc6151b82352cd1dd",
+  },
 ]);
 
 export const LATEST_MIGRATION = MIGRATIONS[MIGRATIONS.length - 1].version;
@@ -126,7 +131,8 @@ export const LATEST_MIGRATION = MIGRATIONS[MIGRATIONS.length - 1].version;
  * logged. Before 16 there is no shared forecast history, so each browser keeps its own. Before 17
  * Help is remembered by each browser only, not by the account. Migration 18 adds read-path indexes
  * only, so nothing behaves differently before it. Before 19 a list read is logged once a window
- * with no board revision, and prints, copies and downloads are not logged.
+ * with no board revision, and prints, copies and downloads are not logged. Before 20 departed
+ * admissions are never archived, so the live board keeps them.
  */
 export const MINIMUM_RUNTIME_MIGRATION = 5;
 
@@ -162,6 +168,9 @@ export const PREFERENCES_MIGRATION = 17;
  * revision a list read sent, and takes a print, copy or download (migration 19).
  */
 export const EXPORT_LOG_MIGRATION = 19;
+
+/** D-330 item 2: the first schema whose archive table takes departed admissions (migration 20). */
+export const ADMISSION_ARCHIVE_MIGRATION = 20;
 
 /** Reads one migration's SQL and refuses it when the file no longer matches its recorded checksum. */
 export async function readMigration(migration) {

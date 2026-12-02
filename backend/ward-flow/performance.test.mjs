@@ -1023,13 +1023,17 @@ test("the byte count matches the native JSON's UTF-8 length for accented, emoji 
 
 test("PS-12 and PS-02: one size measurement per save; past the threshold the short window and a limited alert", async () => {
   const world = engine.seedWorld(start);
+  // D-330: the seed's departed stays would now archive at once; this test is about nothing to archive.
+  world.state.admissions = world.state.admissions.map((row) =>
+    row.state === "departed" ? { ...row, leftAt: null } : row,
+  );
   const units = world.state.units.map((unit) => unit.id);
   const windows = [];
   const watching = {
     ...engine,
-    archiveClosed: (value, at, afterMinutes) => {
+    archiveClosed: (value, at, afterMinutes, ...rest) => {
       windows.push(afterMinutes);
-      return engine.archiveClosed(value, at, afterMinutes);
+      return engine.archiveClosed(value, at, afterMinutes, ...rest);
     },
   };
   const alerts = [];
@@ -1082,15 +1086,16 @@ test("PS-02: the shorter window archives closed records the 30 day window keeps,
     stoodDownAt: now - 10 * 24 * 60,
   };
   const state = { ...world.state, broadcastAlerts: [alert] };
-  assert.deepEqual(engine.archiveClosedState(state, now).archived, [], "30 days: kept live");
-  const short = engine.archiveClosedState(state, now, 7 * 24 * 60).archived;
+  // D-330: departed stays follow the same windows (archive-admissions.test.mjs); this test is about alerts.
+  assert.deepEqual(engine.archiveClosedState(state, now, undefined, false).archived, [], "30 days: kept live");
+  const short = engine.archiveClosedState(state, now, 7 * 24 * 60, false).archived;
   assert.deepEqual(
     short.map((record) => record.id),
     ["SYN-ALERT-OLD"],
   );
-  assert.deepEqual(engine.archiveClosedState(state, now, 0).archived.length, 1, "a window under a day is a day");
+  assert.deepEqual(engine.archiveClosedState(state, now, 0, false).archived.length, 1, "a window under a day is a day");
   const recent = { ...alert, stoodDownAt: now - 60 };
-  assert.deepEqual(engine.archiveClosedState({ ...state, broadcastAlerts: [recent] }, now, 0).archived, []);
+  assert.deepEqual(engine.archiveClosedState({ ...state, broadcastAlerts: [recent] }, now, 0, false).archived, []);
 });
 
 test("H-0642: a reset keeps a count and hash of the new scenario's audit entries, not the list", async () => {

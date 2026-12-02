@@ -1108,7 +1108,7 @@ test(
       await assert.rejects(rollBack("./infra/rollback-016-forecast-history.sql"), /not at migration 16/);
       await assert.rejects(rollBack("./infra/rollback-017-account-preferences.sql"), /not at migration 17/);
       await assert.rejects(rollBack("./infra/rollback-018-read-path-indexes.sql"), /not at migration 18/);
-      assert.equal((await owner.query("SELECT max(version) AS v FROM ward_flow.migrations")).rows[0].v, 19);
+      assert.equal((await owner.query("SELECT max(version) AS v FROM ward_flow.migrations")).rows[0].v, 20);
       let beforeRecordsRollback;
       let revision = 2;
       for (const [file, version] of [
