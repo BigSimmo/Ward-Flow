@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffectiveWardAccess } from "../shell/ward-access-store";
+import { readWardAccessSnapshot, useEffectiveWardAccess } from "../shell/ward-access-store";
 
 import { Flag, Keyboard, ListChecks, ListTodo, Search, UserRound, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -99,7 +99,7 @@ function readUnread(): number {
     // Without storage nothing can be marked seen, so no dots are drawn (as the corner card).
     return 0;
   }
-  return unseenWhatsNew(seen, NEWS).length;
+  return unseenWhatsNew(seen, NEWS, readWardAccessSnapshot().access.role).length;
 }
 
 type WardHelpSheetProps = {

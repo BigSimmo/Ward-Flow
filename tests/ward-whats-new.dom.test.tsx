@@ -22,6 +22,7 @@ import {
   cappedWhatsNewSeen,
   markWhatsNewSeen,
   unseenWhatsNew,
+  whatsNewForDesk,
   type WhatsNewEntry,
 } from "@/components/ward-management/help/ward-whats-new";
 import { readWhatsNewEntries, WHATS_NEW_DIR, whatsNewCutoff } from "../scripts/ward-flow/whats-new-list.mjs";
@@ -222,7 +223,7 @@ describe("what's new list", () => {
       for (const name of ["2026-05-04-outside", "2026-05-05-edge", "2026-05-06-inside"])
         rmSync(path.join(folder, `${name}.json`));
       add("2026-11-04-c.json", '{ "line": "C.", "id": "x" }');
-      expect(() => readWhatsNewEntries(root, build)).toThrow(/exactly/);
+      expect(() => readWhatsNewEntries(root, build)).toThrow(/optionally with/);
       rmSync(path.join(folder, "2026-11-04-c.json"));
       add("Nov-4.json", '{ "line": "D." }');
       expect(() => readWhatsNewEntries(root, build)).toThrow(/YYYY-MM-DD/);
@@ -297,5 +298,55 @@ describe("What's new stays out of the way (WF-25)", () => {
     expect(screen.getByTestId("ward-whats-new")).toBeTruthy();
     act(() => markWhatsNewSeen(["2026-10-31-role-names-hidden-names"], true));
     expect(screen.getByTestId("ward-whats-new")).toBeTruthy();
+  });
+});
+
+describe("What's new leads with changes to how people work, for each desk (D-330)", () => {
+  const list: WhatsNewEntry[] = [
+    { id: "2026-12-01-a-wording", date: "2026-12-01", line: "Clearer words." },
+    { id: "2026-12-01-b-ed-flow", date: "2026-12-01", line: "ED requests changed.", workflow: true, desks: ["ed"] },
+    {
+      id: "2026-12-01-c-ward-flow",
+      date: "2026-12-01",
+      line: "Ward Decline changed.",
+      workflow: true,
+      desks: ["ward"],
+    },
+    { id: "2026-12-01-d-tidy", date: "2026-12-01", line: "Tidier lists." },
+  ];
+  const ids = (desk?: string) => unseenWhatsNew(null, list, desk).map((entry) => entry.id);
+
+  it("lists workflow lines first, newest first within each group", () => {
+    expect(ids("coordinator")).toEqual([
+      "2026-12-01-c-ward-flow",
+      "2026-12-01-b-ed-flow",
+      "2026-12-01-d-tidy",
+      "2026-12-01-a-wording",
+    ]);
+  });
+
+  it("shows a desk only the lines for it, and lines naming no desk", () => {
+    expect(ids("ed")).toEqual(["2026-12-01-b-ed-flow", "2026-12-01-d-tidy", "2026-12-01-a-wording"]);
+    expect(whatsNewForDesk(list[1]!, "ward")).toBe(false);
+    expect(whatsNewForDesk(list[1]!, "admin")).toBe(true);
+  });
+
+  it("accepts the optional fields in an entry file and refuses a desk it does not know", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "whats-new-desks-"));
+    try {
+      const dir = path.join(root, WHATS_NEW_DIR);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        path.join(dir, "2026-12-01-flow.json"),
+        JSON.stringify({ line: "A change.", workflow: true, desks: ["ed"] }),
+      );
+      expect(readWhatsNewEntries(root, new Date("2026-12-02T00:00:00Z"))).toEqual([
+        { id: "2026-12-01-flow", date: "2026-12-01", line: "A change.", workflow: true, desks: ["ed"] },
+      ]);
+      writeFileSync(path.join(dir, "2026-12-01-flow.json"), JSON.stringify({ line: "A change.", desks: ["nurse"] }));
+      expect(() => readWhatsNewEntries(root, new Date("2026-12-02T00:00:00Z"))).toThrow(/desks/u);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

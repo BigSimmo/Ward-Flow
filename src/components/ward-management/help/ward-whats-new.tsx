@@ -4,6 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { OverlayPortal } from "@/components/wf";
 
+import { readWardAccessSnapshot } from "@/components/ward-management/shell/ward-access-store";
+
 import { openWardHelp } from "./ward-help-events";
 import { useCornerCardEscape } from "./use-corner-card-escape";
 import styles from "./ward-whats-new.module.css";
@@ -23,7 +25,23 @@ import styles from "./ward-whats-new.module.css";
  * GitHub release notes. Lines describe merged, visible changes only. The stored value is the list of
  * ids this device has seen (older devices stored only the newest id, still read below).
  */
-export type WhatsNewEntry = { readonly id: string; readonly date: string; readonly line: string };
+export type WhatsNewEntry = {
+  readonly id: string;
+  readonly date: string;
+  readonly line: string;
+  /** D-330: the change alters how people work, so the note lists it first and marks it. */
+  readonly workflow?: true;
+  /** D-330: the desks (access roles) the change is for; absent means every desk. */
+  readonly desks?: readonly string[];
+};
+
+/** Desks that see every line, whatever desks it names: they direct the others. */
+const SEES_EVERY_DESK: ReadonlySet<string> = new Set(["coordinator", "admin"]);
+
+/** Whether a desk sees this line: lines naming no desk are for all, and coordinators see all. */
+export function whatsNewForDesk(entry: WhatsNewEntry, desk: string | undefined): boolean {
+  return desk === undefined || entry.desks === undefined || SEES_EVERY_DESK.has(desk) || entry.desks.includes(desk);
+}
 
 // Inlined by the build and the tests (`next.config.ts`, `vitest.config.mts`) as a JSON string.
 declare const __WARD_WHATS_NEW__: string | undefined;
@@ -86,7 +104,11 @@ export const LEGACY_ORDER = [
  * that id and everything before it in the old order (or, for an id not in it, in `list`) are seen. A
  * device that has seen none gets the newest few, as does one whose stored id has since left the list.
  */
-export function unseenWhatsNew(seen: string | null, list: readonly WhatsNewEntry[] = WHATS_NEW): WhatsNewEntry[] {
+export function unseenWhatsNew(
+  seen: string | null,
+  list: readonly WhatsNewEntry[] = WHATS_NEW,
+  desk?: string,
+): WhatsNewEntry[] {
   let ids = seenIds(seen);
   let at = -1;
   if (ids === null && seen !== null) {
@@ -94,11 +116,15 @@ export function unseenWhatsNew(seen: string | null, list: readonly WhatsNewEntry
     if (legacy >= 0) ids = new Set(LEGACY_ORDER.slice(0, legacy + 1));
     else at = list.findIndex((entry) => entry.id === seen);
   }
-  return list
-    .slice(at + 1)
-    .filter((entry) => !ids?.has(entry.id))
-    .toReversed()
-    .slice(0, WHATS_NEW_CARD_LIMIT);
+  return (
+    list
+      .slice(at + 1)
+      .filter((entry) => !ids?.has(entry.id) && whatsNewForDesk(entry, desk))
+      .toReversed()
+      // D-330: changes to how people work come first, each group still newest first.
+      .toSorted((a, b) => Number(Boolean(b.workflow)) - Number(Boolean(a.workflow)))
+      .slice(0, WHATS_NEW_CARD_LIMIT)
+  );
 }
 
 /** Fired when changes are marked read, so a signed-in account can remember them too. */
@@ -191,8 +217,9 @@ function readUnseen(): readonly WhatsNewEntry[] {
     const storage = window.localStorage;
     if (storage.getItem(TOUR_AUTO_DONE_STORAGE_KEY) === null) return NONE;
     const seen = storage.getItem(WHATS_NEW_STORAGE_KEY);
-    const key = `seen:${seen}`;
-    if (cached.key !== key) cached = { key, value: unseenWhatsNew(seen) };
+    const desk = readWardAccessSnapshot().access.role;
+    const key = `seen:${seen}:${desk}`;
+    if (cached.key !== key) cached = { key, value: unseenWhatsNew(seen, WHATS_NEW, desk) };
     return cached.value;
   } catch {
     return NONE;
@@ -274,7 +301,10 @@ export function WardWhatsNew() {
         </h2>
         <ul className={styles.list}>
           {unseen.map((entry) => (
-            <li key={entry.id}>{entry.line}</li>
+            <li key={entry.id}>
+              {entry.workflow ? <strong className={styles.workflow}>Changes how you work. </strong> : null}
+              {entry.line}
+            </li>
           ))}
         </ul>
         <div className={styles.buttons}>

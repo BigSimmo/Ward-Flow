@@ -17,6 +17,17 @@ import path from "node:path";
 
 export const WHATS_NEW_DIR = "src/components/ward-management/help/whats-new";
 export const WHATS_NEW_MONTHS = 6;
+/** The desks an entry may name, as the access roles spell them. */
+export const WHATS_NEW_DESKS = [
+  "coordinator",
+  "bed_manager",
+  "ward",
+  "ed",
+  "community",
+  "officer",
+  "executive",
+  "admin",
+];
 
 const FILE_NAME = /^(\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.json$/;
 
@@ -40,7 +51,7 @@ export function whatsNewCutoff(now, months = WHATS_NEW_MONTHS) {
 /**
  * @param {string} [root]
  * @param {Date} [now] the build date; tests pass a fixed one
- * @returns {{ id: string, date: string, line: string }[]}
+ * @returns {{ id: string, date: string, line: string, workflow?: true, desks?: string[] }[]}
  */
 export function readWhatsNewEntries(root = process.cwd(), now = new Date()) {
   const cutoff = whatsNewCutoff(now);
@@ -57,9 +68,34 @@ export function readWhatsNewEntries(root = process.cwd(), now = new Date()) {
     } catch (error) {
       throw new Error(`${WHATS_NEW_DIR}/${name}: not valid JSON (${error.message}).`, { cause: error });
     }
-    if (!data || typeof data.line !== "string" || data.line.trim() === "" || Object.keys(data).length !== 1)
-      throw new Error(`${WHATS_NEW_DIR}/${name}: write exactly { "line": "One plain sentence." }.`);
-    entries.push({ id: name.slice(0, -".json".length), date: match[1], line: data.line });
+    // D-330 (Josh, 2 Dec 2026): an entry may also say it changes how people work ("workflow": true)
+    // and which desks it is for ("desks": ["ed", "coordinator"]), so the note leads with those lines
+    // and each desk sees only its own.
+    const keys = data && typeof data === "object" ? Object.keys(data) : [];
+    const workflowOk = data?.workflow === undefined || data.workflow === true;
+    const desksOk =
+      data?.desks === undefined ||
+      (Array.isArray(data.desks) &&
+        data.desks.length > 0 &&
+        data.desks.every((desk) => WHATS_NEW_DESKS.includes(desk)));
+    if (
+      !data ||
+      typeof data.line !== "string" ||
+      data.line.trim() === "" ||
+      keys.some((key) => !["line", "workflow", "desks"].includes(key)) ||
+      !workflowOk ||
+      !desksOk
+    )
+      throw new Error(
+        `${WHATS_NEW_DIR}/${name}: write { "line": "One plain sentence." }, optionally with "workflow": true and "desks": [${WHATS_NEW_DESKS.map((desk) => `"${desk}"`).join(", ")}].`,
+      );
+    entries.push({
+      id: name.slice(0, -".json".length),
+      date: match[1],
+      line: data.line,
+      ...(data.workflow ? { workflow: true } : {}),
+      ...(data.desks ? { desks: data.desks } : {}),
+    });
   }
   entries.sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : 1) : a.date < b.date ? -1 : 1));
   return entries.filter((entry) => entry.date >= cutoff);
