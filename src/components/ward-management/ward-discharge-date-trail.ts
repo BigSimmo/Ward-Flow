@@ -18,7 +18,7 @@ type DischargeDateRevision = {
   /** The expected date after the move. */
   readonly expectedAt: Instant;
   /**
-   * D-330 item 4: an optional reason for the move, chosen from `DELAYED_DISCHARGE_REASONS` (D-101),
+   * D-331 item 4: an optional reason for the move, chosen from `DELAYED_DISCHARGE_REASONS` (D-101),
    * never typed. Absent when the person gave none.
    */
   readonly reason?: DelayedDischargeReason;
@@ -113,7 +113,7 @@ const TRAIL_KEYS = ["firstExpectedAt", "revisions"];
 const REVISION_KEYS = ["at", "previousExpectedAt", "expectedAt"];
 const exactKeys = (value: object, keys: readonly string[]) =>
   Object.keys(value).length === keys.length && Object.keys(value).every((key) => keys.includes(key));
-/** A revision's keys: the three times, and the optional chosen reason (D-330 item 4). */
+/** A revision's keys: the three times, and the optional chosen reason (D-331 item 4). */
 const revisionKeysOk = (revision: object) =>
   exactKeys(
     revision,

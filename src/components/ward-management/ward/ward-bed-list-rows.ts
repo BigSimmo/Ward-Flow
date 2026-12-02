@@ -8,7 +8,7 @@ import { wardBedRoster, type WardScreenBed } from "./ward-screen-derivations";
 
 /**
  * One printed bed list row, in words (Tier 1 item 9). The ward's printed bed list and the downtime
- * pack's bed-by-bed list (D-330 item 7) both read these, so the two papers cannot disagree. Every
+ * pack's bed-by-bed list (D-331 item 7) both read these, so the two papers cannot disagree. Every
  * time is dated, never "tomorrow": a paper copy may be read days later. Legal times are only as
  * typed ("Ends 15:42"), never a running figure.
  */
@@ -100,7 +100,7 @@ type WardBedListInputs = Omit<Parameters<typeof wardBedRoster>[0], "unit" | "uni
 };
 
 /**
- * D-330 item 7: the bed-by-bed rows for one ward, from the same roster the ward's Every bed card
+ * D-331 item 7: the bed-by-bed rows for one ward, from the same roster the ward's Every bed card
  * and printed bed list read (`wardBedRoster`), with the ward's own lists picked as its screen picks
  * them (`useWardUnitQueues`, `useWardScreenFigures`). For the downtime pack, kept in tab memory only.
  */

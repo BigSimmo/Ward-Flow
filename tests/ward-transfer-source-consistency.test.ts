@@ -215,7 +215,7 @@ describe("SC06: stable source of an ordinary ward-referral transfer", () => {
     expect(send(undone, departure(source)).rejections.at(-1)?.reason).toContain(TRANSFER_REFUSAL);
   });
 
-  // D-330 item 3: a ward transfer done on paper during a recorded outage carries its real time.
+  // D-331 item 3: a ward transfer done on paper during a recorded outage carries its real time.
   it("an arrival entered late ends the source stay and starts the new one at the typed time", () => {
     const { state, source, movement } = pulledTransfer();
     const outage = { id: "OUT-1", from: NOW, to: NOW + 30, recordedAt: NOW + 40, by: "coordinator" as const };

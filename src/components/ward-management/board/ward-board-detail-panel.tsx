@@ -193,7 +193,7 @@ export function WardBoardDetailPanel({
   unit: Unit;
 }) {
   const [dateTimeWrong, setDateTimeWrong] = useState(false);
-  // D-330 item 4: the optional reason for moving a recorded date.
+  // D-331 item 4: the optional reason for moving a recorded date.
   const [moveReason, setMoveReason] = useState<DelayedDischargeReason | null>(null);
   // Demo-Actions-AC1-1/2/3: the bed steps here are offered only to a desk whose role may take them
   // (the permission matrix). The site bed manager keeps Record hold-up and sees no step that would

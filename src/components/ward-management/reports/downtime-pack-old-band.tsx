@@ -15,7 +15,7 @@ const OLD_PACKS_FIRST = 6;
 /** The words for a ward that has never printed or saved a pack (approved, D-142). */
 export const NEVER_PRINTED = "Never printed";
 
-// Moved to the print records module (D-330 item 6) so the offline notice reads it without this band.
+// Moved to the print records module (D-331 item 6) so the offline notice reads it without this band.
 export { lastPrintedByRole } from "../ward-downtime-pack-prints";
 
 /**

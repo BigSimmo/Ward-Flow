@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * D-330 item 1: the idle lock and every sign-out turn this phone's alerts off (releasePhonePush), so
+ * D-331 item 1: the idle lock and every sign-out turn this phone's alerts off (releasePhonePush), so
  * each sign-in on a device that could receive them asks once: "Turn phone alerts on for this desk?"
  * A small toast with "Turn on" and "Not now", never a modal. Only a signed-in desk whose role hears
  * phone alerts reaches the "connected" state (ward-shared-access.tsx), so other desks are never asked.

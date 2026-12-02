@@ -174,9 +174,9 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
     actingRole?: "ward" | "coordinator",
     /**
      * Item 18: "Left the ward", still on site waiting for transport (the bed is Ready at once).
-     * D-330 item 3: `happenedAt`, the typed real time of a discharge done on paper in an outage.
+     * D-331 item 3: `happenedAt`, the typed real time of a discharge done on paper in an outage.
      */
-    options?: { awaitingTransport?: boolean; happenedAt?: Instant },
+    options?: { awaitingTransport?: boolean; bedReadyNow?: boolean; happenedAt?: Instant },
   ): ReturnType<WardCommandDispatch>;
   readDischargeRecords(actor: WardRecordActor, unitId?: string): RecordRead<readonly DischargeRecord[]>;
   openDischargeRecord(actor: WardRecordActor, admissionId: string, reason?: OnBehalfReasonId): DischargeOpenHandle;
@@ -1375,7 +1375,11 @@ function WardFlowWorld({
     () =>
       ({
         recordWardDeparture: (admissionId, actingUnitId, leavingDestination, actingRole = "ward", options) => {
-          const awaiting = options?.awaitingTransport === true ? { awaitingTransport: true as const } : {};
+          const awaiting = {
+            ...(options?.awaitingTransport === true ? { awaitingTransport: true as const } : {}),
+            // Q5 (D-330): "Bed ready now" ticked on "They have left".
+            ...(options?.bedReadyNow === true ? { bedReadyNow: true as const } : {}),
+          };
           const read = selectDischargeRecord(
             state,
             actingRole === "coordinator" ? { role: "coordinator" } : { role: "ward", actingUnitId },
@@ -1383,7 +1387,7 @@ function WardFlowWorld({
           );
           const late = typeof options?.happenedAt === "number" ? { happenedAt: options.happenedAt } : {};
           if (read.status === "allowed" && read.value.identity.kind === "legacy-anonymous") {
-            // D-330 item 3: an older stay with no patient link records no typed late time.
+            // D-331 item 3: an older stay with no patient link records no typed late time.
             if (late.happenedAt !== undefined)
               return {
                 commandId: `local-${++commandsRef.current.sequence}`,

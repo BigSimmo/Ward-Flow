@@ -100,6 +100,7 @@ import {
 } from "./discharge-detail-panes";
 import { useDischargeDeskView } from "./discharge-desk-view";
 import { useDischargeWorkspaceState } from "./use-discharge-workspace-state";
+import { useConfirmReleaseDate } from "./use-confirm-release-date";
 import { DischargeRecordDeparture, useDischargeDepartureField } from "./discharge-departure-field";
 import { dischargeChartDays } from "./discharge-chart-days";
 // Closing-the-loop package B (24 Oct 2026): the weekend and holiday list. Since the redesign (approved
@@ -280,6 +281,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   // Site bed manager: only the ward or the coordinator can change an expected date, so an expected
   // release offers Open (on its milestones), not Confirm date (Josh, 30 Oct).
   const canChangeDate = siteName === undefined;
+  // Mechanism review (1 Dec 2026), item 10: Confirm date confirms the date the row shows, with Undo.
+  const { confirmDate, confirmsDate } = useConfirmReleaseDate(s, records, canChangeDate);
   const placeLine = (unit: (typeof units)[number] | undefined, unitId: string) =>
     siteName ? unitLabel(unit, unitId) : `${unitLabel(unit, unitId)} · ${healthServiceLabel(unit)}`;
   const chartDays = dischargeChartDays({ now, dayZero, nowView, units, openReleases, openScopedRecords });
@@ -476,7 +479,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
       detailRelease.unitId,
       destination,
       s.releaseActor.role === "coordinator" ? "coordinator" : "ward",
-      // D-330 item 3: the typed real time, when one was typed after a recorded outage.
+      // D-331 item 3: the typed real time, when one was typed after a recorded outage.
       { awaitingTransport, ...(departure.happenedAt === undefined ? {} : { happenedAt: departure.happenedAt }) },
     );
     // The completion carries this command's accepted Undo record, including shared saves.
@@ -608,7 +611,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         variant="pri"
         className={pageStyles.drawerPrimary}
         onClick={(e) =>
-          openReleaseOn(detailRelease.id, e.currentTarget, releaseActionPart(detailRelease, canChangeDate))
+          confirmsDate(detailRelease)
+            ? confirmDate(detailRelease)
+            : openReleaseOn(detailRelease.id, e.currentTarget, releaseActionPart(detailRelease, canChangeDate))
         }
       >
         {releaseAction}
@@ -1481,6 +1486,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                       className={releaseList.rowAction}
                                       onClick={(e) => {
                                         e.stopPropagation();
+                                        if (confirmsDate(release)) {
+                                          confirmDate(release);
+                                          return;
+                                        }
                                         openReleaseOn(
                                           release.id,
                                           e.currentTarget,

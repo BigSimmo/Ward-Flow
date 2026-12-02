@@ -232,6 +232,8 @@ export function usePullBedStep(): PullBedStep {
   );
 
   const setPulling = useCallback((entry: AcceptedAwaitingPull | undefined) => {
+    // Q1: a referral no journey can start from has no sheet; its row links to the ward's bed board.
+    if (entry && !entry.startsJourney) return;
     if (entry) focusAfter.current = null;
     setPullingState(entry);
   }, []);

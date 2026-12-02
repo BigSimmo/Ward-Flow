@@ -239,7 +239,7 @@ type DischargeDetails =
       after: Admission["state"] | null;
       requestedDestination: LeavingDestination | null;
       recordedDestination: LeavingDestination | null;
-      /** D-330 item 3: the typed real time, when entered late after an outage. */
+      /** D-331 item 3: the typed real time, when entered late after an outage. */
       happenedAt?: Instant;
     }
   | {
@@ -373,7 +373,7 @@ type TypedAuditEvent = AuditBase &
         // M35 (Josh, 10 Nov 2026): a patient reaching the ward (or the officer's Delivered step).
         category: "arrival";
         action: "PATIENT_ARRIVED";
-        /** `happenedAt`: D-330 item 3, the typed real time when entered late after an outage. */
+        /** `happenedAt`: D-331 item 3, the typed real time when entered late after an outage. */
         details: { step: "delivered" | "arrived"; unitId: string | null; happenedAt?: Instant };
       }
     | {
@@ -461,7 +461,7 @@ const declineAnswerReasons: readonly string[] = [
     ...COMMUNITY_DECLINE_REASONS,
   ]),
 ];
-/** D-330 item 3: the typed real time of an arrival or discharge entered late, kept beside `at`. */
+/** D-331 item 3: the typed real time of an arrival or discharge entered late, kept beside `at`. */
 function lateDetail(event: WardFlowEvent): { happenedAt?: Instant } {
   const happenedAt = readHappenedAt(event);
   return happenedAt === null ? {} : { happenedAt };

@@ -45,7 +45,7 @@ describe("WardOfflineBanner", () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
-  it("counts the saves waiting on this page and asks to keep it open (D-330 item 6)", () => {
+  it("counts the saves waiting on this page and asks to keep it open (D-331 item 6)", () => {
     setOnline(false);
     render(
       <WardSharedSaveContext.Provider
@@ -60,7 +60,7 @@ describe("WardOfflineBanner", () => {
   });
 });
 
-/** D-330 item 6: the notice gives the pack's taken time and this desk's last print, never "printed or saved". */
+/** D-331 item 6: the notice gives the pack's taken time and this desk's last print, never "printed or saved". */
 describe("offlineNoticeLines", () => {
   const now = 14 * 60 + 30; // 2:30 pm on the opening day
   const base = { lastUpdatedAt: null, waiting: 0, packTakenAt: null, lastPrintedAt: null, now };

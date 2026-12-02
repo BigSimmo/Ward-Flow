@@ -846,7 +846,7 @@
           "widths": [1920],
           "themes": ["light"],
           "verdict": "deviates",
-          "implementationSha256": "1cfa67f3f126b88f453df358392791f871c2d3297b5b47245ba53aa87adb50e6",
+          "implementationSha256": "1cfa67f3f126b88f453df358392791f871c2d3307b5b47245ba53aa87adb50e6",
           "notes": "Task polish-34-screens-20261002: desktop review uses 1920 x 1080 viewport captures only. Ordinary polish follows the approved running app and supplied brief; no replacement concept adopted. All 34 included designs were inspected, with targeted rechecks for corrected scrolling, chart hydration and readability. This is scoped app review, not a new assertion of literal served-drawing equality; prior drawing comparisons are preserved in verificationHistory. No fresh drawing hash is recorded. Width/theme lists are aggregate checked cells, not a full cross-product. Phone geometry was checked for all 34 at 390 x 844; individual pixel reviews and affected family representatives are named in the checkpoint. Source-bound receipts and original captures: D:/Temp/ward-polish-34-20261002/. Current app commits through 530dc67; relevant earlier evidence is reused for unchanged screen inputs. Print has a focused source guard pass; printed browser appearance, physical devices, exhaustive states, hosted behaviour, main integration and deployment are unverified."
         },
         {

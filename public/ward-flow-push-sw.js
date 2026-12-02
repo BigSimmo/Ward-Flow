@@ -24,7 +24,7 @@ const FALLBACK = { title: "BedChart: act now", body: "Open Alerts to review. Syn
 const PUSH_WHERE = "(?:BedChart network|Ward Flow network|\\d{1,5} sites|[A-Za-z0-9][A-Za-z0-9 '&.()-]{0,59})";
 const PUSH_TITLES = [
   /^(?:BedChart|Ward Flow): \d{1,5} new act now items?$/,
-  // D-330 item 1: the desk's current total waiting, not the batch size.
+  // D-331 item 1: the desk's current total waiting, not the batch size.
   /^(?:BedChart|Ward Flow): \d{1,5} act now items? waiting$/,
   // D-329 item 3: a Pull now just sent.
   /^BedChart: Pull now\. A bed is needed\.$/,

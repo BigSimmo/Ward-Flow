@@ -32,7 +32,7 @@ import {
 import { restrictionNotice, eligibilityWarning } from "@/components/ward-management/ward-derivations";
 import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
 const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
-  ACCEPT_IN_PRINCIPLE: "Accept in principle",
+  ACCEPT_IN_PRINCIPLE: "Accept",
   PULL_PATIENT: "Pull the bed",
   PATIENT_ARRIVED: "Record arrival",
   RELEASE_HELD_BED: "Release pulled bed",
@@ -168,7 +168,7 @@ export function WardArrivalsCorridor({
   const confirmArrival = (
     movement: Movement,
     exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason },
-    /** D-330 item 3: the typed real time of an arrival done on paper during a recorded outage. */
+    /** D-331 item 3: the typed real time of an arrival done on paper during a recorded outage. */
     happenedAt?: number,
   ) => {
     priorRejectionCountRef.current = rejections.length;

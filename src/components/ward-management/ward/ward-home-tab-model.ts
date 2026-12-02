@@ -12,7 +12,7 @@ import { stageCopy } from "@/components/ward-management/ward-derivations";
  */
 
 export const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
-  ACCEPT_IN_PRINCIPLE: "Accept in principle",
+  ACCEPT_IN_PRINCIPLE: "Accept",
   PULL_PATIENT: "Pull the bed",
   PATIENT_ARRIVED: "Record arrival",
 };

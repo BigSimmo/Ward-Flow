@@ -98,6 +98,7 @@ import {
   type WardShiftView,
 } from "./ward-home-tab-model";
 import type { WardHomeTabProps } from "./ward-home-tab-props";
+import { useAcceptPullOffer } from "./use-accept-pull-offer";
 
 export {
   canSubmitDecline,
@@ -160,6 +161,7 @@ export function WardHomeTab({
   lastActionRejection,
   overrideReasonForm,
   onAcceptInPrinciple,
+  onAcceptAndPull,
   answerBlockedReason,
   liveFormAlerts,
   morningRollupConfirmed = false,
@@ -224,6 +226,7 @@ export function WardHomeTab({
     "broadcastAlerts",
     "movements",
   );
+  const acceptPullOffer = useAcceptPullOffer(unit, onAcceptAndPull); // Q4 (D-330)
   const thresholds = useDueSoonThresholds();
   const outlook = useWardTomorrowOutlook(unit, accepted, now); // WH3: tomorrow for this ward alone
   const pendingPreparation = bedsPendingPreparation(unit.id, bedReleases);
@@ -1095,7 +1098,7 @@ export function WardHomeTab({
   const routeRole = useRouteRole();
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
   const arriveRowMovement = movements.find((item) => item.id === arriveRowId);
-  /** `happenedAt`: D-330 item 3, the typed real time of an arrival done on paper in an outage. */
+  /** `happenedAt`: D-331 item 3, the typed real time of an arrival done on paper in an outage. */
   function recordRowArrival(movement: Movement, happenedAt?: number) {
     priorRejectionCountRef.current = rejections.length;
     const who = resolvePatientIdentity(movement).displayName;
@@ -1224,7 +1227,7 @@ export function WardHomeTab({
                             data-testid={`ward-accept-${movement.id}`}
                             onClick={blocked ? ignoreUnavailableActivation : () => acceptIncoming(movement.id)}
                           >
-                            Accept in principle
+                            Accept
                           </Button>
                         </div>
 
@@ -1828,6 +1831,13 @@ export function WardHomeTab({
               setAcceptFor(null);
               recordAccept(acceptMovement.id, acceptExtended);
             }}
+            {...acceptPullOffer(
+              acceptMovement,
+              acceptExtended,
+              answerBlockedReason ?? referralAnswerBlocked(acceptMovement, unit),
+              lastActionRejection?.movementId === acceptMovement.id,
+              () => setAcceptFor(null),
+            )}
           />
         );
       })()}

@@ -222,7 +222,7 @@ const CLINICAL_VALUE_NOTES = {
     source: "Ward board long stay line; no decision recorded for the Top 25 dossier",
   },
   noExpectedDatePrompt: {
-    source: "D-330 item 4 (Josh, 1 Dec 2026): prompted after 48 hours, never blocked",
+    source: "D-331 item 4 (Josh, 1 Dec 2026): prompted after 48 hours, never blocked",
   },
   delayedDischargeEscalation: {
     source: "D-63 (16 Oct 2026), local workflow choice, counted from the typed expected date",

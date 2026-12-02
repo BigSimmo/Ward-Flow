@@ -33,7 +33,9 @@ import { ToastProvider } from "@/components/wf";
  */
 const SEED = seedWardFlowState();
 // The seed holds a referral a ward has accepted with no bed pulled (D-76).
-const [ACCEPTED] = acceptedReferralsAwaitingPull(SEED.referrals, SEED.units, SEED.movements);
+const ACCEPTED = acceptedReferralsAwaitingPull(SEED.referrals, SEED.units, SEED.movements).find(
+  (entry) => entry.startsJourney,
+);
 const OTHER_UNIT = SEED.units.find((unit) => unit.id !== ACCEPTED?.unitId);
 const wardDesk = (unitId: string): WardAccess => ({ role: "ward", scope: { kind: "ward", unitIds: [unitId] } });
 const COORDINATOR: WardAccess = { role: "coordinator", scope: { kind: "statewide" } };

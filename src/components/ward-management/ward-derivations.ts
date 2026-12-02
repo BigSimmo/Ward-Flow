@@ -646,6 +646,32 @@ export function buildActionInbox(
     });
   }
 
+  // Mechanism review (1 Dec 2026), item 6: a ward closing to admissions says nothing to the people it
+  // has already accepted. One row per open journey still waiting for, or holding, a bed there. It
+  // names the fact and suggests no ward (D-71); the coordinator confirms with the ward or re-places.
+  for (const movement of movements) {
+    if (!isOpen(movement) || movement.acceptedUnitId === undefined) continue;
+    if (
+      movement.stage !== "accepted_awaiting_bed" &&
+      movement.stage !== "pulled" &&
+      movement.stage !== "handover_ready"
+    )
+      continue;
+    const closed = units.find((unit) => unit.id === movement.acceptedUnitId && unit.isClosed);
+    if (!closed) continue;
+    items.push({
+      id: `${INBOX_CATEGORIES.accepted_ward_closed.idPrefix}${movement.id}`,
+      kind: INBOX_CATEGORIES.accepted_ward_closed.kind,
+      tone: "danger",
+      icon: CircleAlert,
+      title: "Accepting ward closed to admissions",
+      detail: `${movement.id} · ${closed.name} closed to admissions. Confirm with the ward or re-place.`,
+      // The accepting ward's own owner words, spelt out (H-0187: Home shows no bare "NIC").
+      owner: "Nurse in charge",
+      movementId: movement.id,
+    });
+  }
+
   // A form with no current deadline is never breached and contributes nothing here; `undefined`
   // must never reach `clockState`'s arithmetic. As of the 2026-08-23 product-owner correction that
   // is every Form 1A and every Form 3B in this model — the record carries no deadline for them.

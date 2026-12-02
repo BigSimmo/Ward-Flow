@@ -1130,7 +1130,7 @@ const SUGGESTED_KINDS: Readonly<Record<string, readonly BedMeetingActionKind[]>>
   "ed-waits": ["seek_bed_elsewhere", "chase_ward", "review_legal_form"],
   holds: ["chase_ward", "book_transport"],
   stranded: ["chase_ndis", "call_guardianship", "family_meeting", "review_step_down", "escalate_executive_on_call"],
-  // D-330 item 5: a discharge held up today or tomorrow may need transport, the ward's answer or the executive.
+  // D-331 item 5: a discharge held up today or tomorrow may need transport, the ward's answer or the executive.
   discharges: ["book_transport", "chase_ward", "escalate_executive_on_call"],
   "out-of-area": ["seek_bed_elsewhere", "book_transport", "review_step_down"],
 };

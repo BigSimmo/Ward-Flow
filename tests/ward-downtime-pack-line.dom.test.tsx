@@ -233,7 +233,7 @@ describe("WardDowntimePackLine (fix plan item 9)", () => {
     expect(screen.queryByTestId("ward-downtime-pack-line")).toBeNull();
   });
 
-  // D-330 item 7: the pack carries who is in each of the desk's own beds, after the counts table.
+  // D-331 item 7: the pack carries who is in each of the desk's own beds, after the counts table.
   it("draws the bed-by-bed list of the pack's wards on its screen and paper", () => {
     renderShellWithScreen();
     const pack = lastDowntimePack()!;
@@ -263,7 +263,7 @@ describe("WardDowntimePackLine (fix plan item 9)", () => {
     });
     expect(screen.queryByTestId("ward-downtime-pack-line")).toBeNull();
     expect(screen.getByTestId("ward-offline-banner").textContent).toMatch(
-      // D-330 item 6: the pack's taken time and this desk's last print, never "printed or saved".
+      // D-331 item 6: the pack's taken time and this desk's last print, never "printed or saved".
       /If BedChart stops: downtime pack taken 3:00 pm, never printed here\. Print it now\.$/u,
     );
   });

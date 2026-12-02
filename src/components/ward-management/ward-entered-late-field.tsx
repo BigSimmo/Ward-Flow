@@ -13,7 +13,7 @@ import {
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 
 /**
- * D-330 item 3: the optional "It happened earlier (during the outage)" time box for the discharge,
+ * D-331 item 3: the optional "It happened earlier (during the outage)" time box for the discharge,
  * arrival and transfer dialogs. It shows only while a recorded outage ended within the last 24
  * hours; otherwise `field` is null and nothing changes. Blank means it happened now. The kit's typed
  * time box (`TimeField`), as the legal form and ED arrival times use; nothing is filled in for it.

@@ -39,6 +39,7 @@ import type { WardClosureReason } from "@/components/ward-management/capacity/wa
 // Closing-the-loop package A (24 Oct 2026): response commitments.
 import type { ReferralCommitmentStep } from "@/components/ward-management/referrals/referral-commitments";
 import type { TentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
+import type { EdOutcome } from "@/components/ward-management/ward-model-movement-parts";
 import type { CommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
 import type {
   SupportNotificationOccasion,
@@ -174,8 +175,9 @@ export type WardFlowEvent =
       expectedRevision: number;
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
-      /** D-330 item 3: when they really left, typed after a recorded outage. `now` stays the entry time. */
+      /** D-331 item 3: when they really left, typed after a recorded outage. `now` stays the entry time. */
       happenedAt?: Instant;
+      bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | {
       type: "UPDATE_EXPECTED_DISCHARGE";
@@ -184,7 +186,7 @@ export type WardFlowEvent =
       admissionId: string;
       expectedDischargeAt: Instant;
       actingUnitId?: string;
-      /** D-330 item 4: optional reason for moving the date, from `DELAYED_DISCHARGE_REASONS`. */
+      /** D-331 item 4: optional reason for moving the date, from `DELAYED_DISCHARGE_REASONS`. */
       reason?: DelayedDischargeReason;
     }
   | {
@@ -390,7 +392,7 @@ export type WardFlowEvent =
       role: WardFlowRole;
       now: Instant;
       movementId: string;
-      outcome: "for_discharge" | "for_community_follow_up";
+      outcome: EdOutcome;
     }
   | {
       type: "REFER_TO_UNITS";
@@ -539,7 +541,7 @@ export type WardFlowEvent =
       /** Audit r1 item 4: arrived with no transport leg and fit to travel not recorded, and why. */
       exception?: TransportExceptionInput;
       /**
-       * D-330 item 3: when they really arrived (an admission or a ward transfer), typed after a
+       * D-331 item 3: when they really arrived (an admission or a ward transfer), typed after a
        * recorded outage. `now` stays the entry time. See `ward-entered-late.ts`.
        */
       happenedAt?: Instant;
@@ -1868,6 +1870,7 @@ export type WardFlowEvent =
        */
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
+      bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | MarkTransportCollectedEvent
   | {

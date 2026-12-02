@@ -239,7 +239,7 @@ function alertsTile({ mode, patient, leaveBed, healthAlerts, onOpenDetails }: Pa
   for (const alert of healthAlerts ?? []) alerts.push({ text: alert, tone: "warning" });
   const interpreter = interpreterRequired(patient);
   if (interpreter) alerts.push({ text: `${interpreter} interpreter`, tone: "info" });
-  // D-330 item 2: no "Restricted record" alert; nothing sets it and the privacy officer has not defined it (D-311).
+  // D-331 item 2: no "Restricted record" alert; nothing sets it and the privacy officer has not defined it (D-311).
   // Round 2: an empty Alerts tile was noise. It shows only when there is something to know.
   if (alerts.length === 0) return null;
   return {

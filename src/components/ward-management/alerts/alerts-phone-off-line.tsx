@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * D-330 item 1: one line on Alerts when this device will not buzz with BedChart closed. Hidden when
+ * D-331 item 1: one line on Alerts when this device will not buzz with BedChart closed. Hidden when
  * phone alerts are on, and wherever they cannot apply (the local demo, a signed-out or other-role
  * desk, a browser with no push): those states come back from the hook as something other than the
  * three below.
