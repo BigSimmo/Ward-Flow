@@ -2,6 +2,7 @@
 
 - `/bedchart/ward/rph-adult-secure`: 664.6 → 665.1 KB (measured 664.8 KB).
 - `/bedchart/statistics`: 672.6 → 674.2 KB (measured 673.9 KB).
+- `/bedchart/ed`: 574.7 → 575.2 KB (measured 574.7 KB against main's 574.3 KB, a rounding-edge breach after the shared Ready count moved into the provider hook for FD-23).
 
 Every raise is under the 5 KB a PR may add (D-82).
 
