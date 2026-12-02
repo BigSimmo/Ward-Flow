@@ -74,6 +74,11 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for the clinical practice fixes (D-333, 3 December 2026, 4 cited files). Baseline was `main` at `e75c8338b`; every cited line, and every refusal's source line, was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- `ward-flow-bed-events.ts`, `ward-flow-storage-validation.ts`: `SET_CLINICALLY_READY` may carry a delay owner from `DELAY_OWNERS` and a chase-by day of today or later, and refuses an unlisted owner or an earlier day. The event's notes and two new refusals are added; the other guards are unchanged.
+- `ward-derivations.ts`, `ward-board-clinically-ready.tsx`: derivation and screen only. No dispatch, role or guard changed.
+
 Source digests re-reviewed for D-328 (2 December 2026, full wards accept and wait for a bed, 8 cited files). Baseline was `main` at `ce5452fb6`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
 - `ward-flow-referral-answer-events.ts`, `ward-flow-reducer.ts`, `ward-eligibility.ts`: `ACCEPT_REFERRAL` with no bed number and `ACCEPT_IN_PRINCIPLE` set the bed-count checks aside when the only bed failure is no ready bed or no locked bed free. `HOLD_REFERRAL_BED` and `PULL_PATIENT` still check every gate. No role or place rule changed.

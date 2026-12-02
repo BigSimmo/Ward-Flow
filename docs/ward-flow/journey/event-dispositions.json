@@ -197,8 +197,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 663,
-          "sha256": "c6e18b3e553d1c391d588bdf960b57e7595d503f62e33d0ab42de38a91902d92"
+          "line": 668,
+          "sha256": "5cf59e3535f71518db77d9d9358bb425de98cfe89a818672d1269265ae57cf8a"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -286,8 +286,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 237,
-          "sha256": "c6e18b3e553d1c391d588bdf960b57e7595d503f62e33d0ab42de38a91902d92"
+          "line": 242,
+          "sha256": "5cf59e3535f71518db77d9d9358bb425de98cfe89a818672d1269265ae57cf8a"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1872,8 +1872,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 749,
-          "sha256": "c6e18b3e553d1c391d588bdf960b57e7595d503f62e33d0ab42de38a91902d92"
+          "line": 754,
+          "sha256": "5cf59e3535f71518db77d9d9358bb425de98cfe89a818672d1269265ae57cf8a"
         },
         {
           "path": "src/components/ward-management/ward-discharge-criteria.ts",
@@ -2850,8 +2850,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 98,
-          "sha256": "c6e18b3e553d1c391d588bdf960b57e7595d503f62e33d0ab42de38a91902d92"
+          "line": 103,
+          "sha256": "5cf59e3535f71518db77d9d9358bb425de98cfe89a818672d1269265ae57cf8a"
         },
         {
           "path": "src/components/ward-management/ward-flow-events.ts",
