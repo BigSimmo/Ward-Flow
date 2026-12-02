@@ -330,7 +330,7 @@ export function PatientTransitOperations({
         ready: readyBedsFor(unit, ready),
         ...(kind === "stale_count" ? { stale: staleCountWords(unit, now) } : {}),
         ...(kind === "not_suitable" ? { unsuitable: true } : {}),
-        ...(kind === "no_bed" && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
+        ...(kind === "no_bed" && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
         // D-228: a fully locked ward for a movement that needs an open bed reads "Locked", not "Fits".
         ...(lockedForOpenBedNeed(movement, unit) ? { locked: true } : {}),
         reason: candidateReason(verdict),
