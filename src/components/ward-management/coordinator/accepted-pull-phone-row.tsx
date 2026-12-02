@@ -76,7 +76,8 @@ export function AcceptedPullPhoneRow({
               className={buttonClass({ variant: filled ? "pri" : "sec", size: "md" })}
               title={holdTitle}
               data-placement-action
-              aria-label={holdTitle ? `${holdTitle} for ${name}` : openLabel}
+              // Label in name (WCAG 2.5.3): the spoken name starts with the visible words.
+              aria-label={holdTitle ? `Open bed board for ${name}` : openLabel}
             >
               Open bed board
             </Link>

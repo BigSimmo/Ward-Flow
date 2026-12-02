@@ -117,7 +117,7 @@ export function AcceptedPullRows({
                   href={holdHref}
                   className={buttonClass({ variant: first ? "pri" : "sec", size: "sm" })}
                   title={`Open ${entry.unitName} bed board`}
-                  aria-label={`Open ${entry.unitName} bed board for ${name}`}
+                  aria-label={`Open bed board for ${name} at ${entry.unitName}`}
                   data-placement-action
                 >
                   Open bed board
