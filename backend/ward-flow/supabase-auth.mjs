@@ -13,6 +13,9 @@ const ALGORITHMS = Object.freeze({
 /** The published keys are kept this long, and re-read at most this often when a key is missing. */
 const JWKS_TTL_MS = 10 * 60_000;
 const JWKS_RETRY_MS = 60_000;
+/** Allowed forward clock skew on `iat`, so slight NTP drift does not reject a fresh sign-in. */
+export const CLOCK_SKEW_MS = 300_000;
+const CONFIRMED_UNLISTED_MAX = 1_000;
 /** A token Supabase confirmed is reused for this long (never past its own expiry). */
 const CONFIRMED_TTL_MS = 60_000;
 const CONFIRMED_MAX = 1_000;
@@ -71,13 +74,18 @@ function decodeJwt(token) {
   };
 }
 
-/** The optional not-before claim restricts a token only when present. No clock tolerance. */
+/**
+ * The optional not-before claim restricts a token only when present (no clock tolerance).
+ * The optional issued-at claim, when present, must be finite and no further ahead than
+ * `CLOCK_SKEW_MS`, so a forged future `iat` cannot force repeated key-list unavailable replies.
+ */
 function validTokenTimes(claims, at) {
   const seconds = at / 1000;
   return (
     Number.isFinite(claims.exp) &&
     claims.exp > seconds &&
-    (claims.nbf === undefined || (Number.isFinite(claims.nbf) && claims.nbf <= seconds))
+    (claims.nbf === undefined || (Number.isFinite(claims.nbf) && claims.nbf <= seconds)) &&
+    (claims.iat === undefined || (Number.isFinite(claims.iat) && claims.iat <= seconds + CLOCK_SKEW_MS / 1000))
   );
 }
 
@@ -140,18 +148,27 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
     }
   }
 
-  /** @type {{ keys: Map<any, any>, listed: Set<any>, fetchedAt: number, attemptedAt: number, pending: Promise<void> | null }} */
-  const jwks = { keys: new Map(), listed: new Set(), fetchedAt: -Infinity, attemptedAt: -Infinity, pending: null };
+  /** @type {{ keys: Map<any, any>, listed: Set<any>, confirmedUnlisted: Set<string>, fetchedAt: number, attemptedAt: number, pending: Promise<boolean> | null }} */
+  const jwks = {
+    keys: new Map(),
+    listed: new Set(),
+    confirmedUnlisted: new Set(),
+    fetchedAt: -Infinity,
+    attemptedAt: -Infinity,
+    pending: null,
+  };
   /**
    * The usable published key for a kid, and whether a current key list (younger than the cache
    * lifetime) does not name the kid at all. A key that is listed but unusable here is neither.
    */
-  function cachedKey(kid) {
+  function cachedKey(kid, refreshed = false) {
     const current = now() - jwks.fetchedAt < JWKS_TTL_MS;
     return {
       key: current ? (jwks.keys.get(kid) ?? null) : null,
       unlisted: current && !jwks.listed.has(kid),
+      confirmedUnlisted: current && jwks.confirmedUnlisted.has(kid),
       fetchedAt: jwks.fetchedAt,
+      refreshed,
     };
   }
   /**
@@ -162,8 +179,8 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
     const cached = cachedKey(kid);
     if (cached.key) return cached;
     if (jwks.pending) {
-      await jwks.pending;
-      return cachedKey(kid);
+      const refreshed = await jwks.pending;
+      return cachedKey(kid, refreshed);
     }
     const at = now();
     if (at - jwks.attemptedAt < JWKS_RETRY_MS) return cached;
@@ -195,15 +212,18 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
         });
         jwks.keys = keys.next;
         jwks.listed = keys.listed;
+        jwks.confirmedUnlisted.clear();
         jwks.fetchedAt = at;
+        return true;
       } catch {
         // Keys stay usable until the cache lifetime ends. After that, tokens fall back to Supabase.
+        return false;
       } finally {
         jwks.pending = null;
       }
     })();
-    await jwks.pending;
-    return cachedKey(kid);
+    const refreshed = await jwks.pending;
+    return cachedKey(kid, refreshed);
   }
 
   const confirmed = new Map();
@@ -371,15 +391,27 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
       throw new InvalidCredentialError("Unauthorised");
     const algorithm = ALGORITHMS[jwt.header.alg];
     if (Object.hasOwn(ALGORITHMS, jwt.header.alg) && typeof jwt.header.kid === "string") {
-      const { key: published, unlisted, fetchedAt } = await publishedKey(jwt.header.kid);
+      const { key: published, unlisted, confirmedUnlisted, fetchedAt, refreshed } = await publishedKey(jwt.header.kid);
       // A current key list that does not name this kid means Supabase does not sign with it, so the
-      // token is not sent to Supabase. Refused outright when the list was read after the token was
-      // issued (a removed key, or a made-up one). Otherwise answered as unavailable, so a client
-      // retries once the list catches up with a new key.
+      // token is not sent to Supabase. Refused outright when a fresh check just confirmed the key
+      // is not published, when the kid was already confirmed absent from the current list, or when
+      // the list was read after the token was issued (a removed key, or a made-up one). Otherwise
+      // answered as unavailable (marked `signing_key_pending` so unverified tokens cannot burn
+      // Sentry's outage throttle), so a client retries once the list catches up with a new key.
       if (!published && unlisted) {
+        if (refreshed) {
+          if (!jwks.confirmedUnlisted.has(jwt.header.kid) && jwks.confirmedUnlisted.size >= CONFIRMED_UNLISTED_MAX) {
+            const oldest = jwks.confirmedUnlisted.values().next().value;
+            if (oldest !== undefined) jwks.confirmedUnlisted.delete(oldest);
+          }
+          jwks.confirmedUnlisted.add(jwt.header.kid);
+          throw new InvalidCredentialError("Unauthorised");
+        }
         const issuedAt = typeof claims.iat === "number" ? claims.iat * 1000 : -Infinity;
-        if (fetchedAt >= issuedAt) throw new InvalidCredentialError("Unauthorised");
-        throw new VerifierUnavailableError("Signing key not published");
+        if (confirmedUnlisted || fetchedAt >= issuedAt) throw new InvalidCredentialError("Unauthorised");
+        throw Object.assign(new VerifierUnavailableError("Signing key not published"), {
+          code: "signing_key_pending",
+        });
       }
       if (published) {
         const audience = Array.isArray(claims.aud) ? claims.aud : [claims.aud];

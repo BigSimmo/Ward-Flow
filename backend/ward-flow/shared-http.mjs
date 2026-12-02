@@ -297,9 +297,17 @@ export function createSharedHandler({
         headers["retry-after"] = "60";
         return reply(429, { error: "Too many sign-in checks; try again shortly" }, "rate_limited");
       }
-      return error instanceof verifierUnavailable
-        ? reply(503, { error: "Sign-in verification unavailable; try again shortly" }, "verifier_unavailable")
-        : reply(401, { code: "auth-denied", error: "Sign in with the authorised account" }, "auth_denied");
+      if (error instanceof verifierUnavailable) {
+        // An unverified bearer header naming an unlisted signing key during the JWKS retry window
+        // answers 503 so a freshly rotated login can retry, without burning Sentry's shared
+        // service-unavailable throttle for real database or Supabase outages.
+        const outcome =
+          typeof error === "object" && error !== null && "code" in error && error.code === "signing_key_pending"
+            ? "signing_key_pending"
+            : "verifier_unavailable";
+        return reply(503, { error: "Sign-in verification unavailable; try again shortly" }, outcome);
+      }
+      return reply(401, { code: "auth-denied", error: "Sign in with the authorised account" }, "auth_denied");
     }
     // A sign-in lasts at most the session limit, however busy the desk (ISM-0428). It counts from
     // the token's first sign-in factor, which a refresh or a later factor never moves, so the person
