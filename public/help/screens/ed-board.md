@@ -14,7 +14,7 @@ One emergency department's mental health patients, each row with its next step.
 6. Long ED stays. People whose ED stay is getting long, from recorded waits and releases. It is not a prediction.
 7. Find and sort. Find a patient by name or UMRN. Sort and the filters beside it order and narrow the board.
 8. Each row's next step. The button is the row's next step, such as Record exam or Record transport booking.
-9. Legal form. The form on file. Type any expiry time from the paper form.
+9. Legal form. The form on file. Type any end time from the paper form.
 10. Row actions. Opens the row's other jobs, such as checks, transport and notes.
 11. New referrals. Referrals waiting at this ED. Ask for a bed starts a bed request.
 12. Awaiting psychiatric review. Ask for review on a row asks for that patient's psychiatric review.

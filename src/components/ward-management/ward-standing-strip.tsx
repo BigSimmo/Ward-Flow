@@ -172,7 +172,7 @@ export function standingFigures(
   const urgentWindow =
     thresholds.urgentMinutes % 60 === 0 ? `${thresholds.urgentMinutes / 60}h` : durMinutes(thresholds.urgentMinutes);
   const legalFigures: StandingFigure[] = [
-    { key: "passed", label: "Deadline passed", value: String(legal.passed), flagged: legal.passed > 0 },
+    { key: "passed", label: "End time passed", value: String(legal.passed), flagged: legal.passed > 0 },
     {
       key: "within-hour",
       // The window the count above uses, so a changed urgent warning in Settings changes both.

@@ -24,7 +24,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  * Audit M1 and D-210 (Josh, 14 Nov 2026), ruling 2: arrival does not end the form. A person admitted
  * on a form whose typed expiry has passed raises one act-now row of its own on the coordinator's
  * alerts, owned by the ward's nurse in charge (`admittedLegalInboxItems`). So after arrival exactly
- * one "Legal due time passed" row remains for WF-014, and it is the admitted stay's row, not the
+ * one "Legal form end time passed" row remains for WF-014, and it is the admitted stay's row, not the
  * closed journey's. Were the closed journey still handed to `buildActionInbox`, its row would sit
  * beside or in place of the stay's row, and this test would fail.
  */
@@ -105,7 +105,7 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
     fireEvent.click(screen.getByTestId("test-advance-clock"));
 
     const actNow = screen.getByRole("region", { name: "Act now" });
-    expect(within(actNow).getByText("Legal due time passed")).toBeInTheDocument();
+    expect(within(actNow).getByText("Legal form end time passed")).toBeInTheDocument();
 
     expect(
       actNowFigure(),
@@ -121,7 +121,7 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
     fireEvent.click(screen.getByTestId("test-patient-arrived"));
 
     const actNow = screen.getByRole("region", { name: "Act now" });
-    const rows = within(actNow).getAllByText("Legal due time passed");
+    const rows = within(actNow).getAllByText("Legal form end time passed");
     expect(
       rows,
       "WF-014 renders two legal rows after closing, so buildActionInbox is still being called on every movement",

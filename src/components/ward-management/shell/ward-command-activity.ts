@@ -119,7 +119,7 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
       events.push({
         at: dueAt,
         id: `legal-deadline:${movement.id}:${dueAt}`,
-        text: `${movement.id} passed its recorded legal deadline at ${department}.`,
+        text: `${movement.id} passed its recorded legal end time at ${department}.`,
         tone: "danger",
         category: "other",
       });

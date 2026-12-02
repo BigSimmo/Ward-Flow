@@ -62,7 +62,7 @@ describe("A16-06: a hold-up reason belongs to an occupied bed, an empty bed or e
     expect(source).toMatch(/throw new Error\(\s*`AD-\$\{suffix\} carries the hold-up/);
   });
 
-  it("offers only the occupied-bed reasons in the Record hold-up dialog and the bed drawer", () => {
+  it("offers only the occupied-bed reasons in the Record held-up reason dialog and the bed drawer", () => {
     for (const file of ["board/ward-board-blocker-dialog.tsx", "ward/ward-bed-blocker-editor.tsx"]) {
       const source = readFileSync(join(WARD_DIR, file), "utf8");
       expect(source, file).toContain('holdUpReasonsFor("occupied")');

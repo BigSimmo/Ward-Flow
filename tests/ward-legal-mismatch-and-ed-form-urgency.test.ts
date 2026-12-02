@@ -19,21 +19,21 @@ describe("ED board form expiry uses the one legal band rule (RV1a-1, LG-1)", () 
     const legalForm = form(NOW + 59);
     expect(currentLegalStanding({ legalForm }, NOW, thresholds)).toBe("urgent");
     expect(formExpiryLevel(legalForm, NOW, thresholds)).toBe("danger");
-    expect(formExpiryWarning(legalForm, NOW, thresholds)).toBe("Act now: the expiry written on the form is close.");
+    expect(formExpiryWarning(legalForm, NOW, thresholds)).toBe("Act now: the end time written on the form is close.");
   });
 
   it("3 hours before is the amber first warning only", () => {
     const legalForm = form(NOW + 180);
     expect(currentLegalStanding({ legalForm }, NOW, thresholds)).toBe("soon");
     expect(formExpiryLevel(legalForm, NOW, thresholds)).toBe("warning");
-    expect(formExpiryWarning(legalForm, NOW, thresholds)).toBe("Warning: the expiry written on the form is close.");
+    expect(formExpiryWarning(legalForm, NOW, thresholds)).toBe("Warning: the end time written on the form is close.");
   });
 
   it("a passed typed expiry is red", () => {
     const legalForm = form(NOW - 1);
     expect(formExpiryLevel(legalForm, NOW, thresholds)).toBe("danger");
     expect(formExpiryWarning(legalForm, NOW, thresholds)).toBe(
-      "Warning: past the expiry written on the form. Check the form.",
+      "Warning: past the end time written on the form. Check the form.",
     );
   });
 

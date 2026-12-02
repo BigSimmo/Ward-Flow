@@ -109,7 +109,7 @@ export const actionLabels: Record<AuditEvent["action"], string> = {
   // `legalFormOperationLabels` below for which of the two this row was.
   RECORD_COUNTRY_EXTENSION: "Country paper extension",
   RECORD_LEGAL_FORM_CONTINUATION: "Paper continuation",
-  RECORD_LEGAL_FORM_EXPIRY: "Record legal form expiry",
+  RECORD_LEGAL_FORM_EXPIRY: "Record legal form end time",
   // T4 (2026-09-17 build plan).
   CORRECT_LEGAL_FORM_RECEIPT: "Correct legal form receipt",
   FLAG_BED_RELEASE: "Plan bed release",

@@ -44,7 +44,7 @@ describe("Alerts redesign safety rules", () => {
     renderScreen();
     fireEvent.click(screen.getByRole("button", { name: /^Checking.*flagged.*clear$/u }));
     const checks = screen.getByRole("list", { name: "Conditions checked" });
-    const check = within(checks).getByRole("button", { name: /Legal due time passed/u });
+    const check = within(checks).getByRole("button", { name: /Legal form end time passed/u });
     fireEvent.click(check);
     expect(check).toHaveAttribute("aria-pressed", "true");
     expect(document.querySelectorAll('[data-alert-id][data-act="true"]').length).toBeGreaterThan(0);

@@ -195,7 +195,7 @@ export function bookingOfInboxId(
 /** Short name for a condition, used in History and the Today chart. */
 const ALERT_KIND_LABELS: Record<AlertKind, string> = {
   awol: "Absent without leave on an order",
-  legal: "Form due time passed",
+  legal: "Form end time passed",
   declines: "Every ward asked declined",
   unsuitable: "Destination unsuitable",
   nobed: "No eligible bed",

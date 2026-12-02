@@ -677,15 +677,15 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Record what is holding up a discharge",
     keywords: "hold-up held-up blocker delay discharge waiting barrier reason",
     answer:
-      "Open the bed on the ward and press Record hold-up. Choose what it is held up by and press Save hold-up. On the bed board the same question opens as a dialog with Confirm blocker. Press Clear hold-up once it is sorted; the stage does not change.",
+      "Open the bed on the ward and press Record held-up reason. Choose what it is held up by and press Save hold-up. On the bed board the same question opens as a dialog with Confirm blocker. Press Clear hold-up once it is sorted; the stage does not change.",
     desks: ["ward", "bed_manager", "coordinator"],
     acts: ["BLOCK_BED_RELEASE", "CLEAR_BED_RELEASE_BLOCK"],
     go: ["wards", "home"],
     showMe: [
       {
-        target: [button("Record hold-up"), ...WARD_BED],
-        title: "Record hold-up",
-        body: "Open the bed first. Record hold-up opens the list of reasons.",
+        target: [button("Record held-up reason"), ...WARD_BED],
+        title: "Record held-up reason",
+        body: "Open the bed first. Record held-up reason opens the list of reasons.",
       },
       {
         target: [
@@ -703,7 +703,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: [{ sel: '[data-testid="ward-drawer-hold-up-today"]' }, ...BED_PANEL],
         title: "Where it shows",
-        body: "The bed's panel says Today, with the hold-up. Update hold-up changes it.",
+        body: "The bed's panel says Today, with the hold-up. Update held-up reason changes it.",
       },
       {
         target: button("Clear hold-up"),

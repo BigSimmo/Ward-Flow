@@ -376,7 +376,7 @@ test.describe("@mockup BedChart coordinator screen", () => {
     // fixture the only other legal-form kinds, the transport/transfer forms 4A/4C (out of scope
     // for this correction, still carrying a real `dueAt`), are not currently due in the past
     // either, so the assertion is true for the whole page, not merely for 1A/3B rows.
-    await expect(queue).not.toContainText("passed its deadline");
+    await expect(queue).not.toContainText("passed its end time");
 
     // Selecting a movement drives the rest of the screen.
     const selectedMovementId = await waitingRowId(rows.first());

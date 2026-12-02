@@ -231,7 +231,7 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Examination outcome recorded": ["RECORD_EXAMINATION"],
     "Medical clearance recorded": ["RECORD_MOVEMENT_MEDICAL_CLEARANCE", "RECORD_MEDICAL_CLEARANCE"],
     "Form extension recorded": ["RECORD_COUNTRY_EXTENSION", "RECORD_LEGAL_FORM_EXPIRY"],
-    "Form expiry recorded": ["RECORD_LEGAL_FORM_EXPIRY", "RECORD_LEGAL_FORM_CONTINUATION"],
+    "Form end time recorded": ["RECORD_LEGAL_FORM_EXPIRY", "RECORD_LEGAL_FORM_CONTINUATION"],
     "Form receipt time corrected": ["CORRECT_LEGAL_FORM_RECEIPT"],
     "Arrival details recorded": ["SET_ARRIVAL_DETAILS"],
     "Arrival details updated": ["SET_ARRIVAL_DETAILS"],
@@ -480,8 +480,8 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
     add({
       recordedAt: finite(expiry.at),
       who: whoLabel(expiry.by),
-      action: expiry.basis === "extension" ? "Form extension recorded" : "Form expiry recorded",
-      after: `Typed expiry ${formatSheetMoment(expiry.dueAt, dayZero, { includeYearAndZone: true, zone })}`,
+      action: expiry.basis === "extension" ? "Form extension recorded" : "Form end time recorded",
+      after: `Typed end time ${formatSheetMoment(expiry.dueAt, dayZero, { includeYearAndZone: true, zone })}`,
     });
   }
   for (const correction of movement.legalFormReceiptCorrections ?? []) {

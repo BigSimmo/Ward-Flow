@@ -342,6 +342,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-326](#d-326-undo-for-a-wards-decline-and-the-reasons-that-waitlist-say-so-1-december-2026)                                                                            | Undo for ward Decline; waitlisting reasons marked                                                             | Active                                           |
 | [D-327](#d-327-access-time-and-release-audit-rulings-1-december-2026)                                                                                                    | Access, time and release audit rulings                                                                        | Active                                           |
 | [D-328](#d-328-a-full-ward-can-be-asked-and-can-accept-before-a-bed-is-ready-1-december-2026)                                                                            | A full ward can be asked and can accept before a bed is ready                                                 | Active                                           |
+| [D-329](#d-329-six-wording-and-alert-rulings-from-the-1-december-audits-1-december-2026)                                                                                 | Six wording and alert rulings from the audits                                                                 | Active                                           |
 
 ---
 
@@ -3573,4 +3574,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** a full ward could only wait-list or decline, and Ask more wards and both coordinator send screens shut full wards out, so most referrals had no way to a yes.
 - **Boundary:** this replaces the 2 Sept 2026 ruling that `allocatable_bed` is absolute at acceptance, for the yes only. Holding or pulling a bed still checks every gate as before, so no answer creates a bed. A yes given with a named bed is a bed taken and is checked in full. Synthetic data only.
 
-The next free number is D-329.
+## D-329. Six wording and alert rulings from the 1 December audits (1 December 2026)
+
+- **Date:** 1 December 2026, 10:06 UTC. **Decided by:** Josh, chat ("Yes to all"), answering six questions from the four audits (staff test, code health, alerts, wording; project files `audits-1-dec/staff-code-alerts-wording/`).
+- **Decision:** (1) "Closed" means the ward has chosen not to offer the bed; "Out of service" stays a separate state. The word list is corrected to say so. (2) Every screen shows a legal form's end as "Ends 15:42", or "No end time recorded" when there is none, in place of "expiry", "due time" and "deadline". (3) A "Pull now" sends a phone alert to the asked wards the moment it is sent, as well as the existing red row once its answer time passes. (4) The ward's "Bed alerts" card is renamed "Beds nearly full"; the card and its threshold are unchanged (D-191, D-313 item 23). (5) A pulled bed past its time limit is called "Pull expired" everywhere, replacing "Past pull limit". (6) A delayed discharge is shown as "Held up", with the action "Record held-up reason"; "stuck" is dropped from screen text.
+- **Why:** the audits found the same thing called different names across screens, and a Pull now reached no locked phone until its answer time had already passed.
+- **Boundary:** words and one push only; no layout change. D-218 stands (this applies it everywhere); D-254's am/pm rule and D-181's reason lists are unchanged. Mock-up shots before the PR is marked ready. Synthetic data only.
+
+The next free number is D-330.

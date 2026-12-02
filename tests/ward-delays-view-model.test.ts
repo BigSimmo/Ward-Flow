@@ -127,7 +127,7 @@ describe("delay graph population and boundaries", () => {
     expect(graph.beyond).toHaveLength(1);
     expect(graph.lanes[3].bins.map((bin) => bin.people.length)).toEqual([1, 1, 2]);
   });
-  it("gives recorded due times precedence over T1 and never invents a deadline", () => {
+  it("gives recorded end times precedence over T1 and never invents a deadline", () => {
     const timed = rows.find(({ movement }) => movement.legalForm?.dueAt !== undefined)!.movement;
     for (const [due, band] of [
       [-1, "breached"],

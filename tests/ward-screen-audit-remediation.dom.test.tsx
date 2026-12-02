@@ -59,7 +59,7 @@ describe("WardScreen & WardIndex audit remediation", () => {
     fireEvent.click(within(drawer).getByRole("tab", { name: "Leaving" }));
     expect(drawer).toHaveTextContent(/Today:\s*None recorded/i);
 
-    fireEvent.click(getBedStep("Record hold-up", drawer));
+    fireEvent.click(getBedStep("Record held-up reason", drawer));
     chooseChip("Held up by", "Awaiting accommodation", drawer);
     fireEvent.click(within(drawer).getByRole("button", { name: "Save hold-up" }));
 

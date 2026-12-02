@@ -349,7 +349,7 @@ describe("states", () => {
     expect(read("src/app/bedchart/ward-flow-error-panel.module.css")).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/iu);
   });
 
-  it("D7: the Bed alerts tag shrinks and wraps, so the chevron stays inside the card", () => {
+  it("D7: the Beds nearly full tag shrinks and wraps, so the chevron stays inside the card", () => {
     const rule = block(
       read("src/components/ward-management/shell-next/next-rail.module.css"),
       ".capacityHead > :nth-child(2)",

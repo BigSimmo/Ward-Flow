@@ -405,7 +405,7 @@ export function deriveEdScreen({
     if (formDueAt !== undefined && formDueAt < now) {
       priorityFlags.push({
         tone: "danger",
-        kind: "Form expiry passed",
+        kind: "Form end time passed",
         recordId: m.id,
         personName: flagPatientInfo.formalName,
         meta: `${m.cohort} · ${m.sex}`,
@@ -595,7 +595,7 @@ export function deriveEdScreen({
       events.push({
         min: subjectLegal.dueAt,
         tone: subjectLegal.dueAt < now ? "danger" : "warn",
-        what: (subjectLegal.dueAt < now ? "Deadline passed on " : "Deadline falls due on ") + subjectLegal.formWords,
+        what: (subjectLegal.dueAt < now ? "End time passed on " : "End time falls on ") + subjectLegal.formWords,
         by: null,
       });
     }

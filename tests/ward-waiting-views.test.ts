@@ -53,7 +53,7 @@ function row(patch: Partial<BoardRow> & { flaggedUrgent?: boolean }): BoardRow {
 }
 
 describe("Form due", () => {
-  it("holds a recorded due time within the 3 hour window, or already passed, and nothing without one", () => {
+  it("holds a recorded end time within the 3 hour window, or already passed, and nothing without one", () => {
     expect(isFormDue(row({ dueIn: T.soonMinutes }), T)).toBe(true);
     expect(isFormDue(row({ dueIn: -30 }), T)).toBe(true);
     expect(isFormDue(row({ dueIn: T.soonMinutes + 1 }), T)).toBe(false);
@@ -61,8 +61,8 @@ describe("Form due", () => {
   });
 
   it("is labelled with the configured hours", () => {
-    expect(waitingViewLabel("form", T)).toBe("Form due within 3 h");
-    expect(waitingViewLabel("form", { ...T, soonMinutes: 90 })).toBe("Form due within 90 min");
+    expect(waitingViewLabel("form", T)).toBe("Form ends within 3 h");
+    expect(waitingViewLabel("form", { ...T, soonMinutes: 90 })).toBe("Form ends within 90 min");
   });
 });
 

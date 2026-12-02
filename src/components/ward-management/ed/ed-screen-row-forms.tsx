@@ -473,9 +473,9 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
             <legend className={styles.declineLegend}>
               {legalFormExpiryIsExtension
                 ? `Extension written on the form for ${patientInfo.displayName}`
-                : `Expiry written on the form for ${patientInfo.displayName}`}
+                : `End time written on the form for ${patientInfo.displayName}`}
             </legend>
-            {legalFormExpiryIsExtension ? <p className={styles.cardMeta}>New expiry written on the form</p> : null}
+            {legalFormExpiryIsExtension ? <p className={styles.cardMeta}>New end time written on the form</p> : null}
             <label className={styles.referralField}>
               Date
               <DateField
@@ -525,7 +525,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
             }
             data-testid={`ward-ed-legal-form-expiry-save-${movement.id}`}
           >
-            {legalFormExpiryIsExtension ? "Save extension" : "Save expiry"}
+            {legalFormExpiryIsExtension ? "Save extension" : "Save end time"}
           </button>
           {legalFormExpirySaveMessage ? (
             <p role="status" id={`ward-ed-legal-form-expiry-message-${movement.id}`}>

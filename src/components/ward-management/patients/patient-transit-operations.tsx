@@ -1543,8 +1543,8 @@ export function PatientTransitOperations({
               {legalPosition.ended
                 ? FORM_RECORDED_ENDED
                 : legalPosition.dueAt === undefined
-                  ? "No paper expiry recorded"
-                  : `Paper expiry ${typedClock(legalPosition.dueAt, now, dayZero)}`}
+                  ? "No end time recorded"
+                  : `Paper end time ${typedClock(legalPosition.dueAt, now, dayZero)}`}
             </small>
           </div>
           <div>

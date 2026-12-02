@@ -58,7 +58,7 @@ const SKIPPED: readonly RulingsDemoSkipped[] = [
   {
     example: "writtenAt clock field",
     field: "writtenAt",
-    reason: "Movement and LegalForm have no writtenAt; written times use formedAt; expiry remains unknown.",
+    reason: "Movement and LegalForm have no writtenAt; written times use formedAt; end time remains unknown.",
   },
   {
     example: "ward-to-ward Movement.originUnitId",

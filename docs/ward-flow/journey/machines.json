@@ -1752,12 +1752,12 @@
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
         "line": 1,
-        "sha256": "5d2836ed949b533ef2ff883a93853e8c3b753926ddb8011f12fa1d8fd522777e"
+        "sha256": "e825e1212c2995c063d488fe94e54816e979c1fc3d18fc78e04c82de0624feda"
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-sheets.tsx",
         "line": 361,
-        "sha256": "1a8191c6b1cd5da577c7fca6bd00a680f82043d7f8bace3618099123a1699b25"
+        "sha256": "b3683244df6f043fe6ce17a5efa46de4e536bc2fec3b75e72677cf5b99a2f265"
       },
       {
         "path": "src/components/ward-management/patients/add-patient.tsx",
@@ -1802,7 +1802,7 @@
       {
         "path": "src/components/ward-management/ward-derivations.ts",
         "line": 1,
-        "sha256": "b5bac7fc9618356c00c45bf5fbc4d9b7a18aa9dbc90c7e2143dbc1478085dd3f"
+        "sha256": "fa832523706d79348c99ccd9ba9f232a313c7e27739ffaa9c5fe80e1e472e82c"
       },
       {
         "path": "src/components/ward-management/ward-duplicate-bed-requests.ts",
@@ -1852,7 +1852,7 @@
       {
         "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
         "line": 59,
-        "sha256": "ca5c7a58219098b19b649cb76eaa95d5778e4648e2ade370b88ebabe4da08d9a"
+        "sha256": "7977f16526a22b2305c5e04221e2b2a79c9f033aca7439e681e165bc80b7f534"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-stay-events.ts",

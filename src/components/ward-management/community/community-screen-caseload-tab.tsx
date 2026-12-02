@@ -240,7 +240,7 @@ export function CommunityScreenCaseloadTab({ view }: { view: CommunityScreenView
                 <tr>
                   <th scope="col">Person</th>
                   <th scope="col">Statutory status</th>
-                  <th scope="col">Recorded expiry</th>
+                  <th scope="col">End time</th>
                   <th scope="col">Follow-up</th>
                   <th scope="col">Actions</th>
                 </tr>

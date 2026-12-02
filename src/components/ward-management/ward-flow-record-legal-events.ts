@@ -63,27 +63,27 @@ export function reduceRecordedLegalEvent(
       // bed, as it records the form (WT-03). Which ward is checked by scope, as for that event.
       const wardAdmitted = event.role === "ward" && admittedStayForArrival(movement, state.admissions) !== undefined;
       if (event.role === "ward" && !wardAdmitted) {
-        return reject(state, event, "A ward records a form's expiry only for a person admitted to its own bed.");
+        return reject(state, event, "A ward records a form's end time only for a person admitted to its own bed.");
       }
       // T2r finding 11: a fixed sentence, never interpolating the clinical `closure.reason`.
       if (movement.closure && !wardAdmitted) {
-        return reject(state, event, "This record is closed, so no expiry can be added to it.");
+        return reject(state, event, "This record is closed, so no end time can be added to it.");
       }
       // §2's exact sentence — there is no form here to attach a typed expiry to, so this refuses
       // rather than inventing one.
       if (!movement.legalForm) {
-        return reject(state, event, "There is no legal form on this record to add an expiry to.");
+        return reject(state, event, "There is no legal form on this record to add an end time to.");
       }
       // T2r finding 8: `Instant` is a bare number, so a non-finite value is refused before it
       // becomes an expiry nothing can compare or render.
       if (!Number.isFinite(event.dueAt)) {
-        return reject(state, event, "Enter the expiry written on the form.");
+        return reject(state, event, "Enter the end time written on the form.");
       }
       // Audit M13e (14 Nov 2026): a form a person recorded as ended takes no new expiry or
       // extension; its typed end stays as history (gap list item 5). A correction of the paper
       // facts is still allowed.
       if (event.correction === undefined && currentLegalPosition(movement).ended) {
-        return reject(state, event, "This form is recorded as ended, so no expiry or extension can be added to it.");
+        return reject(state, event, "This form is recorded as ended, so no end time or extension can be added to it.");
       }
       // Audit M13b, D-189 item 9(g): the same order check as a written form. The typed expiry must
       // come after the time the form was written.
@@ -117,18 +117,18 @@ export function reduceRecordedLegalEvent(
           return reject(
             state,
             event,
-            "The recorded paper facts changed. Check the current form before correcting its expiry.",
+            "The recorded paper facts changed. Check the current form before correcting its end time.",
           );
         }
         if (event.dueAt === currentDueAt) {
-          return reject(state, event, "The corrected expiry must differ from the expiry already recorded.");
+          return reject(state, event, "The corrected end time must differ from the end time already recorded.");
         }
       }
       const isExtension = currentDueAt !== undefined && !legacyCalculatedExpiry;
       // An extension only ever moves an expiry later; the clinician types it, this only orders it
       // against what is recorded.
       if (correction === undefined && isExtension && event.dueAt <= currentDueAt) {
-        return reject(state, event, "An extension's new expiry must be later than the expiry already recorded.");
+        return reject(state, event, "An extension's new end time must be later than the end time already recorded.");
       }
       const basis = correction
         ? ("correction" as const)
@@ -327,7 +327,7 @@ export function reduceRecordedLegalEvent(
         (event.type === "RECORD_LEGAL_FORM_WRITTEN" && !Number.isFinite(writtenAt)) ||
         (paperExpiresAt !== undefined && !Number.isFinite(paperExpiresAt))
       ) {
-        return reject(state, event, "Enter the time and expiry written on the form.");
+        return reject(state, event, "Enter the time and end time written on the form.");
       }
       // F2: a written time later than now, or a typed expiry not after it, is refused (MHA 2014 fields).
       const writtenOrderProblem = legalFormTimeOrderProblem(writtenAt, paperExpiresAt, event.now);
@@ -368,7 +368,7 @@ export function reduceRecordedLegalEvent(
         paperExpiresAt !== undefined &&
         paperExpiresAt < currentPaperExpiry
       ) {
-        return reject(state, event, "A written form expiry cannot shorten an existing recorded expiry.");
+        return reject(state, event, "A written form end time cannot shorten an existing recorded end time.");
       }
       const dueAt = paperExpiresAt ?? (sameFormTimeEdit ? currentPaperExpiry : undefined);
       // Audit M13b, D-189 item 9(g): editing the written time of the same form is checked against the
@@ -419,7 +419,7 @@ export function reduceRecordedLegalEvent(
         return reject(
           state,
           event,
-          "Country extensions are recorded as a typed expiry. Enter the new expiry written on the country extension form.",
+          "Country extensions are recorded as a typed end time. Enter the new end time written on the country extension form.",
         );
       if (!countryExtensionEligible(movement))
         return reject(
@@ -461,7 +461,7 @@ export function reduceRecordedLegalEvent(
         !Number.isFinite(event.startedAt) ||
         (event.paperExpiresAt !== undefined && !Number.isFinite(event.paperExpiresAt))
       ) {
-        return reject(state, event, "Enter the time and expiry written on the form.");
+        return reject(state, event, "Enter the time and end time written on the form.");
       }
       // F2: the same order check as a written form, on the continuation's start time.
       const continuationOrderProblem = legalFormTimeOrderProblem(event.startedAt, event.paperExpiresAt, event.now);

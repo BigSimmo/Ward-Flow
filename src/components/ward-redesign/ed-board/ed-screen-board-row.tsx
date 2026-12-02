@@ -146,7 +146,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     legalFormExpiryDraftInstant === undefined
       ? "Enter both date and time from the paper record."
       : legalFormDueAt !== undefined && legalFormExpiryDraftInstant <= legalFormDueAt
-        ? "The extension must be later than the expiry already recorded."
+        ? "The extension must be later than the end time already recorded."
         : undefined;
   const legalFormExpirySaveBlocked = legalFormExpirySaveBlockedReason !== undefined;
   // T4: offered only once a receipt is actually recorded — the reducer's own

@@ -166,7 +166,7 @@ describe("Handover output audit repairs", () => {
       if (kind === "ended" || kind === "progressed") {
         expect(row.formDueAt).toBe(kind === "progressed" ? 599 : undefined);
         expect(record.legalForm!.dueAt).toBe(599);
-        expect(isbarText(row, 600)).not.toContain("no due time typed");
+        expect(isbarText(row, 600)).not.toContain("no end time recorded");
       }
     },
   );
