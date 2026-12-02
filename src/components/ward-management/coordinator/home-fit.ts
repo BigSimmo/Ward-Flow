@@ -58,7 +58,7 @@ function baseFitKind(candidate: ShortlistCandidate): FitKind {
 }
 
 /** D-328: the one sentence for a ward the person fits that has no bed now. */
-export const WAITS_FOR_BED_WORDS = "No bed now. The ward can accept and wait for a bed.";
+const WAITS_FOR_BED_WORDS = "No bed now. The ward can accept and wait for a bed.";
 
 /** The reason line of a row that does not fit outright: an old count names its age (H8). */
 export function fitReasonWords(candidate: ShortlistCandidate, kind: FitKind, now: Instant): string {

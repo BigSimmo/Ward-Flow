@@ -949,7 +949,7 @@ export const BED_COUNT_GATES: readonly EligibilityGate[] = [
  *
  * A ward with a Ready bed is unchanged: its bay-mix or locked-bed check still needs a reason now.
  */
-export function waitsForBed(gates: readonly GateResult[]): boolean {
+function waitsForBed(gates: readonly GateResult[]): boolean {
   return gates.some((gate) => !gate.pass && (gate.gate === "allocatable_bed" || gate.gate === "locked_bed_free"));
 }
 

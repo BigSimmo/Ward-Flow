@@ -1812,7 +1812,7 @@
       {
         "path": "src/components/ward-management/ward-eligibility.ts",
         "line": 56,
-        "sha256": "729382e4c60d82895151fdc043847d01c650a9b6c956ff6fe38587cf3d4adb69"
+        "sha256": "7f364fbd2e220348b5816048536da7d667cc6b852d85d2adc7043abe3f59d8df"
       },
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",
@@ -1861,18 +1861,18 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-reducer.ts",
-        "line": 1203,
-        "sha256": "f78ac14db9830a95a18f2e396cc08f1bbf30e24db26c1127921921ab85459083"
+        "line": 1220,
+        "sha256": "c6ff09e4fb82e8c3a6d080c7b8840beb8985aec63a7980df8fe224b19216d7b1"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-        "line": 399,
-        "sha256": "6acc9044381817194fecd6a74addb3ab2d8c316b2f3dd8e2ca3e9e6494e39c9b"
+        "line": 408,
+        "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
-        "line": 1250,
-        "sha256": "877af74fe0956733c819917e2daf754fae2d832e468d766e9080e635499f3b88"
+        "line": 1260,
+        "sha256": "05e021e69de7a63e7277f7fbfee6951f24ab6d71650cfb7d9bf04e65703e1889"
       },
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
