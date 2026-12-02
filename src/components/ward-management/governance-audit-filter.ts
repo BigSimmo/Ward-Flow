@@ -19,7 +19,7 @@ export function auditEventByLabel(event: AuditEvent): string {
 }
 
 /** The Perth day (YYYY-MM-DD) an event happened on, or null when its time is not recorded. */
-export function auditEventDay(event: AuditEvent, dayZero: Date | undefined): string | null {
+function auditEventDay(event: AuditEvent, dayZero: Date | undefined): string | null {
   if (event.at === null || !dayZero) return null;
   return perthIsoDay(calendarDateOf(event.at, dayZero));
 }
