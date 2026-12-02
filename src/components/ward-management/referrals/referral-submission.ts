@@ -150,7 +150,7 @@ export type ReferralIntakeDetails = {
   legalStatus: string;
   riskFlags: (typeof REFERRAL_RISK_FLAGS)[number][];
   /**
-   * D-331 item 4: the sender's explicit "No known risks" answer, kept apart from an untouched risk
+   * D-332 item 4: the sender's explicit "No known risks" answer, kept apart from an untouched risk
    * section (no ticks and this absent). Optional, so every older record stays valid. Never with a tick.
    */
   noKnownRisks?: true;
