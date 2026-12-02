@@ -261,7 +261,7 @@ describe("a referral accept stays with the person whose dialog opened (Audit 1, 
     expect(stillOpen.querySelector("#ward-answer-allocating-movement strong")).toHaveTextContent(name);
     fireEvent.click(within(stillOpen).getAllByRole("radio")[0]!);
     await act(async () => {
-      fireEvent.click(within(stillOpen).getByRole("button", { name: "Confirm acceptance" }));
+      fireEvent.click(within(stillOpen).getByRole("button", { name: "Accept" }));
       await Promise.resolve();
     });
 

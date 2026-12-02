@@ -221,7 +221,9 @@ describe("item 32: one open bed request per identified person", () => {
 
   it("Fable S3: refuses starting an accepted placement for a person with an open bed request", () => {
     const seed = seedWardFlowState();
-    const [item] = acceptedReferralsAwaitingPull(seed.referrals, seed.units, seed.movements);
+    const item = acceptedReferralsAwaitingPull(seed.referrals, seed.units, seed.movements).find(
+      (entry) => entry.startsJourney,
+    );
     const { referral, unitId } = item!;
     const destination = acceptedAddressing(referral)!.destination;
     if (destination.kind !== "psychiatric_ward") throw new Error("seed referral was not accepted at a ward");

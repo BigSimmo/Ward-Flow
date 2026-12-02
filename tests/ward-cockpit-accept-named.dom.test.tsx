@@ -74,7 +74,7 @@ describe("the Decisions cockpit's Accept (Q93)", () => {
 
     within(dialog).getAllByRole("radio")[0]!.click();
     await act(async () => {
-      fireEvent.click(within(dialog).getByRole("button", { name: "Confirm acceptance" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
       await Promise.resolve();
     });
     expect(screen.queryByTestId("ward-accept-dialog")).not.toBeInTheDocument();

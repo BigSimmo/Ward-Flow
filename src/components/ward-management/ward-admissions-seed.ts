@@ -279,7 +279,7 @@ type OccupantExtras = {
   readonly ready?: {
     readonly daysAgo: number;
     readonly reason: DelayedDischargeReason;
-    /** D-330 item 2: who chases it, and the chase-by day as whole days from the anchor's day. Synthetic. */
+    /** D-331 item 2: who chases it, and the chase-by day as whole days from the anchor's day. Synthetic. */
     readonly owner?: DelayOwner;
     readonly chaseInDays?: number;
   };

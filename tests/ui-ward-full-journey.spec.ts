@@ -454,7 +454,7 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     // Q93: Accept opens the named accept dialog; choose the standard pull time limit and confirm.
     const acceptDialog = page.getByTestId("ward-accept-dialog");
     await acceptDialog.getByRole("radio", { name: /standard/u }).click();
-    await acceptDialog.getByRole("button", { name: "Confirm acceptance" }).click();
+    await acceptDialog.getByRole("button", { name: "Accept", exact: true }).click();
     await expect(acceptDialog).toHaveCount(0);
 
     // --- Step 5: the ward pulls the patient (the app's own bed-pull action — see this file's

@@ -25,7 +25,7 @@ import { ChoiceChips } from "../ward/ward-bed-dossier-bits";
 import styles from "./board.module.css";
 
 const REASON_CHOICES = DELAYED_DISCHARGE_REASONS.map((reason) => ({ id: reason, label: reason }));
-// D-330 item 2: who chases the delay. Offered from the reason's default; the ward can change it.
+// D-331 item 2: who chases the delay. Offered from the reason's default; the ward can change it.
 const OWNER_CHOICES = DELAY_OWNERS.map((owner) => ({ id: owner, label: DELAY_OWNER_LABELS[owner] }));
 import type { Occupant } from "./ward-board-model";
 
@@ -42,7 +42,7 @@ function dayInstant(iso: string, dayZero: Date): Instant | null {
  * beside the long-stay hold-up on the board's detail panel. The day is typed in the kit's date box;
  * the reason is chosen from `DELAYED_DISCHARGE_REASONS` as kit chips (Q36). Clearing removes both.
  * Its fields and save sit in one `<form>`, which the shared board holds from the first touch.
- * D-330 item 2 (Josh, 2 Dec 2026): an owner who chases it and an optional chase-by day.
+ * D-331 item 2 (Josh, 2 Dec 2026): an owner who chases it and an optional chase-by day.
  */
 export function ClinicallyReadyControl({
   occupant,

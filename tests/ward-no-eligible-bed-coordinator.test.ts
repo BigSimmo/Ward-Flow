@@ -105,7 +105,7 @@ describe("no eligible bed (clinical owner ruling 14 Oct 2026)", () => {
       expect(rowIds(waiting, [candidate.unit])).toEqual([]);
     });
 
-    it("counts a person who fits a ward that only lacks a bed in the one network row (D-330 item 1)", () => {
+    it("counts a person who fits a ward that only lacks a bed in the one network row (D-331 item 1)", () => {
       const full = { ...candidate.unit, allocatable: { ...candidate.unit.allocatable, value: 0 } };
       expect(rowIds(waiting, [full])).toEqual([ALL_WARDS_FULL_INBOX_ID]);
       const row = buildActionInbox([waiting], NOW_ANCHOR, [full]).find((item) => item.id === ALL_WARDS_FULL_INBOX_ID);

@@ -19,6 +19,7 @@ const entry = {
   referral: { id: "ref-1", originSiteCode: "SYN", destinations: [] },
   unitId: "unit-1",
   unitName: "Synthetic Ward",
+  startsJourney: true,
 } as unknown as AcceptedAwaitingPull;
 
 function Page({ toPull }: { toPull: readonly AcceptedAwaitingPull[] }) {

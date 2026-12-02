@@ -38,6 +38,7 @@ import type { WardClosureReason } from "@/components/ward-management/capacity/wa
 // Closing-the-loop package A (24 Oct 2026): response commitments.
 import type { ReferralCommitmentStep } from "@/components/ward-management/referrals/referral-commitments";
 import type { TentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
+import type { EdOutcome } from "@/components/ward-management/ward-model-movement-parts";
 import type { CommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
 import type {
   SupportNotificationOccasion,
@@ -173,6 +174,7 @@ export type WardFlowEvent =
       expectedRevision: number;
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
+      bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | {
       type: "UPDATE_EXPECTED_DISCHARGE";
@@ -385,7 +387,7 @@ export type WardFlowEvent =
       role: WardFlowRole;
       now: Instant;
       movementId: string;
-      outcome: "for_discharge" | "for_community_follow_up";
+      outcome: EdOutcome;
     }
   | {
       type: "REFER_TO_UNITS";
@@ -1858,6 +1860,7 @@ export type WardFlowEvent =
        */
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
+      bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | MarkTransportCollectedEvent
   | {

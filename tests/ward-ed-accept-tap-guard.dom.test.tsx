@@ -20,7 +20,7 @@ import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
 /**
- * Audit CS3-08: "Confirm acceptance" replaces "Accept presentation" in the same place, so a double
+ * Audit CS3-08: "Accept" replaces "Accept presentation" in the same place, so a double
  * tap accepted the presentation without a real second look. A tap within 600 ms of opening the
  * confirm is now the same double tap and is ignored. Synthetic referral only.
  */
@@ -56,7 +56,7 @@ function renderView() {
 }
 
 describe("ED accept confirm ignores the double tap (audit CS3-08)", () => {
-  it("ignores a tap on Confirm acceptance straight after Accept, and takes a later one", () => {
+  it("ignores a tap on Accept straight after Accept, and takes a later one", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
     const accepted = renderView();
     fireEvent.click(screen.getByTestId("ward-referral-match-accept-emergency_department"));

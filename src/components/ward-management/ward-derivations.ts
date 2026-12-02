@@ -181,7 +181,7 @@ export const bedReleaseStateLabels: Record<BedReleaseState, string> = {
  *  on top of one, and a screen renders both — "Confirmed" and "Blocked" together are the whole
  *  point of the change. Named once here so no screen types the word itself. */
 /**
- * D-330 item 1: the one network row for people who fit a ward that only lacks a free bed. Its id
+ * D-331 item 1: the one network row for people who fit a ward that only lacks a free bed. Its id
  * keeps the no-eligible-bed prefix, so Alerts and the badge count it with that category.
  */
 export const ALL_WARDS_FULL_INBOX_ID = `${INBOX_CATEGORIES.no_eligible_bed.idPrefix}all-wards-full`;
@@ -652,6 +652,32 @@ export function buildActionInbox(
     });
   }
 
+  // Mechanism review (1 Dec 2026), item 6: a ward closing to admissions says nothing to the people it
+  // has already accepted. One row per open journey still waiting for, or holding, a bed there. It
+  // names the fact and suggests no ward (D-71); the coordinator confirms with the ward or re-places.
+  for (const movement of movements) {
+    if (!isOpen(movement) || movement.acceptedUnitId === undefined) continue;
+    if (
+      movement.stage !== "accepted_awaiting_bed" &&
+      movement.stage !== "pulled" &&
+      movement.stage !== "handover_ready"
+    )
+      continue;
+    const closed = units.find((unit) => unit.id === movement.acceptedUnitId && unit.isClosed);
+    if (!closed) continue;
+    items.push({
+      id: `${INBOX_CATEGORIES.accepted_ward_closed.idPrefix}${movement.id}`,
+      kind: INBOX_CATEGORIES.accepted_ward_closed.kind,
+      tone: "danger",
+      icon: CircleAlert,
+      title: "Accepting ward closed to admissions",
+      detail: `${movement.id} · ${closed.name} closed to admissions. Confirm with the ward or re-place.`,
+      // The accepting ward's own owner words, spelt out (H-0187: Home shows no bare "NIC").
+      owner: "Nurse in charge",
+      movementId: movement.id,
+    });
+  }
+
   // A form with no current deadline is never breached and contributes nothing here; `undefined`
   // must never reach `clockState`'s arithmetic. As of the 2026-08-23 product-owner correction that
   // is every Form 1A and every Form 3B in this model — the record carries no deadline for them.
@@ -858,7 +884,7 @@ export function buildActionInbox(
         ),
       ),
   );
-  // D-330 item 1 (Josh, 2 Dec 2026): wards run near 100% full, so "no bed anywhere" is the normal
+  // D-331 item 1 (Josh, 2 Dec 2026): wards run near 100% full, so "no bed anywhere" is the normal
   // state, not an emergency for each person. A person who fits a ward that only lacks a free bed
   // (D-328: the ward can be asked and can accept, waiting for a bed) is counted in ONE network row.
   // The red row per person stays for someone no ward suits at all.

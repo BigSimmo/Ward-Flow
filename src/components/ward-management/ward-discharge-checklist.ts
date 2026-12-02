@@ -10,7 +10,7 @@ import type { DischargeDependency } from "./discharges/discharge-dependencies";
  * outstanding shows a warning that lists them and records the departure anyway. Criteria led
  * discharge (`ward-discharge-criteria.ts`) is separate and unchanged.
  */
-// D-330 item 3 (Josh, 2 Dec 2026): legal status, safety plan and belongings join the list, still
+// D-331 item 3 (Josh, 2 Dec 2026): legal status, safety plan and belongings join the list, still
 // advisory. A voluntary patient's legal line is "Not needed".
 const DISCHARGE_CHECK_ITEMS = [
   "community_follow_up",

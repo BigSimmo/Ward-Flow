@@ -253,7 +253,7 @@ describe("Discharges board: a live re-sort under the finger", () => {
     expect(selected()).toEqual([id]);
   });
 
-  it("opens the right release from a row's own action pressed through a re-sort", () => {
+  it("confirms the right release from a row's own action pressed through a re-sort", () => {
     const { update } = renderLive(<DischargeBoard />);
     const id = target();
     const action = within(rowOf(id)).getByRole("button", { name: "Confirm date" });
@@ -263,6 +263,11 @@ describe("Discharges board: a live re-sort under the finger", () => {
       expect(rows()[0]).toBe(INSERTED);
     });
 
-    expect(selected()).toEqual([id]);
+    // Item 10 (1 Dec 2026): Confirm date confirms; the pressed row's person, not the one now in its place.
+    const confirmedRow = document.querySelector(`tr[data-release-id="${id}"]`);
+    // The confirmed release leaves the Expected group (or keeps its row with no Confirm date).
+    if (confirmedRow)
+      expect(within(confirmedRow as HTMLElement).queryByRole("button", { name: "Confirm date" })).toBeNull();
+    expect(within(rowOf(INSERTED)).queryByRole("button", { name: "Confirm date" })).not.toBeNull();
   });
 });

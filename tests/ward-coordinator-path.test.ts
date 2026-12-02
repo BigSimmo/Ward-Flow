@@ -78,13 +78,30 @@ describe("WS-02: accepted referrals awaiting a pull", () => {
     const held = accepted("R1", {}, { heldBedNumber: 3 });
     const withdrawn = accepted("R2", {}, { withdrawnAt: 150 });
     const queued = accepted("R3", {}, { state: "queued" });
-    const transfer = accepted("R4", { source: "inter_hospital" });
     const journeyed = accepted("R5");
     const live = [{ id: "WF-5", referralId: "R5", closure: undefined, stage: "pulled", unwinds: [] }] as Pick<
       Movement,
       "id" | "referralId" | "closure" | "stage" | "unwinds"
     >[];
-    expect(acceptedReferralsAwaitingPull([held, withdrawn, queued, transfer, journeyed], units, live)).toEqual([]);
+    expect(acceptedReferralsAwaitingPull([held, withdrawn, queued, journeyed], units, live)).toEqual([]);
+  });
+
+  // Mechanism review Q1 (1 Dec 2026): every accepted referral is listed, whatever its source.
+  it("lists a GP or other-hospital referral too, marked as one no journey can start from", () => {
+    const gp = accepted("R6", { source: "gp", originSiteCode: "NO-SUCH-SITE" }, { decidedAt: 300 });
+    const transfer = accepted("R4", { source: "inter_hospital" }, { decidedAt: 250 });
+    const ed = accepted("R1", {}, { decidedAt: 100 });
+    const listed = acceptedReferralsAwaitingPull([gp, transfer, ed], units, []);
+    expect(listed.map((entry) => [entry.referral.id, entry.startsJourney])).toEqual([
+      ["R1", true],
+      ["R4", false],
+      ["R6", false],
+    ]);
+  });
+
+  it("removes a GP referral from the list once its bed is held", () => {
+    const held = accepted("R7", { source: "gp" }, { heldBedNumber: 4 });
+    expect(acceptedReferralsAwaitingPull([held], units, [])).toEqual([]);
   });
 
   it("offers the pull again once the earlier journey closed as did not proceed", () => {

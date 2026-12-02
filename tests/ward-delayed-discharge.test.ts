@@ -144,7 +144,7 @@ describe("SET_CLINICALLY_READY", () => {
     expect(after.delayedDischargeReason).toBeNull();
   });
 
-  it("records an owner and a chase-by day, and refuses an unlisted owner or a past chase day (D-330 item 2)", () => {
+  it("records an owner and a chase-by day, and refuses an unlisted owner or a past chase day (D-331 item 2)", () => {
     const set = raise({ since: today - DAY, reason: "NDIS", owner: "social_work", chaseBy: today + 2 * DAY } as never);
     expect(set.rejections).toHaveLength(base.rejections.length);
     const updated = set.admissions.find((row) => row.id === admission.id)!;
