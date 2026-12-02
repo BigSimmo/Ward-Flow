@@ -81,7 +81,7 @@ export function reduceReferralAskEvent(
     const fit = placementFit(verdict).kind;
     const why =
       closedToAdmissionsRefusal(unit) ??
-      // D-324 (Josh, 1 Dec 2026): a full ward the person fits can be asked too; it may accept and
+      // D-328 (Josh, 1 Dec 2026): a full ward the person fits can be asked too; it may accept and
       // wait for a bed.
       (fit === "fits" || fit === "stale_count" || acceptsWaitingForBed(verdict)
         ? null

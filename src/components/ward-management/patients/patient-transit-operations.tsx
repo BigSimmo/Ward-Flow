@@ -394,7 +394,7 @@ export function PatientTransitOperations({
     needed: movement.security === "Secure",
     anyFree: notAskedRows.some((row) => lockedBedsFree(row.unit) > 0),
   });
-  // D-324: a full ward that fits is asked with no reason (`askTargets`).
+  // D-328: a full ward that fits is asked with no reason (`askTargets`).
   const { reasonTickable, selectedTargets, askWithReason } = askTargets(selected, notAskedRows, {
     noFitLine,
     alreadyAsked: movement.referredUnitIds,

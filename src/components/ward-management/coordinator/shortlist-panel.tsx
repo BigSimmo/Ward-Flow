@@ -1713,7 +1713,7 @@ export function ShortlistPanel({
               {offerable.length === 0 && groups["no-bed"].length === 0 ? (
                 <p className={styles.placeholder}>No eligible destination.</p>
               ) : null}
-              {/* The wards that fit lead: a bed ready, then fits with no bed now. D-324 (Josh, 1 Dec
+              {/* The wards that fit lead: a bed ready, then fits with no bed now. D-328 (Josh, 1 Dec
               2026): a full ward the person fits is choosable and asked with nothing recorded; it
               may accept and wait for a bed. Taking a bed still needs one. */}
               <FitGroup kind="bed" title="Fits, bed ready">

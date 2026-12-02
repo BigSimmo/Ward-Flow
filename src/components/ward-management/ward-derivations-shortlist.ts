@@ -163,7 +163,7 @@ export function eligibilityWarning(movement: Movement, unit: Unit, now: Instant)
  *                 never have. The owner's rule: no reason typed into a form creates a bed.
  */
 /**
- * `waits_for_bed` (D-324, Josh, 1 Dec 2026): the person fits and only a bed is missing
+ * `waits_for_bed` (D-328, Josh, 1 Dec 2026): the person fits and only a bed is missing
  * (`acceptsWaitingForBed`). Asked with nothing recorded; the ward can accept and wait for a bed.
  */
 export type ShortlistAvailability =

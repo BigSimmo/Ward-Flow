@@ -12,7 +12,7 @@
  *   "Fits, bed ready", then "Needs a recorded reason" and "Not suitable" (R-BEDS-10). No ward is suggested or pre-ticked.
  * - Each row: a checkbox, the ward name and its hospital in full (they wrap, never "…"), then the
  *   ready beds for a fit or the reason for a review. A fitting ward can be ticked, with or without a
- *   bed ready now (D-324).
+ *   bed ready now (D-328).
  * - Needs review opens on its first three, then the one Show more (`parts/show-more-row.tsx`). A
  *   search shows every match.
  *
@@ -62,7 +62,7 @@ export type FindAWardRow = {
   unsuitable?: boolean;
   /**
    * D-227: set when only the ward's beds fail (`acceptsWaitingForBed`). Listed under "Fits, no bed
-   * now". D-324 (Josh, 1 Dec 2026): such a ward can be ticked and asked; it may accept and wait for
+   * now". D-328 (Josh, 1 Dec 2026): such a ward can be ticked and asked; it may accept and wait for
    * a bed, since wards run near full.
    */
   noBed?: boolean;
@@ -110,7 +110,7 @@ export function noWardFitsLine(
 ): string | undefined {
   if (rows.length === 0 || rows.some((row) => row.fit)) return undefined;
   const one = rows.length === 1;
-  // D-324 (Josh, 1 Dec 2026): wards run near full, so "no bed" is the usual answer, not a dead end.
+  // D-328 (Josh, 1 Dec 2026): wards run near full, so "no bed" is the usual answer, not a dead end.
   if (rows.some((row) => row.noBed && !row.unsuitable)) {
     return `${one ? "This ward has" : "None of these wards has"} a ready bed now. A ward that fits can still be asked, and can accept and wait for a bed.`;
   }
@@ -125,7 +125,7 @@ export function noWardFitsLine(
 }
 
 /**
- * Which ticked wards a host may ask, and whether the ask needs a recorded reason. D-324 (Josh, 1 Dec
+ * Which ticked wards a host may ask, and whether the ask needs a recorded reason. D-328 (Josh, 1 Dec
  * 2026): a ward that fits with no bed now is asked like a fit, with no reason. A ward under "Needs a
  * recorded reason" is askable only while no ward fits (`noWardFitsLine`), and then needs a reason.
  */

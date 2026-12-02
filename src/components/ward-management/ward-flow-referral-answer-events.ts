@@ -160,7 +160,7 @@ export function reduceReferralAnswerEvent(
        * The eligibility gate on the ward's yes to a bed, the closest thing to a placement on the
        * movement path. See `eligibilityRefusal` for the contract.
        */
-      // D-324: a yes in principle may come before a bed is ready; a bed named with it is a bed taken.
+      // D-328: a yes in principle may come before a bed is ready; a bed named with it is a bed taken.
       const acceptRefusal = eligibilityRefusal(
         event,
         movement,
@@ -1083,7 +1083,7 @@ export function reduceReferralAnswerEvent(
             numberedBedKindRefusal(unit, event.bedNumber, addressing.destination.secureBedNeeded === true);
           if (bedRefusal) return reject(state, event, bedRefusal);
         }
-        // D-324: a ward can say yes before a bed is ready. A bed given with the yes (`bedNumber`)
+        // D-328: a ward can say yes before a bed is ready. A bed given with the yes (`bedNumber`)
         // is a bed taken now, so then every check stands as before.
         const acceptRefusal = referralAcceptanceRefusal(
           event,

@@ -848,7 +848,7 @@ function eligibilityRefusal(
    */
   waived: readonly EligibilityGate[] = [],
   /**
-   * D-324 (Josh, 1 Dec 2026): true when a ward is asked or says yes in principle while the bed this
+   * D-328 (Josh, 1 Dec 2026): true when a ward is asked or says yes in principle while the bed this
    * person needs is not free (`movementWaitsForBed`). The bed-count checks then wait for the bed,
    * as on the referral path; `PULL_PATIENT` never passes it, so taking a bed checks them all.
    */
@@ -981,7 +981,7 @@ function referralAcceptanceRefusal(
    */
   state?: Pick<WardFlowState, "admissions" | "bedReleases" | "movements" | "referrals">,
   /**
-   * D-324 (Josh, 1 Dec 2026): `"accept"` for the ward's yes, which may come before a bed is ready
+   * D-328 (Josh, 1 Dec 2026): `"accept"` for the ward's yes, which may come before a bed is ready
    * (`failingBeforeBed`); `"bed"` when a bed is held, which checks every gate as before.
    */
   stage: "accept" | "bed" = "bed",

@@ -52,7 +52,7 @@ export function MatchRow({
     needsGenderPlacement &&
     candidate.verdict.gates.some((gate) => gate.gate === "gender_designation" && !gate.pass) &&
     candidate.verdict.gates.filter((gate) => !gate.pass).length === 1;
-  // D-324 (Josh, 1 Dec 2026): a ward the person fits with no bed now accepts too, waiting for a bed.
+  // D-328 (Josh, 1 Dec 2026): a ward the person fits with no bed now accepts too, waiting for a bed.
   const waitsForBed = !candidateAccepts(candidate) && acceptsWaitingForBed(candidate.verdict);
   const accepts = candidateAccepts(candidate) || waitsForBed || genderPlacementPending;
   // Information-only gates (acuity, specialling) are listed but never counted as criteria met.

@@ -939,7 +939,7 @@ export const BED_COUNT_GATES: readonly EligibilityGate[] = [
 ];
 
 /**
- * D-324 (Josh, 1 Dec 2026): a full ward can be asked, and can say yes, before a bed is ready. Wards
+ * D-328 (Josh, 1 Dec 2026): a full ward can be asked, and can say yes, before a bed is ready. Wards
  * run near 100% capacity, so most referrals go to a ward with no bed free.
  *
  * True when the bed this person needs is not free now: no Ready bed, or a locked bed is needed and
@@ -954,7 +954,7 @@ export function waitsForBed(gates: readonly GateResult[]): boolean {
 }
 
 /**
- * D-324, the movement path's half: `eligibility()`'s own bed gate passes on `allocatable` alone
+ * D-328, the movement path's half: `eligibility()`'s own bed gate passes on `allocatable` alone
  * (accept in principle), so whether the bed is free is read here from Ready, as the lists read it.
  */
 export function movementWaitsForBed(
@@ -966,14 +966,14 @@ export function movementWaitsForBed(
   return readyNow <= 0 || (movement.security === "Secure" && Math.min(lockedBedsFree(unit), readyNow) <= 0);
 }
 
-/** The failing checks that still stand before a bed is taken (D-324): bed counts wait for the bed. */
+/** The failing checks that still stand before a bed is taken (D-328): bed counts wait for the bed. */
 export function failingBeforeBed(gates: readonly GateResult[]): GateResult[] {
   const failing = gates.filter((gate) => !gate.pass);
   return waitsForBed(gates) ? failing.filter((gate) => !BED_COUNT_GATES.includes(gate.gate)) : failing;
 }
 
 /**
- * D-324: the person fits this ward and only a bed is missing, so the ward can be asked and can
+ * D-328: the person fits this ward and only a bed is missing, so the ward can be asked and can
  * accept, waiting for a bed. Read by every list that offers a full ward, so lists and the engine agree.
  */
 export function acceptsWaitingForBed(verdict: EligibilityVerdict): boolean {

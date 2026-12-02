@@ -863,7 +863,7 @@ export function reduceReferralSendEvent(
               candidate,
               event.now,
               [],
-              // D-324: asking a full ward needs no reason for its bed counts.
+              // D-328: asking a full ward needs no reason for its bed counts.
               movementWaitsForBed(movementForEligibility, candidate, sharedReadyLookup(state)),
             ))
           : null;

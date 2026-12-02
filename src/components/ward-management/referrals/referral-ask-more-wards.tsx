@@ -121,7 +121,7 @@ export function useAskMoreWards({
               ready: readyBedsFor(unit, ready),
               ...(fit && kind === "stale_count" ? { stale: staleCountWords(unit, now) } : {}),
               ...(!fit && (kind === "not_suitable" || unit.isClosed) ? { unsuitable: true } : {}),
-              // D-324 (Josh, 1 Dec 2026): a full ward the person fits can be ticked and asked.
+              // D-328 (Josh, 1 Dec 2026): a full ward the person fits can be ticked and asked.
               ...(!fit && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
               reason: unit.isClosed ? "Closed to admissions" : candidateReason(verdict),
             };

@@ -903,7 +903,7 @@ export function ReferralMatchView({
   // Audit 1, Josh 20 Oct (CS-03, WP-05): no ward starts picked. Accept waits for the coordinator's tap.
   const pick = phonePick === undefined ? undefined : candidates.find((c) => c.unit.id === phonePick);
   const acceptUnavailable = candidates.length === 0 ? "No unit to accept at in this network." : "Choose a ward first.";
-  // D-324 (Josh, 1 Dec 2026): a ward the person fits with no bed now accepts plainly, waiting for a bed.
+  // D-328 (Josh, 1 Dec 2026): a ward the person fits with no bed now accepts plainly, waiting for a bed.
   const pickAccepts = pick !== undefined && (candidateAccepts(pick) || acceptsWaitingForBed(pick.verdict));
   const pickPlain = pick !== undefined && pickAccepts && !needsGenderPlacement(pick.unit.id);
   /* Audit 2 E-07: says when this ward's Ready beds are all promised to earlier yeses. Refuses nothing. */
@@ -1190,7 +1190,7 @@ export function ReferralMatchView({
             </p>
           ) : noBed ? (
             <p className={ph.matchHint} role="alert" data-testid="ward-referral-match-no-bed">
-              {/* D-324 (Josh, 1 Dec 2026): wards run near full, so a ward with no bed now that the
+              {/* D-328 (Josh, 1 Dec 2026): wards run near full, so a ward with no bed now that the
                   person fits is a yes waiting for a bed, not a dead end. */}
               {tier2Candidates.some((candidate) => acceptsWaitingForBed(candidate.verdict))
                 ? "No ward has a ready bed right now. A ward that fits can still accept and wait for a bed."
@@ -1426,7 +1426,7 @@ export function ReferralMatchView({
                             ? `Check placement at ${pick.unit.name}`
                             : candidateAccepts(pick)
                               ? `Accept at ${pick.unit.name}`
-                              : // D-324: said on the button, so nobody thinks a bed is promised.
+                              : // D-328: said on the button, so nobody thinks a bed is promised.
                                 `Accept at ${pick.unit.name}, wait for a bed`}
                   </span>
                 </Button>

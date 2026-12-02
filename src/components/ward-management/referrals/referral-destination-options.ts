@@ -310,7 +310,7 @@ function wardFigures(inputs: DestinationOptionInputs, ward: WardReferralDestinat
   };
   const verdicts = inputs.units.map((unit) => referralEligibility(probe, ward, unit, inputs.now, inputs.ready));
   const accepting = verdicts.filter((verdict) => verdict.eligible).length;
-  // D-324 (Josh, 1 Dec 2026): a ward the person fits with no bed now can still be asked, and can
+  // D-328 (Josh, 1 Dec 2026): a ward the person fits with no bed now can still be asked, and can
   // accept and wait for a bed. Wards run near full, so this is the usual case, not an exception.
   const waiting = verdicts.filter((verdict) => acceptsWaitingForBed(verdict)).length;
   // ⚠️ "ready", NOT "free": OWNER RULING R-B-09, 2026-09-04, one word for one number. `accepting`
