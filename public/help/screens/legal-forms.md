@@ -2,7 +2,7 @@
 
 <!-- Generated from in-app Help; do not edit by hand. -->
 
-Every open movement with a legal form, and the expiry time a person typed from that form.
+Every open movement with a legal form, and the end time a person typed from that form.
 
 ## What is on the screen
 
@@ -13,7 +13,7 @@ Every open movement with a legal form, and the expiry time a person typed from t
 5. Copy for handover. Copies the form lines for your handover.
 6. On a form, Checklist and History. On a form lists everyone with a form now. Checklist shows what each form still needs. History holds closed moves. Seclusion and restraint, for the desks that see it, shows the seclusion and restraint forms.
 7. Print and Export. Print the list, or Export it as a spreadsheet.
-8. Choose a patient. Grouped by the typed expiry, earliest typed time first. Choose a patient to see their form.
+8. Choose a patient. Grouped by the typed end time, earliest typed time first. Choose a patient to see their form.
 
 ## Jobs done here
 
