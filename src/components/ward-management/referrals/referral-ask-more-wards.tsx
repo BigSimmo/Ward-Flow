@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button, useOptionalToast } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import {
+  acceptsWaitingForBed,
   candidateReason,
   placementFit,
   readyBedsFor,
@@ -120,13 +121,14 @@ export function useAskMoreWards({
               ready: readyBedsFor(unit, ready),
               ...(fit && kind === "stale_count" ? { stale: staleCountWords(unit, now) } : {}),
               ...(!fit && (kind === "not_suitable" || unit.isClosed) ? { unsuitable: true } : {}),
-              ...(!fit && kind === "no_bed" && !unit.isClosed ? { noBed: true } : {}),
+              // D-328 (Josh, 1 Dec 2026): a full ward the person fits can be ticked and asked.
+              ...(!fit && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
               reason: unit.isClosed ? "Closed to admissions" : candidateReason(verdict),
             };
           })
       : [];
   // Ticks come from every fitting ward, so a ward the search hides still counts and is still asked.
-  const chosen = picked.filter((id) => others.some((row) => row.fit && row.unit.id === id));
+  const chosen = picked.filter((id) => others.some((row) => (row.fit || row.noBed) && row.unit.id === id));
   const q = query.trim().toLowerCase();
   const shown = others.filter((row) => !q || row.unit.name.toLowerCase().includes(q));
   const fits = shown.filter((row) => row.fit);

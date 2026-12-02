@@ -1,4 +1,4 @@
-// D-328 item 3 (Josh, 1 Dec 2026): a Pull now reaches the asked wards' phones the moment it is
+// D-329 item 3 (Josh, 1 Dec 2026): a Pull now reaches the asked wards' phones the moment it is
 // sent, before its answer time, once per alert. Push only: no screen row, and the later overdue
 // red row keeps its own id. Synthetic data only.
 import { describe, expect, it } from "vitest";

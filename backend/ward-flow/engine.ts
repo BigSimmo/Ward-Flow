@@ -894,7 +894,7 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
     }
   }
   const alerts = actNowAlerts(alertWorld, at);
-  // A ward desk also hears a Pull now that asks it (D-328 item 3); no other desk does.
+  // A ward desk also hears a Pull now that asks it (D-329 item 3); no other desk does.
   return alerts.filter((alert) => alert.kind === heard || (access.role === "ward" && alert.kind === "pull-now"));
 }
 
@@ -1159,7 +1159,7 @@ export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
     })),
     ...jobAlerts(state).map((alert) => ({ id: alert.id, site: siteOf(alert.movementId), kind: alert.kind })),
     ...communityAlerts(state, now).map((alert) => ({ id: alert.id, site: null, kind: alert.kind })),
-    // D-328 item 3: a Pull now is on the asked ward's phone as soon as it is sent. Push only.
+    // D-329 item 3: a Pull now is on the asked ward's phone as soon as it is sent. Push only.
     ...pullNowSentAlerts(state, now).map((alert) => ({
       id: alert.id,
       site: siteOf(alert.movementId),

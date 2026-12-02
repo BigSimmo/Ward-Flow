@@ -37,7 +37,7 @@
   white-space: normal;
 }
 
-/* D-328 (1 Dec 2026): the longer "Beds nearly full" title keeps its line with the chevron, and the
+/* D-329 (1 Dec 2026): the longer "Beds nearly full" title keeps its line with the chevron, and the
    tag takes the next line whole, so it reads on one line instead of a five-line pill. */
 .capacityHead {
   flex-wrap: wrap;

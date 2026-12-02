@@ -318,7 +318,11 @@ describe("the override form says what the bed failed on, in text a coordinator c
     // actually place — instead of on the absence of one string.
     const eligibleNow = (row: HTMLElement) => /Eligible now/.test(row.textContent ?? "");
     const onlyDeclined = (row: HTMLElement) => /Already declined this movement/.test(row.textContent ?? "");
-    const chosen = expectEligible ? candidates[0] : candidates.find((row) => !eligibleNow(row) && !onlyDeclined(row));
+    // D-328: a full ward that fits is referable with nothing recorded, so it is not one either.
+    const waitsForBed = (row: HTMLElement) => /wait for a bed/.test(row.textContent ?? "");
+    const chosen = expectEligible
+      ? candidates[0]
+      : candidates.find((row) => !eligibleNow(row) && !onlyDeclined(row) && !waitsForBed(row));
     expect(
       chosen,
       `${movementId} offers no candidate that a recorded reason could place — every row is either ` +

@@ -43,7 +43,8 @@ function row(verdict: EligibilityVerdict) {
 }
 
 describe("M14(a): the override is offered only where the engine would take it", () => {
-  it("no bed now: no reason select, and says no recorded reason can override it", () => {
+  // D-328 (Josh, 1 Dec 2026): a ward the person fits with no bed now accepts, waiting for a bed.
+  it("no bed now: no reason select; it accepts and waits for a bed", () => {
     const unit = row({
       eligible: false,
       gates: [
@@ -52,9 +53,8 @@ describe("M14(a): the override is offered only where the engine would take it", 
       ],
     });
     expect(screen.queryByTestId(`ward-referral-match-override-reason-${unit.id}`)).toBeNull();
-    expect(screen.getByTestId(`ward-referral-match-no-override-${unit.id}`).textContent).toBe(
-      "No recorded reason can override this.",
-    );
+    expect(screen.queryByTestId(`ward-referral-match-no-override-${unit.id}`)).toBeNull();
+    expect(screen.getByTestId(`ward-referral-match-accepts-${unit.id}`).textContent).toBe("Accepts, waits for a bed");
   });
 
   it("a suitability check alone still offers Accept anyway", () => {

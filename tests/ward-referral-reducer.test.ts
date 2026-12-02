@@ -566,17 +566,14 @@ describe("ACCEPT_REFERRAL", () => {
     expect(after.rejections[0].reason).toContain("must be chosen from OVERRIDE_REASONS");
   });
 
-  it("lets NO recorded reason past NO BED, because no reason creates a bed", () => {
+  // D-328 (Josh, 1 Dec 2026) replaces the 2 Sept 2026 pin that `allocatable_bed` is absolute at
+  // acceptance. Wards run near full, so a ward may say yes before a bed is ready; no reason, and
+  // no yes, creates a bed: holding one still checks every gate.
+  it("lets a full ward accept and wait for a bed, but never hold a bed it does not have", () => {
     const received = receiveReferral(seeded());
     const created = received.referrals.at(-1)!;
-    // ⚠️ REPOINTED 2026-09-02. This used `capacity_freshness` as its example of a fact no reason
-    // can buy — and the owner has since ruled that a STALE COUNT IS INFORMATION, NOT A WALL, so
-    // that gate is now overridable and would have made this test assert the opposite of the ruling.
-    // `kun-adult-open` failed `allocatable_bed`, which the same ruling explicitly left absolute.
-    // Re-pinned 26 Sept 2026: Kununurra has no ward (owner-approved ward facts), so the unit is now
-    // `brm-adult-secure`, which also has no allocatable bed. It fails `security` (overridable) and
-    // `allocatable_bed` (absolute), so the refusal must still name allocatable_bed.
-    const after = wardFlowReducer(received, {
+    // `brm-adult-secure` has no Ready bed.
+    const accepted = wardFlowReducer(received, {
       type: "ACCEPT_REFERRAL",
       destinationKind: "psychiatric_ward",
       role: "coordinator",
@@ -585,17 +582,20 @@ describe("ACCEPT_REFERRAL", () => {
       unitId: "brm-adult-secure",
       overrideReason: "Clinical urgency outweighs the mismatch",
     });
-    expect(referralState(referral(after, created.id))).toBe("queued");
-    expect(after.rejections).toHaveLength(1);
-    // ⚠️ PIN THE GATE, NOT THE TAIL. `kun-adult-open` failed BOTH `allocatable_bed` and
-    // `capacity_freshness` (Broome now fails `security` beside it), and the trailing sentence is identical whichever unbypassable gate
-    // refuses — so asserting only on it, this test would pass just as well if the refusal came
-    // from freshness, which is exactly where it came from BEFORE the ruling moved that gate.
-    // The test could not tell the before-state from the after-state. Found by Ward Lead's review:
-    // an assertion on the SHARED TAIL of a message cannot distinguish which of several causes
-    // produced it, and the reducer already emits the gate name.
-    expect(after.rejections[0].reason).toContain("failed gate allocatable_bed");
-    expect(after.rejections[0].reason).toContain("not something a recorded reason can override");
+    expect(accepted.rejections).toHaveLength(0);
+    expect(referralState(referral(accepted, created.id))).toBe("accepted");
+
+    const held = wardFlowReducer(accepted, {
+      type: "HOLD_REFERRAL_BED",
+      role: "coordinator",
+      now: NOW,
+      referralId: created.id,
+      unitId: "brm-adult-secure",
+      actingUnitId: "brm-adult-secure",
+      bedNumber: 1,
+    });
+    expect(held.rejections.length, "a bed was held at a ward with no bed").toBe(1);
+    expect(ward(held, created.id).heldBedNumber).toBeUndefined();
   });
 
   it("DOES let a recorded reason past a stale bed count, which the owner ruled is information", () => {

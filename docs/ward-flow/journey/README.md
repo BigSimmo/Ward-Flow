@@ -74,6 +74,12 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for D-328 (2 December 2026, full wards accept and wait for a bed, 8 cited files). Baseline was `main` at `ce5452fb6`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- `ward-flow-referral-answer-events.ts`, `ward-flow-reducer.ts`, `ward-eligibility.ts`: `ACCEPT_REFERRAL` with no bed number and `ACCEPT_IN_PRINCIPLE` set the bed-count checks aside when the only bed failure is no ready bed or no locked bed free. `HOLD_REFERRAL_BED` and `PULL_PATIENT` still check every gate. No role or place rule changed.
+- `ward-flow-referral-send-events.ts`, `ward-flow-referral-ask-events.ts`: `REFER_TO_UNITS` and `ASK_MORE_WARDS` may ask a ward that fits with no bed now. A closed ward is still refused.
+- `referrals/referral-match.tsx`, `coordinator/shortlist-panel.tsx`, `patients/patient-transit-operations.tsx`: such a ward is choosable and reads "waits for a bed". No other dispatch changed.
+
 Source digests re-reviewed for item 2c (1 December 2026, D-322 2c). Baseline was this branch after #1751; cited lines were mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
 - `ward-flow-referral-send-events.ts`: `RAISE_REFERRAL` now writes `edArrivalNotRecorded` when a request is raised at an ED with no arrival typed and none recorded on a continued acceptance. `RECORD_ED_ARRIVAL_TIME` clears it, keeps no raise time as an arrival, takes an Undo guard (`expectedArrivedAt`) and, for the Undo of an added time, `restoreNotRecorded`. No role, place rule or other event changed.

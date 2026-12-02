@@ -85,7 +85,7 @@ const BANNED: readonly Banned[] = [
   { id: "held-up releases", pattern: /\bheld-up releases?\b/i, instead: "held-up discharges" },
   { id: "blockers", pattern: /\bblockers\b/i, instead: "Held up" },
   { id: "Stand Down", pattern: /\bStand Down\b/, instead: "Stand down" },
-  // D-328 (Josh, 1 Dec 2026): one name each for a pull past its limit, a legal form with no end time,
+  // D-329 (Josh, 1 Dec 2026): one name each for a pull past its limit, a legal form with no end time,
   // the delayed-discharge action and the delayed state.
   { id: "Past pull limit", pattern: /\bPast pull limit\b/i, instead: "Pull expired" },
   { id: "No expiry recorded", pattern: /\bNo expiry recorded\b/i, instead: "No end time recorded" },
@@ -151,6 +151,8 @@ const KNOWN_LEFTOVERS: Readonly<Record<string, Readonly<Record<string, number>>>
   "src/components/ward-management/statistics/statistics-claims-shared.ts": {
     blockers: 1,
     "secure bed": 2,
+    // A word-for-word copy of the bed release model's comments, which the claims register checks.
+    stuck: 3,
     "the waitlist": 1,
   },
   // Source evidence quoted word for word from the record model, not a screen label.
