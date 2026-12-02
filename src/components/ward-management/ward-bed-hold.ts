@@ -1,6 +1,5 @@
 import {
   DEFAULT_DUE_SOON_THRESHOLDS,
-  formatInstantWithDay,
   isTimePassed,
   splitDuration,
   type DueSoonThresholds,
@@ -8,7 +7,6 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { DUE_SOON_URGENT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { durMinutes } from "@/components/wf";
 
 /**
  * ONE BED-HOLD RULE for every page that shows a pulled bed (audit A4-4, A4-1, A1-3, A1-4, A4-3;
@@ -108,15 +106,4 @@ export function bedHoldLapsed(pullExpiresAt: Instant | undefined, now: Instant):
  */
 export function pullHoldText(minutes: number): string {
   return minutes % 60 === 0 ? `${minutes / 60}h` : splitDuration(minutes);
-}
-
-/**
- * The words for a pulled bed, shared by the Situation line and Night's "Beds promised" so both say it
- * the same way. D-187 (F-46): a pull with no limit recorded says so.
- */
-export function pulledBedText(to: string, pullExpiresAt: Instant | undefined, now: Instant): string {
-  if (pullExpiresAt === undefined) return `Bed pulled at ${to} · ${PULL_NO_LIMIT_RECORDED}`;
-  return isTimePassed(pullExpiresAt, now)
-    ? `Bed pull at ${to} expired ${durMinutes(now - pullExpiresAt)} ago`
-    : `Bed pulled at ${to} until ${formatInstantWithDay(pullExpiresAt, now)}`;
 }

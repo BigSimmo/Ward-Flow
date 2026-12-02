@@ -10,7 +10,8 @@ import type { WardChromeRole } from "../ward-chrome-role";
  */
 import { durMinutes } from "@/components/wf";
 import { deliveredAwaitingWard, movementStatusLabel, stageCopy } from "@/components/ward-management/ward-stage-copy";
-import { bedHold, bedHoldLapsed, pulledBedText } from "@/components/ward-management/ward-bed-hold";
+import { bedHold, bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
+import { pulledBedText } from "@/components/ward-management/ward-pulled-bed-text";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import {
   type DueSoonThresholds,
