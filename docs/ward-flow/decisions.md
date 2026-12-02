@@ -343,6 +343,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-327](#d-327-access-time-and-release-audit-rulings-1-december-2026)                                                                                                    | Access, time and release audit rulings                                                                        | Active                                           |
 | [D-328](#d-328-a-full-ward-can-be-asked-and-can-accept-before-a-bed-is-ready-1-december-2026)                                                                            | A full ward can be asked and can accept before a bed is ready                                                 | Active                                           |
 | [D-329](#d-329-six-wording-and-alert-rulings-from-the-1-december-audits-1-december-2026)                                                                                 | Six wording and alert rulings from the audits                                                                 | Active                                           |
+| [D-330](#d-330-admin-and-features-audit-fixes-support-link-training-prints-ed-band-whats-new-weekly-audit-list-2-december-2026)                                          | Admin and features audit fixes                                                                                | Active                                           |
 
 ---
 
@@ -3581,4 +3582,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audits found the same thing called different names across screens, and a Pull now reached no locked phone until its answer time had already passed.
 - **Boundary:** words and one push only; no layout change. D-218 stands (this applies it everywhere); D-254's am/pm rule and D-181's reason lists are unchanged. Mock-up shots before the PR is marked ready. Synthetic data only.
 
-The next free number is D-330.
+## D-330. Admin and features audit fixes: support link, training prints, ED band, What's new, weekly, audit list (2 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC, and 2 December 2026, 05:57 UTC. **Decided by:** Josh, project chat ("Yes to all recommendations", then "Complete the tasks there"), answering the admin, records and features audit (project files `audits-1-dec/admin-features/`).
+- **Decision:** (1) Report a problem shows the support address as a tap-to-email link with nothing filled in; the reporter still writes and sends the email, so the never-build rule stands. (2) A sheet printed while training is on says "Training copy, practice patients only." in its printed-by line. (3) The ED handover's longest-first view puts people with no recorded ED arrival time in their own band at the top, "ED arrival time not recorded", instead of the lowest band. (4) A What's new entry may say it changes how people work (`"workflow": true`) and which desks it is for (`"desks"`); the note lists those lines first, marked "Changes how you work.", and a desk sees only its own lines (coordinators and access admins see all). (5) The weekly report shows last week beside each headline figure and, on operational desks, a Referral pressure card (waitlisted in the week, on wait lists now, acceptance to bed). (6) The governance audit list gains From and To date filters, a By filter (desk labels only) and a CSV of the filtered list for desks that can read the record. (7) Two documents only: `HOSPITAL-INTERFACE.md` and `HUMAN-HANDOVER.md`; no hospital connection is approved.
+- **Why:** the audit found reports that reached nobody, training paper that looked real, a calm band hiding an unknown wait, workflow changes buried, a weekly report with no trend, and an audit list that could not answer "who, when".
+- **Boundary:** the full-ward referral fix is D-328 and is not part of this entry. D-311's view and print log is still not built (checked 2 December 2026); it stays owed. No layout change beyond the added lines, band, filters and card. Synthetic data only.
+
+The next free number is D-331.
