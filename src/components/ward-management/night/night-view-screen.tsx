@@ -32,7 +32,7 @@ import {
   nightPromisedBeds,
   nightReadyBeds,
 } from "@/components/ward-management/night-view-figures";
-import { referralBoardHref } from "@/components/ward-management/shell/ward-record-address";
+import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { pulledBedText } from "@/components/ward-management/ward-pulled-bed-text";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import {

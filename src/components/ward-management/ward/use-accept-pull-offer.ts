@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { useReadyBedsNow } from "@/components/ward-management/ward-flow-provider";
+import { networkNamedHolds, readyBedsNow } from "@/components/ward-management/ward-bed-states";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { observationIsRecorded } from "@/components/ward-management/ward-observation";
 
@@ -34,7 +35,20 @@ export function useAcceptPullOffer(
   unit: Unit,
   onAcceptAndPull: ((movementId: string, unitId: string, extendedHold: boolean) => void) | undefined,
 ) {
-  const readyNow = useReadyBedsNow(unit);
+  const {
+    admissions = [],
+    bedReleases,
+    movements,
+    wardReferralInbox,
+  } = useWardFlowSelect("admissions", "bedReleases", "movements", "wardReferralInbox");
+  // The shared Ready, with this ward's named holds as its board counts them (A16-25), read through
+  // the ward's own referral inbox so the ward never holds every referral (FD-23).
+  const readyNow = readyBedsNow(
+    unit,
+    admissions,
+    bedReleases,
+    networkNamedHolds(movements, wardReferralInbox?.(unit.id) ?? []),
+  );
   return (
     movement: Movement,
     extended: boolean,

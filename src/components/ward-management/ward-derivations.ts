@@ -666,7 +666,8 @@ export function buildActionInbox(
       icon: CircleAlert,
       title: "Accepting ward closed to admissions",
       detail: `${movement.id} · ${closed.name} closed to admissions. Confirm with the ward or re-place.`,
-      owner: movement.owner,
+      // The coordinator confirms or re-places, so the row is theirs, not the journey's current owner.
+      owner: "Bed coordinator",
       movementId: movement.id,
     });
   }
