@@ -99,6 +99,9 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
    * D-221 (14 Nov 2026): the seed's WF-015, 75 minutes past its booking estimate, is a late arrival,
    * an act-now row for the bed coordinator (it was the review-level P068 row), so the figures are 12
    * and 12. It is a different journey, so WF-014's own row still gives way on arrival.
+   * Mechanism review Q1 and item 6 (D-330, 1 Dec 2026): the seven accepted referrals that cannot start
+   * a journey from Home (GP and community referrals) now list too, with "Open bed board", and WF-015's
+   * accepting ward is closed to admissions, so it has that row as well: 20 and 20.
    */
   it("counts and shows the alert while the movement is still open", () => {
     renderScreen();
@@ -111,8 +114,8 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
       actNowFigure(),
       // Q111 (1 Nov 2026), A9-13: the figure includes the fixture's three accepted referrals with no bed
       // pulled; D-221: and WF-015's late arrival.
-      "WF-014's breach plus the fixture's other act-now items must read 12 while it is still open",
-    ).toBe(12);
+      "WF-014's breach plus the fixture's other act-now items must read 20 while it is still open",
+    ).toBe(20);
   });
 
   it("drops the journey's alert once it closes, leaving only the admitted stay's own row (D-210 ruling 2)", () => {
@@ -134,6 +137,6 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
     expect(
       actNowFigure(),
       "the Act now figure changed on arrival: the closed journey's row must give way to the stay's one row, not sit beside it",
-    ).toBe(12);
+    ).toBe(20);
   });
 });

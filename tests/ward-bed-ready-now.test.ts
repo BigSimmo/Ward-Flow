@@ -10,7 +10,7 @@ import {
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 /*
- * Q5 (D-329): "They have left" has an optional "Bed ready now" tick. Ticked, the freed bed is Ready
+ * Q5 (D-330): "They have left" has an optional "Bed ready now" tick. Ticked, the freed bed is Ready
  * at once; unticked, it goes to "Being made ready" as before (D-179 item 8). Synthetic seed only.
  */
 const NOW = NOW_ANCHOR;

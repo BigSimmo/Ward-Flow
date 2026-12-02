@@ -11,7 +11,7 @@ import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-obse
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 /*
- * Item 7 (D-329): "Left the department", "Record no referral" and "Withdraw referral" each come back
+ * Item 7 (D-330): "Left the department", "Record no referral" and "Withdraw referral" each come back
  * with the standard ED Undo (UNDO_ED_STEP), restore exactly, and refuse once something later changed.
  * Synthetic seed only.
  */

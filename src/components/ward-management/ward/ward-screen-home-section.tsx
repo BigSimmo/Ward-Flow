@@ -231,7 +231,7 @@ export function WardScreenHomeSection({
   // inside WardScreen, which the compiler skips. Memoising it changed nothing visible but added
   // several KB to the phone download (script-budget.json).
   "use no memo";
-  // Q4 (D-329): "Accept and pull bed" records the accept, then the existing pull once it has landed.
+  // Q4 (D-330): "Accept and pull bed" records the accept, then the existing pull once it has landed.
   const { movements } = useWardFlowSelect("movements");
   const handleAcceptAndPull = useAcceptThenPull(
     movements,

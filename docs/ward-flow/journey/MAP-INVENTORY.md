@@ -2535,7 +2535,7 @@ Source-contract SHA256: a031cc9f8744b40f089dbc0170d665cc37bf3753c82f3eed71b4a8ab
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:686
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1709
   Event/dispatch reference: src/components/ward-management/ward-flow-undo-events.ts:291
-  Subject: Latest undoable RECORD_ARRIVED_IN_DEPARTMENT, RECORD_EXAMINATION, RECORD_MEDICAL_CLEARANCE, RECORD_TRANSPORT_NEED, RECORD_ED_PRESENTATION, HANDOVER_READY, REQUEST_PSYCH_REVIEW, RECORD_PSYCH_REVIEW_SEEN, RECORD_LEFT_DEPARTMENT, RECORD_NO_REFERRAL or WITHDRAW_REFERRAL on the named subject (the last three added in D-329 item 7)
+  Subject: Latest undoable RECORD_ARRIVED_IN_DEPARTMENT, RECORD_EXAMINATION, RECORD_MEDICAL_CLEARANCE, RECORD_TRANSPORT_NEED, RECORD_ED_PRESENTATION, HANDOVER_READY, REQUEST_PSYCH_REVIEW, RECORD_PSYCH_REVIEW_SEEN, RECORD_LEFT_DEPARTMENT, RECORD_NO_REFERRAL or WITHDRAW_REFERRAL on the named subject (the last three added in D-330 item 7)
   Before: Saved step record and unchanged post-step state
   After: Newest ED board step and all records it changed restored
   Scope: ed, ward, community or coordinator; original acting role or coordinator, and a ward only for the ward the step was filed against (a step recorded as a named ward needs that actingUnitId). Authenticated record/place scope remains required.

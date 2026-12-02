@@ -11,7 +11,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 afterEach(cleanup);
 
 /**
- * Item 7 (D-329): "Left the department" and "Withdraw referral" keep their confirm, then the toast
+ * Item 7 (D-330): "Left the department" and "Withdraw referral" keep their confirm, then the toast
  * names the person and offers the standard Undo. WF-002 (`fsh-ed`, synthetic seed) as in
  * `ward-ed-outcome-controls.dom.test.tsx`.
  */

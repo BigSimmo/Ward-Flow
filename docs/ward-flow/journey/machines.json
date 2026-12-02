@@ -902,7 +902,7 @@
           "w": 300,
           "h": 86,
           "label": "Being made ready — a flag",
-          "sub": "Cleaning or repair is a separate flag. It can be set on an expected, confirmed or discharged release, and recording the departure (or a ward transfer arriving) sets it too, except item 18's \"Left the ward, waiting for transport\", where the bed is Ready at once, and a ward that ticks \"Bed ready now\" on \"They have left\" (D-329 Q5, bedReadyNow, unticked by default) skips it too. It does not rewrite the ward count, and a bed still being made ready may still be pulled (D-181 item 5)."
+          "sub": "Cleaning or repair is a separate flag. It can be set on an expected, confirmed or discharged release, and recording the departure (or a ward transfer arriving) sets it too, except item 18's \"Left the ward, waiting for transport\", where the bed is Ready at once, and a ward that ticks \"Bed ready now\" on \"They have left\" (D-330 Q5, bedReadyNow, unticked by default) skips it too. It does not rewrite the ward count, and a bed still being made ready may still be pulled (D-181 item 5)."
         }
       ],
       "transitions": [

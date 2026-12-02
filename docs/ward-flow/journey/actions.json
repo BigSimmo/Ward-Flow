@@ -115,7 +115,7 @@
     ],
     "screen": {
       "screen": "use-ward-referral-drawer-state.ts (+ command completion helper)",
-      "control": "Send referral D-329 Q2 follow-on: the drawer states a sex or a gender taken from the patient record and asks only the one the record lacks, instead of all-or-nothing. A recoverable draft keeps one submission id, so reopening the sheet after an uncertain send reconciles that same submission instead of minting another referral."
+      "control": "Send referral D-330 Q2 follow-on: the drawer states a sex or a gender taken from the patient record and asks only the one the record lacks, instead of all-or-nothing. A recoverable draft keeps one submission id, so reopening the sheet after an uncertain send reconciles that same submission instead of minting another referral."
     },
     "review": {
       "reviewedOn": "2026-11-28",
@@ -414,7 +414,7 @@
     ],
     "screen": {
       "screen": "referral-match.tsx (+1 other)",
-      "control": "Accept at the named ward (D-329 Q2: when only the sex is missing from the record, a quiet note says so beside the accept and never blocks it) The match list sorts wards with the one shared fit classifier (H8, H9): a ward whose only failing check is an old bed count has its own Fits, bed count old group and stays askable, and a full locked side reads No locked bed free now. A ward that fits with no bed now reads Accepts, waits for a bed, and its button reads Accept at the ward, wait for a bed (D-328). Clinical override is offered only when every failing check is one a recorded reason can answer; otherwise the button reads Cannot accept at the ward and says why (M14(a))."
+      "control": "Accept at the named ward (D-330 Q2: when only the sex is missing from the record, a quiet note says so beside the accept and never blocks it) The match list sorts wards with the one shared fit classifier (H8, H9): a ward whose only failing check is an old bed count has its own Fits, bed count old group and stays askable, and a full locked side reads No locked bed free now. A ward that fits with no bed now reads Accepts, waits for a bed, and its button reads Accept at the ward, wait for a bed (D-328). Clinical override is offered only when every failing check is one a recorded reason can answer; otherwise the button reads Cannot accept at the ward and says why (M14(a))."
     },
     "review": {
       "reviewedOn": "2026-11-28",
@@ -887,7 +887,7 @@
     ],
     "screen": {
       "screen": "ed-screen.tsx",
-      "control": "Ask for a bed D-329 Q1: the pull form draws only for an accepted referral from which a journey can start; any other is listed with a link to the accepting ward's bed board. Pulling an accepted referral never pre-fills a form a person recorded as ended or a typed expiry that has passed, and names the ended form instead (D-210 ruling 7)."
+      "control": "Ask for a bed D-330 Q1: the pull form draws only for an accepted referral from which a journey can start; any other is listed with a link to the accepting ward's bed board. Pulling an accepted referral never pre-fills a form a person recorded as ended or a typed expiry that has passed, and names the ended form instead (D-210 ruling 7)."
     },
     "review": {
       "reviewedOn": "2026-11-28",
@@ -1099,7 +1099,7 @@
     ],
     "screen": {
       "screen": "ward-screen.tsx (+1 other)",
-      "control": "Accept (the ward buttons and the phone sheet primary read \"Accept\" since D-329; the sheet title reads \"Accept referral\"; the patient page's transit button reads \"Accept at <ward>\"). The accept dialog's \"Accept and pull bed\" (D-329 Q4) records ACCEPT_IN_PRINCIPLE, then PULL_PATIENT once the accept has landed, only when the pull could go through"
+      "control": "Accept (the ward buttons and the phone sheet primary read \"Accept\" since D-330; the sheet title reads \"Accept referral\"; the patient page's transit button reads \"Accept at <ward>\"). The accept dialog's \"Accept and pull bed\" (D-330 Q4) records ACCEPT_IN_PRINCIPLE, then PULL_PATIENT once the accept has landed, only when the pull could go through"
     },
     "review": {
       "reviewedOn": "2026-11-28",
@@ -1384,7 +1384,7 @@
     "roles": ["ed", "community", "ward", "coordinator"],
     "does": "Cancels the search outright — either pulling it from every ward still being asked, or, once accepted, revoking the acceptance and giving back any held bed.",
     "needs": "An open movement and the recorded sending desk/place or coordinator. After acceptance this path is restricted to the originating ED or coordinator and refuses after collection; other sending desks cannot revoke an accepted movement here. Execution uses canonical actingPlaceId, or a ward's actingUnitId, before the legacy placeId fallback; a supplied legacy alias that disagrees with the canonical claim is refused. Shared scope validates legacy placeId as an authority claim too.",
-    "changes": "Closes the movement as “did not proceed”, releases any held bed, cancels any live transport. D-329 item 7: when raised from the ED screen (recordEdEnding) the toast offers the standard Undo (UNDO_ED_STEP, five minutes, filed against the movement); the confirm still asks first. Other callers raise the event directly and offer no Undo.",
+    "changes": "Closes the movement as “did not proceed”, releases any held bed, cancels any live transport. D-330 item 7: when raised from the ED screen (recordEdEnding) the toast offers the standard Undo (UNDO_ED_STEP, five minutes, filed against the movement); the confirm still asks first. Other callers raise the event directly and offer no Undo.",
     "reasons": [],
     "refuses": [
       {
@@ -1572,7 +1572,7 @@
     "lane": "end",
     "nodes": ["edOutcome", "edAnswers"],
     "roles": ["ed", "coordinator"],
-    "does": "Records that the patient no longer needs a psychiatric bed and why, from six endings (D-329 Q3): for discharge, for community follow-up, medical admission, transferred to another hospital, left before being seen, or died. It unwinds everything already in motion. It is not undoable.",
+    "does": "Records that the patient no longer needs a psychiatric bed and why, from six endings (D-330 Q3): for discharge, for community follow-up, medical admission, transferred to another hospital, left before being seen, or died. It unwinds everything already in motion. It is not undoable.",
     "needs": "The record is open and transport has not collected the patient. Any of the six endings is accepted (ED_OUTCOMES). For “for discharge” on a legal form, a conclusive examination outcome must already be recorded; the other five endings are not gated by it.",
     "changes": "Releases a held bed, cancels an uncollected transport job, drops live ward requests, closes the movement, and notifies every ward affected.",
     "reasons": [],
@@ -1651,7 +1651,7 @@
     "roles": ["ed", "coordinator"],
     "does": "Records that, on checking, nobody actually referred this patient in.",
     "needs": "The record is open and is not already linked to a referral.",
-    "changes": "Stamps the absence and its reason. D-329 item 7: the ED screen files it as an ED step, so the toast offers the standard Undo (UNDO_ED_STEP, five minutes, filed against the movement); the confirm still asks first.",
+    "changes": "Stamps the absence and its reason. D-330 item 7: the ED screen files it as an ED step, so the toast offers the standard Undo (UNDO_ED_STEP, five minutes, filed against the movement); the confirm still asks first.",
     "reasons": [],
     "refuses": [
       {
@@ -1913,7 +1913,7 @@
     ],
     "screen": {
       "screen": "ward-screen.tsx (+1 other)",
-      "control": "Pull a bed (also reached by the accept dialog's \"Accept and pull bed\", D-329 Q4, which dispatches ACCEPT_IN_PRINCIPLE then this event)"
+      "control": "Pull a bed (also reached by the accept dialog's \"Accept and pull bed\", D-330 Q4, which dispatches ACCEPT_IN_PRINCIPLE then this event)"
     },
     "review": {
       "reviewedOn": "2026-11-28",
@@ -2978,7 +2978,7 @@
     "roles": ["ed", "coordinator"],
     "does": "Records the time the patient physically left the emergency department.",
     "needs": "An outcome has already been recorded, and this has not been recorded before.",
-    "changes": "Stamps the departure time. D-329 item 7: the ED screen files it as an ED step, so the toast offers the standard Undo (UNDO_ED_STEP, five minutes, filed against the movement).",
+    "changes": "Stamps the departure time. D-330 item 7: the ED screen files it as an ED step, so the toast offers the standard Undo (UNDO_ED_STEP, five minutes, filed against the movement).",
     "reasons": [],
     "refuses": [
       {
@@ -3481,7 +3481,7 @@
     "roles": ["ward", "coordinator"],
     "does": "Records physical departure from an occupied stay and retains the departed admission. The person may still be on site waiting for transport. It is distinct from the protected revision-checked RECORD_PATIENT_DISCHARGE path.",
     "needs": "The caller names the stay’s ward and a listed destination at a finite time no earlier than arrival. No active transit, restrictive-practice or open return-movement conflict. An involuntary community/against-advice departure needs a recorded permitted paper transition.",
-    "changes": "Ends the admission and raises the ward's empty and allocatable counts by one (only the timestamps move if this person's release had already been completed), gives back a locked bed, adjusts the sex mix, ends any leave bed, and completes this person's pending bed release. With awaitingTransport it also puts them on the Waiting for transport list until collected, and the freed bed is ready at once. D-329 Q5: an optional bedReadyNow (only ever true, unticked by default; the ward board's confirm shows \"Bed ready now\" except when awaiting transport) makes the freed bed Ready at once instead of Being made ready.",
+    "changes": "Ends the admission and raises the ward's empty and allocatable counts by one (only the timestamps move if this person's release had already been completed), gives back a locked bed, adjusts the sex mix, ends any leave bed, and completes this person's pending bed release. With awaitingTransport it also puts them on the Waiting for transport list until collected, and the freed bed is ready at once. D-330 Q5: an optional bedReadyNow (only ever true, unticked by default; the ward board's confirm shows \"Bed ready now\" except when awaiting transport) makes the freed bed Ready at once instead of Being made ready.",
     "reasons": [],
     "refuses": [
       {
@@ -3963,7 +3963,7 @@
     ],
     "screen": {
       "screen": "ward-screen.tsx; discharges/discharge-board.tsx",
-      "control": "Confirm; and Confirm date on the Discharges board (D-329 item 10), which dispatches CONFIRM_BED_RELEASE for the date the row shows, acting as the release's own ward, with the same Undo (UNDO_RELEASE_STEP)"
+      "control": "Confirm; and Confirm date on the Discharges board (D-330 item 10), which dispatches CONFIRM_BED_RELEASE for the date the row shows, acting as the release's own ward, with the same Undo (UNDO_RELEASE_STEP)"
     },
     "review": {
       "reviewedOn": "2026-11-28",
@@ -5314,7 +5314,7 @@
     "roles": ["ward", "coordinator"],
     "does": "The protected discharge handler records physical departure of a linked occupied admission. It runs before the generic reducer switch; the later grouped switch case is not the behaviour.",
     "needs": "Permitted ward/coordinator actor, finite time, current world generation and discharge revision, matching linked patient/stay, lawful destination and no active transit/restrictive-practice/open-return conflict.",
-    "changes": "Departs the stay through the shared departure helper, adjusts resources, retains audit and a bounded step-undo record. An optional bedReadyNow (D-329 Q5, true only) is passed to the departure helper so the freed bed is Ready at once. A stale or inaccessible request refuses.",
+    "changes": "Departs the stay through the shared departure helper, adjusts resources, retains audit and a bounded step-undo record. An optional bedReadyNow (D-330 Q5, true only) is passed to the departure helper so the freed bed is Ready at once. A stale or inaccessible request refuses.",
     "reasons": [],
     "refuses": [
       {

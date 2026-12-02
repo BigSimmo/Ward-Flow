@@ -1,5 +1,5 @@
-// Q4 (D-329): the ward's accept dialog offers "Accept and pull bed" beside "Accept" when a ready bed
-// fits now, and records the same two steps. Q2 (D-329): "Sex not recorded" is said, never blocks.
+// Q4 (D-330): the ward's accept dialog offers "Accept and pull bed" beside "Accept" when a ready bed
+// fits now, and records the same two steps. Q2 (D-330): "Sex not recorded" is said, never blocks.
 // Synthetic seed data only.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRef, type ReactNode } from "react";

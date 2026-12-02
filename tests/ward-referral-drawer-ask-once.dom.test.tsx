@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 /**
- * Q2 follow-on (D-329): sex or gender already on the patient record is not asked again. A record
+ * Q2 follow-on (D-330): sex or gender already on the patient record is not asked again. A record
  * holding only sex states it, with Change, and asks gender only. Synthetic patient only.
  */
 function openFor(umrn: string, fields: { sex?: string; gender?: "Female" | "Male" }) {
@@ -73,7 +73,7 @@ function openFor(umrn: string, fields: { sex?: string; gender?: "Female" | "Male
   );
 }
 
-describe("sex and gender asked once (D-329)", () => {
+describe("sex and gender asked once (D-330)", () => {
   it("states sex from the record and asks gender only", () => {
     openFor("UM999201", { sex: "Female" });
     expect(screen.getByTestId("ward-referral-identity-on-record")).toHaveTextContent("Female, from the patient record");

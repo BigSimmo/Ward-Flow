@@ -24,7 +24,7 @@ export function edScreenActions({
   now: Instant;
   dayZero: WardFlowContextValue["dayZero"];
   thisEdId: string;
-  /** Item 7 (D-329): a withdrawal is recorded as an ED step, so its toast offers Undo. */
+  /** Item 7 (D-330): a withdrawal is recorded as an ED step, so its toast offers Undo. */
   recordEdEnding?: (step: EdEndingStep) => void;
   submitExamination: (event: FormEvent<HTMLFormElement>, movementId: string) => void;
   submitLegalFormExpiry: (

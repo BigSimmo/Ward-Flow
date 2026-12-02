@@ -1300,7 +1300,7 @@ export function ReferralMatchView({
                 {readyBedsPromisedSentence(pick.unit.name, pickPromised)}
               </p>
             ) : null}
-            {/* Q2 (D-329): said beside the accept, never a block. */}
+            {/* Q2 (D-330): said beside the accept, never a block. */}
             {sexNotRecordedOnly(ward.destination.gender, ward.destination.sex) ? (
               <p className={ph.note} data-testid="ward-referral-match-sex-not-recorded">
                 Sex not recorded. Add it to the patient&apos;s details when known.

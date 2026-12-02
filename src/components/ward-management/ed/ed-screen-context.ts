@@ -38,7 +38,7 @@ type EdScreenRecords = {
   boardTable: boolean;
   needsRailSlides: boolean;
   recordEdStep: (event: EdStepEvent) => void;
-  /** Item 7 (D-329): "Left the department", "Record no referral" and "Withdraw referral", with Undo. */
+  /** Item 7 (D-330): "Left the department", "Record no referral" and "Withdraw referral", with Undo. */
   recordEdEnding?: (step: EdEndingStep) => void;
   /** Audit two #94: the "Record a form" sheet's save, with the form's written time, for the table's Form cell. */
   saveWrittenForm: (input: {

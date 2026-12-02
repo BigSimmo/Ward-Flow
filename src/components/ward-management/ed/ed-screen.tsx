@@ -193,7 +193,7 @@ export function EdScreen({ edId }: EdScreenProps) {
     });
   }
   const ED_ROUTE_ROLE = "ed" as const;
-  // Item 7 (D-329): these three are ED steps too, so their toast offers the standard Undo.
+  // Item 7 (D-330): these three are ED steps too, so their toast offers the standard Undo.
   function recordEdEnding(step: EdEndingStep) {
     recordEdStep({ ...step, role: ED_ROUTE_ROLE, now } as EdStepEvent);
   }

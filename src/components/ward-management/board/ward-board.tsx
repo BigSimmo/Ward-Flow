@@ -216,7 +216,7 @@ export function WardBoard({
     admissionId?: string;
     offerTransport?: boolean; // Item 18: transport still pending, so the dialog asks about it.
     awaitingTransport?: boolean; // Item 18: left the ward, waiting for transport. Unset until chosen.
-    bedReadyNow?: boolean; // Q5 (D-329): "Bed ready now", unticked until the ward ticks it.
+    bedReadyNow?: boolean; // Q5 (D-330): "Bed ready now", unticked until the ward ticks it.
   } | null>(null);
   const dialogTriggerRef = useRef<HTMLElement | null>(null);
   const blockerDialogRef = useRef<HTMLDivElement | null>(null);
@@ -955,7 +955,7 @@ export function WardBoard({
       if (!admissionId || leavingDestination === "") return;
       if (ask.unanswered) return;
       const awaitingTransport = ask.awaiting === true;
-      // Q5 (D-329): the tick only matters when the bed would otherwise go to Being made ready.
+      // Q5 (D-330): the tick only matters when the bed would otherwise go to Being made ready.
       const bedReadyNow = !awaitingTransport && pendingConfirm.bedReadyNow === true;
       recordDepartureAndReport(
         () =>
@@ -1499,7 +1499,7 @@ export function WardBoard({
               />
             ) : null}
 
-            {/* Q5 (D-329): optional, unticked; a bed left waiting for transport is Ready already (item 18). */}
+            {/* Q5 (D-330): optional, unticked; a bed left waiting for transport is Ready already (item 18). */}
             {pendingConfirm.kind === "leaving" && ask.awaiting !== true ? (
               <div data-testid="ward-board-confirm-bed-ready">
                 <Checkbox

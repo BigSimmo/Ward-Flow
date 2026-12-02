@@ -294,7 +294,7 @@ export function genderReviewNeeded(gender: ReferralGender | undefined, sex: Reco
 }
 
 /**
- * Q2 (D-329, 1 December 2026): a Female or Male gender with recorded sex "Not recorded" no longer
+ * Q2 (D-330, 1 December 2026): a Female or Male gender with recorded sex "Not recorded" no longer
  * needs a coordinator reason. The screen says "Sex not recorded" instead and never blocks. Every
  * other R7 case above stands: Non-binary or "Different term" gender, sex "Another term", and gender
  * not recorded still need a reason; a binary gender that does not match a single-sex ward still

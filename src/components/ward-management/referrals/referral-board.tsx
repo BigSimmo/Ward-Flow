@@ -811,7 +811,7 @@ export function ReferralBoard({
   const oldestLine =
     phoneLayout && deskOldest !== undefined ? (
       <>
-        {/* Item 9 (D-329): the same words as the wider hero, so "longest" means one thing. */}
+        {/* Item 9 (D-330): the same words as the wider hero, so "longest" means one thing. */}
         Longest referral wait <b>{deskOldest}</b>
       </>
     ) : null;

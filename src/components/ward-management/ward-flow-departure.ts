@@ -24,7 +24,7 @@ export function departAdmission(
   role: WardFlowRole,
   /** Item 18, "Left the ward": the person waits on site for transport. Checked by the caller. */
   awaitingTransport = false,
-  /** Q5 (D-329): "Bed ready now" ticked on "They have left": the bed is Ready, no cleaning step. */
+  /** Q5 (D-330): "Bed ready now" ticked on "They have left": the bed is Ready, no cleaning step. */
   bedReadyNow = false,
 ): WardFlowState {
   // Owner decision: a bed release is a named patient's discharge, so pairing is by admission, never
@@ -104,7 +104,7 @@ export function departAdmission(
   // bed came free here, nothing is marked.
   const bedCameFree = !releaseAlreadyIncremented && !arrivalAwaitingCapacity;
   // Item 18 (Josh): a bed left by somebody waiting for transport is Ready at once, no cleaning step.
-  // Q5 (D-329): so is one the ward ticked "Bed ready now" for; unticked it stays "Being made ready".
+  // Q5 (D-330): so is one the ward ticked "Bed ready now" for; unticked it stays "Being made ready".
   const beingMadeReady = bedCameFree && !awaitingTransport && !bedReadyNow;
   if (!liveRelease) {
     if (!bedCameFree) return withPerson;

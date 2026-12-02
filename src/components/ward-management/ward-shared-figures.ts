@@ -155,7 +155,7 @@ export function longestInEd(
 }
 
 /**
- * Mechanism review item 9 (D-329): "Longest in ED", the longest recorded wait among open journeys
+ * Mechanism review item 9 (D-330): "Longest in ED", the longest recorded wait among open journeys
  * whose person is still in an ED (`isWaitingInEd`). In transit and no recorded arrival are left out.
  */
 export function longestWaitingInEd(movements: readonly Movement[], now: Instant): number | undefined {
@@ -221,7 +221,7 @@ const NOT_WAITING_WORDS: Record<NotWaitingReason, string> = {
   community_origin: "from community",
   for_discharge: "for discharge",
   for_follow_up: "for community follow-up or assessment",
-  // Q3 (D-329): medical bed, another hospital, left before being seen, died. Never "withdrawn".
+  // Q3 (D-330): medical bed, another hospital, left before being seen, died. Never "withdrawn".
   other_ending: "other ED ending",
   withdrawn: "withdrawn",
 };
