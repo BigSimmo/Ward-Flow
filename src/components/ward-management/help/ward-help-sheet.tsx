@@ -38,7 +38,7 @@ import { useTourFacts } from "./ward-tour-facts";
 import { HelpDesk, HelpKeys, HelpNews } from "./ward-help-views";
 import { HelpReport } from "./ward-help-report-view";
 import { WardHelpChecklistView } from "./ward-help-checklist-view";
-import { markWhatsNewSeen, unseenWhatsNew, WHATS_NEW, WHATS_NEW_STORAGE_KEY } from "./ward-whats-new";
+import { markWhatsNewSeen, unseenWhatsNew, WHATS_NEW, WHATS_NEW_STORAGE_KEY, whatsNewForDesk } from "./ward-whats-new";
 
 /**
  * Help's four tabs are How do I…, Common questions, Reference and What's new; Your desk and Shortcuts
@@ -777,7 +777,7 @@ function WardHelpSheetView({
           ) : null}
           {tab === "new" ? (
             <HelpNews
-              entries={NEWS}
+              entries={NEWS.filter((entry) => whatsNewForDesk(entry, access.role))}
               unread={unread}
               onSeen={() => {
                 markWhatsNewSeen();
