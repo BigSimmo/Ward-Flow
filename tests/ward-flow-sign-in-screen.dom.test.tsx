@@ -47,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   createWardAuth.mockReset();
 });
 
@@ -99,17 +100,25 @@ describe("Ward Flow sign-in page", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/bedchart"));
   });
 
-  it("shows only the demo on a site with no account sign-in (the public demo, Q203)", async () => {
+  it("shows only the demo on a site with no account sign-in (the public demo, Q203, [M3])", async () => {
     createWardAuth.mockRejectedValue(new Error("not configured"));
     render(<WardFlowSignInScreen />);
     expect(await screen.findByRole("heading", { level: 1, name: "Explore the demo" })).toBeVisible();
-    expect(screen.getByRole("link", { name: /Explore the demo/ })).toHaveAttribute(
-      "href",
-      expect.stringMatching(/^https:\/\//),
-    );
+    // [M3]: when NEXT_PUBLIC_WARD_DEMO_URL is unset on a demo site, stay on-origin at /bedchart.
+    expect(screen.getByRole("link", { name: /Explore the demo/ })).toHaveAttribute("href", "/bedchart");
     expect(screen.queryByLabelText("Username")).toBeNull();
     expect(screen.queryByLabelText("Password")).toBeNull();
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
     expect(screen.queryByText("Sign-in is not available on this site.")).toBeNull();
+  });
+
+  it("keeps explicit NEXT_PUBLIC_WARD_DEMO_URL on a demo site when configured ([M3])", async () => {
+    vi.stubEnv("NEXT_PUBLIC_WARD_DEMO_URL", "https://demo.example.test/bedchart");
+    createWardAuth.mockRejectedValue(new Error("not configured"));
+    render(<WardFlowSignInScreen />);
+    expect(await screen.findByRole("link", { name: /Explore the demo/ })).toHaveAttribute(
+      "href",
+      "https://demo.example.test/bedchart",
+    );
   });
 });

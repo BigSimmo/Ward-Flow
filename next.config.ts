@@ -258,6 +258,10 @@ const nextConfig: NextConfig = {
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
       {
+        source: "/sign-in",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
         // The root-level design mockups in public/ (mockup.html, capacity-table-mockup.html,
         // referral-board-mockup.html) are served as static files in production too. They stay
         // retrievable for sharing but must never be indexed (12 October 2026 review, A4-7).
