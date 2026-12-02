@@ -124,7 +124,7 @@ describe("Referrals as the nurse in charge", () => {
   it("says an empty ward queue in one line and gives the queue the width", () => {
     renderBoardAs("ward", []);
     expect(within(hero()).getByText(`Nothing for ${WARD.name} to answer`)).toBeInTheDocument();
-    expect(within(hero()).queryByText(/^Oldest/)).not.toBeInTheDocument();
+    expect(within(hero()).queryByText(/^(Oldest|Longest referral wait)/)).not.toBeInTheDocument();
     expect(screen.getByTestId("ward-referral-board-own-ward-empty")).toHaveTextContent(
       `No referral or bed offer for ${WARD.name}.`,
     );
