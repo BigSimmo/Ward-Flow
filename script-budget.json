@@ -3,12 +3,12 @@
   "budgets": {
     "/bedchart": 624.8,
     "/bedchart/referrals": 621.8,
-    "/bedchart/ed": 574.7,
-    "/bedchart/ward/rph-adult-secure": 664.6,
+    "/bedchart/ed": 575.2,
+    "/bedchart/ward/rph-adult-secure": 665.1,
     "/bedchart/movements/WF-001": 660.2,
     "/bedchart/capacity": 663.2,
     "/bedchart/ed/arm-ed": 716.2,
     "/bedchart/bed-meeting": 623.9,
-    "/bedchart/statistics": 672.6
+    "/bedchart/statistics": 674.2
   }
 }

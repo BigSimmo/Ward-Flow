@@ -37,7 +37,9 @@ function PullFirst() {
   const value = useWardFlow();
   // Held from the first render, as Home and the Referrals board hold the row they opened: the
   // referral leaves the awaiting list as soon as its journey starts, before the bed is pulled.
-  const [[item]] = useState(() => acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements));
+  const [item] = useState(() =>
+    acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements).find((entry) => entry.startsJourney),
+  );
   return item ? <PullAcceptedReferral item={item} onDone={() => {}} /> : <p>Nothing to pull</p>;
 }
 
@@ -51,7 +53,9 @@ function renderWithAcceptedReferral() {
     </ToastProvider>,
   );
   // The seed holds a community referral a ward has accepted with no bed pulled (D-76).
-  const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+  const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+    (entry) => entry.startsJourney,
+  );
   expect(first).toBeDefined();
   const unit = current!.units.find((candidate) => candidate.id === first!.unitId)!;
   expect(boundedBedAvailability(unit).available).toBeGreaterThan(0);
@@ -158,7 +162,9 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
         </WardFlowProvider>
       </ToastProvider>,
     );
-    const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     const rows = screen.getByTestId("home-accepted-to-pull");
     const row = rows.querySelector(`[data-referral-id="${first!.referral.id}"]`) as HTMLElement;
     expect(row).toHaveTextContent("Accepted, bed not pulled");
@@ -200,13 +206,20 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
         "Accepted, bed not pulled",
       );
     }
-    const first = rows.querySelector(`[data-referral-id="${toPull[0]!.referral.id}"]`) as HTMLElement;
+    // Q1: a referral no journey can start from shows the ward link, never the sheet's button.
+    for (const entry of toPull.filter((item) => !item.startsJourney)) {
+      const row = rows.querySelector(`[data-referral-id="${entry.referral.id}"]`) as HTMLElement;
+      expect(within(row).queryByRole("button", { name: /^Pull the bed for / })).toBeNull();
+      expect(within(row).getAllByRole("link", { name: /^Pull (the )?bed for / }).length).toBeGreaterThan(0);
+    }
+    const firstEntry = toPull.find((item) => item.startsJourney)!;
+    const first = rows.querySelector(`[data-referral-id="${firstEntry.referral.id}"]`) as HTMLElement;
     fireEvent.click(
       within(first)
         .getAllByRole("button", { name: /^Pull the bed for / })
         .at(-1)!,
     );
-    expect(await screen.findByTestId(`ward-pull-accepted-${toPull[0]!.referral.id}`)).toBeInTheDocument();
+    expect(await screen.findByTestId(`ward-pull-accepted-${firstEntry.referral.id}`)).toBeInTheDocument();
   });
 
   it("makes Decide a link to the referral on the Referrals board, where Accept and Decline are", () => {

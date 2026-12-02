@@ -40,7 +40,7 @@ export function admittedLegalExpiryPassed(
 }
 
 /**
- * WHERE AN ADMITTED PERSON'S FORM STANDS BEFORE ITS TYPED END (D-330 (Josh, 2 Dec 2026), items 1
+ * WHERE AN ADMITTED PERSON'S FORM STANDS BEFORE ITS TYPED END (D-331 (Josh, 2 Dec 2026), items 1
  * and 6). The same Settings bands an open journey gets (`currentLegalStanding`): "urgent" within the
  * urgent warning (red), "soon" within the soon warning (amber). "not_recorded" is a form still in
  * force with no end time typed (amber, "No end time recorded", D-329 item 2). A passed end time is

@@ -45,6 +45,8 @@ export interface WardHomeTabProps {
   lastActionRejection: Rejection | null | undefined;
   overrideReasonForm: (movementId: string) => React.ReactNode;
   onAcceptInPrinciple?: (movementId: string, unitId: string, extendedHold?: boolean) => void;
+  /** Q4 (D-330): the accept dialog's "Accept and pull bed": records the accept, then the pull. */
+  onAcceptAndPull?: (movementId: string, unitId: string, extendedHold: boolean) => void;
   /** Why this desk may not answer the ward's referrals at all, such as the site bed manager (D-80). */
   answerBlockedReason?: string;
   liveFormAlerts: Array<{

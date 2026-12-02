@@ -31,6 +31,7 @@ import { screenHelpFor } from "@/components/ward-management/help/ward-help-conte
 import { showMeSteps } from "@/components/ward-management/help/ward-help-howto";
 import { SCREEN_TOURS, walkPlaysHere } from "@/components/ward-management/help/ward-help-screen-tours";
 import { WardShowMe } from "@/components/ward-management/help/ward-show-me";
+import { nightPromisedBeds } from "@/components/ward-management/night-view-figures";
 import { NightViewScreen } from "@/components/ward-management/night/night-view-screen";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -72,6 +73,24 @@ describe("Night view page", () => {
     expect(figure("night-figure-waiting")).toBe(String(counts.delays?.value));
     // The "Tonight's intake windows: Not recorded" placeholder card left the page (r10); nothing claims windows.
     expect(screen.queryByTestId("night-intake-not-recorded")).toBeNull();
+  });
+
+  // Mechanism review (1 Dec 2026), item 3: the fifth card sits straight after "Beds ready now".
+  it("lists Beds promised straight after Beds ready now, with a Handover link and one row per promise", () => {
+    const state = seedWardFlowState();
+    renderNight();
+    const card = screen.getByTestId("night-promised");
+    expect(card.previousElementSibling).toBe(screen.getByTestId("night-beds"));
+    expect(card).toHaveTextContent("Beds promised");
+    expect(card.querySelector('a[href="/bedchart/handover"]')).toHaveTextContent("Handover");
+    const promised = nightPromisedBeds(state.movements, state.referrals, state.units, NOW_ANCHOR);
+    if (promised.length === 0) expect(card).toHaveTextContent("No bed promised");
+    else expect(card.querySelectorAll('[data-testid^="night-promised-"]').length).toBe(Math.min(promised.length, 8));
+    // A pulled bed that is already moving is under On the way only.
+    for (const row of card.querySelectorAll('[data-testid^="night-promised-"]')) {
+      const id = row.getAttribute("data-testid")!.replace("night-promised-", "");
+      expect(screen.getByTestId("night-on-the-way").querySelector(`[data-testid="night-moving-${id}"]`)).toBeNull();
+    }
   });
 
   it("has its own help and walk round, played only on its page", () => {

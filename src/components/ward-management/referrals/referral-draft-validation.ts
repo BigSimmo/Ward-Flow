@@ -134,7 +134,7 @@ export function isRecoverableReferralDraft(value: unknown): value is KeptDraft {
   if (
     !isRecord(riskFlags) ||
     !Object.values(riskFlags).every(boolean) ||
-    // D-330 item 4: "No known risks" never stands with a ticked risk.
+    // D-331 item 4: "No known risks" never stands with a ticked risk.
     (riskFlags.noKnownRisks === true && Object.entries(riskFlags).some(([key, on]) => key !== "noKnownRisks" && on)) ||
     !isRecord(clearanceChecks) ||
     !Object.entries(clearanceChecks).every(

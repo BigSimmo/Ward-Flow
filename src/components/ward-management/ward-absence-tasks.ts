@@ -44,7 +44,7 @@ export function absentOnOrder(source: AbsenceTaskSource): {
     if (!absence) continue;
     const admission = source.admissions?.find((stay) => stay.id === leaveBed.admissionId);
     if (!admission || admission.state === "departed") continue;
-    // D-330 item 2: fail-safe, as the return-passed row; only a recorded Voluntary is left out.
+    // D-331 item 2: fail-safe, as the return-passed row; only a recorded Voluntary is left out.
     if (!awayStayCountsAsOnOrder(admission, source)) continue;
     rows.push({ leaveBed: { ...leaveBed, absentWithoutLeave: absence }, admission });
   }
@@ -104,7 +104,7 @@ export function leaveReturnPassedInboxItems(source: AbsenceTaskSource, now: Inst
 }
 
 /**
- * D-330 (Josh, 2 Dec 2026), item 12: a VOLUNTARY person whose typed leave return time has passed,
+ * D-331 (Josh, 2 Dec 2026), item 12: a VOLUNTARY person whose typed leave return time has passed,
  * with no return and no absence recorded. Amber on the ward desk, never act now: the person on an
  * order gets the red row above. Read from the typed time alone (D-93). Oldest return time first.
  */

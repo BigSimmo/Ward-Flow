@@ -281,7 +281,7 @@ export function RecordFormSheet({
   const selectedMovement = openMovements.find((movement) => movement.id === draft.movement);
   // R-LEGAL-11 (Josh, 14 Nov 2026): a form after a recorded Form 3E warns here, never blocks (AK-L-14).
   const afterEndedOrder = afterEndedOrderWarning(selectedMovement, draft.form || undefined);
-  // D-330 item 3: a different form replaces the end time in force; say so, never block.
+  // D-331 item 3: a different form replaces the end time in force; say so, never block.
   const earlierEndDropped = earlierEndTimeDroppedNote(selectedMovement, draft.form || undefined, now, dayZero);
   // D-226 (Josh, 14 Nov 2026): a continuation-type form after a Form 3E is refused; the coordinator
   // may record it with a listed reason.

@@ -624,7 +624,7 @@ export function PatientTransitOperations({
                           });
                         }}
                       >
-                        Accept bed at {unit.name} <ArrowRight size={15} aria-hidden="true" />
+                        Accept at {unit.name} <ArrowRight size={15} aria-hidden="true" />
                       </button>
                       {acceptGate.note}
                     </>

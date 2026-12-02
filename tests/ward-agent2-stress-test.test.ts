@@ -283,7 +283,7 @@ describe("Agent 2 Stress Test Suite", () => {
       unitIds: [femaleOnlyUnit.id],
     });
 
-    // Accept in principle
+    // Accept
     state = wardFlowReducer(state, {
       type: "ACCEPT_IN_PRINCIPLE",
       role: "ward",

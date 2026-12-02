@@ -133,7 +133,7 @@ export function stayLegalShort(admission: Admission, source: StayLegalSource): s
  * status not recorded", including a blank status, counts as on an order.
  */
 /**
- * D-330 (Josh, 2 Dec 2026), item 2: the fail-safe rule for a person away from the ward. Only a
+ * D-331 (Josh, 2 Dec 2026), item 2: the fail-safe rule for a person away from the ward. Only a
  * recorded Voluntary is left out; "legal status not recorded", a blank status included, counts as on
  * an order (as D-69). The absence row and the return-passed row both read this.
  */

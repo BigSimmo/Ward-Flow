@@ -8,7 +8,7 @@ import type { WardFlowContextValue } from "@/components/ward-management/ward-flo
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import type { After3EReason } from "@/components/ward-management/ward-legal-after-3e";
-import type { EdStepEvent } from "./ed-screen-model";
+import type { EdEndingStep, EdStepEvent } from "./ed-screen-model";
 import type { edScreenActions } from "./ed-screen-actions";
 import type { deriveEdScreen } from "./ed-screen-derivations";
 import type { useEdInboxDecline } from "./use-ed-screen-decline";
@@ -38,6 +38,8 @@ type EdScreenRecords = {
   boardTable: boolean;
   needsRailSlides: boolean;
   recordEdStep: (event: EdStepEvent) => void;
+  /** Item 7 (D-330): "Left the department", "Record no referral" and "Withdraw referral", with Undo. */
+  recordEdEnding?: (step: EdEndingStep) => void;
   /** Audit two #94: the "Record a form" sheet's save, with the form's written time, for the table's Form cell. */
   saveWrittenForm: (input: {
     movementId: string;

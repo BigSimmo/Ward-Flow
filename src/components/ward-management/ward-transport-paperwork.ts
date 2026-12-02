@@ -130,7 +130,7 @@ export function transportOrderOnFile(movement: Pick<Movement, "legalForm" | "upl
 }
 
 /**
- * D-330 (Josh, 2 Dec 2026), item 8: a recorded transport or transfer order whose typed end time has
+ * D-331 (Josh, 2 Dec 2026), item 8: a recorded transport or transfer order whose typed end time has
  * passed still clears the check, but says so in words, as D-210 item 7 does ("Form 4C ended 3:42 pm").
  * Information only, never a block. Undefined when no such order is recorded, a person recorded it
  * ended, no end time is typed or it has not passed. Typed times only; nothing is calculated.

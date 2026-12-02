@@ -51,7 +51,9 @@ async function undoToast(title: RegExp) {
 describe("A9-02: Home Act now pull offers Undo for the whole window", () => {
   function PullFirst() {
     const value = useWardFlow();
-    const [[item]] = useState(() => acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements));
+    const [item] = useState(() =>
+      acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements).find((entry) => entry.startsJourney),
+    );
     return item ? <PullAcceptedReferral item={item} onDone={() => {}} /> : <p>Nothing to pull</p>;
   }
 
@@ -64,7 +66,9 @@ describe("A9-02: Home Act now pull offers Undo for the whole window", () => {
         </WardFlowProvider>
       </ToastProvider>,
     );
-    const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     // Wave 4 (PR F, D-188): legal status and observation level are kit choice rows; nothing is chosen
     // unless the record holds it.
     const status = screen.getByTestId("ward-pull-accepted-legal-status");

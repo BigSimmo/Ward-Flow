@@ -20,7 +20,7 @@ export function riskFlagLabel(flag: string): string {
   return Object.hasOwn(RISK_FLAG_LABELS, flag) ? RISK_FLAG_LABELS[flag as keyof typeof RISK_FLAG_LABELS] : flag;
 }
 
-/** D-330 item 4: the draft's key for the explicit "No known risks" chip, beside the ticked flags. */
+/** D-331 item 4: the draft's key for the explicit "No known risks" chip, beside the ticked flags. */
 export const NO_KNOWN_RISKS_KEY = "noKnownRisks";
 export const NO_KNOWN_RISKS_LABEL = "No known risks";
 

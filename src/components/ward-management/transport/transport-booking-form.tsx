@@ -331,7 +331,7 @@ export function TransportBookingForm({
   onCancel,
   providerPickedBeside = false,
 }: TransportBookingFormProps) {
-  // D-330 item 7: the referral's ticked risks (the officer's copy carries them as `collectionRiskFlags`).
+  // D-331 item 7: the referral's ticked risks (the officer's copy carries them as `collectionRiskFlags`).
   const referralFlags = useMovementRiskFlags(record);
   const flagged =
     referralFlags ?? (record as { collectionRiskFlags?: readonly string[] } | undefined)?.collectionRiskFlags;
@@ -601,7 +601,7 @@ export function TransportBookingForm({
         <legend className={styles.legend}>
           Escort needed?<span className="sr-only"> For {patientName}.</span>
         </legend>
-        {/* D-330 item 7: the referral's tick, in words only. Never selects an answer. */}
+        {/* D-331 item 7: the referral's tick, in words only. Never selects an answer. */}
         {escortFlagged ? (
           <p className={styles.note} data-testid={tid("escort", "flag")}>
             {riskFlagLabel("securityEscort")} (ticked on the referral)

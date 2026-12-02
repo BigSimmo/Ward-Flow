@@ -154,7 +154,14 @@ export function ReferralCoordinatorTop({
                 // Simplification 26 Nov 2026 (plan flag 3): one figure looked thin beside the act card,
                 // so the oldest wait moves out of the line under the title into a second figure.
                 ...(!isPhone && oldest !== undefined
-                  ? [{ id: "oldest", value: oldest, label: "Longest wait", testId: "ward-referral-figure-oldest" }]
+                  ? [
+                      {
+                        id: "oldest",
+                        value: oldest,
+                        label: "Longest referral wait",
+                        testId: "ward-referral-figure-oldest",
+                      },
+                    ]
                   : []),
                 // Desktop: the Beds ready band below carries the same total with type and stale age.
                 ...(isPhone

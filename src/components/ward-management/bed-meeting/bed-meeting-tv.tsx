@@ -864,7 +864,7 @@ function EdTvView({ sheet, now, scenario }: { sheet: EdTvSheet; now: number; sce
             testId: "ed-tv-past-target",
           },
           {
-            label: "Longest wait",
+            label: "Longest in ED",
             value: summary.waiting === 0 ? 0 : splitDuration(summary.longestWaitMinutes),
             detail: summary.waiting === 0 ? "Nobody waiting" : "The longest anyone here has waited",
             tone: undefined, // D-24, restored by D-194: a wait past 24 hours is Josh's default, shown neutral.

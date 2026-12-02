@@ -145,7 +145,9 @@ describe("D-188: the engine refuses a pull with no observation level", () => {
 
   it("refuses the one-tap start-and-pull (RAISE_REFERRAL with pullBed) with no level, starting nothing", () => {
     const state = seedWardFlowState();
-    const [item] = acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements);
+    const item = acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements).find(
+      (entry) => entry.startsJourney,
+    );
     expect(item).toBeDefined();
     const { referral, unitId } = item!;
     const destination = acceptedAddressing(referral)!.destination;
