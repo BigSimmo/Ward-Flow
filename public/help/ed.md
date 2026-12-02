@@ -10,7 +10,7 @@ My ED board
 
 1. New referral. Use New referral, from the header or on the board. Choose one or more destinations and send it.
 2. Record ED steps. On a patient, use Record examination, Record medically cleared and Mark handover ready.
-3. Legal paperwork. Use Change legal status and Mark Form 1A received. Type any expiry time from the paper form.
+3. Legal paperwork. Use Change legal status and Mark Form 1A received. Type any end time from the paper form.
 
 ## What you cannot do
 

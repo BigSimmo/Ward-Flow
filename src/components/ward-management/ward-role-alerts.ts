@@ -1,3 +1,5 @@
+import { isAlertLive } from "./alerts/global-alert-view";
+import { broadcastKind, latestReplies } from "./alerts/ward-broadcast-model";
 import type { Instant } from "./ward-clock";
 import type { WardFlowState } from "./ward-flow-reducer";
 
@@ -14,7 +16,7 @@ import type { WardFlowState } from "./ward-flow-reducer";
  */
 export const ROLE_ALERT_WINDOW_MINUTES = 12 * 60;
 
-export type RoleAlertKind = "job" | "community";
+export type RoleAlertKind = "job" | "community" | "pull-now";
 
 export type RoleAlert = { readonly id: string; readonly kind: RoleAlertKind; readonly movementId?: string };
 
@@ -81,4 +83,26 @@ export function communityAlerts(state: Pick<WardFlowState, "referrals" | "admiss
   }
   // Two answers in the same millisecond share an id; the push tables take each id once.
   return [...new Map(alerts.map((alert) => [alert.id, alert])).values()];
+}
+
+/**
+ * D-329 item 3 (Josh, 1 Dec 2026): a Pull now reaches an asked ward's phone the moment it is sent,
+ * not only once its answer time passes (that later red row keeps its own id). One push-only id per
+ * live Pull now that no asked ward has answered, named by the broadcast alert's id, so it is
+ * announced once, stops when a ward answers or the alert ends, and never appears on a screen.
+ * Ids carry a record id and fixed words only.
+ */
+export function pullNowSentAlerts(
+  state: Pick<WardFlowState, "movements" | "broadcastAlerts">,
+  now: Instant,
+): RoleAlert[] {
+  const alerts: RoleAlert[] = [];
+  for (const alert of state.broadcastAlerts ?? []) {
+    if (broadcastKind(alert) !== "pull_now" || alert.movementId === undefined) continue;
+    if (!isAlertLive(alert, state.movements, now)) continue;
+    const answered = latestReplies(alert);
+    if ((alert.targetUnitIds ?? []).some((unitId) => answered.has(unitId))) continue;
+    alerts.push({ id: `pull-now-sent-${alert.id}`, kind: "pull-now", movementId: alert.movementId });
+  }
+  return alerts;
 }

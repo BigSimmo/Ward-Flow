@@ -199,7 +199,7 @@ describe("rail bed alerts (live figures)", () => {
     expect(rows).toHaveLength(expected.services.length);
     for (const row of expected.services) {
       const match = rows.find((element) => element.textContent?.includes(row.name));
-      expect(match, `no Bed alerts row for ${row.name}`).toBeDefined();
+      expect(match, `no Beds nearly full row for ${row.name}`).toBeDefined();
       expect(match).toHaveTextContent(`${row.freeBeds} of ${row.totalBeds} ready`);
     }
   });
@@ -224,7 +224,7 @@ describe("rail bed alert count (#793)", () => {
     renderRail();
     const trigger = screen.getByTestId("ward-rail-capacity-alerts-trigger");
     const label = trigger.getAttribute("aria-label") ?? "";
-    expect(label).toMatch(/Bed alerts: (None|\d+) at or over 85% full/u);
+    expect(label).toMatch(/Beds nearly full: (None|\d+) at or over 85% full/u);
     expect(label).not.toMatch(/\b(No alerts|\d+ alerts?)\b/u);
   });
 });

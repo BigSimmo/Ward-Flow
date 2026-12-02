@@ -828,7 +828,7 @@ export function WardBedDossierDrawer({
       ? [
           {
             id: "blocker" as const,
-            label: bedItem?.blockReason ? "Update hold-up" : "Record hold-up",
+            label: bedItem?.blockReason ? "Update held-up reason" : "Record held-up reason",
             expanded: quickBlockerOpen,
             onAction: openBlockerEditor,
           },

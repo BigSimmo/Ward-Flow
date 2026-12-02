@@ -37,15 +37,15 @@ describe("one legal-expiry rule on every screen (R-LEGAL-2)", () => {
       // ED row colour and ED warning words.
       expect(formExpiryLevel(form, now, thresholds)).toBe(level);
       const warning = formExpiryWarning(form, now, thresholds);
-      if (standing === "passed") expect(warning).toMatch(/past the expiry/u);
+      if (standing === "passed") expect(warning).toMatch(/past the end time/u);
       else if (standing === "urgent") expect(warning).toMatch(/^Act now/u);
       else if (standing === "soon") expect(warning).toMatch(/close/u);
       else expect(warning).toBeUndefined();
       // Movements readiness.
       const readiness = formReadinessState(form, now, thresholds);
-      if (standing === "passed") expect(readiness).toBe("Recorded. Deadline passed.");
-      else if (standing === "urgent" || standing === "soon") expect(readiness).toBe("Recorded. Deadline close.");
-      else if (standing === "later") expect(readiness).toBe("Recorded. Deadline ahead.");
+      if (standing === "passed") expect(readiness).toBe("Recorded. End time passed.");
+      else if (standing === "urgent" || standing === "soon") expect(readiness).toBe("Recorded. End time close.");
+      else if (standing === "later") expect(readiness).toBe("Recorded. End time ahead.");
       else expect(readiness).toBe("Recorded as ended.");
     });
   }

@@ -257,7 +257,7 @@ export const CLINICAL_VALUES = {
   // ---- Legal form warnings (before a typed due time; never a computed legal limit) -----------
   dueSoonUrgent: {
     ...SIGNED_BY_JOSH,
-    name: "Typed legal due time, urgent warning before it",
+    name: "Typed legal end time, urgent warning before it",
     group: "Legal form warnings",
     value: 1 * MINUTES_PER_HOUR,
     unit: "minutes",
@@ -265,7 +265,7 @@ export const CLINICAL_VALUES = {
   },
   dueSoon: {
     ...SIGNED_BY_JOSH,
-    name: "Typed legal due time, first warning before it",
+    name: "Typed legal end time, first warning before it",
     group: "Legal form warnings",
     value: 3 * MINUTES_PER_HOUR,
     unit: "minutes",

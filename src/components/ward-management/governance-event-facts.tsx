@@ -266,10 +266,10 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
                 ? "Extension recorded"
                 : event.details.operation === "continuation-recorded"
                   ? "Continuation recorded"
-                  : "Expiry recorded",
+                  : "End time recorded",
             ],
             [
-              "Expiry typed",
+              "End time typed",
               event.details.dueAt === null ? "Not recorded" : typedClock(event.details.dueAt, now, dayZero),
             ],
             // Owner ruling 2026-10-13 22:13 AWST (PR #279): a continuation names the form it continued.

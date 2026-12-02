@@ -188,9 +188,9 @@ const OWNER_WORDS: Record<DelayOwnerId, string> = {
 function nextStepFor(cause: DelayCause | undefined, movement: Movement, moving: boolean): [string, CensusGlyph] {
   switch (cause) {
     case "legal_breached":
-      return ["Form due time passed", "act"];
+      return ["Form end time passed", "act"];
     case "legal_expiring":
-      return ["Form due within the hour", "risk"];
+      return ["Form ends within the hour", "risk"];
     case "no_eligible_bed":
       return ["No suitable bed", "risk"];
     case "awaiting_ward_answer":
@@ -391,7 +391,7 @@ export function buildCensus(state: {
         : legalPosition.dueAt !== undefined
           ? `Due ${typedClock(legalPosition.dueAt, now, dayZero, face)}`
           : form
-            ? "No due time"
+            ? "No end time recorded"
             : "No form",
       formCode: form?.code ?? null,
       formDueAt: legalPosition.dueAt ?? null,

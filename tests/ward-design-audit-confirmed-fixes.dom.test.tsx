@@ -203,10 +203,10 @@ function extensionTree(
 // Audit CS3-05: the date written on the form is compulsory, so each fill types it too.
 const EXTENSION_DAY_ZERO = perthMidnight(2026, 9, 24);
 function fillExtension(value = "23:30") {
-  fireEvent.change(screen.getByLabelText("New expiry date"), {
+  fireEvent.change(screen.getByLabelText("New end date"), {
     target: { value: typedDateFor(NOW_ANCHOR, EXTENSION_DAY_ZERO) },
   });
-  fireEvent.change(screen.getByLabelText("New expiry time"), { target: { value } });
+  fireEvent.change(screen.getByLabelText("New end time"), { target: { value } });
   return screen.getByTestId("ward-legal-forms-renew-confirm");
 }
 
@@ -228,14 +228,14 @@ describe("legal extension accepted-completion gating", () => {
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(extend).toHaveBeenCalledTimes(1);
     expect(close).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("New expiry time")).toBeDisabled();
+    expect(screen.getByLabelText("New end time")).toBeDisabled();
     await act(async () => {
       reject();
     });
     // The legal-forms screen reports the failed outcome (one message, not a second copy in the sheet).
     expect(close).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("New expiry time")).toHaveValue("23:30");
-    expect(screen.getByLabelText("New expiry time")).not.toBeDisabled();
+    expect(screen.getByLabelText("New end time")).toHaveValue("23:30");
+    expect(screen.getByLabelText("New end time")).not.toBeDisabled();
     fireEvent.click(screen.getByTestId("ward-legal-forms-renew-confirm"));
     expect(extend).toHaveBeenCalledTimes(2);
     expect(close).toHaveBeenCalledTimes(1);
@@ -253,7 +253,7 @@ describe("legal extension accepted-completion gating", () => {
       request.resolve(true);
     });
     expect(close).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("New expiry time")).toHaveValue("22:30");
+    expect(screen.getByLabelText("New end time")).toHaveValue("22:30");
   });
 
   it("cannot close a newer session after the original extension is accepted", async () => {
@@ -266,7 +266,7 @@ describe("legal extension accepted-completion gating", () => {
       request.resolve(true);
     });
     expect(close).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("New expiry time")).toHaveValue("23:30");
-    expect(screen.getByLabelText("New expiry time")).not.toBeDisabled();
+    expect(screen.getByLabelText("New end time")).toHaveValue("23:30");
+    expect(screen.getByLabelText("New end time")).not.toBeDisabled();
   });
 });

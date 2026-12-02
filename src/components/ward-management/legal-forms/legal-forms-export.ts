@@ -26,8 +26,7 @@ export function legalEndAsTyped(
   if (!legal.form) return "No form recorded";
   if (legal.ended) return FORM_RECORDED_ENDED;
   const typed = legal.dueAt;
-  if (typed === undefined)
-    return legal.nextForm ? formProgressionPhrase(legal.nextForm) : "No expiry recorded from the form";
+  if (typed === undefined) return legal.nextForm ? formProgressionPhrase(legal.nextForm) : "No end time recorded";
   return `${isClockBreached(typed, now) ? "Ended" : "Ends"} ${formatSheetMoment(typed, dayZero)}`;
 }
 

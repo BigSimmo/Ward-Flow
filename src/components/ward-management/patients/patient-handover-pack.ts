@@ -198,7 +198,7 @@ export function handoverPackModel(input: HandoverPackInput, dayZero?: Date): Han
       rows: [
         letterRow(letter.key, "Legal status"),
         {
-          label: "Paper expiry",
+          label: "Paper end time",
           // M17 (10 Nov 2026): a form recorded as ended reads the same as on the TV and downtime pack.
           value: formRecordedEnded(input.movement)
             ? FORM_RECORDED_ENDED

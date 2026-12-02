@@ -192,7 +192,7 @@ describe("legal extension typed date", () => {
     const confirm = screen.getByTestId("ward-legal-forms-renew-confirm");
     expect(confirm).toHaveAttribute(
       "title",
-      "The new expiry written on the form is already past. Check the date and time.",
+      "The new end time written on the form is already past. Check the date and time.",
     );
     fireEvent.click(confirm);
     expect(recorded).toEqual([]);

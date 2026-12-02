@@ -614,7 +614,7 @@ export function formExpiryLine(legalForm: LegalForm, now: Instant, dayZero?: Dat
   // page, downtime pack and handover do; its old typed end is history, never shown as live.
   const position = currentLegalPosition({ legalForm });
   if (position.ended) return `${FORM_RECORDED_ENDED}.`;
-  if (position.dueAt === undefined) return "No expiry recorded from the form.";
+  if (position.dueAt === undefined) return "No end time recorded";
   // Legal times only as typed (Josh, 31 Oct 2026): "Ends Mon 09:00 as typed" or "Ended … as typed",
   // never "(3h 20m left)" or "(passed 1h 05m ago)".
   return typedTimeLine(position.dueAt, now, dayZero);
@@ -633,11 +633,11 @@ export function formExpiryWarning(
   thresholds: DueSoonThresholds,
 ): string | undefined {
   const standing = currentLegalStanding({ legalForm }, now, thresholds);
-  if (standing === "passed") return "Warning: past the expiry written on the form. Check the form.";
+  if (standing === "passed") return "Warning: past the end time written on the form. Check the form.";
   // Master stress test RV1a-1 (14 Nov 2026): within the urgent warning reads "Act now", in words as
   // well as red, so 59 minutes never reads the same as nearly 3 hours.
-  if (standing === "urgent") return "Act now: the expiry written on the form is close.";
-  if (standing === "soon") return "Warning: the expiry written on the form is close.";
+  if (standing === "urgent") return "Act now: the end time written on the form is close.";
+  if (standing === "soon") return "Warning: the end time written on the form is close.";
   return undefined;
 }
 

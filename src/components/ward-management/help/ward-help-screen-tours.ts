@@ -657,7 +657,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("ward-legal-forms-groups"), {
         title: "Choose a patient",
-        body: "Grouped by the typed expiry, earliest typed time first. Choose a patient to see their form.",
+        body: "Grouped by the typed end time, earliest typed time first. Choose a patient to see their form.",
       }),
     ],
   },
@@ -1164,7 +1164,7 @@ const AROUND: readonly Around[] = [
       step([starts("ward-ed-form-pick-"), starts("ward-ed-form-expiry-")], {
         device: "desk",
         title: "Legal form",
-        body: "The form on file. Type any expiry time from the paper form.",
+        body: "The form on file. Type any end time from the paper form.",
       }),
       step(starts("ward-ed-unfold-"), {
         device: "desk",
@@ -1207,7 +1207,7 @@ export const MORE_JOBS: readonly HowTo[] = [
         { sel: '[data-testid="ward-legal-forms-groups"]' },
         {
           title: "Choose the patient",
-          body: "Forms are grouped by the typed expiry, earliest typed time first. Choose the patient to open their form.",
+          body: "Forms are grouped by the typed end time, earliest typed time first. Choose the patient to open their form.",
         },
       ),
       step([id("ward-legal-form-sheet"), id("ward-legal-selected")], {
@@ -1250,7 +1250,7 @@ export const MORE_JOBS: readonly HowTo[] = [
         [id("ward-legal-forms-register-confirm"), { sel: '[data-testid="ward-legal-record"] button', text: "Save" }],
         {
           title: "Save form",
-          body: "Records the written time only. No expiry is calculated. If it is refused, the reason shows in the sheet.",
+          body: "Records the written time only. No end time is calculated. If it is refused, the reason shows in the sheet.",
         },
       ),
       step(id("ward-legal-tasks-chip"), {

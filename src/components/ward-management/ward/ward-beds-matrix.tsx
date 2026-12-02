@@ -524,7 +524,7 @@ export function WardBedsMatrix({
           desc: `${statusPhrase}, still here.${bed.blockReason ? ` ${bed.blockReason}.` : ""}`,
           actions: [
             { label: "They have left", primary: false },
-            { label: bed.blockReason ? "Update hold-up" : "Record hold-up", primary: false },
+            { label: bed.blockReason ? "Update held-up reason" : "Record held-up reason", primary: false },
           ],
           borderTone: confirmed ? "warn" : "danger",
         });

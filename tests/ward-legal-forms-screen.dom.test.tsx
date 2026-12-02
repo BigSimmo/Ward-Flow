@@ -113,14 +113,14 @@ describe("the Forms screen", () => {
   it("states the population above the groups without claiming an order for them", () => {
     renderScreen();
     const heading = screen.getByRole("heading", { level: 1, name: "Legal forms" });
-    const subtitle = screen.getByText("Recorded forms and deadlines for open movements.");
+    const subtitle = screen.getByText("Recorded forms and end times for open movements.");
 
     expect(heading).toBeVisible();
     expect(subtitle, "the page has no subtitle under its <h1> - this case now proves nothing").toBeVisible();
     const text = subtitle.textContent ?? "";
     expect(text.trim().length, "the subtitle is empty - this case now proves nothing").toBeGreaterThan(20);
     expect(text, "the subtitle no longer names the population it covers").toMatch(
-      /forms and deadlines for open movements/i,
+      /forms and end times for open movements/i,
     );
 
     expect(
@@ -139,7 +139,7 @@ describe("the Forms screen", () => {
     expect(
       screen.getByText("Seclusion rooms, seclusion and restraint in use, and incidents, ward by ward."),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Recorded forms and deadlines for open movements.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Recorded forms and end times for open movements.")).not.toBeInTheDocument();
   });
 
   /**
@@ -183,8 +183,8 @@ describe("the Forms screen", () => {
 
   it("names each group by what the record holds, so neither position reads as a priority", () => {
     renderScreen();
-    expect(screen.getByText("Forms with a deadline recorded")).toBeInTheDocument();
-    expect(screen.getByText("Forms with no deadline recorded")).toBeInTheDocument();
+    expect(screen.getByText("Forms with an end time recorded")).toBeInTheDocument();
+    expect(screen.getByText("Forms with no end time recorded")).toBeInTheDocument();
   });
 
   // Owner, 26 Sept 2026: the patient's name, never the WF journey number.
@@ -215,7 +215,7 @@ describe("the Forms screen", () => {
 
   it("states the population in the scope sentence, matching the panel's own count exactly", () => {
     renderScreen();
-    const panel = screen.getByRole("region", { name: "Legal forms and deadlines" });
+    const panel = screen.getByRole("region", { name: "Legal forms and end times" });
     expect(
       within(panel).getByText(new RegExp(`^${rows.length} of ${openMovements.length} open`, "u")),
     ).toBeInTheDocument();
@@ -233,15 +233,15 @@ describe("the Forms screen", () => {
     const row = listRegion.querySelector(`[data-record-key="${clockless.id}"]`) as HTMLElement;
     expect(row, "no row carries the clockless movement's id in data-record-key").toBeTruthy();
     expect(row.getAttribute("data-tone")).toBe("neutral");
-    expect(within(row).queryByText("Form expiry passed")).not.toBeInTheDocument();
+    expect(within(row).queryByText("Form end time passed")).not.toBeInTheDocument();
     // ⚠️ UPDATED WITH THE CHIP'S RENAME, OR THIS ASSERTION WOULD HAVE BECOME UNFAILABLE: a negative
     // match on text that no longer exists anywhere can never fire, and would go on reporting success
     // while checking nothing. The gap chip now reads "No deadline recorded" — which is also the
     // opening of this row's own paired sentence, so the assertion is scoped to the CHIP element
     // rather than to the row's text, or it would match that sentence and fail on correct work.
-    expect(within(row).queryByText("No deadline recorded", { selector: "[data-ward-primitive='chip']" })).toBeNull();
+    expect(within(row).queryByText("No end time recorded", { selector: "[data-ward-primitive='chip']" })).toBeNull();
     // Never rendered bare: always paired with real elapsed ED time (build contract §5).
-    expect(within(row).getByText(/No deadline recorded; .+ in the emergency department/u)).toBeInTheDocument();
+    expect(within(row).getByText(/No end time recorded; .+ in the emergency department/u)).toBeInTheDocument();
   });
 
   it("renders a breakdown paragraph whose figures agree with the derivation the screen calls", () => {
@@ -268,12 +268,12 @@ describe("LegalFormsScreen expiry reminder (item 13 synthetic demo)", () => {
   });
 });
 
-describe("LegalFormsScreen shows only a recorded due time (owner, 20 Oct 2026, replacing D-29)", () => {
+describe("LegalFormsScreen shows only a recorded end time (owner, 20 Oct 2026, replacing D-29)", () => {
   it("says no deadline is recorded for a form with no due time, and works out no Act period", () => {
     renderScreen();
     selectRowWithoutDueTime();
     const panel = screen.getByTestId("ward-legal-selected");
-    expect(panel).toHaveTextContent("No deadline recorded");
+    expect(panel).toHaveTextContent("No end time recorded");
     expect(panel).not.toHaveTextContent(COMPUTED_ACT_PERIOD);
     expect(screen.queryByTestId("ward-legal-act-period")).toBeNull();
 

@@ -711,7 +711,7 @@ export function isbarLines(
       : row.formCode && row.formDueAt !== undefined
         ? `, Form ${row.formCode} due ${typedClock(row.formDueAt, now, dayZero)}`
         : row.formCode
-          ? `, Form ${row.formCode}, no due time typed`
+          ? `, Form ${row.formCode}, no end time recorded`
           : "";
   return [
     { key: "I", label: "Identify", text: `${row.umrn}, ${legalLong(row)}` },

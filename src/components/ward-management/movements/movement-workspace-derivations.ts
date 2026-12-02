@@ -110,7 +110,7 @@ export function legalFormReadinessLine(legalForm: LegalForm, now: Instant, dayZe
   // its typed end as history only, so this line never reads it as live.
   const position = currentLegalPosition({ legalForm });
   if (position.ended) return `${named} · ${FORM_RECORDED_ENDED.toLowerCase()}`;
-  if (position.dueAt === undefined) return `${named} · no deadline recorded`;
+  if (position.dueAt === undefined) return `${named} · no end time recorded`;
   // Legal times only as typed (31 Oct 2026): "ends 15:42 as typed", or "ended … as typed" once
   // passed, which still says the breach in words; never "1h 15m overdue".
   return `${named} · ${typedTimePhrase(position.dueAt, now, dayZero)}`;
@@ -182,7 +182,7 @@ export function urgentFigureFlags(conditions: { deadlineBreached: boolean; decli
   withheldFlags: string[];
 } {
   const labels: Record<string, string> = {
-    deadline: "the passed deadline on the legal form",
+    deadline: "the passed end time on the legal form",
     declines: "the wards that have declined",
     pull: "the pull on the bed, which has run out",
   };
@@ -383,7 +383,7 @@ export function attentionItems({
     items.push({
       key: "deadline",
       who: legalFormNameLabelFirst(movement.legalForm),
-      chip: standing === "passed" ? "Form expiry passed" : standing === "urgent" ? "Act now" : "Ending soon",
+      chip: standing === "passed" ? "Form end time passed" : standing === "urgent" ? "Act now" : "Ending soon",
       level: standing === "soon" ? "stalled" : "urgent",
       say:
         standing === "passed"

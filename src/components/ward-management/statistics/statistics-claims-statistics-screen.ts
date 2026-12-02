@@ -119,7 +119,7 @@ export const STATISTICS_SCREEN_CLAIMS: readonly ModelClaim[] = [
         "Q004 owner-requested removal of implementation commentary. The concise timestamp limitation no longer names discharge confirmation as a specific overwrite action.",
     },
     renderedIn: STATISTICS_SCREEN,
-    rendered: "Confirming the discharge, flagging the bed as stuck",
+    rendered: "Confirming the discharge, flagging the bed as held up",
     claim: "`CONFIRM_BED_RELEASE` overwrites `confirmedAt`.",
     sourceFile: WARD_BED_EVENTS,
     evidence: 'const updated: BedRelease = { ...release, state: "confirmed", waitingOn: null, confirmedAt: event.now,',
@@ -142,7 +142,8 @@ export const STATISTICS_SCREEN_CLAIMS: readonly ModelClaim[] = [
     sourceFile: WARD_BED_EVENTS,
     evidence: "blockedBy: recordedByLabel(event.role, blockedUnit.name), confirmedAt: event.now,",
     falsifiedBy: {
-      change: "`BLOCK_BED_RELEASE` stops writing `confirmedAt`, so flagging the bed as stuck no longer overwrites it.",
+      change:
+        "`BLOCK_BED_RELEASE` stops writing `confirmedAt`, so flagging the bed as held up no longer overwrites it.",
       find: "blockedBy: recordedByLabel(event.role, blockedUnit.name), confirmedAt: event.now,",
       replaceWith: "blockedBy: recordedByLabel(event.role, blockedUnit.name),",
     },

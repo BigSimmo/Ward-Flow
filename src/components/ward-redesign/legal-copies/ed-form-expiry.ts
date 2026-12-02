@@ -15,20 +15,20 @@ import type { LegalForm, Movement } from "@/components/ward-management/ward-mode
  * typed" since D-218). It still reads only the typed `legalForm.dueAt`.
  */
 export function formExpiryLine(legalForm: LegalForm, now: Instant): string {
-  if (legalForm.dueAt === undefined) return "No expiry recorded from the form.";
+  if (legalForm.dueAt === undefined) return "No end time recorded";
   const when = formatClock24WithDay(legalForm.dueAt, now);
   return legalForm.dueAt < now ? `Ended ${when}` : `Ends ${when}`;
 }
 
 /** "Form 4C (Transfer order) · ends 15:42", the wording Movements and Placement use. */
 export function formExpiryWithName(legalForm: LegalForm, now: Instant): string {
-  if (legalForm.dueAt === undefined) return `${legalFormName(legalForm)} · no expiry recorded from the form`;
+  if (legalForm.dueAt === undefined) return `${legalFormName(legalForm)} · no end time recorded`;
   const when = formatClock24WithDay(legalForm.dueAt, now);
   return `${legalFormName(legalForm)} · ${legalForm.dueAt < now ? "ended" : "ends"} ${when}`;
 }
 
 /** The kind `deriveEdScreen` gives a passed form's Needs you item (ed/ed-screen-derivations.ts). */
-const FORM_PASSED_KIND = "Form expiry passed";
+const FORM_PASSED_KIND = "Form end time passed";
 
 /**
  * The change to build in `deriveEdScreen` (ed/ed-screen-derivations.ts, the "Form expiry passed"

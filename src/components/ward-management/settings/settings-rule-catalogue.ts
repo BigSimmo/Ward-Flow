@@ -57,7 +57,7 @@ export const RULES: readonly RuleEntry[] = [
     setting: "early-warning",
     label: "Form early warning",
     group: "Form warnings",
-    shownOn: "Home, every legal due time",
+    shownOn: "Home, every legal form end time",
     display: shortDuration,
   },
   {
@@ -65,7 +65,7 @@ export const RULES: readonly RuleEntry[] = [
     setting: "final-warning",
     label: "Form final warning",
     group: "Form warnings",
-    shownOn: "Home, every legal due time",
+    shownOn: "Home, every legal form end time",
     display: shortDuration,
   },
   {

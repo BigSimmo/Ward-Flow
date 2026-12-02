@@ -110,7 +110,7 @@ describe("a coordinator's own transport order can carry a deadline", () => {
     expect(created[0]!.legalForm?.code, "the form itself must still be recorded").toBe("4A");
     expect(
       created[0]!.legalForm?.dueAt,
-      "no due time typed must mean no deadline — never a computed one and never a default",
+      "no end time recorded must mean no deadline — never a computed one and never a default",
     ).toBeUndefined();
   });
 });
@@ -240,7 +240,7 @@ describe("RECORD_LEGAL_FORM_EXPIRY — typed expiries and extensions after the i
     ]);
   });
 
-  it("refuses an extension that is not later than the expiry already recorded, with build plan §2's exact sentence", () => {
+  it("refuses an extension that is not later than the end time already recorded, with build plan §2's exact sentence", () => {
     const { state, movementId } = raiseFormWithNoExpiry();
     const firstTyped = wardFlowReducer(state, {
       type: "RECORD_LEGAL_FORM_EXPIRY",
@@ -261,7 +261,7 @@ describe("RECORD_LEGAL_FORM_EXPIRY — typed expiries and extensions after the i
       });
       expect(refused.rejections.length).toBeGreaterThan(firstTyped.rejections.length);
       expect(refused.rejections.at(-1)?.reason).toBe(
-        "An extension's new expiry must be later than the expiry already recorded.",
+        "An extension's new end time must be later than the end time already recorded.",
       );
       const unchanged = refused.movements.find((movement) => movement.id === movementId)!;
       expect(unchanged.legalForm?.dueAt, "a refused extension must not move the recorded expiry").toBe(NOW + 500);
@@ -282,7 +282,7 @@ describe("RECORD_LEGAL_FORM_EXPIRY — typed expiries and extensions after the i
       dueAt: NOW + 500,
     });
     expect(refused.rejections.length).toBeGreaterThan(after.rejections.length);
-    expect(refused.rejections.at(-1)?.reason).toBe("There is no legal form on this record to add an expiry to.");
+    expect(refused.rejections.at(-1)?.reason).toBe("There is no legal form on this record to add an end time to.");
   });
 
   it("refuses a closed movement", () => {
@@ -310,7 +310,7 @@ describe("RECORD_LEGAL_FORM_EXPIRY — typed expiries and extensions after the i
     expect(refused.rejections.length).toBeGreaterThan(examined.rejections.length);
     // T2r fix round, finding 11 (2026-09-17): exact fixed sentence, no longer interpolating the
     // movement's own closure reason.
-    expect(refused.rejections.at(-1)?.reason).toBe("This record is closed, so no expiry can be added to it.");
+    expect(refused.rejections.at(-1)?.reason).toBe("This record is closed, so no end time can be added to it.");
   });
 
   /** T2r fix round, finding 8 (2026-09-17). `Instant` is a bare `number`, so nothing at the type
@@ -328,7 +328,7 @@ describe("RECORD_LEGAL_FORM_EXPIRY — typed expiries and extensions after the i
       expect(refused.rejections.length, `${nonFinite} should have been refused`).toBeGreaterThan(
         state.rejections.length,
       );
-      expect(refused.rejections.at(-1)?.reason).toBe("Enter the expiry written on the form.");
+      expect(refused.rejections.at(-1)?.reason).toBe("Enter the end time written on the form.");
       const unchanged = refused.movements.find((movement) => movement.id === movementId)!;
       expect(unchanged.legalForm?.dueAt, "a refused non-finite value must not be stored").toBeUndefined();
     }

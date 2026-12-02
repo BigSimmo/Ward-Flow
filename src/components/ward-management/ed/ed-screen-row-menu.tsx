@@ -615,7 +615,7 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
           className={styles.declineButton}
           onClick={() => toggleLegalFormExpiry(movement.id)}
         >
-          {legalFormExpiryIsExtension ? "Record an extension" : "Record expiry from the form"}
+          {legalFormExpiryIsExtension ? "Record an extension" : "Record end time from the form"}
         </button>
       ) : null}
       <button

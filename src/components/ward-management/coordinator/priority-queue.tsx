@@ -338,7 +338,7 @@ export function PriorityQueue({
             {legalBreached ? (
               <span className={styles.queueMark}>
                 <StatusGlyph tone="danger" size={9} />
-                {legalFactor ? legalFactor.detail : "Form due time passed"}
+                {legalFactor ? legalFactor.detail : "Form end time passed"}
               </span>
             ) : null}
             {/* D-275: a person still not arrived after the signed wait (48 hours voluntary, 7 days not

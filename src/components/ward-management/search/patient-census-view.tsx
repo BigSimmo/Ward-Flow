@@ -740,7 +740,7 @@ export function ShiftSummary(props: ShiftSummaryProps) {
     {
       id: "form",
       glyph: "wait",
-      title: "Forms with a due time",
+      title: "Forms with an end time",
       sub: dues[0] ? `Next ${typedClock(dues[0].formDueAt ?? now, now, props.dayZero)} · ${dues[0].name}` : "None",
       value: dues.length,
       chip: "form",

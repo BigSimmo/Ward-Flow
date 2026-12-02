@@ -310,7 +310,7 @@ export function SettingsRulesPane({
               sub="Shown as due soon"
               subTestId="setting-due-soon-desc"
               displayTestId="due-soon-display"
-              noun="form early warning before a legal due time"
+              noun="form early warning before a legal form end time"
               range={rangeOf("soon", "setting-due-soon", DUE_SOON_RANGE_MINUTES)}
               onChange={(minutes) =>
                 setRule({ dueSoonMinutes: minutes, dueSoonUrgentMinutes: clampDueSoonUrgent(rules.urgent, minutes) })
@@ -325,10 +325,10 @@ export function SettingsRulesPane({
             <RuleRow
               {...common("urgent")}
               testId="setting-due-soon-urgent-row"
-              sub="Before a legal due time"
+              sub="Before a legal form end time"
               subTestId="setting-due-soon-urgent-desc"
               displayTestId="due-soon-urgent-display"
-              noun="form final warning before a legal due time"
+              noun="form final warning before a legal form end time"
               max={clampDueSoonUrgent(DUE_SOON_URGENT_RANGE_MINUTES.max, rules.soon)}
               range={{
                 ...rangeOf("urgent", "setting-due-soon-urgent", DUE_SOON_URGENT_RANGE_MINUTES),

@@ -339,7 +339,7 @@ export function WardBoardDetailPanel({
               });
             }}
           >
-            Record hold-up
+            Record held-up reason
           </button>
           {mayMoveDate ? (
             <button

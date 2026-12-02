@@ -140,8 +140,8 @@ describe("a lapsed legal authority is never quieter than one still running", () 
      */
     for (const id of breached) {
       const text = selectedLegalLine(id);
-      expect(text, `${id}: its legal time does not read as ended after its deadline has passed`).toMatch(/ · ended /u);
-      expect(text, `${id}: no warning word after its deadline has passed — it is rendering as calm`).toContain(
+      expect(text, `${id}: its legal time does not read as ended after its end time has passed`).toMatch(/ · ended /u);
+      expect(text, `${id}: no warning word after its end time has passed — it is rendering as calm`).toContain(
         "passed",
       );
     }
