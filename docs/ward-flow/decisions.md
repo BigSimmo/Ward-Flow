@@ -343,6 +343,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-327](#d-327-access-time-and-release-audit-rulings-1-december-2026)                                                                                                    | Access, time and release audit rulings                                                                        | Active                                           |
 | [D-328](#d-328-a-full-ward-can-be-asked-and-can-accept-before-a-bed-is-ready-1-december-2026)                                                                            | A full ward can be asked and can accept before a bed is ready                                                 | Active                                           |
 | [D-329](#d-329-six-wording-and-alert-rulings-from-the-1-december-audits-1-december-2026)                                                                                 | Six wording and alert rulings from the audits                                                                 | Active                                           |
+| [D-330](#d-330-clinical-practice-audit-rulings-one-all-wards-full-line-delay-owners-three-checklist-lines-2-december-2026)                                               | Clinical practice audit rulings                                                                               | Active                                           |
 
 ---
 
@@ -3581,4 +3582,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audits found the same thing called different names across screens, and a Pull now reached no locked phone until its answer time had already passed.
 - **Boundary:** words and one push only; no layout change. D-218 stands (this applies it everywhere); D-254's am/pm rule and D-181's reason lists are unchanged. Mock-up shots before the PR is marked ready. Synthetic data only.
 
-The next free number is D-330.
+## D-330. Clinical practice audit rulings: one "All wards full" line, delay owners, three checklist lines (2 December 2026)
+
+- **Date:** 1 December 2026, 14:08 UTC. **Decided by:** Josh, chat ("Yes to all recommendations"), answering questions 3 to 6 of the clinical bed-flow practice audit (project files `audits-1-dec/clinical-practice/`). Questions 1 and 2 are D-328.
+- **Decision:** (1) When people fit a ward that only lacks a free bed, the coordinator sees one amber row, "All wards full: N waiting", in place of a red "No eligible bed" row for each person. The red row per person stays for someone no ward suits. (2) A held-up discharge reason gets an owner on the team (Social work, Ward team, Community mental health team or Bed coordinator; Social work is offered first except for "Several") and an optional chase-by day, today or later. The board shows "Social work · chase by 6 Dec", and "chase by 6 Dec has passed" once it has. (3) The discharge checklist gains "Legal order ended, or order in place", "Safety plan given" and "Belongings returned". It stays advisory and blocks nothing. (4) A site-wide capacity level (green, amber, red) waits until WA's own escalation policy is found.
+- **Why:** wards run near 100% full, so a red row for every waiting person drowned the ones with nowhere to go. The longest delays wait on outside services with nobody named to chase them, and the checklist had no line for legal status or a safety plan.
+- **Boundary:** chosen from fixed lists, never typed. No database migration; older saves without the new fields still load. The Delays and patient search "No suitable bed" labels are unchanged. Synthetic data only.
+
+The next free number is D-331.

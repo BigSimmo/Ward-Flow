@@ -9,6 +9,7 @@ import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
 import {
   clinicallyReadyOf,
   clinicallyReadyText,
+  delayChaseText,
   delayedBedDaysByReason,
 } from "@/components/ward-management/ward-delayed-discharge";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
@@ -141,6 +142,32 @@ describe("SET_CLINICALLY_READY", () => {
     const after = cleared.admissions.find((row) => row.id === admission.id)!;
     expect(after.clinicallyReadySince).toBeNull();
     expect(after.delayedDischargeReason).toBeNull();
+  });
+
+  it("records an owner and a chase-by day, and refuses an unlisted owner or a past chase day (D-330 item 2)", () => {
+    const set = raise({ since: today - DAY, reason: "NDIS", owner: "social_work", chaseBy: today + 2 * DAY } as never);
+    expect(set.rejections).toHaveLength(base.rejections.length);
+    const updated = set.admissions.find((row) => row.id === admission.id)!;
+    expect(updated.delayedDischargeOwner).toBe("social_work");
+    expect(updated.delayedDischargeChaseBy).toBe(today + 2 * DAY);
+    const line = clinicallyReadyOf(updated, today + 3 * DAY)!;
+    expect(line.chaseOverdue).toBe(true);
+    expect(delayChaseText(clinicallyReadyOf(updated, now)!, null)).toBe("Social work");
+    const badOwner = raise({ since: today - DAY, reason: "NDIS", owner: "Dr Smith" } as never);
+    expect(badOwner.rejections.length).toBe(base.rejections.length + 1);
+    const pastChase = raise({ since: today - DAY, reason: "NDIS", chaseBy: today - DAY } as never);
+    expect(pastChase.rejections.length).toBe(base.rejections.length + 1);
+    const cleared = wardFlowReducer(set, {
+      type: "SET_CLINICALLY_READY",
+      role: "ward",
+      now,
+      actingUnitId: admission.unitId,
+      admissionId: admission.id,
+      ready: null,
+    });
+    const after = cleared.admissions.find((row) => row.id === admission.id)!;
+    expect(after.delayedDischargeOwner).toBeNull();
+    expect(after.delayedDischargeChaseBy).toBeNull();
   });
 
   it("refuses Clinical / Treatment, a future day, a day before arrival, a part minute and the wrong role", () => {
