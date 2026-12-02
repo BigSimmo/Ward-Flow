@@ -15,7 +15,6 @@ const JWKS_TTL_MS = 10 * 60_000;
 const JWKS_RETRY_MS = 60_000;
 /** Allowed forward clock skew on `iat`, so slight NTP drift does not reject a fresh sign-in. */
 export const CLOCK_SKEW_MS = 300_000;
-const CONFIRMED_UNLISTED_MAX = 1_000;
 /** A token Supabase confirmed is reused for this long (never past its own expiry). */
 const CONFIRMED_TTL_MS = 60_000;
 const CONFIRMED_MAX = 1_000;
@@ -148,11 +147,10 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
     }
   }
 
-  /** @type {{ keys: Map<any, any>, listed: Set<any>, confirmedUnlisted: Set<string>, fetchedAt: number, attemptedAt: number, pending: Promise<boolean> | null }} */
+  /** @type {{ keys: Map<any, any>, listed: Set<any>, fetchedAt: number, attemptedAt: number, pending: Promise<boolean> | null }} */
   const jwks = {
     keys: new Map(),
     listed: new Set(),
-    confirmedUnlisted: new Set(),
     fetchedAt: -Infinity,
     attemptedAt: -Infinity,
     pending: null,
@@ -161,14 +159,12 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
    * The usable published key for a kid, and whether a current key list (younger than the cache
    * lifetime) does not name the kid at all. A key that is listed but unusable here is neither.
    */
-  function cachedKey(kid, refreshed = false) {
+  function cachedKey(kid) {
     const current = now() - jwks.fetchedAt < JWKS_TTL_MS;
     return {
       key: current ? (jwks.keys.get(kid) ?? null) : null,
       unlisted: current && !jwks.listed.has(kid),
-      confirmedUnlisted: current && jwks.confirmedUnlisted.has(kid),
       fetchedAt: jwks.fetchedAt,
-      refreshed,
     };
   }
   /**
@@ -179,8 +175,8 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
     const cached = cachedKey(kid);
     if (cached.key) return cached;
     if (jwks.pending) {
-      const refreshed = await jwks.pending;
-      return cachedKey(kid, refreshed);
+      await jwks.pending;
+      return cachedKey(kid);
     }
     const at = now();
     if (at - jwks.attemptedAt < JWKS_RETRY_MS) return cached;
@@ -212,7 +208,6 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
         });
         jwks.keys = keys.next;
         jwks.listed = keys.listed;
-        jwks.confirmedUnlisted.clear();
         jwks.fetchedAt = at;
         return true;
       } catch {
@@ -222,8 +217,8 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
         jwks.pending = null;
       }
     })();
-    const refreshed = await jwks.pending;
-    return cachedKey(kid, refreshed);
+    await jwks.pending;
+    return cachedKey(kid);
   }
 
   const confirmed = new Map();
@@ -391,7 +386,7 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
       throw new InvalidCredentialError("Unauthorised");
     const algorithm = ALGORITHMS[jwt.header.alg];
     if (Object.hasOwn(ALGORITHMS, jwt.header.alg) && typeof jwt.header.kid === "string") {
-      const { key: published, unlisted, confirmedUnlisted, fetchedAt, refreshed } = await publishedKey(jwt.header.kid);
+      const { key: published, unlisted, fetchedAt } = await publishedKey(jwt.header.kid);
       // A current key list that does not name this kid means Supabase does not sign with it, so the
       // token is not sent to Supabase. Refused outright when a fresh check just confirmed the key
       // is not published, when the kid was already confirmed absent from the current list, or when
@@ -399,16 +394,14 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
       // answered as unavailable (marked `signing_key_pending` so unverified tokens cannot burn
       // Sentry's outage throttle), so a client retries once the list catches up with a new key.
       if (!published && unlisted) {
-        if (refreshed) {
-          if (!jwks.confirmedUnlisted.has(jwt.header.kid) && jwks.confirmedUnlisted.size >= CONFIRMED_UNLISTED_MAX) {
-            const oldest = jwks.confirmedUnlisted.values().next().value;
-            if (oldest !== undefined) jwks.confirmedUnlisted.delete(oldest);
-          }
-          jwks.confirmedUnlisted.add(jwt.header.kid);
+        // A key list proves a key absent only for tokens issued before that list was requested
+        // (`fetchedAt` is when the fetch started). A fetch that began before a rotation can return the
+        // old list after a token with the new key was issued, so such a token is never refused here:
+        // it is answered as pending.
+        const issuedAt = typeof claims.iat === "number" ? claims.iat * 1000 : -Infinity;
+        if (fetchedAt >= issuedAt) {
           throw new InvalidCredentialError("Unauthorised");
         }
-        const issuedAt = typeof claims.iat === "number" ? claims.iat * 1000 : -Infinity;
-        if (confirmedUnlisted || fetchedAt >= issuedAt) throw new InvalidCredentialError("Unauthorised");
         throw Object.assign(new VerifierUnavailableError("Signing key not published"), {
           code: "signing_key_pending",
         });

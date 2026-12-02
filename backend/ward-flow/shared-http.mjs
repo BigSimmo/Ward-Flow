@@ -653,8 +653,8 @@ export function createSharedHandler({
             return reply(403, { error: "The record access log is not part of your role" }, "role_denied");
           const patient = new URL(request.url).searchParams.get("patient");
           if (patient !== null && !RECORD_ID.test(patient)) return reply(400, { error: "A patient is required" });
-          // L10b: when the store provides `recordAccessReport`, read views, openings and covers
-          // inside one shared `currentRecordRead` transaction instead of three concurrent pool reads.
+          // L10b: when the store provides `recordAccessReport`, it reads views, openings and covers
+          // together and rechecks the sender's locked authority once, not once per list.
           if (typeof store.recordAccessReport === "function")
             return reply(200, await store.recordAccessReport(view, patient));
           // #839: fallback for mock/legacy stores without `recordAccessReport`.

@@ -197,17 +197,20 @@ export function recordViewsStore({
   }
 
   /**
-   * L10b: reads the access-log report (`views`, plus `openings` and `covers` for coordinators) so
-   * `GET /v1/workspace/record-access` verifies locked authority once (`postgres.mjs`) instead of
-   * opening three concurrent `currentRecordRead` transactions on the same `view`.
+   * L10b: reads the access-log report (`views`, plus `openings` and `covers` for coordinators) with
+   * the reads running together on the pool, so `GET /v1/workspace/record-access` rechecks locked
+   * authority once afterwards (`postgres.mjs`) instead of once per list. The reads themselves are
+   * not one transaction: the recheck confirms the sender's role did not change while they ran.
    * @param {any} view
    * @param {string | null} [patientId]
    */
   async function recordAccessReport(view, patientId = null) {
-    const views = await recordViews(view, patientId);
-    if (view.access.role !== "coordinator") return { views };
-    const openings = patientId === null ? await breakGlassOpenings(view) : [];
-    const covers = patientId === null ? await coversGiven(view) : [];
+    if (view.access.role !== "coordinator") return { views: await recordViews(view, patientId) };
+    const [views, openings, covers] = await Promise.all([
+      recordViews(view, patientId),
+      patientId === null ? breakGlassOpenings(view) : [],
+      patientId === null ? coversGiven(view) : [],
+    ]);
     return { views, openings, covers };
   }
 

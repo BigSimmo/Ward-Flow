@@ -7,7 +7,7 @@ import { test } from "node:test";
 import * as engine from "./dist/engine.mjs";
 import { LATEST_MIGRATION } from "./migrations.mjs";
 import { createWorkspaceStore, WorkspaceTooLargeError } from "./postgres.mjs";
-import { conflictingCollection, MAX_RECORD_BYTES, planSave } from "./records.mjs";
+import { conflictingCollection, isRecordSizeConstraintError, MAX_RECORD_BYTES, planSave } from "./records.mjs";
 import { answerMembershipRead, isMembershipRead } from "./viewer.test-support.mjs";
 import { canonical } from "./workspace-shared.mjs";
 
@@ -154,9 +154,10 @@ test("M6: omitted-unitId handover sign-off fingerprints pre-injection so retries
 });
 
 // ---------------------------------------------------------------------------
-// [L7] Deleted / archived record conflict classifies as 409 stale (not 422)
+// [L7] A reference to a record that is absent is never classed as stale: the store keeps no
+// proof that it existed, so an unknown id keeps the engine's own 422 refusal
 // ---------------------------------------------------------------------------
-test("L7: conflictingCollection and store.command classify deleted/archived target records at older revisions as 409 stale", async () => {
+test("L7: an absent record reference at an older revision keeps the engine 422 refusal (no stale 409 without proof it existed)", async () => {
   const base = engine.seedWorld(BASE_AT);
   const movement = base.state.movements.find((row) => row.closure === undefined);
   assert.ok(movement, "seed has an open movement");
@@ -179,7 +180,7 @@ test("L7: conflictingCollection and store.command classify deleted/archived targ
     reason: "reassessed",
   };
 
-  // Denied against older revision -> conflictingCollection returns "movements" (409 stale).
+  // Denied against an older revision, the record is absent: no proof it ever existed, so no clash.
   assert.equal(
     conflictingCollection({
       stored,
@@ -190,7 +191,7 @@ test("L7: conflictingCollection and store.command classify deleted/archived targ
       expectedRevision: 1,
       priorRevision: 2,
     }),
-    "movements",
+    null,
   );
 
   // Same missing record at latest revision -> returns null (genuine 422).
@@ -230,7 +231,7 @@ test("L7: conflictingCollection and store.command classify deleted/archived targ
     null,
   );
 
-  // End-to-end store.command() returns 409 stale (not 422) when movement was deleted between rev 1 and rev 2.
+  // End-to-end store.command() keeps the engine's 422 refusal when the movement is absent at an older revision.
   const receipts = new Map();
   const query = async (sql, values = []) => {
     if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rows: [] };
@@ -275,10 +276,8 @@ test("L7: conflictingCollection and store.command classify deleted/archived targ
     clock: () => new Date(BASE_AT),
   });
   const answer = await store.command(ACTOR_ID, "88888888-8888-4888-8888-888888888888", 1, event);
-  assert.equal(answer.status, 409);
-  assert.equal(answer.body.outcome, "stale");
-  assert.equal(answer.body.code, "stale");
-  assert.equal(answer.body.recordType, "movement");
+  assert.equal(answer.status, 422);
+  assert.equal(answer.body.outcome, "denied");
 });
 
 // ---------------------------------------------------------------------------
@@ -379,9 +378,9 @@ test("L8: per-row >1 MiB record and PG 23514 workspace_records check throw Works
 });
 
 // ---------------------------------------------------------------------------
-// [L10a] & [L10b-store] readWorld payload-only & single-transaction recordAccessReport
+// [L10a] & [L10b-store] readWorld payload-only & recordAccessReport with one locked authority recheck
 // ---------------------------------------------------------------------------
-test("L10a/L10b: recordViews uses payload-only readWorld and recordAccessReport runs one currentRecordRead transaction", async () => {
+test("L10a/L10b: recordViews uses payload-only readWorld and recordAccessReport rechecks authority once", async () => {
   const world = engine.seedWorld(BASE_AT);
   const expiry = new Date(BASE_AT.getTime() + 60 * 60_000);
   let shareLocks = 0;
@@ -515,7 +514,22 @@ test("L10a/L10b: recordViews uses payload-only readWorld and recordAccessReport 
   assert.equal(Object.hasOwn(adminReport, "openings"), false);
   assert.equal(Object.hasOwn(adminReport, "covers"), false);
 
-  // 4. Revoked member is refused by recordAccessReport's single currentRecordRead authority check.
+  // 4. Revoked member is refused by recordAccessReport's one currentRecordRead authority recheck.
   revoked = true;
   await assert.rejects(store.recordAccessReport(adminView, null), /role-ended/);
+});
+
+test("L8: only the workspace_records body size CHECK counts as too large; other CHECKs stay integrity faults", () => {
+  const check = (constraint) =>
+    Object.assign(new Error("check"), { code: "23514", table: "workspace_records", constraint });
+  assert.equal(isRecordSizeConstraintError(check("workspace_records_body_check")), true);
+  assert.equal(isRecordSizeConstraintError(check("workspace_records_check")), false);
+  assert.equal(isRecordSizeConstraintError(check("workspace_records_kind_check")), false);
+  assert.equal(isRecordSizeConstraintError(check(undefined)), false);
+  assert.equal(
+    isRecordSizeConstraintError(
+      Object.assign(new Error("other"), { code: "23505", constraint: "workspace_records_body_check" }),
+    ),
+    false,
+  );
 });

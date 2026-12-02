@@ -86,7 +86,7 @@ export function markOwnSave(
     for (const token of covered)
       if (typeof token === "string") {
         const seen = sheetSeen.get(sheet);
-        if (seen) seen.records.set(token, Math.max(seen.records.get(token) ?? 0, to));
+        if (seen) keepSeen(seen.records, token, to);
       }
   // H2: propagate covered tokens to tracked board-pinned queued commands whose pin revision is
   // within [from, to) so sequential offline commands do not self-conflict after an unrelated
@@ -94,8 +94,7 @@ export function markOwnSave(
   for (const sheet of held) {
     const seen = sheetSeen.get(sheet);
     if (!seen?.boardPin || seen.revision < from || seen.revision >= to) continue;
-    for (const token of covered)
-      if (typeof token === "string") seen.records.set(token, Math.max(seen.records.get(token) ?? 0, to));
+    for (const token of covered) if (typeof token === "string") keepSeen(seen.records, token, to);
   }
 }
 
@@ -106,14 +105,22 @@ export function markOwnSave(
  */
 export function noteOwnSeen(ownSeen: Map<string, number>, to: number | undefined, covered: unknown) {
   if (to === undefined || !Array.isArray(covered)) return;
-  for (const token of covered) if (typeof token === "string") ownSeen.set(token, Math.max(ownSeen.get(token) ?? 0, to));
-  // The server takes at most 1,000; leaving the oldest out only makes a later clash possible, never a lost change.
-  for (const token of ownSeen.keys()) {
-    if (ownSeen.size <= OWN_SEEN_MAX) break;
-    ownSeen.delete(token);
-  }
+  for (const token of covered) if (typeof token === "string") keepSeen(ownSeen, token, to);
 }
 const OWN_SEEN_MAX = 500;
+
+/**
+ * Notes a record as seen at `at`, newest revision wins, and keeps the map within OWN_SEEN_MAX.
+ * The server takes at most 1,000 tokens in `seen`; leaving the oldest out only makes a later clash
+ * possible (a conservative stale refusal), never a lost change or an invalid request.
+ */
+function keepSeen(records: Map<string, number>, token: string, at: number) {
+  records.set(token, Math.max(records.get(token) ?? 0, at));
+  for (const oldest of records.keys()) {
+    if (records.size <= OWN_SEEN_MAX) break;
+    records.delete(oldest);
+  }
+}
 
 /** The own-save records newer than `revision`, as `seen` for a command checked from there; older ones are dropped. */
 export function ownSeenSince(ownSeen: Map<string, number>, revision: number): Record<string, number> {
@@ -146,7 +153,7 @@ export function pinToBoard(
     if (!pin) {
       pin = {};
       const records = new Map<string, number>();
-      if (offline && ownSeen) for (const [token, at] of ownSeen) if (at > revision) records.set(token, at);
+      if (offline && ownSeen) for (const [token, at] of ownSeen) if (at > revision) keepSeen(records, token, at);
       sheetSeen.set(pin, { revision, records, boardPin: true });
     }
     queued.sheets = [pin];

@@ -74,6 +74,14 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for the audit remediation PR (3 December 2026, 6 cited files). Baseline was `main` at `e75c8338b`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- `ward-permit-place-rules.ts`, `ward-accepted-referral-placement-form.tsx`: `RAISE_REFERRAL` continuing an accepted ED or ambulance referral may name the referral's recorded origin ED when the accepting ward desk, or a coordinator covering that ward, continues it. The event's own notes already say an accepting ward or coordinator may continue it; the place rule now matches. Every other desk is still refused outside its place.
+- `ward-flow-bed-events.ts`: `EVALUATE_LEAVE_BED_WARNINGS` returns the same state when it warns nobody. What it records and sends is unchanged.
+- `ward-flow-protected-record-events.ts`: a comment only (seeded governance entries are reviewable in demo mode only).
+- `ward-flow-reducer.ts`: the demo overlays moved to `ward-seed-demo-overlays.ts`, which skips them in a live shared build. No event, role or guard changed.
+- `community-screen.tsx`: a shared workspace shows no demo UMRN and no Midland demo count. No dispatch, payload or role changed.
+
 Source digests re-reviewed for D-328 (2 December 2026, full wards accept and wait for a bed, 8 cited files). Baseline was `main` at `ce5452fb6`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
 - `ward-flow-referral-answer-events.ts`, `ward-flow-reducer.ts`, `ward-eligibility.ts`: `ACCEPT_REFERRAL` with no bed number and `ACCEPT_IN_PRINCIPLE` set the bed-count checks aside when the only bed failure is no ready bed or no locked bed free. `HOLD_REFERRAL_BED` and `PULL_PATIENT` still check every gate. No role or place rule changed.

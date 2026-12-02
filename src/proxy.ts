@@ -133,7 +133,7 @@ export function movedRouteTarget(pathname: string): string | null {
 const { isDevelopment, isLocalHttpRuntime } = resolveRuntimeFlags();
 const sharedOrigins = resolveSharedWorkspaceOrigins();
 
-/** Applies a redirect target path (preserving request query params and adding any default target query). */
+/** Applies a redirect target path: the request's other query params are kept, and the target's own query wins (as the page backstop does). */
 function applyRedirectTarget(url: URL, target: string): void {
   const queryIndex = target.indexOf("?");
   if (queryIndex === -1) {
@@ -143,7 +143,7 @@ function applyRedirectTarget(url: URL, target: string): void {
   url.pathname = target.slice(0, queryIndex);
   const defaults = new URLSearchParams(target.slice(queryIndex + 1));
   for (const [key, value] of defaults) {
-    if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+    url.searchParams.set(key, value);
   }
 }
 

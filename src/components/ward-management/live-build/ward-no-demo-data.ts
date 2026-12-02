@@ -15,7 +15,6 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import type { DemoNetwork, DemoNetworkVariant } from "@/components/ward-management/ward-demo-network";
 import type {
   CommunityTeamConfig,
   DemoCaseloadRow,
@@ -126,20 +125,6 @@ export function seededGovernanceAuditEntry(state: WardFlowState, id: unknown): A
 
 export function withSeededReviewIds<T extends WardFlowState>(state: T): T {
   return state;
-}
-
-/** [H5] Demo network scenarios: empty stand-in for live shared builds. */
-export function demoNetwork(variant: DemoNetworkVariant): DemoNetwork {
-  void variant;
-  return {
-    sites: [],
-    patients: [],
-    admissions: [],
-    movements: [],
-    referrals: [],
-    bedReleases: [],
-    leaveBeds: [],
-  };
 }
 
 /** [H5] Community demo cohort: empty arrays and neutral team config with zero synthetic figures. */

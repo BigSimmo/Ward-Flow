@@ -239,6 +239,12 @@ describe("static compatibility redirects", () => {
     expect(reviewLocation.searchParams.get("site")).toBe("rph");
     expect(review.headers.get("content-security-policy")).toBeTruthy();
 
+    // The target's own tab wins over a request's tab; unrelated parameters such as site stay.
+    const overridden = await proxy(requestFor("/bedchart/review?tab=registers&site=rph"));
+    const overriddenLocation = new URL(overridden.headers.get("location")!);
+    expect(overriddenLocation.searchParams.get("tab")).toBe("review");
+    expect(overriddenLocation.searchParams.get("site")).toBe("rph");
+
     const movedReview = await proxy(requestFor("/ward-flow/review"));
     expect(movedReview.status).toBe(308);
     const movedLocation = new URL(movedReview.headers.get("location")!);

@@ -6,7 +6,6 @@ import * as standIn from "@/components/ward-management/live-build/ward-no-demo-d
 import * as AdmissionsSeed from "@/components/ward-management/ward-admissions-seed";
 import * as CommunityDemoCohort from "@/components/ward-management/community/community-demo-cohort";
 import * as DemoExampleLists from "@/components/ward-management/ward-demo-example-lists";
-import * as DemoNetwork from "@/components/ward-management/ward-demo-network";
 import * as DemoPlannedMoves from "@/components/ward-management/ward-demo-planned-moves";
 import * as DemoStageTimes from "@/components/ward-management/ward-demo-stage-times";
 import * as DemoWaitlist from "@/components/ward-management/ward-demo-waitlist";
@@ -34,7 +33,6 @@ const DEMO_MODULES = [
   "ward-demo-planned-moves",
   "ward-demo-example-lists",
   "ward-governance-seed",
-  "ward-demo-network",
   "community/community-demo-cohort",
   "ward-referral-dossier-seed",
   "patients/patient-record-extras",
@@ -156,7 +154,6 @@ describe("a live shared build carries no demo records", () => {
     expectTypeOf(standIn.seededGovernanceAuditEntry).toEqualTypeOf(GovernanceSeed.seededGovernanceAuditEntry);
     expectTypeOf(standIn.withSeededReviewIds).toEqualTypeOf(GovernanceSeed.withSeededReviewIds);
     // [H5] Newly stripped demo/seed modules
-    expectTypeOf(standIn.demoNetwork).toEqualTypeOf(DemoNetwork.demoNetwork);
     expectTypeOf(standIn.DEMO_COMMUNITY_REFERRALS).toEqualTypeOf(CommunityDemoCohort.DEMO_COMMUNITY_REFERRALS);
     expectTypeOf(standIn.DEMO_COMMUNITY_INPATIENTS).toEqualTypeOf(CommunityDemoCohort.DEMO_COMMUNITY_INPATIENTS);
     expectTypeOf(standIn.DEMO_COMMUNITY_EGRESS).toEqualTypeOf(CommunityDemoCohort.DEMO_COMMUNITY_EGRESS);

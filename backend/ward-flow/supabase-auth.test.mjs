@@ -667,48 +667,36 @@ test("forged future or non-numeric iat claims are refused before any JWKS or rem
   assert.deepEqual(rotationCalls, [JWKS, JWKS]);
 });
 
-test("unknown kid with future-skewed claims returns 401 once a fresh JWKS check confirms it is not published", async () => {
+test("unknown kid is refused only when the key list was requested after the token was issued", async () => {
   let at = Date.now();
   const { calls, verify } = setup({ clock: () => at });
   const skewedIat = Math.floor(at / 1000) + 120;
-  // Concurrent cold-start requests share one fresh JWKS fetch and both refuse with 401, not 503.
+  const isPending = (/** @type {Error & { code?: string }} */ error) =>
+    error instanceof VerifierUnavailableError && error.code === "signing_key_pending";
+  const isRefused = (/** @type {Error} */ error) =>
+    !(error instanceof VerifierUnavailableError) && error.message === "Unauthorised";
+
+  // A token issued after the key list was requested may use a key published since: pending, never 401.
   const results = await Promise.allSettled([
     verify(signed("ES256", "bogus-1", claims({ iat: skewedIat }))),
     verify(signed("ES256", "bogus-2", claims({ iat: skewedIat }))),
   ]);
   for (const result of results) {
     assert.equal(result.status, "rejected");
-    assert.equal(result.reason instanceof VerifierUnavailableError, false);
-    assert.equal(result.reason.message, "Unauthorised");
+    assert.equal(isPending(result.reason), true);
   }
   assert.deepEqual(calls, [JWKS]);
 
-  // Immediate replay of a kid already confirmed absent stays 401 inside the JWKS retry window.
-  at += 5_000;
-  await assert.rejects(
-    verify(signed("ES256", "bogus-1", claims({ iat: Math.floor(at / 1000) + 120 }))),
-    (/** @type {Error} */ error) => !(error instanceof VerifierUnavailableError) && error.message === "Unauthorised",
-  );
+  // A token issued before the list was requested is refused outright, as the list proves it absent.
+  await assert.rejects(verify(signed("ES256", "bogus-1", claims({ iat: Math.floor(at / 1000) - 5 }))), isRefused);
   assert.deepEqual(calls, [JWKS]);
 
-  // A brand-new unknown kid arriving inside the retry window is marked signing_key_pending, then
-  // flips to 401 (and stays 401 on replay) once the next fresh JWKS check confirms it is absent.
-  await assert.rejects(
-    verify(signed("ES256", "bogus-3", claims({ iat: Math.floor(at / 1000) + 120 }))),
-    (/** @type {Error & { code?: string }} */ error) =>
-      error instanceof VerifierUnavailableError && error.code === "signing_key_pending",
-  );
-  at += 61_000;
-  await assert.rejects(
-    verify(signed("ES256", "bogus-3", claims({ iat: Math.floor(at / 1000) + 120 }))),
-    (/** @type {Error} */ error) => !(error instanceof VerifierUnavailableError) && error.message === "Unauthorised",
-  );
-  assert.deepEqual(calls, [JWKS, JWKS]);
-  at += 2_000;
-  await assert.rejects(
-    verify(signed("ES256", "bogus-3", claims({ iat: Math.floor(at / 1000) + 120 }))),
-    (/** @type {Error} */ error) => !(error instanceof VerifierUnavailableError) && error.message === "Unauthorised",
-  );
+  // Nothing is cached against the kid: once the next list is requested after the token was issued,
+  // the same skewed token is refused, and a retry inside the window still asks again.
+  at += 5_000;
+  await assert.rejects(verify(signed("ES256", "bogus-1", claims({ iat: skewedIat }))), isPending);
+  at += 125_000;
+  await assert.rejects(verify(signed("ES256", "bogus-1", claims({ iat: skewedIat }))), isRefused);
   assert.deepEqual(calls, [JWKS, JWKS]);
 });
 
@@ -759,8 +747,8 @@ test("forged iat and unknown kid never burn Sentry's shared service-unavailable 
   assert.equal(farFuture.status, 401);
   assert.equal(logs.at(-1)?.outcome, "auth_denied");
 
-  // 2. Unknown kid with future-skewed iat on cold start (fresh JWKS check) -> 401, zero Sentry reports.
-  const freshUnknown = await call(signed("ES256", "forged-kid", claims({ iat: Math.floor(at / 1000) + 120 })));
+  // 2. Unknown kid issued before the fresh JWKS request -> 401, zero Sentry reports.
+  const freshUnknown = await call(signed("ES256", "forged-kid", claims({ iat: Math.floor(at / 1000) - 5 })));
   assert.equal(freshUnknown.status, 401);
   assert.equal(logs.at(-1)?.outcome, "auth_denied");
 
