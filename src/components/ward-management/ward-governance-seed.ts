@@ -35,18 +35,18 @@ import type { WardFlowState } from "./ward-flow-reducer";
  * preserving prototype/demo tests.
  */
 export function governanceSeedEnabled(env?: Record<string, string | undefined>): boolean {
-  if (env) {
-    if (env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true" || env.WARD_SHARED_ENABLED === "true") return false;
-    const dataMode = env.WARD_DATA_MODE?.trim();
-    if (dataMode && dataMode !== "prototype") return false;
-    return true;
-  }
-  if (process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true") return false;
-  if (typeof process === "undefined") return true;
-  if (process.env.WARD_SHARED_ENABLED === "true") return false;
-  const dataMode = process.env.WARD_DATA_MODE?.trim();
-  if (dataMode && dataMode !== "prototype") return false;
-  return true;
+  // Each name is read as a literal so the client build still inlines NEXT_PUBLIC_WARD_SHARED_ENABLED.
+  const read = env ?? {
+    NEXT_PUBLIC_WARD_SHARED_ENABLED: process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED,
+    WARD_SHARED_ENABLED: process.env.WARD_SHARED_ENABLED,
+    WARD_DATA_MODE: process.env.WARD_DATA_MODE,
+  };
+  const dataMode = read.WARD_DATA_MODE?.trim();
+  return (
+    read.NEXT_PUBLIC_WARD_SHARED_ENABLED !== "true" &&
+    read.WARD_SHARED_ENABLED !== "true" &&
+    (!dataMode || dataMode === "prototype")
+  );
 }
 
 export function syntheticGovernanceAuditEvents(state: WardFlowState): AuditEvent[] {
