@@ -15,6 +15,7 @@ import {
   conflictRecordType,
   coveredRecords,
   jsonbTextByteLength,
+  MAX_RECORD_BYTES,
   staleReason,
   markerKind,
   planSave,
@@ -787,6 +788,9 @@ export function createWorkspaceStore(
     }
     if (bytes > MAX_WORLD_BYTES) throw new WorkspaceTooLargeError();
     const plan = planSave(row.stored, world, revision, row.core);
+    // L8: match migration 10's per-row 1 MiB CHECK before hitting PostgreSQL so single-row overflows return 413.
+    if (plan.upserts.some((part) => jsonbTextByteLength(part.body) > MAX_RECORD_BYTES))
+      throw new WorkspaceTooLargeError();
     // One round trip under the workspace lock: the workspace row, the records gone and the
     // records changed are written by one statement, so they still commit or fail together.
     await writeRecords(client, plan, at, { revision, core: plan.core });
@@ -963,10 +967,20 @@ export function createWorkspaceStore(
     }
     const last = steps.pop();
     if (!last) return;
-    await client.query(
-      steps.length ? `WITH ${steps.map((step, index) => `step${index} AS (${step})`).join(", ")} ${last}` : last,
-      values,
-    );
+    try {
+      await client.query(
+        steps.length ? `WITH ${steps.map((step, index) => `step${index} AS (${step})`).join(", ")} ${last}` : last,
+        values,
+      );
+    } catch (error) {
+      const pg = /** @type {{ code?: unknown, table?: unknown, constraint?: unknown } | null | undefined} */ (error);
+      if (
+        pg?.code === "23514" &&
+        (pg.table === "workspace_records" || /workspace_records.*body|body_check/i.test(String(pg.constraint ?? "")))
+      )
+        throw new WorkspaceTooLargeError();
+      throw error;
+    }
   }
   /** A signed-in bootstrap coordinator's view (no membership), once the server names the list. */
   const bootstrapView = (view) =>
@@ -1161,7 +1175,7 @@ export function createWorkspaceStore(
       return false;
     }
   }
-  const accessMethods = accessStore({
+  const accessStoreArgs = {
     pool,
     workspaceId,
     engine,
@@ -1172,11 +1186,13 @@ export function createWorkspaceStore(
     lock,
     audit,
     read,
+    readWorld,
     snapshot,
     prepareReviewAuthority,
     unusedBefore,
     MAX_TERM,
-  });
+  };
+  const accessMethods = accessStore(accessStoreArgs);
   const { auditPage, ...recordViewMethods } = recordViewsStore({
     pool,
     workspaceId,
@@ -1184,7 +1200,6 @@ export function createWorkspaceStore(
     clock,
     forgetVersionOnMissing,
     transaction,
-    read,
     readWorld,
     currentRecordRead,
     recordsInPlace,
@@ -1814,6 +1829,7 @@ export function createWorkspaceStore(
     "listAccess",
     "listCovers",
     "recordViews",
+    "recordAccessReport",
     "breakGlassOpenings",
     "coversGiven",
     "forecastHistory",
@@ -1863,7 +1879,6 @@ export function createWorkspaceStore(
           clock: () => new Date(loggedAt),
           forgetVersionOnMissing,
           transaction: async (run) => run(client, loggedAt),
-          read,
           readWorld,
           currentRecordRead,
           recordsInPlace,

@@ -169,7 +169,6 @@ function createInMemoryRecordViewsHarness(world, engine, initialAt = new Date("2
     clock: () => new Date(now),
     forgetVersionOnMissing: () => {},
     transaction: async (run) => run(client, new Date(now)),
-    read: async () => ({ payload: world }),
     readWorld: async () => ({ payload: world }),
     currentRecordRead: async (view, send) => send(client, new Date(now), view, { payload: world }),
     recordsInPlace: async () => null,

@@ -40,7 +40,6 @@ export function recordViewsStore({
   clock,
   forgetVersionOnMissing,
   transaction,
-  read,
   readWorld,
   currentRecordRead,
   recordsInPlace,
@@ -85,6 +84,129 @@ export function recordViewsStore({
     }
     return { events: selected, complete: false, nextCursor: String(before) };
   }
+  /**
+   * The newest record openings, optionally for one patient. The statewide coordinator reads them
+   * all. A service coordinator reads those of the last 7 days for the records in its own part of
+   * the workspace, for its review list (D-80 item 14). An access admin below statewide reads the
+   * openings by desks inside its own place. That place filter runs in the query, so openings
+   * elsewhere never crowd those out of the limit: the desks that have opened anything are few, so
+   * each is checked here and only those inside are asked for. The HTTP layer refuses everyone else
+   * before this runs. `minutes` is the opening's time as minutes from the server's now.
+   */
+  async function recordViews(view, patientId = null) {
+    if (!(view.version >= RECORD_ACCESS_MIGRATION)) return [];
+    const at = clock();
+    if (view.access.role === "coordinator" && view.access.scope.kind !== "statewide") {
+      const inPlace = await recordsInPlace(view, at);
+      if (inPlace?.length === 0) return [];
+      const params = [workspaceId, new Date(at.getTime() - REVIEW_DAYS * 86_400_000)];
+      const patient = patientId ? ` AND patient_id=$${params.push(patientId)}` : "";
+      const place = inPlace ? ` AND patient_id = ANY($${params.push(inPlace)})` : "";
+      const { rows } = await pool.query(
+        `SELECT id, actor_id, actor_role, actor_scope, patient_id, surface, viewed_at, ${BREAK_GLASS_REASON} FROM ward_flow.record_access r WHERE workspace_id=$1 AND data_mode='prototype' AND viewed_at > $2${patient}${place} ORDER BY id DESC LIMIT ${VIEW_LIST_LIMIT}`,
+        params,
+      );
+      return rows.map((row) => ({ ...row, minutes: minutesBefore(row.viewed_at, at) }));
+    }
+    const params = [workspaceId];
+    let where = "workspace_id=$1 AND data_mode='prototype'";
+    if (patientId) {
+      params.push(patientId);
+      where += ` AND patient_id=$${params.length}`;
+    }
+    if (view.access.scope.kind !== "statewide") {
+      const payload = (await readWorld(pool, "payload", { copy: false }))?.payload;
+      if (!payload || !engine.validWorld(payload)) return [];
+      const { rows: desks } = await pool.query(
+        `SELECT DISTINCT actor_role, actor_scope FROM ward_flow.record_access WHERE ${where}`,
+        params,
+      );
+      const inside = desks
+        .filter((desk) => {
+          const access = engine.parseAccess(desk.actor_role, desk.actor_scope);
+          return !!access && engine.scopeWithin(payload, access.scope, view.access.scope);
+        })
+        .map((desk) => JSON.stringify([desk.actor_role, desk.actor_scope]));
+      if (inside.length === 0) return [];
+      params.push(inside);
+      where += ` AND jsonb_build_array(actor_role, actor_scope) = ANY($${params.length}::jsonb[])`;
+    }
+    const { rows } = await pool.query(
+      `SELECT id, actor_id, actor_role, actor_scope, patient_id, surface, viewed_at, ${BREAK_GLASS_REASON} FROM ward_flow.record_access r WHERE ${where} ORDER BY id DESC LIMIT ${VIEW_LIST_LIMIT}`,
+      params,
+    );
+    return rows.map((row) => ({ ...row, minutes: minutesFrom(row.viewed_at, at) }));
+  }
+
+  /**
+   * D-80 item 14: the newest break glass openings for the coordinator's review list, with the
+   * desk that opened each (its role and place, from its membership) and why. Scoped as a service
+   * coordinator's `recordViews`; the HTTP layer gives them to coordinators only. The record itself shows only on the screens the coordinator already has.
+   */
+  async function breakGlassOpenings(view) {
+    if (!(view.version >= ROLE_ACCESS_MIGRATION)) return [];
+    const at = clock();
+    const inPlace = await recordsInPlace(view, at);
+    if (inPlace?.length === 0) return [];
+    const params = [workspaceId, new Date(at.getTime() - REVIEW_DAYS * 86_400_000)];
+    const place = inPlace ? ` AND b.patient_id = ANY($${params.push(inPlace)})` : "";
+    const { rows } = await pool.query(
+      `SELECT b.id, m.role AS actor_role, m.scope AS actor_scope, b.patient_id, b.reason, b.opened_at, b.until FROM ward_flow.break_glass b JOIN ward_flow.memberships m ON m.id = b.membership_id WHERE b.workspace_id=$1 AND b.data_mode='prototype' AND b.opened_at > $2${place} ORDER BY b.id DESC LIMIT ${VIEW_LIST_LIMIT}`,
+      params,
+    );
+    return rows.map(({ opened_at: opened, until, ...row }) => ({
+      ...row,
+      minutes: { opened: minutesBefore(opened, at), until: minutesBefore(until, at) },
+    }));
+  }
+
+  /**
+   * Master audit M58 (D-129): each cover given in the last 7 days, for the coordinator's review
+   * list beside the break glass openings: the giver's desk, the cover, its reason and its times,
+   * from the ACCESS_COVER audit rows. Below statewide, only cover inside the coordinator's place.
+   */
+  async function coversGiven(view) {
+    if (!(view.version >= ACCESS_COVER_MIGRATION)) return [];
+    const at = clock();
+    const statewide = engine.wholeNetwork(view.access) || view.access.scope.kind === "statewide";
+    const world = statewide ? null : (await readWorld(pool, "payload", { copy: false }))?.payload;
+    if (!statewide && (!world || !engine.validWorld(world))) return [];
+    const { rows } = await pool.query(
+      `SELECT sequence::text AS id, actor_role, actor_scope, changes, committed_at FROM ward_flow.audit WHERE workspace_id=$1 AND data_mode='prototype' AND action='ACCESS_COVER' AND outcome='accepted' AND committed_at > $2 ORDER BY sequence DESC LIMIT ${VIEW_LIST_LIMIT}`,
+      [workspaceId, new Date(at.getTime() - REVIEW_DAYS * 86_400_000)],
+    );
+    return rows.flatMap(({ id, actor_role, actor_scope, changes, committed_at: given }) => {
+      const cover = engine.parseAccess(changes?.role, changes?.scope);
+      const until = new Date(changes?.expiresAt);
+      if (!cover || !Number.isFinite(until.getTime())) return [];
+      if (!statewide && !engine.scopeWithin(world, cover.scope, view.access.scope)) return [];
+      return [
+        {
+          id,
+          actor_role,
+          actor_scope,
+          role: cover.role,
+          scope: cover.scope,
+          reason: typeof changes.reason === "string" ? changes.reason : null,
+          minutes: { given: minutesBefore(given, at), until: minutesBefore(until, at) },
+        },
+      ];
+    });
+  }
+
+  /**
+   * L10b: reads the access-log report (`views`, plus `openings` and `covers` for coordinators) so
+   * `GET /v1/workspace/record-access` verifies locked authority once (`postgres.mjs`) instead of
+   * opening three concurrent `currentRecordRead` transactions on the same `view`.
+   */
+  async function recordAccessReport(view, patientId = null) {
+    const views = await recordViews(view, patientId);
+    if (view.access.role !== "coordinator") return { views };
+    const openings = patientId === null ? await breakGlassOpenings(view) : [];
+    const covers = patientId === null ? await coversGiven(view) : [];
+    return { views, openings, covers };
+  }
+
   return {
     auditPage,
     /**
@@ -227,58 +349,8 @@ export function recordViewsStore({
         true,
       );
     },
-    /**
-     * The newest record openings, optionally for one patient. The statewide coordinator reads them
-     * all. A service coordinator reads those of the last 7 days for the records in its own part of
-     * the workspace, for its review list (D-80 item 14). An access admin below statewide reads the
-     * openings by desks inside its own place. That place filter runs in the query, so openings
-     * elsewhere never crowd those out of the limit: the desks that have opened anything are few, so
-     * each is checked here and only those inside are asked for. The HTTP layer refuses everyone else
-     * before this runs. `minutes` is the opening's time as minutes from the server's now.
-     */
-    async recordViews(view, patientId = null) {
-      if (!(view.version >= RECORD_ACCESS_MIGRATION)) return [];
-      const at = clock();
-      if (view.access.role === "coordinator" && view.access.scope.kind !== "statewide") {
-        const inPlace = await recordsInPlace(view, at);
-        if (inPlace?.length === 0) return [];
-        const params = [workspaceId, new Date(at.getTime() - REVIEW_DAYS * 86_400_000)];
-        const patient = patientId ? ` AND patient_id=$${params.push(patientId)}` : "";
-        const place = inPlace ? ` AND patient_id = ANY($${params.push(inPlace)})` : "";
-        const { rows } = await pool.query(
-          `SELECT id, actor_id, actor_role, actor_scope, patient_id, surface, viewed_at, ${BREAK_GLASS_REASON} FROM ward_flow.record_access r WHERE workspace_id=$1 AND data_mode='prototype' AND viewed_at > $2${patient}${place} ORDER BY id DESC LIMIT ${VIEW_LIST_LIMIT}`,
-          params,
-        );
-        return rows.map((row) => ({ ...row, minutes: minutesBefore(row.viewed_at, at) }));
-      }
-      const params = [workspaceId];
-      let where = "workspace_id=$1 AND data_mode='prototype'";
-      if (patientId) {
-        params.push(patientId);
-        where += ` AND patient_id=$${params.length}`;
-      }
-      if (view.access.scope.kind !== "statewide") {
-        const world = await read(view.actorId);
-        const { rows: desks } = await pool.query(
-          `SELECT DISTINCT actor_role, actor_scope FROM ward_flow.record_access WHERE ${where}`,
-          params,
-        );
-        const inside = desks
-          .filter((desk) => {
-            const access = engine.parseAccess(desk.actor_role, desk.actor_scope);
-            return !!access && engine.scopeWithin(world.payload, access.scope, view.access.scope);
-          })
-          .map((desk) => JSON.stringify([desk.actor_role, desk.actor_scope]));
-        if (inside.length === 0) return [];
-        params.push(inside);
-        where += ` AND jsonb_build_array(actor_role, actor_scope) = ANY($${params.length}::jsonb[])`;
-      }
-      const { rows } = await pool.query(
-        `SELECT id, actor_id, actor_role, actor_scope, patient_id, surface, viewed_at, ${BREAK_GLASS_REASON} FROM ward_flow.record_access r WHERE ${where} ORDER BY id DESC LIMIT ${VIEW_LIST_LIMIT}`,
-        params,
-      );
-      return rows.map((row) => ({ ...row, minutes: minutesFrom(row.viewed_at, at) }));
-    },
+    recordViews,
+    recordAccessReport,
     /**
      * H-0731: the server's own record that this desk was sent its whole list (`list`) or the TV
      * board (`tv`), written as it sends them, so a browser that never reports what it opens is
@@ -379,59 +451,7 @@ export function recordViewsStore({
         return rowCount > 0;
       });
     },
-    /**
-     * D-80 item 14: the newest break glass openings for the coordinator's review list, with the
-     * desk that opened each (its role and place, from its membership) and why. Scoped as a service
-     * coordinator's `recordViews`; the HTTP layer gives them to coordinators only. The record itself shows only on the screens the coordinator already has.
-     */
-    async breakGlassOpenings(view) {
-      if (!(view.version >= ROLE_ACCESS_MIGRATION)) return [];
-      const at = clock();
-      const inPlace = await recordsInPlace(view, at);
-      if (inPlace?.length === 0) return [];
-      const params = [workspaceId, new Date(at.getTime() - REVIEW_DAYS * 86_400_000)];
-      const place = inPlace ? ` AND b.patient_id = ANY($${params.push(inPlace)})` : "";
-      const { rows } = await pool.query(
-        `SELECT b.id, m.role AS actor_role, m.scope AS actor_scope, b.patient_id, b.reason, b.opened_at, b.until FROM ward_flow.break_glass b JOIN ward_flow.memberships m ON m.id = b.membership_id WHERE b.workspace_id=$1 AND b.data_mode='prototype' AND b.opened_at > $2${place} ORDER BY b.id DESC LIMIT ${VIEW_LIST_LIMIT}`,
-        params,
-      );
-      return rows.map(({ opened_at: opened, until, ...row }) => ({
-        ...row,
-        minutes: { opened: minutesBefore(opened, at), until: minutesBefore(until, at) },
-      }));
-    },
-    /**
-     * Master audit M58 (D-129): each cover given in the last 7 days, for the coordinator's review
-     * list beside the break glass openings: the giver's desk, the cover, its reason and its times,
-     * from the ACCESS_COVER audit rows. Below statewide, only cover inside the coordinator's place.
-     */
-    async coversGiven(view) {
-      if (!(view.version >= ACCESS_COVER_MIGRATION)) return [];
-      const at = clock();
-      const statewide = engine.wholeNetwork(view.access) || view.access.scope.kind === "statewide";
-      const world = statewide ? null : (await readWorld(pool, "payload"))?.payload;
-      if (!statewide && (!world || !engine.validWorld(world))) return [];
-      const { rows } = await pool.query(
-        `SELECT sequence::text AS id, actor_role, actor_scope, changes, committed_at FROM ward_flow.audit WHERE workspace_id=$1 AND data_mode='prototype' AND action='ACCESS_COVER' AND outcome='accepted' AND committed_at > $2 ORDER BY sequence DESC LIMIT ${VIEW_LIST_LIMIT}`,
-        [workspaceId, new Date(at.getTime() - REVIEW_DAYS * 86_400_000)],
-      );
-      return rows.flatMap(({ id, actor_role, actor_scope, changes, committed_at: given }) => {
-        const cover = engine.parseAccess(changes?.role, changes?.scope);
-        const until = new Date(changes?.expiresAt);
-        if (!cover || !Number.isFinite(until.getTime())) return [];
-        if (!statewide && !engine.scopeWithin(world, cover.scope, view.access.scope)) return [];
-        return [
-          {
-            id,
-            actor_role,
-            actor_scope,
-            role: cover.role,
-            scope: cover.scope,
-            reason: typeof changes.reason === "string" ? changes.reason : null,
-            minutes: { given: minutesBefore(given, at), until: minutesBefore(until, at) },
-          },
-        ];
-      });
-    },
+    breakGlassOpenings,
+    coversGiven,
   };
 }

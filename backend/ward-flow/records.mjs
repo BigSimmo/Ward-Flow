@@ -132,6 +132,9 @@ export function jsonByteLength(value) {
   return typeof length === "number" ? length : Buffer.byteLength(JSON.stringify(value), "utf8");
 }
 
+/** Migration 10 single-row body limit (`octet_length(body::text) <= 1048576`). */
+export const MAX_RECORD_BYTES = 1_048_576;
+
 /**
  * The UTF-8 byte length of `value` as stored jsonb prints it, which is what every size CHECK in the
  * migrations measures (`octet_length(payload::text)` on a jsonb column). jsonb's text form puts a
