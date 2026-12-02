@@ -27,7 +27,13 @@ import {
 } from "../statistics/statistics-small-numbers";
 
 import { useOperationalPilot, usePilotFigures, type WeeklyPilot } from "./pilot-measures-section";
-import { reportWeek, weeklyOperationsReport, type WeeklyReport, type ReportWeek } from "./weekly-report";
+import {
+  headlineFigures,
+  reportWeek,
+  weeklyOperationsReport,
+  type WeeklyReport,
+  type ReportWeek,
+} from "./weekly-report";
 import { useOwnUnits } from "./use-own-units";
 import { WeeklyDelayHeatmap, preloadWeeklyDelayHeatmap } from "./weekly-delay-heatmap-lazy";
 import { createReadmissionIndex, readmissionsArrivedIn } from "@/components/ward-management/ward-readmission";
@@ -49,6 +55,19 @@ const OUT_OF_AREA_META = OUT_OF_AREA_BANDS.map((band) => TRAVEL_BAND_LABELS[band
 const WEEK_OFFSETS = [-1, 0, 1, 2, 3, 4, 5, 6, 7] as const;
 /** A hero label with its people count ("out of area, 3 people"); a held-back count is left out. */
 /** A figure's sub line: its people count ("3 people"); nothing when the count is not a number. */
+function withLast(sub: ReactNode, last: number | string | undefined): ReactNode {
+  if (last === undefined) return sub;
+  const line = <span data-testid="ward-weekly-last-week">Last week {last}</span>;
+  return sub ? (
+    <>
+      {sub}
+      <br />
+      {line}
+    </>
+  ) : (
+    line
+  );
+}
 function peopleSub(people: number | string): string | undefined {
   return typeof people === "number" ? `${people} ${people === 1 ? "person" : "people"}` : undefined;
 }
@@ -112,7 +131,10 @@ type WeeklyViewReport = {
     byReason: { reason: string; count: number | string }[];
   };
   occupancy: WeeklyReport["occupancy"];
+  /** Operational desks only: the executive foundation carries no referral figures. */
+  referralPressure?: WeeklyReport["referralPressure"];
 };
+type LastWeek = ReturnType<typeof headlineFigures>;
 
 function executiveReport(report: ExecutiveReportingWeek["report"]): WeeklyViewReport {
   const paired = (value: ExecutiveReportingWeek["report"]["declines"]) => ({
@@ -138,6 +160,8 @@ function ExecutiveWeeklyReport({ offset, setOffset }: WeekPicker) {
   const data = useExecutiveStatistics();
   const controls = useExecutiveStatisticsControl();
   const selected = data?.weeks.find((entry) => entry.week.offset === offset);
+  // D-330: the week before, from the same foundation; the oldest offered week has none.
+  const before = data?.weeks.find((entry) => entry.week.offset === offset + 1);
   if (!data || !selected)
     return (
       <main id="main-content" className={styles.main} data-testid="ward-weekly-unavailable">
@@ -151,6 +175,7 @@ function ExecutiveWeeklyReport({ offset, setOffset }: WeekPicker) {
       setOffset={setOffset}
       week={selected.week}
       report={executiveReport(selected.report)}
+      lastWeek={before ? headlineFigures(executiveReport(before.report), before.week) : undefined}
       dayZero={new Date(data.network.asAt.dayZero)}
       now={data.network.asAt.now}
       paused={controls.paused}
@@ -212,6 +237,39 @@ function OperationalWeeklyReport({ offset, setOffset }: WeekPicker) {
       week,
     ],
   );
+  // D-330: the week before, derived the same way, for the "Last week" figures.
+  const lastWeek = useMemo(() => {
+    const before = reportWeek(offset + 1, now, dayZero);
+    return headlineFigures(
+      weeklyOperationsReport(
+        {
+          movements,
+          referrals,
+          admissions,
+          patients,
+          units,
+          bedReleases,
+          leaveBeds,
+          edAccessTargetMinutes: configuration.edAccessTargetMinutes,
+          now,
+        },
+        before,
+      ),
+      before,
+    );
+  }, [
+    movements,
+    referrals,
+    admissions,
+    patients,
+    units,
+    bedReleases,
+    leaveBeds,
+    configuration.edAccessTargetMinutes,
+    now,
+    offset,
+    dayZero,
+  ]);
   // Item 5: delayed bed days by reason, the desk's own wards, over the counted week.
   const delayedReasons = useMemo(
     () =>
@@ -242,6 +300,7 @@ function OperationalWeeklyReport({ offset, setOffset }: WeekPicker) {
       setOffset={setOffset}
       week={week}
       report={report}
+      lastWeek={lastWeek}
       dayZero={dayZero}
       now={now}
       paused={paused}
@@ -282,6 +341,7 @@ function WeeklyReportView({
   setOffset,
   week,
   report,
+  lastWeek,
   pilot,
   dayZero,
   now,
@@ -299,6 +359,8 @@ function WeeklyReportView({
   configuration: WardConfiguration | null;
   week: ReportWeek;
   report: WeeklyViewReport;
+  /** D-330: the week before this one, same derivation; absent when none can be shown. */
+  lastWeek?: LastWeek;
   pilot: WeeklyPilot;
   dayZero: Date;
   now: Instant;
@@ -471,14 +533,21 @@ function WeeklyReportView({
                     value: report.edWaits.count,
                     label: <ShortLabel short={`${hoursText}+ waits`} full={`New ED waits ${hoursText}+`} />,
                     tone: report.edWaits.count === 0 ? undefined : "danger",
+                    sub: withLast(undefined, lastWeek?.edWaits),
                   },
                   // Phone review F-26 and F-33: each figure names its unit and what it averages.
                   {
                     id: "out-of-area",
                     value: report.outOfArea.bedDays,
                     label: <ShortLabel short="Out-of-area days" full="Out of area bed days" />,
+                    sub: withLast(undefined, lastWeek?.outOfAreaDays),
                   },
-                  { id: "occupancy", value: occupancyText, label: "Occupied bed time" },
+                  {
+                    id: "occupancy",
+                    value: occupancyText,
+                    label: "Occupied bed time",
+                    sub: withLast(undefined, lastWeek?.occupancy),
+                  },
                 ]}
               />
             ),
@@ -494,13 +563,14 @@ function WeeklyReportView({
                   value: <span data-testid="ward-weekly-ed-count">{report.edWaits.count}</span>,
                   label: `new ED waits over ${hoursText}`,
                   tone: report.edWaits.count === 0 ? undefined : "danger",
+                  sub: withLast(undefined, lastWeek?.edWaits),
                 },
                 {
                   id: "out-of-area",
                   value: <span data-testid="ward-weekly-ooa-days">{report.outOfArea.bedDays}</span>,
                   unit: <>&thinsp;days</>,
                   label: "out of area",
-                  sub: peopleSub(report.outOfArea.people),
+                  sub: withLast(peopleSub(report.outOfArea.people), lastWeek?.outOfAreaDays),
                 },
                 // "not enough history" is said in the label, never set as a big figure.
                 delayedUnknown
@@ -508,20 +578,23 @@ function WeeklyReportView({
                       id: "delayed",
                       value: <span data-testid="ward-weekly-delayed-days">—</span>,
                       label: "delayed discharge",
-                      sub: "not enough history yet",
+                      sub: withLast("not enough history yet", lastWeek?.delayedDays),
                     }
                   : {
                       id: "delayed",
                       value: <span data-testid="ward-weekly-delayed-days">{report.delayedDischarge.bedDays}</span>,
                       unit: <>&thinsp;days</>,
                       label: "delayed discharge",
-                      sub: peopleSub(report.delayedDischarge.people),
+                      sub: withLast(peopleSub(report.delayedDischarge.people), lastWeek?.delayedDays),
                     },
                 {
                   id: "occupancy",
                   value: <span data-testid="ward-weekly-occupancy">{occupancyText}</span>,
                   label: "occupied bed time",
-                  sub: `${report.occupancy.now.inUse} of ${report.occupancy.now.beds} in use now`,
+                  sub: withLast(
+                    `${report.occupancy.now.inUse} of ${report.occupancy.now.beds} in use now`,
+                    lastWeek?.occupancy,
+                  ),
                 },
               ]}
             />
@@ -563,6 +636,17 @@ function WeeklyReportView({
             bedDays: report.occupancy.occupiedBedDays,
             definition: OCCUPIED_TIME_DEFINITION,
           }}
+          referralPressure={
+            report.referralPressure && {
+              waited: report.referralPressure.waitedForBed,
+              onListsNow: report.referralPressure.onWaitListsNow,
+              typicalToBed:
+                report.referralPressure.acceptedToBed.medianMinutes === null
+                  ? "—"
+                  : splitDuration(report.referralPressure.acceptedToBed.medianMinutes),
+              arrived: report.referralPressure.acceptedToBed.arrived,
+            }
+          }
           declines={report.declines}
           overrides={report.overrides}
           waitingHref={WAITING_HREF}

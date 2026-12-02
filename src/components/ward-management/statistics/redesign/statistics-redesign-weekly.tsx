@@ -71,6 +71,8 @@ export type WeeklyBodyProps = {
   };
   declines: Decisions;
   overrides: Decisions;
+  /** D-330: operational desks only. `typicalToBed` is the median acceptance-to-arrival time, "—" when none. */
+  referralPressure?: { waited: number; onListsNow: number; typicalToBed: string; arrived: number };
   waitingHref: string;
   /** The phone's week switch (the desktop picker is on the band). */
   week: { value: string; onChange: (value: string) => void };
@@ -450,6 +452,44 @@ export function WeeklyBody(props: WeeklyBodyProps) {
               )}
             </Tile>
           </Strip>
+        </StatCardR>
+      ) : null}
+
+      {props.referralPressure ? (
+        <StatCardR
+          id="rd-referral-pressure"
+          title="Referral pressure"
+          meta="Referrals to wards with no bed ready"
+          foot={
+            <Foot>
+              Wait lists are counted now; acceptance to bed counts only people who have arrived, so a recent week reads
+              short
+            </Foot>
+          }
+        >
+          <ul className={s.support} data-testid="ward-weekly-referral-pressure">
+            <li>
+              <span>
+                Waited for a bed<small>put on a ward wait list in the week</small>
+              </span>
+              <span data-testid="ward-weekly-waited">{props.referralPressure.waited}</span>
+            </li>
+            <li>
+              <span>
+                On ward wait lists now<small>whichever week is chosen</small>
+              </span>
+              <span data-testid="ward-weekly-on-lists">{props.referralPressure.onListsNow}</span>
+            </li>
+            <li>
+              <span>
+                Acceptance to bed<small>typical · accepted in the week, arrived</small>
+              </span>
+              <span data-testid="ward-weekly-to-bed">
+                {props.referralPressure.typicalToBed}
+                <small>{props.referralPressure.arrived} arrived</small>
+              </span>
+            </li>
+          </ul>
         </StatCardR>
       ) : null}
 

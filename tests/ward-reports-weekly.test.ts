@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   edWaitEnd,
+  headlineFigures,
   reportWeek,
   UNKNOWN_DECLINE_REASON_LABEL,
   weeklyOperationsReport,
@@ -360,5 +361,63 @@ describe("weeklyOperationsReport", () => {
       expect(value).toBeGreaterThanOrEqual(0);
     }
     expect(report.occupancy.averagePercent).not.toBeNull();
+  });
+});
+
+describe("referral pressure and last week (D-330)", () => {
+  const week = reportWeek(0, NOW, WEDNESDAY);
+
+  it("counts wait-listed referrals in the week, people on wait lists now, and acceptance to bed", () => {
+    const f = fixture();
+    const waited = f.movement("WF-W1", {
+      referralAnswerHistory: [
+        { unitId: f.unit.id, at: week.start + 30, answer: "waitlisted" },
+        { unitId: "other", at: week.start + 60, answer: "waitlisted" },
+      ],
+      waitlistedUnitIds: [f.unit.id],
+    });
+    const earlier = f.movement("WF-W2", {
+      referralAnswerHistory: [{ unitId: f.unit.id, at: week.start - 30, answer: "waitlisted" }],
+    });
+    const accepted = (id: string, at: number) => f.movement(id, { acceptedAt: at, acceptedUnitId: f.unit.id });
+    const a1 = accepted("WF-A1", week.start + 100);
+    const a2 = accepted("WF-A2", week.start + 200);
+    const a3 = accepted("WF-A3", week.start + 300); // never reached a bed
+    const report = weeklyOperationsReport(
+      inputOf(f, {
+        movements: [waited, earlier, a1, a2, a3],
+        admissions: [
+          f.admission("ADM-1", { movementId: a1.id, arrivedAt: week.start + 160 }),
+          f.admission("ADM-2", { movementId: a2.id, arrivedAt: week.start + 500 }),
+        ],
+      }),
+      week,
+    );
+    expect(report.referralPressure.waitedForBed).toBe(1);
+    expect(report.referralPressure.onWaitListsNow).toBe(1);
+    expect(report.referralPressure.acceptedToBed).toEqual({ medianMinutes: 180, arrived: 2 });
+    const none = weeklyOperationsReport(inputOf(f, {}), week);
+    expect(none.referralPressure).toEqual({
+      waitedForBed: 0,
+      onWaitListsNow: 0,
+      acceptedToBed: { medianMinutes: null, arrived: 0 },
+    });
+  });
+
+  it("derives last week with the same rules, the delayed figure unknown when its dates came later", () => {
+    const f = fixture();
+    const before = reportWeek(1, NOW, WEDNESDAY);
+    expect(before.end).toBe(week.start);
+    const report = weeklyOperationsReport(inputOf(f, {}), before);
+    expect(headlineFigures(report, before)).toEqual({
+      edWaits: 0,
+      outOfAreaDays: 0,
+      delayedDays: 0,
+      occupancy: "0%",
+    });
+    expect(
+      headlineFigures({ ...report, delayedDischarge: { ...report.delayedDischarge, recordedFrom: before.end } }, before)
+        .delayedDays,
+    ).toBe("—");
   });
 });
