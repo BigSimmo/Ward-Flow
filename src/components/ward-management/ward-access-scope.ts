@@ -508,6 +508,8 @@ function countsOnlyMovement(movement: Movement): Movement {
       "legalStatus",
       "stage",
       "referredUnitIds",
+      // Unit codes only. The weekly "on wait lists now" count reads them, so a count-only copy needs them.
+      "waitlistedUnitIds",
       "acceptedUnitId",
       "heldBedNumber",
       "referredAt",
