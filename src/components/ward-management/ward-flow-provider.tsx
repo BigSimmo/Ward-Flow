@@ -105,6 +105,7 @@ import {
   type RepatriationRecord,
   type WardFlowState,
 } from "@/components/ward-management/ward-flow-reducer";
+import { readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import type {
   BedRelease,
   CapacityRefreshRequest,
@@ -1633,6 +1634,23 @@ export function useCommunitySentReferrals(): ReturnType<typeof communitySentView
 export function useDanglingReferralIds(admissions: readonly Admission[]): ReadonlySet<string> {
   const { referrals } = useWardFlowSelect("referrals");
   return useMemo(() => danglingReferralIds(admissions, referrals), [admissions, referrals]);
+}
+
+/**
+ * Q4 (D-329): the shared Ready count (`readyBedsNow`) for one ward, read against the full record
+ * here so a ward-only screen gets the number without holding every referral (FD-23).
+ */
+export function useReadyBedsNow(unit: Unit): number {
+  const {
+    admissions = [],
+    bedReleases,
+    movements,
+    referrals,
+  } = useWardFlowSelect("admissions", "bedReleases", "movements", "referrals");
+  return useMemo(
+    () => readyBedsNow(unit, admissions, bedReleases, [...movements, ...referrals]),
+    [unit, admissions, bedReleases, movements, referrals],
+  );
 }
 
 export function useWardFlowClock(fallback?: Instant): Instant {

@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import type { Admission } from "@/components/ward-management/ward-admissions";
-import { readyBedsNow } from "@/components/ward-management/ward-bed-states";
-import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import type { BedRelease, Movement, Unit } from "@/components/ward-management/ward-model";
+import { useReadyBedsNow } from "@/components/ward-management/ward-flow-provider";
+import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { observationIsRecorded } from "@/components/ward-management/ward-observation";
 
 /**
@@ -16,23 +14,19 @@ import { observationIsRecorded } from "@/components/ward-management/ward-observa
 function acceptCanPullNow({
   unit,
   movement,
-  admissions,
-  bedReleases,
-  reservations,
+  readyNow,
   blockedReason,
   needsOverride,
 }: {
   unit: Unit;
   movement: Movement;
-  admissions: readonly Admission[];
-  bedReleases: readonly BedRelease[];
-  reservations: Parameters<typeof readyBedsNow>[3];
+  readyNow: number;
   blockedReason: string | null | undefined;
   needsOverride: boolean;
 }): boolean {
   if (unit.isClosed || blockedReason || needsOverride) return false;
   if (!observationIsRecorded(movement.observation)) return false;
-  return readyBedsNow(unit, admissions, bedReleases, reservations) > 0;
+  return readyNow > 0;
 }
 
 /** The accept dialog's two Q4 props for one waiting referral on this ward's Home. */
@@ -40,12 +34,7 @@ export function useAcceptPullOffer(
   unit: Unit,
   onAcceptAndPull: ((movementId: string, unitId: string, extendedHold: boolean) => void) | undefined,
 ) {
-  const {
-    admissions = [],
-    bedReleases,
-    movements,
-    referrals,
-  } = useWardFlowSelect("admissions", "bedReleases", "movements", "referrals");
+  const readyNow = useReadyBedsNow(unit);
   return (
     movement: Movement,
     extended: boolean,
@@ -56,9 +45,7 @@ export function useAcceptPullOffer(
     canPullNow: acceptCanPullNow({
       unit,
       movement,
-      admissions,
-      bedReleases,
-      reservations: [...movements, ...referrals],
+      readyNow,
       blockedReason,
       needsOverride,
     }),
