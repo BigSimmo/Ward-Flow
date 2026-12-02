@@ -6,7 +6,7 @@ import type { Movement } from "../src/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 /*
- * Q2 (D-328): a Female or Male gender with recorded sex blank no longer stops a ward accepting; every
+ * Q2 (D-329): a Female or Male gender with recorded sex blank no longer stops a ward accepting; every
  * other R7 review stands. Seeded WF-013 (Male) answered by bty-older-adult. Synthetic only.
  */
 const UNIT = "bty-older-adult";

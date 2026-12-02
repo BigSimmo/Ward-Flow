@@ -251,7 +251,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
         ? "For community assessment for admission"
         : "For community follow-up"
       : movement.edOutcome !== undefined
-        ? // Q3 (D-328): every other ending prints its label from the one map.
+        ? // Q3 (D-329): every other ending prints its label from the one map.
           ED_OUTCOME_LABELS[movement.edOutcome]
         : acceptedUnit
           ? acceptedUnit.name

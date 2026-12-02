@@ -589,7 +589,7 @@ export type PsychReview = {
 };
 
 /**
- * Q3 (D-328, 1 Dec 2026): an ED bed request can also end as admitted to a medical bed, transferred
+ * Q3 (D-329, 1 Dec 2026): an ED bed request can also end as admitted to a medical bed, transferred
  * to another hospital, left before being seen, or died. Each ends the bed search as discharge does.
  * Order is the screen's order (`ED_OUTCOME_LABELS`).
  */
@@ -603,7 +603,7 @@ export const ED_OUTCOMES = [
 ] as const;
 export type EdOutcome = (typeof ED_OUTCOMES)[number];
 
-/** Q3 (D-328): what each ED ending reads on screen, in notices and in the closure reason. */
+/** Q3 (D-329): what each ED ending reads on screen, in notices and in the closure reason. */
 export const ED_OUTCOME_LABELS: Record<EdOutcome, string> = {
   for_discharge: "For discharge",
   for_community_follow_up: "For community follow-up",

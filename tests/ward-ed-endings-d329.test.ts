@@ -14,7 +14,7 @@ import {
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 /*
- * Q3 (D-328): an ED bed request can also end as admitted to a medical bed, transferred to another
+ * Q3 (D-329): an ED bed request can also end as admitted to a medical bed, transferred to another
  * hospital, left before being seen, or died. Each frees the bed and transport as discharge does, and
  * only "for discharge" keeps the legal-form gate. Seeded journeys as in `ward-ed-outcomes.test.ts`.
  */

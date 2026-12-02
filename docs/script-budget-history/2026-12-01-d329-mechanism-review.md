@@ -1,4 +1,4 @@
-# 1 Dec 2026: mechanism review top 10 (D-328)
+# 1 Dec 2026: mechanism review top 10 (D-329)
 
 - `/bedchart/ward/rph-adult-secure`: 664.6 → 665.1 KB (measured 664.8 KB).
 - `/bedchart/statistics`: 672.6 → 674.2 KB (measured 673.9 KB).

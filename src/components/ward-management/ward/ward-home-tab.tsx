@@ -226,7 +226,7 @@ export function WardHomeTab({
     "broadcastAlerts",
     "movements",
   );
-  const acceptPullOffer = useAcceptPullOffer(unit, onAcceptAndPull); // Q4 (D-328)
+  const acceptPullOffer = useAcceptPullOffer(unit, onAcceptAndPull); // Q4 (D-329)
   const thresholds = useDueSoonThresholds();
   const outlook = useWardTomorrowOutlook(unit, accepted, now); // WH3: tomorrow for this ward alone
   const pendingPreparation = bedsPendingPreparation(unit.id, bedReleases);

@@ -536,7 +536,7 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
         </button>
       ) : null}
       {movement.referralId === undefined && movementReferralLink(movement, referrals).kind === "not_recorded" ? (
-        // Audit 1 CS-07: it asks first; item 7 (D-328): the toast then offers Undo.
+        // Audit 1 CS-07: it asks first; item 7 (D-329): the toast then offers Undo.
         <EdConfirmedStep
           label="Record no referral"
           title={`Record that no referral was raised for ${row.patientInfo.displayName}?`}

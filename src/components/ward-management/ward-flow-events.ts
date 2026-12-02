@@ -174,7 +174,7 @@ export type WardFlowEvent =
       expectedRevision: number;
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
-      bedReadyNow?: true; // Q5 (D-328): "Bed ready now" ticked; the bed skips "Being made ready".
+      bedReadyNow?: true; // Q5 (D-329): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | {
       type: "UPDATE_EXPECTED_DISCHARGE";
@@ -1860,7 +1860,7 @@ export type WardFlowEvent =
        */
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
-      bedReadyNow?: true; // Q5 (D-328): "Bed ready now" ticked; the bed skips "Being made ready".
+      bedReadyNow?: true; // Q5 (D-329): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | MarkTransportCollectedEvent
   | {

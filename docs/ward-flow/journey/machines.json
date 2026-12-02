@@ -902,7 +902,7 @@
           "w": 300,
           "h": 86,
           "label": "Being made ready — a flag",
-          "sub": "Cleaning or repair is a separate flag. It can be set on an expected, confirmed or discharged release, and recording the departure (or a ward transfer arriving) sets it too, except item 18's \"Left the ward, waiting for transport\", where the bed is Ready at once, and a ward that ticks \"Bed ready now\" on \"They have left\" (D-328 Q5, bedReadyNow, unticked by default) skips it too. It does not rewrite the ward count, and a bed still being made ready may still be pulled (D-181 item 5)."
+          "sub": "Cleaning or repair is a separate flag. It can be set on an expected, confirmed or discharged release, and recording the departure (or a ward transfer arriving) sets it too, except item 18's \"Left the ward, waiting for transport\", where the bed is Ready at once, and a ward that ticks \"Bed ready now\" on \"They have left\" (D-329 Q5, bedReadyNow, unticked by default) skips it too. It does not rewrite the ward count, and a bed still being made ready may still be pulled (D-181 item 5)."
         }
       ],
       "transitions": [
@@ -1822,7 +1822,7 @@
       {
         "path": "src/components/ward-management/ward-flow-departure.ts",
         "line": 18,
-        "sha256": "09ad64fe9211eda39c58e0180ce1c8c3e2f43311e4644a050662fa1d34ec47d5"
+        "sha256": "8d49470cd02785dc7981c63673554d355be28b7635238f12beae933aabb1c497"
       },
       {
         "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1832,7 +1832,7 @@
       {
         "path": "src/components/ward-management/ward-flow-events.ts",
         "line": 1,
-        "sha256": "2bf3fe88264ffd09e847922e6e0a080a1b4860b73b85070a105726890429feb6"
+        "sha256": "e0ed9efaa2a9f2589f3957c8b457ceddcf3e79854f61987473e285b30773b770"
       },
       {
         "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1847,7 +1847,7 @@
       {
         "path": "src/components/ward-management/ward-flow-record-events.ts",
         "line": 609,
-        "sha256": "35480aade482aef0e725c999e53ea7024836308e53b2138b4e108bafdb4c8863"
+        "sha256": "8e9fac22fd5830c7093dd6577788e2356498fd5d65cb7f46effc2e6d2fd395a9"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
@@ -1927,7 +1927,7 @@
       {
         "path": "src/components/ward-management/ward-undo.ts",
         "line": 1,
-        "sha256": "b1f4a95c347a20e1b3e3b21c023728c4f9c62457ce6aebbb082a600019e44099"
+        "sha256": "8491629f148876b00e06237afe9bc8559cfb1ed546396b70d48a6b390ee78f0e"
       },
       {
         "path": "src/components/ward-management/ward-observation.ts",

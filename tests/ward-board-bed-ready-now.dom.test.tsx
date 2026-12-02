@@ -10,7 +10,7 @@ import { WardBoard } from "@/components/ward-management/board/ward-board";
 import { WARD_ADMISSIONS_ANCHOR, wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 
-/** Q5 (D-328): "They have left" offers an optional, unticked "Bed ready now". Synthetic seed only. */
+/** Q5 (D-329): "They have left" offers an optional, unticked "Bed ready now". Synthetic seed only. */
 type Probe = ReturnType<typeof useWardFlow>;
 const probeRef: { current: Probe | null } = { current: null };
 

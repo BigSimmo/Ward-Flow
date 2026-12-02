@@ -272,7 +272,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
   // Audit two #104: asked once. A record that holds both is stated here, with Change to reopen the questions.
   const [identityOpen, setIdentityOpen] = useState(false);
   const showIdentityQuestions = !identityFromRecord || identityOpen;
-  // Q2 follow-on (D-328): a record holding one of the two states it and asks only the other.
+  // Q2 follow-on (D-329): a record holding one of the two states it and asks only the other.
   const askSex = showIdentityQuestions && (!sexFromRecord || identityOpen);
   const askGender = showIdentityQuestions && (!genderFromRecord || identityOpen);
   const onRecordLine = showIdentityQuestions && !identityOpen && (sexFromRecord || genderFromRecord);

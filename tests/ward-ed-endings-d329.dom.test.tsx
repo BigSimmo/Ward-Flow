@@ -6,7 +6,7 @@ import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
-/** Q3 (D-328): Record outcome offers six endings; each asks first. WF-002 at `fsh-ed`, synthetic seed. */
+/** Q3 (D-329): Record outcome offers six endings; each asks first. WF-002 at `fsh-ed`, synthetic seed. */
 describe("Record outcome: six ED endings", () => {
   it("shows six buttons in order, and Died asks first then records", () => {
     render(

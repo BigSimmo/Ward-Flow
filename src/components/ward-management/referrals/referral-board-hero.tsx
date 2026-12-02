@@ -70,7 +70,7 @@ export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: s
   } else {
     titleMeta = (
       <span className={cx(a.heroMeta, panel.heroMeta)}>
-        {/* Item 9 (D-328): one name for the longest referral wait, at every width. */}
+        {/* Item 9 (D-329): one name for the longest referral wait, at every width. */}
         Longest referral wait <b>{oldest ?? "none"}</b>
       </span>
     );

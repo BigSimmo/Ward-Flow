@@ -9,7 +9,7 @@ import type { BedRelease, Movement, Unit } from "@/components/ward-management/wa
 import { observationIsRecorded } from "@/components/ward-management/ward-observation";
 
 /**
- * Q4 (D-328): the accept dialog offers "Accept and pull bed" only when the pull could go through
+ * Q4 (D-329): the accept dialog offers "Accept and pull bed" only when the pull could go through
  * now: a Ready bed (`readyBedsNow`, the shared Ready), the ward open to admissions, nothing blocking
  * the answer (no answer-blocked or override reason) and the observation level recorded (D-188).
  */
@@ -72,7 +72,7 @@ export function useAcceptPullOffer(
 }
 
 /**
- * Q4 (D-328): "Accept and pull bed" pulls once the accept has landed, on a later render, so the pull
+ * Q4 (D-329): "Accept and pull bed" pulls once the accept has landed, on a later render, so the pull
  * and its Undo read the accepted movement rather than the one from before the accept. The pull is the
  * existing one: its toast and Undo (D-262), and "Pull the bed not recorded: ..." if refused, which
  * leaves the accept standing.

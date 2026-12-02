@@ -732,14 +732,14 @@ export type EdStepEvent = Extract<
       | "REQUEST_PSYCH_REVIEW"
       | "RECORD_PSYCH_REVIEW_SEEN"
       | "RECORD_ED_ARRIVAL_TIME"
-      // Item 7 (D-328): these three get the standard Undo too.
+      // Item 7 (D-329): these three get the standard Undo too.
       | "RECORD_LEFT_DEPARTMENT"
       | "RECORD_NO_REFERRAL"
       | "WITHDRAW_REFERRAL";
   }
 >;
 
-/** Item 7 (D-328): the three ED steps the board records with the session's own desk role. */
+/** Item 7 (D-329): the three ED steps the board records with the session's own desk role. */
 export type EdEndingStep =
   | { type: "RECORD_LEFT_DEPARTMENT" | "RECORD_NO_REFERRAL"; movementId: string }
   | { type: "WITHDRAW_REFERRAL"; movementId: string; actingPlaceId: string };
@@ -751,7 +751,7 @@ export type EdEndingStep =
 export function edStepSaid(event: EdStepEvent, who: string): string {
   // A12-01 (Josh, 18 Nov 2026, D-263): "Record no transport needed" stays one press, and its message
   // says that Undo brings the booking step back, because recording it hides Log booking.
-  // Item 7 (D-328): these three name the person in their own sentence.
+  // Item 7 (D-329): these three name the person in their own sentence.
   if (event.type === "RECORD_LEFT_DEPARTMENT") return `${who} left the department`;
   if (event.type === "RECORD_NO_REFERRAL") return `No referral recorded for ${who}`;
   if (event.type === "WITHDRAW_REFERRAL") return `Referral withdrawn for ${who}`;

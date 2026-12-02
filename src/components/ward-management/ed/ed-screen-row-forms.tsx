@@ -39,7 +39,7 @@ import { isPhoneWidth } from "@/components/ward-management/ward-phone-width";
 import { COMMUNITY_REFERRAL_PURPOSES } from "@/components/ward-management/ward-model-referral-parts";
 import { communityReferralPurposeLabel } from "@/components/ward-management/ward-referrals";
 
-/** Q3 (D-328): the endings after discharge and community follow-up, in the screen's order. */
+/** Q3 (D-329): the endings after discharge and community follow-up, in the screen's order. */
 const OTHER_ED_ENDINGS: readonly {
   outcome: Exclude<EdOutcome, "for_discharge" | "for_community_follow_up">;
   slug: string;
@@ -151,7 +151,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
     <>
       {/*
        * ⚠️ **TWO STEPS, AND NOT FOR SYMMETRY WITH THE PANELS AROUND IT.** Withdrawing
-       * closes the movement. Item 7 (D-328): the toast now offers the standard Undo
+       * closes the movement. Item 7 (D-329): the toast now offers the standard Undo
        * (UNDO_ED_STEP) for the engine's undo window, but the confirm stays, because a
        * mis-click would otherwise say a referrer took this patient back when nobody did.
        *
@@ -324,7 +324,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
                   setEdOutcomeOpenFor(undefined);
                 }}
               />
-              {/* Q3 (D-328): the other four endings, the same step and the same consequence. */}
+              {/* Q3 (D-329): the other four endings, the same step and the same consequence. */}
               {OTHER_ED_ENDINGS.map(({ outcome, slug }) => (
                 <EdConfirmedStep
                   key={outcome}

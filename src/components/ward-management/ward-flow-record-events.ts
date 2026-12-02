@@ -375,7 +375,7 @@ export function reduceRecordedFactEvent(
       }
       // Gives back a pulled bed and its admission, or does nothing; safe to call unconditionally.
       const withoutPulledBed = releaseMovementBed(state, movement, event.now);
-      // Q3 (D-328): one code path for every ending; only the label differs.
+      // Q3 (D-329): one code path for every ending; only the label differs.
       const reasonLabel = ED_OUTCOME_LABELS[event.outcome];
       // P1-4 (Ward Lead audit): captured before `updatedMovement` overwrites them, so the accepting
       // ward, the transport officer and any ward with a live request can be told the bed search

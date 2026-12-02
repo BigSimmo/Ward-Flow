@@ -133,8 +133,8 @@ const CASES = UNDO_STEP_TYPES.flatMap((undoType) =>
     // The same seeded-subject exclusions as the exact-undo sweep (tests/ward-undo-steps.test.ts):
     // these need a hand-built chain that no seeded candidate offers.
     .filter(
-      // D-328 item 7: RECORD_LEFT_DEPARTMENT needs a recorded ED outcome, which no seeded journey has;
-      // tests/ward-ed-step-undo-d328.test.ts takes it back exactly.
+      // D-329 item 7: RECORD_LEFT_DEPARTMENT needs a recorded ED outcome, which no seeded journey has;
+      // tests/ward-ed-step-undo-d329.test.ts takes it back exactly.
       (type) =>
         type !== "RECORD_SUPPORT_NOTIFICATION" &&
         type !== "RELEASE_HELD_BED" &&

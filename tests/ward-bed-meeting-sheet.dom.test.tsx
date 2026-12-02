@@ -110,7 +110,7 @@ describe("bedMeetingSheet agrees with the screens it summarises", () => {
     expect(sheet.ed.waiting).toBe(waiting);
     expect(sheet.ed.longestWaits.length + sheet.ed.morePeople).toBe(waiting);
     const waits = sheet.ed.longestWaits.map((person) => person.waitMinutes);
-    expect(waits).toEqual([...waits].sort((a, b) => b - a));
+    expect(waits).toEqual([...waits].sort((a, b) => (b ?? -1) - (a ?? -1)));
   });
 
   it("delays keep the Delays screen's causes and worst-first order", () => {
@@ -125,7 +125,7 @@ describe("bedMeetingSheet agrees with the screens it summarises", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(people.length).toBeLessThanOrEqual(BED_MEETING_ROW_LIMIT);
     const waits = people.map((person) => person.waitMinutes);
-    expect(waits).toEqual([...waits].sort((a, b) => b - a));
+    expect(waits).toEqual([...waits].sort((a, b) => (b ?? -1) - (a ?? -1)));
     const everyone = new Set([
       ...edOpenSummaries(wardMovements, NOW_ANCHOR).flatMap((summary) => summary.open.map((movement) => movement.id)),
       ...delayGroups(wardMovements.filter(isOpen), units, NOW_ANCHOR, DEFAULT_DUE_SOON_THRESHOLDS).flatMap((group) =>

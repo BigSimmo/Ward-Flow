@@ -213,7 +213,7 @@ const NOT_WAITING_WORDS: Record<NotWaitingReason, string> = {
   community_origin: "from community",
   for_discharge: "for discharge",
   for_follow_up: "for community follow-up or assessment",
-  // Q3 (D-328): medical bed, another hospital, left before being seen, died. Never "withdrawn".
+  // Q3 (D-329): medical bed, another hospital, left before being seen, died. Never "withdrawn".
   other_ending: "other ED ending",
   withdrawn: "withdrawn",
 };

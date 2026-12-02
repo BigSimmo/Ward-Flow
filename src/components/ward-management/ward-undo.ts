@@ -99,7 +99,7 @@ export const UNDO_STEP_ACTIONS = {
     // Psychiatry review tracker (Josh, 9 Nov 2026).
     "REQUEST_PSYCH_REVIEW",
     "RECORD_PSYCH_REVIEW_SEEN",
-    // Item 7 (D-328, 1 Dec 2026): "Left the department", "Record no referral" and "Withdraw
+    // Item 7 (D-329, 1 Dec 2026): "Left the department", "Record no referral" and "Withdraw
     // referral" get the standard Undo, filed against the movement like the other ED steps.
     "RECORD_LEFT_DEPARTMENT",
     "RECORD_NO_REFERRAL",

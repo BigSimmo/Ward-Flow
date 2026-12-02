@@ -43,11 +43,11 @@ export function WardAcceptDialog({
   onCancel: () => void;
   onConfirm: () => void;
   /**
-   * Q4 (D-328): a ready bed fits now (`readyBedsNow`), the ward is open, nothing blocks the answer
+   * Q4 (D-329): a ready bed fits now (`readyBedsNow`), the ward is open, nothing blocks the answer
    * and the observation level is recorded (D-188), so "Accept and pull bed" is offered.
    */
   canPullNow?: boolean;
-  /** Q4 (D-328): records the accept, then the pull, as the two steps the ward would tap. */
+  /** Q4 (D-329): records the accept, then the pull, as the two steps the ward would tap. */
   onConfirmAndPull?: () => void;
 }) {
   const offerPull = canPullNow && onConfirmAndPull !== undefined;
@@ -101,7 +101,7 @@ export function WardAcceptDialog({
             ? "Accept does not allocate a bed. Accept and pull bed pulls one now."
             : "Accepting does not allocate a bed."}
         </p>
-        {/* Q2 (D-328): a Female or Male gender with sex not recorded no longer needs a reason; it is said, never blocks. */}
+        {/* Q2 (D-329): a Female or Male gender with sex not recorded no longer needs a reason; it is said, never blocks. */}
         {sexNotRecordedOnly(movement.gender, movement.sex) ? (
           <p className={styles.note} data-testid="ward-answer-sex-not-recorded">
             Sex not recorded. Add it to the patient&apos;s details when known.
