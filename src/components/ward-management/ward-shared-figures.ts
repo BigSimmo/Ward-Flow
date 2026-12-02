@@ -154,6 +154,14 @@ export function longestInEd(
   return waits.length === 0 ? undefined : Math.max(...waits);
 }
 
+/**
+ * Mechanism review item 9 (D-329): "Longest in ED", the longest recorded wait among open journeys
+ * whose person is still in an ED (`isWaitingInEd`). In transit and no recorded arrival are left out.
+ */
+export function longestWaitingInEd(movements: readonly Movement[], now: Instant): number | undefined {
+  return longestInEd(openEdJourneys(movements, now).people.filter(isWaitingInEd), now);
+}
+
 /** All ED-origin journeys remain open during transport; this is not physical ED occupancy. */
 export function openEdJourneys(
   movements: readonly Movement[],

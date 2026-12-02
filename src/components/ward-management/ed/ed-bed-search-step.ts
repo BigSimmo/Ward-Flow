@@ -1,5 +1,4 @@
 import type { Movement, Referral } from "../ward-model";
-import { encodeRecordAddress } from "../shell/ward-record-address";
 import type { EdJourneyState } from "../ward-ed-wait-steps";
 import { stageCopy } from "../ward-stage-copy";
 
@@ -29,10 +28,9 @@ export function openWardReferralFor(
   return undefined;
 }
 
-/** A2-5: the Referrals board with this referral open (`ReferralBoard` reads `?referral=`). */
-export function referralBoardHref(referralId: string): string {
-  return `/bedchart/referrals?${new URLSearchParams({ referral: encodeRecordAddress(referralId) }).toString()}`;
-}
+// A2-5: the Referrals board link now lives beside the record address it encodes, so a screen
+// outside the ED (the Night page's Beds promised) can link to it without reaching into this one.
+export { referralBoardHref } from "../shell/ward-record-address";
 
 /** "Referred to Bentley Older Adult", or "Referred to 3 wards" when it went to several. */
 export function referredToLabel(unitIds: readonly string[], unitName: (unitId: string) => string | undefined): string {

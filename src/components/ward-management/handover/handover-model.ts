@@ -10,7 +10,7 @@ import type { WardChromeRole } from "../ward-chrome-role";
  */
 import { durMinutes } from "@/components/wf";
 import { deliveredAwaitingWard, movementStatusLabel, stageCopy } from "@/components/ward-management/ward-stage-copy";
-import { bedHold, bedHoldLapsed, PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
+import { bedHold, bedHoldLapsed, pulledBedText } from "@/components/ward-management/ward-bed-hold";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import {
   type DueSoonThresholds,
@@ -665,17 +665,6 @@ export function handoverStatusLabel(row: HandoverRow): string {
 function sinceArrival(row: HandoverRow, now: Instant): string {
   const start = edWaitStart(row);
   return start === undefined ? `, ${ED_ARRIVAL_NOT_RECORDED}` : ` since ${formatInstantWithDay(start, now)}`;
-}
-
-/**
- * The words for a pulled bed, shared by the Situation line and Night's "Beds promised" so both say it
- * the same way. D-187 (F-46): a pull with no limit recorded says so.
- */
-export function pulledBedText(to: string, pullExpiresAt: Instant | undefined, now: Instant): string {
-  if (pullExpiresAt === undefined) return `Bed pulled at ${to} · ${PULL_NO_LIMIT_RECORDED}`;
-  return isTimePassed(pullExpiresAt, now)
-    ? `Bed pull at ${to} expired ${durMinutes(now - pullExpiresAt)} ago`
-    : `Bed pulled at ${to} until ${formatInstantWithDay(pullExpiresAt, now)}`;
 }
 
 export function situationState(row: HandoverRow, now: Instant): string {

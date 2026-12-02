@@ -122,3 +122,8 @@ export function querySuffix(query: Record<string, string | string[] | undefined>
   const text = params.toString();
   return text ? `?${text}` : "";
 }
+
+/** A2-5: the Referrals board with this referral open (`ReferralBoard` reads `?referral=`). */
+export function referralBoardHref(referralId: string): string {
+  return `/bedchart/referrals?${new URLSearchParams({ referral: encodeRecordAddress(referralId) }).toString()}`;
+}
