@@ -346,7 +346,7 @@ describe("What's new leads with changes to how people work, for each desk (D-331
       writeFileSync(path.join(dir, "2026-12-01-flow.json"), JSON.stringify({ line: "A change.", desks: ["nurse"] }));
       expect(() => readWhatsNewEntries(root, new Date("2026-12-02T00:00:00Z"))).toThrow(/desks/u);
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   });
 });

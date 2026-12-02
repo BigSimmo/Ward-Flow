@@ -12,6 +12,7 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { declinesByReason } from "@/components/ward-management/statistics/statistics-derivations";
+import { medianOf } from "@/components/ward-management/ward-statistics";
 import { occupiedBeds } from "@/components/ward-management/statistics/statistics-occupancy";
 import { edInpatientWaitEnd, isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { edWaitStart } from "@/components/ward-management/ward-shared-figures";
@@ -184,13 +185,6 @@ function dischargeDatesRecordedFrom(
     return { recordedFrom: Number.isFinite(earliestAfter) ? (earliestAfter as Instant) : null, unmeasuredStays };
   }
   return { recordedFrom: latestInWeek > week.start ? (latestInWeek as Instant) : null, unmeasuredStays };
-}
-
-function medianOf(values: number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
 /** The headline figures as text or numbers, for the "Last week" line beside each (D-331). */

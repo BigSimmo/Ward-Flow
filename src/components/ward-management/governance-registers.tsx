@@ -7,7 +7,12 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent as ReactKey
 
 import { OverrideRegister } from "@/components/ward-management/override-register";
 import { allOverrides } from "@/components/ward-management/ward-derivations";
-import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  formatInstant,
+  formatInstantWithDay,
+  formatSheetMoment,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
@@ -359,10 +364,7 @@ function GovernanceSession({
   // D-331: the filtered list as a spreadsheet, for the governance (record-access) role only. Fixed
   // labels only; the download is logged by `downloadBlob` (item 39).
   const exportEvents = async () => {
-    const [{ downloadCsv }, { formatSheetMoment }] = await Promise.all([
-      import("@/components/ward-management/ward-csv"),
-      import("@/components/ward-management/ward-clock"),
-    ]);
+    const { downloadCsv } = await import("@/components/ward-management/ward-csv");
     const filtered =
       category !== "all" || outcome !== "all" || reviewFilter !== "all" || byFilter !== "all" || dateFiltered;
     downloadCsv(
