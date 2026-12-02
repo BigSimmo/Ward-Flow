@@ -119,7 +119,8 @@ describe("the Refer control for a ward that only declined before", () => {
   it("still refuses, and still names Override, for a ward a recorded reason could actually place", () => {
     renderPanel(MOVEMENT_ID);
     const overridable = candidateRowWhere(
-      (text) => !text.includes(DECLINED_ROW) && !text.includes("Eligible now"),
+      // D-328: a full ward that fits is referable with nothing recorded, so it is not an overridable one.
+      (text) => !text.includes(DECLINED_ROW) && !text.includes("Eligible now") && !text.includes("wait for a bed"),
       "a non-declined ward that is also not plainly eligible (an overridable one)",
     );
 

@@ -57,9 +57,15 @@ function baseFitKind(candidate: ShortlistCandidate): FitKind {
   return candidate.availability === "overridable" ? "review" : "no";
 }
 
+/** D-328: the one sentence for a ward the person fits that has no bed now. */
+const WAITS_FOR_BED_WORDS = "No bed now. The ward can accept and wait for a bed.";
+
 /** The reason line of a row that does not fit outright: an old count names its age (H8). */
 export function fitReasonWords(candidate: ShortlistCandidate, kind: FitKind, now: Instant): string {
-  return kind === "stale" ? staleCountWords(candidate.unit, now) : candidateReason(candidate.verdict);
+  if (kind === "stale") return staleCountWords(candidate.unit, now);
+  // D-328 (Josh, 1 Dec 2026): a full ward is not a dead end; it can accept and wait for a bed.
+  if (kind === "no-bed" && candidate.availability === "waits_for_bed") return WAITS_FOR_BED_WORDS;
+  return candidateReason(candidate.verdict);
 }
 
 export type FitGroups = Record<FitKind, ShortlistCandidate[]>;

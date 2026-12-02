@@ -110,6 +110,8 @@ import {
   eligibility,
   referralEligibility,
   SUITABILITY_GATES,
+  failingBeforeBed,
+  BED_COUNT_GATES,
   type EligibilityGate,
 } from "@/components/ward-management/ward-eligibility";
 import { sharedReadyLookup } from "@/components/ward-management/ward-shared-ready";
@@ -845,6 +847,12 @@ function eligibilityRefusal(
    * first, above any waiver) and never a capacity refusal (refused before this is called).
    */
   waived: readonly EligibilityGate[] = [],
+  /**
+   * D-328 (Josh, 1 Dec 2026): true when a ward is asked or says yes in principle while the bed this
+   * person needs is not free (`movementWaitsForBed`). The bed-count checks then wait for the bed,
+   * as on the referral path; `PULL_PATIENT` never passes it, so taking a bed checks them all.
+   */
+  beforeBed = false,
 ): string | null {
   /**
    * T10 (item 8): the `gender_designation` check runs first, before the override early return
@@ -877,7 +885,11 @@ function eligibilityRefusal(
   }
   // `verdict` was already computed above, before the gender check — not recomputed here.
   const failed = verdict.gates.find(
-    (gate) => !gate.pass && SUITABILITY_GATES.includes(gate.gate) && !waived.includes(gate.gate),
+    (gate) =>
+      !gate.pass &&
+      SUITABILITY_GATES.includes(gate.gate) &&
+      !waived.includes(gate.gate) &&
+      !(beforeBed && BED_COUNT_GATES.includes(gate.gate)),
   );
   if (!failed) return null;
   return (
@@ -968,13 +980,18 @@ function referralAcceptanceRefusal(
    * Place tab and Capacity show, never a private figure. The referral's own held bed is left out.
    */
   state?: Pick<WardFlowState, "admissions" | "bedReleases" | "movements" | "referrals">,
+  /**
+   * D-328 (Josh, 1 Dec 2026): `"accept"` for the ward's yes, which may come before a bed is ready
+   * (`failingBeforeBed`); `"bed"` when a bed is held, which checks every gate as before.
+   */
+  stage: "accept" | "bed" = "bed",
 ): { refusal: string; overrideApplied?: undefined } | { refusal: null; overrideApplied: boolean } {
   const ready = state ? sharedReadyLookup(state, { referralId: referral.id }) : undefined;
   const verdict = referralEligibility(referral, destination, unit, now, ready);
+  const failed = stage === "accept" ? failingBeforeBed(verdict.gates) : verdict.gates.filter((gate) => !gate.pass);
   // `overrideApplied: false` on a clean verdict even with a reason, so no false override record is
   // written.
-  if (verdict.eligible) return { refusal: null, overrideApplied: false };
-  const failed = verdict.gates.filter((gate) => !gate.pass);
+  if (failed.length === 0) return { refusal: null, overrideApplied: false };
 
   // Checked BEFORE the reason is even read, so no ordering accident can let one through.
   const unbypassable = failed.find((gate) => !SUITABILITY_GATES.includes(gate.gate));
