@@ -74,14 +74,11 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
-Source digests re-reviewed for D-329 (1 December 2026, 22 cited files). Baseline was `origin/main`; every changed hunk of each file was read, and each cited line was mapped through a line diff and checked against the code on that line (one citation, `ed-screen-actions.ts` for `WITHDRAW_REFERRAL`, sat on a changed line and was re-pointed). Moved lines were renumbered, including guard citations.
+Source digests re-reviewed for D-328 (2 December 2026, full wards accept and wait for a bed, 8 cited files). Baseline was `main` at `ce5452fb6`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
-- `ward-flow-events.ts`, `ward-model.ts`, `ward-flow-record-events.ts`, `ward-undo.ts`, `ed/ed-screen*.ts(x)`: `RECORD_ED_OUTCOME` now takes six endings (`EdOutcome`); only "for discharge" keeps the legal-form gate. `RECORD_LEFT_DEPARTMENT`, `RECORD_NO_REFERRAL` and `WITHDRAW_REFERRAL` join `UNDO_ED_STEP`'s family, filed by the ED screen's `recordEdEnding`; the notes and the `UNDO_ED_STEP` model say so, and the map note for the outcome box says six endings.
-- `ward-flow-events.ts`, `ward-flow-record-stay-events.ts`, `ward-flow-protected-record-events.ts`, `ward-flow-provider.tsx`, `ward-flow-departure.ts`, `board/ward-board.tsx`: `RECORD_LEAVING` and `RECORD_PATIENT_DISCHARGE` take an optional `bedReadyNow` (true only), so the freed bed is Ready at once; the state-machine note on Being made ready says so.
-- `discharges/discharge-board.tsx`: Confirm date dispatches `CONFIRM_BED_RELEASE` with the `UNDO_RELEASE_STEP` Undo; the note lists the screen.
-- `ward/ward-answer-view.tsx`, `ward/ward-arrivals-corridor.tsx`, `patients/patient-transit-operations.tsx`, `referrals/referral-match.tsx`: accept buttons read "Accept"; the accept dialog's "Accept and pull bed" records `ACCEPT_IN_PRINCIPLE`, then `PULL_PATIENT`; a missing sex is noted beside the accept, never a block. No guard changed.
-- `referrals/use-ward-referral-drawer-state.ts`, `referrals/pull-accepted-referral.tsx`: sex and gender are asked separately; the pull form draws only for a referral a journey can start from. No dispatch changed.
-- `ward-inbox-reducer.ts`, `ward-derivations.ts`: the additive `accepted_ward_closed` inbox category and its derivation row; no inbox event handler changed.
+- `ward-flow-referral-answer-events.ts`, `ward-flow-reducer.ts`, `ward-eligibility.ts`: `ACCEPT_REFERRAL` with no bed number and `ACCEPT_IN_PRINCIPLE` set the bed-count checks aside when the only bed failure is no ready bed or no locked bed free. `HOLD_REFERRAL_BED` and `PULL_PATIENT` still check every gate. No role or place rule changed.
+- `ward-flow-referral-send-events.ts`, `ward-flow-referral-ask-events.ts`: `REFER_TO_UNITS` and `ASK_MORE_WARDS` may ask a ward that fits with no bed now. A closed ward is still refused.
+- `referrals/referral-match.tsx`, `coordinator/shortlist-panel.tsx`, `patients/patient-transit-operations.tsx`: such a ward is choosable and reads "waits for a bed". No other dispatch changed.
 
 Source digests re-reviewed for item 2c (1 December 2026, D-322 2c). Baseline was this branch after #1751; cited lines were mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 

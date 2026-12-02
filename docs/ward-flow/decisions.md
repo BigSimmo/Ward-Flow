@@ -341,6 +341,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-325](#d-325-referrals-wording-more-than-one-ask-wards-that-fit-no-bed-needed-1-december-2026)                                                                         | Referrals chip and Fit column wording (U52)                                                                   | Active                                           |
 | [D-326](#d-326-undo-for-a-wards-decline-and-the-reasons-that-waitlist-say-so-1-december-2026)                                                                            | Undo for ward Decline; waitlisting reasons marked                                                             | Active                                           |
 | [D-327](#d-327-access-time-and-release-audit-rulings-1-december-2026)                                                                                                    | Access, time and release audit rulings                                                                        | Active                                           |
+| [D-328](#d-328-a-full-ward-can-be-asked-and-can-accept-before-a-bed-is-ready-1-december-2026)                                                                            | A full ward can be asked and can accept before a bed is ready                                                 | Active                                           |
 | [D-329](#d-329-mechanism-review-five-answers-and-the-top-ten-build-1-december-2026)                                                                                      | Mechanism review: five answers and top-ten build                                                              | Active                                           |
 
 ---
@@ -3566,6 +3567,13 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Boundary:** (2) and (4) change guard files with Josh's own yes. No database change. Synthetic data only.
 - **Numbering:** D-324 is claimed by open PR #1753. D-325 is claimed by open PR #1753. D-326 is claimed by open PR #1753.
 
+## D-328. A full ward can be asked and can accept before a bed is ready (1 December 2026)
+
+- **Date:** 1 December 2026, 10:15 UTC. **Decided by:** Josh, decision card ("Yes, accept and wait for a bed").
+- **Decision:** wards run near 100% capacity, so most referrals go to a ward with no bed free. When the person fits a ward and only the bed is missing (no Ready bed, or no locked bed free when one is needed), the bed-count checks (`allocatable_bed`, `locked_bed_free`, `sex_mix`, `capacity_freshness`) wait for the bed. Asking that ward (Ask more wards, the patient page's Ask wards, the coordinator's shortlist) and the ward's yes (Accept, accept in principle, the coordinator accepting a referral) need no recorded reason for them. The button reads "Accept at [ward], wait for a bed", and the lists read "Fits, no bed now" with "No bed now. The ward can accept and wait for a bed."
+- **Why:** a full ward could only wait-list or decline, and Ask more wards and both coordinator send screens shut full wards out, so most referrals had no way to a yes.
+- **Boundary:** this replaces the 2 Sept 2026 ruling that `allocatable_bed` is absolute at acceptance, for the yes only. Holding or pulling a bed still checks every gate as before, so no answer creates a bed. A yes given with a named bed is a bed taken and is checked in full. Synthetic data only.
+
 ## D-329. Mechanism review: five answers and the top-ten build (1 December 2026)
 
 - **Date:** 1 December 2026, 10:00 UTC. **Decided by:** Josh, yes to all five question recommendations and to the top-ten list in the mechanism review.
@@ -3573,6 +3581,5 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** each closes a gap the 1 December mechanism review found: an accepted patient on nobody's list, a skipped box holding up a bed, endings that left a bed held, and steps that could not be put right.
 - **Boundary:** the Tools Ready figure already used the shared Ready (NA3-05); a test now holds it. Where a journey starts (A9-13, D-76), the observation level on every pull (D-188), the accept dialog itself (Q93) and the legal-form gate on discharge are unchanged. An ED outcome itself still has no Undo. Synthetic data only.
 - **Mock-ups:** approved by Josh on 2 December 2026 (decision card, 00:33 UTC).
-- **Numbering:** D-328 is claimed by open PR #1758 (full wards accept and wait for a bed).
 
 The next free number is D-330.

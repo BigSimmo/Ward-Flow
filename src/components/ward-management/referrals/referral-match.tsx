@@ -99,6 +99,7 @@ import {
   unitTurnaroundSource,
 } from "@/components/ward-management/ward-turnaround-priority";
 import {
+  acceptsWaitingForBed,
   eligibility,
   candidateReason,
   placementFit,
@@ -903,7 +904,9 @@ export function ReferralMatchView({
   // Audit 1, Josh 20 Oct (CS-03, WP-05): no ward starts picked. Accept waits for the coordinator's tap.
   const pick = phonePick === undefined ? undefined : candidates.find((c) => c.unit.id === phonePick);
   const acceptUnavailable = candidates.length === 0 ? "No unit to accept at in this network." : "Choose a ward first.";
-  const pickPlain = pick !== undefined && candidateAccepts(pick) && !needsGenderPlacement(pick.unit.id);
+  // D-328 (Josh, 1 Dec 2026): a ward the person fits with no bed now accepts plainly, waiting for a bed.
+  const pickAccepts = pick !== undefined && (candidateAccepts(pick) || acceptsWaitingForBed(pick.verdict));
+  const pickPlain = pick !== undefined && pickAccepts && !needsGenderPlacement(pick.unit.id);
   /* Audit 2 E-07: says when this ward's Ready beds are all promised to earlier yeses. Refuses nothing. */
   const pickPromised =
     pick !== undefined && turnaroundState
@@ -921,11 +924,11 @@ export function ReferralMatchView({
   const pickGenderForm =
     pick !== undefined &&
     needsGenderPlacement(pick.unit.id) &&
-    (candidateAccepts(pick) ||
+    (pickAccepts ||
       (pick.verdict.gates.some((gate) => gate.gate === "gender_designation" && !gate.pass) &&
         pick.verdict.gates.filter((gate) => !gate.pass).length === 1));
   /* D-77: a ward that does not fit is accepted only through Clinical override, behind the one button. */
-  const pickNeedsOverride = pick !== undefined && !candidateAccepts(pick) && !pickGenderForm;
+  const pickNeedsOverride = pick !== undefined && !pickAccepts && !pickGenderForm;
   /* M14(a) (D-210 (Josh, 14 Nov 2026)): Clinical override is offered only when every failing check is
      one a recorded reason can answer, the engine's own rule (`SUITABILITY_GATES`). */
   const pickOverrideRefused = pickNeedsOverride && !placementFit(pick.verdict).overridable;
@@ -1188,13 +1191,17 @@ export function ReferralMatchView({
             </p>
           ) : noBed ? (
             <p className={ph.matchHint} role="alert" data-testid="ward-referral-match-no-bed">
-              {phone !== undefined
-                ? "No unit accepts this referral right now."
-                : !aFreeBedCouldChangeThis(noBed)
-                  ? `No unit in this network can take this patient. All ${noBed.total} are ruled out for clinical, legal or cohort reasons, not for want of a bed.`
-                  : noBed.notSuitable === 0
-                    ? `No unit accepts this referral right now. ${noBed.noBedFree > 0 ? `${noBed.noBedFree} of ${noBed.total} have no free bed` : `${noBed.total} of ${noBed.total} ${staleCountClause(noBed.staleSinceMinutes)}`}${noBed.noBedFree > 0 && noBed.capacityUnknown > 0 ? ` and ${noBed.capacityUnknown} ${staleCountClause(noBed.staleSinceMinutes)}` : ""}, so this may change.`
-                    : `No unit accepts this referral right now. ${noBed.notSuitable} of ${noBed.total} are ruled out for reasons a free bed alone will not change. The remaining ${noBed.total - noBed.notSuitable} turn on a bed.`}
+              {/* D-328 (Josh, 1 Dec 2026): wards run near full, so a ward with no bed now that the
+                  person fits is a yes waiting for a bed, not a dead end. */}
+              {tier2Candidates.some((candidate) => acceptsWaitingForBed(candidate.verdict))
+                ? "No ward has a ready bed right now. A ward that fits can still accept and wait for a bed."
+                : phone !== undefined
+                  ? "No unit accepts this referral right now."
+                  : !aFreeBedCouldChangeThis(noBed)
+                    ? `No unit in this network can take this patient. All ${noBed.total} are ruled out for clinical, legal or cohort reasons, not for want of a bed.`
+                    : noBed.notSuitable === 0
+                      ? `No unit accepts this referral right now. ${noBed.noBedFree > 0 ? `${noBed.noBedFree} of ${noBed.total} have no free bed` : `${noBed.total} of ${noBed.total} ${staleCountClause(noBed.staleSinceMinutes)}`}${noBed.noBedFree > 0 && noBed.capacityUnknown > 0 ? ` and ${noBed.capacityUnknown} ${staleCountClause(noBed.staleSinceMinutes)}` : ""}, so this may change.`
+                      : `No unit accepts this referral right now. ${noBed.notSuitable} of ${noBed.total} are ruled out for reasons a free bed alone will not change. The remaining ${noBed.total - noBed.notSuitable} turn on a bed.`}
             </p>
           ) : null}
           {phone === undefined && everyCandidateUnrecorded ? (
@@ -1424,7 +1431,10 @@ export function ReferralMatchView({
                           ? `Clinical override for ${pick.unit.name}`
                           : pickGenderForm
                             ? `Check placement at ${pick.unit.name}`
-                            : `Accept at ${pick.unit.name}`}
+                            : candidateAccepts(pick)
+                              ? `Accept at ${pick.unit.name}`
+                              : // D-328: said on the button, so nobody thinks a bed is promised.
+                                `Accept at ${pick.unit.name}, wait for a bed`}
                   </span>
                 </Button>
               </>
