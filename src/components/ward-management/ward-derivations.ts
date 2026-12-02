@@ -180,6 +180,12 @@ export const bedReleaseStateLabels: Record<BedReleaseState, string> = {
  *  a member of `bedReleaseStateLabels` above: being stuck is not one of the three stages, it sits
  *  on top of one, and a screen renders both — "Confirmed" and "Blocked" together are the whole
  *  point of the change. Named once here so no screen types the word itself. */
+/**
+ * D-330 item 1: the one network row for people who fit a ward that only lacks a free bed. Its id
+ * keeps the no-eligible-bed prefix, so Alerts and the badge count it with that category.
+ */
+export const ALL_WARDS_FULL_INBOX_ID = `${INBOX_CATEGORIES.no_eligible_bed.idPrefix}all-wards-full`;
+
 export const BED_RELEASE_BLOCKED_LABEL = "Held up";
 
 /**
@@ -852,14 +858,41 @@ export function buildActionInbox(
         ),
       ),
   );
-  for (const movement of noEligibleBed) {
+  // D-330 item 1 (Josh, 2 Dec 2026): wards run near 100% full, so "no bed anywhere" is the normal
+  // state, not an emergency for each person. A person who fits a ward that only lacks a free bed
+  // (D-328: the ward can be asked and can accept, waiting for a bed) is counted in ONE network row.
+  // The red row per person stays for someone no ward suits at all.
+  const fitsAFullWard = (movement: Movement) =>
+    eligibleCandidatesAmong(movement, units, now, units.length).some(
+      (candidate) => !candidate.unit.isClosed && placementFit(candidate.verdict, INFORMATIONAL_GATES).kind === "no_bed",
+    );
+  const waitingForBed = noEligibleBed.filter(fitsAFullWard);
+  if (waitingForBed.length > 0) {
+    // The same category as the per-person rows below, so it is pushed as a value, not a new block.
+    const allWardsFull: InboxItem = {
+      id: ALL_WARDS_FULL_INBOX_ID,
+      kind: INBOX_CATEGORIES.no_eligible_bed.kind,
+      tone: "warning",
+      icon: CircleAlert,
+      title: `All wards full: ${waitingForBed.length} waiting`,
+      detail:
+        waitingForBed.length === 1
+          ? "This person fits a ward that has no bed free now. They stay on the waiting list."
+          : "These people fit a ward that has no bed free now. They stay on the waiting list.",
+      owner: "Bed coordinator",
+      movementId: "",
+      href: "/bedchart/movements",
+    };
+    items.push(allWardsFull);
+  }
+  for (const movement of noEligibleBed.filter((movement) => !waitingForBed.includes(movement))) {
     items.push({
       id: `${INBOX_CATEGORIES.no_eligible_bed.idPrefix}${movement.id}`,
       kind: INBOX_CATEGORIES.no_eligible_bed.kind,
       tone: "danger",
       icon: CircleAlert,
       title: "No eligible bed: shown to the bed coordinator",
-      detail: "No ward in the network is currently eligible; the patient stays on the waiting list",
+      detail: "No ward in the network suits this person; the patient stays on the waiting list",
       owner: "Bed coordinator",
       movementId: movement.id,
     });

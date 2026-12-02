@@ -328,6 +328,35 @@ export const DELAYED_DISCHARGE_REASON_SHORT: Record<DelayedDischargeReason, stri
 };
 
 /**
+ * D-330 item 2 (Josh, 2 Dec 2026): who chases a held-up discharge, and by when. The longest delays
+ * (housing, NDIS, guardianship, aged care) wait on outside services, so each gets an owner on the
+ * team and a chase-by day. Chosen, never typed; a role, never a person's name.
+ */
+export const DELAY_OWNERS = ["social_work", "ward", "community_team", "coordinator"] as const;
+export type DelayOwner = (typeof DELAY_OWNERS)[number];
+
+export const DELAY_OWNER_LABELS: Record<DelayOwner, string> = {
+  social_work: "Social work",
+  ward: "Ward team",
+  community_team: "Community mental health team",
+  coordinator: "Bed coordinator",
+};
+
+/** The owner offered first for each reason. The ward can choose another. */
+export const DEFAULT_DELAY_OWNER: Record<DelayedDischargeReason, DelayOwner> = {
+  "Accommodation / Housing": "social_work",
+  NDIS: "social_work",
+  "SAT / Public Guardian": "social_work",
+  "RACF / Aged Care": "social_work",
+  "Social / Family": "social_work",
+  Several: "ward",
+};
+
+export function isDelayOwner(value: unknown): value is DelayOwner {
+  return typeof value === "string" && (DELAY_OWNERS as readonly string[]).includes(value);
+}
+
+/**
  * Why a pull was released — the bed given back before the person ever reached it.
  *
  * Chosen never typed, like every fixed list in `ward-change-reasons.ts`, and about THE NETWORK OR
@@ -821,6 +850,10 @@ export type Admission = {
   clinicallyReadySince?: Instant | null;
   /** Why a clinically ready person has not gone, from `DELAYED_DISCHARGE_REASONS`. */
   delayedDischargeReason?: DelayedDischargeReason | null;
+  /** D-330 item 2: who chases the delay, from `DELAY_OWNERS`. Absent in older saves. */
+  delayedDischargeOwner?: DelayOwner | null;
+  /** D-330 item 2: the Perth midnight of the day to chase it by. Absent when not set. */
+  delayedDischargeChaseBy?: Instant | null;
   /** Criteria led discharge (D-60): set by the treating psychiatrist for a voluntary patient only. */
   dischargeCriteria?: DischargeCriteriaRecord | null;
   /**
@@ -860,6 +893,8 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   dischargeBarrier: true,
   clinicallyReadySince: true,
   delayedDischargeReason: true,
+  delayedDischargeOwner: true,
+  delayedDischargeChaseBy: true,
   dischargeCriteria: true,
   stepDownCandidate: true,
   state: true,

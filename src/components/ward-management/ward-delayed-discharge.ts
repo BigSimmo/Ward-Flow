@@ -3,13 +3,15 @@
 // day, with the one reason it has not ended. Pure derivations, plus the two discharge-reason event
 // shapes (moved out of `ward-flow-events.ts` to keep it under its line cap).
 import {
+  DELAY_OWNER_LABELS,
   DELAYED_DISCHARGE_REASON_SHORT,
   DELAYED_DISCHARGE_REASONS,
   type Admission,
+  type DelayOwner,
   type DelayedDischargeReason,
   type DischargeBarrier,
 } from "./ward-admissions";
-import { daysBetween, MINUTES_PER_DAY, perthDateLabel, type Instant } from "./ward-clock";
+import { daysBetween, dayOf, MINUTES_PER_DAY, perthDateLabel, type Instant } from "./ward-clock";
 import type { WardFlowRole } from "./ward-flow-roles";
 
 /** The long-stay hold-up, and (item 5, Josh, 9 Nov 2026) clinically ready since a day and why not gone. */
@@ -29,21 +31,50 @@ export type DischargeReasonEvent =
       now: Instant;
       actingUnitId?: string;
       admissionId: string;
-      ready: { since: Instant; reason: DelayedDischargeReason } | null;
+      /** D-330 item 2: `owner` and `chaseBy` (a Perth midnight, today or later) are optional. */
+      ready: { since: Instant; reason: DelayedDischargeReason; owner?: DelayOwner; chaseBy?: Instant } | null;
     };
 
 /** One stay's current record: since when, why not gone, and whole days delayed so far. */
-export type ClinicallyReadyLine = { since: Instant; reason: DelayedDischargeReason; days: number };
+export type ClinicallyReadyLine = {
+  since: Instant;
+  reason: DelayedDischargeReason;
+  days: number;
+  /** D-330 item 2: who chases it, and the day to chase it by, when recorded. */
+  owner?: DelayOwner;
+  chaseBy?: Instant;
+  /** True once the chase-by day has passed with the person still on the ward. */
+  chaseOverdue?: boolean;
+};
 
 /** The stay's clinically ready record, or null when none is recorded (or it is half recorded). */
 export function clinicallyReadyOf(
-  admission: Pick<Admission, "clinicallyReadySince" | "delayedDischargeReason">,
+  admission: Pick<
+    Admission,
+    "clinicallyReadySince" | "delayedDischargeReason" | "delayedDischargeOwner" | "delayedDischargeChaseBy"
+  >,
   now: Instant,
 ): ClinicallyReadyLine | null {
   const since = admission.clinicallyReadySince;
   const reason = admission.delayedDischargeReason;
   if (typeof since !== "number" || !Number.isFinite(since) || !reason) return null;
-  return { since, reason, days: Math.max(0, daysBetween(since, now)) };
+  const line: ClinicallyReadyLine = { since, reason, days: Math.max(0, daysBetween(since, now)) };
+  if (admission.delayedDischargeOwner) line.owner = admission.delayedDischargeOwner;
+  const chaseBy = admission.delayedDischargeChaseBy;
+  if (typeof chaseBy === "number" && Number.isFinite(chaseBy)) {
+    line.chaseBy = chaseBy;
+    line.chaseOverdue = dayOf(now) > dayOf(chaseBy);
+  }
+  return line;
+}
+
+/** "Social work · chase by 6 Dec", "Chase by 6 Dec has passed", or null when neither is recorded. */
+export function delayChaseText(line: ClinicallyReadyLine, dayZero: Date | null): string | null {
+  const owner = line.owner ? DELAY_OWNER_LABELS[line.owner] : null;
+  if (line.chaseBy === undefined || dayZero === null) return owner;
+  const day = perthDateLabel(line.chaseBy, dayZero, { day: "numeric", month: "short" });
+  const chase = line.chaseOverdue ? `chase by ${day} has passed` : `chase by ${day}`;
+  return owner ? `${owner} · ${chase}` : chase.charAt(0).toUpperCase() + chase.slice(1);
 }
 
 /** "Ready since 4 Nov · Housing · 5 days"; without a calendar, "Ready 5 days · Housing". */

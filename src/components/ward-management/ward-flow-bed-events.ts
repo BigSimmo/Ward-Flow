@@ -2,7 +2,7 @@ import { updateExpectedDischargeDate } from "./ward-expected-discharge-update";
 import { endPreparationForSeatedBed } from "./ward-bed-numbers";
 import { appendRefreshRequest } from "./ward/ward-buzz-keys";
 import { type CountedFigure, nextUnchangedShifts } from "./capacity/shift-confirmations";
-import { isDelayedDischargeReason, isDischargeBarrier, liveMovementForAdmission } from "./ward-admissions";
+import { isDelayOwner, isDelayedDischargeReason, isDischargeBarrier, liveMovementForAdmission } from "./ward-admissions";
 import { dayOf, MINUTES_PER_DAY } from "./ward-clock";
 import { finiteInstant, type AuditDecision } from "./ward-audit";
 import { nextStepUndoSeq, withUndoRecord } from "./ward-undo";
@@ -802,11 +802,23 @@ export function reduceBedEvent(
         ) {
           return reject(state, event, "SET_CLINICALLY_READY date must fall between arrival and today");
         }
+        // D-330 item 2: an owner from the fixed list, and a chase-by day from today onward.
+        if (ready.owner !== undefined && !isDelayOwner(ready.owner)) {
+          return reject(state, event, "SET_CLINICALLY_READY owner must be chosen from DELAY_OWNERS");
+        }
+        if (
+          ready.chaseBy !== undefined &&
+          (!Number.isSafeInteger(ready.chaseBy) || dayOf(ready.chaseBy) < dayOf(event.now))
+        ) {
+          return reject(state, event, "SET_CLINICALLY_READY chase-by date must be today or later");
+        }
       }
       const updatedAdmission: Admission = {
         ...admission,
         clinicallyReadySince: ready?.since ?? null,
         delayedDischargeReason: ready?.reason ?? null,
+        delayedDischargeOwner: ready?.owner ?? null,
+        delayedDischargeChaseBy: ready?.chaseBy ?? null,
       };
       return {
         ...state,

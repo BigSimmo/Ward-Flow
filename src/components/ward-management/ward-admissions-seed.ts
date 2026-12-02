@@ -2,6 +2,7 @@ import { DISCHARGE_ROLE_LABELS } from "@/components/ward-management/ward-admissi
 import type {
   Admission,
   DelayedDischargeReason,
+  DelayOwner,
   FollowUpRecord,
   LeavingDestination,
   PlannedAdmission,
@@ -275,7 +276,13 @@ type OccupantExtras = {
     readonly items: readonly (readonly [DischargeCriterion, number | null])[];
   };
   /** Item 5: clinically ready this many whole days before the anchor's day, and why not gone. Synthetic. */
-  readonly ready?: { readonly daysAgo: number; readonly reason: DelayedDischargeReason };
+  readonly ready?: {
+    readonly daysAgo: number;
+    readonly reason: DelayedDischargeReason;
+    /** D-330 item 2: who chases it, and the chase-by day as whole days from the anchor's day. Synthetic. */
+    readonly owner?: DelayOwner;
+    readonly chaseInDays?: number;
+  };
 };
 
 /** A stable number from a text, so a ward's or record's sample values never shift between loads. */
@@ -512,6 +519,13 @@ function unitOccupants(
             clinicallyReadySince:
               (Math.floor(WARD_ADMISSIONS_ANCHOR / MINUTES_PER_DAY) - extras.ready.daysAgo) * MINUTES_PER_DAY,
             delayedDischargeReason: extras.ready.reason,
+            ...(extras.ready.owner ? { delayedDischargeOwner: extras.ready.owner } : {}),
+            ...(extras.ready.chaseInDays !== undefined
+              ? {
+                  delayedDischargeChaseBy:
+                    (Math.floor(WARD_ADMISSIONS_ANCHOR / MINUTES_PER_DAY) + extras.ready.chaseInDays) * MINUTES_PER_DAY,
+                }
+              : {}),
           }
         : {}),
       ...(extras?.criteria
@@ -680,7 +694,7 @@ const occupiedBeds: Admission[] = [
         blockReason: "Awaiting accommodation",
         confirmedHoursAgo: 26,
         patientId: "PT-G-AD-RPHS-01",
-        ready: { daysAgo: 5, reason: "Accommodation / Housing" },
+        ready: { daysAgo: 5, reason: "Accommodation / Housing", owner: "social_work", chaseInDays: 2 },
       },
     ],
     // Confirmed and NOT blocked, so the blocked cross-cut above is compared against something.
@@ -695,7 +709,7 @@ const occupiedBeds: Admission[] = [
     ["Female", "Perth Metropolitan", 3, null, { awayAtEdHoursAgo: 6, patientId: "PT-G-AD-RPHS-04" }],
     ["Male", "Great Southern", 12, 4, { awayAtEdHoursAgo: 1, patientId: "PT-029" }],
     ["Female", "Perth Metropolitan", 45, 6, { patientId: "PT-032" }],
-    ["Male", "Perth Metropolitan", 130, -2, { patientId: "PT-033", ready: { daysAgo: 12, reason: "NDIS" } }],
+    ["Male", "Perth Metropolitan", 130, -2, { patientId: "PT-033", ready: { daysAgo: 12, reason: "NDIS", owner: "social_work", chaseInDays: -1 } }],
     ["Female", "Perth Metropolitan", 5, 9, { patientId: "PT-035" }],
     ["Male", "Perth Metropolitan", 20, 2, { patientId: "PT-034" }],
     ["Female", "Pilbara", 60, 8, { patientId: "PT-G-AD-RPHS-10" }],

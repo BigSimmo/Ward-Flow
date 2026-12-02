@@ -10,14 +10,27 @@ import type { DischargeDependency } from "./discharges/discharge-dependencies";
  * outstanding shows a warning that lists them and records the departure anyway. Criteria led
  * discharge (`ward-discharge-criteria.ts`) is separate and unchanged.
  */
-const DISCHARGE_CHECK_ITEMS = ["community_follow_up", "medicines", "carer_told", "gp_letter"] as const;
+// D-330 item 3 (Josh, 2 Dec 2026): legal status, safety plan and belongings join the list, still
+// advisory. A voluntary patient's legal line is "Not needed".
+const DISCHARGE_CHECK_ITEMS = [
+  "community_follow_up",
+  "medicines",
+  "legal_status",
+  "safety_plan",
+  "carer_told",
+  "gp_letter",
+  "belongings",
+] as const;
 export type DischargeCheckItem = (typeof DISCHARGE_CHECK_ITEMS)[number];
 
 const DISCHARGE_CHECK_LABELS: Record<DischargeCheckItem, string> = {
   community_follow_up: "Community follow-up booked",
   medicines: "Discharge medicines supplied",
+  legal_status: "Legal order ended, or order in place",
+  safety_plan: "Safety plan given",
   carer_told: "Carer or family told",
   gp_letter: "GP letter sent",
+  belongings: "Belongings returned",
 };
 
 export const DISCHARGE_CHECK_STATES = ["done", "not_needed", "outstanding"] as const;
@@ -145,7 +158,7 @@ const DEPENDENCY_FOR: Partial<Record<DischargeCheckItem, DischargeDependency["ki
 };
 
 /**
- * The four items, each with its state. A ticked item wins. Otherwise the follow-up and medicines
+ * The seven items, each with its state. A ticked item wins. Otherwise the follow-up and medicines
  * items show what the discharge dependency list says (outstanding included), else what the follow-up
  * record says, so the ward is not asked twice; anything else is outstanding.
  */
@@ -179,7 +192,7 @@ export function dischargeChecklist(input: DischargeChecklistInput): DischargeChe
   });
 }
 
-/** Settled items (done or not needed) out of the four, for the "2 of 4" tag. */
+/** Settled items (done or not needed) out of the seven, for the "2 of 7" tag. */
 export function dischargeChecklistTally(rows: readonly DischargeChecklistRow[]): { settled: number; total: number } {
   return { settled: rows.filter((row) => row.state !== "outstanding").length, total: rows.length };
 }

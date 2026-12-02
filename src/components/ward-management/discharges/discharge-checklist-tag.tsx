@@ -12,7 +12,7 @@ import styles from "./discharge-slipping-list.module.css";
 
 /**
  * Features 37 and 13 (9 Nov 2026) on a Discharges board row: how many of the four checklist items
- * are settled ("2 of 4"), and the community team's follow-up reply once it has given one. Item 22:
+ * are settled ("2 of 7"), and the community team's follow-up reply once it has given one. Item 22:
  * beside the reply, the date the community team first saw them, once it has recorded one.
  */
 export function DischargeChecklistTag({
