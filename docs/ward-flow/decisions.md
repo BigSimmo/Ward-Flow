@@ -3598,4 +3598,26 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audit found reports that reached nobody, training paper that looked real, a calm band hiding an unknown wait, workflow changes buried, a weekly report with no trend, and an audit list that could not answer "who, when".
 - **Boundary:** the full-ward referral fix is D-328 and is not part of this entry. D-311's view and print log is still not built (checked 2 December 2026); it stays owed. No layout change beyond the added lines, band, filters and card. Synthetic data only.
 
-The next free number is D-332.
+## D-340. Keep sex and bed-matching gender independent (3 December 2026)
+
+Josh's instruction for A4–A8 was “Honour all locked decisions (A1-A9) and preserved rulings (especially D-309 no transport legal-status prefill and D-290 Triage form hold).”
+
+Reading of A4 in the 3 December audit execution plan. Gender drives bed matching under D-313. Add patient shows Gender beside Sex and offers “Not yet recorded”. Entering either field leaves the other for staff to record. Josh subsequently asked to “defer the design changes for now please until I approve”. The visual form change awaits that review.
+
+## D-341. Keep global search on Find and one Help entry in the header (3 December 2026)
+
+Reading of A5 in the 3 December audit execution plan, under Josh's instruction quoted in D-340. Search BedChart and its keyboard shortcuts remain available on Find. Keep Help in the header and remove the duplicate rail entry. This navigation change awaits Josh's design review.
+
+## D-342. Count people in transit separately from people waiting in ED (3 December 2026)
+
+Reading of A6 in the 3 December audit execution plan, under Josh's instruction quoted in D-340. The Waiting in ED total and its list exclude people already in transit. Show that group separately and preserve the wider Open ED movements measure under D-268.
+
+## D-343. Move the Privacy navigation entry to About or Settings (3 December 2026)
+
+Reading of A7 in the 3 December audit execution plan, under Josh's instruction quoted in D-340. Keep the existing Privacy page and move its navigation entry out of clinical reports and reference. The navigation change awaits Josh's design review.
+
+## D-344. Require a reason for late post-downtime seclusion and restraint entries (3 December 2026)
+
+Reading of A8 in the 3 December audit execution plan, under Josh's instruction quoted in D-340. Staff recording a seclusion or restraint start or end more than 24 hours after the event must select “Late post-downtime entry”. Retain that reason on the audit record alongside the event and entry times. The existing rules apply at exactly 24 hours.
+
+The next free number is D-345.
