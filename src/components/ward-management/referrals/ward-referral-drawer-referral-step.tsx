@@ -606,7 +606,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                   {RISK_FLAG_LABELS[key]}
                 </label>
               ))}
-              {/* D-331 item 4: the explicit answer, exclusive with the ticks. */}
+              {/* D-332 item 4: the explicit answer, exclusive with the ticks. */}
               <label className={styles.checkChip} data-checked={!!riskFlags[NO_KNOWN_RISKS_KEY]}>
                 <input
                   type="checkbox"

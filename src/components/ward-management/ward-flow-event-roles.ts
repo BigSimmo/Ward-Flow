@@ -215,7 +215,7 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   SET_BED_PREPARATION: ["ward", "bed_manager", "coordinator"],
   RECORD_LEAVE_BED: ["ward", "coordinator"],
   END_LEAVE_BED: ["ward", "coordinator"],
-  // D-331 item 12: the ward retypes a leave return time, like recording the leave itself.
+  // D-332 item 12: the ward retypes a leave return time, like recording the leave itself.
   CHANGE_LEAVE_RETURN_TIME: ["ward", "coordinator"],
   // Owner approval 9 Oct 2026 (Patient page gate board). An absence is the ward's to record, like
   // leave. A community treatment order is the community team's, and the coordinator may record it

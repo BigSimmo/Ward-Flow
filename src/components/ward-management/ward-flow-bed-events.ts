@@ -687,7 +687,7 @@ export function reduceBedEvent(
     }
 
     case "CHANGE_LEAVE_RETURN_TIME": {
-      // D-331 item 12: a typed new return time, with the one it replaces kept on the leave bed.
+      // D-332 item 12: a typed new return time, with the one it replaces kept on the leave bed.
       const leaveBed = findLeaveBed(state, event.leaveBedId);
       if (!leaveBed) return reject(state, event, `no leave bed found for id ${event.leaveBedId}`);
       if (event.actingUnitId !== leaveBed.unitId) {

@@ -22,10 +22,13 @@ export function riskFlagLabel(flag: string): string {
 
 /** D-332 item 4: the draft's key for the explicit "No known risks" chip, beside the ticked flags. */
 export const NO_KNOWN_RISKS_KEY = "noKnownRisks";
-const NO_KNOWN_RISKS_LABEL = "No known risks";
+export const NO_KNOWN_RISKS_LABEL = "No known risks";
 
 /** What every screen says for a referral whose risk section was left untouched. */
 const RISKS_UNTOUCHED_LABEL = "None ticked on the referral";
+
+/** Shown while the risk section is unanswered, and the reason Send waits. */
+export const RISK_ANSWER_NEEDED = 'Tick the risks that apply, or choose "No known risks".';
 
 /** True when a draft's risk record holds an explicit answer: one tick, or "No known risks". */
 export function riskAnswered(draft: Readonly<Record<string, boolean>>): boolean {

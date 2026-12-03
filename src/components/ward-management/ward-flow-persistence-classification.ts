@@ -210,7 +210,7 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "DECLINE",
   "DECLINE_REFERRAL",
   "END_LEAVE_BED",
-  // D-331 item 12: ids, a role and a typed instant only; no free text.
+  // D-332 item 12: ids, a role and a typed instant only; no free text.
   "CHANGE_LEAVE_RETURN_TIME",
   "FLAG_BED_RELEASE",
   "FLAG_MOVEMENT_TURNAROUND_PRIORITY",

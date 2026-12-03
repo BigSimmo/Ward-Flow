@@ -1435,7 +1435,7 @@ export type WardFlowEvent =
     }
   | {
       /**
-       * D-331 (Josh, 2 Dec 2026), item 12: the ward retypes a leave's expected return time. The time
+       * D-332 (Josh, 2 Dec 2026), item 12: the ward retypes a leave's expected return time. The time
        * it replaces is kept on the leave bed (`LeaveBed.earlierReturns`). Typed, never calculated
        * (D-93). Not for an absence without leave, which has its own steps.
        */

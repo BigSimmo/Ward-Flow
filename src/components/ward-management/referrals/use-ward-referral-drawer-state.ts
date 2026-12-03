@@ -850,7 +850,7 @@ export function useWardReferralDrawerState({
     if (!URGENCY_LEVELS.some((tier) => String(tier) === shownUrgency))
       return community ? "Choose when the team should first make contact." : "Choose the referral urgency.";
     if (genderUnanswered) return GENDER_UNANSWERED;
-    // D-331 item 4: a tick, or "No known risks", before the referral is sent.
+    // D-332 item 4: a tick, or "No known risks", before the referral is sent.
     if (!riskAnswered(riskFlags)) return RISK_ANSWER_NEEDED;
     const shortForm = community ? communityReferralError(communityPurpose, documentation) : null;
     if (shortForm) return shortForm;
@@ -891,7 +891,7 @@ export function useWardReferralDrawerState({
     4 +
     (sendingWard ? 0 : 1) +
     (needsSendingTeam ? 1 : 0) +
-    // D-331 item 4: the risk answer.
+    // D-332 item 4: the risk answer.
     1 +
     // A ward referral's gender identity and, since A9-10, its bed security.
     (destType === "ward" ? 2 : 0) +

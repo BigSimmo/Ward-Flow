@@ -15,7 +15,7 @@ import {
 import type { RoleLimit } from "@/components/ward-management/ward-role-gate";
 import styles from "./patient-ward-change-card.module.css";
 
-/** "return": D-331 item 12, "Change return time" while the person is on leave. */
+/** "return": D-332 item 12, "Change return time" while the person is on leave. */
 export type WardChangeForm = "none" | "leave" | "discharge" | "return";
 export type LeaveKind = "off_ward" | "medical_trip";
 
@@ -112,7 +112,7 @@ export function PatientWardChangeCard({
   /** Mark absent, moved here from the old Leave cell so the On ward card has one action row. */
   onMarkAbsent?: () => void;
   /**
-   * D-331 (Josh, 2 Dec 2026), item 12: given while the person is on leave. The row then offers only
+   * D-332 (Josh, 2 Dec 2026), item 12: given while the person is on leave. The row then offers only
    * "Change return time", a typed day and time like Start leave's; the earlier time is kept.
    */
   onChangeReturn?: (expectedReturn: Instant) => void;

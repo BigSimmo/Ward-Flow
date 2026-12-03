@@ -203,7 +203,7 @@ export function inboxRowExists(state: WardFlowState, inboxItemId: string): boole
     return state.admissions.some((admission) => admission.id === admissionId);
   }
   // Match absentOnOrder: only a live stay on an order, or with no status recorded, can produce an
-  // absence row. D-331 item 2: fail-safe, so only a recorded Voluntary is left out.
+  // absence row. D-332 item 2: fail-safe, so only a recorded Voluntary is left out.
   const absencePrefix = INBOX_CATEGORIES.absent_without_leave.idPrefix;
   if (inboxItemId.startsWith(absencePrefix)) {
     const admissionId = inboxItemId.slice(absencePrefix.length);

@@ -797,7 +797,7 @@ export function PatientNowScreen({
       ...(psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised }),
     }));
   }
-  // D-331 item 12: the ward retypes the return time; the earlier one is kept on the leave bed.
+  // D-332 item 12: the ward retypes the return time; the earlier one is kept on the leave bed.
   function changeReturn(expectedReturn: number) {
     const leaveBed = stayLeaveBed;
     if (!leaveBed) return;

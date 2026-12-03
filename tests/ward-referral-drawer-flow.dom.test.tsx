@@ -351,7 +351,7 @@ describe("an ED referral's expected arrival time (PR #1474 review)", () => {
     expect(screen.queryByText(/for the expected arrival, or clear it/u)).not.toBeInTheDocument();
   });
 
-  it("D-331 item 4: the Referral step does not move on until a risk is ticked or No known risks is chosen", () => {
+  it("D-332 item 4: the Referral step does not move on until a risk is ticked or No known risks is chosen", () => {
     setup();
     fireEvent.click(within(screen.getByRole("group", { name: "Refer to" })).getByRole("button", { name: "ED" }));
     confirmCatchment();

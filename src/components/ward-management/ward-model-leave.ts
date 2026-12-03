@@ -49,7 +49,7 @@ export type LeaveBed = {
    */
   psychiatristAuthorised?: boolean;
   /**
-   * D-331 (Josh, 2 Dec 2026), item 12: each return time the ward replaced with "Change return time"
+   * D-332 (Josh, 2 Dec 2026), item 12: each return time the ward replaced with "Change return time"
    * (`CHANGE_LEAVE_RETURN_TIME`), oldest first: when it was changed, by which role, and the return
    * time it replaced. Field names the demo clock re-anchors (`at`, `expectedReturn`). Absent until
    * the first change.

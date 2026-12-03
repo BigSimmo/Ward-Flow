@@ -89,7 +89,7 @@ export type PatientNowPanelProps = {
   patientName: string;
   record: PatientNowRecord;
   recordLeave: (expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean) => void;
-  /** D-331 item 12: "Change return time" while on leave (`CHANGE_LEAVE_RETURN_TIME`). */
+  /** D-332 item 12: "Change return time" while on leave (`CHANGE_LEAVE_RETURN_TIME`). */
   changeReturn: (expectedReturn: number) => void;
   recordReturn: () => void;
   resolved: ResolvedPatientNow;
@@ -234,7 +234,7 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
   const movements = useOptionalWardFlowSelect("movements")?.movements;
   const stayMovement =
     stay?.movementId != null ? movements?.find((movement) => movement.id === stay.movementId) : undefined;
-  // D-331 item 12: on leave (not absent), the same row offers only "Change return time".
+  // D-332 item 12: on leave (not absent), the same row offers only "Change return time".
   const onLeaveNow = mode === "leave" && stayLeaveBed !== undefined && !stayLeaveBed.absentWithoutLeave;
   const wardChangeRow =
     (mode === "ward" || onLeaveNow) && wardChangeOpen ? (
