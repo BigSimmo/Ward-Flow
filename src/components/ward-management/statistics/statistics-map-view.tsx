@@ -600,7 +600,7 @@ function MapPresentation({
           ]
         : lens === "dis"
           ? [
-              { value: String(statisticsCountText(network.dischargedToday)), label: "Left today" },
+              { value: String(statisticsCountText(network.dischargedToday)), label: "Left since midnight" },
               { value: String(statisticsCountText(network.dueToday)), label: "Expected to leave today" },
               {
                 value: String(statisticsCountText(network.blocked)),

@@ -558,6 +558,7 @@
   white-space: nowrap;
 }
 
+.priorityBadge[data-priority="needs_decision"],
 .priorityBadge[data-priority="overdue"] {
   border-color: var(--ward-danger);
   background: var(--ward-danger-soft);
@@ -1252,7 +1253,9 @@
   border-color: var(--ward-border-strong);
 }
 
+:global([data-theme="dark"]) .priorityBadge[data-priority="needs_decision"],
 :global([data-theme="dark"]) .priorityBadge[data-priority="overdue"],
+:global(.dark) .priorityBadge[data-priority="needs_decision"],
 :global(.dark) .priorityBadge[data-priority="overdue"] {
   border-color: var(--ward-danger);
   color: var(--ward-danger);

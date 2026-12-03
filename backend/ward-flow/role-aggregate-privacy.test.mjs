@@ -227,7 +227,6 @@ test("executive archive hydration precedes service scope, prefers live ids and r
   });
   assertExecutiveSnapshot(await boundary.store.read(actorId, boundary.view));
   for (const options of [
-    { count: 5001 },
     { count: 1 },
     { archived: [{ collection: "patients", record_id: "unknown", closed_at: 0, body: { id: "unknown" } }] },
   ]) {
@@ -235,6 +234,43 @@ test("executive archive hydration precedes service scope, prefers live ids and r
     await assert.rejects(invalid.store.read(actorId, invalid.view), /Executive reporting is unavailable/);
     assert.equal(invalid.counts().projections, 0);
   }
+});
+
+// D-338: past 5,000 archived rows the report is drawn from the newest 5,000 and says so, instead of
+// staying "unavailable" for good.
+test("an executive report past 5,000 archived rows is drawn from the newest and flagged", async () => {
+  const alert = (/** @type {number} */ index) => ({
+    id: `SYN-CUT-${index}`,
+    title: "Synthetic",
+    message: "Synthetic",
+    severity: "advisory",
+    category: "capacity_gridlock",
+    targetScope: "all",
+    targetScopeLabel: "All wards",
+    durationMinutes: 60,
+    dispatchedAt: 0,
+    expiresAt: 60,
+    dispatchedByRole: "coordinator",
+    dispatchedByName: "Synthetic desk",
+    status: "stood_down",
+    stoodDownAt: 0,
+    acknowledgedUnits: [],
+  });
+  const archived = Array.from({ length: 5000 }, (_, index) => ({
+    collection: "broadcastAlerts",
+    record_id: `SYN-CUT-${index}`,
+    closed_at: 0,
+    body: alert(index),
+  }));
+  const cut = executiveBoundary({ archived, count: 5001 });
+  const snapshot = await cut.store.read(actorId, cut.view);
+  assert.equal(snapshot.archiveCutShort, true);
+  assert.equal(snapshot.report.network.asAt.now, snapshot.now);
+  const whole = executiveBoundary();
+  assert.equal("archiveCutShort" in (await whole.store.read(actorId, whole.view)), false);
+  // A short read below the limit is still refused: a missing tail never reads as zero.
+  const short = executiveBoundary({ archived: archived.slice(0, 10), count: 5001 });
+  await assert.rejects(short.store.read(actorId, short.view), /Executive reporting is unavailable/);
 });
 
 // D-125 (audit M113): a service executive's report refused with "Executive reporting is

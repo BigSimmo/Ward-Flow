@@ -114,12 +114,12 @@ describe("Statistics and outage trims (UX audit 21 Oct 2026)", () => {
     expect(screen.getByTestId("ward-downtime-print")).toHaveTextContent("Print or save PDF");
   });
 
-  it("opens a hospital's details under its own row, not beside the chart", () => {
+  it("opens a hospital's details under its own row, not beside the chart", async () => {
     const units = allUnits().slice(0, 4);
     render(<StatisticsCapacityChart units={units} bedReleases={[]} />);
     const rows = screen.getAllByRole("button", { name: /Show details\.$/u });
     fireEvent.click(rows[0]!);
-    const details = screen.getByTestId("capacity-details");
+    const details = await screen.findByTestId("capacity-details");
     expect(rows[0]!.nextElementSibling).toBe(details);
   });
 

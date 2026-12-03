@@ -74,6 +74,12 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for the clinical practice fixes (D-333, 3 December 2026, 5 cited files). Baseline was `main` at `fcd29629e`; every cited line, and every refusal's source line, was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- `ward-flow-bed-events.ts`, `ward-flow-storage-validation.ts`: `SET_CLINICALLY_READY` may carry a delay owner from `DELAY_OWNERS` and a chase-by day of today or later, and refuses an unlisted owner or an earlier day. The event's notes and two new refusals are added; the other guards are unchanged.
+- `ward-derivations.ts`, `ward-board-clinically-ready.tsx`: derivation and screen only. No dispatch, role or guard changed.
+- `ward-inbox-reducer.ts` (review fix): the one "All wards full" row (`ALL_WARDS_FULL_INBOX_ID`) counts as waiting, not act now, and `ACKNOWLEDGE_INBOX_ITEM`, ownership and snooze accept it while any open journey has no ward accepted. The per-person no-eligible-bed rows and every other inbox guard are unchanged.
+
 Source digests re-reviewed for the D-332 follow-up (3 December 2026), after main was merged in: `patients/patient-now-screen.tsx`, `referrals/use-ward-referral-drawer-state.ts`, `ward-flow-bed-events.ts`, `ward-flow-event-roles.ts`, `ward-flow-events.ts`, `ward-flow-record-legal-events.ts`, `ward-flow-reducer.ts` and `ward-inbox-reducer.ts`. New: the `CHANGE_LEAVE_RETURN_TIME` event (ward and coordinator, keeps the earlier return time on the leave bed), a typed CTO end time, the inbox snooze counting a missing legal status as on an order, and the referral send waiting for a risk answer. In `patient-now-screen.tsx` the leave, ED, return and discharge saves now share one helper, so each of its eight cited lines was re-pointed at that action's own dispatch line. No other dispatch, payload, role or guard changed.
 
 Source digests re-reviewed again for two D-332 review fixes (3 December 2026): `ward-flow-record-legal-events.ts`, `ward-flow-storage-validation.ts`, `ward-patients.ts`, `ward-legal-order-rules.ts` and `movements/movement-workflow-actions.tsx`. An ended community treatment order now keeps its typed end time when the next order is recorded, and a same-code continuation with no end time now says the earlier end time will no longer be shown. Cited lines were mapped by a line diff and none sat on a changed line.
@@ -96,6 +102,13 @@ Source digests re-reviewed for the audit remediation PR (3 December 2026, 6 cite
 - `ward-flow-protected-record-events.ts`: a comment only (seeded governance entries are reviewable in demo mode only).
 - `ward-flow-reducer.ts`: the demo overlays moved to `ward-seed-demo-overlays.ts`, which skips them in a live shared build. No event, role or guard changed.
 - `community-screen.tsx`: a shared workspace shows no demo UMRN and no Midland demo count. No dispatch, payload or role changed.
+
+Source digests re-reviewed for D-334 to D-337 (3 December 2026, data engine audit fixes, 5 cited files, 328 citations). Baseline was `main` at `ed6e7d5f`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was). Re-run after merging `main` at `30be6d0d` and again at `dd3f149a` (338 citations each time, none flagged).
+
+- `ward-flow-events.ts`, `ward-flow-event-roles.ts`, `ward-flow-referral-answer-events.ts`: a new coordinator-only `WITHDRAW_REFERRAL_ACCEPTANCE` (D-334) is added beside the existing cases; no cited event's handler, payload or roles changed.
+- `ward-flow-record-stay-events.ts`: `RECORD_LEAVING` now also closes an open ward-to-ward transfer referral for the departing stay (D-335); its note above says so. No other cited event changed.
+- `ward-flow-protected-record-events.ts` (and a second pass on `ward-flow-record-stay-events.ts`, 41 citations, baseline `20d5eb3a`): `RECORD_PATIENT_DISCHARGE` closes the same open transfer, and only ward arms close; a community follow-up arm stays (review finding, 3 December 2026). Its note above says so.
+- `ward-flow-reducer.ts`: the shared bed release gives a seeded hold on a ward of one bed kind back as that kind (an all-locked ward no longer gains a free open bed). No route, role or place rule changed.
 
 Source digests re-reviewed for D-328 (2 December 2026, full wards accept and wait for a bed, 8 cited files). Baseline was `main` at `ce5452fb6`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 

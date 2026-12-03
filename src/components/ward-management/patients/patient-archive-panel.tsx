@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -94,7 +95,7 @@ export function PatientArchivePanel({ patientId, displayName }: { patientId: Pat
             onProblem={(outcome) => {
               setProblem(
                 outcome?.status === "refused"
-                  ? `The record was not archived. ${outcome.message ?? "It may have care recorded against it now."}`
+                  ? `The record was not archived. ${outcome.message ? refusalReasonText(outcome.message) : "It may have care recorded against it now."}`
                   : (outcome?.message ??
                       "Archive is not confirmed. Keep this page open and press Retry in the save status before making it again."),
               );
@@ -182,7 +183,10 @@ function ArchiveConfirm({
           const said = (undone: WardCommandOutcome | void) =>
             toast.push(
               undone && undone.status !== "accepted"
-                ? { tone: "warning", title: `Not recorded: ${undone.message ?? "The Undo was refused."}` }
+                ? {
+                    tone: "warning",
+                    title: `Not recorded: ${undone.message ? refusalReasonText(undone.message) : "The Undo was refused."}`,
+                  }
                 : { tone: "info", title: undoneToastTitle("Record archived", displayName) },
             );
           const completion = raise("UNDO_PATIENT_RECORD", {

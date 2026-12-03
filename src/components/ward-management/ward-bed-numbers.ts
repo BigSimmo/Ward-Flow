@@ -32,7 +32,7 @@ export function isMixedWard(unit: Pick<Unit, "beds" | "lockedBeds">): boolean {
 }
 
 /** The one kind every bed on a ward that is not mixed has, or undefined on a mixed ward. */
-function wardOnlyKind(unit: Pick<Unit, "beds" | "lockedBeds">): BedKind | undefined {
+export function wardOnlyKind(unit: Pick<Unit, "beds" | "lockedBeds">): BedKind | undefined {
   if (unit.lockedBeds <= 0) return "open";
   if (unit.lockedBeds >= unit.beds) return "locked";
   return undefined;

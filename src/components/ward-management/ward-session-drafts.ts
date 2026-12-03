@@ -130,6 +130,11 @@ export function setDraftAccessContext(context: string): boolean {
   return true;
 }
 
+/** Whether the drafts held belong to another account than this one (D-338 item 5): the demo's own placeholder owns none. */
+export function draftAccountDiffers(actorId: string): boolean {
+  return account !== "synthetic-demo" && account !== actorId;
+}
+
 export function setDraftAccount(next: string): void {
   // Start the bounded local recovery window when the account is connected, not on its first keystroke.
   sessionDetails();

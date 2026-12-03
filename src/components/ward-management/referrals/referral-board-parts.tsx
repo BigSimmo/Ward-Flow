@@ -157,7 +157,8 @@ export function declineReasonWords(reason: string | undefined): string {
 }
 
 export function isOverdue(referral: Referral, now: Instant): boolean {
-  return getReferralPriority(referral, now) === "overdue";
+  const priority = getReferralPriority(referral, now);
+  return priority === "overdue" || priority === "needs_decision";
 }
 
 /** The tier's own window, or the any-tier one if that is shorter (Josh's defaults, not legal limits). */
@@ -479,7 +480,8 @@ export function WaitCell({ referral, now }: { referral: Referral; now: Instant }
       <b>{waited}</b>
       <span>
         {overdue ? <StatusGlyph tone="danger" size={12} /> : null}
-        {due}
+        {/* D-338 item 4: past 72 hours the row says what it needs, not only how late it is. */}
+        {getReferralPriority(referral, now) === "needs_decision" ? "Needs a decision" : due}
       </span>
     </span>
   );

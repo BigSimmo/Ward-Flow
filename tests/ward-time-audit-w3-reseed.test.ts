@@ -102,6 +102,22 @@ describe("whole Perth days", () => {
     }
   });
 
+  it("keeps a seeded chase-by day the same days ahead when the board is on another day (D-333 item 2)", () => {
+    for (const offset of [MINUTES_PER_DAY + 300, 2 * MINUTES_PER_DAY - 1, 300]) {
+      const state = seedWardFlowStateAt(offset);
+      const pinned = seedWardFlowState();
+      const chased = state.admissions.filter((stay) => stay.delayedDischargeChaseBy != null);
+      expect(chased.length).toBeGreaterThan(0);
+      for (const stay of chased) {
+        const before = pinned.admissions.find((candidate) => candidate.id === stay.id)!;
+        expect(minuteOfDay(stay.delayedDischargeChaseBy!), stay.id).toBe(0);
+        expect(stay.delayedDischargeChaseBy! - stay.clinicallyReadySince!, stay.id).toBe(
+          before.delayedDischargeChaseBy! - before.clinicallyReadySince!,
+        );
+      }
+    }
+  });
+
   it("still moves time-of-event instants by the exact offset", () => {
     const state = seedWardFlowStateAt(768);
     const pinned = seedWardFlowState();

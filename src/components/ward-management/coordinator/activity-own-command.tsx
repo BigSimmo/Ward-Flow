@@ -101,13 +101,13 @@ function ActivityOwnCommandBody({ commandId, autoReview = false }: { commandId: 
       ) : null}
       {review.status === "loading" ? <p role="status">Checking your change…</p> : null}
       {review.status === "failed" ? (
-        <p role="status">Your change could not be checked. Review the current board.</p>
+        <p role="status">Your change could not be checked. It may or may not be saved. Review the current board.</p>
       ) : null}
       {review.status === "ready" ? (
         <>
           <p>
             {!receipt
-              ? "No receipt is available for this change. It may have expired. Check the current board."
+              ? "We cannot find a record of this change. Check the current board."
               : receipt.outcome === "refused"
                 ? "This change was refused. Nothing to undo."
                 : receipt.outcome === "partly"

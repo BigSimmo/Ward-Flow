@@ -23,7 +23,9 @@ import { referralDraftBlockedReason } from "./ed-blocked-reasons";
 import { readEdArrival } from "@/components/ward-management/ward-ed-arrival-time";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { allEmergencyDepartments, edById, siteByCode } from "@/components/ward-management/ward-sites";
-import { ArrivalTimeModal } from "@/components/ward-management/referrals/arrival-time-modal";
+import dynamic from "next/dynamic";
+import { withLoadRetry } from "@/components/ward-management/load-retry";
+import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 import { useIsPhone, useIsTabletPortrait, useMediaQuery, useOptionalToast } from "@/components/wf";
 import { EdElsewhereLinks, EdNeedsYou } from "./ed-needs-you";
 import styles from "./ed.module.css";
@@ -89,6 +91,12 @@ import { useEdExaminationSave } from "./use-ed-examination-save";
  *   ed-screen-patient-dialog.tsx the patient record dialog
  */
 export { edReferralClockLines } from "./ed-screen-model";
+
+// The arrival plan is closed until an ED reader opens it. Keep its read helpers in the board.
+const loadArrivalTimeModal = () =>
+  import("@/components/ward-management/referrals/arrival-time-modal").then((module) => module.ArrivalTimeModal);
+const ArrivalTimeModal = dynamic(withLoadRetry(loadArrivalTimeModal, "Arrival plan did not load"));
+preloadWhenIdle(loadArrivalTimeModal);
 
 type EdScreenProps = {
   edId: string;

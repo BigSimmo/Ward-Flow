@@ -642,7 +642,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
         `Session data for this tab cleared.${operational && !sharedEnabled ? " The demonstration has restarted." : ""}`,
       );
     } catch {
-      showToast("Session data could not be cleared. Close the browser to clear it.");
+      showToast("Session data could not be cleared. Clear this site's browser data before sharing the device.");
     }
   };
 

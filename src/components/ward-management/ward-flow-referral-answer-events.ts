@@ -3,6 +3,8 @@ import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
 import { referralIntakeError, referrerPhoneError } from "./referrals/referral-submission";
 import { alternativeListPosition, alternativesConsideredError } from "./referrals/referral-alternatives";
 import { type AuditDecision } from "./ward-audit";
+import { acceptedWardArm, reopenedWardArm } from "./referrals/referral-arm-reopen";
+import { stepBackReasonLabels } from "./ward-model-vocabulary";
 import { GENDER_PLACEMENT_REASONS, GENDER_PLACEMENT_REFUSAL } from "@/components/ward-management/ward-change-reasons";
 import { type Instant } from "@/components/ward-management/ward-clock";
 import { isTentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
@@ -80,7 +82,8 @@ export type ReferralAnswerEvent = Extract<
       | "HOLD_REFERRAL_BED"
       | "RELEASE_REFERRAL_BED"
       | "DECLINE_REFERRAL"
-      | "WITHDRAW_ACCEPTANCE";
+      | "WITHDRAW_ACCEPTANCE"
+      | "WITHDRAW_REFERRAL_ACCEPTANCE";
   }
 >;
 
@@ -1378,6 +1381,76 @@ export function reduceReferralAnswerEvent(
      * The coordinator undoes a ward's "yes" (rulings E and F). See `WITHDRAW_ACCEPTANCE` in
      * `ward-flow-events.ts`.
      */
+    /**
+     * D-334 (Josh, 2 Dec 2026): the coordinator takes back a ward's "yes" on a referral that has no
+     * bed journey (a ward-to-ward transfer, for example), after the 5-minute Undo has run out. The
+     * answer goes back to waiting and a bed held for it is released in the same act. A referral
+     * with a journey uses `WITHDRAW_ACCEPTANCE` on that journey instead.
+     */
+    case "WITHDRAW_REFERRAL_ACCEPTANCE": {
+      const referral = findReferral(state, event.referralId);
+      if (!referral) return reject(state, event, `no referral found for id ${event.referralId}`);
+      if (!STEP_BACK_REASONS.includes(event.reason)) {
+        return reject(state, event, "WITHDRAW_REFERRAL_ACCEPTANCE reason must be chosen from STEP_BACK_REASONS");
+      }
+      const arm = acceptedWardArm(referral.destinations);
+      if (!arm) return reject(state, event, "No ward has accepted this referral, so there is nothing to take back");
+      if (state.movements.some((movement) => movement.referralId === referral.id && movement.closure === undefined)) {
+        return reject(state, event, "This referral has a bed journey; withdraw the acceptance on that journey");
+      }
+      if (
+        state.admissions.some(
+          (admission) =>
+            admission.referralId === referral.id && (admission.state === "pulled" || admission.state === "occupied"),
+        )
+      ) {
+        return reject(
+          state,
+          event,
+          "This referral already has a stay in a bed, so its acceptance cannot be taken back",
+        );
+      }
+      const unitId =
+        arm.acceptedUnitId ?? (arm.destination.kind === "psychiatric_ward" ? arm.destination.unitId : undefined);
+      const heldBed = arm.heldBedNumber !== undefined;
+      decision.outcome = "accepted";
+      decision.reasonCode = "none";
+      const next = replaceReferral(state, referral.id, {
+        ...referral,
+        destinations: referral.destinations.map((candidate) =>
+          candidate === arm ? reopenedWardArm(arm, event.now) : candidate,
+        ),
+      });
+      const reasonText = stepBackReasonLabels[event.reason].toLowerCase();
+      const notices = [
+        makeNotice(
+          event.now,
+          state.notices.length,
+          "acceptance_withdrawn_ward",
+          { role: "ward", placeId: unitId },
+          { referralId: referral.id, unitId },
+          `The coordinator withdrew this ward's acceptance of this referral${heldBed ? " and released the bed held for it" : ""} (${reasonText}). The patient is not coming unless this ward is asked again.`,
+        ),
+      ];
+      const referrer =
+        referral.source === "psychiatric_ward" && referral.originUnitId !== undefined
+          ? { role: "ward" as const, placeId: referral.originUnitId }
+          : referralReferrer(referral);
+      if (referrer) {
+        notices.push(
+          makeNotice(
+            event.now,
+            state.notices.length + 1,
+            "acceptance_withdrawn_referrer",
+            referrer,
+            { referralId: referral.id },
+            `The coordinator withdrew ${unitId === undefined ? "the ward" : unitName(state, unitId)}'s acceptance of this referral (${reasonText}). It is waiting for an answer again.`,
+          ),
+        );
+      }
+      return appendNotices(next, notices);
+    }
+
     case "WITHDRAW_ACCEPTANCE": {
       const movement = findMovement(state, event.movementId);
       if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);

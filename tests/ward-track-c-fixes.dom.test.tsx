@@ -214,12 +214,15 @@ describe("Track C Referral Matching fixes", () => {
 });
 
 describe("Track C Referral Board fixes", () => {
-  it("Decided table rows and mobile cards render selection buttons and open referral details", () => {
+  it("Decided table rows and mobile cards render selection buttons and open referral details", async () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <ReferralBoard />
       </WardFlowProvider>,
     );
+
+    fireEvent.click(screen.getByRole("tab", { name: /^History/u }));
+    await screen.findByTestId("ward-referral-board-decided");
 
     // Table row select button exists for decided referral RF-006
     const decidedRowButton = screen.getByTestId("ward-referral-board-select-decided-RF-006");

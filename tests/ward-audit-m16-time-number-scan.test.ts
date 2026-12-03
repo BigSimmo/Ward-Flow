@@ -264,7 +264,7 @@ const ALLOWED: readonly Allowed[] = [
   {
     file: "shell/ward-pwa-update.ts",
     expr: "30 * 60_000",
-    n: 1,
+    n: 2,
     why: "software timing: how often a returning app asks for a new version (D-276), not clinical",
   },
   {
@@ -334,6 +334,12 @@ const ALLOWED: readonly Allowed[] = [
     why: "an alternative figure listed for Josh to compare, not in use",
   },
 
+  {
+    file: "ward-clock.ts",
+    expr: "7 * 60",
+    n: 1,
+    why: "the night-shift working day starts at 07:00 (D-338 item 3), the same hour as the morning handover",
+  },
   {
     file: "ward-clock.ts",
     expr: "minutes < 120",

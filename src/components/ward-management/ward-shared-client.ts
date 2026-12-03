@@ -38,6 +38,7 @@ import {
   type ArchivedCollection,
   type HeldArchive,
 } from "./ward-shared-archive-delta";
+import { dropDanglingArchived } from "./ward-archive-links";
 import { reuseUnchangedPayload } from "./ward-shared-client-reuse";
 import type { WardExportKind } from "./ward-export-log";
 import type { SharedRecordAccess, SharedRecordView } from "./ward-shared-record-access-types";
@@ -458,8 +459,16 @@ export class SharedWorkspaceClient {
       }
       if (folded === "invalid" || folded === "reread" || !this.rawPayload) return;
       const { held, value } = reply;
-      const records: ArchivedRecords = { movements: [], referrals: [], broadcastAlerts: [] };
-      for (const entry of folded.entries) records[entry.collection].push(entry.body);
+      const records: ArchivedRecords = {
+        movements: [],
+        referrals: [],
+        broadcastAlerts: [],
+        admissions: [],
+        bedReleases: [],
+      };
+      // A cut-short read can hold a stay without its older referral or movement; those are not shown.
+      for (const entry of dropDanglingArchived(this.rawPayload.state, folded.entries))
+        records[entry.collection].push(entry.body);
       // Sender progress is trusted only if bound to this reply's revision and access view, and not
       // older than when the read was asked; a reply without a valid one still shows the records.
       const sibling =

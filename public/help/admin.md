@@ -4,7 +4,7 @@
 
 ## Where you start
 
-Settings
+Governance
 
 ## Jobs you do most
 

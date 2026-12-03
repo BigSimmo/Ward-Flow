@@ -144,6 +144,7 @@ test("a capped archive reveals no hidden retention identity when all 5,000 retai
   assert.equal(Object.hasOwn(reply, "floor"), false);
   assert.equal(reply.sum, emptySum);
   assert.equal(reply.archived, ARCHIVE_READ_LIMIT + 1, "Existing global polling count remains compatible");
+  assert.equal(reply.cutShort, true, "History says it was cut short");
 });
 
 test("a sparse scoped archive names only its oldest authorised record as its retention floor", async () => {

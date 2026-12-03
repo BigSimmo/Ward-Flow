@@ -72,8 +72,8 @@ import { windowLine } from "@/components/ward-management/figures/figure-windows"
 import {
   EXPECTED_TO_LEAVE_TODAY_LABEL,
   expectedToLeaveToday,
-  LEFT_TODAY_LABEL,
-  leftToday,
+  LEFT_SINCE_MIDNIGHT_LABEL,
+  leftSinceMidnight,
 } from "@/components/ward-management/ward-leaving-today";
 
 function StatisticsViewLoading({ view }: { view: "journey" | "map" }) {
@@ -353,8 +353,8 @@ function OperationalStatisticsScreen({
   const admissionsCount = sourceAdmissions.filter(
     (a) => a.arrivedAt !== null && dayOf(a.arrivedAt) === dayOf(now),
   ).length;
-  // R-FIGS-12: what happened (Left today) and what is still expected today, each by its one rule.
-  const dischargesCount = leftToday(sourceAdmissions, now).length;
+  // R-FIGS-12: what happened (Left since midnight) and what is still expected today, each by its one rule.
+  const dischargesCount = leftSinceMidnight(sourceAdmissions, now).length;
   const expectedToLeaveCount = expectedToLeaveToday(sourceBedReleases, now).length;
 
   // Emergency departments
@@ -631,7 +631,7 @@ function StatisticsSummaryView({
       ["Occupancy percent", occupiedPct ?? "unknown"],
       ["Being made ready", pendingPreparation],
       // Issue #618: counts of people follow the executive's small number rule; beds stay exact.
-      [LEFT_TODAY_LABEL, small(dischargesCount)],
+      [LEFT_SINCE_MIDNIGHT_LABEL, small(dischargesCount)],
       ...(expectedToLeaveCount === undefined
         ? []
         : ([[EXPECTED_TO_LEAVE_TODAY_LABEL, expectedToLeaveCount]] as [string, number][])),

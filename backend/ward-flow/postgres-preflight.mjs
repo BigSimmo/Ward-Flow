@@ -224,7 +224,6 @@ const checks = {
   archived_records: [
     "data_mode = 'prototype'",
     "world_generation >= 0",
-    "collection = ANY (ARRAY['movements','referrals','broadcastAlerts'])",
     "length(record_id) >= 1 AND length(record_id) <= 200",
     "jsonb_typeof(body) = 'object' AND body ->> 'id' = record_id AND octet_length(body::text) <= 1048576",
     "archived_revision > 0",
@@ -412,6 +411,14 @@ function expectedConstraints(version, tables) {
                 : version >= 13
                   ? "surface = ANY (ARRAY['patient','movement','referral'])"
                   : "surface = ANY (ARRAY['patient','movement'])",
+          ]
+        : []),
+      // Migration 20 (D-338) let the archive keep departed admissions and their bed releases.
+      ...(table === "archived_records"
+        ? [
+            version >= 20
+              ? "collection = ANY (ARRAY['movements','referrals','broadcastAlerts','admissions','bedReleases'])"
+              : "collection = ANY (ARRAY['movements','referrals','broadcastAlerts'])",
           ]
         : []),
     ])

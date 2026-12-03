@@ -51,6 +51,23 @@ describe("first-load imports", () => {
     }
   });
 
+  it("shares clipboard diagnostics between the route and global error pages", async () => {
+    const config = await loadNextConfig();
+    const result = config.webpack!({ output: {}, plugins: [], optimization: { splitChunks: { cacheGroups: {} } } }, {
+      dev: false,
+      isServer: false,
+      webpack: { NormalModuleReplacementPlugin: class {} },
+    } as never);
+    const group = result.optimization.splitChunks.cacheGroups.errorDiagnostics;
+    for (const file of ["use-copy-diagnostics", "copy-to-clipboard", "privacy"]) {
+      expect(group.test.test("/app/src/lib/" + file + ".ts")).toBe(true);
+    }
+    expect(group.test.test("/app/src/lib/other.ts")).toBe(false);
+    expect(group.chunks({ name: "app/error" })).toBe(true);
+    expect(group.chunks({ name: "app/global-error" })).toBe(true);
+    expect(group.chunks({ name: "app/bedchart/page" })).toBe(false);
+  });
+
   it("the patient and officer screens take the copy header line from the clipboard helper, not the referral letter", () => {
     for (const file of [`${WM}/patients/patient-now-screen.tsx`, `${WM}/officer/officer-screen.tsx`]) {
       const imports = staticImportsOf(file);
@@ -78,6 +95,7 @@ describe("first-load imports", () => {
       `/app/${WM}/ward-role-gate.tsx`,
       `/app/${WM}/ward-role-permissions.ts`,
       `/app/${WM}/shell/ward-service-store.ts`,
+      `/app/${WM}/shell/ward-bar-page-tools.tsx`,
       `/app/${WM}/shell/ward-prototype-footer.tsx`,
       "/app/src/components/contextual-back-link.tsx",
     ])
@@ -85,6 +103,22 @@ describe("first-load imports", () => {
     // Scripts only: no stylesheet moves, so the cascade is unchanged.
     expect(browser.wfDeskShared.test.test(`/app/${WM}/shell/ward-prototype-footer.module.css`)).toBe(false);
     expect(browser.wfDeskShared.test.test(`/app/${WM}/ward-role-gate-extra.tsx`)).toBe(false);
+
+    for (const file of ["components/primitive-recipes/recipes", "lib/cn", "lib/tailwind-merge"]) {
+      expect(browser.wfControlRecipes.test.test("/app/src/" + file + ".ts")).toBe(true);
+    }
+    expect(browser.wfControlRecipes.test.test("/app/src/components/primitive-recipes/feedback.tsx")).toBe(false);
+
+    expect(browser.shellIconsAndCompiler.name).toBe("next-client-shared");
+    for (const file of [
+      "/app/node_modules/next/dist/compiled/react/compiler-runtime.js",
+      "/app/node_modules/next/dist/compiled/react/cjs/react-compiler-runtime.production.js",
+      "/app/node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs",
+      "/app/node_modules/lucide-react/dist/esm/icons/chevron-right.mjs",
+    ]) {
+      expect(browser.shellIconsAndCompiler.test.test(file), file).toBe(true);
+    }
+    expect(browser.shellIconsAndCompiler.test.test("/app/node_modules/lucide-react/dist/esm/icons/x.mjs")).toBe(false);
 
     expect(browser.nextClientShared.name).toBe("next-client-shared");
     expect(browser.nextClientShared.enforce).toBe(true);
@@ -96,7 +130,7 @@ describe("first-load imports", () => {
       "/app/node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs",
     ])
       expect(browser.nextClientShared.test.test(file), file).toBe(true);
-    // Never an icon or lucide's whole-library barrel.
+    // Other icons and the whole-library barrel keep their ordinary splitting.
     expect(browser.nextClientShared.test.test("/app/node_modules/lucide-react/dist/esm/icons/x.mjs")).toBe(false);
     expect(browser.nextClientShared.test.test("/app/node_modules/lucide-react/dist/esm/lucide-react.mjs")).toBe(false);
 

@@ -1,5 +1,5 @@
 import { RELEASE_BANDS, releaseBand, type ReleaseBand } from "@/components/ward-management/ward-bed-availability";
-import { dayOf, formatSheetMoment, perthDateLabel, type Instant } from "@/components/ward-management/ward-clock";
+import { workingDayOf, formatSheetMoment, perthDateLabel, type Instant } from "@/components/ward-management/ward-clock";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { BED_RELEASES_HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-derivations";
@@ -341,9 +341,9 @@ export function matchesHighlight(
   if (highlight === null || highlight.kind === "status") return false;
   if (highlight.kind === "barrier") return blocker !== null && barrierCategory(blocker) === highlight.id;
   if (expectedAt === null || !Number.isFinite(expectedAt)) return false;
-  // Whole calendar days: an earlier time today stays in Today, Passed is an earlier date.
-  if (highlight.day === "past") return dayOf(expectedAt) < dayOf(now);
-  return dayOf(expectedAt) - dayOf(now) === highlight.day;
+  // Whole working days (07:00 to 07:00, D-338 item 3): an earlier time today stays in Today, Passed is an earlier date.
+  if (highlight.day === "past") return workingDayOf(expectedAt) < workingDayOf(now);
+  return workingDayOf(expectedAt) - workingDayOf(now) === highlight.day;
 }
 
 export function perthDay(instant: Instant, dayZero: Date, options: Intl.DateTimeFormatOptions): string {

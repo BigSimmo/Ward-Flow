@@ -11,9 +11,9 @@
 // vocabulary (`stageCopy`, `transportLeg`) so this screen can never quietly disagree with the
 // screens it replaces about what a given patient's state actually is.
 import {
-  dayOf,
   type DueSoonThresholds,
   formatInstantWithDay,
+  MINUTES_PER_DAY,
   type Instant,
   isTimePassed,
 } from "@/components/ward-management/ward-clock";
@@ -370,7 +370,7 @@ export type RefusedCorridorCount = {
 };
 
 /**
- * Same-day refusals grouped by the origin and the ward that declined. These rows deliberately do
+ * Refusals in the last 24 hours (a rolling window, D-338 item 3) grouped by the origin and the ward that declined. These rows deliberately do
  * not carry a journey stage: a decline records no stage of its own, and borrowing the movement's
  * later stage would make a historical refusal look current. The timestamp and controlled reason
  * come directly from each `Decline` record.
@@ -381,7 +381,7 @@ export function refusedCorridorCounts(movements: Movement[], now: Instant): Refu
     const originEdId = movement.originEdId;
     if (originEdId === undefined) continue;
     for (const decline of movement.declines) {
-      if (decline.at > now || dayOf(decline.at) !== dayOf(now)) continue;
+      if (decline.at > now || now - decline.at >= MINUTES_PER_DAY) continue;
       const key = `${originEdId} ${decline.unitId}`;
       const existing = rows.get(key);
       if (existing) {

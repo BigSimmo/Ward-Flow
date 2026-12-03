@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { test } from "node:test";
-import { createHandler, listen, releaseBuildId, uptimeTokenMatches } from "./server.mjs";
+import { createHandler, listen, releaseBuildId, sweep, sweepHeartbeat, uptimeTokenMatches } from "./server.mjs";
 
 const config = /** @type {any} */ ({ origin: "http://localhost:3000", trustedProxyAddresses: [] });
 let queries = 0;
@@ -37,7 +37,40 @@ test("P177: /healthz hides the database answer without the right uptime token", 
 
 test("P177: /healthz shows the database answer to the right uptime token", async () => {
   const reply = await make("right-token")(get({ "x-ward-flow-uptime-token": "right-token" }));
-  assert.deepEqual(await reply.json(), { service: "ward-flow-backend", database: "ok" });
+  assert.deepEqual(await reply.json(), {
+    service: "ward-flow-backend",
+    database: "ok",
+    sweep: { lastSweepAt: null, lastSweepOk: null },
+  });
+});
+
+test("D-338: the sweep heartbeat records the last run and its outcome, for the token holder only", async () => {
+  const fixed = Date.UTC(2026, 11, 2, 1, 0, 0);
+  await sweep(
+    { sweepLateNotices: async () => {}, pushEnabled: false },
+    () => {},
+    () => fixed,
+  );
+  assert.deepEqual({ ...sweepHeartbeat }, { lastSweepAt: new Date(fixed).toISOString(), lastSweepOk: true });
+  const events = /** @type {any[]} */ ([]);
+  await sweep(
+    {
+      sweepLateNotices: async () => {
+        throw new Error("synthetic");
+      },
+      pushEnabled: false,
+    },
+    (event) => events.push(event),
+    () => fixed + 300_000,
+  );
+  assert.equal(sweepHeartbeat.lastSweepOk, false);
+  assert.equal(events[0].event, "ward_backend_late_notice_sweep_failure");
+  const shown = await (await make("t")(get({ "x-ward-flow-uptime-token": "t" }))).json();
+  assert.equal(shown.sweep.lastSweepOk, false);
+  const hidden = await (await make("t")(get())).json();
+  assert.equal("sweep" in hidden, false);
+  sweepHeartbeat.lastSweepAt = null;
+  sweepHeartbeat.lastSweepOk = null;
 });
 
 test("P177: with no token set on the server the database answer is never shown", async () => {
@@ -115,6 +148,7 @@ test("item 12 (30 Nov 2026 rulings): /healthz reports the build it runs, to ever
   assert.deepEqual(await (await handler(get({ "x-ward-flow-uptime-token": "t" }))).json(), {
     service: "ward-flow-backend",
     database: "ok",
+    sweep: { lastSweepAt: null, lastSweepOk: null },
     build,
   });
   assert.equal(releaseBuildId(` ${"B".repeat(40)} `), "b".repeat(40));

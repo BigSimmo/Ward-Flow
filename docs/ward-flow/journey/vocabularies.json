@@ -623,6 +623,15 @@
     "Several"
    ]
   },
+  "PULL_RELEASE_REASONS": {
+   "file": "ward-admissions.ts",
+   "members": [
+    "Clinical condition changed",
+    "Transport unavailable",
+    "Admission declined",
+    "Pulled in error"
+   ]
+  },
   "DISCHARGE_ROLE_LABELS": {
    "file": "ward-admissions.ts",
    "members": [

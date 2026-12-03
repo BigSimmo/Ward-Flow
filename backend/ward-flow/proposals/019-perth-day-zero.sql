@@ -52,7 +52,7 @@ SELECT set_config('ward_flow.rebase_target', :'rollback_to', true);
 SELECT set_config('ward_flow.rebase_target', '', true);
 \endif
 
--- The instant field names, exactly INSTANT_FIELDS (98 names, sorted).
+-- The instant field names, exactly INSTANT_FIELDS (99 names, sorted).
 CREATE FUNCTION pg_temp.wf_instant_fields() RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
   SELECT ARRAY[
     'acceptedAt', 'addedAt', 'answerBy', 'answeredAt', 'appointmentAt', 'arrivalLateNotifiedAt',
@@ -60,7 +60,7 @@ CREATE FUNCTION pg_temp.wf_instant_fields() RETURNS text[] LANGUAGE sql IMMUTABL
     'blockerRecordedAt', 'bookedAt', 'cancelledAt', 'changedAt', 'clearedAt',
     'clinicallyReadySince', 'closedAt', 'collectedAt', 'confirmedAt', 'consultantSeenAt',
     'contactedAt', 'continuedFormDueAt', 'convertedAt', 'correctedReceivedAt', 'crewArrivedAt',
-    'crewHandedOverAt', 'crewReleasedAt', 'decidedAt', 'dischargeConfirmedAt', 'dischargeDateSetAt',
+    'crewHandedOverAt', 'crewReleasedAt', 'decidedAt', 'delayedDischargeChaseBy', 'dischargeConfirmedAt', 'dischargeDateSetAt',
     'dispatchedAt', 'dueAt', 'enRouteAt', 'endedAt', 'estimatedArrivalAt', 'estimatedAt',
     'expectedArrivalAt', 'expectedAt', 'expectedDischargeAt', 'expectedReturn', 'expiresAt',
     'extendedHoldAt', 'firstExpectedAt', 'flaggedAt', 'formWrittenAt', 'formedAt', 'from',

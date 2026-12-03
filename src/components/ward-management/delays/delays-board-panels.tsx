@@ -951,7 +951,7 @@ export function Registers({
                 ]
                   .filter((sentence) => sentence !== null)
                   .join(" ")}{" "}
-                Kept until midnight for handover.
+                Kept until 7 am for handover.
               </p>
               {closedToday.map((movement) => {
                 const closure = movement.closure;

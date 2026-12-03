@@ -48,10 +48,11 @@ function isWardFlowDeviceSetting(key: string): boolean {
 
 type SweepableStorage = Pick<Storage, "key" | "length" | "removeItem">;
 
-function sweep(storage: SweepableStorage): string[] {
+function sweep(storage: SweepableStorage, keepDrafts = false): string[] {
   const doomed: string[] = [];
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index);
+    if (keepDrafts && key !== null && key.startsWith("wf-draft")) continue;
     if (key !== null && isWardFlowStorageKey(key) && !isWardFlowDeviceSetting(key)) doomed.push(key);
   }
   for (const key of doomed) storage.removeItem(key);
@@ -76,11 +77,14 @@ function browserStorages(): SweepableStorage[] {
  * Each store is swept separately, so a blocked or failing one never stops the other. Returns the
  * removed key names (names only) for tests.
  */
-export function clearWardFlowBrowserData(storages: readonly SweepableStorage[] = browserStorages()): string[] {
+export function clearWardFlowBrowserData(
+  storages: readonly SweepableStorage[] = browserStorages(),
+  keepDrafts = false,
+): string[] {
   const removed: string[] = [];
   for (const storage of storages) {
     try {
-      removed.push(...sweep(storage));
+      removed.push(...sweep(storage, keepDrafts));
     } catch {
       // Keep going: the other store still needs clearing.
     }
@@ -188,6 +192,32 @@ export function onWardSessionEnd(reset: (scope: WardSessionEndScope) => void): v
 }
 
 /**
+ * D-338 item 5: an idle lock or a lapsed session keeps what the person typed, for the same account
+ * signing back in. The caller says so just before the session ends and sets it again at the next
+ * sign-in or sign-out. An explicit sign-out never sets it, and a different account signing in clears the drafts
+ * (`setDraftAccount`, and `draftAccountDiffers` for the in-memory ones). D-300 item 13 stands.
+ */
+let keepDraftsOnNextEnd = false;
+let endKeepsDrafts = false;
+
+/** Call just before an idle lock ends the session (true), and at each sign-in and sign-out (false). */
+export function keepDraftsThroughNextSessionEnd(keep = true): void {
+  keepDraftsOnNextEnd = keep;
+}
+
+/** True while a session end that keeps typed drafts is running; a draft store's reset checks it. */
+export function wardSessionEndKeepsDrafts(): boolean {
+  return endKeepsDrafts;
+}
+
+function startSessionEnd(): boolean {
+  // Not spent here: one idle lock ends the session twice (the auth clear, then this tab's sweep).
+  // The next sign-in, and every sign-out, set it again.
+  endKeepsDrafts = keepDraftsOnNextEnd;
+  return keepDraftsOnNextEnd;
+}
+
+/**
  * Audit 4 A4-07: leave-saves ("since you last looked" pictures) wait one task, and the screen
  * re-renders signed out before it closes, so a save scheduled after the sweep wrote the picture
  * back. Each leave-save carries a ticket taken when it was scheduled. It may write only if no
@@ -246,7 +276,8 @@ export function endWardFlowBrowserSession(): void {
  */
 export function endWardFlowBrowserSessionAndPass(): Promise<boolean> {
   fenceWardLeaveSaves();
-  clearSessionDrafts();
+  const keepDrafts = startSessionEnd();
+  if (!keepDrafts) clearSessionDrafts();
   for (const reset of sessionEndResets) {
     try {
       reset("browser");
@@ -254,7 +285,8 @@ export function endWardFlowBrowserSessionAndPass(): Promise<boolean> {
       // Keep going: the remaining stores and the storage still need clearing.
     }
   }
-  clearWardFlowBrowserData();
+  endKeepsDrafts = false;
+  clearWardFlowBrowserData(undefined, keepDrafts);
   syncWardDeskHeldCookie(null);
   // The front door's pass ends with the sign-in, so the next person at this browser starts outside.
   return endFrontDoorPass();
@@ -333,7 +365,8 @@ function deviceLocalStorage(): (SweepableStorage & Pick<Storage, "getItem" | "se
  */
 export function endWardFlowTabSession(): void {
   fenceWardLeaveSaves();
-  clearSessionDrafts();
+  const keepDrafts = startSessionEnd();
+  if (!keepDrafts) clearSessionDrafts();
   for (const reset of sessionEndResets) {
     try {
       reset("tab");
@@ -341,9 +374,10 @@ export function endWardFlowTabSession(): void {
       // Keep going: the remaining stores and the storage still need clearing.
     }
   }
+  endKeepsDrafts = false;
   if (typeof window === "undefined") return;
   try {
-    clearWardFlowBrowserData([window.sessionStorage]);
+    clearWardFlowBrowserData([window.sessionStorage], keepDrafts);
   } catch {
     // Session storage blocked: nothing was saved there to clear.
   }

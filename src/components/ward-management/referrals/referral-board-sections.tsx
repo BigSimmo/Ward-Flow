@@ -1,91 +1,49 @@
 "use client";
 
-// Referrals redesign: copied from src/components/ward-management/referrals/referral-board-sections.tsx
-// (30 October 2026). Changed: Needs reads as short words (Locked, Transport), Fit counts wards
-// ("11 wards"), and a refused or cancelled ward is named instead of shown by its internal id.
-//
-// The referral board's two queue sections (waiting and recently decided), with the outcome detail
-// and due timer they draw. Moved out of `referral-board.tsx` to keep it under the line cap.
-import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
-import { openInformationNeeds } from "./referral-information-needs";
-import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
-import { personLine } from "./referral-panel-parts";
-import { referralFollowUpLine } from "./referral-owner-and-calls-model";
-import { ReferralNoReplyFlag, ReferralNotOpenedTag } from "./referral-no-reply-flag";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
-import { referralPresentation } from "@/components/ward-management/ward-partial-view-presenters";
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { WardTable } from "@/components/ward-management/ward-table/ward-table";
-import { ReferralQueueCards, ReferralQueueTable } from "./referral-queue-layouts";
-import { type Movement, type Referral, type Unit } from "@/components/ward-management/ward-model";
-import type { Patient } from "@/components/ward-management/ward-patients";
-import { createReadmissionIndex, referralReadmissionFlag } from "@/components/ward-management/ward-readmission";
-import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
-import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { wardRaise } from "@/components/ward-management/ward-flow-raise";
+import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
+import { heldBedElsewhereOf } from "@/components/ward-management/ward-held-bed-elsewhere";
+import { type Movement, type Referral, type Unit } from "@/components/ward-management/ward-model";
+import { referralPresentation } from "@/components/ward-management/ward-partial-view-presenters";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import type { Patient } from "@/components/ward-management/ward-patients";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
-import { siteByCode } from "@/components/ward-management/ward-sites";
-import {
-  referralPersonFactsStatingSex,
-  acceptedAddressing,
-  awaitsCoordinatorPlacement,
-  COORDINATOR_TO_PLACE,
-  SEX_NOT_HELD,
-} from "@/components/ward-management/ward-referrals";
+import { acceptedAddressing } from "@/components/ward-management/ward-referrals";
+import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
+import { WardTable } from "@/components/ward-management/ward-table/ward-table";
+import { referralDecisionUndoFor, undoRoleRefusal, undoWindowRefusal } from "@/components/ward-management/ward-undo";
 import {
   Button,
   CardHead,
   Count,
-  cx,
   EmptyState,
   Segmented,
   ShowMoreRow,
   StatusGlyph,
   TierTile,
-  Timer,
   buttonClass,
+  cx,
 } from "@/components/wf";
-import Link from "next/link";
 import { BedSingle, Undo2 } from "lucide-react";
-import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
-import { referralDecisionUndoFor, undoRoleRefusal, undoWindowRefusal } from "@/components/ward-management/ward-undo";
-import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
-import { wardRaise } from "@/components/ward-management/ward-flow-raise";
-import { heldBedElsewhereOf } from "@/components/ward-management/ward-held-bed-elsewhere";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { acceptedReferralsAwaitingPull, acceptedWardOf, type AcceptedAwaitingPull } from "./accepted-awaiting-pull";
-import { getReferralPriority, referralPriorityLabel } from "./referral-priority";
-import { referralWaitLine } from "./referral-wait";
-import {
-  REFERRAL_SOURCE_WORDS,
-  WaitCell,
-  askingForShort,
-  declineReasonWords,
-  isOverdue,
-  readyUnitCount,
-  staleOnlyUnitCount,
-  wardArm,
-} from "./referral-board-parts";
-import styles from "./referrals.module.css";
-import a from "./referral-board.module.css";
 import {
   ALSO_CANCELLED_LEAD,
-  ALL_ASKED_DECLINED_TAG,
   ALSO_REFUSED_LEAD,
-  GENDER_REVIEW_FLAG,
-  QUEUED_REFUSED_LEAD,
   decidedWaitLabel,
-  presentationDecidedAt,
   outcomeLabel,
-  referralDueAt,
-  referralAllWardsDeclined,
-  referralNeedsGenderReview,
+  presentationDecidedAt,
 } from "./referral-board-model";
-import { destinationWords, outcomeDetail, refusalLines } from "./referral-ward-names";
-import redesign from "./referral-page.module.css";
+import a from "./referral-board.module.css";
+import { outcomeDetail } from "./referral-ward-names";
+import styles from "./referrals.module.css";
+import { WithdrawReferralAcceptance } from "./withdraw-referral-acceptance";
 
 /**
  * The detail cell's parts, rendered so a coordinator cannot mistake one for another: the outcome
@@ -123,463 +81,6 @@ function OutcomeDetail({
       ) : null}
     </>
   );
-}
-
-const MS_PER_MINUTE = 60_000;
-
-/** The referral's due time as a countdown, or how far past it is, from the shared Timer. */
-function DueTimer({ dueAt, now }: { dueAt: Instant; now: Instant }) {
-  const timer = <Timer at={dueAt * MS_PER_MINUTE} now={now * MS_PER_MINUTE} wholeMinutes direction="in" hideFlagWord />;
-  return dueAt > now ? (
-    <span className={styles.v6Due}>due {timer}</span>
-  ) : (
-    <span className={styles.v6Due}>{timer}</span>
-  );
-}
-
-export function QueuedSection({
-  progressUnavailable = false,
-  queued,
-  allReferrals = queued,
-  now,
-  selectedId,
-  onSelect,
-  units = [],
-  movements = [],
-  patients = [],
-  readmissionIndex,
-  isHighlighted = () => false,
-  isDimmed = () => false,
-  searchMiss = false,
-  filterMiss = false,
-  dayZero,
-}: {
-  /** WF-03: the board's calendar day zero, so each row can show the person's age beside the UMRN. */
-  dayZero?: Date;
-  progressUnavailable?: boolean;
-  queued: Referral[];
-  /** The phone's chip filter, not the search, narrowed the queue to nothing. */
-  filterMiss?: boolean;
-  /** The search narrowed an open queue to nothing: say so rather than "no referral is queued". */
-  searchMiss?: boolean;
-  /** Every referral, not just the queue: a prior stay links to its person through its own referral. */
-  allReferrals?: Referral[];
-  now: Instant;
-  selectedId: string | undefined;
-  onSelect: (referralId: string) => void;
-  units?: Unit[];
-  movements?: Movement[];
-  patients?: Patient[];
-  readmissionIndex: ReturnType<typeof createReadmissionIndex>;
-  isHighlighted?: (referral: Referral) => boolean;
-  /** v10: a highlight dims the rows it does not match (`data-dim`); every row stays in place. */
-  isDimmed?: (referral: Referral) => boolean;
-}) {
-  // H7 (D-210 (Josh, 14 Nov 2026)): the Fit column reads the shared Ready, as the Place tab does.
-  const readyLookup = useSharedReadyLookup();
-  const queuedResolverState = useMemo(
-    () => ({ patients, referrals: allReferrals, movements }),
-    [patients, allReferrals, movements],
-  );
-  // Audit PS-07: each card's open bed request, looked up once rather than scanned per card.
-  const openMovementByReferral = useMemo(() => {
-    const byReferral = new Map<string, Movement>();
-    for (const movement of movements)
-      if (movement.referralId && !movement.closure && !byReferral.has(movement.referralId))
-        byReferral.set(movement.referralId, movement);
-    return byReferral;
-  }, [movements]);
-  // A2-20: initials plus UMRN on a phone when Discreet names is on.
-  const nameFor = usePatientNameDisplay();
-  const sender = useSenderPresentation();
-  return (
-    <section className={styles.v6Section} data-testid="ward-referral-board-queued">
-      <h2 className="sr-only">
-        Awaiting decision <Count n={queued.length} />
-      </h2>
-      {queued.length === 0 ? (
-        <p className={styles.v6Empty} data-testid="ward-referral-board-queued-empty">
-          {progressUnavailable
-            ? "Referral progress unavailable."
-            : searchMiss
-              ? filterMiss
-                ? "No queued referral matches this chip."
-                : "No queued referral matches the search."
-              : "No referrals queued."}
-        </p>
-      ) : (
-        <>
-          <ReferralQueueTable>
-            <colgroup>
-              <col className={a.colTier} />
-              <col className={a.colPatient} />
-              <col className={a.colWait} />
-              <col className={a.colFrom} />
-              {/* Audit three #58: Needs sits inside Asking for as quiet tags, so one column fewer. */}
-              <col className={cx(a.colAsk, redesign.colAskNeeds)} />
-              <col className={a.colFit} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col">Tier</th>
-                <th scope="col">Patient</th>
-                <th scope="col" className={a.numHead}>
-                  Since referral
-                </th>
-                <th scope="col">From</th>
-                <th scope="col">Asking for</th>
-                <th scope="col" className={a.numHead}>
-                  Wards that fit
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {queued.map((referral) => {
-                const patientInfo = resolveSubjectPatient(referral, queuedResolverState);
-                const summary = sender.referralFor(referral);
-                const refusals = summary === undefined ? refusalLines(referral, units) : [];
-                const sendingHospital =
-                  siteByCode(referral.originSiteCode)?.name ?? referral.originSiteCode ?? ORIGIN_NOT_RECORDED;
-                const selected = referral.id === selectedId;
-                const priority = getReferralPriority(referral, now);
-                const ready = summary === undefined ? readyUnitCount(referral, units, now, readyLookup) : undefined;
-                const staleOnly = ready === 0 ? staleOnlyUnitCount(referral, units, now, readyLookup) : 0;
-                const ward = wardArm(referral)?.destination;
-                // Redesign (Josh, 30 Oct 2026): short words, not icons alone; "Locked" is the app's word (F-24).
-                const needs = [
-                  ward?.secureBedNeeded ? { word: "Locked", label: "Locked bed requested" } : undefined,
-                  ward?.involuntaryBedNeeded ? { word: "Involuntary", label: "Involuntary bed requested" } : undefined,
-                  ward?.highAcuityNursingNeeded
-                    ? { word: "High acuity", label: "High acuity nursing requested" }
-                    : undefined,
-                  referral.transportNeeded ? { word: "Transport", label: "Transport requested" } : undefined,
-                ].filter((need): need is { word: string; label: string } => need !== undefined);
-
-                return (
-                  <tr
-                    key={referral.id}
-                    className={cx(a.row, selected && a.rowOn)}
-                    data-testid={`ward-referral-board-row-${referral.id}`}
-                    data-referral-id={referral.id}
-                    data-highlighted={isHighlighted(referral) ? "true" : undefined}
-                    data-dim={isDimmed(referral) ? "true" : undefined}
-                    data-overdue={isOverdue(referral, now) ? "true" : undefined}
-                    onClick={() => onSelect(referral.id)}
-                  >
-                    <td>
-                      <span
-                        className={a.tier}
-                        data-priority={priority}
-                        data-testid={`ward-referral-board-priority-${referral.id}`}
-                        title={`${urgencyTierLabel(referral.urgency)} · ${referralPriorityLabel(priority)}`}
-                      >
-                        <span aria-hidden="true">
-                          <TierTile tier={referral.urgency} />
-                        </span>
-                        <span className="sr-only">
-                          {urgencyTierLabel(referral.urgency)}, {referralPriorityLabel(priority)}
-                        </span>
-                      </span>
-                    </td>
-                    <td>
-                      <span className={a.who}>
-                        <button
-                          type="button"
-                          className={a.rowSelect}
-                          data-testid={`ward-referral-board-select-${referral.id}`}
-                          aria-pressed={selected}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onSelect(referral.id);
-                          }}
-                        >
-                          {nameFor(patientInfo.formalName, patientInfo.umrn)}
-                        </button>
-                        <span className={a.sub}>
-                          <span className={a.mono}>{patientInfo.umrn}</span>
-                          {patientAgeText(patientInfo.patient, dayZero, now)} · {personLine(referral)}
-                        </span>
-                      </span>
-                      <ReadmissionFlag
-                        flag={referralReadmissionFlag(referral, readmissionIndex)}
-                        testId={`ward-referral-board-readmission-${referral.id}`}
-                      />
-                      {referralNeedsGenderReview(referral) ? (
-                        <span className={a.rowNote} data-testid={`ward-referral-board-review-${referral.id}`}>
-                          <StatusGlyph tone="warning" size={8} /> {GENDER_REVIEW_FLAG}
-                        </span>
-                      ) : null}
-                      {/* Fix plan item 4: who is chasing it and when it was last rung about. */}
-                      {referralFollowUpLine(referral, now) ? (
-                        <span className={a.rowNote} data-testid={`ward-referral-board-follow-up-${referral.id}`}>
-                          {referralFollowUpLine(referral, now)}
-                        </span>
-                      ) : null}
-                      <ReferralNoReplyFlag
-                        referral={referral}
-                        now={now}
-                        className={a.rowNote}
-                        testId={`ward-referral-board-no-reply-${referral.id}`}
-                      />
-                      <ReferralNotOpenedTag
-                        referral={referral}
-                        now={now}
-                        className={a.rowNote}
-                        testId={`ward-referral-board-not-opened-${referral.id}`}
-                      />
-                    </td>
-                    <td className={a.numCell} data-testid={`ward-referral-board-wait-${referral.id}`}>
-                      <span className="sr-only">{referralWaitLine(referral, now)}</span>
-                      <span aria-hidden="true">
-                        <WaitCell referral={referral} now={now} />
-                      </span>
-                    </td>
-                    <td data-testid={`ward-referral-board-hospital-${referral.id}`}>
-                      <span className={a.who}>
-                        {/* Audit 11 Oct 2026: the site code, as phone shows, so names and figures are not cut. */}
-                        <span
-                          className={cx(a.truncate, a.mono)}
-                          title={`${sendingHospital}, ${REFERRAL_SOURCE_WORDS[referral.source]}`}
-                        >
-                          <span aria-hidden="true">{referral.originSiteCode ?? ORIGIN_NOT_RECORDED}</span>
-                          <span className="sr-only">{sendingHospital}</span>
-                        </span>
-                        <span className={cx(a.sub, a.fromSource)}>{REFERRAL_SOURCE_WORDS[referral.source]}</span>
-                      </span>
-                    </td>
-                    <td>
-                      <span className={a.arms}>
-                        {(summary === undefined
-                          ? referralAllWardsDeclined(referral)
-                            ? [{ words: ALL_ASKED_DECLINED_TAG, refused: true, titles: refusals }]
-                            : armChips(referral, units)
-                          : [{ words: "Awaiting answer", refused: false, titles: [] }]
-                        ).map(({ words, refused, titles }) => (
-                          <span
-                            key={words}
-                            className={cx(a.arm, refused && a.armNo)}
-                            title={titles.join("\n")}
-                            data-all-declined={words === ALL_ASKED_DECLINED_TAG ? "true" : undefined}
-                          >
-                            {/* Polish: an open destination is a worded tag; only a refused one keeps its glyph. */}
-                            {refused ? <StatusGlyph tone="closed" size={9} /> : null}
-                            {words}
-                          </span>
-                        ))}
-                      </span>
-                      {needs.length > 0 ? (
-                        <span className={cx(a.needs, redesign.needWords, redesign.askNeeds)}>
-                          {needs.map((need) => (
-                            <span key={need.label} title={need.label}>
-                              <span aria-hidden="true">{need.word}</span>
-                              <span className="sr-only">{need.label}</span>
-                            </span>
-                          ))}
-                        </span>
-                      ) : null}
-                      {refusals.length > 0 ? (
-                        <span className="sr-only" data-testid={`ward-referral-board-refusals-${referral.id}`}>
-                          {`${QUEUED_REFUSED_LEAD} — ${refusals.join(" · ")}`}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className={a.numCell}>
-                      {ready === undefined ? (
-                        <span
-                          className={a.none}
-                          title={
-                            summary !== undefined
-                              ? "Destination details are restricted"
-                              : referralAllWardsDeclined(referral)
-                                ? "Every ward asked has declined"
-                                : "No ward bed asked for"
-                          }
-                        >
-                          {summary !== undefined
-                            ? "Restricted"
-                            : referralAllWardsDeclined(referral)
-                              ? "None left"
-                              : "No bed needed"}
-                        </span>
-                      ) : (
-                        <span className={a.fit} data-zero={ready === 0 ? "true" : undefined}>
-                          {/* Redesign (Josh, 30 Oct 2026): the figure counts wards, so it says so. */}
-                          <b>{ready}</b> {ready === 1 ? "ward" : "wards"}
-                          {ready === 0 && staleOnly > 0 ? (
-                            <span
-                              className={a.sub}
-                              data-testid={`ward-referral-board-fit-stale-${referral.id}`}
-                              title={`${staleOnly} ${staleOnly === 1 ? "ward fits" : "wards fit"} on every check but their bed count was last confirmed too long ago. Ask the ward to confirm beds.`}
-                            >
-                              {` · ${staleOnly} need bed check`}
-                            </span>
-                          ) : null}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </ReferralQueueTable>
-
-          <ReferralQueueCards>
-            {queued.map((referral) => {
-              const patientInfo = resolveSubjectPatient(referral, queuedResolverState);
-              const summary = sender.referralFor(referral);
-              const refusals = summary === undefined ? refusalLines(referral, units) : [];
-              const accepted =
-                summary === undefined || summary?.state === "accepted" ? acceptedAddressing(referral) : undefined;
-              const linkedMovement = summary === undefined ? openMovementByReferral.get(referral.id) : undefined;
-              const unitId = accepted?.acceptedUnitId ?? linkedMovement?.acceptedUnitId;
-              const assignedUnit = unitId ? units.find((u) => u.id === unitId) : undefined;
-              const selected = referral.id === selectedId;
-              const dueAt = referralDueAt(referral, now);
-              const cardWait = referralWaitLine(referral, now);
-              const cardWard = wardArm(referral)?.destination;
-              const cardNeeds = [
-                cardWard?.secureBedNeeded,
-                cardWard?.involuntaryBedNeeded,
-                cardWard?.highAcuityNursingNeeded,
-                referral.transportNeeded,
-              ].filter(Boolean).length;
-
-              return (
-                <li
-                  key={referral.id}
-                  className={cx(a.card, selected && a.cardOn)}
-                  data-highlighted={isHighlighted(referral) ? "true" : undefined}
-                  data-dim={isDimmed(referral) ? "true" : undefined}
-                  data-overdue={isOverdue(referral, now) ? "true" : undefined}
-                >
-                  <button
-                    type="button"
-                    className={a.cardButton}
-                    data-testid={`ward-referral-board-card-select-${referral.id}`}
-                    aria-pressed={selected}
-                    onClick={() => onSelect(referral.id)}
-                  >
-                    <span
-                      className={a.cardTier}
-                      data-tier={referral.urgency}
-                      data-testid={`ward-referral-board-card-tier-${referral.id}`}
-                      title={urgencyTierLabel(referral.urgency)}
-                    >
-                      <TierTile tier={referral.urgency} />
-                    </span>
-                    <span className={a.cardMain}>
-                      <span className={a.cardName}>
-                        <strong>{nameFor(patientInfo.formalName, patientInfo.umrn)}</strong>
-                        <ReadmissionFlag
-                          flag={referralReadmissionFlag(referral, readmissionIndex)}
-                          expandable={false}
-                          testId={`ward-referral-board-card-readmission-${referral.id}`}
-                        />
-                      </span>
-                      <span className={a.cardRoute}>
-                        <b>{referral.originSiteCode ?? ORIGIN_NOT_RECORDED}</b> to{" "}
-                        {summary === undefined ? askingForShort(referral) : "Awaiting answer"}
-                      </span>
-                      {/* v10 phone row: age band and sex, then how many bed needs, never the region. */}
-                      <span className={a.cardFacts} data-testid={`ward-referral-board-card-service-${referral.id}`}>
-                        {[
-                          ...referralPersonFactsStatingSex(referral)
-                            .slice(0, 2)
-                            .filter((fact) => fact !== SEX_NOT_HELD),
-                          ...(cardNeeds > 0 ? [`${cardNeeds} ${cardNeeds === 1 ? "need" : "needs"}`] : []),
-                        ].join(" · ")}
-                        {assignedUnit ? ` · Bed at ${assignedUnit.name}` : ""}
-                      </span>
-                    </span>
-                    <span className={a.cardClock}>
-                      <span className={a.cardWait} data-testid={`ward-referral-board-card-wait-${referral.id}`}>
-                        {cardWait.endsWith(" waiting") ? (
-                          <>
-                            {cardWait.slice(0, -" waiting".length)}
-                            <span className="sr-only"> waiting</span>
-                          </>
-                        ) : (
-                          cardWait
-                        )}
-                      </span>
-                      {dueAt !== undefined ? <DueTimer dueAt={dueAt} now={now} /> : null}
-                    </span>
-                  </button>
-                  {referralAllWardsDeclined(referral) ? (
-                    <span className={a.cardNote} data-testid={`ward-referral-board-card-all-declined-${referral.id}`}>
-                      {ALL_ASKED_DECLINED_TAG}
-                    </span>
-                  ) : null}
-                  {/* Audit four 48: said once on the phone row ("Declined by 3 wards"); the reasons open in the drawer.
-                      When every asked ward declined, the tag above already says so. */}
-                  {refusals.length > 0 && !referralAllWardsDeclined(referral) ? (
-                    <span className={a.cardNote} data-testid={`ward-referral-board-card-refusals-${referral.id}`}>
-                      {`Declined by ${refusals.length} ${refusals.length === 1 ? "ward" : "wards"}`}
-                    </span>
-                  ) : null}
-                  {referralNeedsGenderReview(referral) ? (
-                    <span className={a.cardNote} data-testid={`ward-referral-board-card-review-${referral.id}`}>
-                      {GENDER_REVIEW_FLAG}
-                    </span>
-                  ) : null}
-                  {referralFollowUpLine(referral, now) ? (
-                    <span className={a.cardNote} data-testid={`ward-referral-board-card-follow-up-${referral.id}`}>
-                      {referralFollowUpLine(referral, now)}
-                    </span>
-                  ) : null}
-                  <ReferralNoReplyFlag
-                    referral={referral}
-                    now={now}
-                    className={a.cardNote}
-                    testId={`ward-referral-board-card-no-reply-${referral.id}`}
-                  />
-                  <ReferralNotOpenedTag
-                    referral={referral}
-                    now={now}
-                    className={a.cardNote}
-                    testId={`ward-referral-board-card-not-opened-${referral.id}`}
-                  />
-                </li>
-              );
-            })}
-          </ReferralQueueCards>
-        </>
-      )}
-    </section>
-  );
-}
-
-const SHORT_KIND: Record<Referral["destinations"][number]["destination"]["kind"], string> = {
-  psychiatric_ward: "Ward bed",
-  emergency_department: "ED review",
-  community_team: "Community",
-};
-
-/** One chip per distinct need, so three wards asked read "Ward bed" once, with each ward in the title. */
-function armChips(referral: Referral, units: readonly Unit[]) {
-  const chips = new Map<string, { words: string; refused: boolean; titles: string[] }>();
-  for (const arm of referral.destinations) {
-    const open = arm.state === "queued" && arm.withdrawnAt === undefined;
-    const refused = arm.state === "declined";
-    if (!open && !refused) continue;
-    const asked = open ? openInformationNeeds(arm.informationNeeds).length : 0;
-    // Item 28 (D-305): the coordinator's own list names the arm the referrer sent to them.
-    const kind = awaitsCoordinatorPlacement(arm) ? COORDINATOR_TO_PLACE : shortKind(arm.destination.kind);
-    const words = `${kind}${
-      open && arm.waitlistedAt !== undefined ? ", on the waiting list" : refused ? " refused" : ""
-    }${asked > 0 ? `, needs ${asked} item${asked === 1 ? "" : "s"}` : open && arm.openedAt !== undefined ? ", opened" : ""}`;
-    const title = refused
-      ? `${destinationWords(arm.destination, units)} refused: ${declineReasonWords(arm.declineReason)}`
-      : destinationWords(arm.destination, units);
-    const chip = chips.get(words) ?? { words, refused, titles: [] };
-    chip.titles.push(title);
-    chips.set(words, chip);
-  }
-  return [...chips.values()];
-}
-
-function shortKind(kind: Referral["destinations"][number]["destination"]["kind"]): string {
-  return SHORT_KIND[kind];
 }
 
 export function DecidedSection({
@@ -959,7 +460,27 @@ function DecidedRowActions({
     undoRole === "coordinator" && flow && people
       ? heldBedElsewhereOf({ ...people, movements }, referral.id)
       : undefined;
-  if (!canUndo && !movement && !pullHere && !wardToHold && !heldElsewhere) return null;
+  // D-334 (Josh, 2 Dec 2026): once the Undo has run out, the coordinator may still take back a
+  // ward's "yes" on a referral with no bed journey and nobody in a bed for it.
+  const openJourney = movements.some((item) => item.referralId === referral.id && item.closure === undefined);
+  const withdrawable =
+    undoRole === "coordinator" &&
+    flow &&
+    !canUndo &&
+    !openJourney &&
+    accepted?.destination.kind === "psychiatric_ward" &&
+    accepted.withdrawnAt === undefined &&
+    !(people?.admissions ?? []).some(
+      (stay) => stay.referralId === referral.id && (stay.state === "pulled" || stay.state === "occupied"),
+    )
+      ? accepted
+      : undefined;
+  const withdrawUnitId =
+    withdrawable?.destination.kind === "psychiatric_ward"
+      ? (withdrawable.acceptedUnitId ?? withdrawable.destination.unitId)
+      : undefined;
+  const withdrawWard = units.find((unit) => unit.id === withdrawUnitId);
+  if (!canUndo && !movement && !pullHere && !wardToHold && !heldElsewhere && !withdrawable) return null;
   return (
     <span className={a.decidedActions} data-testid={`ward-referral-board-decided-actions-${referral.id}${suffix}`}>
       {heldElsewhere ? (
@@ -1030,6 +551,24 @@ function DecidedRowActions({
           <BedSingle size={14} strokeWidth={1.75} aria-hidden="true" />
           Pull bed
         </Link>
+      ) : null}
+      {withdrawable ? (
+        <WithdrawReferralAcceptance
+          wardName={withdrawWard?.name ?? "The accepting ward"}
+          heldBedNumber={withdrawable.heldBedNumber}
+          testId={`ward-referral-board-withdraw-acceptance-${referral.id}${suffix}`}
+          onWithdraw={(reason) => {
+            if (!flow || !undoRole) return;
+            wardRaise(
+              flow.dispatch,
+              undoRole,
+              nowRef.current,
+            )("WITHDRAW_REFERRAL_ACCEPTANCE", {
+              referralId: referral.id,
+              reason,
+            });
+          }}
+        />
       ) : null}
     </span>
   );

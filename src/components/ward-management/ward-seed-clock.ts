@@ -52,18 +52,23 @@ function moveDates(admission: Admission, by: number): Admission {
  * A stay's expected date (and its date trail) is put back on the day it was authored for, keeping its
  * clock face. One that would then sit before the arrival it belongs to (a same-day date on a stay that
  * arrived late in the shifted day) keeps the uniform shift instead, so a discharge never precedes its
- * arrival. A "ready since" midnight stays a midnight, never before the arrival's own day.
+ * arrival. A "ready since" midnight stays a midnight, never before the arrival's own day, and a
+ * chase-by midnight keeps its days ahead.
  */
 function onCalendarDays(admission: Admission, correction: number): Admission {
   const arrivedAt = admission.arrivedAt;
   const expected = admission.expectedDischargeAt;
   const keepsOrder = arrivedAt === null || expected === null || expected + correction >= arrivedAt;
   const dated = keepsOrder ? moveDates(admission, correction) : admission;
+  const chaseBy = admission.delayedDischargeChaseBy;
+  // D-333 item 2: a seeded chase-by midnight stays the same number of days ahead of the seed day.
+  const chased =
+    chaseBy === undefined || chaseBy === null ? dated : { ...dated, delayedDischargeChaseBy: chaseBy + correction };
   const ready = admission.clinicallyReadySince;
-  if (ready === undefined || ready === null) return dated;
+  if (ready === undefined || ready === null) return chased;
   const readyDay = ready + correction;
   const arrivalDay = arrivedAt === null ? readyDay : dayOf(arrivedAt) * MINUTES_PER_DAY;
-  return { ...dated, clinicallyReadySince: Math.max(readyDay, arrivalDay) };
+  return { ...chased, clinicallyReadySince: Math.max(readyDay, arrivalDay) };
 }
 
 /** A seeded release keeps its stay's expected date, and its recorded date changes move with it. */
