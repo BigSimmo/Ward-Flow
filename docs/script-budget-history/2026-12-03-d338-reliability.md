@@ -1,0 +1,15 @@
+# 3 Dec 2026: reliability audit fixes (D-338, PR #1766)
+
+- `/bedchart/ward/rph-adult-secure`: 665.1 → 665.4 KB (measured 665.2 KB).
+- `/bedchart/statistics`: 674.2 → 675.2 KB (measured 675.0 KB).
+
+Every raise is under the 5 KB a PR may add (D-82).
+
+**Why it grew.** The 7 am working day (`workingDayOf`) and calendar-day helpers that keep Ward,
+Discharges, Movements and Statistics counting the same day, the "Needs a decision" check for
+referrals unanswered after 72 hours, and the since-midnight "left" chart on Statistics. These are
+shared helpers both screens load.
+
+**Trim.** Dropped an unused export from `ward-clock.ts` and checked the new helpers for duplicate
+imports and dead branches; splitting the shared day helpers would risk the screens disagreeing on
+which day a stay belongs to, so nothing larger was worth it.
