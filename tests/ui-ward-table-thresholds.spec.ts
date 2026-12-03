@@ -238,6 +238,16 @@ test.describe("@mockup every ward table's threshold still describes the table it
       if (route === OWNED) {
         for (const radio of await page.getByRole("radio", { name: "Table", exact: true }).all()) await radio.click();
       }
+      if (route === "/bedchart/referrals") {
+        // History mounts on first opening. Return to the queue so it is the visible table the
+        // probe measures, with the mounted History table still covered by its existing exemption.
+        const tabs = page.getByRole("tablist", { name: "Referral views" });
+        await tabs.getByRole("tab", { name: /^History/u }).click();
+        await expect(page.getByTestId("ward-referral-board-decided")).toBeVisible();
+        const queueTab = tabs.getByRole("tab", { name: /^To decide/u });
+        await queueTab.click();
+        await expect(queueTab).toHaveAttribute("aria-selected", "true");
+      }
       // Josh 13 Nov 2026: travel times deferred until after the demo. With no checked band the page
       // must say nobody is shown and how many have no travel time, never draw an empty table.
       // Restore: this branch stops applying once checked travel times are added.
@@ -350,7 +360,7 @@ test.describe("@mockup every ward table's threshold still describes the table it
     // Josh 13 Nov 2026: travel times deferred until after the demo. The out-of-area table is one of
     // those 5 and is not drawn while no travel band is checked, so the floor drops by exactly that
     // one table, and only until checked travel times are added.
-    expect(tablesWalked, "the sweep reached no ward tables at all, so nothing below was checked").toBeGreaterThan(
+    expect(tablesWalked, "the sweep reached fewer ward tables than its coverage floor").toBeGreaterThan(
       TRAVEL_BANDS_CHECKED ? 4 : 3,
     );
 
