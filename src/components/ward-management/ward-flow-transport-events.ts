@@ -872,15 +872,6 @@ export function reduceTransportEvent(
       if (movement.transport && movement.transport.cancelledAt === undefined) {
         return reject(state, event, `transport for movement ${movement.id} is already booked`);
       }
-      // The booking minute (including a valid offline entry time) may equal the recorded limit.
-      const pullExpiresAt = finiteInstant(movement.pullExpiresAt);
-      if (pullExpiresAt !== null && finiteInstant(event.now) !== null && event.now > pullExpiresAt) {
-        return reject(
-          state,
-          event,
-          "The pull time limit has passed. Ask the receiving ward or bed coordinator to review the reservation before booking transport.",
-        );
-      }
       if (!TRANSPORT_PROVIDERS.includes(event.provider)) {
         return reject(state, event, `BOOK_TRANSPORT provider must be chosen from TRANSPORT_PROVIDERS`);
       }
@@ -997,6 +988,15 @@ export function reduceTransportEvent(
           state,
           event,
           `${event.type} was raised acting as ED ${event.actingPlaceId} but movement origin is ${movement.originEdId ?? "a community team"}; only the origin ED can book or record transport for its own movement`,
+        );
+      }
+      // The booking minute (including a valid offline entry time) may equal the recorded limit.
+      const pullExpiresAt = finiteInstant(movement.pullExpiresAt);
+      if (pullExpiresAt !== null && finiteInstant(event.now) !== null && event.now > pullExpiresAt) {
+        return reject(
+          state,
+          event,
+          "The pull time limit has passed. Ask the receiving ward or bed coordinator to review the reservation before booking transport.",
         );
       }
       // The job id counts prior cancellations from `unwinds` (append-only), so a re-booking after a
