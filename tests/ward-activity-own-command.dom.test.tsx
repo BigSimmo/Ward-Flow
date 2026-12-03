@@ -113,7 +113,7 @@ describe("reviewing an own Activity command", () => {
   it("has no Undo for an expired, missing or unattributable receipt", async () => {
     show(vi.fn().mockResolvedValue(null));
     await userEvent.click(screen.getByRole("button", { name: "Review your change" }));
-    expect(await screen.findByText(/No receipt is available/)).toBeInTheDocument();
+    expect(await screen.findByText(/We cannot find a record of this change/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Undo this change" })).toBeNull();
   });
   it("keeps an uncertain inverse honest", async () => {

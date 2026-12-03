@@ -10,6 +10,10 @@ on:
       - "Ward Flow CI"
       - "Ward Flow dependency audit"
       - "Ward Flow receipt clean-up"
+      - "Ward Flow scheduled-job keep-alive"
+      - "Ward Flow backend uptime"
+      - "Ward Flow CI tidy"
+      - "Ward Flow living-page reminder"
     types: [completed]
 
 permissions:

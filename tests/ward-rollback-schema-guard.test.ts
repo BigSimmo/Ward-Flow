@@ -17,7 +17,7 @@ const script = workflow
 const migrations = readFileSync("backend/ward-flow/migrations.mjs", "utf8");
 const dir = mkdtempSync(join(tmpdir(), "wf-rollback-"));
 const OLD = "a".repeat(40);
-writeFileSync(join(dir, "old.mjs"), migrations.replace(/version: (18|19),/gu, "version: 17,"));
+writeFileSync(join(dir, "old.mjs"), migrations.replace(/version: (18|19|20),/gu, "version: 17,"));
 writeFileSync(join(dir, "new.mjs"), migrations);
 writeFileSync(join(dir, "run.sh"), script);
 writeFileSync(

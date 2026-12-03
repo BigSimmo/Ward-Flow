@@ -1,4 +1,4 @@
-import { dayOf, type Instant } from "@/components/ward-management/ward-clock";
+import { workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
 import type { DeclineEntry, InboxItem } from "@/components/ward-management/ward-derivations";
 import type { AuditEvent, AuditReview } from "@/components/ward-management/ward-audit";
 import type { Rejection } from "@/components/ward-management/ward-model";
@@ -56,7 +56,7 @@ export type TodaysReview = {
 export const REPEAT_DECLINE_THRESHOLD = 3;
 
 const isToday = (at: Instant | null | undefined, now: Instant): at is Instant =>
-  typeof at === "number" && at <= now && dayOf(at) === dayOf(now);
+  typeof at === "number" && at <= now && workingDayOf(at) === workingDayOf(now);
 
 function isReviewed(event: AuditEvent, reviews: readonly AuditReview[]): boolean {
   // Reviews are appended, so the latest decision for this event and generation is the one that stands.

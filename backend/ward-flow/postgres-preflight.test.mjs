@@ -25,6 +25,7 @@ const sqlFiles = [
   "017-account-preferences",
   "018-read-path-indexes",
   "019-list-revision-and-exports",
+  "020-archive-admissions",
 ].map((name) => readFileSync(new URL(`./migrations/${name}.sql`, import.meta.url), "utf8"));
 
 function column(name, definition) {
@@ -264,6 +265,15 @@ function fixture(version = LATEST_MIGRATION) {
       /ALTER TABLE ward_flow\.(\w+) ADD COLUMN (\w+) ([^;]+);/.exec(sqlFiles[18])
     );
     catalog.objects.find((o) => o.name === table).columns.push(column(name, definition));
+  }
+  if (version >= 20) {
+    // D-338: the archive keeps departed admissions and their bed releases.
+    const [, collection] = /** @type {RegExpExecArray} */ (
+      /ADD CONSTRAINT archived_records_collection_check (CHECK [^;]+);/.exec(sqlFiles[19])
+    );
+    catalog.constraints.find(
+      (c) => c.table_name === "archived_records" && c.definition.includes("broadcastAlerts"),
+    ).definition = `CHECK (${checkExpressions(collection)[0]})`;
   }
   if (version >= 6)
     for (const object of catalog.objects.filter((o) => o.kind === "r")) {

@@ -12,7 +12,12 @@ import { ArrowRight, ChevronRight, Lock, FileBadge, ShieldCheck, X } from "lucid
 
 import { PhoneSheet, StatusGlyph, TierTile, buttonClass, useIsPhone, type WfTone } from "@/components/wf";
 import { Sheet } from "@/components/wf/sheet";
-import { dayOf, formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  MINUTES_PER_DAY,
+  formatInstantWithDay,
+  splitDuration,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { stageChangeReasonLabel } from "./movement-workspace-derivations";
 import { legalStatusShort } from "@/components/ward-management/ward-legal-forms";
@@ -357,11 +362,11 @@ export function corridorPeople(
   }
   const declinedToday = (movement: Movement) =>
     movement.declines.filter(
-      (decline) => decline.unitId === corridor.unitId && decline.at <= now && dayOf(decline.at) === dayOf(now),
+      (decline) => decline.unitId === corridor.unitId && decline.at <= now && now - decline.at < MINUTES_PER_DAY,
     );
   return {
     title: `Declined at ${ward}`,
-    caption: "Declined by this ward today, with the reason recorded. Each row names the next step.",
+    caption: "Declined by this ward in the last 24 hours, with the reason recorded. Each row names the next step.",
     tone: "warning",
     movements: movements.filter((movement) => movement.originEdId !== undefined && declinedToday(movement).length > 0),
     rowNote: (movement) =>

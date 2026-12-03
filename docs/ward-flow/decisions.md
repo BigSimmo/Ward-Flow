@@ -351,6 +351,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-335](#d-335-a-transfer-closes-when-the-sending-ward-discharges-the-patient-1-december-2026)                                                                           | Transfer closes when the sending ward discharges                                                              | Active                                           |
 | [D-336](#d-336-a-pulled-bed-whose-time-has-run-out-stays-pulled-until-a-person-releases-it-1-december-2026)                                                              | Lapsed pull stays manual                                                                                      | Active                                           |
 | [D-337](#d-337-statistics-drops-the-open-for-placement-figure-1-december-2026)                                                                                           | Statistics drops "Open for placement"                                                                         | Active                                           |
+| [D-338](#d-338-reliability-audit-rulings-overnight-alerts-board-clean-up-night-shift-day-stale-referrals-idle-lock-2-december-2026)                                      | Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock      | Active                                           |
 | [D-339](#d-339-outage-phone-alert-privacy-label-discharge-date-and-bed-meeting-rulings-1-december-2026)                                                                  | Outage, phone alert, privacy label, discharge date and bed meeting rulings                                    | Active                                           |
 | [D-340](#d-340-the-wa-mental-health-act-time-limit-table-is-signed-off-3-december-2026)                                                                                  | The WA Mental Health Act time-limit table is signed off                                                       | Active                                           |
 
@@ -3648,6 +3649,13 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** two near-identical bed numbers side by side invite quoting the wrong one.
 - **Boundary:** the executive data still carries the figure; only the screens stop showing it. The audit's two top-strip findings were void (that strip is no longer shown), so its "Out today" question was dropped. Synthetic data only.
 
+## D-338. Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock (2 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC, resumed 2 December 2026. **Decided by:** Josh, chat ("Yes to all recommendations"), answering six questions from the reliability audit (project files `audits-1-dec/reliability/`), and "Complete the tasks there".
+- **Decision:** (1) While BedChart is a demo, an overnight outage sends a phone alert to Josh only; a named backup person is added before any pilot. (2) Discharged stays leave the live board for History 30 days after departure (7 days under size pressure, as for journeys), so the live board cannot fill and refuse saves. (3) The working day for the review list, handover lists, "left today" and "expected today" runs 07:00 to 07:00; Statistics stay calendar days and say "since midnight". (4) Unanswered referrals never close by themselves: after 72 hours they read "Needs a decision", and the coordinator gets a one-tap close as no longer needed. (5) Typed work survives the idle lock when the same account signs back in within the session; a full sign-out or a different person still clears it. (6) A read-only check of whether error reporting is on for the live site is approved (done 2 December: it is set on the backend and the signed-in site).
+- **Why:** the audit found a live board that fills until it refuses every save, lists that empty at midnight in the middle of a night shift, a silent overnight check and outage alerts that reach no phone.
+- **Boundary:** the shared-PC clearing rule (D-300 item 13) stands for sign-out and a different user. No auto-close of referrals. Synthetic data only.
+
 ## D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)
 
 - **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, chat ("Yes to all recommendations"), on the resilience and bed-flow practice audit (project files `audits-1-dec/resilience-practice/`).
@@ -3684,4 +3692,4 @@ Reading of A7 in the 3 December audit execution plan, under Josh's instruction q
 
 Reading of A8 in the 3 December audit execution plan, under Josh's instruction quoted in D-341. Staff recording a seclusion or restraint start or end more than 24 hours after the event must select “Late post-downtime entry”. Retain that reason on the audit record alongside the event and entry times. The existing rules apply at exactly 24 hours.
 
-The next free number is D-346. D-338 is claimed by open PR #1766.
+The next free number is D-346.

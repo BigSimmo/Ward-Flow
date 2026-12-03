@@ -81,10 +81,14 @@ const LAST_HANDOVER_MINUTE = HANDOVER_SHIFTS[HANDOVER_SHIFTS.length - 1]!.minute
 
 /**
  * The instant of a handover: today's, except that once the last one of the day has started the
- * morning handover means tomorrow's, so the next handover can still be chosen and signed.
+ * morning handover means tomorrow's, so the next handover can still be chosen and signed. Between
+ * midnight and 07:00 the evening handover is the one just held, yesterday's 23:00.
  */
 export function handoverAt(id: HandoverShiftId, now: Instant): Instant {
   const today = now - minuteOfDay(now) + handoverShift(id).minute;
+  // D-338 item 3: between midnight and the morning handover, the 23:00 one is the one that was just
+  // held (yesterday's), not tomorrow's, so a night shift's page reads the right sign-off status.
+  if (id === "ev" && minuteOfDay(now) < HANDOVER_SHIFTS[0]!.minute) return today - MINUTES_PER_DAY;
   return id === "am" && minuteOfDay(now) >= LAST_HANDOVER_MINUTE ? today + MINUTES_PER_DAY : today;
 }
 

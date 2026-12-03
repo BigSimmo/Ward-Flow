@@ -77,6 +77,10 @@ describe("strict executive wire binding", () => {
     expect(accepted?.report).not.toBe(snapshot.report);
     expect(Object.isFrozen(accepted?.report)).toBe(true);
   });
+  it("accepts a report built from the newest archived rows only (D-338 archiveCutShort)", () => {
+    const accepted = bindExecutiveAggregateSnapshot({ ...snapshot, archiveCutShort: true }, reply(), actor, Date.now());
+    expect(accepted?.report).toEqual(snapshot.report);
+  });
   it.each([
     { payload: { state: { patients: [] } } },
     { partialView: {} },
@@ -92,6 +96,8 @@ describe("strict executive wire binding", () => {
     { demoControls: true },
     { now: 643 },
     { report: {} },
+    { archiveCutShort: false },
+    { archiveCutShort: "yes" },
   ])("rejects wrong or additional wire data %j", (change) => {
     expect(bindExecutiveAggregateSnapshot({ ...snapshot, ...change }, reply(), actor, Date.now())).toBeNull();
   });

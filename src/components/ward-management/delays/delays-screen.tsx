@@ -7,7 +7,7 @@ import { useId, useMemo, useRef, useState } from "react";
 
 import { useIsPhone } from "@/components/wf";
 
-import { dayOf } from "@/components/ward-management/ward-clock";
+import { workingDayOf } from "@/components/ward-management/ward-clock";
 import { ESCALATION_CONTACTS } from "@/components/ward-management/ward-change-reasons";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import {
@@ -146,7 +146,10 @@ export function DelaysScreen({ movements: movementsOverride }: DelaysScreenProps
   }, [networkGroups, service, urgentOutsideMovements]);
 
   const closedToday = useMemo(
-    () => movements.filter((movement) => movement.closure !== undefined && dayOf(movement.closure.at) === dayOf(now)),
+    () =>
+      movements.filter(
+        (movement) => movement.closure !== undefined && workingDayOf(movement.closure.at) === workingDayOf(now),
+      ),
     [movements, now],
   );
 

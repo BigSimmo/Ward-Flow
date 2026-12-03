@@ -428,7 +428,7 @@ describe("the Delays screen", () => {
      */
     fireEvent.click(screen.getByRole("tab", { name: /Done today$/u }));
     const resolved = within(screen.getByRole("region", { name: "Escalations and resolved" })).getByRole("tabpanel");
-    expect(resolved).toHaveTextContent(/Kept until midnight for handover/u);
+    expect(resolved).toHaveTextContent(/Kept until 7 am for handover/u);
   });
 
   /**

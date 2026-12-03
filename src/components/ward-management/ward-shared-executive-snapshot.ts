@@ -44,7 +44,9 @@ export function bindExecutiveAggregateSnapshot(
 ): ExecutiveAggregateSnapshot | null {
   if (
     !object(value) ||
-    Object.keys(value).length !== fields.length ||
+    // D-338: a report built from the newest archived rows only says so with `archiveCutShort: true`.
+    Object.keys(value).length !== fields.length + (Object.hasOwn(value, "archiveCutShort") ? 1 : 0) ||
+    (Object.hasOwn(value, "archiveCutShort") && value.archiveCutShort !== true) ||
     !fields.every((key) => Object.hasOwn(value, key)) ||
     value.kind !== "executive-aggregate" ||
     value.dataMode !== "prototype" ||

@@ -108,6 +108,7 @@ describe("waits past 24 hours read neutral (T5)", () => {
     render(
       <ShapeOfTheDay
         arrivedMovements={[]}
+        closedMovements={[]}
         closedToday={[]}
         didNotProceedMovements={[]}
         isInServiceScope={null}

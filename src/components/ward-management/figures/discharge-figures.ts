@@ -60,7 +60,7 @@ export const HELD_UP_ANY_DATE_FIGURE = defineFigure({
 export const LEFT_TODAY_FIGURE = defineFigure({
   id: "left-today",
   name: LEFT_TODAY_LABEL,
-  rule: "Stays recorded as ended today, from 12:00 am to now.",
+  rule: "Stays recorded as ended in the working day, from 7:00 am to now (D-338).",
   window: "today",
   windowId: "today",
   population: "Stays that ended",
@@ -82,7 +82,7 @@ export const EXPECTED_TO_LEAVE_TODAY_FIGURE = defineFigure({
   scope: "desk",
   status: "built",
   compute: expectedToLeaveToday,
-  home: "`expectedToLeaveToday` (`ward-leaving-today.ts`, rule `isFreeingToday`)",
+  home: "`expectedToLeaveToday` (`ward-leaving-today.ts`, rule `isFreeingCalendarDay`)",
   how: [
     "A release planned for later today that has not happened.",
     "A planned time already passed is overdue, not expected.",

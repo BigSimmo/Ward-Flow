@@ -3,7 +3,7 @@
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 
-import { dayOf } from "@/components/ward-management/ward-clock";
+import { workingDayOf } from "@/components/ward-management/ward-clock";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { SEVERE_CAUSES, delayGroups, type DelayCause } from "@/components/ward-management/delays/delays-derivations";
 import {
@@ -303,7 +303,9 @@ export function MovementsScreen() {
   const closedMovements = useMemo(() => movements.filter((movement) => !isOpen(movement)), [movements]);
   const closedToday = useMemo(
     () =>
-      closedMovements.filter((movement) => movement.closure !== undefined && dayOf(movement.closure.at) === dayOf(now)),
+      closedMovements.filter(
+        (movement) => movement.closure !== undefined && workingDayOf(movement.closure.at) === workingDayOf(now),
+      ),
     [closedMovements, now],
   );
   /*
@@ -887,6 +889,7 @@ export function MovementsScreen() {
   const shapeOfDay = (
     <ShapeOfTheDay
       arrivedMovements={arrivedMovements}
+      closedMovements={closedMovements}
       closedToday={closedToday}
       didNotProceedMovements={didNotProceedMovements}
       isInServiceScope={isInServiceScope}
