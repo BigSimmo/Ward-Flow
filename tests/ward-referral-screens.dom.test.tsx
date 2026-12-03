@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { expectNeverSaysAgain, expectSays } from "./helpers/ward-caption";
@@ -255,7 +255,7 @@ function renderBoard() {
 /** Option A (9 Oct 2026): decided referrals live behind the board's History tab. */
 async function openHistory() {
   fireEvent.click(screen.getByRole("tab", { name: /^History/ }));
-  await act(async () => {});
+  await screen.findByTestId("ward-referral-board-decided");
 }
 
 describe("ReferralBoard", () => {
@@ -474,8 +474,9 @@ describe("ReferralBoard", () => {
     expect(screen.queryByRole("searchbox", { name: "Filter referrals" })).not.toBeInTheDocument();
   });
 
-  it("renders the decided cards in the same order as the decided table, for the phone view", () => {
+  it("renders the decided cards in the same order as the decided table, for the phone view", async () => {
     const { container } = renderBoard();
+    await openHistory();
     const cards = Array.from(container.querySelectorAll("[data-testid^='ward-referral-board-decided-card-']"));
     // Mirrors the table test above: the 17 Sept sample-data addition (RF-016..RF-021) now fills
     // the ten-row display cap on its own, pushing RF-012/RF-013/RF-010/RF-RGHS-01 off entirely.
@@ -695,7 +696,7 @@ describe("ReferralBoard", () => {
     });
   });
 
-  it("accepting an eligible unit for RF-005 moves it from queued to recently decided", () => {
+  it("accepting an eligible unit for RF-005 moves it from queued to recently decided", async () => {
     renderBoard();
     fireEvent.click(screen.getByTestId("ward-referral-board-select-RF-005"));
 
@@ -710,8 +711,10 @@ describe("ReferralBoard", () => {
     fireEvent.click(screen.getByTestId("ward-referral-match-phone-accept"));
 
     expect(screen.queryByTestId("ward-referral-board-select-RF-005")).not.toBeInTheDocument();
-    expect(screen.getByTestId("ward-referral-board-decided-row-RF-005")).toBeInTheDocument();
     expect(screen.getByTestId("ward-referral-match-decided")).toHaveTextContent(`Accepted at ${clickedUnitName}.`);
+    fireEvent.click(screen.getByRole("button", { name: "Close referral detail (Esc)" }));
+    await openHistory();
+    expect(screen.getByTestId("ward-referral-board-decided-row-RF-005")).toBeInTheDocument();
   });
 
   /**
@@ -760,13 +763,14 @@ describe("ReferralBoard", () => {
    * bed and arranges no transfer — a colleague shown "RF-006 | Accepted" and nothing else could
    * reasonably conclude otherwise.
    */
-  it("the decided section says plainly that an acceptance holds no bed, moves nobody and arranges no transport", () => {
+  it("the decided section says plainly that an acceptance holds no bed, moves nobody and arranges no transport", async () => {
     // R3 (`docs/history/plans-2026-09/2026-09-16-fix-plan-referral-model.md`) replaced "records the unit
     // only" — false for the ED and community arms, which never name a unit at all — with a
     // sentence naming every consequence acceptance does NOT have: no bed, no patient movement, no
     // transport. Pinned wording, not merely a substring, so the retired phrase cannot sneak back in
     // as a synonym nobody wrote a test for.
     renderBoard();
+    await openHistory();
     const note = screen.getByTestId("ward-referral-board-decided-note");
     expect(note).toHaveTextContent(
       "Acceptance records the decision only. No bed is pulled, no patient is moved and no transport is arranged.",
@@ -785,8 +789,9 @@ describe("ReferralBoard", () => {
    * declined `belongs_to_another_service` (names the reason, in `DECLINE_REASON_LABELS`' own
    * words).
    */
-  it("every decided row names its accepting unit, or its decline reason", () => {
+  it("every decided row names its accepting unit, or its decline reason", async () => {
     renderBoard();
+    await openHistory();
 
     const acceptedUnitId = acceptedAddressing(
       referrals.find((candidate) => candidate.id === "RF-006")!,
@@ -884,7 +889,7 @@ describe("ReferralBoard", () => {
     ).toBeNull();
   });
 
-  it("declining a queued referral moves it to recently decided with the chosen reason", () => {
+  it("declining a queued referral moves it to recently decided with the chosen reason", async () => {
     renderBoard();
     fireEvent.click(screen.getByTestId("ward-referral-board-select-RF-005"));
 
@@ -893,10 +898,12 @@ describe("ReferralBoard", () => {
     fireEvent.click(screen.getByTestId("ward-referral-match-decline"));
 
     expect(screen.queryByTestId("ward-referral-board-select-RF-005")).not.toBeInTheDocument();
-    expect(screen.getByTestId("ward-referral-board-decided-row-RF-005")).toBeInTheDocument();
     expect(screen.getByTestId("ward-referral-match-decided")).toHaveTextContent(
       /^Declined — Belongs to another service\.$/,
     );
+    fireEvent.click(screen.getByRole("button", { name: "Close referral detail (Esc)" }));
+    await openHistory();
+    expect(screen.getByTestId("ward-referral-board-decided-row-RF-005")).toBeInTheDocument();
   });
 
   /**
@@ -1258,7 +1265,7 @@ function renderHarness(acceptedBy: "psychiatric_ward" | "emergency_department") 
  * every existing decline assertion ran against a ward arm. Both tests below refuse an ED arm.
  */
 describe("ReferralBoard — an acceptance does not erase a refusal", () => {
-  it("shows the accepting unit as the outcome AND every refusal, with the refusing clinician's reason", () => {
+  it("shows the accepting unit as the outcome AND every refusal, with the refusing clinician's reason", async () => {
     const { referralId } = renderHarness("psychiatric_ward");
 
     // Refusals first: FD-22 cancels a still-queued destination at the moment of acceptance, and a
@@ -1271,6 +1278,7 @@ describe("ReferralBoard — an acceptance does not erase a refusal", () => {
       "no bed in this network accepts the harness's referral — the acceptance below could not be made",
     ).not.toBe("");
     fireEvent.click(screen.getByTestId("harness-accept"));
+    await openHistory();
 
     // The outcome is still unmistakably the acceptance: the Outcome column says so, and the
     // detail cell LEADS with the unit that took the referral.
@@ -1301,11 +1309,12 @@ describe("ReferralBoard — an acceptance does not erase a refusal", () => {
     );
   });
 
-  it("an ED acceptance names the destination, and the ward's refusal survives beside it", () => {
+  it("an ED acceptance names the destination, and the ward's refusal survives beside it", async () => {
     const { referralId } = renderHarness("emergency_department");
 
     fireEvent.click(screen.getByTestId("harness-refuse-ward"));
     fireEvent.click(screen.getByTestId("harness-accept"));
+    await openHistory();
 
     // The non-ward branch: the destination itself is the whole answer, and saying "Unit not
     // recorded" here would invent a gap. That choice is preserved, refusals or no refusals.
@@ -1324,8 +1333,9 @@ describe("ReferralBoard — an acceptance does not erase a refusal", () => {
    * second "Also refused" heading would invent a distinction the record does not make — and a
    * second line on a row that has nothing else to say would read as a second, quieter outcome.
    */
-  it("adds no second refusals line to a row whose refusals are already the outcome, or to one with none", () => {
+  it("adds no second refusals line to a row whose refusals are already the outcome, or to one with none", async () => {
     renderBoard();
+    await openHistory();
     // RF-004 is the fixture's declined referral; every other decided row accepted with nothing
     // refused. Neither carries a refusals element, and the loop is what stops this passing on a
     // board that simply never renders one.
@@ -1364,7 +1374,7 @@ describe("ReferralBoard — an acceptance does not erase a refusal", () => {
  * stay visibly apart.
  */
 describe("ReferralBoard — a cancelled destination is shown, worded so it cannot be read as a refusal", () => {
-  it("shows the cancelled ED arm separately from the community team's refusal, and the outcome, on the same row", () => {
+  it("shows the cancelled ED arm separately from the community team's refusal, and the outcome, on the same row", async () => {
     const { referralId } = renderHarness("psychiatric_ward");
 
     // Community refuses; ED is left queued on purpose — accepting below cancels it (FD-22). The
@@ -1379,6 +1389,7 @@ describe("ReferralBoard — a cancelled destination is shown, worded so it canno
       "no bed in this network accepts the harness's referral — the acceptance below could not be made",
     ).not.toBe("");
     fireEvent.click(screen.getByTestId("harness-accept"));
+    await openHistory();
 
     const row = screen.getByTestId(`ward-referral-board-decided-row-${referralId}`);
     expect(row).toHaveTextContent("Accepted");
