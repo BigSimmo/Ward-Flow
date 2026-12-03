@@ -495,8 +495,8 @@ safe global key across 30 files.
 | `D-331` | `decisions.md`:3598 | D-331. Admin and features audit fixes: support link, training prints, ED band, What's new, weekly, audit list (2 December 2026) |
 | `D-332` | `decisions.md`:3605 | D-332. Mental health safety audit: ten fixes and five rulings (2 December 2026) |
 | `D-333` | `decisions.md`:3612 | D-333. Clinical practice audit rulings: one "All wards full" line, delay owners, three checklist lines (2 December 2026) |
-| `D-339` | `decisions.md`:3620 | D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026) |
-| `D-340` | `decisions.md`:3627 | D-340. The WA Mental Health Act time-limit table is signed off (3 December 2026) |
+| `D-339` | `decisions.md`:3619 | D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026) |
+| `D-340` | `decisions.md`:3626 | D-340. The WA Mental Health Act time-limit table is signed off (3 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1131,8 +1131,8 @@ safe global key across 30 files.
 - `D-331` — line 3598, heading: "D-331. Admin and features audit fixes: support link, training prints, ED band, What's new, weekly, audit list (2 December 2026)"
 - `D-332` — line 3605, heading: "D-332. Mental health safety audit: ten fixes and five rulings (2 December 2026)"
 - `D-333` — line 3612, heading: "D-333. Clinical practice audit rulings: one "All wards full" line, delay owners, three checklist lines (2 December 2026)"
-- `D-339` — line 3620, heading: "D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)"
-- `D-340` — line 3627, heading: "D-340. The WA Mental Health Act time-limit table is signed off (3 December 2026)"
+- `D-339` — line 3619, heading: "D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)"
+- `D-340` — line 3626, heading: "D-340. The WA Mental Health Act time-limit table is signed off (3 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 

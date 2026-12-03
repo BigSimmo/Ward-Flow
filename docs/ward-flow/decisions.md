@@ -3616,7 +3616,6 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** wards run near 100% full, so a red row for every waiting person drowned the ones with nowhere to go. The longest delays wait on outside services with nobody named to chase them, and the checklist had no line for legal status or a safety plan.
 - **Boundary:** chosen from fixed lists, never typed. No database migration; older saves without the new fields still load. The Delays and patient search "No suitable bed" labels are unchanged. Synthetic data only.
 
-
 ## D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)
 
 - **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, chat ("Yes to all recommendations"), on the resilience and bed-flow practice audit (project files `audits-1-dec/resilience-practice/`).
