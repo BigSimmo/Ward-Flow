@@ -87,7 +87,12 @@ function changedKeys(before: WardFlowState, after: WardFlowState): string[] {
 }
 
 const FIRST_SEED = 1;
-const LAST_SEED = 400;
+/**
+ * 800 (3 Dec 2026, D-334): adding the withdraw-acceptance event shifted the seeded stream, and the two
+ * rarest undo actions (UNDO_PATIENT_RECORD, UNDO_FLAG_RETURN_EARLY) first make an accepted change near
+ * seed 480. The run still stops QUIET_SEEDS after the last new action, so it ends near seed 540.
+ */
+const LAST_SEED = 800;
 const STEPS = 300;
 /** Each action is mirrored this many times on an accepted change; enough to catch a positional pick. */
 const CHECKS_PER_TYPE = 4;
