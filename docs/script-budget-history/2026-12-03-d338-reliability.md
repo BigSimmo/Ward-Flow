@@ -2,6 +2,8 @@
 
 - `/bedchart/ward/rph-adult-secure`: 665.1 → 665.4 KB (measured 665.2 KB).
 - `/bedchart/statistics`: 674.2 → 675.2 KB (measured 675.0 KB).
+- `/bedchart/ed`: 575.2 → 575.5 KB (measured 575.3 KB after the second merge with main; the shared
+  working-day helpers and the Retry wording are loaded here too).
 
 Every raise is under the 5 KB a PR may add (D-82).
 
