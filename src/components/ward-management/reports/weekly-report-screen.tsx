@@ -5,7 +5,8 @@ import { CalendarDays, Printer } from "lucide-react";
 
 import { Button, HeroFigures, Menu, SrOnly, buttonClass, useIsPhone } from "@/components/wf";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import { formatSheetMoment, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstant, formatSheetMoment, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { VERY_LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
@@ -374,6 +375,7 @@ function WeeklyReportView({
 }) {
   const zone = useClockZoneLabel();
   const isPhone = useIsPhone();
+  const printing = usePrinting();
   const figures = usePilotFigures(pilot);
   usePageSettingsConfiguration(configuration);
   const rows = report.edWaits.rows;
@@ -413,7 +415,7 @@ function WeeklyReportView({
   const delayedNote =
     delayedFromNote && delayedSkipped ? `${delayedFromNote}. ${delayedSkipped}` : (delayedFromNote ?? delayedSkipped);
   const print = () => {
-    window.print();
+    printPage();
   };
   // Final look (26 Nov 2026): Share at the end of the tabs row, as on Network, Compare and a ward's
   // page. Print the report is its item, so the hero's own Print button closes up. A phone keeps its
@@ -615,7 +617,9 @@ function WeeklyReportView({
               id: row.movement.id,
               admission: admissionLabel?.(row.movement.id),
               ed: edLabel(row.movement) ?? "Emergency department",
-              opened: formatSheetMoment(row.movement.openedAt as Instant, dayZero),
+              opened: printing
+                ? formatSheetMoment(row.movement.openedAt, dayZero)
+                : `${dateOf(row.movement.openedAt, dayZero)}, ${formatInstant(row.movement.openedAt)}`,
               waited: splitDuration(row.waitedMinutes),
               veryLong: row.waitedMinutes >= VERY_LONG_WAIT_MINUTES,
               stillWaiting: row.stillWaiting,
