@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**889 rulings/items extracted, across 43 of 44 files.**
+**893 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 639 distinct IDs
+## ID index — 643 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -72,432 +72,436 @@ safe global key across 30 files.
 | `D-1` ⚠️ **3 occurrences in 3 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-12-four-answers.md`:16 | D-1 · Legal forms: split the list in two |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:85 | D-1 — 🔴 The screen is called **Patient**, not "Patient Now" |
-| ↳ | `decisions.md`:356 | D-1. Ward Flow is local only, with no linked repository (Replaced by D-27) |
+| ↳ | `decisions.md`:360 | D-1. Ward Flow is local only, with no linked repository (Replaced by D-27) |
 | `D-2` ⚠️ **3 occurrences in 3 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-12-four-answers.md`:57 | D-2 · Raise the three unbindable table thresholds |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:108 | D-2 — 🔴 Communication: BUILD IT. The system must be able to tell someone something. |
-| ↳ | `decisions.md`:366 | D-2. Railway is disconnected |
+| ↳ | `decisions.md`:370 | D-2. Railway is disconnected |
 | `D-3` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:215 | D-3 — 🔴 The 12px floor is ADOPTED. Screen by screen, not as a sweep. |
-| ↳ | `decisions.md`:377 | D-3. The PsychSift and Database code is being retired from Ward Flow |
+| ↳ | `decisions.md`:381 | D-3. The PsychSift and Database code is being retired from Ward Flow |
 | `D-3b` | `../history/archive/dated-notes/owner-decisions-2026-09-12-four-answers.md`:77 | D-3b · The data-conditional absence sweep is DEFERRED |
 | `D-4` ⚠️ **4 occurrences in 3 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-12-four-answers.md`:97 | D-4 · The deliberate sub-12px exception stands if its reasoning is sound |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:263 | D-4 · WARD LEAD RULING, not the owner's — the Access record's false assurance |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:390 | D-4 ADDENDUM, 2026-09-11 — 🔴 the OTHER half of that sentence, found by Lane C after the fix |
-| ↳ | `decisions.md`:385 | D-4. Synthetic patients only |
+| ↳ | `decisions.md`:389 | D-4. Synthetic patients only |
 | `D-5` ⚠️ **4 occurrences in 3 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-12-routing-and-nine-flags.md`:15 | D-5 · 🔴 A NEW STANDING RULE: PROTECTED-WORK DELETIONS COME TO WARD VERIFIER FIRST |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:340 | D-5 · WARD LEAD RULING, not the owner's — gender reaches BOTH bed gates or neither |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:431 | D-5 MEASUREMENT, 2026-09-11 — the wiring task handed back, and the arithmetic is starker than I expected |
-| ↳ | `decisions.md`:393 | D-5. Parallel threads in separate worktrees, folded one at a time |
+| ↳ | `decisions.md`:397 | D-5. Parallel threads in separate worktrees, folded one at a time |
 | `D-6` ⚠️ **3 occurrences in 3 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-12-routing-and-nine-flags.md`:52 | D-6 · 🟢 THE `--t-0` COLLISION — amend the brief in the same change |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:472 | D-6 · WARD LEAD RULING — "Not recorded" and "Not yet recorded" are BOTH used, deliberately |
-| ↳ | `decisions.md`:404 | D-6. Aboriginal cultural safety review deferred |
+| ↳ | `decisions.md`:408 | D-6. Aboriginal cultural safety review deferred |
 | `D-7` ⚠️ **3 occurrences in 3 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-12-routing-and-nine-flags.md`:72 | D-7 · 🟢 THE REMAINING SEVEN ARE FLAGGED TO WARD LEAD |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:499 | D-7 · WARD LEAD RULING — the Patient screen SHOWS gender, and the addition is logged as an addition |
-| ↳ | `decisions.md`:412 | D-7. The first four milestones, in this order |
+| ↳ | `decisions.md`:416 | D-7. The first four milestones, in this order |
 | `D-8` ⚠️ **3 occurrences in 3 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-12-fold-and-authorisation.md`:9 | D-8 · 🔴 "FOLD INTO MAIN" ALWAYS MEANS THE LOCAL WARD FLOW LINE |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:545 | D-8 · WARD LEAD RULING — the announced marker says "invented NAMES", never "invented people" |
-| ↳ | `decisions.md`:424 | D-8. Josh's standing rulings, numbered R1 to R16, for every session and tool |
+| ↳ | `decisions.md`:428 | D-8. Josh's standing rulings, numbered R1 to R16, for every session and tool |
 | `D-9` ⚠️ **3 occurrences in 3 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-12-fold-and-authorisation.md`:51 | D-9 · 🟢 THE MENTAL HEALTH ACT AUTHORISATION GATE IS OVERRIDABLE — with the owner's clinical reason |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:589 | D-9 · WARD LEAD RULING — the referral board's table MAY scroll sideways; the missing thing is the affordance |
-| ↳ | `decisions.md`:456 | D-9. Josh's rulings of 25 September, 11:43 to 12:00 (R17 to R21) |
+| ↳ | `decisions.md`:460 | D-9. Josh's rulings of 25 September, 11:43 to 12:00 (R17 to R21) |
 | `D-10` ⚠️ **3 occurrences in 3 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-12-fold-and-authorisation.md`:91 | D-10 · ⏸️ THE SMALL-TEXT RAISE IS DEFERRED — with the triggers written down, because a deferral without one is a drop |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:618 | D-10 · WARD LEAD RULING — the overflow affordance is a SENTENCE first and a measured border second, not the standard's shade |
-| ↳ | `decisions.md`:470 | D-10. Gate build type check (R22) |
+| ↳ | `decisions.md`:474 | D-10. Gate build type check (R22) |
 | `D-11` ⚠️ **3 occurrences in 3 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-12-fold-and-authorisation.md`:129 | D-11 · 🔴 TWO LEDGERS IS CORRECT AND INTENDED — WARD FLOW TASKS GO ON THE WARD FLOW LEDGER, AND THE MAIN PROJECT'S IS DISREGARDED FOR THIS PROJECT |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:685 | D-11 · A-1 — the half-written referral history WARNS, and is never stored |
-| ↳ | `decisions.md`:479 | D-11. Rulings of 25 September, 12:41 (R23 to R25) |
+| ↳ | `decisions.md`:483 | D-11. Rulings of 25 September, 12:41 (R23 to R25) |
 | `D-12` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:704 | D-12 · A-2 — the referrer is the RECORDED SOURCE, and a person only if the record carries one |
-| ↳ | `decisions.md`:495 | D-12. Rulings of 25 September, 12:43 (R26 to R31) |
+| ↳ | `decisions.md`:499 | D-12. Rulings of 25 September, 12:43 (R26 to R31) |
 | `D-13` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:720 | D-13 · A-3 and A-4 — both resolve FOR THE CODE; the drawings change |
-| ↳ | `decisions.md`:514 | D-13. Tooling tests in batch gates (R32) |
+| ↳ | `decisions.md`:518 | D-13. Tooling tests in batch gates (R32) |
 | `D-14` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:739 | D-14 · A-6 and A-8 — ADD THE LINK, AND MAKE THE GUARD ENFORCE IN THE SAME CHANGE. Never one without the other. |
-| ↳ | `decisions.md`:524 | D-14. Standing defaults: decide small things without asking |
+| ↳ | `decisions.md`:528 | D-14. Standing defaults: decide small things without asking |
 | `D-15` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:778 | D-15 · A-7 — the figure NAMES ITS OWN CLOCK, or it does not ship |
-| ↳ | `decisions.md`:536 | D-15. Rulings of 25 September, 13:26 (R33 to R35) |
+| ↳ | `decisions.md`:540 | D-15. Rulings of 25 September, 13:26 (R33 to R35) |
 | `D-16` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:799 | D-16 · WARD LEAD RULING — the unwired primary actions use §8.6's EXISTING sentence; nothing new is invented |
-| ↳ | `decisions.md`:549 | D-16. Legal overrides and form receipts, 25 September 13:51 UTC |
+| ↳ | `decisions.md`:553 | D-16. Legal overrides and form receipts, 25 September 13:51 UTC |
 | `D-17` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:843 | D-17 · WARD LEAD RULING — A-8: FD-23 wins. The Patient screen never shows where else a patient has been. |
-| ↳ | `decisions.md`:562 | D-17. Morning roll-up time is Josh's own default (25 September) |
+| ↳ | `decisions.md`:566 | D-17. Morning roll-up time is Josh's own default (25 September) |
 | `D-18` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:878 | D-18 · WARD LEAD RULING — the referral query contract carries MODEL values; and `gp` is a question for the owner, not a mapping for me |
-| ↳ | `decisions.md`:573 | D-18. The privacy lock stops saving only for typed text (25 September) |
+| ↳ | `decisions.md`:577 | D-18. The privacy lock stops saving only for typed text (25 September) |
 | `D-19` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:922 | D-19 · WARD LEAD RULING — "something is already open for this person" is PERMITTED; "where" never is |
-| ↳ | `decisions.md`:584 | D-19. Rulings of 25 September, evening (walkthrough, leave beds, PsychSift, gender display) |
+| ↳ | `decisions.md`:588 | D-19. Rulings of 25 September, evening (walkthrough, leave beds, PsychSift, gender display) |
 | `D-20` ⚠️ **3 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:967 | D-20 · WARD LEAD RULING — the drawing wins; the vocabulary anchor was never the heading |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1010 | D-20-REVISED · the drawing renames BOTH, so neither side is taken whole |
-| ↳ | `decisions.md`:614 | D-20. One high-contrast colour check retired (26 September) |
+| ↳ | `decisions.md`:618 | D-20. One high-contrast colour check retired (26 September) |
 | `D-21` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1058 | D-21 · WARD LEAD RULING — tasks 10 and 12 are CLOSED, not deferred, and not built as callerless modules |
-| ↳ | `decisions.md`:627 | D-21. Coordinator bed board: all nine recommended answers (26 September) |
+| ↳ | `decisions.md`:631 | D-21. Coordinator bed board: all nine recommended answers (26 September) |
 | `D-22` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1084 | D-22 · SHAPE 2 — the landmark label and the heading stop being two strings |
-| ↳ | `decisions.md`:639 | D-22. No legal limits in hour rules; the rest are labelled defaults (26 September) |
+| ↳ | `decisions.md`:643 | D-22. No legal limits in hour rules; the rest are labelled defaults (26 September) |
 | `D-23` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1121 | D-23 · The bed board passes an empty leave-bed list into three capacity figures, and says nothing |
-| ↳ | `decisions.md`:655 | D-23. Leave-bed fields kept; patient search stops matching by ward (26 September) |
+| ↳ | `decisions.md`:659 | D-23. Leave-bed fields kept; patient search stops matching by ward (26 September) |
 | `D-24` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1142 | D-24 · The raw `1.2` line-height — token it, and accept that community no longer matches |
-| ↳ | `decisions.md`:669 | D-24. Hour-rules morning list: all A (26 September) |
+| ↳ | `decisions.md`:673 | D-24. Hour-rules morning list: all A (26 September) |
 | `D-25` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1161 | D-25 · Command's `deadlineLine` sentence is not built — and this DEFERS the R-5 question rather than answering it |
-| ↳ | `decisions.md`:693 | D-25. The lone-patient check counts free beds on both matching paths (26 September) |
+| ↳ | `decisions.md`:697 | D-25. The lone-patient check counts free beds on both matching paths (26 September) |
 | `D-26` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1184 | D-26 · `edPressure` becomes a projection of `edHomeSummaries` — the two screens stop being able to disagree |
-| ↳ | `decisions.md`:701 | D-26. Select fold checks by changed risk (27 September) |
+| ↳ | `decisions.md`:705 | D-26. Select fold checks by changed risk (27 September) |
 | `D-27` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1213 | D-27 · The word for a free bed is READY — and the ruling is about the WORD, not the identifier |
-| ↳ | `decisions.md`:719 | D-27. Ward Flow uses its dedicated repository (28 September) |
-| `D-28` | `decisions.md`:732 | D-28. Design Modernization & Anti-Box Architecture (30 September 2026) |
-| `D-29` | `decisions.md`:746 | D-29. Act time limits shown as a labelled synthetic demo (4 October 2026) |
+| ↳ | `decisions.md`:723 | D-27. Ward Flow uses its dedicated repository (28 September) |
+| `D-28` | `decisions.md`:736 | D-28. Design Modernization & Anti-Box Architecture (30 September 2026) |
+| `D-29` | `decisions.md`:750 | D-29. Act time limits shown as a labelled synthetic demo (4 October 2026) |
 | `D-30` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1238 | D-30 · `Unit.forensic` is a WARD flag, and every rendered string says so |
-| ↳ | `decisions.md`:761 | D-30. Central Coordinator Approval for Inter-Ward Bed Transfers (6 October 2026) |
+| ↳ | `decisions.md`:765 | D-30. Central Coordinator Approval for Inter-Ward Bed Transfers (6 October 2026) |
 | `D-31` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1367 | D-31 · The plan's disposition — delete one half, re-derive the other |
-| ↳ | `decisions.md`:768 | D-31. Gender-Diverse Bed Placement Policy & Clinical Override Safety (6 October 2026) |
+| ↳ | `decisions.md`:772 | D-31. Gender-Diverse Bed Placement Policy & Clinical Override Safety (6 October 2026) |
 | `D-32` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1289 | D-32 · D-6 is restated: ONE WORDING PER STATE, and the states are named |
-| ↳ | `decisions.md`:775 | D-32. FIFO Waiting Time with Clinical Triage Badging vs Algorithmic Urgency Sorting (6 October 2026) |
+| ↳ | `decisions.md`:779 | D-32. FIFO Waiting Time with Clinical Triage Badging vs Algorithmic Urgency Sorting (6 October 2026) |
 | `D-33` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1322 | D-33 · "Nothing outstanding" does three jobs, and only one of them may keep the words |
-| ↳ | `decisions.md`:782 | D-33. Separation of Local Ward Shift Notes from Statewide Coordinator Telemetry (6 October 2026) |
+| ↳ | `decisions.md`:786 | D-33. Separation of Local Ward Shift Notes from Statewide Coordinator Telemetry (6 October 2026) |
 | `D-34` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1347 | D-34 · A hypothetical destination row may not use obligation vocabulary at all |
-| ↳ | `decisions.md`:789 | D-34. Acute Medical Deterioration Bed Release and Escalation Protocol (6 October 2026) |
+| ↳ | `decisions.md`:793 | D-34. Acute Medical Deterioration Bed Release and Escalation Protocol (6 October 2026) |
 | `D-35` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1388 | D-35 · The ED pressure strip does not narrow to the selected service, and #6 is CLOSED |
-| ↳ | `decisions.md`:796 | D-35. Deferral of Regional Multi-Leg Transport & RFDS Repatriation (6 October 2026) |
+| ↳ | `decisions.md`:800 | D-35. Deferral of Regional Multi-Leg Transport & RFDS Repatriation (6 October 2026) |
 | `D-36` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1405 | D-36 · _Referrals into this ward_ / _into the team_ — PRESENTATION, with a condition |
-| ↳ | `decisions.md`:803 | D-36. Affirmation of External Governance & Clinical Safety Hard Gates (6 October 2026) (Replaced by D-87) |
+| ↳ | `decisions.md`:807 | D-36. Affirmation of External Governance & Clinical Safety Hard Gates (6 October 2026) (Replaced by D-87) |
 | `D-37` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1411 | D-37 · _Clinically ready, not yet gone_ — PRESENTATION, and the heading must name its subject |
-| ↳ | `decisions.md`:818 | D-37. External Governance Hard Gate Operational Postures & Resolution Roadmap (6 October 2026) (Replaced by D-87) |
+| ↳ | `decisions.md`:822 | D-37. External Governance Hard Gate Operational Postures & Resolution Roadmap (6 October 2026) (Replaced by D-87) |
 | `D-38` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1417 | D-38 · _People currently in a hospital bed_ on community team statistics — an aggregate that identifies at small N |
-| ↳ | `decisions.md`:845 | D-38. Leave, absent without leave and CTO on the Patient page (9 October 2026) |
+| ↳ | `decisions.md`:849 | D-38. Leave, absent without leave and CTO on the Patient page (9 October 2026) |
 | `D-39` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1437 | D-39 · _Contacts_ and _Time to first contact_ — HELD, build neither |
-| ↳ | `decisions.md`:863 | D-39. Patients are identified by UMRN, never by a WF number (9 October 2026) |
+| ↳ | `decisions.md`:867 | D-39. Patients are identified by UMRN, never by a WF number (9 October 2026) |
 | `D-40` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1445 | D-40 · An empty check array never claims reconciliation — on either shell surface |
-| ↳ | `decisions.md`:907 | D-40. A second community treatment order keeps the first (9 October 2026) |
+| ↳ | `decisions.md`:911 | D-40. A second community treatment order keeps the first (9 October 2026) |
 | `D-41` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1478 | D-41 · `corridorCounts` is extended, and its POPULATION changes |
-| ↳ | `decisions.md`:918 | D-41. Delays board filters narrow the table and state the hidden count (9 October 2026) |
+| ↳ | `decisions.md`:922 | D-41. Delays board filters narrow the table and state the hidden count (9 October 2026) |
 | `D-42` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1490 | D-42 · _Referrals into this ward_ renders bare counts. No share. |
-| ↳ | `decisions.md`:931 | D-42. 12px typography floor with no uppercase exception reaffirmed in Design System v9 (9–10 October 2026) |
+| ↳ | `decisions.md`:935 | D-42. 12px typography floor with no uppercase exception reaffirmed in Design System v9 (9–10 October 2026) |
 | `D-43` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1724 | D-43 · Ward Lead ruling — the bed board's ordinal contradiction is a LANE TASK |
-| ↳ | `decisions.md`:937 | D-43. Colour lives in glyphs and the hero; red means act now with a thin 1px edge, never a fill (9 October 2026) |
+| ↳ | `decisions.md`:941 | D-43. Colour lives in glyphs and the hero; red means act now with a thin 1px edge, never a fill (9 October 2026) |
 | `D-44` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1791 | D-44 · The community scope note is reworded and the comparison panel stays |
-| ↳ | `decisions.md`:944 | D-44. Compact sizing, white cards and smaller text retained over expression-test card tints (9 October 2026) |
+| ↳ | `decisions.md`:948 | D-44. Compact sizing, white cards and smaller text retained over expression-test card tints (9 October 2026) |
 | `D-45` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1803 | D-45 · 🔴 THE SEED DECISION — the fixture gains BOTH, as ONE change, after the statistics screens |
-| ↳ | `decisions.md`:950 | D-45. Phone is its own 390×844 design, never a desktop reflow (9 October 2026) |
+| ↳ | `decisions.md`:954 | D-45. Phone is its own 390×844 design, never a desktop reflow (9 October 2026) |
 | `D-46` ⚠️ **2 occurrences in 2 files — not unique** | | |
 | ↳ | `../history/archive/dated-notes/owner-decisions-2026-09-1x.md`:1984 | D-46 · A guard that fails whenever the machine is busy |
-| ↳ | `decisions.md`:957 | D-46. Every page has a focal part, a part of its own, a page-specific hero and command-bar action rules (9 October 2026) |
-| `D-47` | `decisions.md`:963 | D-47. Glass stays about 80% opaque with the top sheen kept (10 October 2026) |
-| `D-48` | `decisions.md`:969 | D-48. Figures stay in Geist Mono with tabular digits while chart axes use Geist Sans (10 October 2026) |
-| `D-49` | `decisions.md`:975 | D-49. Ward Flow 44px default row target (dense 36px, touch 52px) vs retired 48px PsychSift tap knob (10 October 2026) |
-| `D-50` | `decisions.md`:981 | D-50. Neutral T1 urgency pill vs Form 1A amber statutory warning badge (10 October 2026) |
-| `D-51` | `decisions.md`:987 | D-51. Delays filters hide rows with a stated hidden count while other queues highlight by default (10 October 2026) |
-| `D-52` | `decisions.md`:994 | D-52. 10 October page review rulings: time-axis overdue zone, 15px/20px strip figures, 8px people pips and incremental shared parts (10 October 2026) |
-| `D-53` | `decisions.md`:1000 | D-53. Elevate design language and Glare mode adopted for Design System v9 (10 October 2026) |
-| `D-54` | `decisions.md`:1007 | D-54. Tier time thresholds remain synthetic demo values requiring clinical sign-off (10 October 2026) |
-| `D-55` | `decisions.md`:1015 | D-55. Supabase is Ward Flow's database and sign-in provider, and Azure is retired (15 October 2026) |
-| `D-56` | `decisions.md`:1021 | D-56. Josh signs the clinical values that have a recorded source, for the prototype (15 October 2026) |
-| `D-57` | `decisions.md`:1027 | D-57. Twenty Top 25 items move from the showcase into the real screens, each behind its own flag (15 October 2026) |
-| `D-58` | `decisions.md`:1054 | D-58. Josh signs three more clinical values that have a national source, for the prototype (15 October 2026) |
-| `D-59` | `decisions.md`:1060 | D-59. Each role sees only what it needs, from one access table (15 October 2026) |
-| `D-60` | `decisions.md`:1066 | D-60. Criteria led discharge, for voluntary patients only (15 October 2026) |
-| `D-61` | `decisions.md`:1075 | D-61. Tasks and Alerts are one queue called Alerts (16 October 2026) |
-| `D-62` | `decisions.md`:1081 | D-62. The one Alerts queue is signed off and its flag removed (16 October 2026) |
-| `D-63` | `decisions.md`:1087 | D-63. Josh signs the remaining clinical values and the criteria list, for the prototype (16 October 2026) |
-| `D-64` | `decisions.md`:1095 | D-64. Criteria led discharge shows on the boards and warns at departure (16 October 2026) |
-| `D-65` | `decisions.md`:1102 | D-65. Criteria led discharge on in production, typed patient specific criteria, and the AWOL bed hold review paused (17 October 2026) |
-| `D-66` | `decisions.md`:1118 | D-66. Granted roles work without a second approval (17 October 2026) |
-| `D-67` | `decisions.md`:1126 | D-67. Recover synthetic form drafts within the browser session (17 October 2026) |
-| `D-68` | `decisions.md`:1133 | D-68. Bed meeting TV content and access (19 October 2026) |
-| `D-69` | `decisions.md`:1141 | D-69. A referral with no legal status: "Needs an involuntary-capable bed until status is set." (20 October 2026) |
-| `D-70` | `decisions.md`:1148 | D-70. No computed Mental Health Act periods: show only the recorded due time (20 October 2026) |
-| `D-71` | `decisions.md`:1154 | D-71. Audit 1 clinical safety fixes: no suggested wards, wait-order queues, recorded facts only (20 October 2026) |
-| `D-72` | `decisions.md`:1167 | D-72. Seven product decisions for the 21 October fix plan (21 October 2026) |
-| `D-73` | `decisions.md`:1183 | D-73. Batch merge safeguards (21 October 2026) |
-| `D-74` | `decisions.md`:1199 | D-74. Owner answers to the 21 October open questions (21 October 2026) |
-| `D-75` | `decisions.md`:1220 | D-75. UX audit follow-up, page caching, community gaps and the extra-travel bed hold (21 October 2026) |
-| `D-76` | `decisions.md`:1233 | D-76. Community referral gaps: the full move journey and asking more wards (21 October 2026) |
-| `D-77` | `decisions.md`:1242 | D-77. The ten bigger UX changes approved for build (22 October 2026) |
-| `D-78` | `decisions.md`:1262 | D-78. One decline list for wards and coordinators (22 October 2026) |
-| `D-79` | `decisions.md`:1273 | D-79. Wards see the full referral, with name and UMRN, before they answer (23 October 2026) |
-| `D-80` | `decisions.md`:1284 | D-80. Role access plan version 2: all 17 recommendations (23 October 2026) |
-| `D-81` | `decisions.md`:1299 | D-81. Pulled, with a pull time limit, for a bed kept for an incoming patient (24 October 2026) |
-| `D-82` | `decisions.md`:1306 | D-82. A PR may raise a phone size limit by up to 5 KB per screen without asking (26 October 2026) |
-| `D-83` | `decisions.md`:1314 | D-83. Patient names stay in full on every screen, copy and TV; privacy work must not make the app less useful (26 October 2026) |
-| `D-84` | `decisions.md`:1325 | D-84. The live app stays on Railway Singapore for now, and there is no server-side TV account yet (26 October 2026) |
-| `D-85` | `decisions.md`:1333 | D-85. "Held" only for a bed kept for its own patient; "pulled" for an incoming bed; "held up" for a delay (26 October 2026) |
-| `D-86` | `decisions.md`:1340 | D-86. No second approver for role grants, at pilot or otherwise (27 October 2026) |
-| `D-87` | `decisions.md`:1347 | D-87. D-36 and D-37 are replaced by the real-data gate (27 October 2026) |
-| `D-88` | `decisions.md`:1359 | D-88. The public demo opens with a demo code once the front door is on (27 October 2026) |
-| `D-89` | `decisions.md`:1366 | D-89. Redesign mock-up copies of large screens may pass the 1,500-line cap (30 October 2026) |
-| `D-90` | `decisions.md`:1374 | D-90. Help gets How do I…, Show me runs everywhere, and Help is built without a separate mock-up step (30 October 2026) |
-| `D-91` | `decisions.md`:1385 | D-91. One design home for the redesign, and Josh's answers on Help, Settings, search and notifications (31 October 2026) |
-| `D-92` | `decisions.md`:1420 | D-92. Help goes live before its mock-up review, one search box on Capacity, and referral rows on Home open the panel (31 October 2026) |
-| `D-93` | `decisions.md`:1430 | D-93. Legal form times show only as typed, never as a countdown (31 October 2026) |
-| `D-94` | `decisions.md`:1438 | D-94. Design rulings of 31 October 2026 |
-| `D-95` | `decisions.md`:1451 | D-95. One page scroll, and a click outside closes a drawer (3 November 2026) |
-| `D-96` | `decisions.md`:1461 | D-96. A named bed is pulled, and its patient is not also waiting (8 November 2026) |
-| `D-97` | `decisions.md`:1471 | D-97. Owner answers on seven open items: N21, N25, N26, N29, N40, N41 and WF-B008 (8 November 2026) |
-| `D-98` | `decisions.md`:1484 | D-98. Friction pass: Quick bar, Patient peek and Ward peek (8 November 2026) |
-| `D-99` | `decisions.md`:1493 | D-99. "Real details" in the referral drawer's sample patients (25 September 2026) |
-| `D-100` | `decisions.md`:1499 | D-100. "Under a form" means one rule everywhere (9 November 2026) |
-| `D-101` | `decisions.md`:1506 | D-101. Clinically ready for discharge, with one delay reason (9 November 2026) |
-| `D-102` | `decisions.md`:1515 | D-102. Report-a-problem screenshots are blurred, and patient-table exports carry no names (9 November 2026) |
-| `D-103` | `decisions.md`:1524 | D-103. Any coordinator on shift may mark a bed override reviewed (9 November 2026) |
-| `D-104` | `decisions.md`:1531 | D-104. Care plans and safety flags: five defaults (9 November 2026) |
-| `D-105` | `decisions.md`:1543 | D-105. Optional clerk details on the patient record (8 November 2026) |
-| `D-106` | `decisions.md`:1550 | D-106. Clinical values from the 9 November 2026 documentation audit (9 November 2026) |
-| `D-107` | `decisions.md`:1562 | D-107. Working rules and documentation from the 9 November 2026 audit (9 November 2026) |
-| `D-108` | `decisions.md`:1576 | D-108. Six bed-flow features: keep D-93 and D-72, ED long-wait next steps (9 November 2026) |
-| `D-109` | `decisions.md`:1585 | D-109. Home's bed alert line tests the whole number shown (9 November 2026) |
-| `D-110` | `decisions.md`:1592 | D-110. ED and referral flow: neutral fit line, clearance timing and alternatives to admission (9 November 2026) |
-| `D-111` | `decisions.md`:1602 | D-111. Review and audit plan: first guards and four open answers (9 November 2026) |
-| `D-112` | `decisions.md`:1616 | D-112. Phone bottom bar: the floating bar (9 November 2026) |
-| `D-113` | `decisions.md`:1625 | D-113. Second patient identifier on accept and Mark done; no initials search (9 November 2026) |
-| `D-114` | `decisions.md`:1635 | D-114. Allow pull_request_target for three workflows only (9 November 2026) |
-| `D-115` | `decisions.md`:1644 | D-115. One count on every screen, and a missing patient shown everywhere (9 November 2026) |
-| `D-116` | `decisions.md`:1658 | D-116. Page tops: the PR #1581 recommendations stand (9 November 2026) |
-| `D-117` | `decisions.md`:1675 | D-117. Care plans follow-up: frequent presenter count, tribunal date and ward flags (10 November 2026) |
-| `D-118` | `decisions.md`:1684 | D-118. Page tops: Referrals and Ward phone limits up to 8 KB above main (10 November 2026) |
-| `D-119` | `decisions.md`:1690 | D-119. Page tops: phone limits raised to measured sizes, trim after merge (10 November 2026) |
-| `D-120` | `decisions.md`:1697 | D-120. Discharge and capacity values: pull limit, transport delay and discharge date slip (9 November 2026) |
-| `D-121` | `decisions.md`:1706 | D-121. Working rules, guards and your PC from the 10 November 2026 audit (10 November 2026) |
-| `D-122` | `decisions.md`:1721 | D-122. Clinical and privacy answers from the 10 November 2026 audit (10 November 2026) |
-| `D-123` | `decisions.md`:1734 | D-123. Master audit list answers: two clinical fixes and five working rules (10 November 2026) |
-| `D-124` | `decisions.md`:1748 | D-124. Offline saves whose record changed are refused and shown (10 November 2026) |
-| `D-125` | `decisions.md`:1755 | D-125. Top 10 audit follow-ups approved (10 November 2026) |
-| `D-126` | `decisions.md`:1767 | D-126. Ranked lists: neutral orders approved (10 November 2026) |
-| `D-127` | `decisions.md`:1786 | D-127. Neutral wording for a community treatment order at arrival (10 November 2026) |
-| `D-128` | `decisions.md`:1793 | D-128. Final master audit: nine answers (10 November 2026) |
-| `D-129` | `decisions.md`:1808 | D-129. Master audit findings: every recommendation approved (10 November 2026) |
-| `D-130` | `decisions.md`:1858 | D-130. Audit follow-ups: every remaining recommendation approved (10 November 2026) |
-| `D-131` | `decisions.md`:1874 | D-131. Hard-case demo data allowed, and the movement diagram follows the engine (10 November 2026) |
-| `D-132` | `decisions.md`:1883 | D-132. Audit fixes group 1: docs and CI guards (10 November 2026) |
-| `D-133` | `decisions.md`:1893 | D-133. Batch 1 (ED and referral flow): three answers (10 November 2026) |
-| `D-134` | `decisions.md`:1903 | D-134. Ward arrival and beds batch: how to hold, advocate line, night list and the feature freeze (10 November 2026) |
-| `D-135` | `decisions.md`:1926 | D-135. Batch 4, outages and pilot control: pack age and plan answers (10 November 2026) |
-| `D-136` | `decisions.md`:1935 | D-136. Feature batch 3 (shift change and follow-up): two signed values (10 November 2026) |
-| `D-137` | `decisions.md`:1947 | D-137. Feature build batch 5: count leak first, TV change mark and QR library (10 November 2026) |
-| `D-138` | `decisions.md`:1963 | D-138. Phone alert urgency by kind (10 November 2026) |
-| `D-139` | `decisions.md`:1969 | D-139. Phone Statistics ward list A to Z, and leave return times as typed (10 November 2026) |
-| `D-140` | `decisions.md`:1979 | D-140. Feature list adopted, and Wave 1 begins (10 November 2026) |
-| `D-141` | `decisions.md`:1992 | D-141. Batch 1 (ED and referral flow) design approved, with eleven answers (11 November 2026) |
-| `D-142` | `decisions.md`:2010 | D-142. Batch 4: design review and all twelve answers approved, D-80 amended for site features (11 November 2026) |
-| `D-143` | `decisions.md`:2022 | D-143. MHERT is MHERL in the glossary; SMHMR deferred (11 November 2026) |
-| `D-144` | `decisions.md`:2030 | D-144. Chip rows move only sideways on a phone (11 November 2026) |
-| `D-145` | `decisions.md`:2036 | D-145. Repository review: fixes, features and code health approved (11 November 2026) |
-| `D-146` | `decisions.md`:2050 | D-146. Performance audit fixes and the phone speed target (11 November 2026) |
-| `D-147` | `decisions.md`:2056 | D-147. Demo-code tries keep per-address keying until a trusted proxy is set (11 November 2026) |
-| `D-148` | `decisions.md`:2062 | D-148. Closing a bed stays one tap, and its toast offers a reason (11 November 2026) |
-| `D-149` | `decisions.md`:2069 | D-149. A record whose only links are withdrawn referrals can be archived (11 November 2026) |
-| `D-150` | `decisions.md`:2081 | D-150. The signed-in site runs on real Perth time (11 November 2026) |
-| `D-151` | `decisions.md`:2089 | D-151. A bed tile says when a change is waiting to save (11 November 2026) |
-| `D-152` | `decisions.md`:2096 | D-152. Returned to ED prompt sees every return in shared mode (11 November 2026) |
-| `D-153` | `decisions.md`:2104 | D-153. Keep the drawn-time settle check, and defer a separate agent GitHub identity (11 November 2026) |
-| `D-154` | `decisions.md`:2112 | D-154. The community desk's ED heads-up reads a narrow scoped list (11 November 2026) |
-| `D-155` | `decisions.md`:2121 | D-155. Check the live clock offset before clearing it (11 November 2026) |
-| `D-156` | `decisions.md`:2128 | D-156. Reset the synthetic live world after the clock fix (11 November 2026) |
-| `D-157` | `decisions.md`:2136 | D-157. Legal forms Print and Export include people admitted on a form (12 November 2026) |
-| `D-158` | `decisions.md`:2142 | D-158. A This-shift staff request is refused once that shift has ended (12 November 2026) |
-| `D-159` | `decisions.md`:2148 | D-159. Fixes from the 10 to 12 November PR review (12 November 2026) |
-| `D-160` | `decisions.md`:2160 | D-160. A trusted proxy list of plain addresses falls back to per-address keying (12 November 2026) |
-| `D-161` | `decisions.md`:2167 | D-161. Home's changes-since strip is one line (12 November 2026) |
-| `D-162` | `decisions.md`:2174 | D-162. Fixes from the 12 November whole-site component review (12 November 2026) |
-| `D-163` | `decisions.md`:2184 | D-163. Pre-demo audits use the public demo after D-162 is live (12 November 2026) |
-| `D-164` | `decisions.md`:2193 | D-164. Home's changes-since strip names escalations first and leaves movements off (12 November 2026) |
-| `D-165` | `decisions.md`:2199 | D-165. The patient screen is a dashboard grid on every tab (13 November 2026) |
-| `D-166` | `decisions.md`:2210 | D-166. CI runs faster without dropping a check (12 November 2026) |
-| `D-167` | `decisions.md`:2219 | D-167. The Triage page has a left sign-off nav and joined section steps (13 November 2026) |
-| `D-168` | `decisions.md`:2230 | D-168. The demo script follows the 13 November pre-demo audit (13 November 2026) |
-| `D-169` | `decisions.md`:2240 | D-169. Demo script wording follows the hard questions audit (13 November 2026) |
-| `D-170` | `decisions.md`:2249 | D-170. Clinical wording rulings from the 13 November audit (13 November 2026) |
-| `D-171` | `decisions.md`:2262 | D-171. Hosted database brought to schema 18 (migrations 017 and 018) (13 November 2026) |
-| `D-172` | `decisions.md`:2269 | D-172. The community desk's ED heads-up stays as built in D-154 (13 November 2026) |
-| `D-173` | `decisions.md`:2276 | D-173. Turning off Supabase open sign-up is deferred (13 November 2026) |
-| `D-174` | `decisions.md`:2284 | D-174. Audit findings name the system cause, and the fix round ships in two pull requests (13 November 2026) |
-| `D-175` | `decisions.md`:2293 | D-175. Audit 16 and the demo-data root-cause review: approved fixes (13 November 2026) |
-| `D-176` | `decisions.md`:2308 | D-176. Clinical check pack answers (13 November 2026) |
-| `D-177` | `decisions.md`:2321 | D-177. Audit 15 answers on the public footprint (13 November 2026) |
-| `D-178` | `decisions.md`:2328 | D-178. Audits 4 and 5 answers (13 November 2026) |
-| `D-179` | `decisions.md`:2334 | D-179. Audit 9 answers from a real shift (13 November 2026) |
-| `D-180` | `decisions.md`:2349 | D-180. Audits 12 and 14 answers (13 November 2026) |
-| `D-181` | `decisions.md`:2360 | D-181. Fix round answers (13 November 2026) |
-| `D-182` | `decisions.md`:2381 | D-182. Audit chat and end-report answers (13 November 2026) |
-| `D-183` | `decisions.md`:2391 | D-183. End report addendum answers (13 November 2026) |
-| `D-184` | `decisions.md`:2402 | D-184. The system fixes merge before the demo (13 November 2026) |
-| `D-185` | `decisions.md`:2408 | D-185. Design critique v2 answers and the brand mark for the demo (13 November 2026) |
-| `D-186` | `decisions.md`:2418 | D-186. Clinical sign-off sitting, part 1: timing and the audit-backed recommendations (13 November 2026) |
-| `D-187` | `decisions.md`:2440 | D-187. Clinical sign-off sitting, part 2: the recommendations for Q17 to Q44 (13 November 2026) |
-| `D-188` | `decisions.md`:2468 | D-188. The Home pull form is filled from the record and can be changed (13 November 2026) |
-| `D-189` | `decisions.md`:2477 | D-189. Handling the open sitting questions, and how the remaining items are built (13 November 2026) |
-| `D-190` | `decisions.md`:2493 | D-190. The six-PR fix plan (13 November 2026) |
-| `D-191` | `decisions.md`:2507 | D-191. Home, Ward and Capacity mock-ups approved (13 November 2026) |
-| `D-192` | `decisions.md`:2528 | D-192. Shared design parts approved for building, wave 3, PR E (13 November 2026) |
-| `D-193` | `decisions.md`:2542 | D-193. Checked travel times wait until after the demo (13 November 2026) |
-| `D-194` | `decisions.md`:2551 | D-194. Time audit answers (13 November 2026) |
-| `D-195` | `decisions.md`:2563 | D-195. Merge each pull request when its checks pass (13 November 2026) |
-| `D-196` | `decisions.md`:2574 | D-196. Threads decide on their own to keep work moving (13 November 2026) |
-| `D-197` | `decisions.md`:2580 | D-197. System-fixes calls taken under D-196 (13 November 2026) |
-| `D-198` | `decisions.md`:2605 | D-198. One owner per screen for forecast words, and "reserved bed" retired (13 November 2026) |
-| `D-199` | `decisions.md`:2615 | D-199. ED and Ward phone limits raised past the allowance (13 November 2026) |
-| `D-200` | `decisions.md`:2622 | D-200. Shared design parts and the Home, Ward and Capacity redesign go live together (13 November 2026) |
-| `D-201` | `decisions.md`:2633 | D-201. Overnight merging without Josh (13 November 2026) |
-| `D-202` | `decisions.md`:2645 | D-202. Joint go summary recommendations (14 November 2026) |
-| `D-203` | `decisions.md`:2654 | D-203. Scoped takeover of PR E and PR F by the E thread (14 November 2026) |
-| `D-204` | `decisions.md`:2661 | D-204. A signed triage shows the desk's name (14 November 2026) |
-| `D-205` | `decisions.md`:2668 | D-205. Release now once each PR merges (14 November 2026) |
-| `D-206` | `decisions.md`:2674 | D-206. CodeQL storage alerts are false positives for the demo (14 November 2026) |
-| `D-207` | `decisions.md`:2681 | D-207. Fit to travel recorded as not cleared, and the clinical go (14 November 2026) |
-| `D-208` | `decisions.md`:2688 | D-208. Appraised findings: fix three real display bugs (14 November 2026) |
-| `D-209` | `decisions.md`:2699 | D-209. Nine open clinical items signed, avoiding restriction and friction (14 November 2026) |
-| `D-210` | `decisions.md`:2716 | D-210. Mechanics and clock audit fixes (14 November 2026) |
-| `D-211` | `decisions.md`:2735 | D-211. Not medically cleared pauses onward transfer (14 November 2026) |
-| `D-212` | `decisions.md`:2743 | D-212. The master stress test replaces Audits 6, 11 and 18 (14 November 2026) |
-| `D-213` | `decisions.md`:2752 | D-213. The clock follows Perth time from one setting, and the stored signed-in world is moved onto it (14 November 2026) |
-| `D-214` | `decisions.md`:2762 | D-214. Stress test answers: severity, legal wording, stale counts, the site bed manager and one Beds ready figure (14 November 2026) |
-| `D-215` | `decisions.md`:2775 | D-215. Stress test answers for after the demo (14 November 2026) |
-| `D-216` | `decisions.md`:2784 | D-216. The 36 sign-off recommendations from the stress test pack (14 November 2026) |
-| `D-217` | `decisions.md`:2790 | D-217. Hand check answers: medical trips and Undo after referring (14 November 2026) |
-| `D-218` | `decisions.md`:2798 | D-218. No legal disclaimer wording on screens (14 November 2026) |
-| `D-219` | `decisions.md`:2808 | D-219. Figures, History, late arrivals and permissions are built before the freeze (14 November 2026) |
-| `D-220` | `decisions.md`:2822 | D-220. Which figure is which (14 November 2026) |
-| `D-221` | `decisions.md`:2833 | D-221. Late arrivals (14 November 2026) |
-| `D-222` | `decisions.md`:2846 | D-222. History (14 November 2026) |
-| `D-223` | `decisions.md`:2856 | D-223. Permissions and the clock format (14 November 2026) |
-| `D-224` | `decisions.md`:2866 | D-224. Explanatory tips open on tap (14 November 2026) |
-| `D-225` | `decisions.md`:2872 | D-225. Design fix phasing (14 November 2026) |
-| `D-226` | `decisions.md`:2879 | D-226. Forms after a Form 3E: continuation forms refused, coordinator reason (14 November 2026) |
-| `D-227` | `decisions.md`:2891 | D-227. A single-sex ward of the other sex reads "Not suitable" (14 November 2026) |
-| `D-228` | `decisions.md`:2898 | D-228. A fully locked ward reads "Locked" for a patient who needs an open bed (14 November 2026) |
-| `D-229` | `decisions.md`:2906 | D-229. Demo Pause holds Board time, and seeded wait lists match the engine (14 November 2026) |
-| `D-234` | `decisions.md`:2919 | D-234. Record gender on the ED board (14 November 2026) |
-| `D-237` | `decisions.md`:2926 | D-237. A desk's own save is never another desk's change (14 November 2026) |
-| `D-240` | `decisions.md`:2936 | D-240. The server refuses a return order step on a voluntary stay (15 November 2026) |
-| `D-241` | `decisions.md`:2945 | D-241. The 22 November merge freeze is confirmed (15 November 2026) |
-| `D-242` | `decisions.md`:2951 | D-242. Raise the phone size limits for the permission check and History (15 November 2026) |
-| `D-243` | `decisions.md`:2959 | D-243. Four follow-ups from the figures, history and timing work (15 November 2026) |
-| `D-244` | `decisions.md`:2970 | D-244. Help sits beside the header search on every screen (15 November 2026) |
-| `D-245` | `decisions.md`:2978 | D-245. Raise eight phone size limits after main went over (15 November 2026) |
-| `D-246` | `decisions.md`:2985 | D-246. The server raises late-arrival notices on its own (15 November 2026) |
-| `D-247` | `decisions.md`:2992 | D-247. Triage is one tap on the coordinator's phone, and the + sheet can be edited (15 November 2026) |
-| `D-248` | `decisions.md`:3000 | D-248. Phone search boxes are 40px, Help's phone top is trimmed, and Help sits left of search (15 November 2026) |
-| `D-249` | `decisions.md`:3007 | D-249. Keep today's logo until after the demo (15 November 2026) |
-| `D-250` | `decisions.md`:3016 | D-250. The app is renamed BedChart, at bedchart.com and /bedchart addresses (16 November 2026) |
-| `D-251` | `decisions.md`:3023 | D-251. UI sweep follow-ups: tags wrap, the ED strip scrolls, "Enough", one wording, Show more (16 November 2026) |
-| `D-252` | `decisions.md`:3031 | D-252. Capacity chips say "wards", the Discharges heading says "statewide", and the master design is refreshed from main (16 November 2026) |
-| `D-253` | `decisions.md`:3038 | D-253. This project is now the main Ward Flow project, A15-01 settled by rewording, and the page scoring finished from the demo (16 November 2026) |
-| `D-254` | `decisions.md`:3048 | D-254. Legal form times read am/pm on screen; prints and exports keep the 24-hour clock (16 November 2026) |
-| `D-256` | `decisions.md`:3055 | D-256. The phone's + sheet and bottom bar can be customised, and the bar becomes a refined glass capsule (16 November 2026) |
-| `D-257` | `decisions.md`:3063 | D-257. Settings is your own settings first, with admin work in Staff access (16 November 2026) |
-| `D-258` | `decisions.md`:3071 | D-258. No clock in the header, a wider search and service colour dots (16 November 2026) |
-| `D-259` | `decisions.md`:3079 | D-259. The demo script matches the screen words after the 16 November walk (16 November 2026) |
-| `D-260` | `decisions.md`:3085 | D-260. A Privacy and data page tracks the Australian and WA health data rules (16 November 2026) |
-| `D-261` | `decisions.md`:3091 | D-261. Build the BedChart Folded B logo into the site now (16 November 2026) |
-| `D-262` | `decisions.md`:3099 | D-262. The 16 November walk polish is built, and Undo of a one-tap pull ends the journey it started (16 November 2026) |
-| `D-263` | `decisions.md`:3106 | D-263. Mark absent asks first, Close this bed asks a reason, and figures say expected, not forecast (18 November 2026) |
-| `D-264` | `decisions.md`:3114 | D-264. A same-site move keeps its order check, the triage see-by times stay, and the old closure toast helpers go (18 November 2026) |
-| `D-265` | `decisions.md`:3121 | D-265. Movements keeps its timeline in place behind a Graph or Table switch, with compact stage cards; Statistics phone takes option A (18 November 2026) |
-| `D-266` | `decisions.md`:3129 | D-266. The printed Patients list numbers its pages and carries group names, and the Capacity hero fits narrow phones (18 November 2026) |
-| `D-267` | `decisions.md`:3136 | D-267. Patients Print opens a menu with a short ED and placement sheet (18 November 2026) |
-| `D-268` | `decisions.md`:3143 | D-268. "ED journeys open" is renamed "Open ED movements" (18 November 2026) |
-| `D-269` | `decisions.md`:3151 | D-269. The 19 November pre-demo audit fixes go ahead as recommended (19 November 2026) |
-| `D-270` | `decisions.md`:3160 | D-270. The 20 November UX review fixes go ahead as recommended (20 November 2026) |
-| `D-271` | `decisions.md`:3167 | D-271. The 20 November demo re-walk fixes go ahead before the freeze (20 November 2026) |
-| `D-272` | `decisions.md`:3175 | D-272. The sign-out and rulings-index commit checks warn by default (21 November 2026) |
-| `D-273` | `decisions.md`:3183 | D-273. Weekly's "Where the time goes" gets finished steps by replaying real steps after the freeze (21 November 2026) |
-| `D-274` | `decisions.md`:3190 | D-274. The 22 November merge freeze is cancelled (21 November 2026) |
-| `D-275` | `decisions.md`:3198 | D-275. The 48 hour and 7 day plan review flags show by themselves (22 November 2026) |
-| `D-276` | `decisions.md`:3207 | D-276. Build every fix from the 21 November review of main; big visible changes are mocked up first (22 November 2026) |
-| `D-277` | `decisions.md`:3215 | D-277. The transport desk cancellation notice stays a card (27 November 2026) |
-| `D-278` | `decisions.md`:3222 | D-278. Audit four is locked and built: 116 simplification items, plus the five r10 recommendations (28 November 2026) |
-| `D-279` | `decisions.md`:3232 | D-279. A referral raised from an inpatient bed shows its source as a read-only "From" line (28 November 2026) |
-| `D-280` | `decisions.md`:3239 | D-280. Waiting's Coordinator pop-up becomes a "More" menu (28 November 2026) |
-| `D-281` | `decisions.md`:3246 | D-281. Names that read alike are called "Similar names" (28 November 2026) |
-| `D-282` | `decisions.md`:3253 | D-282. Leaving a ward is "Record discharge" (28 November 2026) |
-| `D-283` | `decisions.md`:3260 | D-283. Code the audit four cuts left unused is deleted (28 November 2026) |
-| `D-284` | `decisions.md`:3267 | D-284. Three kit leaf imports join the Ward Flow seam's approved list (28 November 2026) |
-| `D-285` | `decisions.md`:3274 | D-285. Every role login calls the patient finder "Find" and matches the full-access demo (29 November 2026) |
-| `D-286` | `decisions.md`:3281 | D-286. The Referrals parts the role-login fix left unused are deleted (29 November 2026) |
-| `D-287` | `decisions.md`:3288 | D-287. The role-login look in the before, after and demo shots is approved (29 November 2026) |
-| `D-288` | `decisions.md`:3294 | D-288. The 30 November friction review: faults are fixed now, look changes go on a mock-up page first (30 November 2026) |
-| `D-289` | `decisions.md`:3302 | D-289. Pull the bed asks for a missing legal status and form from the Waiting drawer too (30 November 2026) |
-| `D-290` | `decisions.md`:3309 | D-290. Transport booking's legal status prefill is held for Josh's confirmation; triage is untouched (30 November 2026) |
-| `D-291` | `decisions.md`:3316 | D-291. One name each: "Waiting on you" for my work, "Act now" for the urgent group, "To decide" on the coordinator's Referrals tab (30 November 2026) |
-| `D-292` | `decisions.md`:3323 | D-292. The ward rail says "Movements"; the "right now" hero titles stay (30 November 2026) |
-| `D-293` | `decisions.md`:3330 | D-293. The site bed manager's desktop gets the phone's short New menu, for delay and capacity entries only (30 November 2026) |
-| `D-294` | `decisions.md`:3337 | D-294. Workflows are simplified and low-value questions removed, inside the clinical and legal guards (30 November 2026) |
-| `D-295` | `decisions.md`:3346 | D-295. Questions 7 and 8 of the 30 November friction review are deferred (30 November 2026) |
-| `D-296` | `decisions.md`:3353 | D-296. The ED 24 hour clock starts at ED arrival, and a row with no arrival time never shows as over 24 hours (30 November 2026) |
-| `D-297` | `decisions.md`:3360 | D-297. A missed leave return time raises Act now for a person on an order (30 November 2026) |
-| `D-298` | `decisions.md`:3367 | D-298. The shared board's Pause ends by itself after 5 minutes (30 November 2026) |
-| `D-299` | `decisions.md`:3374 | D-299. Engine refusals and counts: transport collection needs the identity check, one arrival recorder, one open bed request, one decline per ward (30 November 2026) |
-| `D-300` | `decisions.md`:3381 | D-300. Plain faults built now with no look change: menu figures, shared-PC clearing, outage pack warning, background alerts, Undo, midnight wording (30 November 2026) |
-| `D-301` | `decisions.md`:3388 | D-301. The 6 am release checks itself without a stored key; the one read-only look at hosted services is approved (30 November 2026) |
-| `D-302` | `decisions.md`:3395 | D-302. Psychology audit: group A is built now, groups B, C and D go on the mock-up, group E goes to Josh (30 November 2026) |
-| `D-303` | `decisions.md`:3402 | D-303. The Ward page's Pull the bed asks for a missing legal form too; the check is unchanged and the form list is ordered (30 November 2026) |
-| `D-304` | `decisions.md`:3409 | D-304. Mock-up look changes: Find a bed before a legal status, Sex and Gender, broadcast ticks and Critical limits (30 November 2026) |
-| `D-305` | `decisions.md`:3416 | D-305. Mock-up flow changes: skip the second confirm, send to the coordinator when no ward matches, one tap with Undo (30 November 2026) |
-| `D-306` | `decisions.md`:3423 | D-306. Waits over 24 hours are drawn neutral everywhere, with the count in bold (30 November 2026) |
-| `D-307` | `decisions.md`:3430 | D-307. The four held fixes are built in corrected form; the ward tab and rail count referrals the same way (30 November 2026) |
-| `D-308` | `decisions.md`:3437 | D-308. Form defaults and "Today or Tomorrow": the incident time gets a Now button, transport works out the day from the time (30 November 2026) |
-| `D-309` | `decisions.md`:3444 | D-309. Transport booking's legal status is not prefilled; Legal now sits beside the two choices (30 November 2026) |
-| `D-310` | `decisions.md`:3451 | D-310. A form chosen on Pull the bed stays on the pull and is not saved to the journey (30 November 2026) |
-| `D-311` | `decisions.md`:3458 | D-311. Privacy logging is built now and what leaves the app is logged; names on copies and the bed meeting TV stay held (30 November 2026) |
-| `D-312` | `decisions.md`:3465 | D-312. Small mock-up items: Community Referrals strip line, one time format, access target help, On-call tabs (30 November 2026) |
-| `D-313` | `decisions.md`:3472 | D-313. Recorded but not built: before-pilot items, no-change items and owner actions (30 November 2026) |
-| `D-314` | `decisions.md`:3479 | D-314. Ticked mock-up items are built; U52 is not (30 November 2026) |
-| `D-315` | `decisions.md`:3486 | D-315. The raise stands in for ED arrival for now; an "ED arrival time" field is mocked up next (30 November 2026) |
-| `D-316` | `decisions.md`:3493 | D-316. Item 5's collection dialog is accepted: the identity tick comes before collection (30 November 2026) |
-| `D-317` | `decisions.md`:3500 | D-317. Item 12's release check opens as a small PR Josh merges himself; the first 6 am run is watched (30 November 2026) |
-| `D-318` | `decisions.md`:3507 | D-318. Migration 019 is applied a day after this work is live and steady (30 November 2026) |
-| `D-319` | `decisions.md`:3514 | D-319. Fable designs item 28's engine shape first; it is built next round (30 November 2026) |
-| `D-320` | `decisions.md`:3521 | D-320. The real build refuses a Critical broadcast with no reason (30 November 2026) |
-| `D-321` | `decisions.md`:3528 | D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026) |
-| `D-322` | `decisions.md`:3535 | D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026) |
-| `D-323` | `decisions.md`:3542 | D-323. Lower the inline-figure guard counts that item 2c reduced (1 December 2026) |
-| `D-324` | `decisions.md`:3549 | D-324. Apply migration 019 to the hosted Ward Flow database (1 December 2026) |
-| `D-325` | `decisions.md`:3556 | D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026) |
-| `D-326` | `decisions.md`:3563 | D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026) |
-| `D-327` | `decisions.md`:3569 | D-327. Access, time and release audit rulings (1 December 2026) |
-| `D-328` | `decisions.md`:3577 | D-328. A full ward can be asked and can accept before a bed is ready (1 December 2026) |
-| `D-329` | `decisions.md`:3584 | D-329. Six wording and alert rulings from the 1 December audits (1 December 2026) |
-| `D-330` | `decisions.md`:3591 | D-330. Mechanism review: five answers and the top-ten build (1 December 2026) |
-| `D-331` | `decisions.md`:3599 | D-331. Admin and features audit fixes: support link, training prints, ED band, What's new, weekly, audit list (2 December 2026) |
-| `D-332` | `decisions.md`:3606 | D-332. Mental health safety audit: ten fixes and five rulings (2 December 2026) |
-| `D-333` | `decisions.md`:3613 | D-333. Clinical practice audit rulings: one "All wards full" line, delay owners, three checklist lines (2 December 2026) |
-| `D-338` | `decisions.md`:3620 | D-338. Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock (2 December 2026) |
-| `D-339` | `decisions.md`:3627 | D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026) |
-| `D-340` | `decisions.md`:3634 | D-340. The WA Mental Health Act time-limit table is signed off (3 December 2026) |
+| ↳ | `decisions.md`:961 | D-46. Every page has a focal part, a part of its own, a page-specific hero and command-bar action rules (9 October 2026) |
+| `D-47` | `decisions.md`:967 | D-47. Glass stays about 80% opaque with the top sheen kept (10 October 2026) |
+| `D-48` | `decisions.md`:973 | D-48. Figures stay in Geist Mono with tabular digits while chart axes use Geist Sans (10 October 2026) |
+| `D-49` | `decisions.md`:979 | D-49. Ward Flow 44px default row target (dense 36px, touch 52px) vs retired 48px PsychSift tap knob (10 October 2026) |
+| `D-50` | `decisions.md`:985 | D-50. Neutral T1 urgency pill vs Form 1A amber statutory warning badge (10 October 2026) |
+| `D-51` | `decisions.md`:991 | D-51. Delays filters hide rows with a stated hidden count while other queues highlight by default (10 October 2026) |
+| `D-52` | `decisions.md`:998 | D-52. 10 October page review rulings: time-axis overdue zone, 15px/20px strip figures, 8px people pips and incremental shared parts (10 October 2026) |
+| `D-53` | `decisions.md`:1004 | D-53. Elevate design language and Glare mode adopted for Design System v9 (10 October 2026) |
+| `D-54` | `decisions.md`:1011 | D-54. Tier time thresholds remain synthetic demo values requiring clinical sign-off (10 October 2026) |
+| `D-55` | `decisions.md`:1019 | D-55. Supabase is Ward Flow's database and sign-in provider, and Azure is retired (15 October 2026) |
+| `D-56` | `decisions.md`:1025 | D-56. Josh signs the clinical values that have a recorded source, for the prototype (15 October 2026) |
+| `D-57` | `decisions.md`:1031 | D-57. Twenty Top 25 items move from the showcase into the real screens, each behind its own flag (15 October 2026) |
+| `D-58` | `decisions.md`:1058 | D-58. Josh signs three more clinical values that have a national source, for the prototype (15 October 2026) |
+| `D-59` | `decisions.md`:1064 | D-59. Each role sees only what it needs, from one access table (15 October 2026) |
+| `D-60` | `decisions.md`:1070 | D-60. Criteria led discharge, for voluntary patients only (15 October 2026) |
+| `D-61` | `decisions.md`:1079 | D-61. Tasks and Alerts are one queue called Alerts (16 October 2026) |
+| `D-62` | `decisions.md`:1085 | D-62. The one Alerts queue is signed off and its flag removed (16 October 2026) |
+| `D-63` | `decisions.md`:1091 | D-63. Josh signs the remaining clinical values and the criteria list, for the prototype (16 October 2026) |
+| `D-64` | `decisions.md`:1099 | D-64. Criteria led discharge shows on the boards and warns at departure (16 October 2026) |
+| `D-65` | `decisions.md`:1106 | D-65. Criteria led discharge on in production, typed patient specific criteria, and the AWOL bed hold review paused (17 October 2026) |
+| `D-66` | `decisions.md`:1122 | D-66. Granted roles work without a second approval (17 October 2026) |
+| `D-67` | `decisions.md`:1130 | D-67. Recover synthetic form drafts within the browser session (17 October 2026) |
+| `D-68` | `decisions.md`:1137 | D-68. Bed meeting TV content and access (19 October 2026) |
+| `D-69` | `decisions.md`:1145 | D-69. A referral with no legal status: "Needs an involuntary-capable bed until status is set." (20 October 2026) |
+| `D-70` | `decisions.md`:1152 | D-70. No computed Mental Health Act periods: show only the recorded due time (20 October 2026) |
+| `D-71` | `decisions.md`:1158 | D-71. Audit 1 clinical safety fixes: no suggested wards, wait-order queues, recorded facts only (20 October 2026) |
+| `D-72` | `decisions.md`:1171 | D-72. Seven product decisions for the 21 October fix plan (21 October 2026) |
+| `D-73` | `decisions.md`:1187 | D-73. Batch merge safeguards (21 October 2026) |
+| `D-74` | `decisions.md`:1203 | D-74. Owner answers to the 21 October open questions (21 October 2026) |
+| `D-75` | `decisions.md`:1224 | D-75. UX audit follow-up, page caching, community gaps and the extra-travel bed hold (21 October 2026) |
+| `D-76` | `decisions.md`:1237 | D-76. Community referral gaps: the full move journey and asking more wards (21 October 2026) |
+| `D-77` | `decisions.md`:1246 | D-77. The ten bigger UX changes approved for build (22 October 2026) |
+| `D-78` | `decisions.md`:1266 | D-78. One decline list for wards and coordinators (22 October 2026) |
+| `D-79` | `decisions.md`:1277 | D-79. Wards see the full referral, with name and UMRN, before they answer (23 October 2026) |
+| `D-80` | `decisions.md`:1288 | D-80. Role access plan version 2: all 17 recommendations (23 October 2026) |
+| `D-81` | `decisions.md`:1303 | D-81. Pulled, with a pull time limit, for a bed kept for an incoming patient (24 October 2026) |
+| `D-82` | `decisions.md`:1310 | D-82. A PR may raise a phone size limit by up to 5 KB per screen without asking (26 October 2026) |
+| `D-83` | `decisions.md`:1318 | D-83. Patient names stay in full on every screen, copy and TV; privacy work must not make the app less useful (26 October 2026) |
+| `D-84` | `decisions.md`:1329 | D-84. The live app stays on Railway Singapore for now, and there is no server-side TV account yet (26 October 2026) |
+| `D-85` | `decisions.md`:1337 | D-85. "Held" only for a bed kept for its own patient; "pulled" for an incoming bed; "held up" for a delay (26 October 2026) |
+| `D-86` | `decisions.md`:1344 | D-86. No second approver for role grants, at pilot or otherwise (27 October 2026) |
+| `D-87` | `decisions.md`:1351 | D-87. D-36 and D-37 are replaced by the real-data gate (27 October 2026) |
+| `D-88` | `decisions.md`:1363 | D-88. The public demo opens with a demo code once the front door is on (27 October 2026) |
+| `D-89` | `decisions.md`:1370 | D-89. Redesign mock-up copies of large screens may pass the 1,500-line cap (30 October 2026) |
+| `D-90` | `decisions.md`:1378 | D-90. Help gets How do I…, Show me runs everywhere, and Help is built without a separate mock-up step (30 October 2026) |
+| `D-91` | `decisions.md`:1389 | D-91. One design home for the redesign, and Josh's answers on Help, Settings, search and notifications (31 October 2026) |
+| `D-92` | `decisions.md`:1424 | D-92. Help goes live before its mock-up review, one search box on Capacity, and referral rows on Home open the panel (31 October 2026) |
+| `D-93` | `decisions.md`:1434 | D-93. Legal form times show only as typed, never as a countdown (31 October 2026) |
+| `D-94` | `decisions.md`:1442 | D-94. Design rulings of 31 October 2026 |
+| `D-95` | `decisions.md`:1455 | D-95. One page scroll, and a click outside closes a drawer (3 November 2026) |
+| `D-96` | `decisions.md`:1465 | D-96. A named bed is pulled, and its patient is not also waiting (8 November 2026) |
+| `D-97` | `decisions.md`:1475 | D-97. Owner answers on seven open items: N21, N25, N26, N29, N40, N41 and WF-B008 (8 November 2026) |
+| `D-98` | `decisions.md`:1488 | D-98. Friction pass: Quick bar, Patient peek and Ward peek (8 November 2026) |
+| `D-99` | `decisions.md`:1497 | D-99. "Real details" in the referral drawer's sample patients (25 September 2026) |
+| `D-100` | `decisions.md`:1503 | D-100. "Under a form" means one rule everywhere (9 November 2026) |
+| `D-101` | `decisions.md`:1510 | D-101. Clinically ready for discharge, with one delay reason (9 November 2026) |
+| `D-102` | `decisions.md`:1519 | D-102. Report-a-problem screenshots are blurred, and patient-table exports carry no names (9 November 2026) |
+| `D-103` | `decisions.md`:1528 | D-103. Any coordinator on shift may mark a bed override reviewed (9 November 2026) |
+| `D-104` | `decisions.md`:1535 | D-104. Care plans and safety flags: five defaults (9 November 2026) |
+| `D-105` | `decisions.md`:1547 | D-105. Optional clerk details on the patient record (8 November 2026) |
+| `D-106` | `decisions.md`:1554 | D-106. Clinical values from the 9 November 2026 documentation audit (9 November 2026) |
+| `D-107` | `decisions.md`:1566 | D-107. Working rules and documentation from the 9 November 2026 audit (9 November 2026) |
+| `D-108` | `decisions.md`:1580 | D-108. Six bed-flow features: keep D-93 and D-72, ED long-wait next steps (9 November 2026) |
+| `D-109` | `decisions.md`:1589 | D-109. Home's bed alert line tests the whole number shown (9 November 2026) |
+| `D-110` | `decisions.md`:1596 | D-110. ED and referral flow: neutral fit line, clearance timing and alternatives to admission (9 November 2026) |
+| `D-111` | `decisions.md`:1606 | D-111. Review and audit plan: first guards and four open answers (9 November 2026) |
+| `D-112` | `decisions.md`:1620 | D-112. Phone bottom bar: the floating bar (9 November 2026) |
+| `D-113` | `decisions.md`:1629 | D-113. Second patient identifier on accept and Mark done; no initials search (9 November 2026) |
+| `D-114` | `decisions.md`:1639 | D-114. Allow pull_request_target for three workflows only (9 November 2026) |
+| `D-115` | `decisions.md`:1648 | D-115. One count on every screen, and a missing patient shown everywhere (9 November 2026) |
+| `D-116` | `decisions.md`:1662 | D-116. Page tops: the PR #1581 recommendations stand (9 November 2026) |
+| `D-117` | `decisions.md`:1679 | D-117. Care plans follow-up: frequent presenter count, tribunal date and ward flags (10 November 2026) |
+| `D-118` | `decisions.md`:1688 | D-118. Page tops: Referrals and Ward phone limits up to 8 KB above main (10 November 2026) |
+| `D-119` | `decisions.md`:1694 | D-119. Page tops: phone limits raised to measured sizes, trim after merge (10 November 2026) |
+| `D-120` | `decisions.md`:1701 | D-120. Discharge and capacity values: pull limit, transport delay and discharge date slip (9 November 2026) |
+| `D-121` | `decisions.md`:1710 | D-121. Working rules, guards and your PC from the 10 November 2026 audit (10 November 2026) |
+| `D-122` | `decisions.md`:1725 | D-122. Clinical and privacy answers from the 10 November 2026 audit (10 November 2026) |
+| `D-123` | `decisions.md`:1738 | D-123. Master audit list answers: two clinical fixes and five working rules (10 November 2026) |
+| `D-124` | `decisions.md`:1752 | D-124. Offline saves whose record changed are refused and shown (10 November 2026) |
+| `D-125` | `decisions.md`:1759 | D-125. Top 10 audit follow-ups approved (10 November 2026) |
+| `D-126` | `decisions.md`:1771 | D-126. Ranked lists: neutral orders approved (10 November 2026) |
+| `D-127` | `decisions.md`:1790 | D-127. Neutral wording for a community treatment order at arrival (10 November 2026) |
+| `D-128` | `decisions.md`:1797 | D-128. Final master audit: nine answers (10 November 2026) |
+| `D-129` | `decisions.md`:1812 | D-129. Master audit findings: every recommendation approved (10 November 2026) |
+| `D-130` | `decisions.md`:1862 | D-130. Audit follow-ups: every remaining recommendation approved (10 November 2026) |
+| `D-131` | `decisions.md`:1878 | D-131. Hard-case demo data allowed, and the movement diagram follows the engine (10 November 2026) |
+| `D-132` | `decisions.md`:1887 | D-132. Audit fixes group 1: docs and CI guards (10 November 2026) |
+| `D-133` | `decisions.md`:1897 | D-133. Batch 1 (ED and referral flow): three answers (10 November 2026) |
+| `D-134` | `decisions.md`:1907 | D-134. Ward arrival and beds batch: how to hold, advocate line, night list and the feature freeze (10 November 2026) |
+| `D-135` | `decisions.md`:1930 | D-135. Batch 4, outages and pilot control: pack age and plan answers (10 November 2026) |
+| `D-136` | `decisions.md`:1939 | D-136. Feature batch 3 (shift change and follow-up): two signed values (10 November 2026) |
+| `D-137` | `decisions.md`:1951 | D-137. Feature build batch 5: count leak first, TV change mark and QR library (10 November 2026) |
+| `D-138` | `decisions.md`:1967 | D-138. Phone alert urgency by kind (10 November 2026) |
+| `D-139` | `decisions.md`:1973 | D-139. Phone Statistics ward list A to Z, and leave return times as typed (10 November 2026) |
+| `D-140` | `decisions.md`:1983 | D-140. Feature list adopted, and Wave 1 begins (10 November 2026) |
+| `D-141` | `decisions.md`:1996 | D-141. Batch 1 (ED and referral flow) design approved, with eleven answers (11 November 2026) |
+| `D-142` | `decisions.md`:2014 | D-142. Batch 4: design review and all twelve answers approved, D-80 amended for site features (11 November 2026) |
+| `D-143` | `decisions.md`:2026 | D-143. MHERT is MHERL in the glossary; SMHMR deferred (11 November 2026) |
+| `D-144` | `decisions.md`:2034 | D-144. Chip rows move only sideways on a phone (11 November 2026) |
+| `D-145` | `decisions.md`:2040 | D-145. Repository review: fixes, features and code health approved (11 November 2026) |
+| `D-146` | `decisions.md`:2054 | D-146. Performance audit fixes and the phone speed target (11 November 2026) |
+| `D-147` | `decisions.md`:2060 | D-147. Demo-code tries keep per-address keying until a trusted proxy is set (11 November 2026) |
+| `D-148` | `decisions.md`:2066 | D-148. Closing a bed stays one tap, and its toast offers a reason (11 November 2026) |
+| `D-149` | `decisions.md`:2073 | D-149. A record whose only links are withdrawn referrals can be archived (11 November 2026) |
+| `D-150` | `decisions.md`:2085 | D-150. The signed-in site runs on real Perth time (11 November 2026) |
+| `D-151` | `decisions.md`:2093 | D-151. A bed tile says when a change is waiting to save (11 November 2026) |
+| `D-152` | `decisions.md`:2100 | D-152. Returned to ED prompt sees every return in shared mode (11 November 2026) |
+| `D-153` | `decisions.md`:2108 | D-153. Keep the drawn-time settle check, and defer a separate agent GitHub identity (11 November 2026) |
+| `D-154` | `decisions.md`:2116 | D-154. The community desk's ED heads-up reads a narrow scoped list (11 November 2026) |
+| `D-155` | `decisions.md`:2125 | D-155. Check the live clock offset before clearing it (11 November 2026) |
+| `D-156` | `decisions.md`:2132 | D-156. Reset the synthetic live world after the clock fix (11 November 2026) |
+| `D-157` | `decisions.md`:2140 | D-157. Legal forms Print and Export include people admitted on a form (12 November 2026) |
+| `D-158` | `decisions.md`:2146 | D-158. A This-shift staff request is refused once that shift has ended (12 November 2026) |
+| `D-159` | `decisions.md`:2152 | D-159. Fixes from the 10 to 12 November PR review (12 November 2026) |
+| `D-160` | `decisions.md`:2164 | D-160. A trusted proxy list of plain addresses falls back to per-address keying (12 November 2026) |
+| `D-161` | `decisions.md`:2171 | D-161. Home's changes-since strip is one line (12 November 2026) |
+| `D-162` | `decisions.md`:2178 | D-162. Fixes from the 12 November whole-site component review (12 November 2026) |
+| `D-163` | `decisions.md`:2188 | D-163. Pre-demo audits use the public demo after D-162 is live (12 November 2026) |
+| `D-164` | `decisions.md`:2197 | D-164. Home's changes-since strip names escalations first and leaves movements off (12 November 2026) |
+| `D-165` | `decisions.md`:2203 | D-165. The patient screen is a dashboard grid on every tab (13 November 2026) |
+| `D-166` | `decisions.md`:2214 | D-166. CI runs faster without dropping a check (12 November 2026) |
+| `D-167` | `decisions.md`:2223 | D-167. The Triage page has a left sign-off nav and joined section steps (13 November 2026) |
+| `D-168` | `decisions.md`:2234 | D-168. The demo script follows the 13 November pre-demo audit (13 November 2026) |
+| `D-169` | `decisions.md`:2244 | D-169. Demo script wording follows the hard questions audit (13 November 2026) |
+| `D-170` | `decisions.md`:2253 | D-170. Clinical wording rulings from the 13 November audit (13 November 2026) |
+| `D-171` | `decisions.md`:2266 | D-171. Hosted database brought to schema 18 (migrations 017 and 018) (13 November 2026) |
+| `D-172` | `decisions.md`:2273 | D-172. The community desk's ED heads-up stays as built in D-154 (13 November 2026) |
+| `D-173` | `decisions.md`:2280 | D-173. Turning off Supabase open sign-up is deferred (13 November 2026) |
+| `D-174` | `decisions.md`:2288 | D-174. Audit findings name the system cause, and the fix round ships in two pull requests (13 November 2026) |
+| `D-175` | `decisions.md`:2297 | D-175. Audit 16 and the demo-data root-cause review: approved fixes (13 November 2026) |
+| `D-176` | `decisions.md`:2312 | D-176. Clinical check pack answers (13 November 2026) |
+| `D-177` | `decisions.md`:2325 | D-177. Audit 15 answers on the public footprint (13 November 2026) |
+| `D-178` | `decisions.md`:2332 | D-178. Audits 4 and 5 answers (13 November 2026) |
+| `D-179` | `decisions.md`:2338 | D-179. Audit 9 answers from a real shift (13 November 2026) |
+| `D-180` | `decisions.md`:2353 | D-180. Audits 12 and 14 answers (13 November 2026) |
+| `D-181` | `decisions.md`:2364 | D-181. Fix round answers (13 November 2026) |
+| `D-182` | `decisions.md`:2385 | D-182. Audit chat and end-report answers (13 November 2026) |
+| `D-183` | `decisions.md`:2395 | D-183. End report addendum answers (13 November 2026) |
+| `D-184` | `decisions.md`:2406 | D-184. The system fixes merge before the demo (13 November 2026) |
+| `D-185` | `decisions.md`:2412 | D-185. Design critique v2 answers and the brand mark for the demo (13 November 2026) |
+| `D-186` | `decisions.md`:2422 | D-186. Clinical sign-off sitting, part 1: timing and the audit-backed recommendations (13 November 2026) |
+| `D-187` | `decisions.md`:2444 | D-187. Clinical sign-off sitting, part 2: the recommendations for Q17 to Q44 (13 November 2026) |
+| `D-188` | `decisions.md`:2472 | D-188. The Home pull form is filled from the record and can be changed (13 November 2026) |
+| `D-189` | `decisions.md`:2481 | D-189. Handling the open sitting questions, and how the remaining items are built (13 November 2026) |
+| `D-190` | `decisions.md`:2497 | D-190. The six-PR fix plan (13 November 2026) |
+| `D-191` | `decisions.md`:2511 | D-191. Home, Ward and Capacity mock-ups approved (13 November 2026) |
+| `D-192` | `decisions.md`:2532 | D-192. Shared design parts approved for building, wave 3, PR E (13 November 2026) |
+| `D-193` | `decisions.md`:2546 | D-193. Checked travel times wait until after the demo (13 November 2026) |
+| `D-194` | `decisions.md`:2555 | D-194. Time audit answers (13 November 2026) |
+| `D-195` | `decisions.md`:2567 | D-195. Merge each pull request when its checks pass (13 November 2026) |
+| `D-196` | `decisions.md`:2578 | D-196. Threads decide on their own to keep work moving (13 November 2026) |
+| `D-197` | `decisions.md`:2584 | D-197. System-fixes calls taken under D-196 (13 November 2026) |
+| `D-198` | `decisions.md`:2609 | D-198. One owner per screen for forecast words, and "reserved bed" retired (13 November 2026) |
+| `D-199` | `decisions.md`:2619 | D-199. ED and Ward phone limits raised past the allowance (13 November 2026) |
+| `D-200` | `decisions.md`:2626 | D-200. Shared design parts and the Home, Ward and Capacity redesign go live together (13 November 2026) |
+| `D-201` | `decisions.md`:2637 | D-201. Overnight merging without Josh (13 November 2026) |
+| `D-202` | `decisions.md`:2649 | D-202. Joint go summary recommendations (14 November 2026) |
+| `D-203` | `decisions.md`:2658 | D-203. Scoped takeover of PR E and PR F by the E thread (14 November 2026) |
+| `D-204` | `decisions.md`:2665 | D-204. A signed triage shows the desk's name (14 November 2026) |
+| `D-205` | `decisions.md`:2672 | D-205. Release now once each PR merges (14 November 2026) |
+| `D-206` | `decisions.md`:2678 | D-206. CodeQL storage alerts are false positives for the demo (14 November 2026) |
+| `D-207` | `decisions.md`:2685 | D-207. Fit to travel recorded as not cleared, and the clinical go (14 November 2026) |
+| `D-208` | `decisions.md`:2692 | D-208. Appraised findings: fix three real display bugs (14 November 2026) |
+| `D-209` | `decisions.md`:2703 | D-209. Nine open clinical items signed, avoiding restriction and friction (14 November 2026) |
+| `D-210` | `decisions.md`:2720 | D-210. Mechanics and clock audit fixes (14 November 2026) |
+| `D-211` | `decisions.md`:2739 | D-211. Not medically cleared pauses onward transfer (14 November 2026) |
+| `D-212` | `decisions.md`:2747 | D-212. The master stress test replaces Audits 6, 11 and 18 (14 November 2026) |
+| `D-213` | `decisions.md`:2756 | D-213. The clock follows Perth time from one setting, and the stored signed-in world is moved onto it (14 November 2026) |
+| `D-214` | `decisions.md`:2766 | D-214. Stress test answers: severity, legal wording, stale counts, the site bed manager and one Beds ready figure (14 November 2026) |
+| `D-215` | `decisions.md`:2779 | D-215. Stress test answers for after the demo (14 November 2026) |
+| `D-216` | `decisions.md`:2788 | D-216. The 36 sign-off recommendations from the stress test pack (14 November 2026) |
+| `D-217` | `decisions.md`:2794 | D-217. Hand check answers: medical trips and Undo after referring (14 November 2026) |
+| `D-218` | `decisions.md`:2802 | D-218. No legal disclaimer wording on screens (14 November 2026) |
+| `D-219` | `decisions.md`:2812 | D-219. Figures, History, late arrivals and permissions are built before the freeze (14 November 2026) |
+| `D-220` | `decisions.md`:2826 | D-220. Which figure is which (14 November 2026) |
+| `D-221` | `decisions.md`:2837 | D-221. Late arrivals (14 November 2026) |
+| `D-222` | `decisions.md`:2850 | D-222. History (14 November 2026) |
+| `D-223` | `decisions.md`:2860 | D-223. Permissions and the clock format (14 November 2026) |
+| `D-224` | `decisions.md`:2870 | D-224. Explanatory tips open on tap (14 November 2026) |
+| `D-225` | `decisions.md`:2876 | D-225. Design fix phasing (14 November 2026) |
+| `D-226` | `decisions.md`:2883 | D-226. Forms after a Form 3E: continuation forms refused, coordinator reason (14 November 2026) |
+| `D-227` | `decisions.md`:2895 | D-227. A single-sex ward of the other sex reads "Not suitable" (14 November 2026) |
+| `D-228` | `decisions.md`:2902 | D-228. A fully locked ward reads "Locked" for a patient who needs an open bed (14 November 2026) |
+| `D-229` | `decisions.md`:2910 | D-229. Demo Pause holds Board time, and seeded wait lists match the engine (14 November 2026) |
+| `D-234` | `decisions.md`:2923 | D-234. Record gender on the ED board (14 November 2026) |
+| `D-237` | `decisions.md`:2930 | D-237. A desk's own save is never another desk's change (14 November 2026) |
+| `D-240` | `decisions.md`:2940 | D-240. The server refuses a return order step on a voluntary stay (15 November 2026) |
+| `D-241` | `decisions.md`:2949 | D-241. The 22 November merge freeze is confirmed (15 November 2026) |
+| `D-242` | `decisions.md`:2955 | D-242. Raise the phone size limits for the permission check and History (15 November 2026) |
+| `D-243` | `decisions.md`:2963 | D-243. Four follow-ups from the figures, history and timing work (15 November 2026) |
+| `D-244` | `decisions.md`:2974 | D-244. Help sits beside the header search on every screen (15 November 2026) |
+| `D-245` | `decisions.md`:2982 | D-245. Raise eight phone size limits after main went over (15 November 2026) |
+| `D-246` | `decisions.md`:2989 | D-246. The server raises late-arrival notices on its own (15 November 2026) |
+| `D-247` | `decisions.md`:2996 | D-247. Triage is one tap on the coordinator's phone, and the + sheet can be edited (15 November 2026) |
+| `D-248` | `decisions.md`:3004 | D-248. Phone search boxes are 40px, Help's phone top is trimmed, and Help sits left of search (15 November 2026) |
+| `D-249` | `decisions.md`:3011 | D-249. Keep today's logo until after the demo (15 November 2026) |
+| `D-250` | `decisions.md`:3020 | D-250. The app is renamed BedChart, at bedchart.com and /bedchart addresses (16 November 2026) |
+| `D-251` | `decisions.md`:3027 | D-251. UI sweep follow-ups: tags wrap, the ED strip scrolls, "Enough", one wording, Show more (16 November 2026) |
+| `D-252` | `decisions.md`:3035 | D-252. Capacity chips say "wards", the Discharges heading says "statewide", and the master design is refreshed from main (16 November 2026) |
+| `D-253` | `decisions.md`:3042 | D-253. This project is now the main Ward Flow project, A15-01 settled by rewording, and the page scoring finished from the demo (16 November 2026) |
+| `D-254` | `decisions.md`:3052 | D-254. Legal form times read am/pm on screen; prints and exports keep the 24-hour clock (16 November 2026) |
+| `D-256` | `decisions.md`:3059 | D-256. The phone's + sheet and bottom bar can be customised, and the bar becomes a refined glass capsule (16 November 2026) |
+| `D-257` | `decisions.md`:3067 | D-257. Settings is your own settings first, with admin work in Staff access (16 November 2026) |
+| `D-258` | `decisions.md`:3075 | D-258. No clock in the header, a wider search and service colour dots (16 November 2026) |
+| `D-259` | `decisions.md`:3083 | D-259. The demo script matches the screen words after the 16 November walk (16 November 2026) |
+| `D-260` | `decisions.md`:3089 | D-260. A Privacy and data page tracks the Australian and WA health data rules (16 November 2026) |
+| `D-261` | `decisions.md`:3095 | D-261. Build the BedChart Folded B logo into the site now (16 November 2026) |
+| `D-262` | `decisions.md`:3103 | D-262. The 16 November walk polish is built, and Undo of a one-tap pull ends the journey it started (16 November 2026) |
+| `D-263` | `decisions.md`:3110 | D-263. Mark absent asks first, Close this bed asks a reason, and figures say expected, not forecast (18 November 2026) |
+| `D-264` | `decisions.md`:3118 | D-264. A same-site move keeps its order check, the triage see-by times stay, and the old closure toast helpers go (18 November 2026) |
+| `D-265` | `decisions.md`:3125 | D-265. Movements keeps its timeline in place behind a Graph or Table switch, with compact stage cards; Statistics phone takes option A (18 November 2026) |
+| `D-266` | `decisions.md`:3133 | D-266. The printed Patients list numbers its pages and carries group names, and the Capacity hero fits narrow phones (18 November 2026) |
+| `D-267` | `decisions.md`:3140 | D-267. Patients Print opens a menu with a short ED and placement sheet (18 November 2026) |
+| `D-268` | `decisions.md`:3147 | D-268. "ED journeys open" is renamed "Open ED movements" (18 November 2026) |
+| `D-269` | `decisions.md`:3155 | D-269. The 19 November pre-demo audit fixes go ahead as recommended (19 November 2026) |
+| `D-270` | `decisions.md`:3164 | D-270. The 20 November UX review fixes go ahead as recommended (20 November 2026) |
+| `D-271` | `decisions.md`:3171 | D-271. The 20 November demo re-walk fixes go ahead before the freeze (20 November 2026) |
+| `D-272` | `decisions.md`:3179 | D-272. The sign-out and rulings-index commit checks warn by default (21 November 2026) |
+| `D-273` | `decisions.md`:3187 | D-273. Weekly's "Where the time goes" gets finished steps by replaying real steps after the freeze (21 November 2026) |
+| `D-274` | `decisions.md`:3194 | D-274. The 22 November merge freeze is cancelled (21 November 2026) |
+| `D-275` | `decisions.md`:3202 | D-275. The 48 hour and 7 day plan review flags show by themselves (22 November 2026) |
+| `D-276` | `decisions.md`:3211 | D-276. Build every fix from the 21 November review of main; big visible changes are mocked up first (22 November 2026) |
+| `D-277` | `decisions.md`:3219 | D-277. The transport desk cancellation notice stays a card (27 November 2026) |
+| `D-278` | `decisions.md`:3226 | D-278. Audit four is locked and built: 116 simplification items, plus the five r10 recommendations (28 November 2026) |
+| `D-279` | `decisions.md`:3236 | D-279. A referral raised from an inpatient bed shows its source as a read-only "From" line (28 November 2026) |
+| `D-280` | `decisions.md`:3243 | D-280. Waiting's Coordinator pop-up becomes a "More" menu (28 November 2026) |
+| `D-281` | `decisions.md`:3250 | D-281. Names that read alike are called "Similar names" (28 November 2026) |
+| `D-282` | `decisions.md`:3257 | D-282. Leaving a ward is "Record discharge" (28 November 2026) |
+| `D-283` | `decisions.md`:3264 | D-283. Code the audit four cuts left unused is deleted (28 November 2026) |
+| `D-284` | `decisions.md`:3271 | D-284. Three kit leaf imports join the Ward Flow seam's approved list (28 November 2026) |
+| `D-285` | `decisions.md`:3278 | D-285. Every role login calls the patient finder "Find" and matches the full-access demo (29 November 2026) |
+| `D-286` | `decisions.md`:3285 | D-286. The Referrals parts the role-login fix left unused are deleted (29 November 2026) |
+| `D-287` | `decisions.md`:3292 | D-287. The role-login look in the before, after and demo shots is approved (29 November 2026) |
+| `D-288` | `decisions.md`:3298 | D-288. The 30 November friction review: faults are fixed now, look changes go on a mock-up page first (30 November 2026) |
+| `D-289` | `decisions.md`:3306 | D-289. Pull the bed asks for a missing legal status and form from the Waiting drawer too (30 November 2026) |
+| `D-290` | `decisions.md`:3313 | D-290. Transport booking's legal status prefill is held for Josh's confirmation; triage is untouched (30 November 2026) |
+| `D-291` | `decisions.md`:3320 | D-291. One name each: "Waiting on you" for my work, "Act now" for the urgent group, "To decide" on the coordinator's Referrals tab (30 November 2026) |
+| `D-292` | `decisions.md`:3327 | D-292. The ward rail says "Movements"; the "right now" hero titles stay (30 November 2026) |
+| `D-293` | `decisions.md`:3334 | D-293. The site bed manager's desktop gets the phone's short New menu, for delay and capacity entries only (30 November 2026) |
+| `D-294` | `decisions.md`:3341 | D-294. Workflows are simplified and low-value questions removed, inside the clinical and legal guards (30 November 2026) |
+| `D-295` | `decisions.md`:3350 | D-295. Questions 7 and 8 of the 30 November friction review are deferred (30 November 2026) |
+| `D-296` | `decisions.md`:3357 | D-296. The ED 24 hour clock starts at ED arrival, and a row with no arrival time never shows as over 24 hours (30 November 2026) |
+| `D-297` | `decisions.md`:3364 | D-297. A missed leave return time raises Act now for a person on an order (30 November 2026) |
+| `D-298` | `decisions.md`:3371 | D-298. The shared board's Pause ends by itself after 5 minutes (30 November 2026) |
+| `D-299` | `decisions.md`:3378 | D-299. Engine refusals and counts: transport collection needs the identity check, one arrival recorder, one open bed request, one decline per ward (30 November 2026) |
+| `D-300` | `decisions.md`:3385 | D-300. Plain faults built now with no look change: menu figures, shared-PC clearing, outage pack warning, background alerts, Undo, midnight wording (30 November 2026) |
+| `D-301` | `decisions.md`:3392 | D-301. The 6 am release checks itself without a stored key; the one read-only look at hosted services is approved (30 November 2026) |
+| `D-302` | `decisions.md`:3399 | D-302. Psychology audit: group A is built now, groups B, C and D go on the mock-up, group E goes to Josh (30 November 2026) |
+| `D-303` | `decisions.md`:3406 | D-303. The Ward page's Pull the bed asks for a missing legal form too; the check is unchanged and the form list is ordered (30 November 2026) |
+| `D-304` | `decisions.md`:3413 | D-304. Mock-up look changes: Find a bed before a legal status, Sex and Gender, broadcast ticks and Critical limits (30 November 2026) |
+| `D-305` | `decisions.md`:3420 | D-305. Mock-up flow changes: skip the second confirm, send to the coordinator when no ward matches, one tap with Undo (30 November 2026) |
+| `D-306` | `decisions.md`:3427 | D-306. Waits over 24 hours are drawn neutral everywhere, with the count in bold (30 November 2026) |
+| `D-307` | `decisions.md`:3434 | D-307. The four held fixes are built in corrected form; the ward tab and rail count referrals the same way (30 November 2026) |
+| `D-308` | `decisions.md`:3441 | D-308. Form defaults and "Today or Tomorrow": the incident time gets a Now button, transport works out the day from the time (30 November 2026) |
+| `D-309` | `decisions.md`:3448 | D-309. Transport booking's legal status is not prefilled; Legal now sits beside the two choices (30 November 2026) |
+| `D-310` | `decisions.md`:3455 | D-310. A form chosen on Pull the bed stays on the pull and is not saved to the journey (30 November 2026) |
+| `D-311` | `decisions.md`:3462 | D-311. Privacy logging is built now and what leaves the app is logged; names on copies and the bed meeting TV stay held (30 November 2026) |
+| `D-312` | `decisions.md`:3469 | D-312. Small mock-up items: Community Referrals strip line, one time format, access target help, On-call tabs (30 November 2026) |
+| `D-313` | `decisions.md`:3476 | D-313. Recorded but not built: before-pilot items, no-change items and owner actions (30 November 2026) |
+| `D-314` | `decisions.md`:3483 | D-314. Ticked mock-up items are built; U52 is not (30 November 2026) |
+| `D-315` | `decisions.md`:3490 | D-315. The raise stands in for ED arrival for now; an "ED arrival time" field is mocked up next (30 November 2026) |
+| `D-316` | `decisions.md`:3497 | D-316. Item 5's collection dialog is accepted: the identity tick comes before collection (30 November 2026) |
+| `D-317` | `decisions.md`:3504 | D-317. Item 12's release check opens as a small PR Josh merges himself; the first 6 am run is watched (30 November 2026) |
+| `D-318` | `decisions.md`:3511 | D-318. Migration 019 is applied a day after this work is live and steady (30 November 2026) |
+| `D-319` | `decisions.md`:3518 | D-319. Fable designs item 28's engine shape first; it is built next round (30 November 2026) |
+| `D-320` | `decisions.md`:3525 | D-320. The real build refuses a Critical broadcast with no reason (30 November 2026) |
+| `D-321` | `decisions.md`:3532 | D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026) |
+| `D-322` | `decisions.md`:3539 | D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026) |
+| `D-323` | `decisions.md`:3546 | D-323. Lower the inline-figure guard counts that item 2c reduced (1 December 2026) |
+| `D-324` | `decisions.md`:3553 | D-324. Apply migration 019 to the hosted Ward Flow database (1 December 2026) |
+| `D-325` | `decisions.md`:3560 | D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026) |
+| `D-326` | `decisions.md`:3567 | D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026) |
+| `D-327` | `decisions.md`:3573 | D-327. Access, time and release audit rulings (1 December 2026) |
+| `D-328` | `decisions.md`:3581 | D-328. A full ward can be asked and can accept before a bed is ready (1 December 2026) |
+| `D-329` | `decisions.md`:3588 | D-329. Six wording and alert rulings from the 1 December audits (1 December 2026) |
+| `D-330` | `decisions.md`:3595 | D-330. Mechanism review: five answers and the top-ten build (1 December 2026) |
+| `D-331` | `decisions.md`:3603 | D-331. Admin and features audit fixes: support link, training prints, ED band, What's new, weekly, audit list (2 December 2026) |
+| `D-332` | `decisions.md`:3610 | D-332. Mental health safety audit: ten fixes and five rulings (2 December 2026) |
+| `D-333` | `decisions.md`:3617 | D-333. Clinical practice audit rulings: one "All wards full" line, delay owners, three checklist lines (2 December 2026) |
+| `D-334` | `decisions.md`:3624 | D-334. The coordinator can withdraw an accepted transfer that has no bed journey (1 December 2026) |
+| `D-335` | `decisions.md`:3631 | D-335. A transfer closes when the sending ward discharges the patient (1 December 2026) |
+| `D-336` | `decisions.md`:3638 | D-336. A pulled bed whose time has run out stays pulled until a person releases it (1 December 2026) |
+| `D-337` | `decisions.md`:3645 | D-337. Statistics drops the "Open for placement" figure (1 December 2026) |
+| `D-338` | `decisions.md`:3652 | D-338. Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock (2 December 2026) |
+| `D-339` | `decisions.md`:3659 | D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026) |
+| `D-340` | `decisions.md`:3666 | D-340. The WA Mental Health Act time-limit table is signed off (3 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -806,335 +810,339 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-327 item(s):
+331 item(s):
 
-- `D-1` — line 356, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
-- `D-2` — line 366, heading: "D-2. Railway is disconnected"
-- `D-3` — line 377, heading: "D-3. The PsychSift and Database code is being retired from Ward Flow"
-- `D-4` — line 385, heading: "D-4. Synthetic patients only"
-- `D-5` — line 393, heading: "D-5. Parallel threads in separate worktrees, folded one at a time"
-- `D-6` — line 404, heading: "D-6. Aboriginal cultural safety review deferred"
-- `D-7` — line 412, heading: "D-7. The first four milestones, in this order"
-- `D-8` — line 424, heading: "D-8. Josh's standing rulings, numbered R1 to R16, for every session and tool"
-- `D-9` — line 456, heading: "D-9. Josh's rulings of 25 September, 11:43 to 12:00 (R17 to R21)"
-- `D-10` — line 470, heading: "D-10. Gate build type check (R22)"
-- `D-11` — line 479, heading: "D-11. Rulings of 25 September, 12:41 (R23 to R25)"
-- `D-12` — line 495, heading: "D-12. Rulings of 25 September, 12:43 (R26 to R31)"
-- `D-13` — line 514, heading: "D-13. Tooling tests in batch gates (R32)"
-- `D-14` — line 524, heading: "D-14. Standing defaults: decide small things without asking"
-- `D-15` — line 536, heading: "D-15. Rulings of 25 September, 13:26 (R33 to R35)"
-- `D-16` — line 549, heading: "D-16. Legal overrides and form receipts, 25 September 13:51 UTC"
-- `D-17` — line 562, heading: "D-17. Morning roll-up time is Josh's own default (25 September)"
-- `D-18` — line 573, heading: "D-18. The privacy lock stops saving only for typed text (25 September)"
-- `D-19` — line 584, heading: "D-19. Rulings of 25 September, evening (walkthrough, leave beds, PsychSift, gender display)"
-- `D-20` — line 614, heading: "D-20. One high-contrast colour check retired (26 September)"
-- `D-21` — line 627, heading: "D-21. Coordinator bed board: all nine recommended answers (26 September)"
-- `D-22` — line 639, heading: "D-22. No legal limits in hour rules; the rest are labelled defaults (26 September)"
-- `D-23` — line 655, heading: "D-23. Leave-bed fields kept; patient search stops matching by ward (26 September)"
-- `D-24` — line 669, heading: "D-24. Hour-rules morning list: all A (26 September)"
-- `D-25` — line 693, heading: "D-25. The lone-patient check counts free beds on both matching paths (26 September)"
-- `D-26` — line 701, heading: "D-26. Select fold checks by changed risk (27 September)"
-- `D-27` — line 719, heading: "D-27. Ward Flow uses its dedicated repository (28 September)"
-- `D-28` — line 732, heading: "D-28. Design Modernization & Anti-Box Architecture (30 September 2026)"
-- `D-29` — line 746, heading: "D-29. Act time limits shown as a labelled synthetic demo (4 October 2026)"
-- `D-30` — line 761, heading: "D-30. Central Coordinator Approval for Inter-Ward Bed Transfers (6 October 2026)"
-- `D-31` — line 768, heading: "D-31. Gender-Diverse Bed Placement Policy & Clinical Override Safety (6 October 2026)"
-- `D-32` — line 775, heading: "D-32. FIFO Waiting Time with Clinical Triage Badging vs Algorithmic Urgency Sorting (6 October 2026)"
-- `D-33` — line 782, heading: "D-33. Separation of Local Ward Shift Notes from Statewide Coordinator Telemetry (6 October 2026)"
-- `D-34` — line 789, heading: "D-34. Acute Medical Deterioration Bed Release and Escalation Protocol (6 October 2026)"
-- `D-35` — line 796, heading: "D-35. Deferral of Regional Multi-Leg Transport & RFDS Repatriation (6 October 2026)"
-- `D-36` — line 803, heading: "D-36. Affirmation of External Governance & Clinical Safety Hard Gates (6 October 2026) (Replaced by D-87)"
-- `D-37` — line 818, heading: "D-37. External Governance Hard Gate Operational Postures & Resolution Roadmap (6 October 2026) (Replaced by D-87)"
-- `D-38` — line 845, heading: "D-38. Leave, absent without leave and CTO on the Patient page (9 October 2026)"
-- `D-39` — line 863, heading: "D-39. Patients are identified by UMRN, never by a WF number (9 October 2026)"
-- `D-40` — line 907, heading: "D-40. A second community treatment order keeps the first (9 October 2026)"
-- `D-41` — line 918, heading: "D-41. Delays board filters narrow the table and state the hidden count (9 October 2026)"
-- `D-42` — line 931, heading: "D-42. 12px typography floor with no uppercase exception reaffirmed in Design System v9 (9–10 October 2026)"
-- `D-43` — line 937, heading: "D-43. Colour lives in glyphs and the hero; red means act now with a thin 1px edge, never a fill (9 October 2026)"
-- `D-44` — line 944, heading: "D-44. Compact sizing, white cards and smaller text retained over expression-test card tints (9 October 2026)"
-- `D-45` — line 950, heading: "D-45. Phone is its own 390×844 design, never a desktop reflow (9 October 2026)"
-- `D-46` — line 957, heading: "D-46. Every page has a focal part, a part of its own, a page-specific hero and command-bar action rules (9 October 2026)"
-- `D-47` — line 963, heading: "D-47. Glass stays about 80% opaque with the top sheen kept (10 October 2026)"
-- `D-48` — line 969, heading: "D-48. Figures stay in Geist Mono with tabular digits while chart axes use Geist Sans (10 October 2026)"
-- `D-49` — line 975, heading: "D-49. Ward Flow 44px default row target (dense 36px, touch 52px) vs retired 48px PsychSift tap knob (10 October 2026)"
-- `D-50` — line 981, heading: "D-50. Neutral T1 urgency pill vs Form 1A amber statutory warning badge (10 October 2026)"
-- `D-51` — line 987, heading: "D-51. Delays filters hide rows with a stated hidden count while other queues highlight by default (10 October 2026)"
-- `D-52` — line 994, heading: "D-52. 10 October page review rulings: time-axis overdue zone, 15px/20px strip figures, 8px people pips and incremental shared parts (10 October 2026)"
-- `D-53` — line 1000, heading: "D-53. Elevate design language and Glare mode adopted for Design System v9 (10 October 2026)"
-- `D-54` — line 1007, heading: "D-54. Tier time thresholds remain synthetic demo values requiring clinical sign-off (10 October 2026)"
-- `D-55` — line 1015, heading: "D-55. Supabase is Ward Flow's database and sign-in provider, and Azure is retired (15 October 2026)"
-- `D-56` — line 1021, heading: "D-56. Josh signs the clinical values that have a recorded source, for the prototype (15 October 2026)"
-- `D-57` — line 1027, heading: "D-57. Twenty Top 25 items move from the showcase into the real screens, each behind its own flag (15 October 2026)"
-- `D-58` — line 1054, heading: "D-58. Josh signs three more clinical values that have a national source, for the prototype (15 October 2026)"
-- `D-59` — line 1060, heading: "D-59. Each role sees only what it needs, from one access table (15 October 2026)"
-- `D-60` — line 1066, heading: "D-60. Criteria led discharge, for voluntary patients only (15 October 2026)"
-- `D-61` — line 1075, heading: "D-61. Tasks and Alerts are one queue called Alerts (16 October 2026)"
-- `D-62` — line 1081, heading: "D-62. The one Alerts queue is signed off and its flag removed (16 October 2026)"
-- `D-63` — line 1087, heading: "D-63. Josh signs the remaining clinical values and the criteria list, for the prototype (16 October 2026)"
-- `D-64` — line 1095, heading: "D-64. Criteria led discharge shows on the boards and warns at departure (16 October 2026)"
-- `D-65` — line 1102, heading: "D-65. Criteria led discharge on in production, typed patient specific criteria, and the AWOL bed hold review paused (17 October 2026)"
-- `D-66` — line 1118, heading: "D-66. Granted roles work without a second approval (17 October 2026)"
-- `D-67` — line 1126, heading: "D-67. Recover synthetic form drafts within the browser session (17 October 2026)"
-- `D-68` — line 1133, heading: "D-68. Bed meeting TV content and access (19 October 2026)"
-- `D-69` — line 1141, heading: "D-69. A referral with no legal status: "Needs an involuntary-capable bed until status is set." (20 October 2026)"
-- `D-70` — line 1148, heading: "D-70. No computed Mental Health Act periods: show only the recorded due time (20 October 2026)"
-- `D-71` — line 1154, heading: "D-71. Audit 1 clinical safety fixes: no suggested wards, wait-order queues, recorded facts only (20 October 2026)"
-- `D-72` — line 1167, heading: "D-72. Seven product decisions for the 21 October fix plan (21 October 2026)"
-- `D-73` — line 1183, heading: "D-73. Batch merge safeguards (21 October 2026)"
-- `D-74` — line 1199, heading: "D-74. Owner answers to the 21 October open questions (21 October 2026)"
-- `D-75` — line 1220, heading: "D-75. UX audit follow-up, page caching, community gaps and the extra-travel bed hold (21 October 2026)"
-- `D-76` — line 1233, heading: "D-76. Community referral gaps: the full move journey and asking more wards (21 October 2026)"
-- `D-77` — line 1242, heading: "D-77. The ten bigger UX changes approved for build (22 October 2026)"
-- `D-78` — line 1262, heading: "D-78. One decline list for wards and coordinators (22 October 2026)"
-- `D-79` — line 1273, heading: "D-79. Wards see the full referral, with name and UMRN, before they answer (23 October 2026)"
-- `D-80` — line 1284, heading: "D-80. Role access plan version 2: all 17 recommendations (23 October 2026)"
-- `D-81` — line 1299, heading: "D-81. Pulled, with a pull time limit, for a bed kept for an incoming patient (24 October 2026)"
-- `D-82` — line 1306, heading: "D-82. A PR may raise a phone size limit by up to 5 KB per screen without asking (26 October 2026)"
-- `D-83` — line 1314, heading: "D-83. Patient names stay in full on every screen, copy and TV; privacy work must not make the app less useful (26 October 2026)"
-- `D-84` — line 1325, heading: "D-84. The live app stays on Railway Singapore for now, and there is no server-side TV account yet (26 October 2026)"
-- `D-85` — line 1333, heading: "D-85. "Held" only for a bed kept for its own patient; "pulled" for an incoming bed; "held up" for a delay (26 October 2026)"
-- `D-86` — line 1340, heading: "D-86. No second approver for role grants, at pilot or otherwise (27 October 2026)"
-- `D-87` — line 1347, heading: "D-87. D-36 and D-37 are replaced by the real-data gate (27 October 2026)"
-- `D-88` — line 1359, heading: "D-88. The public demo opens with a demo code once the front door is on (27 October 2026)"
-- `D-89` — line 1366, heading: "D-89. Redesign mock-up copies of large screens may pass the 1,500-line cap (30 October 2026)"
-- `D-90` — line 1374, heading: "D-90. Help gets How do I…, Show me runs everywhere, and Help is built without a separate mock-up step (30 October 2026)"
-- `D-91` — line 1385, heading: "D-91. One design home for the redesign, and Josh's answers on Help, Settings, search and notifications (31 October 2026)"
-- `D-92` — line 1420, heading: "D-92. Help goes live before its mock-up review, one search box on Capacity, and referral rows on Home open the panel (31 October 2026)"
-- `D-93` — line 1430, heading: "D-93. Legal form times show only as typed, never as a countdown (31 October 2026)"
-- `D-94` — line 1438, heading: "D-94. Design rulings of 31 October 2026"
-- `D-95` — line 1451, heading: "D-95. One page scroll, and a click outside closes a drawer (3 November 2026)"
-- `D-96` — line 1461, heading: "D-96. A named bed is pulled, and its patient is not also waiting (8 November 2026)"
-- `D-97` — line 1471, heading: "D-97. Owner answers on seven open items: N21, N25, N26, N29, N40, N41 and WF-B008 (8 November 2026)"
-- `D-98` — line 1484, heading: "D-98. Friction pass: Quick bar, Patient peek and Ward peek (8 November 2026)"
-- `D-99` — line 1493, heading: "D-99. "Real details" in the referral drawer's sample patients (25 September 2026)"
-- `D-100` — line 1499, heading: "D-100. "Under a form" means one rule everywhere (9 November 2026)"
-- `D-101` — line 1506, heading: "D-101. Clinically ready for discharge, with one delay reason (9 November 2026)"
-- `D-102` — line 1515, heading: "D-102. Report-a-problem screenshots are blurred, and patient-table exports carry no names (9 November 2026)"
-- `D-103` — line 1524, heading: "D-103. Any coordinator on shift may mark a bed override reviewed (9 November 2026)"
-- `D-104` — line 1531, heading: "D-104. Care plans and safety flags: five defaults (9 November 2026)"
-- `D-105` — line 1543, heading: "D-105. Optional clerk details on the patient record (8 November 2026)"
-- `D-106` — line 1550, heading: "D-106. Clinical values from the 9 November 2026 documentation audit (9 November 2026)"
-- `D-107` — line 1562, heading: "D-107. Working rules and documentation from the 9 November 2026 audit (9 November 2026)"
-- `D-108` — line 1576, heading: "D-108. Six bed-flow features: keep D-93 and D-72, ED long-wait next steps (9 November 2026)"
-- `D-109` — line 1585, heading: "D-109. Home's bed alert line tests the whole number shown (9 November 2026)"
-- `D-110` — line 1592, heading: "D-110. ED and referral flow: neutral fit line, clearance timing and alternatives to admission (9 November 2026)"
-- `D-111` — line 1602, heading: "D-111. Review and audit plan: first guards and four open answers (9 November 2026)"
-- `D-112` — line 1616, heading: "D-112. Phone bottom bar: the floating bar (9 November 2026)"
-- `D-113` — line 1625, heading: "D-113. Second patient identifier on accept and Mark done; no initials search (9 November 2026)"
-- `D-114` — line 1635, heading: "D-114. Allow pull_request_target for three workflows only (9 November 2026)"
-- `D-115` — line 1644, heading: "D-115. One count on every screen, and a missing patient shown everywhere (9 November 2026)"
-- `D-116` — line 1658, heading: "D-116. Page tops: the PR #1581 recommendations stand (9 November 2026)"
-- `D-117` — line 1675, heading: "D-117. Care plans follow-up: frequent presenter count, tribunal date and ward flags (10 November 2026)"
-- `D-118` — line 1684, heading: "D-118. Page tops: Referrals and Ward phone limits up to 8 KB above main (10 November 2026)"
-- `D-119` — line 1690, heading: "D-119. Page tops: phone limits raised to measured sizes, trim after merge (10 November 2026)"
-- `D-120` — line 1697, heading: "D-120. Discharge and capacity values: pull limit, transport delay and discharge date slip (9 November 2026)"
-- `D-121` — line 1706, heading: "D-121. Working rules, guards and your PC from the 10 November 2026 audit (10 November 2026)"
-- `D-122` — line 1721, heading: "D-122. Clinical and privacy answers from the 10 November 2026 audit (10 November 2026)"
-- `D-123` — line 1734, heading: "D-123. Master audit list answers: two clinical fixes and five working rules (10 November 2026)"
-- `D-124` — line 1748, heading: "D-124. Offline saves whose record changed are refused and shown (10 November 2026)"
-- `D-125` — line 1755, heading: "D-125. Top 10 audit follow-ups approved (10 November 2026)"
-- `D-126` — line 1767, heading: "D-126. Ranked lists: neutral orders approved (10 November 2026)"
-- `D-127` — line 1786, heading: "D-127. Neutral wording for a community treatment order at arrival (10 November 2026)"
-- `D-128` — line 1793, heading: "D-128. Final master audit: nine answers (10 November 2026)"
-- `D-129` — line 1808, heading: "D-129. Master audit findings: every recommendation approved (10 November 2026)"
-- `D-130` — line 1858, heading: "D-130. Audit follow-ups: every remaining recommendation approved (10 November 2026)"
-- `D-131` — line 1874, heading: "D-131. Hard-case demo data allowed, and the movement diagram follows the engine (10 November 2026)"
-- `D-132` — line 1883, heading: "D-132. Audit fixes group 1: docs and CI guards (10 November 2026)"
-- `D-133` — line 1893, heading: "D-133. Batch 1 (ED and referral flow): three answers (10 November 2026)"
-- `D-134` — line 1903, heading: "D-134. Ward arrival and beds batch: how to hold, advocate line, night list and the feature freeze (10 November 2026)"
-- `D-135` — line 1926, heading: "D-135. Batch 4, outages and pilot control: pack age and plan answers (10 November 2026)"
-- `D-136` — line 1935, heading: "D-136. Feature batch 3 (shift change and follow-up): two signed values (10 November 2026)"
-- `D-137` — line 1947, heading: "D-137. Feature build batch 5: count leak first, TV change mark and QR library (10 November 2026)"
-- `D-138` — line 1963, heading: "D-138. Phone alert urgency by kind (10 November 2026)"
-- `D-139` — line 1969, heading: "D-139. Phone Statistics ward list A to Z, and leave return times as typed (10 November 2026)"
-- `D-140` — line 1979, heading: "D-140. Feature list adopted, and Wave 1 begins (10 November 2026)"
-- `D-141` — line 1992, heading: "D-141. Batch 1 (ED and referral flow) design approved, with eleven answers (11 November 2026)"
-- `D-142` — line 2010, heading: "D-142. Batch 4: design review and all twelve answers approved, D-80 amended for site features (11 November 2026)"
-- `D-143` — line 2022, heading: "D-143. MHERT is MHERL in the glossary; SMHMR deferred (11 November 2026)"
-- `D-144` — line 2030, heading: "D-144. Chip rows move only sideways on a phone (11 November 2026)"
-- `D-145` — line 2036, heading: "D-145. Repository review: fixes, features and code health approved (11 November 2026)"
-- `D-146` — line 2050, heading: "D-146. Performance audit fixes and the phone speed target (11 November 2026)"
-- `D-147` — line 2056, heading: "D-147. Demo-code tries keep per-address keying until a trusted proxy is set (11 November 2026)"
-- `D-148` — line 2062, heading: "D-148. Closing a bed stays one tap, and its toast offers a reason (11 November 2026)"
-- `D-149` — line 2069, heading: "D-149. A record whose only links are withdrawn referrals can be archived (11 November 2026)"
-- `D-150` — line 2081, heading: "D-150. The signed-in site runs on real Perth time (11 November 2026)"
-- `D-151` — line 2089, heading: "D-151. A bed tile says when a change is waiting to save (11 November 2026)"
-- `D-152` — line 2096, heading: "D-152. Returned to ED prompt sees every return in shared mode (11 November 2026)"
-- `D-153` — line 2104, heading: "D-153. Keep the drawn-time settle check, and defer a separate agent GitHub identity (11 November 2026)"
-- `D-154` — line 2112, heading: "D-154. The community desk's ED heads-up reads a narrow scoped list (11 November 2026)"
-- `D-155` — line 2121, heading: "D-155. Check the live clock offset before clearing it (11 November 2026)"
-- `D-156` — line 2128, heading: "D-156. Reset the synthetic live world after the clock fix (11 November 2026)"
-- `D-157` — line 2136, heading: "D-157. Legal forms Print and Export include people admitted on a form (12 November 2026)"
-- `D-158` — line 2142, heading: "D-158. A This-shift staff request is refused once that shift has ended (12 November 2026)"
-- `D-159` — line 2148, heading: "D-159. Fixes from the 10 to 12 November PR review (12 November 2026)"
-- `D-160` — line 2160, heading: "D-160. A trusted proxy list of plain addresses falls back to per-address keying (12 November 2026)"
-- `D-161` — line 2167, heading: "D-161. Home's changes-since strip is one line (12 November 2026)"
-- `D-162` — line 2174, heading: "D-162. Fixes from the 12 November whole-site component review (12 November 2026)"
-- `D-163` — line 2184, heading: "D-163. Pre-demo audits use the public demo after D-162 is live (12 November 2026)"
-- `D-164` — line 2193, heading: "D-164. Home's changes-since strip names escalations first and leaves movements off (12 November 2026)"
-- `D-165` — line 2199, heading: "D-165. The patient screen is a dashboard grid on every tab (13 November 2026)"
-- `D-166` — line 2210, heading: "D-166. CI runs faster without dropping a check (12 November 2026)"
-- `D-167` — line 2219, heading: "D-167. The Triage page has a left sign-off nav and joined section steps (13 November 2026)"
-- `D-168` — line 2230, heading: "D-168. The demo script follows the 13 November pre-demo audit (13 November 2026)"
-- `D-169` — line 2240, heading: "D-169. Demo script wording follows the hard questions audit (13 November 2026)"
-- `D-170` — line 2249, heading: "D-170. Clinical wording rulings from the 13 November audit (13 November 2026)"
-- `D-171` — line 2262, heading: "D-171. Hosted database brought to schema 18 (migrations 017 and 018) (13 November 2026)"
-- `D-172` — line 2269, heading: "D-172. The community desk's ED heads-up stays as built in D-154 (13 November 2026)"
-- `D-173` — line 2276, heading: "D-173. Turning off Supabase open sign-up is deferred (13 November 2026)"
-- `D-174` — line 2284, heading: "D-174. Audit findings name the system cause, and the fix round ships in two pull requests (13 November 2026)"
-- `D-175` — line 2293, heading: "D-175. Audit 16 and the demo-data root-cause review: approved fixes (13 November 2026)"
-- `D-176` — line 2308, heading: "D-176. Clinical check pack answers (13 November 2026)"
-- `D-177` — line 2321, heading: "D-177. Audit 15 answers on the public footprint (13 November 2026)"
-- `D-178` — line 2328, heading: "D-178. Audits 4 and 5 answers (13 November 2026)"
-- `D-179` — line 2334, heading: "D-179. Audit 9 answers from a real shift (13 November 2026)"
-- `D-180` — line 2349, heading: "D-180. Audits 12 and 14 answers (13 November 2026)"
-- `D-181` — line 2360, heading: "D-181. Fix round answers (13 November 2026)"
-- `D-182` — line 2381, heading: "D-182. Audit chat and end-report answers (13 November 2026)"
-- `D-183` — line 2391, heading: "D-183. End report addendum answers (13 November 2026)"
-- `D-184` — line 2402, heading: "D-184. The system fixes merge before the demo (13 November 2026)"
-- `D-185` — line 2408, heading: "D-185. Design critique v2 answers and the brand mark for the demo (13 November 2026)"
-- `D-186` — line 2418, heading: "D-186. Clinical sign-off sitting, part 1: timing and the audit-backed recommendations (13 November 2026)"
-- `D-187` — line 2440, heading: "D-187. Clinical sign-off sitting, part 2: the recommendations for Q17 to Q44 (13 November 2026)"
-- `D-188` — line 2468, heading: "D-188. The Home pull form is filled from the record and can be changed (13 November 2026)"
-- `D-189` — line 2477, heading: "D-189. Handling the open sitting questions, and how the remaining items are built (13 November 2026)"
-- `D-190` — line 2493, heading: "D-190. The six-PR fix plan (13 November 2026)"
-- `D-191` — line 2507, heading: "D-191. Home, Ward and Capacity mock-ups approved (13 November 2026)"
-- `D-192` — line 2528, heading: "D-192. Shared design parts approved for building, wave 3, PR E (13 November 2026)"
-- `D-193` — line 2542, heading: "D-193. Checked travel times wait until after the demo (13 November 2026)"
-- `D-194` — line 2551, heading: "D-194. Time audit answers (13 November 2026)"
-- `D-195` — line 2563, heading: "D-195. Merge each pull request when its checks pass (13 November 2026)"
-- `D-196` — line 2574, heading: "D-196. Threads decide on their own to keep work moving (13 November 2026)"
-- `D-197` — line 2580, heading: "D-197. System-fixes calls taken under D-196 (13 November 2026)"
-- `D-198` — line 2605, heading: "D-198. One owner per screen for forecast words, and "reserved bed" retired (13 November 2026)"
-- `D-199` — line 2615, heading: "D-199. ED and Ward phone limits raised past the allowance (13 November 2026)"
-- `D-200` — line 2622, heading: "D-200. Shared design parts and the Home, Ward and Capacity redesign go live together (13 November 2026)"
-- `D-201` — line 2633, heading: "D-201. Overnight merging without Josh (13 November 2026)"
-- `D-202` — line 2645, heading: "D-202. Joint go summary recommendations (14 November 2026)"
-- `D-203` — line 2654, heading: "D-203. Scoped takeover of PR E and PR F by the E thread (14 November 2026)"
-- `D-204` — line 2661, heading: "D-204. A signed triage shows the desk's name (14 November 2026)"
-- `D-205` — line 2668, heading: "D-205. Release now once each PR merges (14 November 2026)"
-- `D-206` — line 2674, heading: "D-206. CodeQL storage alerts are false positives for the demo (14 November 2026)"
-- `D-207` — line 2681, heading: "D-207. Fit to travel recorded as not cleared, and the clinical go (14 November 2026)"
-- `D-208` — line 2688, heading: "D-208. Appraised findings: fix three real display bugs (14 November 2026)"
-- `D-209` — line 2699, heading: "D-209. Nine open clinical items signed, avoiding restriction and friction (14 November 2026)"
-- `D-210` — line 2716, heading: "D-210. Mechanics and clock audit fixes (14 November 2026)"
-- `D-211` — line 2735, heading: "D-211. Not medically cleared pauses onward transfer (14 November 2026)"
-- `D-212` — line 2743, heading: "D-212. The master stress test replaces Audits 6, 11 and 18 (14 November 2026)"
-- `D-213` — line 2752, heading: "D-213. The clock follows Perth time from one setting, and the stored signed-in world is moved onto it (14 November 2026)"
-- `D-214` — line 2762, heading: "D-214. Stress test answers: severity, legal wording, stale counts, the site bed manager and one Beds ready figure (14 November 2026)"
-- `D-215` — line 2775, heading: "D-215. Stress test answers for after the demo (14 November 2026)"
-- `D-216` — line 2784, heading: "D-216. The 36 sign-off recommendations from the stress test pack (14 November 2026)"
-- `D-217` — line 2790, heading: "D-217. Hand check answers: medical trips and Undo after referring (14 November 2026)"
-- `D-218` — line 2798, heading: "D-218. No legal disclaimer wording on screens (14 November 2026)"
-- `D-219` — line 2808, heading: "D-219. Figures, History, late arrivals and permissions are built before the freeze (14 November 2026)"
-- `D-220` — line 2822, heading: "D-220. Which figure is which (14 November 2026)"
-- `D-221` — line 2833, heading: "D-221. Late arrivals (14 November 2026)"
-- `D-222` — line 2846, heading: "D-222. History (14 November 2026)"
-- `D-223` — line 2856, heading: "D-223. Permissions and the clock format (14 November 2026)"
-- `D-224` — line 2866, heading: "D-224. Explanatory tips open on tap (14 November 2026)"
-- `D-225` — line 2872, heading: "D-225. Design fix phasing (14 November 2026)"
-- `D-226` — line 2879, heading: "D-226. Forms after a Form 3E: continuation forms refused, coordinator reason (14 November 2026)"
-- `D-227` — line 2891, heading: "D-227. A single-sex ward of the other sex reads "Not suitable" (14 November 2026)"
-- `D-228` — line 2898, heading: "D-228. A fully locked ward reads "Locked" for a patient who needs an open bed (14 November 2026)"
-- `D-229` — line 2906, heading: "D-229. Demo Pause holds Board time, and seeded wait lists match the engine (14 November 2026)"
-- `D-234` — line 2919, heading: "D-234. Record gender on the ED board (14 November 2026)"
-- `D-237` — line 2926, heading: "D-237. A desk's own save is never another desk's change (14 November 2026)"
-- `D-240` — line 2936, heading: "D-240. The server refuses a return order step on a voluntary stay (15 November 2026)"
-- `D-241` — line 2945, heading: "D-241. The 22 November merge freeze is confirmed (15 November 2026)"
-- `D-242` — line 2951, heading: "D-242. Raise the phone size limits for the permission check and History (15 November 2026)"
-- `D-243` — line 2959, heading: "D-243. Four follow-ups from the figures, history and timing work (15 November 2026)"
-- `D-244` — line 2970, heading: "D-244. Help sits beside the header search on every screen (15 November 2026)"
-- `D-245` — line 2978, heading: "D-245. Raise eight phone size limits after main went over (15 November 2026)"
-- `D-246` — line 2985, heading: "D-246. The server raises late-arrival notices on its own (15 November 2026)"
-- `D-247` — line 2992, heading: "D-247. Triage is one tap on the coordinator's phone, and the + sheet can be edited (15 November 2026)"
-- `D-248` — line 3000, heading: "D-248. Phone search boxes are 40px, Help's phone top is trimmed, and Help sits left of search (15 November 2026)"
-- `D-249` — line 3007, heading: "D-249. Keep today's logo until after the demo (15 November 2026)"
-- `D-250` — line 3016, heading: "D-250. The app is renamed BedChart, at bedchart.com and /bedchart addresses (16 November 2026)"
-- `D-251` — line 3023, heading: "D-251. UI sweep follow-ups: tags wrap, the ED strip scrolls, "Enough", one wording, Show more (16 November 2026)"
-- `D-252` — line 3031, heading: "D-252. Capacity chips say "wards", the Discharges heading says "statewide", and the master design is refreshed from main (16 November 2026)"
-- `D-253` — line 3038, heading: "D-253. This project is now the main Ward Flow project, A15-01 settled by rewording, and the page scoring finished from the demo (16 November 2026)"
-- `D-254` — line 3048, heading: "D-254. Legal form times read am/pm on screen; prints and exports keep the 24-hour clock (16 November 2026)"
-- `D-256` — line 3055, heading: "D-256. The phone's + sheet and bottom bar can be customised, and the bar becomes a refined glass capsule (16 November 2026)"
-- `D-257` — line 3063, heading: "D-257. Settings is your own settings first, with admin work in Staff access (16 November 2026)"
-- `D-258` — line 3071, heading: "D-258. No clock in the header, a wider search and service colour dots (16 November 2026)"
-- `D-259` — line 3079, heading: "D-259. The demo script matches the screen words after the 16 November walk (16 November 2026)"
-- `D-260` — line 3085, heading: "D-260. A Privacy and data page tracks the Australian and WA health data rules (16 November 2026)"
-- `D-261` — line 3091, heading: "D-261. Build the BedChart Folded B logo into the site now (16 November 2026)"
-- `D-262` — line 3099, heading: "D-262. The 16 November walk polish is built, and Undo of a one-tap pull ends the journey it started (16 November 2026)"
-- `D-263` — line 3106, heading: "D-263. Mark absent asks first, Close this bed asks a reason, and figures say expected, not forecast (18 November 2026)"
-- `D-264` — line 3114, heading: "D-264. A same-site move keeps its order check, the triage see-by times stay, and the old closure toast helpers go (18 November 2026)"
-- `D-265` — line 3121, heading: "D-265. Movements keeps its timeline in place behind a Graph or Table switch, with compact stage cards; Statistics phone takes option A (18 November 2026)"
-- `D-266` — line 3129, heading: "D-266. The printed Patients list numbers its pages and carries group names, and the Capacity hero fits narrow phones (18 November 2026)"
-- `D-267` — line 3136, heading: "D-267. Patients Print opens a menu with a short ED and placement sheet (18 November 2026)"
-- `D-268` — line 3143, heading: "D-268. "ED journeys open" is renamed "Open ED movements" (18 November 2026)"
-- `D-269` — line 3151, heading: "D-269. The 19 November pre-demo audit fixes go ahead as recommended (19 November 2026)"
-- `D-270` — line 3160, heading: "D-270. The 20 November UX review fixes go ahead as recommended (20 November 2026)"
-- `D-271` — line 3167, heading: "D-271. The 20 November demo re-walk fixes go ahead before the freeze (20 November 2026)"
-- `D-272` — line 3175, heading: "D-272. The sign-out and rulings-index commit checks warn by default (21 November 2026)"
-- `D-273` — line 3183, heading: "D-273. Weekly's "Where the time goes" gets finished steps by replaying real steps after the freeze (21 November 2026)"
-- `D-274` — line 3190, heading: "D-274. The 22 November merge freeze is cancelled (21 November 2026)"
-- `D-275` — line 3198, heading: "D-275. The 48 hour and 7 day plan review flags show by themselves (22 November 2026)"
-- `D-276` — line 3207, heading: "D-276. Build every fix from the 21 November review of main; big visible changes are mocked up first (22 November 2026)"
-- `D-277` — line 3215, heading: "D-277. The transport desk cancellation notice stays a card (27 November 2026)"
-- `D-278` — line 3222, heading: "D-278. Audit four is locked and built: 116 simplification items, plus the five r10 recommendations (28 November 2026)"
-- `D-279` — line 3232, heading: "D-279. A referral raised from an inpatient bed shows its source as a read-only "From" line (28 November 2026)"
-- `D-280` — line 3239, heading: "D-280. Waiting's Coordinator pop-up becomes a "More" menu (28 November 2026)"
-- `D-281` — line 3246, heading: "D-281. Names that read alike are called "Similar names" (28 November 2026)"
-- `D-282` — line 3253, heading: "D-282. Leaving a ward is "Record discharge" (28 November 2026)"
-- `D-283` — line 3260, heading: "D-283. Code the audit four cuts left unused is deleted (28 November 2026)"
-- `D-284` — line 3267, heading: "D-284. Three kit leaf imports join the Ward Flow seam's approved list (28 November 2026)"
-- `D-285` — line 3274, heading: "D-285. Every role login calls the patient finder "Find" and matches the full-access demo (29 November 2026)"
-- `D-286` — line 3281, heading: "D-286. The Referrals parts the role-login fix left unused are deleted (29 November 2026)"
-- `D-287` — line 3288, heading: "D-287. The role-login look in the before, after and demo shots is approved (29 November 2026)"
-- `D-288` — line 3294, heading: "D-288. The 30 November friction review: faults are fixed now, look changes go on a mock-up page first (30 November 2026)"
-- `D-289` — line 3302, heading: "D-289. Pull the bed asks for a missing legal status and form from the Waiting drawer too (30 November 2026)"
-- `D-290` — line 3309, heading: "D-290. Transport booking's legal status prefill is held for Josh's confirmation; triage is untouched (30 November 2026)"
-- `D-291` — line 3316, heading: "D-291. One name each: "Waiting on you" for my work, "Act now" for the urgent group, "To decide" on the coordinator's Referrals tab (30 November 2026)"
-- `D-292` — line 3323, heading: "D-292. The ward rail says "Movements"; the "right now" hero titles stay (30 November 2026)"
-- `D-293` — line 3330, heading: "D-293. The site bed manager's desktop gets the phone's short New menu, for delay and capacity entries only (30 November 2026)"
-- `D-294` — line 3337, heading: "D-294. Workflows are simplified and low-value questions removed, inside the clinical and legal guards (30 November 2026)"
-- `D-295` — line 3346, heading: "D-295. Questions 7 and 8 of the 30 November friction review are deferred (30 November 2026)"
-- `D-296` — line 3353, heading: "D-296. The ED 24 hour clock starts at ED arrival, and a row with no arrival time never shows as over 24 hours (30 November 2026)"
-- `D-297` — line 3360, heading: "D-297. A missed leave return time raises Act now for a person on an order (30 November 2026)"
-- `D-298` — line 3367, heading: "D-298. The shared board's Pause ends by itself after 5 minutes (30 November 2026)"
-- `D-299` — line 3374, heading: "D-299. Engine refusals and counts: transport collection needs the identity check, one arrival recorder, one open bed request, one decline per ward (30 November 2026)"
-- `D-300` — line 3381, heading: "D-300. Plain faults built now with no look change: menu figures, shared-PC clearing, outage pack warning, background alerts, Undo, midnight wording (30 November 2026)"
-- `D-301` — line 3388, heading: "D-301. The 6 am release checks itself without a stored key; the one read-only look at hosted services is approved (30 November 2026)"
-- `D-302` — line 3395, heading: "D-302. Psychology audit: group A is built now, groups B, C and D go on the mock-up, group E goes to Josh (30 November 2026)"
-- `D-303` — line 3402, heading: "D-303. The Ward page's Pull the bed asks for a missing legal form too; the check is unchanged and the form list is ordered (30 November 2026)"
-- `D-304` — line 3409, heading: "D-304. Mock-up look changes: Find a bed before a legal status, Sex and Gender, broadcast ticks and Critical limits (30 November 2026)"
-- `D-305` — line 3416, heading: "D-305. Mock-up flow changes: skip the second confirm, send to the coordinator when no ward matches, one tap with Undo (30 November 2026)"
-- `D-306` — line 3423, heading: "D-306. Waits over 24 hours are drawn neutral everywhere, with the count in bold (30 November 2026)"
-- `D-307` — line 3430, heading: "D-307. The four held fixes are built in corrected form; the ward tab and rail count referrals the same way (30 November 2026)"
-- `D-308` — line 3437, heading: "D-308. Form defaults and "Today or Tomorrow": the incident time gets a Now button, transport works out the day from the time (30 November 2026)"
-- `D-309` — line 3444, heading: "D-309. Transport booking's legal status is not prefilled; Legal now sits beside the two choices (30 November 2026)"
-- `D-310` — line 3451, heading: "D-310. A form chosen on Pull the bed stays on the pull and is not saved to the journey (30 November 2026)"
-- `D-311` — line 3458, heading: "D-311. Privacy logging is built now and what leaves the app is logged; names on copies and the bed meeting TV stay held (30 November 2026)"
-- `D-312` — line 3465, heading: "D-312. Small mock-up items: Community Referrals strip line, one time format, access target help, On-call tabs (30 November 2026)"
-- `D-313` — line 3472, heading: "D-313. Recorded but not built: before-pilot items, no-change items and owner actions (30 November 2026)"
-- `D-314` — line 3479, heading: "D-314. Ticked mock-up items are built; U52 is not (30 November 2026)"
-- `D-315` — line 3486, heading: "D-315. The raise stands in for ED arrival for now; an "ED arrival time" field is mocked up next (30 November 2026)"
-- `D-316` — line 3493, heading: "D-316. Item 5's collection dialog is accepted: the identity tick comes before collection (30 November 2026)"
-- `D-317` — line 3500, heading: "D-317. Item 12's release check opens as a small PR Josh merges himself; the first 6 am run is watched (30 November 2026)"
-- `D-318` — line 3507, heading: "D-318. Migration 019 is applied a day after this work is live and steady (30 November 2026)"
-- `D-319` — line 3514, heading: "D-319. Fable designs item 28's engine shape first; it is built next round (30 November 2026)"
-- `D-320` — line 3521, heading: "D-320. The real build refuses a Critical broadcast with no reason (30 November 2026)"
-- `D-321` — line 3528, heading: "D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026)"
-- `D-322` — line 3535, heading: "D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026)"
-- `D-323` — line 3542, heading: "D-323. Lower the inline-figure guard counts that item 2c reduced (1 December 2026)"
-- `D-324` — line 3549, heading: "D-324. Apply migration 019 to the hosted Ward Flow database (1 December 2026)"
-- `D-325` — line 3556, heading: "D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026)"
-- `D-326` — line 3563, heading: "D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026)"
-- `D-327` — line 3569, heading: "D-327. Access, time and release audit rulings (1 December 2026)"
-- `D-328` — line 3577, heading: "D-328. A full ward can be asked and can accept before a bed is ready (1 December 2026)"
-- `D-329` — line 3584, heading: "D-329. Six wording and alert rulings from the 1 December audits (1 December 2026)"
-- `D-330` — line 3591, heading: "D-330. Mechanism review: five answers and the top-ten build (1 December 2026)"
-- `D-331` — line 3599, heading: "D-331. Admin and features audit fixes: support link, training prints, ED band, What's new, weekly, audit list (2 December 2026)"
-- `D-332` — line 3606, heading: "D-332. Mental health safety audit: ten fixes and five rulings (2 December 2026)"
-- `D-333` — line 3613, heading: "D-333. Clinical practice audit rulings: one "All wards full" line, delay owners, three checklist lines (2 December 2026)"
-- `D-338` — line 3620, heading: "D-338. Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock (2 December 2026)"
-- `D-339` — line 3627, heading: "D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)"
-- `D-340` — line 3634, heading: "D-340. The WA Mental Health Act time-limit table is signed off (3 December 2026)"
+- `D-1` — line 360, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
+- `D-2` — line 370, heading: "D-2. Railway is disconnected"
+- `D-3` — line 381, heading: "D-3. The PsychSift and Database code is being retired from Ward Flow"
+- `D-4` — line 389, heading: "D-4. Synthetic patients only"
+- `D-5` — line 397, heading: "D-5. Parallel threads in separate worktrees, folded one at a time"
+- `D-6` — line 408, heading: "D-6. Aboriginal cultural safety review deferred"
+- `D-7` — line 416, heading: "D-7. The first four milestones, in this order"
+- `D-8` — line 428, heading: "D-8. Josh's standing rulings, numbered R1 to R16, for every session and tool"
+- `D-9` — line 460, heading: "D-9. Josh's rulings of 25 September, 11:43 to 12:00 (R17 to R21)"
+- `D-10` — line 474, heading: "D-10. Gate build type check (R22)"
+- `D-11` — line 483, heading: "D-11. Rulings of 25 September, 12:41 (R23 to R25)"
+- `D-12` — line 499, heading: "D-12. Rulings of 25 September, 12:43 (R26 to R31)"
+- `D-13` — line 518, heading: "D-13. Tooling tests in batch gates (R32)"
+- `D-14` — line 528, heading: "D-14. Standing defaults: decide small things without asking"
+- `D-15` — line 540, heading: "D-15. Rulings of 25 September, 13:26 (R33 to R35)"
+- `D-16` — line 553, heading: "D-16. Legal overrides and form receipts, 25 September 13:51 UTC"
+- `D-17` — line 566, heading: "D-17. Morning roll-up time is Josh's own default (25 September)"
+- `D-18` — line 577, heading: "D-18. The privacy lock stops saving only for typed text (25 September)"
+- `D-19` — line 588, heading: "D-19. Rulings of 25 September, evening (walkthrough, leave beds, PsychSift, gender display)"
+- `D-20` — line 618, heading: "D-20. One high-contrast colour check retired (26 September)"
+- `D-21` — line 631, heading: "D-21. Coordinator bed board: all nine recommended answers (26 September)"
+- `D-22` — line 643, heading: "D-22. No legal limits in hour rules; the rest are labelled defaults (26 September)"
+- `D-23` — line 659, heading: "D-23. Leave-bed fields kept; patient search stops matching by ward (26 September)"
+- `D-24` — line 673, heading: "D-24. Hour-rules morning list: all A (26 September)"
+- `D-25` — line 697, heading: "D-25. The lone-patient check counts free beds on both matching paths (26 September)"
+- `D-26` — line 705, heading: "D-26. Select fold checks by changed risk (27 September)"
+- `D-27` — line 723, heading: "D-27. Ward Flow uses its dedicated repository (28 September)"
+- `D-28` — line 736, heading: "D-28. Design Modernization & Anti-Box Architecture (30 September 2026)"
+- `D-29` — line 750, heading: "D-29. Act time limits shown as a labelled synthetic demo (4 October 2026)"
+- `D-30` — line 765, heading: "D-30. Central Coordinator Approval for Inter-Ward Bed Transfers (6 October 2026)"
+- `D-31` — line 772, heading: "D-31. Gender-Diverse Bed Placement Policy & Clinical Override Safety (6 October 2026)"
+- `D-32` — line 779, heading: "D-32. FIFO Waiting Time with Clinical Triage Badging vs Algorithmic Urgency Sorting (6 October 2026)"
+- `D-33` — line 786, heading: "D-33. Separation of Local Ward Shift Notes from Statewide Coordinator Telemetry (6 October 2026)"
+- `D-34` — line 793, heading: "D-34. Acute Medical Deterioration Bed Release and Escalation Protocol (6 October 2026)"
+- `D-35` — line 800, heading: "D-35. Deferral of Regional Multi-Leg Transport & RFDS Repatriation (6 October 2026)"
+- `D-36` — line 807, heading: "D-36. Affirmation of External Governance & Clinical Safety Hard Gates (6 October 2026) (Replaced by D-87)"
+- `D-37` — line 822, heading: "D-37. External Governance Hard Gate Operational Postures & Resolution Roadmap (6 October 2026) (Replaced by D-87)"
+- `D-38` — line 849, heading: "D-38. Leave, absent without leave and CTO on the Patient page (9 October 2026)"
+- `D-39` — line 867, heading: "D-39. Patients are identified by UMRN, never by a WF number (9 October 2026)"
+- `D-40` — line 911, heading: "D-40. A second community treatment order keeps the first (9 October 2026)"
+- `D-41` — line 922, heading: "D-41. Delays board filters narrow the table and state the hidden count (9 October 2026)"
+- `D-42` — line 935, heading: "D-42. 12px typography floor with no uppercase exception reaffirmed in Design System v9 (9–10 October 2026)"
+- `D-43` — line 941, heading: "D-43. Colour lives in glyphs and the hero; red means act now with a thin 1px edge, never a fill (9 October 2026)"
+- `D-44` — line 948, heading: "D-44. Compact sizing, white cards and smaller text retained over expression-test card tints (9 October 2026)"
+- `D-45` — line 954, heading: "D-45. Phone is its own 390×844 design, never a desktop reflow (9 October 2026)"
+- `D-46` — line 961, heading: "D-46. Every page has a focal part, a part of its own, a page-specific hero and command-bar action rules (9 October 2026)"
+- `D-47` — line 967, heading: "D-47. Glass stays about 80% opaque with the top sheen kept (10 October 2026)"
+- `D-48` — line 973, heading: "D-48. Figures stay in Geist Mono with tabular digits while chart axes use Geist Sans (10 October 2026)"
+- `D-49` — line 979, heading: "D-49. Ward Flow 44px default row target (dense 36px, touch 52px) vs retired 48px PsychSift tap knob (10 October 2026)"
+- `D-50` — line 985, heading: "D-50. Neutral T1 urgency pill vs Form 1A amber statutory warning badge (10 October 2026)"
+- `D-51` — line 991, heading: "D-51. Delays filters hide rows with a stated hidden count while other queues highlight by default (10 October 2026)"
+- `D-52` — line 998, heading: "D-52. 10 October page review rulings: time-axis overdue zone, 15px/20px strip figures, 8px people pips and incremental shared parts (10 October 2026)"
+- `D-53` — line 1004, heading: "D-53. Elevate design language and Glare mode adopted for Design System v9 (10 October 2026)"
+- `D-54` — line 1011, heading: "D-54. Tier time thresholds remain synthetic demo values requiring clinical sign-off (10 October 2026)"
+- `D-55` — line 1019, heading: "D-55. Supabase is Ward Flow's database and sign-in provider, and Azure is retired (15 October 2026)"
+- `D-56` — line 1025, heading: "D-56. Josh signs the clinical values that have a recorded source, for the prototype (15 October 2026)"
+- `D-57` — line 1031, heading: "D-57. Twenty Top 25 items move from the showcase into the real screens, each behind its own flag (15 October 2026)"
+- `D-58` — line 1058, heading: "D-58. Josh signs three more clinical values that have a national source, for the prototype (15 October 2026)"
+- `D-59` — line 1064, heading: "D-59. Each role sees only what it needs, from one access table (15 October 2026)"
+- `D-60` — line 1070, heading: "D-60. Criteria led discharge, for voluntary patients only (15 October 2026)"
+- `D-61` — line 1079, heading: "D-61. Tasks and Alerts are one queue called Alerts (16 October 2026)"
+- `D-62` — line 1085, heading: "D-62. The one Alerts queue is signed off and its flag removed (16 October 2026)"
+- `D-63` — line 1091, heading: "D-63. Josh signs the remaining clinical values and the criteria list, for the prototype (16 October 2026)"
+- `D-64` — line 1099, heading: "D-64. Criteria led discharge shows on the boards and warns at departure (16 October 2026)"
+- `D-65` — line 1106, heading: "D-65. Criteria led discharge on in production, typed patient specific criteria, and the AWOL bed hold review paused (17 October 2026)"
+- `D-66` — line 1122, heading: "D-66. Granted roles work without a second approval (17 October 2026)"
+- `D-67` — line 1130, heading: "D-67. Recover synthetic form drafts within the browser session (17 October 2026)"
+- `D-68` — line 1137, heading: "D-68. Bed meeting TV content and access (19 October 2026)"
+- `D-69` — line 1145, heading: "D-69. A referral with no legal status: "Needs an involuntary-capable bed until status is set." (20 October 2026)"
+- `D-70` — line 1152, heading: "D-70. No computed Mental Health Act periods: show only the recorded due time (20 October 2026)"
+- `D-71` — line 1158, heading: "D-71. Audit 1 clinical safety fixes: no suggested wards, wait-order queues, recorded facts only (20 October 2026)"
+- `D-72` — line 1171, heading: "D-72. Seven product decisions for the 21 October fix plan (21 October 2026)"
+- `D-73` — line 1187, heading: "D-73. Batch merge safeguards (21 October 2026)"
+- `D-74` — line 1203, heading: "D-74. Owner answers to the 21 October open questions (21 October 2026)"
+- `D-75` — line 1224, heading: "D-75. UX audit follow-up, page caching, community gaps and the extra-travel bed hold (21 October 2026)"
+- `D-76` — line 1237, heading: "D-76. Community referral gaps: the full move journey and asking more wards (21 October 2026)"
+- `D-77` — line 1246, heading: "D-77. The ten bigger UX changes approved for build (22 October 2026)"
+- `D-78` — line 1266, heading: "D-78. One decline list for wards and coordinators (22 October 2026)"
+- `D-79` — line 1277, heading: "D-79. Wards see the full referral, with name and UMRN, before they answer (23 October 2026)"
+- `D-80` — line 1288, heading: "D-80. Role access plan version 2: all 17 recommendations (23 October 2026)"
+- `D-81` — line 1303, heading: "D-81. Pulled, with a pull time limit, for a bed kept for an incoming patient (24 October 2026)"
+- `D-82` — line 1310, heading: "D-82. A PR may raise a phone size limit by up to 5 KB per screen without asking (26 October 2026)"
+- `D-83` — line 1318, heading: "D-83. Patient names stay in full on every screen, copy and TV; privacy work must not make the app less useful (26 October 2026)"
+- `D-84` — line 1329, heading: "D-84. The live app stays on Railway Singapore for now, and there is no server-side TV account yet (26 October 2026)"
+- `D-85` — line 1337, heading: "D-85. "Held" only for a bed kept for its own patient; "pulled" for an incoming bed; "held up" for a delay (26 October 2026)"
+- `D-86` — line 1344, heading: "D-86. No second approver for role grants, at pilot or otherwise (27 October 2026)"
+- `D-87` — line 1351, heading: "D-87. D-36 and D-37 are replaced by the real-data gate (27 October 2026)"
+- `D-88` — line 1363, heading: "D-88. The public demo opens with a demo code once the front door is on (27 October 2026)"
+- `D-89` — line 1370, heading: "D-89. Redesign mock-up copies of large screens may pass the 1,500-line cap (30 October 2026)"
+- `D-90` — line 1378, heading: "D-90. Help gets How do I…, Show me runs everywhere, and Help is built without a separate mock-up step (30 October 2026)"
+- `D-91` — line 1389, heading: "D-91. One design home for the redesign, and Josh's answers on Help, Settings, search and notifications (31 October 2026)"
+- `D-92` — line 1424, heading: "D-92. Help goes live before its mock-up review, one search box on Capacity, and referral rows on Home open the panel (31 October 2026)"
+- `D-93` — line 1434, heading: "D-93. Legal form times show only as typed, never as a countdown (31 October 2026)"
+- `D-94` — line 1442, heading: "D-94. Design rulings of 31 October 2026"
+- `D-95` — line 1455, heading: "D-95. One page scroll, and a click outside closes a drawer (3 November 2026)"
+- `D-96` — line 1465, heading: "D-96. A named bed is pulled, and its patient is not also waiting (8 November 2026)"
+- `D-97` — line 1475, heading: "D-97. Owner answers on seven open items: N21, N25, N26, N29, N40, N41 and WF-B008 (8 November 2026)"
+- `D-98` — line 1488, heading: "D-98. Friction pass: Quick bar, Patient peek and Ward peek (8 November 2026)"
+- `D-99` — line 1497, heading: "D-99. "Real details" in the referral drawer's sample patients (25 September 2026)"
+- `D-100` — line 1503, heading: "D-100. "Under a form" means one rule everywhere (9 November 2026)"
+- `D-101` — line 1510, heading: "D-101. Clinically ready for discharge, with one delay reason (9 November 2026)"
+- `D-102` — line 1519, heading: "D-102. Report-a-problem screenshots are blurred, and patient-table exports carry no names (9 November 2026)"
+- `D-103` — line 1528, heading: "D-103. Any coordinator on shift may mark a bed override reviewed (9 November 2026)"
+- `D-104` — line 1535, heading: "D-104. Care plans and safety flags: five defaults (9 November 2026)"
+- `D-105` — line 1547, heading: "D-105. Optional clerk details on the patient record (8 November 2026)"
+- `D-106` — line 1554, heading: "D-106. Clinical values from the 9 November 2026 documentation audit (9 November 2026)"
+- `D-107` — line 1566, heading: "D-107. Working rules and documentation from the 9 November 2026 audit (9 November 2026)"
+- `D-108` — line 1580, heading: "D-108. Six bed-flow features: keep D-93 and D-72, ED long-wait next steps (9 November 2026)"
+- `D-109` — line 1589, heading: "D-109. Home's bed alert line tests the whole number shown (9 November 2026)"
+- `D-110` — line 1596, heading: "D-110. ED and referral flow: neutral fit line, clearance timing and alternatives to admission (9 November 2026)"
+- `D-111` — line 1606, heading: "D-111. Review and audit plan: first guards and four open answers (9 November 2026)"
+- `D-112` — line 1620, heading: "D-112. Phone bottom bar: the floating bar (9 November 2026)"
+- `D-113` — line 1629, heading: "D-113. Second patient identifier on accept and Mark done; no initials search (9 November 2026)"
+- `D-114` — line 1639, heading: "D-114. Allow pull_request_target for three workflows only (9 November 2026)"
+- `D-115` — line 1648, heading: "D-115. One count on every screen, and a missing patient shown everywhere (9 November 2026)"
+- `D-116` — line 1662, heading: "D-116. Page tops: the PR #1581 recommendations stand (9 November 2026)"
+- `D-117` — line 1679, heading: "D-117. Care plans follow-up: frequent presenter count, tribunal date and ward flags (10 November 2026)"
+- `D-118` — line 1688, heading: "D-118. Page tops: Referrals and Ward phone limits up to 8 KB above main (10 November 2026)"
+- `D-119` — line 1694, heading: "D-119. Page tops: phone limits raised to measured sizes, trim after merge (10 November 2026)"
+- `D-120` — line 1701, heading: "D-120. Discharge and capacity values: pull limit, transport delay and discharge date slip (9 November 2026)"
+- `D-121` — line 1710, heading: "D-121. Working rules, guards and your PC from the 10 November 2026 audit (10 November 2026)"
+- `D-122` — line 1725, heading: "D-122. Clinical and privacy answers from the 10 November 2026 audit (10 November 2026)"
+- `D-123` — line 1738, heading: "D-123. Master audit list answers: two clinical fixes and five working rules (10 November 2026)"
+- `D-124` — line 1752, heading: "D-124. Offline saves whose record changed are refused and shown (10 November 2026)"
+- `D-125` — line 1759, heading: "D-125. Top 10 audit follow-ups approved (10 November 2026)"
+- `D-126` — line 1771, heading: "D-126. Ranked lists: neutral orders approved (10 November 2026)"
+- `D-127` — line 1790, heading: "D-127. Neutral wording for a community treatment order at arrival (10 November 2026)"
+- `D-128` — line 1797, heading: "D-128. Final master audit: nine answers (10 November 2026)"
+- `D-129` — line 1812, heading: "D-129. Master audit findings: every recommendation approved (10 November 2026)"
+- `D-130` — line 1862, heading: "D-130. Audit follow-ups: every remaining recommendation approved (10 November 2026)"
+- `D-131` — line 1878, heading: "D-131. Hard-case demo data allowed, and the movement diagram follows the engine (10 November 2026)"
+- `D-132` — line 1887, heading: "D-132. Audit fixes group 1: docs and CI guards (10 November 2026)"
+- `D-133` — line 1897, heading: "D-133. Batch 1 (ED and referral flow): three answers (10 November 2026)"
+- `D-134` — line 1907, heading: "D-134. Ward arrival and beds batch: how to hold, advocate line, night list and the feature freeze (10 November 2026)"
+- `D-135` — line 1930, heading: "D-135. Batch 4, outages and pilot control: pack age and plan answers (10 November 2026)"
+- `D-136` — line 1939, heading: "D-136. Feature batch 3 (shift change and follow-up): two signed values (10 November 2026)"
+- `D-137` — line 1951, heading: "D-137. Feature build batch 5: count leak first, TV change mark and QR library (10 November 2026)"
+- `D-138` — line 1967, heading: "D-138. Phone alert urgency by kind (10 November 2026)"
+- `D-139` — line 1973, heading: "D-139. Phone Statistics ward list A to Z, and leave return times as typed (10 November 2026)"
+- `D-140` — line 1983, heading: "D-140. Feature list adopted, and Wave 1 begins (10 November 2026)"
+- `D-141` — line 1996, heading: "D-141. Batch 1 (ED and referral flow) design approved, with eleven answers (11 November 2026)"
+- `D-142` — line 2014, heading: "D-142. Batch 4: design review and all twelve answers approved, D-80 amended for site features (11 November 2026)"
+- `D-143` — line 2026, heading: "D-143. MHERT is MHERL in the glossary; SMHMR deferred (11 November 2026)"
+- `D-144` — line 2034, heading: "D-144. Chip rows move only sideways on a phone (11 November 2026)"
+- `D-145` — line 2040, heading: "D-145. Repository review: fixes, features and code health approved (11 November 2026)"
+- `D-146` — line 2054, heading: "D-146. Performance audit fixes and the phone speed target (11 November 2026)"
+- `D-147` — line 2060, heading: "D-147. Demo-code tries keep per-address keying until a trusted proxy is set (11 November 2026)"
+- `D-148` — line 2066, heading: "D-148. Closing a bed stays one tap, and its toast offers a reason (11 November 2026)"
+- `D-149` — line 2073, heading: "D-149. A record whose only links are withdrawn referrals can be archived (11 November 2026)"
+- `D-150` — line 2085, heading: "D-150. The signed-in site runs on real Perth time (11 November 2026)"
+- `D-151` — line 2093, heading: "D-151. A bed tile says when a change is waiting to save (11 November 2026)"
+- `D-152` — line 2100, heading: "D-152. Returned to ED prompt sees every return in shared mode (11 November 2026)"
+- `D-153` — line 2108, heading: "D-153. Keep the drawn-time settle check, and defer a separate agent GitHub identity (11 November 2026)"
+- `D-154` — line 2116, heading: "D-154. The community desk's ED heads-up reads a narrow scoped list (11 November 2026)"
+- `D-155` — line 2125, heading: "D-155. Check the live clock offset before clearing it (11 November 2026)"
+- `D-156` — line 2132, heading: "D-156. Reset the synthetic live world after the clock fix (11 November 2026)"
+- `D-157` — line 2140, heading: "D-157. Legal forms Print and Export include people admitted on a form (12 November 2026)"
+- `D-158` — line 2146, heading: "D-158. A This-shift staff request is refused once that shift has ended (12 November 2026)"
+- `D-159` — line 2152, heading: "D-159. Fixes from the 10 to 12 November PR review (12 November 2026)"
+- `D-160` — line 2164, heading: "D-160. A trusted proxy list of plain addresses falls back to per-address keying (12 November 2026)"
+- `D-161` — line 2171, heading: "D-161. Home's changes-since strip is one line (12 November 2026)"
+- `D-162` — line 2178, heading: "D-162. Fixes from the 12 November whole-site component review (12 November 2026)"
+- `D-163` — line 2188, heading: "D-163. Pre-demo audits use the public demo after D-162 is live (12 November 2026)"
+- `D-164` — line 2197, heading: "D-164. Home's changes-since strip names escalations first and leaves movements off (12 November 2026)"
+- `D-165` — line 2203, heading: "D-165. The patient screen is a dashboard grid on every tab (13 November 2026)"
+- `D-166` — line 2214, heading: "D-166. CI runs faster without dropping a check (12 November 2026)"
+- `D-167` — line 2223, heading: "D-167. The Triage page has a left sign-off nav and joined section steps (13 November 2026)"
+- `D-168` — line 2234, heading: "D-168. The demo script follows the 13 November pre-demo audit (13 November 2026)"
+- `D-169` — line 2244, heading: "D-169. Demo script wording follows the hard questions audit (13 November 2026)"
+- `D-170` — line 2253, heading: "D-170. Clinical wording rulings from the 13 November audit (13 November 2026)"
+- `D-171` — line 2266, heading: "D-171. Hosted database brought to schema 18 (migrations 017 and 018) (13 November 2026)"
+- `D-172` — line 2273, heading: "D-172. The community desk's ED heads-up stays as built in D-154 (13 November 2026)"
+- `D-173` — line 2280, heading: "D-173. Turning off Supabase open sign-up is deferred (13 November 2026)"
+- `D-174` — line 2288, heading: "D-174. Audit findings name the system cause, and the fix round ships in two pull requests (13 November 2026)"
+- `D-175` — line 2297, heading: "D-175. Audit 16 and the demo-data root-cause review: approved fixes (13 November 2026)"
+- `D-176` — line 2312, heading: "D-176. Clinical check pack answers (13 November 2026)"
+- `D-177` — line 2325, heading: "D-177. Audit 15 answers on the public footprint (13 November 2026)"
+- `D-178` — line 2332, heading: "D-178. Audits 4 and 5 answers (13 November 2026)"
+- `D-179` — line 2338, heading: "D-179. Audit 9 answers from a real shift (13 November 2026)"
+- `D-180` — line 2353, heading: "D-180. Audits 12 and 14 answers (13 November 2026)"
+- `D-181` — line 2364, heading: "D-181. Fix round answers (13 November 2026)"
+- `D-182` — line 2385, heading: "D-182. Audit chat and end-report answers (13 November 2026)"
+- `D-183` — line 2395, heading: "D-183. End report addendum answers (13 November 2026)"
+- `D-184` — line 2406, heading: "D-184. The system fixes merge before the demo (13 November 2026)"
+- `D-185` — line 2412, heading: "D-185. Design critique v2 answers and the brand mark for the demo (13 November 2026)"
+- `D-186` — line 2422, heading: "D-186. Clinical sign-off sitting, part 1: timing and the audit-backed recommendations (13 November 2026)"
+- `D-187` — line 2444, heading: "D-187. Clinical sign-off sitting, part 2: the recommendations for Q17 to Q44 (13 November 2026)"
+- `D-188` — line 2472, heading: "D-188. The Home pull form is filled from the record and can be changed (13 November 2026)"
+- `D-189` — line 2481, heading: "D-189. Handling the open sitting questions, and how the remaining items are built (13 November 2026)"
+- `D-190` — line 2497, heading: "D-190. The six-PR fix plan (13 November 2026)"
+- `D-191` — line 2511, heading: "D-191. Home, Ward and Capacity mock-ups approved (13 November 2026)"
+- `D-192` — line 2532, heading: "D-192. Shared design parts approved for building, wave 3, PR E (13 November 2026)"
+- `D-193` — line 2546, heading: "D-193. Checked travel times wait until after the demo (13 November 2026)"
+- `D-194` — line 2555, heading: "D-194. Time audit answers (13 November 2026)"
+- `D-195` — line 2567, heading: "D-195. Merge each pull request when its checks pass (13 November 2026)"
+- `D-196` — line 2578, heading: "D-196. Threads decide on their own to keep work moving (13 November 2026)"
+- `D-197` — line 2584, heading: "D-197. System-fixes calls taken under D-196 (13 November 2026)"
+- `D-198` — line 2609, heading: "D-198. One owner per screen for forecast words, and "reserved bed" retired (13 November 2026)"
+- `D-199` — line 2619, heading: "D-199. ED and Ward phone limits raised past the allowance (13 November 2026)"
+- `D-200` — line 2626, heading: "D-200. Shared design parts and the Home, Ward and Capacity redesign go live together (13 November 2026)"
+- `D-201` — line 2637, heading: "D-201. Overnight merging without Josh (13 November 2026)"
+- `D-202` — line 2649, heading: "D-202. Joint go summary recommendations (14 November 2026)"
+- `D-203` — line 2658, heading: "D-203. Scoped takeover of PR E and PR F by the E thread (14 November 2026)"
+- `D-204` — line 2665, heading: "D-204. A signed triage shows the desk's name (14 November 2026)"
+- `D-205` — line 2672, heading: "D-205. Release now once each PR merges (14 November 2026)"
+- `D-206` — line 2678, heading: "D-206. CodeQL storage alerts are false positives for the demo (14 November 2026)"
+- `D-207` — line 2685, heading: "D-207. Fit to travel recorded as not cleared, and the clinical go (14 November 2026)"
+- `D-208` — line 2692, heading: "D-208. Appraised findings: fix three real display bugs (14 November 2026)"
+- `D-209` — line 2703, heading: "D-209. Nine open clinical items signed, avoiding restriction and friction (14 November 2026)"
+- `D-210` — line 2720, heading: "D-210. Mechanics and clock audit fixes (14 November 2026)"
+- `D-211` — line 2739, heading: "D-211. Not medically cleared pauses onward transfer (14 November 2026)"
+- `D-212` — line 2747, heading: "D-212. The master stress test replaces Audits 6, 11 and 18 (14 November 2026)"
+- `D-213` — line 2756, heading: "D-213. The clock follows Perth time from one setting, and the stored signed-in world is moved onto it (14 November 2026)"
+- `D-214` — line 2766, heading: "D-214. Stress test answers: severity, legal wording, stale counts, the site bed manager and one Beds ready figure (14 November 2026)"
+- `D-215` — line 2779, heading: "D-215. Stress test answers for after the demo (14 November 2026)"
+- `D-216` — line 2788, heading: "D-216. The 36 sign-off recommendations from the stress test pack (14 November 2026)"
+- `D-217` — line 2794, heading: "D-217. Hand check answers: medical trips and Undo after referring (14 November 2026)"
+- `D-218` — line 2802, heading: "D-218. No legal disclaimer wording on screens (14 November 2026)"
+- `D-219` — line 2812, heading: "D-219. Figures, History, late arrivals and permissions are built before the freeze (14 November 2026)"
+- `D-220` — line 2826, heading: "D-220. Which figure is which (14 November 2026)"
+- `D-221` — line 2837, heading: "D-221. Late arrivals (14 November 2026)"
+- `D-222` — line 2850, heading: "D-222. History (14 November 2026)"
+- `D-223` — line 2860, heading: "D-223. Permissions and the clock format (14 November 2026)"
+- `D-224` — line 2870, heading: "D-224. Explanatory tips open on tap (14 November 2026)"
+- `D-225` — line 2876, heading: "D-225. Design fix phasing (14 November 2026)"
+- `D-226` — line 2883, heading: "D-226. Forms after a Form 3E: continuation forms refused, coordinator reason (14 November 2026)"
+- `D-227` — line 2895, heading: "D-227. A single-sex ward of the other sex reads "Not suitable" (14 November 2026)"
+- `D-228` — line 2902, heading: "D-228. A fully locked ward reads "Locked" for a patient who needs an open bed (14 November 2026)"
+- `D-229` — line 2910, heading: "D-229. Demo Pause holds Board time, and seeded wait lists match the engine (14 November 2026)"
+- `D-234` — line 2923, heading: "D-234. Record gender on the ED board (14 November 2026)"
+- `D-237` — line 2930, heading: "D-237. A desk's own save is never another desk's change (14 November 2026)"
+- `D-240` — line 2940, heading: "D-240. The server refuses a return order step on a voluntary stay (15 November 2026)"
+- `D-241` — line 2949, heading: "D-241. The 22 November merge freeze is confirmed (15 November 2026)"
+- `D-242` — line 2955, heading: "D-242. Raise the phone size limits for the permission check and History (15 November 2026)"
+- `D-243` — line 2963, heading: "D-243. Four follow-ups from the figures, history and timing work (15 November 2026)"
+- `D-244` — line 2974, heading: "D-244. Help sits beside the header search on every screen (15 November 2026)"
+- `D-245` — line 2982, heading: "D-245. Raise eight phone size limits after main went over (15 November 2026)"
+- `D-246` — line 2989, heading: "D-246. The server raises late-arrival notices on its own (15 November 2026)"
+- `D-247` — line 2996, heading: "D-247. Triage is one tap on the coordinator's phone, and the + sheet can be edited (15 November 2026)"
+- `D-248` — line 3004, heading: "D-248. Phone search boxes are 40px, Help's phone top is trimmed, and Help sits left of search (15 November 2026)"
+- `D-249` — line 3011, heading: "D-249. Keep today's logo until after the demo (15 November 2026)"
+- `D-250` — line 3020, heading: "D-250. The app is renamed BedChart, at bedchart.com and /bedchart addresses (16 November 2026)"
+- `D-251` — line 3027, heading: "D-251. UI sweep follow-ups: tags wrap, the ED strip scrolls, "Enough", one wording, Show more (16 November 2026)"
+- `D-252` — line 3035, heading: "D-252. Capacity chips say "wards", the Discharges heading says "statewide", and the master design is refreshed from main (16 November 2026)"
+- `D-253` — line 3042, heading: "D-253. This project is now the main Ward Flow project, A15-01 settled by rewording, and the page scoring finished from the demo (16 November 2026)"
+- `D-254` — line 3052, heading: "D-254. Legal form times read am/pm on screen; prints and exports keep the 24-hour clock (16 November 2026)"
+- `D-256` — line 3059, heading: "D-256. The phone's + sheet and bottom bar can be customised, and the bar becomes a refined glass capsule (16 November 2026)"
+- `D-257` — line 3067, heading: "D-257. Settings is your own settings first, with admin work in Staff access (16 November 2026)"
+- `D-258` — line 3075, heading: "D-258. No clock in the header, a wider search and service colour dots (16 November 2026)"
+- `D-259` — line 3083, heading: "D-259. The demo script matches the screen words after the 16 November walk (16 November 2026)"
+- `D-260` — line 3089, heading: "D-260. A Privacy and data page tracks the Australian and WA health data rules (16 November 2026)"
+- `D-261` — line 3095, heading: "D-261. Build the BedChart Folded B logo into the site now (16 November 2026)"
+- `D-262` — line 3103, heading: "D-262. The 16 November walk polish is built, and Undo of a one-tap pull ends the journey it started (16 November 2026)"
+- `D-263` — line 3110, heading: "D-263. Mark absent asks first, Close this bed asks a reason, and figures say expected, not forecast (18 November 2026)"
+- `D-264` — line 3118, heading: "D-264. A same-site move keeps its order check, the triage see-by times stay, and the old closure toast helpers go (18 November 2026)"
+- `D-265` — line 3125, heading: "D-265. Movements keeps its timeline in place behind a Graph or Table switch, with compact stage cards; Statistics phone takes option A (18 November 2026)"
+- `D-266` — line 3133, heading: "D-266. The printed Patients list numbers its pages and carries group names, and the Capacity hero fits narrow phones (18 November 2026)"
+- `D-267` — line 3140, heading: "D-267. Patients Print opens a menu with a short ED and placement sheet (18 November 2026)"
+- `D-268` — line 3147, heading: "D-268. "ED journeys open" is renamed "Open ED movements" (18 November 2026)"
+- `D-269` — line 3155, heading: "D-269. The 19 November pre-demo audit fixes go ahead as recommended (19 November 2026)"
+- `D-270` — line 3164, heading: "D-270. The 20 November UX review fixes go ahead as recommended (20 November 2026)"
+- `D-271` — line 3171, heading: "D-271. The 20 November demo re-walk fixes go ahead before the freeze (20 November 2026)"
+- `D-272` — line 3179, heading: "D-272. The sign-out and rulings-index commit checks warn by default (21 November 2026)"
+- `D-273` — line 3187, heading: "D-273. Weekly's "Where the time goes" gets finished steps by replaying real steps after the freeze (21 November 2026)"
+- `D-274` — line 3194, heading: "D-274. The 22 November merge freeze is cancelled (21 November 2026)"
+- `D-275` — line 3202, heading: "D-275. The 48 hour and 7 day plan review flags show by themselves (22 November 2026)"
+- `D-276` — line 3211, heading: "D-276. Build every fix from the 21 November review of main; big visible changes are mocked up first (22 November 2026)"
+- `D-277` — line 3219, heading: "D-277. The transport desk cancellation notice stays a card (27 November 2026)"
+- `D-278` — line 3226, heading: "D-278. Audit four is locked and built: 116 simplification items, plus the five r10 recommendations (28 November 2026)"
+- `D-279` — line 3236, heading: "D-279. A referral raised from an inpatient bed shows its source as a read-only "From" line (28 November 2026)"
+- `D-280` — line 3243, heading: "D-280. Waiting's Coordinator pop-up becomes a "More" menu (28 November 2026)"
+- `D-281` — line 3250, heading: "D-281. Names that read alike are called "Similar names" (28 November 2026)"
+- `D-282` — line 3257, heading: "D-282. Leaving a ward is "Record discharge" (28 November 2026)"
+- `D-283` — line 3264, heading: "D-283. Code the audit four cuts left unused is deleted (28 November 2026)"
+- `D-284` — line 3271, heading: "D-284. Three kit leaf imports join the Ward Flow seam's approved list (28 November 2026)"
+- `D-285` — line 3278, heading: "D-285. Every role login calls the patient finder "Find" and matches the full-access demo (29 November 2026)"
+- `D-286` — line 3285, heading: "D-286. The Referrals parts the role-login fix left unused are deleted (29 November 2026)"
+- `D-287` — line 3292, heading: "D-287. The role-login look in the before, after and demo shots is approved (29 November 2026)"
+- `D-288` — line 3298, heading: "D-288. The 30 November friction review: faults are fixed now, look changes go on a mock-up page first (30 November 2026)"
+- `D-289` — line 3306, heading: "D-289. Pull the bed asks for a missing legal status and form from the Waiting drawer too (30 November 2026)"
+- `D-290` — line 3313, heading: "D-290. Transport booking's legal status prefill is held for Josh's confirmation; triage is untouched (30 November 2026)"
+- `D-291` — line 3320, heading: "D-291. One name each: "Waiting on you" for my work, "Act now" for the urgent group, "To decide" on the coordinator's Referrals tab (30 November 2026)"
+- `D-292` — line 3327, heading: "D-292. The ward rail says "Movements"; the "right now" hero titles stay (30 November 2026)"
+- `D-293` — line 3334, heading: "D-293. The site bed manager's desktop gets the phone's short New menu, for delay and capacity entries only (30 November 2026)"
+- `D-294` — line 3341, heading: "D-294. Workflows are simplified and low-value questions removed, inside the clinical and legal guards (30 November 2026)"
+- `D-295` — line 3350, heading: "D-295. Questions 7 and 8 of the 30 November friction review are deferred (30 November 2026)"
+- `D-296` — line 3357, heading: "D-296. The ED 24 hour clock starts at ED arrival, and a row with no arrival time never shows as over 24 hours (30 November 2026)"
+- `D-297` — line 3364, heading: "D-297. A missed leave return time raises Act now for a person on an order (30 November 2026)"
+- `D-298` — line 3371, heading: "D-298. The shared board's Pause ends by itself after 5 minutes (30 November 2026)"
+- `D-299` — line 3378, heading: "D-299. Engine refusals and counts: transport collection needs the identity check, one arrival recorder, one open bed request, one decline per ward (30 November 2026)"
+- `D-300` — line 3385, heading: "D-300. Plain faults built now with no look change: menu figures, shared-PC clearing, outage pack warning, background alerts, Undo, midnight wording (30 November 2026)"
+- `D-301` — line 3392, heading: "D-301. The 6 am release checks itself without a stored key; the one read-only look at hosted services is approved (30 November 2026)"
+- `D-302` — line 3399, heading: "D-302. Psychology audit: group A is built now, groups B, C and D go on the mock-up, group E goes to Josh (30 November 2026)"
+- `D-303` — line 3406, heading: "D-303. The Ward page's Pull the bed asks for a missing legal form too; the check is unchanged and the form list is ordered (30 November 2026)"
+- `D-304` — line 3413, heading: "D-304. Mock-up look changes: Find a bed before a legal status, Sex and Gender, broadcast ticks and Critical limits (30 November 2026)"
+- `D-305` — line 3420, heading: "D-305. Mock-up flow changes: skip the second confirm, send to the coordinator when no ward matches, one tap with Undo (30 November 2026)"
+- `D-306` — line 3427, heading: "D-306. Waits over 24 hours are drawn neutral everywhere, with the count in bold (30 November 2026)"
+- `D-307` — line 3434, heading: "D-307. The four held fixes are built in corrected form; the ward tab and rail count referrals the same way (30 November 2026)"
+- `D-308` — line 3441, heading: "D-308. Form defaults and "Today or Tomorrow": the incident time gets a Now button, transport works out the day from the time (30 November 2026)"
+- `D-309` — line 3448, heading: "D-309. Transport booking's legal status is not prefilled; Legal now sits beside the two choices (30 November 2026)"
+- `D-310` — line 3455, heading: "D-310. A form chosen on Pull the bed stays on the pull and is not saved to the journey (30 November 2026)"
+- `D-311` — line 3462, heading: "D-311. Privacy logging is built now and what leaves the app is logged; names on copies and the bed meeting TV stay held (30 November 2026)"
+- `D-312` — line 3469, heading: "D-312. Small mock-up items: Community Referrals strip line, one time format, access target help, On-call tabs (30 November 2026)"
+- `D-313` — line 3476, heading: "D-313. Recorded but not built: before-pilot items, no-change items and owner actions (30 November 2026)"
+- `D-314` — line 3483, heading: "D-314. Ticked mock-up items are built; U52 is not (30 November 2026)"
+- `D-315` — line 3490, heading: "D-315. The raise stands in for ED arrival for now; an "ED arrival time" field is mocked up next (30 November 2026)"
+- `D-316` — line 3497, heading: "D-316. Item 5's collection dialog is accepted: the identity tick comes before collection (30 November 2026)"
+- `D-317` — line 3504, heading: "D-317. Item 12's release check opens as a small PR Josh merges himself; the first 6 am run is watched (30 November 2026)"
+- `D-318` — line 3511, heading: "D-318. Migration 019 is applied a day after this work is live and steady (30 November 2026)"
+- `D-319` — line 3518, heading: "D-319. Fable designs item 28's engine shape first; it is built next round (30 November 2026)"
+- `D-320` — line 3525, heading: "D-320. The real build refuses a Critical broadcast with no reason (30 November 2026)"
+- `D-321` — line 3532, heading: "D-321. Item 28 routing and the ED arrival time: six design rulings, mock-ups first (30 November 2026)"
+- `D-322` — line 3539, heading: "D-322. Sheet three ticked: item 28 and the ED arrival time are built as mocked up (1 December 2026)"
+- `D-323` — line 3546, heading: "D-323. Lower the inline-figure guard counts that item 2c reduced (1 December 2026)"
+- `D-324` — line 3553, heading: "D-324. Apply migration 019 to the hosted Ward Flow database (1 December 2026)"
+- `D-325` — line 3560, heading: "D-325. Referrals wording: "More than one ask", "Wards that fit", "No bed needed" (1 December 2026)"
+- `D-326` — line 3567, heading: "D-326. Undo for a ward's Decline, and the reasons that waitlist say so (1 December 2026)"
+- `D-327` — line 3573, heading: "D-327. Access, time and release audit rulings (1 December 2026)"
+- `D-328` — line 3581, heading: "D-328. A full ward can be asked and can accept before a bed is ready (1 December 2026)"
+- `D-329` — line 3588, heading: "D-329. Six wording and alert rulings from the 1 December audits (1 December 2026)"
+- `D-330` — line 3595, heading: "D-330. Mechanism review: five answers and the top-ten build (1 December 2026)"
+- `D-331` — line 3603, heading: "D-331. Admin and features audit fixes: support link, training prints, ED band, What's new, weekly, audit list (2 December 2026)"
+- `D-332` — line 3610, heading: "D-332. Mental health safety audit: ten fixes and five rulings (2 December 2026)"
+- `D-333` — line 3617, heading: "D-333. Clinical practice audit rulings: one "All wards full" line, delay owners, three checklist lines (2 December 2026)"
+- `D-334` — line 3624, heading: "D-334. The coordinator can withdraw an accepted transfer that has no bed journey (1 December 2026)"
+- `D-335` — line 3631, heading: "D-335. A transfer closes when the sending ward discharges the patient (1 December 2026)"
+- `D-336` — line 3638, heading: "D-336. A pulled bed whose time has run out stays pulled until a person releases it (1 December 2026)"
+- `D-337` — line 3645, heading: "D-337. Statistics drops the "Open for placement" figure (1 December 2026)"
+- `D-338` — line 3652, heading: "D-338. Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock (2 December 2026)"
+- `D-339` — line 3659, heading: "D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)"
+- `D-340` — line 3666, heading: "D-340. The WA Mental Health Act time-limit table is signed off (3 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 

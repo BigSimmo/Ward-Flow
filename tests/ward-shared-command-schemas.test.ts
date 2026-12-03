@@ -72,6 +72,19 @@ describe("shared command schemas", () => {
     expect(validSharedCommand({ ...event, role: "coordinator" })).toBe(true);
   });
 
+  it("validates the referral withdrawal identity, reason, and role", () => {
+    const withdrawal = {
+      type: "WITHDRAW_REFERRAL_ACCEPTANCE",
+      role: "coordinator",
+      referralId: "synthetic-referral",
+      reason: "recorded_in_error",
+    };
+    expect(validSharedCommand(withdrawal)).toBe(true);
+    expect(validSharedCommand({ ...withdrawal, referralId: "" })).toBe(false);
+    expect(validSharedCommand({ ...withdrawal, reason: "unexpected" })).toBe(false);
+    expect(validSharedCommand({ ...withdrawal, role: "ward" })).toBe(false);
+  });
+
   it("refuse wrong field types on the core commands", () => {
     for (const event of [
       { type: "REQUEST_CAPACITY_REFRESH", role: "coordinator", unitId: 7 },

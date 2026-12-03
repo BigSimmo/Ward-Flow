@@ -18,7 +18,7 @@ import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-f
 import { arrivalTiming, arrivalTimingWords } from "@/components/ward-management/ward-arrival-timing";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
-import { arrivalEtaLabel, arrivalModeLabel } from "@/components/ward-management/referrals/arrival-time-modal";
+import { arrivalEtaLabel, arrivalModeLabel } from "@/components/ward-management/referrals/arrival-plan-read";
 import { EdAdmissionChecklist } from "./ed-admission-checklist";
 import { referralBoardHref } from "./ed-bed-search-step";
 import { wardAskedWords } from "@/components/ward-management/referrals/referral-information-needs";

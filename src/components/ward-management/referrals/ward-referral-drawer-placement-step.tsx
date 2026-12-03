@@ -8,7 +8,7 @@ import {
   arrivalModeLabel,
   canSetArrivalPlan,
   isArrivalLate,
-} from "@/components/ward-management/referrals/arrival-time-modal";
+} from "@/components/ward-management/referrals/arrival-plan-read";
 import {
   LATE_ARRIVAL_GRACE_MINUTES,
   OPERATIONAL_DEFAULT_LABEL,

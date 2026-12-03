@@ -18,7 +18,7 @@ and the reducer still limit each desk to records in its own place.
 | Backend  | `deskCommand`, the role clause of `validSharedCommand` and `commandRefusal` (`backend/ward-flow/engine.ts`): the role refusal, and a place refusal that holds whatever record is named (`FIXED_PLACE_REFUSALS`, L11); no role is refused 403 in `shared-http.mjs`                                                                                                    | Called per cell                                     |
 | Database | Row level security policies and grants in `backend/ward-flow/migrations/` and `infra/`                                                                                                                                                                                                                                                                               | SQL read as text                                    |
 
-**210 actions x 10 desks = 2100 cells.**
+**211 actions x 10 desks = 2110 cells.**
 
 ## Matrix
 
@@ -233,6 +233,7 @@ and the reducer still limit each desk to records in its own place.
 | `UPLOAD_PATIENT_FORM`                       |            Y            |             Y             |         Y         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `WITHDRAW_ACCEPTANCE`                       |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `WITHDRAW_REFERRAL`                         |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
+| `WITHDRAW_REFERRAL_ACCEPTANCE`              |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `WITHDRAW_WARD_REQUEST`                     |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 
 ## Database

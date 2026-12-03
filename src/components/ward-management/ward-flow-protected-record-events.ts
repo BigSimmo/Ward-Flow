@@ -1,4 +1,5 @@
 import { pulledBedAvailability } from "./ward-ready-beds";
+import { closeSendingStayReferrals } from "./ward-flow-record-stay-events";
 import { leftWardRefusal } from "./ward-left-ward";
 import { enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
 import { withoutRecordNumbers } from "./ward-patient-resolver";
@@ -516,15 +517,21 @@ export function reduceProtectedRecordEvent(
   if (leftWardProblem) return deny("transition", "denied", leftWardProblem);
   return appendAudit(
     state,
-    departAdmission(
-      state,
+    // D-335: a ward-to-ward transfer still open for this stay closes with the discharge.
+    closeSendingStayReferrals(
+      departAdmission(
+        state,
+        admission,
+        unit,
+        happenedAtOr(event),
+        event.leavingDestination,
+        event.role,
+        awaitingTransport,
+        event.bedReadyNow === true,
+      ),
       admission,
-      unit,
-      happenedAtOr(event),
-      event.leavingDestination,
+      event.now,
       event.role,
-      awaitingTransport,
-      event.bedReadyNow === true,
     ),
     event,
     {

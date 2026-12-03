@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -62,12 +62,14 @@ const decidedInSeed = referrals.filter(
 
 const shownInSeed = Math.min(decidedInSeed, RECENTLY_DECIDED_DISPLAY_LIMIT);
 
-function renderBoard() {
-  return render(
+async function openHistory() {
+  render(
     <WardFlowProvider initialNow={NOW}>
       <ReferralBoard />
     </WardFlowProvider>,
   );
+  fireEvent.click(screen.getByRole("tab", { name: /^History/u }));
+  await screen.findByTestId("ward-referral-board-decided");
 }
 
 function headingText(): string {
@@ -95,10 +97,10 @@ describe("the referral board's decided heading names the total, not the display 
     ).toBeGreaterThan(RECENTLY_DECIDED_DISPLAY_LIMIT);
   });
 
-  it("names the true total of decided referrals", () => {
+  it("names the true total of decided referrals", async () => {
     // The defect in one assertion: the total must appear. Before the fix the heading's only number
     // was the cap, so this is the line that would have gone red.
-    renderBoard();
+    await openHistory();
     expect(
       numbersIn(headingText()),
       `the heading reads "${headingText().trim()}" and never names ${decidedInSeed}, the number of ` +
@@ -106,8 +108,8 @@ describe("the referral board's decided heading names the total, not the display 
     ).toContain(decidedInSeed);
   });
 
-  it("also names how many are shown, so the two are not conflated", () => {
-    renderBoard();
+  it("also names how many are shown, so the two are not conflated", async () => {
+    await openHistory();
     expect(
       numbersIn(headingText()),
       `the heading reads "${headingText().trim()}" and does not say how many rows are shown ` +
@@ -115,10 +117,10 @@ describe("the referral board's decided heading names the total, not the display 
     ).toContain(shownInSeed);
   });
 
-  it("renders exactly the capped number of rows, so the heading's smaller number is the real one", () => {
+  it("renders exactly the capped number of rows, so the heading's smaller number is the real one", async () => {
     // ⚠️ WITHOUT THIS, "names both numbers" could be satisfied by a heading that says anything at
     // all while the list below it disagrees. Ties the claim to what is actually on the page.
-    renderBoard();
+    await openHistory();
     const cards = screen
       .getByTestId("ward-referral-board-decided")
       .querySelectorAll('[data-testid^="ward-referral-board-decided-card-"]');
