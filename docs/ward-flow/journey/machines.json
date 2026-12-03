@@ -1802,7 +1802,7 @@
       {
         "path": "src/components/ward-management/ward-derivations.ts",
         "line": 1,
-        "sha256": "4ad68a40bc96384ee59162521b7be78d6afb78d0d83d791d5ee3d33ca6cadc29"
+        "sha256": "43f9e7247ef035f8d8a4c5d6a1c1618b9907278529c117a846280c47bf9b0623"
       },
       {
         "path": "src/components/ward-management/ward-duplicate-bed-requests.ts",
@@ -1892,7 +1892,7 @@
       {
         "path": "src/components/ward-management/ward-inbox-reducer.ts",
         "line": 61,
-        "sha256": "fbaef2c14995a379e5075a0118fa8bfb8d7328c92eafd4e795afaae8d19ebbd7"
+        "sha256": "557a4f3ade985f438df6872db616813b4f6e469897faa6f60683a32a8a75b7a5"
       },
       {
         "path": "src/components/ward-management/ward-model-leave.ts",

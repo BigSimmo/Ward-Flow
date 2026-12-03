@@ -1601,8 +1601,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 458,
-          "sha256": "fbaef2c14995a379e5075a0118fa8bfb8d7328c92eafd4e795afaae8d19ebbd7"
+          "line": 475,
+          "sha256": "557a4f3ade985f438df6872db616813b4f6e469897faa6f60683a32a8a75b7a5"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1647,8 +1647,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 478,
-          "sha256": "fbaef2c14995a379e5075a0118fa8bfb8d7328c92eafd4e795afaae8d19ebbd7"
+          "line": 495,
+          "sha256": "557a4f3ade985f438df6872db616813b4f6e469897faa6f60683a32a8a75b7a5"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1700,8 +1700,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 471,
-          "sha256": "fbaef2c14995a379e5075a0118fa8bfb8d7328c92eafd4e795afaae8d19ebbd7"
+          "line": 488,
+          "sha256": "557a4f3ade985f438df6872db616813b4f6e469897faa6f60683a32a8a75b7a5"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1748,8 +1748,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 525,
-          "sha256": "fbaef2c14995a379e5075a0118fa8bfb8d7328c92eafd4e795afaae8d19ebbd7"
+          "line": 542,
+          "sha256": "557a4f3ade985f438df6872db616813b4f6e469897faa6f60683a32a8a75b7a5"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",

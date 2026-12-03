@@ -150,6 +150,9 @@ export const INBOX_CATEGORIES = {
   leave_bed_reminder: { idPrefix: "leave-bed-reminder-", kind: "fact" },
 } as const satisfies Record<string, { readonly idPrefix: string; readonly kind: InboxItemKind }>;
 
+/** D-333 item 1: the one network row counting people who fit a ward that only lacks a free bed. */
+export const ALL_WARDS_FULL_INBOX_ID = `${INBOX_CATEGORIES.no_eligible_bed.idPrefix}all-wards-full`;
+
 /**
  * What kind of row an InboxItem.id names, or undefined if nothing in INBOX_CATEGORIES claims it.
  */
@@ -188,6 +191,9 @@ const INBOX_REVIEW_CATEGORIES: readonly (keyof typeof INBOX_CATEGORIES)[] = [
 
 /** Whether a row is act-now (red), read from its id alone so the reducer can enforce the snooze cap. */
 export function inboxItemIsActNow(inboxItemId: string): boolean {
+  // D-333 item 1: the one "All wards full" network row is a capacity wait, not an act-now alert,
+  // though it shares the no-eligible-bed prefix whose per-person rows stay act-now.
+  if (inboxItemId === ALL_WARDS_FULL_INBOX_ID) return false;
   return !INBOX_REVIEW_CATEGORIES.some((key) => inboxItemId.startsWith(INBOX_CATEGORIES[key].idPrefix));
 }
 
@@ -197,6 +203,16 @@ export function inboxItemIsActNow(inboxItemId: string): boolean {
  * Used by the ownership and snooze events; the same test `ACKNOWLEDGE_INBOX_ITEM` applies.
  */
 export function inboxRowExists(state: WardFlowState, inboxItemId: string): boolean {
+  // D-333 item 1: the network row names no movement. It exists while anyone is still on the
+  // waiting list with no ward accepted, which is when the inbox can show it.
+  if (inboxItemId === ALL_WARDS_FULL_INBOX_ID) {
+    return state.movements.some(
+      (movement: Movement) =>
+        !movement.closure &&
+        (movement.stage === "placement_requested" || movement.stage === "destination_review") &&
+        movement.acceptedUnitId === undefined,
+    );
+  }
   const dischargePrefix = INBOX_CATEGORIES.support_notification_discharge.idPrefix;
   if (inboxItemId.startsWith(dischargePrefix)) {
     const admissionId = inboxItemId.slice(dischargePrefix.length);
@@ -436,6 +452,7 @@ export function reduceInboxEvent(
       // request rows name a person (audit F-19). Keep these category-specific checks so a movement
       // id cannot impersonate a booking.
       const namesRecord =
+        inboxItemId === ALL_WARDS_FULL_INBOX_ID ||
         inboxCategory === INBOX_CATEGORIES.absent_without_leave ||
         inboxCategory === INBOX_CATEGORIES.leave_return_passed ||
         inboxCategory === INBOX_CATEGORIES.duplicate_bed_request ||

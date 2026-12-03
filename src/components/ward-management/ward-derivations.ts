@@ -13,6 +13,7 @@ import {
   type InboxItemKind,
   STAGE_TRANSITION_BLOCKERS,
 } from "@/components/ward-management/ward-flow-reducer";
+import { ALL_WARDS_FULL_INBOX_ID } from "@/components/ward-management/ward-inbox-reducer";
 import { DECLINE_REASON_LABELS, isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
 import { CalendarClock, CircleAlert, Ambulance, type LucideIcon } from "lucide-react";
 
@@ -184,7 +185,6 @@ export const bedReleaseStateLabels: Record<BedReleaseState, string> = {
  * D-333 item 1: the one network row for people who fit a ward that only lacks a free bed. Its id
  * keeps the no-eligible-bed prefix, so Alerts and the badge count it with that category.
  */
-export const ALL_WARDS_FULL_INBOX_ID = `${INBOX_CATEGORIES.no_eligible_bed.idPrefix}all-wards-full`;
 
 export const BED_RELEASE_BLOCKED_LABEL = "Held up";
 
