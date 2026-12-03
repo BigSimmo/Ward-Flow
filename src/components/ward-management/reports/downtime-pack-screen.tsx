@@ -1186,7 +1186,14 @@ function PhoneBedByBed({ rows }: { rows: readonly BedListRow[] }) {
             name={row.person || row.state}
             meta={
               <span className={styles.phoneMetaWrap}>
-                {[row.person ? row.state : "", row.note ?? "", row.legalStatus, row.formEnd, row.observation]
+                {[
+                  row.person ? row.state : "",
+                  row.note ?? "",
+                  // No column header on a phone, so a missing legal status says what is missing.
+                  row.legalStatus === "Not recorded" ? "Legal status not recorded" : row.legalStatus,
+                  row.formEnd,
+                  row.observation,
+                ]
                   .filter((part) => part !== "")
                   .join(" · ")}
               </span>
