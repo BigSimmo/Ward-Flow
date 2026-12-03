@@ -1,7 +1,7 @@
 import { durMinutes } from "@/components/wf";
 
 import type { Admission } from "../ward-admissions";
-import { dayOf, formatInstantWithDay, type Instant } from "../ward-clock";
+import { dayOf, formatInstant, formatInstantWithDay, type Instant } from "../ward-clock";
 import type { BedRelease, Movement, Unit } from "../ward-model";
 import { edById } from "../ward-sites";
 import { outOfAreaLedger } from "../ward-referrals-out-of-area";
@@ -278,8 +278,9 @@ export function dischargesTodayAndTomorrow(
       entry: {
         admission,
         detail: [ward, reason ? `Held up: ${reason}` : null].filter((part) => part).join(" · "),
-        value: formatInstantWithDay(expected, now),
-        caption: "expected",
+        // Time and day apart, so the row fits a phone as the other agenda rows do.
+        value: formatInstant(expected),
+        caption: dayDifference === 0 ? "today" : "tomorrow",
       },
     });
   }

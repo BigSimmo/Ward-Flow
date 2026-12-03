@@ -56,8 +56,8 @@ describe("D-334 item 5: discharges today and tomorrow", () => {
     const [entry] = rows([
       stay({ id: "held", expectedDischargeAt: midnight(today + 1) + 9 * 60, blockReason: "Awaiting transport" }),
     ]);
-    expect(entry?.caption).toBe("expected");
-    expect(entry?.value).toMatch(/tomorrow/);
+    expect(entry?.caption).toBe("tomorrow");
+    expect(entry?.value).toMatch(/^\d{1,2}:\d{2} (am|pm)$/);
     expect(entry?.detail).toContain("Held up: Awaiting transport");
     expect(entry?.detail).not.toMatch(/stuck/i);
     const [ready] = rows([
