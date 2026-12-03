@@ -103,6 +103,8 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   "readAt",
   // Item 5 (9 Nov 2026): the day a stay was recorded clinically ready for discharge.
   "clinicallyReadySince",
+  // D-333 item 2: the day a held-up discharge is to be chased by moves with its ready day.
+  "delayedDischargeChaseBy",
   "confirmedAt",
   // Batch 4 item 25 (D-142): the ward's own last bed confirm, kept for its outage catch-up.
   "wardConfirmedAt",
