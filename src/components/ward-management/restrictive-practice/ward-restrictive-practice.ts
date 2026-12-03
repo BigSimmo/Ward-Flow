@@ -119,9 +119,9 @@ export function typedTimeRefusal(
   if (isLateRestrictivePracticeEntry(at, now)) {
     if (!lateEntry) return "The time must be within the last 24 hours";
     if (lateEntry.reason !== LATE_POST_DOWNTIME_ENTRY)
-      return `Choose ${LATE_POST_DOWNTIME_LABEL} for a time more than 24 hours ago`;
+      return `Choose ${LATE_POST_DOWNTIME_LABEL} for a time more than ${MINUTES_PER_DAY / 60} hours ago`;
   } else if (lateEntry?.reason !== undefined) {
-    return `${LATE_POST_DOWNTIME_LABEL} applies only to times more than 24 hours ago`;
+    return `${LATE_POST_DOWNTIME_LABEL} applies only to times more than ${MINUTES_PER_DAY / 60} hours ago`;
   }
   return null;
 }
