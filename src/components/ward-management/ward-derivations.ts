@@ -903,8 +903,8 @@ export function buildActionInbox(
       title: `All wards full: ${waitingForBed.length} waiting`,
       detail:
         waitingForBed.length === 1
-          ? "This person fits a ward that has no bed free now. They stay on the waiting list."
-          : "These people fit a ward that has no bed free now. They stay on the waiting list.",
+          ? "This person fits a ward that has no Ready bed now. They stay on the waiting list."
+          : "These people fit a ward that has no Ready bed now. They stay on the waiting list.",
       owner: "Bed coordinator",
       movementId: "",
       href: "/bedchart/movements",

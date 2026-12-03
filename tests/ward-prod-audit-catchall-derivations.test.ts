@@ -34,6 +34,6 @@ describe("production audit catch-all: ward derivations", () => {
     const row = buildActionInbox([movement], NOW_ANCHOR, [full]).find((item) =>
       item.id.startsWith(INBOX_CATEGORIES.no_eligible_bed.idPrefix),
     )!;
-    expect(row.detail).toBe("This person fits a ward that has no bed free now. They stay on the waiting list.");
+    expect(row.detail).toBe("This person fits a ward that has no Ready bed now. They stay on the waiting list.");
   });
 });
