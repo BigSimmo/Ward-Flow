@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { test } from "node:test";
 import { VerifierRateLimitedError, VerifierUnavailableError } from "./auth.mjs";
+import { createErrorReporter } from "./error-report.mjs";
 import { clientAddress, createHandler } from "./server.mjs";
+import { createSharedHandler, handledFailureEvent } from "./shared-http.mjs";
 import { APPROVED_SUPABASE_PROJECT, APPROVED_SUPABASE_URL } from "./supabase-config.mjs";
 import {
+  CLOCK_SKEW_MS,
   REMOTE_CHECKS_PER_ACCOUNT,
   REMOTE_CHECKS_PER_ADDRESS,
   REMOTE_CHECKS_TOTAL,
@@ -14,6 +17,7 @@ import {
   ROLE_HOLDERS_RETRY_MS,
   createSupabaseAuthenticator,
 } from "./supabase-auth.mjs";
+import { bootstrapViewer } from "./viewer.test-support.mjs";
 
 const coordinator = randomUUID();
 const config = {
@@ -557,7 +561,7 @@ test("a legacy token that expires while remote verification is awaited is refuse
 
 test("nonfinite numeric JWT dates are refused even with a valid signature", async () => {
   const { verify } = setup();
-  for (const field of ["exp", "nbf"]) {
+  for (const field of ["exp", "nbf", "iat"]) {
     const body = JSON.stringify(claims({ [field]: 1 })).replace(`"${field}":1`, `"${field}":1e400`);
     const data = `${part({ alg: "ES256", kid: "ec-1" })}.${Buffer.from(body).toString("base64url")}`;
     const signature = sign("sha256", Buffer.from(data), { key: ec.privateKey, dsaEncoding: "ieee-p1363" });
@@ -619,4 +623,222 @@ test("a verified token reports whether the sign-in finished a second step (Part 
   // A password alone, or a token that says nothing, is not a second step.
   assert.equal(await read({ aal: "aal1", amr: [{ method: "password", timestamp: at }] }), false);
   assert.equal(await read({}), false);
+});
+
+test("forged future or non-numeric iat claims are refused before any JWKS or remote call, while NTP skew is allowed", async () => {
+  let at = Date.now();
+  const current = Math.floor(at / 1000);
+  const skewSeconds = CLOCK_SKEW_MS / 1000;
+  const { calls, verify } = setup({ clock: () => at });
+  for (const iat of [999_999_999_999, current + skewSeconds + 1, String(current), null, true, []]) {
+    for (const token of [
+      signed("ES256", "ec-1", claims({ iat })),
+      signed("ES256", "unknown-kid", claims({ iat })),
+      legacy(claims({ iat })),
+    ])
+      await assert.rejects(
+        verify(token),
+        (/** @type {Error} */ error) =>
+          !(error instanceof VerifierUnavailableError) && error.message === "Unauthorised",
+      );
+  }
+  assert.deepEqual(calls, [], "forged iat is rejected in free checks before fetching JWKS or Supabase");
+
+  // Legitimate forward NTP skew within CLOCK_SKEW_MS still verifies, including across key rotation.
+  assert.equal(await verify(signed("ES256", "ec-1", claims({ iat: current + 60 }))), coordinator);
+  assert.equal(await verify(signed("ES256", "ec-1", claims({ iat: current + skewSeconds }))), coordinator);
+
+  let keys = { keys: [published.keys[1]] };
+  const rotationCalls = [];
+  const rotatedVerify = createSupabaseAuthenticator(config, {
+    now: () => at,
+    fetch: async (url) => {
+      rotationCalls.push(url);
+      return url === JWKS ? Response.json(keys) : Response.json({ id: coordinator });
+    },
+  });
+  assert.equal(await rotatedVerify(signed("RS256", "rsa-1")), coordinator);
+  at += 10_000;
+  const skewedRotated = signed("ES256", "ec-1", claims({ iat: Math.floor(at / 1000) + 60 }));
+  await assert.rejects(rotatedVerify(skewedRotated), VerifierUnavailableError);
+  keys = published;
+  at += 61_000;
+  assert.equal(await rotatedVerify(skewedRotated), coordinator);
+  assert.deepEqual(rotationCalls, [JWKS, JWKS]);
+});
+
+test("unknown kid is refused only when the key list was requested after the token was issued", async () => {
+  let at = Date.now();
+  const { calls, verify } = setup({ clock: () => at });
+  const skewedIat = Math.floor(at / 1000) + 120;
+  const isPending = (/** @type {Error & { code?: string }} */ error) =>
+    error instanceof VerifierUnavailableError && error.code === "signing_key_pending";
+  const isRefused = (/** @type {Error} */ error) =>
+    !(error instanceof VerifierUnavailableError) && error.message === "Unauthorised";
+
+  // A token issued after the key list was requested may use a key published since: pending, never 401.
+  const results = await Promise.allSettled([
+    verify(signed("ES256", "bogus-1", claims({ iat: skewedIat }))),
+    verify(signed("ES256", "bogus-2", claims({ iat: skewedIat }))),
+  ]);
+  for (const result of results) {
+    assert.equal(result.status, "rejected");
+    assert.equal(isPending(result.reason), true);
+  }
+  assert.deepEqual(calls, [JWKS]);
+
+  // A token issued before the list was requested is refused outright, as the list proves it absent.
+  await assert.rejects(verify(signed("ES256", "bogus-1", claims({ iat: Math.floor(at / 1000) - 5 }))), isRefused);
+  assert.deepEqual(calls, [JWKS]);
+
+  // Nothing is cached against the kid: once the next list is requested after the token was issued,
+  // the same skewed token is refused, and a retry inside the window still asks again.
+  at += 5_000;
+  await assert.rejects(verify(signed("ES256", "bogus-1", claims({ iat: skewedIat }))), isPending);
+  at += 125_000;
+  await assert.rejects(verify(signed("ES256", "bogus-1", claims({ iat: skewedIat }))), isRefused);
+  assert.deepEqual(calls, [JWKS, JWKS]);
+});
+
+test("a rotated token issued in the same second as an in-flight fetch can retry and verify", async () => {
+  const second = Math.floor(Date.now() / 1000);
+  let at = second * 1000 + 100;
+  let calls = 0;
+  /** @type {(response: Response) => void} */
+  let releaseFirst = () => {};
+  const first = /** @type {Promise<Response>} */ (
+    new Promise((resolve) => {
+      releaseFirst = resolve;
+    })
+  );
+  const verify = createSupabaseAuthenticator(config, {
+    now: () => at,
+    fetch: async (url) => {
+      assert.equal(url, JWKS);
+      calls += 1;
+      return calls === 1 ? first : Response.json(published);
+    },
+  });
+  const initial = verify(signed("RS256", "rsa-1"));
+  at += 800;
+  const token = signed("ES256", "ec-1", claims({ iat: second }));
+  const pending = assert.rejects(
+    verify(token),
+    (/** @type {Error & { code?: string }} */ error) =>
+      error instanceof VerifierUnavailableError && error.code === "signing_key_pending",
+  );
+  releaseFirst(Response.json({ keys: [published.keys[1]] }));
+  assert.equal(await initial, coordinator);
+  await pending;
+  assert.equal(calls, 1);
+  at += 60_000;
+  assert.equal(await verify(token), coordinator);
+  assert.equal(calls, 2);
+});
+
+test("forged iat and unknown kid never burn Sentry's shared service-unavailable throttle", async () => {
+  assert.equal(handledFailureEvent(503, "signing_key_pending"), null);
+
+  let at = Date.now();
+  let failStorage = false;
+  const logs = /** @type {Array<{ outcome?: string, status?: number }>} */ ([]);
+  const sentEnvelopes = /** @type {string[]} */ ([]);
+  const reporter = createErrorReporter(
+    { SENTRY_DSN: "https://key@sentry.example/123", NODE_ENV: "production" },
+    {
+      now: () => at,
+      send: async (_url, init) => {
+        sentEnvelopes.push(String(init?.body ?? ""));
+        return new Response(null, { status: 200 });
+      },
+    },
+  );
+  assert.ok(reporter);
+
+  const verify = createSupabaseAuthenticator(config, {
+    now: () => at,
+    fetch: async (url) => (url === JWKS ? Response.json(published) : Response.json({ id: coordinator })),
+  });
+  const handler = createSharedHandler({
+    config: { coordinatorIds: [coordinator], origin: null },
+    store: {
+      viewer: bootstrapViewer,
+      read: async () => {
+        if (failStorage) throw Object.assign(new Error("database down"), { code: "57P01" });
+        return { revision: 1, dataMode: "prototype" };
+      },
+      sessionLimitMinutes: 720,
+    },
+    authenticate: verify,
+    readBody: async (request) => request.json(),
+    verifierUnavailable: VerifierUnavailableError,
+    verifierRateLimited: /** @type {any} */ (VerifierRateLimitedError),
+    log: (event) => logs.push(event),
+    report: reporter,
+  });
+  const call = (token) => handler(new Request("http://localhost/v1/workspace", { headers: { authorization: token } }));
+
+  // 1. Forged far-future iat -> 401, zero Sentry reports.
+  const farFuture = await call(signed("ES256", "forged-kid", claims({ iat: 999_999_999_999 })));
+  assert.equal(farFuture.status, 401);
+  assert.equal(logs.at(-1)?.outcome, "auth_denied");
+
+  // 2. Unknown kid issued before the fresh JWKS request -> 401, zero Sentry reports.
+  const freshUnknown = await call(signed("ES256", "forged-kid", claims({ iat: Math.floor(at / 1000) - 5 })));
+  assert.equal(freshUnknown.status, 401);
+  assert.equal(logs.at(-1)?.outcome, "auth_denied");
+
+  // 3. Brand-new unknown kid arriving inside the JWKS retry window -> 503 signing_key_pending,
+  // still zero Sentry reports so the shared outage throttle stays untouched.
+  at += 10_000;
+  const pendingUnknown = await call(signed("ES256", "unseen-kid", claims({ iat: Math.floor(at / 1000) })));
+  assert.equal(pendingUnknown.status, 503);
+  assert.equal(logs.at(-1)?.outcome, "signing_key_pending");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(sentEnvelopes.length, 0);
+
+  // 4. A real database outage immediately afterwards STILL reports ward_backend_service_unavailable.
+  failStorage = true;
+  const realOutage = await call(
+    signed("ES256", "ec-1", claims({ amr: [{ method: "password", timestamp: Math.floor(at / 1000) }] })),
+  );
+  assert.equal(realOutage.status, 503);
+  assert.equal(logs.at(-1)?.outcome, "storage_unavailable");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(sentEnvelopes.length, 1);
+  assert.match(sentEnvelopes[0], /ward_backend_service_unavailable/);
+
+  // 5. A genuine Supabase verifier outage still reports ward_backend_service_unavailable.
+  const outageEnvelopes = /** @type {string[]} */ ([]);
+  const outageReporter = createErrorReporter(
+    { SENTRY_DSN: "https://key@sentry.example/123", NODE_ENV: "production" },
+    {
+      now: () => at,
+      send: async (_url, init) => {
+        outageEnvelopes.push(String(init?.body ?? ""));
+        return new Response(null, { status: 200 });
+      },
+    },
+  );
+  assert.ok(outageReporter);
+  const outageHandler = createSharedHandler({
+    config: { coordinatorIds: [coordinator], origin: null },
+    store: { viewer: bootstrapViewer, read: async () => ({ revision: 1, dataMode: "prototype" }) },
+    authenticate: createSupabaseAuthenticator(config, {
+      now: () => at,
+      fetch: async () => new Response(null, { status: 503 }),
+    }),
+    readBody: async (request) => request.json(),
+    verifierUnavailable: VerifierUnavailableError,
+    verifierRateLimited: /** @type {any} */ (VerifierRateLimitedError),
+    log: () => {},
+    report: outageReporter,
+  });
+  const realVerifierDown = await outageHandler(
+    new Request("http://localhost/v1/workspace", { headers: { authorization: legacy() } }),
+  );
+  assert.equal(realVerifierDown.status, 503);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(outageEnvelopes.length, 1);
+  assert.match(outageEnvelopes[0], /ward_backend_service_unavailable/);
 });

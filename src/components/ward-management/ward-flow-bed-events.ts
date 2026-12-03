@@ -894,11 +894,13 @@ export function reduceBedEvent(
     case "EVALUATE_LEAVE_BED_WARNINGS": {
       let noticeCount = state.notices.length;
       const notices: Notice[] = [];
+      let changed = false;
       const leaveBeds = state.leaveBeds.map((leaveBed) => {
         if (leaveBed.openWarningAt !== undefined) return leaveBed;
         if (!leaveBedNeedsOpenWarning(leaveBed.confirmedAt, leaveBed.openWarningAt, event.now)) {
           return leaveBed;
         }
+        changed = true;
         notices.push(
           makeNotice(
             event.now,
@@ -911,6 +913,7 @@ export function reduceBedEvent(
         );
         return { ...leaveBed, openWarningAt: event.now };
       });
+      if (!changed && notices.length === 0) return state;
       const next = { ...state, leaveBeds };
       return notices.length === 0 ? next : appendNotices(next, notices);
     }

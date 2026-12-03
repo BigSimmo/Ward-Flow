@@ -7,6 +7,7 @@ import { forecastHistoryInput, forecastReasonRole } from "./forecast-history.mjs
 import { accountPreferencesInput } from "./account-preferences.mjs";
 import { COMMAND_LIMIT, PUSH_SUBSCRIBE_LIMIT, createWindowLimiter } from "./request-limits.mjs";
 import { reportFailure } from "./error-report.mjs";
+import { isRecordSizeConstraintError } from "./records.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Each shared path and the closed route name it is logged under. */
@@ -297,9 +298,17 @@ export function createSharedHandler({
         headers["retry-after"] = "60";
         return reply(429, { error: "Too many sign-in checks; try again shortly" }, "rate_limited");
       }
-      return error instanceof verifierUnavailable
-        ? reply(503, { error: "Sign-in verification unavailable; try again shortly" }, "verifier_unavailable")
-        : reply(401, { code: "auth-denied", error: "Sign in with the authorised account" }, "auth_denied");
+      if (error instanceof verifierUnavailable) {
+        // An unverified bearer header naming an unlisted signing key during the JWKS retry window
+        // answers 503 so a freshly rotated login can retry, without burning Sentry's shared
+        // service-unavailable throttle for real database or Supabase outages.
+        const outcome =
+          typeof error === "object" && error !== null && "code" in error && error.code === "signing_key_pending"
+            ? "signing_key_pending"
+            : "verifier_unavailable";
+        return reply(503, { error: "Sign-in verification unavailable; try again shortly" }, outcome);
+      }
+      return reply(401, { code: "auth-denied", error: "Sign in with the authorised account" }, "auth_denied");
     }
     // A sign-in lasts at most the session limit, however busy the desk (ISM-0428). It counts from
     // the token's first sign-in factor, which a refresh or a later factor never moves, so the person
@@ -387,6 +396,33 @@ export function createSharedHandler({
         // as working the role, or a signed-out phone could keep an unused role on for good.
         ...(path === "/v1/workspace/push-unsubscribe" ? { touch: false } : {}),
       });
+      // M4: turning phone alerts off needs only the signed-in account, never an active push role:
+      // a user whose role expired/was revoked (403), needs disambiguation (409), or switched to
+      // admin/executive (422) must still unregister this device and stay under the 10-device cap.
+      if (path === "/v1/workspace/push-unsubscribe") {
+        if (view.status === "ok") note.role = view.access.role;
+        if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
+        if (!config.push || !store.unsubscribe)
+          return reply(503, { error: "Phone alerts are not set up on the server" });
+        if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json")
+          return reply(415, { error: "JSON required" });
+        let body;
+        try {
+          body = await readBody(request);
+        } catch (error) {
+          return reply(messageOf(error) === "too_large" ? 413 : 400, { error: "Invalid subscription" });
+        }
+        let endpoint;
+        try {
+          endpoint =
+            typeof body?.endpoint === "string" && body.endpoint.length <= 2048 ? new URL(body.endpoint).href : null;
+        } catch {
+          endpoint = null;
+        }
+        if (!endpoint) return reply(400, { error: "A push endpoint is required" });
+        const outcome = await store.unsubscribe(actorId, endpoint);
+        return reply(200, { subscribed: false, revoked: outcome === "unsubscribed" });
+      }
       // Asking for access is for a signed-in account with no role (feature 7), so it is answered
       // before the role checks below. An account that already holds a role is given another by an
       // access admin, never by a request it files itself.
@@ -559,16 +595,16 @@ export function createSharedHandler({
         // only. A store without the table answers `shared: false`, and the browser keeps its own.
         if (!store.forecastHistory || !store.recordForecast) return reply(200, { shared: false });
         if (request.method === "GET") return reply(200, await store.forecastHistory(view));
+        if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
+        // Access audit (31 Oct 2026) / M8: every forecast write (snapshot or miss reason) requires
+        // a forecast-eligible desk role, so access admins cannot write `forecast_snapshots` either.
+        const by = forecastReasonRole(view.access.role);
+        if (!by) return reply(403, { error: "This desk does not record forecast history." }, "role_denied");
         const { body, refusal } = await json();
         if (refusal) return refusal;
         const input = forecastHistoryInput(body);
         if (!input) return reply(400, { error: "A forecast snapshot or a reason for a missed day is required" });
-        if (input.reason) {
-          // Access audit (31 Oct 2026): who chose the reason is the desk's own role, never the body's.
-          const by = forecastReasonRole(view.access.role);
-          if (!by) return reply(403, { error: "This desk does not record forecast reasons." });
-          input.reason = { ...input.reason, by };
-        }
+        if (input.reason) input.reason = { ...input.reason, by };
         const result = await store.recordForecast(view, input);
         return reply(result.status, result.body);
       }
@@ -618,7 +654,11 @@ export function createSharedHandler({
             return reply(403, { error: "The record access log is not part of your role" }, "role_denied");
           const patient = new URL(request.url).searchParams.get("patient");
           if (patient !== null && !RECORD_ID.test(patient)) return reply(400, { error: "A patient is required" });
-          // #839: both lists are read at once, as each is its own round trip to the database.
+          // L10b: when the store provides `recordAccessReport`, it reads views, openings and covers
+          // together and rechecks the sender's locked authority once, not once per list.
+          if (typeof store.recordAccessReport === "function")
+            return reply(200, await store.recordAccessReport(view, patient));
+          // #839: fallback for mock/legacy stores without `recordAccessReport`.
           // M58 (D-129): each cover given joins the coordinator's review list beside the openings.
           const [views, openings, covers] = await Promise.all([
             store.recordViews ? store.recordViews(view, patient) : [],
@@ -792,10 +832,7 @@ export function createSharedHandler({
         if (!endpoint) return reply(400, { error: "A push endpoint is required" });
         // Ownership is the server's record for this signed-in account, never the browser's own
         // subscription: another coordinator may have turned alerts on with this device earlier.
-        if (path === "/v1/workspace/push-status")
-          return reply(200, { owned: await store.pushStatus(actorId, endpoint, view.membershipId ?? null) });
-        const outcome = await store.unsubscribe(actorId, endpoint);
-        return reply(200, { subscribed: false, revoked: outcome === "unsubscribed" });
+        return reply(200, { owned: await store.pushStatus(actorId, endpoint, view.membershipId ?? null) });
       }
       if (path !== "/v1/workspace/commands" || request.method !== "POST")
         return reply(405, { error: "Method not allowed" });
@@ -851,11 +888,12 @@ export function createSharedHandler({
         return reply(503, { error: "Executive reporting is unavailable" }, "report_unavailable");
       if (messageOf(error) === "invalid-command")
         return reply(400, { error: "The command is invalid; no change was saved" });
-      // H-0291: the save would take the workspace past its size limit. It rolled back, so this
-      // change is definitely not saved, and retrying the same change cannot succeed.
+      // H-0291 / L8: the save would take the workspace or a single record past its size limit. It
+      // rolled back, so this change is definitely not saved, and retrying the same change cannot succeed.
       if (
         (typeof error === "object" && error !== null && "name" in error && error.name === "WorkspaceTooLargeError") ||
-        messageOf(error) === "Workspace too large"
+        messageOf(error) === "Workspace too large" ||
+        isRecordSizeConstraintError(error)
       )
         return reply(
           413,

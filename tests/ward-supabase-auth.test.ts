@@ -351,6 +351,21 @@ describe("PKCE password recovery (SEC-2)", () => {
     auth.dispose();
     refused.dispose();
   });
+  it("asks for no link when the device storage wrapper drops the write without throwing", async () => {
+    const fetcher = vi.fn(async () => Response.json({}));
+    const dropped = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+    const auth = new SupabaseWardAuth({
+      url,
+      publishableKey: "sb_publishable_test",
+      linkStorage: dropped,
+      fetch: fetcher,
+    });
+    await expect(auth.recover("synthetic@example.invalid", "https://ward.example.test/bedchart")).rejects.toMatchObject(
+      { kind: "unavailable" },
+    );
+    expect(fetcher).not.toHaveBeenCalled();
+    auth.dispose();
+  });
   it("takes the code off the address and the verifier out of storage, once", () => {
     const store = saved();
     const replace = vi.fn();

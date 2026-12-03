@@ -441,7 +441,11 @@ export class SupabaseWardAuth implements WardBrowserAuthAdapter {
     try {
       if (!storage) throw new Error();
       previous = storage.getItem(WARD_RECOVERY_VERIFIER_KEY);
-      storage.setItem(WARD_RECOVERY_VERIFIER_KEY, JSON.stringify({ verifier, createdAt: Date.now() }));
+      const saved = JSON.stringify({ verifier, createdAt: Date.now() });
+      storage.setItem(WARD_RECOVERY_VERIFIER_KEY, saved);
+      // The device storage wrapper never throws (a blocked or full store drops the write quietly),
+      // so read the verifier back: no email goes out for a link that could never be opened here.
+      if (storage.getItem(WARD_RECOVERY_VERIFIER_KEY) !== saved) throw new Error();
     } catch {
       throw new WardAuthError(
         "unavailable",

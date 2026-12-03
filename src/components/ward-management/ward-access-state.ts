@@ -722,13 +722,13 @@ function inboxRecordReference(rowId: string): CommandRecordReference | null {
 }
 
 /** Includes named pointers in nested observation targets, never arbitrary string values or ids. */
-function commandRecordReferences(
+function collectCommandRecordReferences(
   value: unknown,
   into: CommandRecordReference[] = [],
   depth = 0,
 ): CommandRecordReference[] {
   if (depth > 8) return into;
-  if (Array.isArray(value)) for (const item of value) commandRecordReferences(item, into, depth + 1);
+  if (Array.isArray(value)) for (const item of value) collectCommandRecordReferences(item, into, depth + 1);
   else if (value && typeof value === "object")
     for (const [key, item] of Object.entries(value)) {
       if (typeof item === "string" && Object.hasOwn(COMMAND_RECORD_FIELDS, key))
@@ -736,9 +736,30 @@ function commandRecordReferences(
       else if (key === "inboxItemId" && typeof item === "string") {
         const reference = inboxRecordReference(item);
         if (reference) into.push(reference);
-      } else commandRecordReferences(item, into, depth + 1);
+      } else collectCommandRecordReferences(item, into, depth + 1);
     }
   return into;
+}
+
+/** The record targets used by both command scope checks and shared-save conflicts. */
+export function commandRecordReferences(command: Record<string, unknown>): CommandRecordReference[] {
+  const references = collectCommandRecordReferences(command);
+  if (
+    (command.type === "RECORD_BED_MEETING_ACTION" ||
+      command.type === "COMPLETE_BED_MEETING_ACTION" ||
+      command.type === "UNDO_BED_MEETING_ACTION") &&
+    command.subject &&
+    typeof command.subject === "object"
+  ) {
+    // Only these commands use a generic `id` for an existing record.
+    const subject = command.subject as { kind?: unknown; id?: unknown };
+    if (typeof subject.id === "string")
+      references.push({
+        collection: subject.kind === "movement" ? "movements" : subject.kind === "admission" ? "admissions" : "invalid",
+        id: subject.id,
+      });
+  }
+  return references;
 }
 
 /**
@@ -795,24 +816,7 @@ export function commandScopeRefusal(
   // (`governanceAuditEntry`), so every seeded id counts as a record. A coordinator may name only the
   // ones its own screens show.
   const seeded = access.role === "coordinator" ? seededAuditIds(scopedWithoutGrants, state) : new Set<string>();
-  const references = commandRecordReferences(command);
-  if (
-    (command.type === "RECORD_BED_MEETING_ACTION" ||
-      command.type === "COMPLETE_BED_MEETING_ACTION" ||
-      command.type === "UNDO_BED_MEETING_ACTION") &&
-    command.subject &&
-    typeof command.subject === "object"
-  ) {
-    // These are the only command contracts whose generic `id` is an existing-record pointer.
-    // Other generic ids may be creation/correlation values and are never looked up globally.
-    const subject = command.subject as { kind?: unknown; id?: unknown };
-    if (typeof subject.id === "string")
-      references.push({
-        collection: subject.kind === "movement" ? "movements" : subject.kind === "admission" ? "admissions" : "invalid",
-        id: subject.id,
-      });
-  }
-  for (const { collection, id } of references) {
+  for (const { collection, id } of commandRecordReferences(command)) {
     // Hidden and absent references fail identically. Never consult the whole world's id set:
     // doing so made a scoped refusal distinguish an existing hidden record from a missing one.
     if (collection === "invalid" || !(writableState[collection] ?? []).some((record) => record.id === id)) {

@@ -134,9 +134,9 @@ const psqlFound = spawnSync("psql", ["--version"], { encoding: "utf8" }).status 
 function psql(database, sql, variables = {}, { allowFail = false, file = null } = {}) {
   const target = new URL(/** @type {string} */ (url));
   target.pathname = `/${database}`;
-  const args = [target.href, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "--single-transaction"];
+  const args = ["-d", target.href, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "--single-transaction"];
   for (const [name, value] of Object.entries(variables)) args.push("-v", `${name}=${value}`);
-  if (file) args.push("-f", file);
+  args.push("-f", file ?? "-");
   const run = spawnSync("psql", args, { input: file ? undefined : sql, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (run.status !== 0 && !allowFail) throw new Error(run.stderr);
   return { status: run.status, out: run.stdout.trim(), err: run.stderr };
@@ -150,7 +150,7 @@ test(
   async () => {
     const { rebaseOntoPerthMidnight, rebaseArchivedBody } = await engine();
     const database = `wardflow_rebase_${randomUUID().replaceAll("-", "")}`;
-    spawnSync("psql", [String(url), "-X", "-q", "-c", `CREATE DATABASE ${database}`], { encoding: "utf8" });
+    spawnSync("psql", ["-d", String(url), "-X", "-q", "-c", `CREATE DATABASE ${database}`], { encoding: "utf8" });
     try {
       const files = SCHEMA.map((migration) => migration.file);
       assert.ok(files.length >= 18);
@@ -242,7 +242,9 @@ test(
       assert.equal(undone.audit.length, 2);
       assert.equal(undone.audit[1].shiftMinutes, -480);
     } finally {
-      spawnSync("psql", [String(url), "-X", "-q", "-c", `DROP DATABASE IF EXISTS ${database}`], { encoding: "utf8" });
+      spawnSync("psql", ["-d", String(url), "-X", "-q", "-c", `DROP DATABASE IF EXISTS ${database}`], {
+        encoding: "utf8",
+      });
     }
   },
 );
