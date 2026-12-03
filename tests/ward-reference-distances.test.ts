@@ -57,6 +57,14 @@ describe("measured metropolitan road distances", () => {
     expect(referenceDistance("scgh", "ed-rph")).not.toBeNull();
   });
 
+  it("resolves Bentley's documented alias with the measured value in each direction", () => {
+    expect(referenceDistance("bhs", "cock")).toEqual(referenceDistance("bentley", "cock"));
+    expect(referenceDistance("cock", "bhs")).toEqual(referenceDistance("cock", "bentley"));
+    expect(referenceDistance("cock", "bhs")).not.toBeNull();
+    expect(referenceDistance("bhs", "ed-hol")).toEqual(referenceDistance("bentley", "ed-hol"));
+    expect(referenceDistance("cock", "ed-rph")).toBeNull();
+  });
+
   it("returns null for an unknown pair rather than a nearest match", () => {
     expect(referenceDistance("ed-rph", "not-a-place")).toBeNull();
     expect(referenceDistance(undefined, "rph")).toBeNull();

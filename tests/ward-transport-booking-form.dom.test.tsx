@@ -277,6 +277,20 @@ describe("the one transport booking form", () => {
     expect(etaPresetAnswers(lateNow, 0)).toEqual({ estimatedTime: "23:50", estimatedDay: "today" });
   });
 
+  it("advises only above 90 minutes and still submits the recorded ETA", () => {
+    const onSubmit = vi.fn();
+    render(<Harness record={INVOLUNTARY} onSubmit={onSubmit} />);
+    answerTheCall();
+    const time = screen.getByTestId(id("time"));
+    const advisory = /Estimated arrival is more than 90 minutes away/i;
+    fireEvent.change(time, { target: { value: "12:12" } });
+    expect(screen.queryByText(advisory)).toBeNull();
+    fireEvent.change(time, { target: { value: "12:13" } });
+    expect(screen.getByText(advisory)).toBeVisible();
+    fireEvent.click(screen.getByTestId(id("confirm")));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ estimatedAt: NOW + 91 }));
+  });
+
   it("the submission rule matches the form", () => {
     const answers: TransportBookingAnswers = {
       provider: "Patient transport service",

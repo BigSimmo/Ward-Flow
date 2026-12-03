@@ -512,7 +512,13 @@ export function referenceDistance(
   // control characters into a committed source file — the exact damage
   // `check-source-control-chars.mjs` was written for after the same thing happened on 2026-09-10.
   // That gate caught it. Never reintroduce a non-printing separator here.
-  return PAIRS.get(`${fromEntityId}|${toEntityId}`) ?? null;
+  const direct = PAIRS.get(`${fromEntityId}|${toEntityId}`);
+  if (direct) return direct;
+  // DISTANCES-README records bhs and bentley as the same geocoded campus. Reuse only a
+  // measured route in the requested direction, without adding an unmeasured pair.
+  const from = fromEntityId === "bhs" ? "bentley" : fromEntityId;
+  const to = toEntityId === "bhs" ? "bentley" : toEntityId;
+  return PAIRS.get(`${from}|${to}`) ?? null;
 }
 
 /** How many directed pairs are recorded. For tests that must not hard-code a figure that will move. */
