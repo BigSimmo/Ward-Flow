@@ -8,7 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * inside the executive frame, whether or not the desk's report could be made: a failed report used to
  * replace the whole page with one bare line and no way back. Synthetic data only.
  */
-const guard = vi.hoisted(() => ({ path: "/bedchart/settings", phone: false, failReport: false, replace: vi.fn() }));
+const guard = vi.hoisted(() => ({
+  path: "/bedchart/settings",
+  phone: false,
+  failReport: false,
+  projectReport: vi.fn(),
+  replace: vi.fn(),
+}));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () =>
@@ -25,13 +31,29 @@ vi.mock("next/navigation", () => ({
 vi.mock("../src/components/ward-management/statistics/executive-statistics-projector", async (original) => {
   const actual =
     await original<typeof import("../src/components/ward-management/statistics/executive-statistics-projector")>();
-  return {
-    ...actual,
-    projectExecutiveReportingFoundation: (...args: Parameters<typeof actual.projectExecutiveReportingFoundation>) => {
+  guard.projectReport.mockImplementation(
+    (...[state, access, options]: Parameters<typeof actual.projectExecutiveReportingFoundation>) => {
       if (guard.failReport) throw new Error("Synthetic report failure");
-      return actual.projectExecutiveReportingFoundation(...args);
+      // This suite exercises routes and chrome. Use the real projector on an empty network
+      // with the preview's public configuration and clock, without the seeded suppression workload.
+      return actual.projectExecutiveReportingFoundation(
+        {
+          ...state,
+          units: [],
+          movements: [],
+          admissions: [],
+          referrals: [],
+          patients: [],
+          bedReleases: [],
+          leaveBeds: [],
+          morningRollupConfirmations: {},
+        },
+        access,
+        { ...options, sessionEvents: [] },
+      );
     },
-  };
+  );
+  return { ...actual, projectExecutiveReportingFoundation: guard.projectReport };
 });
 
 import Layout from "../src/app/bedchart/layout";
@@ -55,14 +77,22 @@ async function openAsDemoExecutive(path: string, Page: () => React.ReactNode) {
     ),
   );
   render(await Layout({ children: <Page /> }));
-  // The preview's projector loads on demand; wait until the desk is no longer loading.
-  await waitFor(() => expect(screen.queryByTestId("ward-statistics-loading")).toBeNull(), { timeout: 10_000 });
+  // A route can render without the loading label, so also wait for the lazy projector.
+  await waitFor(
+    () => {
+      expect(guard.projectReport).toHaveBeenCalled();
+      if (!guard.failReport) expect(guard.projectReport).toHaveReturned();
+      expect(screen.queryByTestId("ward-statistics-loading")).toBeNull();
+    },
+    { timeout: 10_000 },
+  );
   expect(screen.getAllByTestId("ward-bar")).toHaveLength(1);
 }
 
 beforeEach(() => {
   guard.phone = false;
   guard.failReport = false;
+  guard.projectReport.mockClear();
   guard.replace.mockClear();
   resetWardAccessStoreForTests();
   resetServiceScopeForTests();
@@ -100,6 +130,7 @@ describe("the demo Executive desk on Settings and Governance", () => {
     const exit = screen.getByRole("button", { name: "Back to coordinator" });
     expect(exit).toBeVisible();
     await screen.findByText(/Public settings are unavailable/);
+    await waitFor(() => expect(guard.projectReport).toHaveBeenCalled());
     expect(screen.getByTestId("ward-offline-banner")).toBeVisible();
     const exits = screen.getAllByRole("button", { name: "Back to coordinator" });
     expect(exits).toHaveLength(1);
