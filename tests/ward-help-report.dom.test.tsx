@@ -117,8 +117,11 @@ describe("Report a problem", () => {
     expect(box.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(copy.compareDocumentPosition(added) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Never-build rule (19 Oct 2026): the app composes no email; the reporter pastes into their own.
+    // D-331 (Josh, 2 Dec 2026): a bare address link is allowed, with no subject or body filled in.
     expect(screen.queryByRole("button", { name: /email/iu })).toBeNull();
-    expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
+    for (const link of document.querySelectorAll('a[href^="mailto:"]')) {
+      expect(link.getAttribute("href")).not.toMatch(/[?&](subject|body|cc|bcc)=/iu);
+    }
   });
 
   it("asks for words first, and puts focus back in the box", async () => {
@@ -162,6 +165,9 @@ describe("Report a problem", () => {
     expect(screen.getByTestId("ward-help-report-destination").textContent).toBe(
       "Then paste it into an email to pilot@example.invalid.",
     );
+    // A tap opens the reporter's own email to the address, with nothing filled in (Josh, 2 Dec 2026).
+    const link = screen.getByRole("link", { name: "pilot@example.invalid" });
+    expect(link.getAttribute("href")).toBe("mailto:pilot@example.invalid");
   });
 
   it("points to the pilot lead when no address is set", () => {

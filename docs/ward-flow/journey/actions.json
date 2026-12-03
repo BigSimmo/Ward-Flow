@@ -5433,8 +5433,8 @@
         },
         {
           "path": "src/components/ward-management/governance-registers.tsx",
-          "line": 567,
-          "sha256": "397105863f0812315149a909a393297b0f1ce3c694d7ad59fb2b7dec63c0e1d8"
+          "line": 620,
+          "sha256": "008056c678c4c8aa367fac4039483c66b27d7fce740d8c4a8611a178cdd213d3"
         }
       ]
     }

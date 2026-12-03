@@ -102,3 +102,15 @@ it.each([false, true])(
     expect(screen.queryByText("Average occupancy", { exact: true })).not.toBeInTheDocument();
   },
 );
+
+it("shows Last week beside each headline figure and a Referral pressure block (D-331)", () => {
+  report();
+  chooseWeek(0);
+  // ED waits, out of area, delayed discharge and occupancy each carry the week before.
+  expect(screen.getAllByTestId("ward-weekly-last-week")).toHaveLength(4);
+  for (const line of screen.getAllByTestId("ward-weekly-last-week")) expect(line).toHaveTextContent(/^Last week \S/);
+  const block = screen.getByTestId("ward-weekly-referral-pressure");
+  expect(within(block).getByTestId("ward-weekly-waited")).toHaveTextContent(/^\d+$/);
+  expect(within(block).getByTestId("ward-weekly-on-lists")).toHaveTextContent(/^\d+$/);
+  expect(within(block).getByTestId("ward-weekly-to-bed")).toBeInTheDocument();
+});

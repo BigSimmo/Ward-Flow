@@ -154,6 +154,14 @@ function roundTo(value: number | null, places: number): number | null {
   return Math.round(value * factor) / factor;
 }
 
+/** The middle figure, the two middle ones averaged and not rounded; `null` for none. */
+export function medianOf(values: readonly number[]): number | null {
+  const sorted = [...values].sort((left, right) => left - right);
+  if (sorted.length === 0) return null;
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
 /** The middle stay in whole days, the two middle ones averaged and rounded; `null` for none. */
 export function medianDays(days: readonly number[]): number | null {
   const sorted = [...days].sort((left, right) => left - right);

@@ -91,6 +91,8 @@ export function HelpNews({
                 <span className={s.dot} data-seen={index < unread ? undefined : ""} aria-hidden="true" />
                 <p>
                   {index < unread ? <span className="sr-only">New: </span> : null}
+                  {/* D-331: a change to how people work says so first. */}
+                  {entry.workflow ? <b>Changes how you work. </b> : null}
                   {area ? <span className={s.area}>{area}</span> : null}
                   {text}
                 </p>

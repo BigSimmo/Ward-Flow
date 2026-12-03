@@ -1,0 +1,4 @@
+{
+  "line": "The ED handover lists people with no recorded arrival time first, in their own group.",
+  "desks": ["ed", "coordinator", "bed_manager"]
+}
