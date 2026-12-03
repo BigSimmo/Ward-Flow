@@ -1093,12 +1093,9 @@ export function releasePulledBedAndAdmission(state: WardFlowState, movement: Mov
   // ceiling or rewrite physical empty. Record the disagreement for explicit re-confirmation.
   // H10: a stage-only hold (a seeded movement with no reservation row) frees no bed number, so it
   // must not raise the Ready figure past the empty bed numbers. Record the disagreement instead.
+  const raisedReady = { ...unit.allocatable, value: Math.min(unit.beds, unit.allocatable.value + 1) };
   const stageOnlyHoldOverpromises =
-    heldAdmission === undefined &&
-    !bedKindFiguresAgree(
-      { ...unit, allocatable: { ...unit.allocatable, value: Math.min(unit.beds, unit.allocatable.value + 1) } },
-      state.admissions,
-    );
+    heldAdmission === undefined && !bedKindFiguresAgree({ ...unit, allocatable: raisedReady }, state.admissions);
   const releaseCountDisagrees =
     stageOnlyHoldOverpromises ||
     unit.allocatable.value === unit.beds ||
@@ -1109,10 +1106,7 @@ export function releasePulledBedAndAdmission(state: WardFlowState, movement: Mov
   const seededPullReleased = heldAdmission?.movementId === null;
   const releasedUnit: Unit = {
     ...unit,
-    allocatable: {
-      ...unit.allocatable,
-      value: stageOnlyHoldOverpromises ? unit.allocatable.value : Math.min(unit.beds, unit.allocatable.value + 1),
-    },
+    allocatable: stageOnlyHoldOverpromises ? unit.allocatable : raisedReady,
     ...(seededPullReleased ? { empty: { ...unit.empty, value: Math.min(unit.beds, unit.empty.value + 1) } } : {}),
     allocatableLocked: Math.min(unit.lockedBeds, unit.allocatableLocked + (lockedBedReleased ? 1 : 0)),
     ...(releaseCountDisagrees
