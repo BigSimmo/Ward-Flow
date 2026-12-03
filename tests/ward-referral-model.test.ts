@@ -655,6 +655,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     // DECLINE_REFERRAL. The movement returns to destination_review, open to referral again; no
     // unit is declining anything and no subject is named as refused.
     WITHDRAW_ACCEPTANCE: false,
+    WITHDRAW_REFERRAL_ACCEPTANCE: false,
     // RA1 (item 18, 2026-09-17): the same act as `WITHDRAW_REFERRAL` above, on ONE ward rather than
     // all of them. The COORDINATOR takes back its own request against a named ward — no receiving
     // unit is deciding anything, and the patient is not being turned away; the request against that

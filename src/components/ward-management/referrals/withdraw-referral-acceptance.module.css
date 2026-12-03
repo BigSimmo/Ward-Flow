@@ -1,0 +1,23 @@
+/* D-334: the four step-back reasons as kit radios, one per line (Q36: no browser drop-down). */
+.options {
+  display: grid;
+  gap: var(--wf-s-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: var(--wf-s-2);
+  padding: 0;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+}
+
+.option {
+  align-items: flex-start;
+  min-width: 0;
+  font-size: var(--wf-fs-14);
+  line-height: var(--wf-lh-14);
+}

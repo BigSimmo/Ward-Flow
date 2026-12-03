@@ -502,6 +502,7 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
    */
   STEP_BACK_STAGE: ["coordinator"],
   WITHDRAW_ACCEPTANCE: ["coordinator"],
+  WITHDRAW_REFERRAL_ACCEPTANCE: ["coordinator"],
   // RA1 (item 18): the shortlist is the coordinator's own tool, and nobody else holds a live
   // request on this movement to take back — see the event's own doc comment above.
   WITHDRAW_WARD_REQUEST: ["coordinator"],

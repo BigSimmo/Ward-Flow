@@ -126,6 +126,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   RECORD_ARRIVAL_MODE: { category: "patient", plainWording: "Brought by police or ambulance recorded" },
   STEP_BACK_STAGE: { category: "patient", plainWording: "Movement stepped back to earlier stage" },
   WITHDRAW_ACCEPTANCE: { category: "patient", plainWording: "Ward acceptance withdrawn" },
+  WITHDRAW_REFERRAL_ACCEPTANCE: { category: "patient", plainWording: "Ward acceptance withdrawn" },
   WITHDRAW_WARD_REQUEST: { category: "patient", plainWording: "Ward shortlist request withdrawn" },
   SET_ARRIVAL_DETAILS: { category: "patient", plainWording: "Estimated arrival time updated" },
   RECORD_ED_MEDICAL_DETERIORATION: {

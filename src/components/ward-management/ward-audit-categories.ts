@@ -250,6 +250,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   RECORD_ACCEPTANCE_CONDITION: "journey",
   MARK_ACCEPTANCE_CONDITION_MET: "journey",
   WITHDRAW_ACCEPTANCE: "journey",
+  WITHDRAW_REFERRAL_ACCEPTANCE: "journey",
   WITHDRAW_WARD_REQUEST: "journey",
   WITHDRAW_REFERRAL: "journey",
   REFER_TO_COMMUNITY_TEAM: "journey",

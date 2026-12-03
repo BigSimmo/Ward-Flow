@@ -56,6 +56,7 @@ import { referralDecisionUndoFor, undoRoleRefusal, undoWindowRefusal } from "@/c
 import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import { heldBedElsewhereOf } from "@/components/ward-management/ward-held-bed-elsewhere";
+import { WithdrawReferralAcceptance } from "./withdraw-referral-acceptance";
 import { acceptedReferralsAwaitingPull, acceptedWardOf, type AcceptedAwaitingPull } from "./accepted-awaiting-pull";
 import { getReferralPriority, referralPriorityLabel } from "./referral-priority";
 import { referralWaitLine } from "./referral-wait";
@@ -957,7 +958,27 @@ function DecidedRowActions({
     undoRole === "coordinator" && flow && people
       ? heldBedElsewhereOf({ ...people, movements }, referral.id)
       : undefined;
-  if (!canUndo && !movement && !toPull && !wardToHold && !heldElsewhere) return null;
+  // D-334 (Josh, 2 Dec 2026): once the Undo has run out, the coordinator may still take back a
+  // ward's "yes" on a referral with no bed journey and nobody in a bed for it.
+  const openJourney = movements.some((item) => item.referralId === referral.id && item.closure === undefined);
+  const withdrawable =
+    undoRole === "coordinator" &&
+    flow &&
+    !canUndo &&
+    !openJourney &&
+    accepted?.destination.kind === "psychiatric_ward" &&
+    accepted.withdrawnAt === undefined &&
+    !(people?.admissions ?? []).some(
+      (stay) => stay.referralId === referral.id && (stay.state === "pulled" || stay.state === "occupied"),
+    )
+      ? accepted
+      : undefined;
+  const withdrawUnitId =
+    withdrawable?.destination.kind === "psychiatric_ward"
+      ? (withdrawable.acceptedUnitId ?? withdrawable.destination.unitId)
+      : undefined;
+  const withdrawWard = units.find((unit) => unit.id === withdrawUnitId);
+  if (!canUndo && !movement && !toPull && !wardToHold && !heldElsewhere && !withdrawable) return null;
   return (
     <span className={a.decidedActions} data-testid={`ward-referral-board-decided-actions-${referral.id}${suffix}`}>
       {heldElsewhere ? (
@@ -1028,6 +1049,24 @@ function DecidedRowActions({
           <BedSingle size={14} strokeWidth={1.75} aria-hidden="true" />
           Pull bed
         </Link>
+      ) : null}
+      {withdrawable ? (
+        <WithdrawReferralAcceptance
+          wardName={withdrawWard?.name ?? "The accepting ward"}
+          heldBedNumber={withdrawable.heldBedNumber}
+          testId={`ward-referral-board-withdraw-acceptance-${referral.id}${suffix}`}
+          onWithdraw={(reason) => {
+            if (!flow) return;
+            wardRaise(
+              flow.dispatch,
+              "coordinator",
+              nowRef.current,
+            )("WITHDRAW_REFERRAL_ACCEPTANCE", {
+              referralId: referral.id,
+              reason,
+            });
+          }}
+        />
       ) : null}
     </span>
   );

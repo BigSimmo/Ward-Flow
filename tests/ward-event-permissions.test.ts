@@ -390,6 +390,8 @@ describe("who may raise which event", () => {
      * directly in `tests/ward-movement-step-back-reducer.test.ts`. */
     STEP_BACK_STAGE: ["coordinator"],
     WITHDRAW_ACCEPTANCE: ["coordinator"],
+    /** D-334 (Josh, 2 Dec 2026): the coordinator takes back a ward's yes on a referral with no journey. */
+    WITHDRAW_REFERRAL_ACCEPTANCE: ["coordinator"],
     // RA1 (item 18, owner answer 18, 2026-09-17): the shortlist is the coordinator's own tool, and
     // nobody else holds a live request on a movement to take back — see the event's own doc comment
     // in `ward-flow-events.ts`. What the reducer writes for this role: `reason: "coordinator_withdrew"`

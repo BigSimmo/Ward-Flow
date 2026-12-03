@@ -332,6 +332,7 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "TRANSPORT_EN_ROUTE",
   "UPDATE_EXPECTED_DISCHARGE",
   "WITHDRAW_ACCEPTANCE",
+  "WITHDRAW_REFERRAL_ACCEPTANCE",
   "WITHDRAW_REFERRAL",
   // RA1 (item 18, 2026-09-17): `movementId` / `unitId` are ids (reviewed above), and `reason` is a
   // closed union (`WardRequestWithdrawalReason`) offered by a `<select>`, never a bare `string` —

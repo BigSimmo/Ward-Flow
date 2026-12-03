@@ -2105,6 +2105,20 @@ export type WardFlowEvent =
     }
   | {
       /**
+       * D-334 (Josh, 2 Dec 2026): the coordinator takes back a ward's "yes" on a referral that has
+       * no bed journey yet (a ward-to-ward transfer, for example), after the 5-minute Undo has run
+       * out. `WITHDRAW_ACCEPTANCE` above does the same for a referral whose journey exists. The
+       * answer goes back to waiting and any bed held for it is released, in one act; the reason is
+       * one of `STEP_BACK_REASONS`, the list `WITHDRAW_ACCEPTANCE` uses. Coordinator only.
+       */
+      type: "WITHDRAW_REFERRAL_ACCEPTANCE";
+      role: WardFlowRole;
+      now: Instant;
+      referralId: string;
+      reason: StepBackReason;
+    }
+  | {
+      /**
        * THE ADDRESSEE MARKS A NOTICE AS READ — Item 48, Q2 (owner answer 48, 2026-09-17). The
        * ONLY way `Notice.readAt` (`ward-model.ts`) is ever written; see the reducer's own doc
        * comment on `case "MARK_NOTICE_READ"` for the two refusals (wrong addressee, already read).

@@ -1,5 +1,5 @@
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
-import { withDerivedStayBeds } from "./ward-bed-numbers";
+import { wardOnlyKind, withDerivedStayBeds } from "./ward-bed-numbers";
 import {
   findMovement,
   findUnit,
@@ -1088,7 +1088,9 @@ export function releasePulledBedAndAdmission(state: WardFlowState, movement: Mov
       (heldAdmission.movementId !== null && heldAdmission.movementId !== movement.id))
   )
     return state;
-  const lockedBedReleased = heldAdmission?.bedKind === "locked";
+  // A seeded hold with no recorded kind on a ward of one kind can only be that kind (2 Dec 2026:
+  // an all-locked ward otherwise gained a free "open" bed it does not have).
+  const lockedBedReleased = (heldAdmission?.bedKind ?? wardOnlyKind(unit)) === "locked";
   // A newer ward observation may already report the building/designation ceiling while this
   // reservation still exists. Release the actual hold, but do not manufacture a bed above that
   // ceiling or rewrite physical empty. Record the disagreement for explicit re-confirmation.
@@ -1863,6 +1865,7 @@ export function reduceClinicalEvent(
     case "RELEASE_REFERRAL_BED":
     case "DECLINE_REFERRAL":
     case "WITHDRAW_ACCEPTANCE":
+    case "WITHDRAW_REFERRAL_ACCEPTANCE":
       return reducerSlices().reduceReferralAnswerEvent(state, event, decision, REFERRAL_ANSWER_EVENT_HELPERS);
     case "MARK_REFERRAL_OPENED":
     case "REQUEST_REFERRAL_INFORMATION":

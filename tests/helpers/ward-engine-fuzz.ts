@@ -432,6 +432,24 @@ const BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = [
     },
   ],
   [
+    1,
+    // D-334: the coordinator withdraws a ward's yes on a referral with no bed journey.
+    (state, random) => {
+      const accepted = state.referrals.filter((referral) =>
+        referral.destinations.some(
+          (arm) => arm.destination.kind === "psychiatric_ward" && arm.state === "accepted" && !arm.withdrawnAt,
+        ),
+      );
+      const referral = (chance(random, 0.85) ? pick(random, accepted) : undefined) ?? referralFor(state, random);
+      return {
+        type: "WITHDRAW_REFERRAL_ACCEPTANCE",
+        role: chance(random, 0.9) ? "coordinator" : answeringRole(random),
+        referralId: referral?.id ?? MISSING_ID,
+        reason: pick(random, STEP_BACK_REASONS),
+      };
+    },
+  ],
+  [
     2,
     (state, random) => {
       const referral = referralFor(state, random);

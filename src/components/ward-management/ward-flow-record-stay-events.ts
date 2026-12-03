@@ -4,9 +4,13 @@
 import { plannedAdmissionLegalStatus, stayLegalStatusIsInvoluntary } from "./ward-discharge-records";
 import { classifyLegalStatus } from "./ward-legal-status";
 import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-restrictive-practice";
-import { isLeavingDestination } from "./ward-admissions";
+import { type Admission, isLeavingDestination } from "./ward-admissions";
 import { stayBedKind } from "./ward-bed-numbers";
 import { leftWardRefusal } from "./ward-left-ward";
+import { reopenedWardArm } from "./referrals/referral-arm-reopen";
+import type { Instant } from "@/components/ward-management/ward-clock";
+import { appendNotices, makeNotice } from "@/components/ward-management/ward-flow-notice-steps";
+import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { type AuditDecision, finiteInstant } from "./ward-audit";
 import { recordedCommunityTransition } from "./ward-care-journey";
 import type {
@@ -24,6 +28,8 @@ import {
   ABSENCE_STEPS,
   type LeaveBed,
   type Movement,
+  type Notice,
+  type Referral,
   TRANSPORT_LEGAL_STATUSES,
   TRANSPORT_PROVIDERS,
 } from "@/components/ward-management/ward-model";
@@ -212,14 +218,20 @@ export function reduceRecordedStayEvent(
 
       decision.outcome = "accepted";
       decision.reasonCode = "none";
-      return departAdmission(
-        state,
+      // D-335: a transfer referral still open for this stay closes with it.
+      return closeSendingStayReferrals(
+        departAdmission(
+          state,
+          admission,
+          unit,
+          event.now,
+          event.leavingDestination,
+          event.role,
+          event.awaitingTransport === true,
+        ),
         admission,
-        unit,
         event.now,
-        event.leavingDestination,
         event.role,
-        event.awaitingTransport === true,
       );
     }
 
@@ -865,4 +877,96 @@ export function reduceRecordedStayEvent(
     }
   }
   return state;
+}
+
+/**
+ * D-335 (Josh, 2 Dec 2026): when the sending ward discharges a patient, a ward-to-ward transfer
+ * referral still open for that stay closes in the same act, with the reason "patient left the
+ * sending ward". Discharge stays allowed while a referral is being considered (see
+ * `openReturnMovementRefusal`); without this the referral stayed accepted, or waiting, for a
+ * patient who had gone, and a bed could still be pulled for them.
+ *
+ * Only a referral with no bed journey and no stay of its own is closed here: a journey has its own
+ * guards, and a referral already used for a bed is not this stay's transfer any more. An accepted
+ * answer is taken back (any bed held for it is released); every answer still waiting is marked
+ * withdrawn, as a referrer's withdrawal marks it, so the referral is settled and leaves the queue.
+ */
+const SENDING_WARD_LEFT_REASON = "patient left the sending ward";
+
+function sendingStayReferrals(state: WardFlowState, admission: Admission): Referral[] {
+  if (admission.patientId === undefined) return [];
+  return state.referrals.filter(
+    (referral) =>
+      referral.source === "psychiatric_ward" &&
+      referral.originUnitId === admission.unitId &&
+      referral.patientId === admission.patientId &&
+      referral.destinations.some(
+        (arm) =>
+          arm.withdrawnAt === undefined &&
+          (arm.state === "queued" || (arm.state === "accepted" && arm.destination.kind === "psychiatric_ward")),
+      ) &&
+      !state.movements.some((movement) => movement.referralId === referral.id && movement.closure === undefined) &&
+      !state.admissions.some(
+        (stay) =>
+          stay.id !== admission.id &&
+          stay.referralId === referral.id &&
+          (stay.state === "pulled" || stay.state === "occupied"),
+      ),
+  );
+}
+
+function closeSendingStayReferrals(
+  state: WardFlowState,
+  admission: Admission,
+  now: Instant,
+  role: WardFlowRole,
+): WardFlowState {
+  const referrals = sendingStayReferrals(state, admission);
+  if (referrals.length === 0) return state;
+  const recordedBy = WARD_FLOW_ROLE_LABELS[role];
+  const notices: Notice[] = [];
+  let count = state.notices.length;
+  const closed = new Map<string, Referral>();
+  for (const referral of referrals) {
+    const destinations = referral.destinations.map((arm) => {
+      if (arm.withdrawnAt !== undefined) return arm;
+      if (arm.state === "accepted" && arm.destination.kind === "psychiatric_ward") {
+        const unitId = arm.acceptedUnitId ?? arm.destination.unitId;
+        notices.push(
+          makeNotice(
+            now,
+            count++,
+            "referral_revoked_ward",
+            { role: "ward", placeId: unitId },
+            { referralId: referral.id, unitId },
+            `This transfer is closed: ${SENDING_WARD_LEFT_REASON}. The patient is not coming${arm.heldBedNumber !== undefined ? ", and the bed held for them is released" : ""}.`,
+          ),
+        );
+        return { ...reopenedWardArm(arm, now), withdrawnAt: now, withdrawalRecordedBy: recordedBy };
+      }
+      if (arm.state === "queued") {
+        if (arm.destination.kind === "psychiatric_ward") {
+          const unitId = arm.destination.unitId;
+          notices.push(
+            makeNotice(
+              now,
+              count++,
+              "ward_request_withdrawn",
+              { role: "ward", placeId: unitId },
+              { referralId: referral.id, unitId },
+              `This transfer request is closed: ${SENDING_WARD_LEFT_REASON}.`,
+            ),
+          );
+        }
+        return { ...arm, withdrawnAt: now, withdrawalRecordedBy: recordedBy };
+      }
+      return arm;
+    });
+    closed.set(referral.id, { ...referral, destinations });
+  }
+  const next: WardFlowState = {
+    ...state,
+    referrals: state.referrals.map((referral) => closed.get(referral.id) ?? referral),
+  };
+  return appendNotices(next, notices);
 }

@@ -3581,4 +3581,32 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audits found the same thing called different names across screens, and a Pull now reached no locked phone until its answer time had already passed.
 - **Boundary:** words and one push only; no layout change. D-218 stands (this applies it everywhere); D-254's am/pm rule and D-181's reason lists are unchanged. Mock-up shots before the PR is marked ready. Synthetic data only.
 
-The next free number is D-330.
+## D-334. The coordinator can withdraw an accepted transfer that has no bed journey (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, project chat ("Yes to all recommendations"), answering questions from the data engine integrity audit (project files `audits-1-dec/engine/`).
+- **Decision:** after the 5-minute Undo has run out, the bed coordinator can still withdraw a ward's acceptance of a referral that has no bed journey and nobody in a bed for it (a ward-to-ward transfer, for example). A reason from the step-back list is required, as for "Withdraw acceptance" on a journey. The answer goes back to waiting, any bed held for it is released in the same act, and the accepting ward and the sending ward are told.
+- **Why:** such a referral had no way out once accepted: Decline said "already accepted" and the referrer could not withdraw it.
+- **Boundary:** coordinator only. A referral with a journey keeps using "Withdraw acceptance" on that journey. Synthetic data only.
+
+## D-335. A transfer closes when the sending ward discharges the patient (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, project chat ("Yes to all recommendations"), answering questions from the data engine integrity audit (project files `audits-1-dec/engine/`).
+- **Decision:** when the sending ward records a patient leaving, a ward-to-ward transfer still open for that stay (accepted, or waiting for an answer) closes in the same act, with the reason "patient left the sending ward". Any bed held for it is released and the wards asked are told. Discharge is not blocked.
+- **Why:** the referral stayed accepted for a patient who had gone, and a bed could still be pulled for them.
+- **Boundary:** only a referral with no bed journey and no stay of its own. Undoing the discharge does not reopen the referral; it is sent again if still needed. Synthetic data only.
+
+## D-336. A pulled bed whose time has run out stays pulled until a person releases it (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, project chat ("Yes to all recommendations"), answering questions from the data engine integrity audit (project files `audits-1-dec/engine/`).
+- **Decision:** keep manual release. The "Pull expired, bed still pulled" alert stays the prompt. The 12-hour total does not release a bed on its own for now.
+- **Why:** a person should decide whether the patient is still coming before a bed is given back.
+- **Boundary:** no product change.
+
+## D-337. Statistics drops the "Open for placement" figure (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, project chat ("Yes to all recommendations"), answering questions from the data engine integrity audit (project files `audits-1-dec/engine/`).
+- **Decision:** remove "Open for placement" (and the same figure shown as "Placeable" and "Open now") from the Statistics overview, network and service screens. "Ready" answers the same question and already takes off pulled and named beds.
+- **Why:** two near-identical bed numbers side by side invite quoting the wrong one.
+- **Boundary:** the executive data still carries the figure; only the screens stop showing it. The audit's two top-strip findings were void (that strip is no longer shown), so its "Out today" question was dropped. Synthetic data only.
+
+The next free number is D-338.
