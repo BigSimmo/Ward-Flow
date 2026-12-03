@@ -74,4 +74,29 @@ describe("the local world of a live shared build", () => {
       expect(isValidSharedWardFlowState(world)).toBe(true);
     },
   );
+  it.each([
+    ["ward", "rph-adult-secure", "syn-quartz-ward-1"],
+    ["ED", "rph-ed", "syn-quartz-ed"],
+  ] as const)(
+    "resolves a cold %s route against the stripped shared networks",
+    async (kind, standardId, fictionalId) => {
+      vi.resetModules();
+      const { knownWardUnit, knownEmergencyDepartment } =
+        await import("@/components/ward-management/ward-known-places");
+      const knownPlace = kind === "ward" ? knownWardUnit : knownEmergencyDepartment;
+
+      expect(knownPlace(standardId)?.id).toBe(standardId);
+      expect(knownPlace(fictionalId)?.id).toBe(fictionalId);
+      expect(knownPlace("unknown-synthetic-place")).toBeUndefined();
+
+      const { scenarioNetwork } = await import("@/components/ward-management/ward-scenarios");
+      const network = scenarioNetwork("wa-synthetic");
+      if (!network) throw new Error("Fictional network is missing");
+      expect(network.sites.some((site) => site.code === "SYN-QUARTZ")).toBe(true);
+      expect(network.sites.flatMap((site) => site.units).every((unit) => unit.allocatable.value === 0)).toBe(true);
+      for (const field of ["patients", "admissions", "movements", "referrals", "bedReleases", "leaveBeds"] as const) {
+        expect(network[field], field).toEqual([]);
+      }
+    },
+  );
 });
