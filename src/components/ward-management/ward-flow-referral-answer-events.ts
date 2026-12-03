@@ -1,5 +1,6 @@
 import { numberedBedKindRefusal } from "./ward-bed-designation";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
+import { RISK_ANSWER_NEEDED } from "./referral-risk-flags";
 import { referralIntakeError, referrerPhoneError } from "./referrals/referral-submission";
 import { alternativeListPosition, alternativesConsideredError } from "./referrals/referral-alternatives";
 import { type AuditDecision } from "./ward-audit";
@@ -679,6 +680,9 @@ export function reduceReferralAnswerEvent(
           return reject(state, event, "RECEIVE_REFERRAL alternatives to admission are recorded by ED or community");
         if (!event.destinations.some((destination) => destination.kind === "psychiatric_ward"))
           return reject(state, event, "RECEIVE_REFERRAL alternatives to admission belong to a ward bed request");
+      }
+      if (event.intake !== undefined && event.intake.riskFlags.length === 0 && event.intake.noKnownRisks !== true) {
+        return reject(state, event, `RECEIVE_REFERRAL: ${RISK_ANSWER_NEEDED}`);
       }
       const sequence = state.frontDoorReferralSequence + 1;
       const created: Referral = {
