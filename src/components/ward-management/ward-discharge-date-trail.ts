@@ -1,3 +1,4 @@
+import { isDelayedDischargeReason, type DelayedDischargeReason } from "./ward-admissions";
 import { dayOf, type Instant } from "./ward-clock";
 
 /**
@@ -16,6 +17,11 @@ type DischargeDateRevision = {
   readonly previousExpectedAt: Instant;
   /** The expected date after the move. */
   readonly expectedAt: Instant;
+  /**
+   * D-339 item 4: an optional reason for the move, chosen from `DELAYED_DISCHARGE_REASONS` (D-101),
+   * never typed. Absent when the person gave none.
+   */
+  readonly reason?: DelayedDischargeReason;
 };
 
 export type DischargeDateTrail = {
@@ -37,13 +43,16 @@ export function nextDischargeDateTrail(
   previousExpectedAt: Instant | null,
   expectedAt: Instant,
   now: Instant,
+  reason?: DelayedDischargeReason,
 ): DischargeDateTrail | undefined {
   if (previousExpectedAt === null) return trail ?? { firstExpectedAt: expectedAt, revisions: [] };
   if (previousExpectedAt === expectedAt) return trail;
   const base = trail ?? { firstExpectedAt: previousExpectedAt, revisions: [] };
   return {
     firstExpectedAt: base.firstExpectedAt,
-    revisions: [...base.revisions, { at: now, previousExpectedAt, expectedAt }].slice(-DISCHARGE_DATE_TRAIL_LIMIT),
+    revisions: [...base.revisions, { at: now, previousExpectedAt, expectedAt, ...(reason ? { reason } : {}) }].slice(
+      -DISCHARGE_DATE_TRAIL_LIMIT,
+    ),
   };
 }
 
@@ -104,6 +113,16 @@ const TRAIL_KEYS = ["firstExpectedAt", "revisions"];
 const REVISION_KEYS = ["at", "previousExpectedAt", "expectedAt"];
 const exactKeys = (value: object, keys: readonly string[]) =>
   Object.keys(value).length === keys.length && Object.keys(value).every((key) => keys.includes(key));
+/** A revision's keys: the three times, and the optional chosen reason (D-339 item 4). */
+const revisionKeysOk = (revision: object) =>
+  exactKeys(
+    revision,
+    "reason" in revision && (revision as { reason?: unknown }).reason !== undefined
+      ? [...REVISION_KEYS, "reason"]
+      : REVISION_KEYS,
+  ) &&
+  ((revision as { reason?: unknown }).reason === undefined ||
+    isDelayedDischargeReason((revision as { reason?: unknown }).reason));
 
 /** A stored trail is finite times only, in the exact shape above, within the bound. */
 export function isDischargeDateTrail(value: unknown): value is DischargeDateTrail {
@@ -118,7 +137,7 @@ export function isDischargeDateTrail(value: unknown): value is DischargeDateTrai
         !!revision &&
         typeof revision === "object" &&
         !Array.isArray(revision) &&
-        exactKeys(revision, REVISION_KEYS) &&
+        revisionKeysOk(revision) &&
         REVISION_KEYS.every((key) => Number.isFinite((revision as Record<string, unknown>)[key])),
     )
   );

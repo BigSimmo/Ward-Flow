@@ -14,6 +14,7 @@ import { currentLegalPosition } from "@/components/ward-management/ward-legal-fo
 import { legalFormOrdered } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { observationSummary } from "@/components/ward-management/ward-observation";
+import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 
 /**
  * DOWNTIME PACK — a frozen, printable snapshot of the network for when the system is unavailable:
@@ -39,6 +40,12 @@ export type DowntimeWard = {
    * held bed); this line is what stops a printed pack reading them as approved leave.
    */
   absentWithoutLeave?: { admissionId: string; person: string; since: Instant }[];
+  /**
+   * D-339 item 7: who is in each bed, as the ward's printed bed list shows it (`bedListRow`), so the
+   * paper can say who is in each bed. Only the desk's own wards are in `wards` (issue #628); an ED
+   * desk has none (R-FIGS-8). Kept with the pack, in tab memory only (D-72).
+   */
+  bedList?: BedListRow[];
 };
 
 type DowntimeEdLine = {
@@ -121,6 +128,8 @@ export type DowntimePackInput = {
   now: Instant;
   /** One identity line for a journey, or for a ward stay (an absence without leave names a stay). */
   identify: (subject: Movement | Admission) => string;
+  /** D-339 item 7: the bed-by-bed rows for one of `bedUnits`, as its printed bed list reads them. */
+  bedList?: (unit: Unit) => BedListRow[];
 };
 
 /** "Armadale ED", one line in a printed row; the full name only when no short name exists. */
@@ -141,7 +150,7 @@ function finiteOrNull(value: Instant | undefined): Instant | null {
 }
 
 export function downtimePack(input: DowntimePackInput): DowntimePack {
-  const { units, bedUnits, admissions, bedReleases, leaveBeds, movements, referrals, now, identify } = input;
+  const { units, bedUnits, admissions, bedReleases, leaveBeds, movements, referrals, now, identify, bedList } = input;
   if (!Array.isArray(bedUnits)) throw new Error("downtimePack needs an explicit bedUnits ward list");
   const namedHolds = networkNamedHolds(movements, referrals);
   const unitName = (id: string | undefined) => (id ? (units.find((unit) => unit.id === id)?.name ?? id) : "");
@@ -164,6 +173,7 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
             return [{ admissionId: stay.id, person: identify(stay), since: bed.absentWithoutLeave!.since }];
           })
           .sort((a, b) => a.since - b.since),
+        ...(bedList ? { bedList: bedList(unit) } : {}),
       };
     })
     .sort((a, b) => a.service.localeCompare(b.service) || a.name.localeCompare(b.name));

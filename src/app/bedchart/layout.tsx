@@ -11,6 +11,7 @@ import {
 import { WardAccessibility } from "@/components/ward-management/shell/ward-accessibility";
 import { WardDetailsLightDismiss } from "@/components/ward-management/shell/ward-details-light-dismiss";
 import { WardActNowNotifier } from "@/components/ward-management/shell/ward-act-now-notifier-lazy";
+import { WardPhoneAlertsPrompt } from "@/components/ward-management/shell/ward-phone-alerts-prompt-lazy";
 import { WardPwaRegistration } from "@/components/ward-management/shell/ward-pwa-registration";
 import { NextBarMount as WardBarMount } from "@/components/ward-management/shell-next/next-bar";
 import { WARD_EARLY_TAP_SCRIPT } from "@/components/ward-management/shell/ward-early-tap";
@@ -232,6 +233,8 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
               <WardRowDensity />
               <WardLiveRegion />
               <WardActNowNotifier />
+              {/* D-339 item 1: asks once per sign-in to turn this phone's alerts on. Renders nothing. */}
+              <WardPhoneAlertsPrompt />
               {/* Reset demo closes any Undo toast still waiting (live walk 16 Nov 2026). Renders nothing. */}
               <WardUndoWorldClear />
               {/* RQ9: the Referral sheet any patient panel's Referral button opens (referral-sheet-bus.ts). */}

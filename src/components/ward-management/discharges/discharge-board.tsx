@@ -479,7 +479,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
       detailRelease.unitId,
       destination,
       s.releaseActor.role === "coordinator" ? "coordinator" : "ward",
-      { awaitingTransport },
+      // D-339 item 3: the typed real time, when one was typed after a recorded outage.
+      { awaitingTransport, ...(departure.happenedAt === undefined ? {} : { happenedAt: departure.happenedAt }) },
     );
     // The completion carries this command's accepted Undo record, including shared saves.
     offerDeparture(
@@ -507,7 +508,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         departure={departure}
         onChoose={(destination) => {
           setDeparture({ releaseId: detailRelease.id, destination });
-          if (!departure.asksFor(destination)) recordDepartureTo(destination, false);
+          if (!departure.asksFor(destination) && !departure.lateBlock) recordDepartureTo(destination, false);
         }}
         onRecord={recordDepartureTo}
       />

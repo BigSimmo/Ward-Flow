@@ -33,6 +33,8 @@ export type EventLogEntry = {
    * says "entered offline, sent 10:45".
    */
   sentAt?: Instant;
+  /** D-339 item 3: the typed real time of a step entered late after an outage (`ward-entered-late.ts`). */
+  happenedAt?: Instant;
 };
 
 /** History's note on a step that waited: "entered offline, sent 10:45". */
@@ -77,6 +79,9 @@ export function eventLogEntryFor(event: WardFlowEvent, accepted: boolean): Event
       if (typeof value === "string" && value.length > 0) entry[field] = value;
     }
   }
+  // D-339 item 3: a step entered late keeps its typed real time, so history can mark it.
+  const happenedAt = Reflect.get(event, "happenedAt");
+  if (typeof happenedAt === "number" && Number.isSafeInteger(happenedAt)) entry.happenedAt = happenedAt;
   // Observation commands name their record inside a closed target, not at the top level.
   if (event.type === "RECORD_OBSERVATION_LEVEL" && event.target && typeof event.target === "object") {
     if (event.target.kind === "movement" && typeof event.target.movementId === "string")

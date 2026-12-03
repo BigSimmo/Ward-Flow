@@ -233,6 +233,18 @@ describe("WardDowntimePackLine (fix plan item 9)", () => {
     expect(screen.queryByTestId("ward-downtime-pack-line")).toBeNull();
   });
 
+  // D-339 item 7: the pack carries who is in each of the desk's own beds, after the counts table.
+  it("draws the bed-by-bed list of the pack's wards on its screen and paper", () => {
+    renderShellWithScreen();
+    const pack = lastDowntimePack()!;
+    const ward = pack.wards.find((row) => (row.bedList ?? []).length > 0)!;
+    expect(ward.bedList).toHaveLength(ward.beds);
+    const tables = screen.getAllByTestId("ward-downtime-bed-list");
+    expect(tables.length).toBeGreaterThan(0);
+    expect(tables[0].textContent).toContain(`${ward.name} bed by bed`);
+    expect(screen.getAllByTestId(`ward-downtime-bed-${ward.unitId}-1`).length).toBeGreaterThan(0);
+  });
+
   it("stays off the pack's own screen, which still follows the schedule", () => {
     route.pathname = "/bedchart/reports/downtime";
     renderShell();
@@ -251,7 +263,8 @@ describe("WardDowntimePackLine (fix plan item 9)", () => {
     });
     expect(screen.queryByTestId("ward-downtime-pack-line")).toBeNull();
     expect(screen.getByTestId("ward-offline-banner").textContent).toMatch(
-      /use the downtime pack printed or saved at 3:00 pm\.$/u,
+      // D-339 item 6: the pack's taken time and this desk's last print, never "printed or saved".
+      /If BedChart stops: downtime pack taken 3:00 pm, never printed here\. Print it now\.$/u,
     );
   });
 

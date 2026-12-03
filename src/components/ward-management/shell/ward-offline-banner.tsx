@@ -1,12 +1,21 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { usePracticeRunning } from "@/components/ward-management/demo-reset/ward-practice-session";
 import { useTrainingMode } from "@/components/ward-management/demo-reset/ward-training-mode";
-import { lastDowntimePack, subscribeDowntimePack } from "@/components/ward-management/reports/downtime-pack";
+import {
+  lastDowntimePack,
+  lastDowntimeSyncAt,
+  subscribeDowntimePack,
+} from "@/components/ward-management/reports/downtime-pack";
 import { useDowntimePackOwner } from "@/components/ward-management/reports/downtime-pack-context";
-import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { lastPrintedByRole } from "@/components/ward-management/ward-downtime-pack-prints";
+import { ownUnits } from "@/components/ward-management/reports/use-own-units";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { useWardSharedSave } from "@/components/ward-management/shell/ward-shared-save-context";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
 import styles from "./ward-offline-banner.module.css";
@@ -35,15 +44,59 @@ function useFullscreenElement(): Element | null {
   return element;
 }
 
-/** Fix plan item 9: offline, the notice names the last downtime pack, the copy to work from on paper. */
-function useLastDowntimePackAt(): number | null {
+/**
+ * Fix plan item 9: offline, the notice names the last downtime pack, the copy to work from on paper.
+ * D-339 item 6: it gives the pack's taken time and this desk's last print, never "printed or saved".
+ */
+function useLastDowntimePack(): { takenAt: Instant; unitIds: readonly string[] } | null {
   const owner = useDowntimePackOwner();
   const worldGeneration = useOptionalWardFlowSelect("worldGeneration")?.worldGeneration;
-  return useSyncExternalStore(
+  const pack = useSyncExternalStore(
     subscribeDowntimePack,
-    () => lastDowntimePack(owner, worldGeneration)?.generatedAt ?? null,
+    () => lastDowntimePack(owner, worldGeneration),
     () => null,
   );
+  return useMemo(
+    () => (pack === null ? null : { takenAt: pack.generatedAt, unitIds: pack.wards.map((ward) => ward.unitId) }),
+    [pack],
+  );
+}
+
+export type OfflineNoticeFacts = {
+  /** When the shared data was last read while online (the pack's "last updated"), or null. */
+  lastUpdatedAt: Instant | null;
+  /** Saves waiting on this page; they go by themselves when the connection returns. */
+  waiting: number;
+  /** When the pack held in this tab was taken, or null when none is held. */
+  packTakenAt: Instant | null;
+  /** When this desk last printed or saved a pack of its wards (the shared print record), or null. */
+  lastPrintedAt: Instant | null;
+  now: Instant;
+};
+
+/** D-339 item 6: the notice's sentences after "You're offline", short and in this order. */
+export function offlineNoticeLines(facts: OfflineNoticeFacts): { status: string; pack: string } {
+  const at = (instant: Instant) => formatInstantWithDay(instant, facts.now);
+  const status = [
+    "You can keep working. Other people's changes will not show until you are back online.",
+    facts.lastUpdatedAt === null ? null : `Last updated ${at(facts.lastUpdatedAt)}.`,
+    facts.waiting > 0
+      ? `${facts.waiting} ${facts.waiting === 1 ? "change" : "changes"} waiting to save. Keep this page open.`
+      : null,
+  ]
+    .filter((line): line is string => line !== null)
+    .join(" ");
+  const printed =
+    facts.lastPrintedAt === null
+      ? "never printed here. Print it now."
+      : `last printed here ${at(facts.lastPrintedAt)}.`;
+  const pack =
+    facts.packTakenAt !== null
+      ? `If BedChart stops: downtime pack taken ${at(facts.packTakenAt)}, ${printed}`
+      : facts.lastPrintedAt !== null
+        ? `If BedChart stops, use the downtime pack last printed here ${at(facts.lastPrintedAt)}.`
+        : "If BedChart stops: no downtime pack printed here yet.";
+  return { status, pack };
 }
 
 /**
@@ -119,10 +172,23 @@ function ExecutiveOfflineNotice() {
 function WardOfflineNotice() {
   const online = useOnlineStatus();
   const fullscreenElement = useFullscreenElement();
-  const lastPackAt = useLastDowntimePackAt();
+  const pack = useLastDowntimePack();
   // Outside the provider there is no pack, so the fallback clock is never shown.
   const now = useWardFlowClock(0);
+  const read = useOptionalWardFlowSelect("units", "downtimePackPrints", "worldGeneration");
+  const access = useEffectiveWardAccess();
+  const role = useRouteRole();
+  const waiting = useWardSharedSave()?.pendingCount ?? 0;
   if (online) return null;
+  // This desk's wards: the held pack's, or the desk's own when no pack is held (issue #628).
+  const unitIds = pack?.unitIds ?? (read ? ownUnits(access, read.units).map((unit) => unit.id) : []);
+  const lines = offlineNoticeLines({
+    lastUpdatedAt: read ? lastDowntimeSyncAt(read.worldGeneration ?? null, now) : null,
+    waiting,
+    packTakenAt: pack?.takenAt ?? null,
+    lastPrintedAt: lastPrintedByRole(read?.downtimePackPrints, unitIds, role),
+    now,
+  });
   const banner = (
     <p
       className={styles.banner}
@@ -131,12 +197,10 @@ function WardOfflineNotice() {
       data-wf-offline-note=""
       style={fullscreenElement ? FULLSCREEN_PLACEMENT : undefined}
     >
-      {/* Audit four #84 (28 Nov 2026): shorter, and the pack's time stays (the safety fact, D-72). */}
-      {"You're offline. You can keep working. Other people's changes will not show until you are back online. "}
-      <span className={styles.bannerPack}>
-        {lastPackAt === null
-          ? "If BedChart stops, use the latest downtime pack printed or saved."
-          : `If BedChart stops, use the downtime pack printed or saved at ${formatInstantWithDay(lastPackAt, now)}.`}
+      {/* Audit four #84 (28 Nov 2026): short sentences; D-339 item 6: the pack's taken and printed times. */}
+      {`You're offline. ${lines.status} `}
+      <span className={styles.bannerPack} data-testid="ward-offline-banner-pack">
+        {lines.pack}
       </span>
     </p>
   );
