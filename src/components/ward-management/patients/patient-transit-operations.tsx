@@ -52,6 +52,7 @@ import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import {
   ChipGroup,
+  Button,
   FilterChip,
   ListPicker,
   StateLine,
@@ -91,8 +92,13 @@ import {
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
-import { calendarDateOf, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
-import { PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
+import { calendarDateOf } from "@/components/ward-management/ward-clock";
+import {
+  pullHoldStatusLine,
+  pullHoldSummary,
+  transportBookingHoldRefusal,
+} from "@/components/ward-management/ward-bed-hold";
+import { canExtendPullAtStage } from "@/components/ward-management/ward-bed-hold-extension";
 import { historyLineWording } from "@/components/ward-management/ward-history-lines";
 import { observationEditingToken } from "@/components/ward-management/ward-flow-observation-events";
 import {
@@ -347,6 +353,9 @@ export function PatientTransitOperations({
     !movement.acceptedUnitId;
   const job = movement.transport;
   const activeJob = job && job.cancelledAt === undefined;
+  const canAttemptBooking =
+    open && (movement.stage === "pulled" || movement.stage === "handover_ready") && !activeJob && bookOffered;
+  const holdRefusal = canAttemptBooking ? transportBookingHoldRefusal(movement, now) : undefined;
   const noTransport = movement.transportNeed?.needed === false && !activeJob;
   // A9-12 (Audit 9, 13 Nov 2026): the cancel the release hint names, here on the patient page. The
   // coordinator and the ED may cancel any job the engine would (CANCEL_TRANSPORT); other desks ask.
@@ -370,7 +379,7 @@ export function PatientTransitOperations({
     : movement.referredUnitIds.length === 0
       ? "No open ward referrals to withdraw"
       : null;
-  const remaining = movement.pullExpiresAt === undefined ? undefined : movement.pullExpiresAt - now;
+  const pullTime = open ? pullHoldStatusLine(movement, now) : undefined;
   // D-192 (shared design parts item 4): after the toast, the Bed row keeps a quiet "Undo pull · until
   // 14:47" for the rest of the Undo window. The same guarded undo as the toast: it releases only this
   // pull, as made in error, and the engine refuses it once the pull is released or replaced.
@@ -949,17 +958,9 @@ export function PatientTransitOperations({
           )}
           {/* F-106 (A14-04): once the person has arrived, or the journey is closed, the bed is no
               longer held for them, so the pull timer goes with it rather than lingering until Esc. */}
-          {open && remaining === undefined && movement.stage === "pulled" && (
-            // D-187 (F-46): a pull with no limit recorded says so, never a default.
+          {pullTime && (
             <p className={styles.hold} role="status" data-testid="ward-patient-transit-pull-timer">
-              Bed pulled · {PULL_NO_LIMIT_RECORDED}
-            </p>
-          )}
-          {open && remaining !== undefined && (
-            <p className={styles.hold} role="status" data-testid="ward-patient-transit-pull-timer">
-              {remaining <= 0
-                ? "Pull time limit passed. The bed stays pulled until released or given a new limit."
-                : `Bed pulled · ${splitDuration(remaining)} left · Pull time limit ${formatInstantWithDay(movement.pullExpiresAt!, now)}${movement.pullExtensions?.length ? " · extended" : ""}`}
+              {pullTime}
             </p>
           )}
           {rowUndoPull && !pullToastShowing ? (
@@ -980,7 +981,7 @@ export function PatientTransitOperations({
               }
             />
           ) : null}
-          {open && movement.stage === "pulled" && (
+          {open && canExtendPullAtStage(movement, admissions) && (
             <ExtendHoldControl
               movement={movement}
               dispatch={dispatch}
@@ -991,14 +992,15 @@ export function PatientTransitOperations({
           )}
           {/* The booked provider, CAD number, quoted ETA and escort show once, in the Transport block
               below this workspace (device audit, 11 Oct 2026). */}
-          {open && movement.stage === "pulled" && !job && !booking && bookOffered && (
-            <button
+          {canAttemptBooking && !booking && (
+            <Button
               ref={bookTriggerRef}
-              type="button"
+              variant="pri"
               className={styles.primary}
-              {...bookGate.buttonProps}
+              aria-disabled={holdRefusal !== undefined || !bookGate.allowed}
+              aria-describedby={holdRefusal ? `${movement.id}-booking-hold` : bookGate.buttonProps["aria-describedby"]}
               onClick={() => {
-                if (!bookGate.allowed) return;
+                if (!bookGate.allowed || holdRefusal) return;
                 setBookingAnswers(BLANK_TRANSPORT_BOOKING);
                 setBookingLegalReason("");
                 bookingSave.forget();
@@ -1007,10 +1009,12 @@ export function PatientTransitOperations({
               }}
             >
               Record transport booking
-            </button>
+            </Button>
           )}
-          {open && movement.stage === "pulled" && !job && !booking && bookOffered && bookGate.note}
-          {booking && !job && (
+          {canAttemptBooking &&
+            !booking &&
+            (holdRefusal ? <p id={`${movement.id}-booking-hold`}>{holdRefusal}</p> : bookGate.note)}
+          {booking && canAttemptBooking && (
             // CS3-01: a page <form> is held against the board from its first touch. The shared booking
             // form books only from its own button, so Enter in a field must never submit here.
             <form ref={formRef} className={styles.booking} noValidate onSubmit={(e) => e.preventDefault()}>
@@ -1024,11 +1028,12 @@ export function PatientTransitOperations({
                 patientName={patientName}
                 now={now}
                 testIds={{ prefix: "ward-transit", suffix: movement.id }}
-                blockedReason={bookGate.allowed ? undefined : (bookGate.reason ?? "You cannot book transport here.")}
+                blockedReason={bookGate.allowed ? holdRefusal : (bookGate.reason ?? "You cannot book transport here.")}
+                note={bookGate.allowed && holdRefusal && <p role="status">{holdRefusal}</p>}
                 pending={bookingSave.pending}
                 error={bookingSave.error}
                 onSubmit={(answers) => {
-                  if (!bookGate.allowed) return;
+                  if (!bookGate.allowed || holdRefusal) return;
                   noteAttempt();
                   bookingSave.submit(
                     () =>
@@ -1525,13 +1530,7 @@ export function PatientTransitOperations({
             <BedSingle size={18} aria-hidden="true" />
             <span>Bed reservation</span>
             <strong>{heldBed ? (heldBed.state === "occupied" ? "Occupied" : "Bed pulled") : "No bed pulled"}</strong>
-            <small>
-              {remaining === undefined
-                ? "No pull expiry recorded"
-                : remaining <= 0
-                  ? "Pull expired · review required"
-                  : `${splitDuration(remaining)} remaining`}
-            </small>
+            <small>{pullHoldSummary(movement.pullExpiresAt, now)}</small>
           </div>
           <div>
             <ShieldCheck size={18} aria-hidden="true" />

@@ -129,6 +129,7 @@ describe("Needs you card (notes items 6 and 7)", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <MyListCard
+          pull={{ pulling: undefined, setPulling: vi.fn(), kept: [], undo: vi.fn() }}
           act={[]}
           since={<p data-testid="since-stub">Since 07:00</p>}
           referrals={[referral]}

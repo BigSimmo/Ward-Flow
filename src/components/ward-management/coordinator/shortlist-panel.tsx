@@ -12,7 +12,7 @@ import {
   NEXT_FORM_TO_RECORD,
 } from "../ward-legal-form-progression";
 
-import { Check, CircleCheck, CircleAlert, ChevronDown, ChevronUp, Info } from "lucide-react";
+import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { createPortal, flushSync } from "react-dom";
 import { movementHref, patientHref, unitHref } from "@/components/ward-management/shell/ward-facade";
@@ -77,7 +77,7 @@ import {
   needsNoRecordedReason,
   restrictionNotice,
 } from "@/components/ward-management/ward-derivations";
-import { checkedGates, eligibility, gateMark, type GateResult } from "@/components/ward-management/ward-eligibility";
+import { checkedGates, eligibility, type GateResult } from "@/components/ward-management/ward-eligibility";
 import {
   ARRIVAL_MODE_LABELS,
   genderReviewNeeded,
@@ -133,7 +133,7 @@ import {
   capacityLine,
   Fact,
   focusFirstCandidate,
-  GATE_LABELS,
+  ShortlistGateResults,
   GLOSSARY_LINK_TEXT,
   InlineFact,
   LEGAL_STATUS_OPTIONS,
@@ -2208,46 +2208,7 @@ export function ShortlistPanel({
                   : `${activeNotice.text}. The security check below passes, but placing an open-status patient on a locked ward is a decision for a human, not a match.`}
               </p>
             ) : null}
-            {sortedGates.length === 0 ? (
-              <p id="ward-shortlist-gate-list" className={styles.placeholder}>
-                Select a candidate unit.
-              </p>
-            ) : (
-              <>
-                <ol id="ward-shortlist-gate-list" className={styles.shortlistGateList}>
-                  {sortedGates.map((gate) => (
-                    <li
-                      key={gate.gate}
-                      data-testid={`ward-gate-${gate.gate}`}
-                      data-pass={String(gate.pass)}
-                      data-mark={gateMark(gate)}
-                      className={styles.shortlistGateRow}
-                    >
-                      {gateMark(gate) === "info" ? (
-                        <Info aria-hidden="true" />
-                      ) : gate.pass ? (
-                        <CircleCheck aria-hidden="true" className={styles.shortlistGateIconOk} />
-                      ) : (
-                        <CircleAlert aria-hidden="true" className={styles.shortlistGateIconBad} />
-                      )}
-                      <span className={styles.shortlistGateLabel}>{GATE_LABELS[gate.gate]}</span>
-                      <strong
-                        className={
-                          gateMark(gate) === "info"
-                            ? undefined
-                            : gate.pass
-                              ? styles.shortlistGateVerdictOk
-                              : styles.shortlistGateVerdictBad
-                        }
-                      >
-                        {gateMark(gate) === "info" ? "For information" : gate.pass ? "Met" : "Not met"}
-                      </strong>
-                      <span className={styles.shortlistGateDetail}>{gate.detail}</span>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            )}
+            <ShortlistGateResults gates={sortedGates} />
           </details>
         );
       })()}

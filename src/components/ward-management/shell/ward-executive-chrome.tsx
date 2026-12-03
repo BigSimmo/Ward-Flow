@@ -40,7 +40,6 @@ import { SharedSessionContext } from "./ward-shared-session-context";
 import { useEffectiveWardAccess } from "./ward-access-store";
 import { NETWORK_SCOPE_WORD, figureScopeWords } from "@/components/ward-management/figures/figure-scope-words";
 import {
-  WardAccessBanner,
   WardAccessGate,
   WardIdleLock,
   WardPrintFooter,
@@ -840,7 +839,6 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
           </WardBarFrame>
           <div className={layout.bannerHolder} data-wf-bar-notes="">
             <WardOfflineBanner />
-            <WardAccessBanner />
           </div>
           <WardAccessGate>
             <WardGround>{children}</WardGround>

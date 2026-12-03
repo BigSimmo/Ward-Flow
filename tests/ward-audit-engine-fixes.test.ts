@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { currentBookingPull } from "./helpers/ward-current-pull";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { commandScopeRefusal } from "@/components/ward-management/ward-access-state";
@@ -210,7 +211,10 @@ describe("BOOK_TRANSPORT booker checks (items 8 and 9)", () => {
 
   it("accepts the community team that sent the journey", () => {
     const { state, movementId } = communityJourney();
-    const after = book(state, movementId, { role: "community", actingPlaceId: COMMUNITY_TEAM_PAGES[0]!.id });
+    const after = book(currentBookingPull(state, movementId), movementId, {
+      role: "community",
+      actingPlaceId: COMMUNITY_TEAM_PAGES[0]!.id,
+    });
     expect(after.rejections).toEqual([]);
   });
 
@@ -239,6 +243,7 @@ describe("BOOK_TRANSPORT booker checks (items 8 and 9)", () => {
 
   it("still lets the origin ED book", () => {
     const state = seed();
-    expect(book(state, pulled(state).id, { role: "ed" }).rejections).toEqual([]);
+    const { id } = pulled(state);
+    expect(book(currentBookingPull(state, id), id, { role: "ed" }).rejections).toEqual([]);
   });
 });

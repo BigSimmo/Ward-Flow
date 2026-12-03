@@ -990,7 +990,7 @@ const seededMovements: Movement[] = [
     owner: "ED mental health team",
     referredUnitIds: [],
     declines: [],
-    blocker: "No locked bed available within reach of home",
+    blocker: "No blocker",
     withdrawnReferrals: [],
     unwinds: [],
     stageChanges: [],

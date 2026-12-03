@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { currentBookingPull } from "./helpers/ward-current-pull";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -308,15 +309,16 @@ describe("SV-2 community transport dialogs (shared mode)", () => {
     fake.connection = sharedConnection(dispatch);
     const seed = seedWardFlowStateAt(0);
     const movement = seed.movements.find((m) => m.stage === "pulled" && m.transport === undefined)!;
+    const snapshot = fake.connection.snapshot!;
+    const state = currentBookingPull(snapshot.payload.state as typeof seed, movement.id);
+    snapshot.payload.state = JSON.parse(JSON.stringify(state));
     if (booked) {
       // The shared board already holds this team's booking, so the cancel dialog is offered.
-      const state = fake.connection.snapshot!.payload.state as typeof seed;
-      const held = state.movements.find((m) => m.id === movement.id)!;
       const withJob = wardFlowReducer(state, {
         type: "BOOK_TRANSPORT",
         role: "community",
         now: NOW_ANCHOR,
-        movementId: held.id,
+        movementId: movement.id,
         actingPlaceId: TEAM.id,
         provider: TRANSPORT_PROVIDERS[0]!,
         escortRequired: false,
@@ -324,7 +326,7 @@ describe("SV-2 community transport dialogs (shared mode)", () => {
         transportLegalStatus: "voluntary",
         estimatedAt: NOW_ANCHOR + 30,
       });
-      fake.connection.snapshot!.payload.state = JSON.parse(JSON.stringify(withJob));
+      snapshot.payload.state = JSON.parse(JSON.stringify(withJob));
     }
     const referral = referralNamingTeam();
     const admission = {

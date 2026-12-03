@@ -23,13 +23,18 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+import * as leaveGuard from "@/components/ward-management/shell/ward-leave-guard";
 import { ToastProvider } from "@/components/wf/toast-provider";
 import {
   DESK_SWITCH_WAIT_MS,
   OperatorSwitcherModal,
 } from "@/components/ward-management/settings/operator-switcher-modal";
 import { WardAccessGate, WardAccessScope } from "@/components/ward-management/shell/ward-access";
-import { resetWardAccessStoreForTests } from "@/components/ward-management/shell/ward-access-store";
+import {
+  readWardAccessSnapshot,
+  resetWardAccessStoreForTests,
+  setWardAccess,
+} from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -69,6 +74,36 @@ afterEach(() => {
 });
 
 describe("a desk switch on its way", () => {
+  it("previews Executive by default and keeps the original coordinator's service scope", () => {
+    const original = { role: "coordinator", scope: { kind: "service", service: "East Metro" } } as const;
+    act(() => setWardAccess(original));
+    switchToExecutive();
+    expect(readWardAccessSnapshot()).toMatchObject({
+      access: { role: "executive", scope: original.scope },
+      previewOf: original,
+    });
+    expect(nav.push).toHaveBeenCalledWith("/bedchart/statistics");
+  });
+
+  it("cancels a pending Executive switch if the coordinator's scope changes", () => {
+    let approve: (() => void) | undefined;
+    const guard = vi.spyOn(leaveGuard, "confirmLeavingShell").mockImplementation((proceed) => {
+      approve = proceed;
+      return false;
+    });
+    try {
+      switchToExecutive();
+      expect(approve).toBeTypeOf("function");
+      const restricted = { role: "coordinator", scope: { kind: "service", service: "East Metro" } } as const;
+      act(() => setWardAccess(restricted));
+      act(() => approve?.());
+      expect(readWardAccessSnapshot()).toMatchObject({ access: restricted, previewOf: null });
+      expect(nav.push).not.toHaveBeenCalled();
+    } finally {
+      guard.mockRestore();
+    }
+  });
+
   it("says the desk is opening on the page it left, not that the page is closed", () => {
     switchToExecutive();
     expect(nav.push).toHaveBeenCalledWith("/bedchart/statistics");

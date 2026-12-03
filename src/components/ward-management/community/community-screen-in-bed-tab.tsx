@@ -10,9 +10,10 @@
 
 import { daysInBed, type Admission } from "@/components/ward-management/ward-admissions";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { SrOnly, StatusGlyph, buttonClass } from "@/components/wf";
+import { Button, SrOnly, StatusGlyph, buttonClass } from "@/components/wf";
 import { daysBetween, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
+import { transportBookingHoldRefusal } from "@/components/ward-management/ward-bed-hold";
 import { WardTable } from "@/components/ward-management/ward-table/ward-table";
 import styles from "./community.module.css";
 import { DEMO_COMMUNITY_INPATIENTS } from "./community-demo-cohort";
@@ -336,14 +337,15 @@ export function CommunityScreenInBedTab({ view }: { view: CommunityScreenView })
                             >
                               <div className={styles.rowActions}>
                                 {canBook && movement ? (
-                                  <button
+                                  <Button
                                     type="button"
-                                    className={buttonClass({ variant: "pri" })}
+                                    variant="pri"
+                                    disabledReason={transportBookingHoldRefusal(movement, now)}
                                     data-testid={`ward-community-book-transport-${admission.movementId}`}
                                     onClick={() => openTransportBook(admission.movementId!)}
                                   >
                                     Record booking
-                                  </button>
+                                  </Button>
                                 ) : null}
                                 {ownUncollectedBooking ? (
                                   <button

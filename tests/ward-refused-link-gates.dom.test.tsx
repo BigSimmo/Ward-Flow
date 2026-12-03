@@ -39,6 +39,7 @@ function renderCard() {
   return render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <MyListCard
+        pull={{ pulling: undefined, setPulling: vi.fn(), kept: [], undo: vi.fn() }}
         act={[entry]}
         referrals={[]}
         units={[]}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { currentBookingPull } from "./helpers/ward-current-pull";
 import { providerNeedsCadNumber } from "../src/components/ward-management/ward-cad-number";
 import { seedWardFlowState, wardFlowReducer } from "../src/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
@@ -11,8 +12,12 @@ import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 const NOW = NOW_ANCHOR;
 
-function book(provider: string, cadNumber: string | undefined) {
-  return wardFlowReducer(seedWardFlowState(), {
+function book(
+  provider: string,
+  cadNumber: string | undefined,
+  state = currentBookingPull(seedWardFlowState(), "WF-004"),
+) {
+  return wardFlowReducer(state, {
     type: "BOOK_TRANSPORT",
     role: "coordinator",
     now: NOW,
@@ -51,6 +56,6 @@ describe("transport without a dispatch service", () => {
   it("books a dispatched service with CAD to follow, and still refuses a placeholder from anyone", () => {
     // CAD to follow (Josh, 27 Oct 2026): `tests/ward-transport-cad-to-follow.test.ts`.
     expect(book("Ambulance (St John)", "").rejections).toEqual([]);
-    expect(book("Family or carer", "TBC").rejections[0]?.reason).toContain("cadNumber refused");
+    expect(book("Family or carer", "TBC", seedWardFlowState()).rejections[0]?.reason).toContain("cadNumber refused");
   });
 });
