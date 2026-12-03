@@ -560,6 +560,14 @@ export function communityDestinations(team: string, purpose: CommunityReferralPu
   return purpose ? [{ kind: "community_team" as const, teamName: team, purpose }] : [];
 }
 
+export function wardRecipientLabels(destinations: ReferralDestination[], wards: WardCapacityRecord[]): string[] {
+  return destinations.flatMap((destination) => {
+    if (destination.kind !== "psychiatric_ward") return [];
+    const ward = wards.find((record) => record.unitId === destination.unitId);
+    return ward ? [`${ward.hospital} · ${ward.name}`] : [];
+  });
+}
+
 /** The one chosen community team or department, named; a team says what it is for once chosen (D-74). */
 export function singleRecipientLabel(
   community: boolean,

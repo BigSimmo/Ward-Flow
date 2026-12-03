@@ -110,7 +110,7 @@ import {
   PATIENT_KEY_PREFIX,
   sampleProfile,
   ageSexLabel,
-  type WardCapacityRecord,
+  wardRecipientLabels,
   useWardCapacity,
   type DrawerCategory,
   type DrawerSection,
@@ -785,14 +785,7 @@ export function useWardReferralDrawerState({
   const recipientLabels = coordinatorToPlace
     ? [COORDINATOR_TO_PLACE]
     : destType === "ward"
-      ? selectedDestinations
-          .map((destination) =>
-            destination.kind === "psychiatric_ward"
-              ? capacityRecords.find((unit) => unit.unitId === destination.unitId)
-              : undefined,
-          )
-          .filter((unit): unit is WardCapacityRecord => !!unit)
-          .map((unit) => `${unit.hospital} · ${unit.name}`)
+      ? wardRecipientLabels(selectedDestinations, capacityRecords)
       : selectedRecipient
         ? [singleRecipientLabel(destType === "community", selectedRecipient, communityPurpose)]
         : [];
