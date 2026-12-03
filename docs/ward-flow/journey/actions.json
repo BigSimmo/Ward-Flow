@@ -4540,7 +4540,7 @@
         {
           "path": "src/components/ward-management/hub/hub-screen.tsx",
           "line": 726,
-          "sha256": "21fd617db3763451dee51ce22cf9b89bb5681631c5bcb2d0c39828440e46e19f"
+          "sha256": "2d4ab36866eea7accdaf1d8e7718ae4bbaeedb093918ad1a94ac0941f018e42a"
         },
         {
           "path": "src/components/ward-management/capacity/capacity-ward-drawer.tsx",

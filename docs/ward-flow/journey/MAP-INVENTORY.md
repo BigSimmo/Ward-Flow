@@ -910,7 +910,7 @@ Source-contract SHA256: 9b9789b2648958e6eeb4d4f57d80b4aca9b8385aa2e4c67edfefd685
   tests: tests/ward-audit-s3-restrictive-practice-departure.test.ts
   Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:62; SHA256 ef1dab66938b6e2091e06a26ec77101d32878e27857573a3206f48172a22e79d
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:352; SHA256 b357237194260b8d4217cdcb662fef206299b560c73cc14b8d2d8e47f7e80488
-  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:157; SHA256 cc1c29ee17fc458e66078e4ba2268d0f661436fb191d5dad56a3914c81baec2e
+  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:157; SHA256 81c00374c11d82553f1e97bdb86f6031ea14bac7ab407c509cc070a412775174
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - RECORD_RESTRICTIVE_PRACTICE_END — modelled; event roles: ward, coordinator
   Source-reviewed command model: Same episode stamped with typed endedAt.
@@ -930,7 +930,7 @@ Source-contract SHA256: 9b9789b2648958e6eeb4d4f57d80b4aca9b8385aa2e4c67edfefd685
   tests: tests/ward-restrictive-practice.test.ts
   Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:98; SHA256 ef1dab66938b6e2091e06a26ec77101d32878e27857573a3206f48172a22e79d
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:353; SHA256 b357237194260b8d4217cdcb662fef206299b560c73cc14b8d2d8e47f7e80488
-  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:169; SHA256 cc1c29ee17fc458e66078e4ba2268d0f661436fb191d5dad56a3914c81baec2e
+  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:169; SHA256 81c00374c11d82553f1e97bdb86f6031ea14bac7ab407c509cc070a412775174
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - RECORD_RESTRICTIVE_PRACTICE_FOLLOW_UP — modelled; event roles: ward, coordinator
   Reviewed command model: marks or clears one follow-up task on an ended restrictive-practice episode.
@@ -966,7 +966,7 @@ Source-contract SHA256: 9b9789b2648958e6eeb4d4f57d80b4aca9b8385aa2e4c67edfefd685
   tests: tests/ward-restrictive-practice.test.ts
   Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:143; SHA256 ef1dab66938b6e2091e06a26ec77101d32878e27857573a3206f48172a22e79d
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:356; SHA256 b357237194260b8d4217cdcb662fef206299b560c73cc14b8d2d8e47f7e80488
-  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:183; SHA256 cc1c29ee17fc458e66078e4ba2268d0f661436fb191d5dad56a3914c81baec2e
+  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:183; SHA256 81c00374c11d82553f1e97bdb86f6031ea14bac7ab407c509cc070a412775174
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - SET_SECLUSION_ROOM_STATUS — modelled; event roles: ward, bed_manager, coordinator
   Source-reviewed command model: seclusionRoom replaced with status, time and desk label.
@@ -984,7 +984,7 @@ Source-contract SHA256: 9b9789b2648958e6eeb4d4f57d80b4aca9b8385aa2e4c67edfefd685
   tests: tests/ward-restrictive-practice.test.ts
   Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:164; SHA256 ef1dab66938b6e2091e06a26ec77101d32878e27857573a3206f48172a22e79d
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:357; SHA256 b357237194260b8d4217cdcb662fef206299b560c73cc14b8d2d8e47f7e80488
-  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:207; SHA256 cc1c29ee17fc458e66078e4ba2268d0f661436fb191d5dad56a3914c81baec2e
+  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:207; SHA256 81c00374c11d82553f1e97bdb86f6031ea14bac7ab407c509cc070a412775174
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - MARK_CANCELLED_MOVE_CHECK — modelled; event roles: coordinator, ward
   Source-reviewed command model: Selected itemâ€™s mark replaced with addressed/not_applicable and time/desk.
