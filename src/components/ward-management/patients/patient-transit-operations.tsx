@@ -995,7 +995,6 @@ export function PatientTransitOperations({
           {canAttemptBooking && !booking && (
             <Button
               ref={bookTriggerRef}
-              type="button"
               variant="pri"
               className={styles.primary}
               aria-disabled={holdRefusal !== undefined || !bookGate.allowed}
