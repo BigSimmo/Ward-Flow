@@ -9,3 +9,6 @@ After merging `main` at `30be6d0d`, `/bedchart` (Home) measured 625.0 KB against
 **Why it grew.** The new `WITHDRAW_REFERRAL_ACCEPTANCE` handler and the sending-ward closure on `RECORD_LEAVING` are engine code that every screen loads (about 0.4 KB).
 
 **Trim.** The withdraw dialog first added 7.3 KB to the Referrals board; it now loads only when the button is pressed, which brought that screen back under its budget. The engine code is shared reducer logic and cannot be split per screen.
+
+**Combined audit build (4 Dec).** PR #1773 retains all nine phone budgets from main at
+`72bb37eed`. The earlier measurements above describe the individual feature branch.

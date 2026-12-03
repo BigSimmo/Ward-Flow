@@ -26,3 +26,6 @@ After the same merge, CI measured two more screens just over: `/bedchart/referra
 
 **After merging PR #1762 from main (3 Dec).** This PR's small raises are kept on top of #1762's new
 limits: Referrals 622.4 → 622.8, ED 577.9 → 578.2, Ward 671.8 → 672.0 and ED arm 718.1 → 718.3 KB.
+
+**Combined audit build (4 Dec).** PR #1773 retains all nine phone budgets from main at
+`72bb37eed`. The earlier measurements above describe the individual feature branch.
