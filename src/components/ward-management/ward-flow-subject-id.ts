@@ -107,6 +107,7 @@ export function subjectId(event: WardFlowEvent): string {
     case "RECORD_REPATRIATION":
       return event.admissionId;
     case "END_LEAVE_BED":
+    case "CHANGE_LEAVE_RETURN_TIME":
       return event.leaveBedId;
     case "RECORD_ABSENT_WITHOUT_LEAVE":
     case "RECORD_ABSENCE_STEP":

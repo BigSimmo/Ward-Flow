@@ -873,6 +873,21 @@ const BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = [
       return leaveBed ? { type: "END_LEAVE_BED", leaveBedId: leaveBed.id, actingUnitId: leaveBed.unitId } : null;
     },
   ],
+  [
+    1,
+    // D-332 item 12: a retyped leave return time, sometimes not later than now (refused).
+    (state, random) => {
+      const leaveBed = pick(random, state.leaveBeds);
+      return leaveBed
+        ? {
+            type: "CHANGE_LEAVE_RETURN_TIME",
+            leaveBedId: leaveBed.id,
+            actingUnitId: leaveBed.unitId,
+            expectedReturn: currentNow + int(random, -60, 2880),
+          }
+        : null;
+    },
+  ],
   [1, admissionEvent("RECORD_ABSENT_WITHOUT_LEAVE", ["occupied"])],
   [1, admissionEvent("UNDO_ABSENT_WITHOUT_LEAVE", ["occupied"])],
   [1, admissionEvent("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT", ["occupied"])],

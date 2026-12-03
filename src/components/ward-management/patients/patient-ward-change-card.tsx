@@ -15,7 +15,8 @@ import {
 import type { RoleLimit } from "@/components/ward-management/ward-role-gate";
 import styles from "./patient-ward-change-card.module.css";
 
-export type WardChangeForm = "none" | "leave" | "discharge";
+/** "return": D-331 item 12, "Change return time" while the person is on leave. */
+export type WardChangeForm = "none" | "leave" | "discharge" | "return";
 export type LeaveKind = "off_ward" | "medical_trip";
 
 const LEAVE_DAYS = [0, 1, 2, 3, 7] as const;
@@ -78,6 +79,7 @@ export function PatientWardChangeCard({
   leaveLegal,
   embedded = false,
   onMarkAbsent,
+  onChangeReturn,
 }: {
   now: Instant;
   dayZero: Date;
@@ -109,6 +111,11 @@ export function PatientWardChangeCard({
   embedded?: boolean;
   /** Mark absent, moved here from the old Leave cell so the On ward card has one action row. */
   onMarkAbsent?: () => void;
+  /**
+   * D-331 (Josh, 2 Dec 2026), item 12: given while the person is on leave. The row then offers only
+   * "Change return time", a typed day and time like Start leave's; the earlier time is kept.
+   */
+  onChangeReturn?: (expectedReturn: Instant) => void;
 }) {
   const [time, setTime] = useState("");
   const [day, setDay] = useState(0);
@@ -139,11 +146,15 @@ export function PatientWardChangeCard({
   // Form rule (design audit, Josh's card 3, 5 Nov 2026), as on the bed drawer: a discharge time
   // that has passed warns and still saves as typed. A leave return time stays future-only.
   const canSave = parsed !== undefined && (future || form === "discharge") && (form !== "leave" || kind !== "");
+  const leaveTime = form === "leave" || form === "return";
+  const formTitle = form === "leave" ? "Start leave" : form === "return" ? "Change return time" : "Set discharge date";
+  const saveLabel = form === "leave" ? "Record leave" : form === "return" ? "Save return time" : "Save date";
   // F-54 (A9-35): `null` is a change this desk can never record, so its button is left out.
   const leaveLimit = roleLimit("RECORD_LEAVE_BED");
   const edLimit = roleLimit("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT");
   const dischargeLimit = roleLimit("UPDATE_EXPECTED_DISCHARGE");
   const absentLimit = roleLimit("RECORD_ABSENT_WITHOUT_LEAVE");
+  const returnLimit = roleLimit("CHANGE_LEAVE_RETURN_TIME");
 
   function toggle(next: Exclude<WardChangeForm, "none">) {
     if (pending) return;
@@ -156,7 +167,23 @@ export function PatientWardChangeCard({
     setCustomTime(false);
   }
 
-  const chipRow = (
+  const chipRow = onChangeReturn ? (
+    <div className={styles.changeRow}>
+      {returnLimit === null ? null : (
+        <Button
+          className={styles.tap}
+          size="sm"
+          icon={CalendarDays}
+          aria-pressed={form === "return"}
+          disabledReason={pending ? "Saving change…" : returnLimit}
+          reasonDisplay="tooltip"
+          onClick={() => toggle("return")}
+        >
+          Change return time
+        </Button>
+      )}
+    </div>
+  ) : (
     <div className={styles.changeRow}>
       {leaveLimit === null ? null : (
         <Button
@@ -218,14 +245,15 @@ export function PatientWardChangeCard({
     <form
       id={`${baseId}-pn-ward-change-form`}
       className={isPhone ? styles.phSheetForm : styles.changeForm}
-      aria-label={form === "leave" ? "Start leave" : "Set discharge date"}
+      aria-label={formTitle}
       onSubmit={(event) => {
         event.preventDefault();
         if (pending || !canSave || parsed === undefined) return;
         if (form === "leave") {
           if (kind === "") return;
           onRecordLeave(parsed, kind, leaveLegal?.onOrder ? authorised : undefined);
-        } else onSaveDischarge(parsed);
+        } else if (form === "return") onChangeReturn?.(parsed);
+        else onSaveDischarge(parsed);
       }}
     >
       {form === "leave" && leaveLegal ? (
@@ -325,7 +353,7 @@ export function PatientWardChangeCard({
                 if (!pending) setDay(Number(event.target.value));
               }}
             >
-              {(form === "leave" ? LEAVE_DAYS : DISCHARGE_DAYS).map((option) => (
+              {(leaveTime ? LEAVE_DAYS : DISCHARGE_DAYS).map((option) => (
                 <option key={option} value={option}>
                   {dayOptionLabel(option, now, dayZero)}
                 </option>
@@ -333,7 +361,7 @@ export function PatientWardChangeCard({
             </select>
           </label>
           <label className={styles.changeField}>
-            <span>{form === "leave" ? "Expected back time" : "Expected discharge time"}</span>
+            <span>{leaveTime ? "Expected back time" : "Expected discharge time"}</span>
             {/* Typed in a plain box, 24-hour or am/pm (D-254), never the browser's time picker (Josh, 3 Nov 2026). */}
             <input
               type="text"
@@ -361,7 +389,7 @@ export function PatientWardChangeCard({
       )}
       {isPhone ? null : (
         <Button className={styles.tap} type="submit" size="sm" variant="pri" disabled={pending || !canSave}>
-          {form === "leave" ? "Record leave" : "Save date"}
+          {saveLabel}
         </Button>
       )}
     </form>
@@ -394,8 +422,14 @@ export function PatientWardChangeCard({
           onClose={() => {
             if (!pending) onFormChange("none");
           }}
-          title={form === "leave" ? "Start leave" : "Set discharge date"}
-          description={form === "leave" ? "Bed held while away" : "Typed by the ward"}
+          title={formTitle}
+          description={
+            form === "leave"
+              ? "Bed held while away"
+              : form === "return"
+                ? "The earlier time is kept"
+                : "Typed by the ward"
+          }
           mobilePlacement="bottom"
           testId="ward-patient-change-sheet"
           footer={
@@ -416,7 +450,7 @@ export function PatientWardChangeCard({
                 variant="pri"
                 disabled={pending || !canSave}
               >
-                {form === "leave" ? "Record leave" : "Save date"}
+                {saveLabel}
               </Button>
             </div>
           }

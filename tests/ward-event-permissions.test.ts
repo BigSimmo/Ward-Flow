@@ -164,6 +164,7 @@ describe("who may raise which event", () => {
     // `tests/ward-referral-decision-scope.test.ts`.
     DECLINE_REFERRAL: ["ward", "coordinator", "ed", "community"],
     END_LEAVE_BED: ["ward", "coordinator"],
+    CHANGE_LEAVE_RETURN_TIME: ["ward", "coordinator"],
     FLAG_BED_RELEASE: ["ward", "bed_manager", "coordinator"],
     HANDOVER_READY: ["ed", "community", "coordinator"],
     /* Widened from ["ward"] on 2026-09-01 by owner ruling: a pull is a person's act, from the ward

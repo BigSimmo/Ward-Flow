@@ -224,6 +224,12 @@ export type CommunityTreatmentOrder = {
   recordedAt: Instant;
   recordedBy: string;
   endedAt?: Instant;
+  /**
+   * D-332 (Josh, 2 Dec 2026), item 13: the end time typed from the form when the order was
+   * recorded, if one was. Never calculated (D-70, D-93). The ward desk flags it with the Settings
+   * bands, as for a form (`communityOrderEndStandings`).
+   */
+  dueAt?: Instant;
   /** Orders that ended before this one, oldest first. Each has ended, so `endedAt` is required. */
   earlier?: EndedCommunityTreatmentOrder[];
 };

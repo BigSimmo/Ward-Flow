@@ -18,13 +18,25 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { Badge, Button, Card, CardFoot, CardHead, StatusGlyph, buttonClass, cx, type WfTone } from "@/components/wf";
+import {
+  Badge,
+  Button,
+  Card,
+  CardFoot,
+  CardHead,
+  DateTimeField,
+  StatusGlyph,
+  buttonClass,
+  cx,
+  type WfTone,
+} from "@/components/wf";
 import { activeCommunityTreatmentOrder, type Patient } from "@/components/ward-management/ward-patients";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { formTitleForCode } from "@/lib/form-register";
 import { communityTeamById, communityTeamSlug } from "../community/community-derivations";
 import { useOptionalWardFlowSelect } from "../ward-flow-provider";
-import { formatInstant, perthDayLabel, type Instant } from "../ward-clock";
+import { formatInstant, perthDateTimeLocal, perthDayLabel, type Instant } from "../ward-clock";
+import { typedTimeLine } from "../ward-legal-time-as-typed";
 import type { Admission } from "../ward-admissions";
 import { isOwnStay } from "./patient-now-adapter";
 import type { Movement } from "../ward-model";
@@ -339,7 +351,8 @@ export function PatientCommunityTab({
   receivingWardName?: string;
   /** True while a placement or stay is open. */
   stayOpen: boolean;
-  onRecordCto: () => void;
+  /** D-332 item 13: `dueAt` is the end time typed from the form, when one was typed. */
+  onRecordCto: (dueAt?: Instant) => void;
   onEndCto: () => void;
   /** Feature 11: why this route's role may not record or end a CTO ("Community team only"). */
   recordCtoUnavailable?: string;
@@ -352,6 +365,17 @@ export function PatientCommunityTab({
   );
   const engagement = engagements[0];
   const order = activeCommunityTreatmentOrder(patient);
+  // D-332 item 13: the form's end time, typed as on a continuation ("Expiry written on paper").
+  // Optional; when typed it must be a real time later than now. Never calculated (D-70, D-93).
+  const [ctoEnd, setCtoEnd] = useState("");
+  const ctoEndDate = ctoEnd ? perthDateTimeLocal(ctoEnd) : undefined;
+  const ctoEndAt = ctoEndDate && flow?.dayZero ? (ctoEndDate.getTime() - flow.dayZero.getTime()) / 60_000 : undefined;
+  const ctoEndProblem =
+    ctoEnd === ""
+      ? undefined
+      : ctoEndAt === undefined || flow?.now === undefined || ctoEndAt <= flow.now
+        ? "Type an end time later than now, or leave it blank"
+        : undefined;
   const lastOrder = patient?.communityTreatmentOrder;
   const gp = patient?.generalPractitioner ? splitGp(patient.generalPractitioner) : undefined;
 
@@ -453,7 +477,11 @@ export function PatientCommunityTab({
   ) : (
     // B3 (site review, 12 Oct 2026): the engine records a CTO while a placement or stay is open,
     // and this card then shows it, so the action is not greyed for that.
-    <Button size="sm" onClick={onRecordCto} disabledReason={recordCtoUnavailable}>
+    <Button
+      size="sm"
+      onClick={() => onRecordCto(ctoEnd === "" ? undefined : ctoEndAt)}
+      disabledReason={recordCtoUnavailable ?? ctoEndProblem}
+    >
       Record CTO
     </Button>
   );
@@ -554,14 +582,25 @@ export function PatientCommunityTab({
                     Form {order.form} in force
                   </p>
                   <p className={styles.quiet}>
-                    Recorded {dateTime(order.recordedAt, flow?.dayZero)} · {order.recordedBy} · no lapse time shown
+                    Recorded {dateTime(order.recordedAt, flow?.dayZero)} · {order.recordedBy} ·{" "}
+                    {order.dueAt !== undefined && flow?.now !== undefined
+                      ? `${typedTimeLine(order.dueAt, flow.now, flow.dayZero)} as typed`
+                      : "No end time recorded"}
                   </p>
                 </>
               ) : (
-                <p className={styles.ctoValue}>
-                  <StatusGlyph tone="neutral" />
-                  None in force
-                </p>
+                <>
+                  <p className={styles.ctoValue}>
+                    <StatusGlyph tone="neutral" />
+                    None in force
+                  </p>
+                  {patient && recordCtoUnavailable === undefined ? (
+                    <label className={styles.quiet}>
+                      End time on the form, if written (optional)
+                      <DateTimeField label="End time" value={ctoEnd} onValueChange={setCtoEnd} />
+                    </label>
+                  ) : null}
+                </>
               )}
             </div>
             {ctoHistory.length > 0 ? (

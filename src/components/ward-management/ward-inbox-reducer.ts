@@ -5,7 +5,7 @@ import { roleOfRecordedLabel, WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { WardFlowState } from "./ward-flow-reducer";
 import type { Movement, Notice } from "./ward-model";
 import { currentLegalDueAt } from "./ward-legal-form-progression";
-import { isOnOrder, leaveReturnPassedApplies, stayLegalStatus } from "./ward-stay-legal";
+import { awayStayCountsAsOnOrder, leaveReturnPassedApplies } from "./ward-stay-legal";
 import { SILENT_WARD_SECOND_REMINDER_MINUTES, SNOOZE_MAX_MINUTES } from "./ward-operational-defaults";
 import { ARRIVAL_LATE_GRACE_MINUTES, expectedArrival } from "./ward-arrival-timing";
 import { duplicateBedRequestSince } from "./ward-duplicate-bed-requests";
@@ -202,12 +202,13 @@ export function inboxRowExists(state: WardFlowState, inboxItemId: string): boole
     const admissionId = inboxItemId.slice(dischargePrefix.length);
     return state.admissions.some((admission) => admission.id === admissionId);
   }
-  // Match absentOnOrder: only a live stay on an order can produce an absence row.
+  // Match absentOnOrder: only a live stay on an order, or with no status recorded, can produce an
+  // absence row. D-331 item 2: fail-safe, so only a recorded Voluntary is left out.
   const absencePrefix = INBOX_CATEGORIES.absent_without_leave.idPrefix;
   if (inboxItemId.startsWith(absencePrefix)) {
     const admissionId = inboxItemId.slice(absencePrefix.length);
     const admission = state.admissions.find((stay) => stay.id === admissionId);
-    if (!admission || admission.state === "departed" || !isOnOrder(stayLegalStatus(admission, state))) return false;
+    if (!admission || admission.state === "departed" || !awayStayCountsAsOnOrder(admission, state)) return false;
     return state.leaveBeds.some((bed) => bed.admissionId === admissionId && Boolean(bed.absentWithoutLeave));
   }
   // Item 3 (30 Nov 2026 rulings): a return-passed row exists while its leave bed is held for a stay

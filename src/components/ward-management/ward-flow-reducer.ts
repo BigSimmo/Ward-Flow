@@ -1726,6 +1726,7 @@ export function reduceClinicalEvent(
     case "CLEAR_BED_RELEASE_BLOCK":
     case "SET_BED_PREPARATION":
     case "END_LEAVE_BED":
+    case "CHANGE_LEAVE_RETURN_TIME":
     case "END_COMMUNITY_TREATMENT_ORDER":
     case "REQUEST_CAPACITY_REFRESH":
     case "SET_STEP_DOWN_CANDIDATE":

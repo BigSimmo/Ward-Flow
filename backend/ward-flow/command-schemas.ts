@@ -121,6 +121,10 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
   RECORD_ED_ARRIVAL_TIME: z.looseObject({ movementId: id, arrivedAt: instant }),
   // #101 (Josh, 27 Oct 2026): the psychiatrist's authority tick, a yes or no when it was asked.
   RECORD_LEAVE_BED: z.looseObject({ admissionId: id, psychiatristAuthorised: z.boolean().optional() }),
+  // D-332 item 13: a CTO's typed end time from the form, when given; the reducer checks it.
+  RECORD_COMMUNITY_TREATMENT_ORDER: z.looseObject({ patientId: id, dueAt: instant.optional() }),
+  // D-331 item 12: a typed new leave return time; the reducer checks it is later than now.
+  CHANGE_LEAVE_RETURN_TIME: z.looseObject({ leaveBedId: id, actingUnitId: id, expectedReturn: instant }),
   // #177 (Josh, 27 Oct 2026): an involuntary return's Form 4C and escort answers, when given.
   RECORD_REPATRIATION: z.looseObject({
     admissionId: id,

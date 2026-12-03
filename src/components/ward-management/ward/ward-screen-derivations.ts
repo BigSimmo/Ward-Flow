@@ -38,7 +38,10 @@ import { lockedBedsFree } from "@/components/ward-management/ward-bed-designatio
 import { bedReviewLine } from "../ward-bed-closure-review";
 import { arrivalIsLate } from "./ward-screen-helpers";
 import type { Admission } from "@/components/ward-management/ward-admissions";
-import type { AdmittedLegalUpcoming } from "@/components/ward-management/ward-legal-admitted";
+import type {
+  AdmittedLegalUpcoming,
+  CommunityOrderEndStanding,
+} from "@/components/ward-management/ward-legal-admitted";
 import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 import type { BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
@@ -488,6 +491,11 @@ type WardLiveFormAlertsInputs = {
    */
   voluntaryReturnPassed?: readonly { leaveBed: LeaveBed; admission: Admission }[];
   /**
+   * D-332 item 13: this ward's people whose community treatment order's typed end is within the
+   * Settings bands or has passed (`communityOrderEndStandings`). Left out, none.
+   */
+  communityOrderEnds?: readonly CommunityOrderEndStanding[];
+  /**
    * R-HOME-11 (Josh, 14 Nov 2026): how many people on this ward have stayed `longStayPrompt` days
    * with no expected discharge date recorded. Left out or 0, no row.
    */
@@ -505,6 +513,7 @@ export function wardLiveFormAlerts({
   admittedLegalPassed = [],
   admittedLegalUpcoming = [],
   voluntaryReturnPassed = [],
+  communityOrderEnds = [],
   longStayNoPlanCount = 0,
 }: WardLiveFormAlertsInputs) {
   const liveFormAlerts = [
@@ -602,6 +611,14 @@ export function wardLiveFormAlerts({
       title: "Return time has passed",
       countdown: `Due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
       text: `${resolvePatientIdentity(admission).formalName} (voluntary) was due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}, as typed by the ward. No return recorded.`,
+    })),
+    // D-332 item 13: a community treatment order's typed end, in the same bands as a form.
+    ...communityOrderEnds.map(({ admission, dueAt, standing }) => ({
+      key: `cto-end-${admission.id}`,
+      tone: standing === "soon" ? ("warning" as const) : ("critical" as const),
+      title: standing === "passed" ? "Form 5A recorded end time passed" : "Form 5A recorded end time",
+      countdown: typedTimeLine(dueAt, now, dayZero),
+      text: `${resolvePatientIdentity(admission).formalName}: community treatment order recorded due ${typedClock(dueAt, now, dayZero)}.`,
     })),
     ...overdueLeaveBeds.map((leaveBed) => ({
       key: `leave-${leaveBed.id}`,

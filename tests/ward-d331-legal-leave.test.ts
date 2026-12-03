@@ -5,8 +5,17 @@ import { describe, expect, it } from "vitest";
 import { absentOnOrder, voluntaryLeaveReturnPassed } from "@/components/ward-management/ward-absence-tasks";
 import { capacityBreakdown, capacityBreakdownLists } from "@/components/ward-management/ward-bed-availability";
 import { DEFAULT_DUE_SOON_THRESHOLDS, perthMidnight } from "@/components/ward-management/ward-clock";
-import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { admittedLegalUpcoming } from "@/components/ward-management/ward-legal-admitted";
+import { EVENT_ROLE } from "@/components/ward-management/ward-flow-events";
+import {
+  INBOX_CATEGORIES,
+  seedWardFlowState,
+  wardFlowReducer,
+  type WardFlowState,
+} from "@/components/ward-management/ward-flow-reducer";
+import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
+import { inboxRowExists } from "@/components/ward-management/ward-inbox-reducer";
+import { admittedLegalUpcoming, communityOrderEndStandings } from "@/components/ward-management/ward-legal-admitted";
+import { shiftInstants } from "@/components/ward-management/ward-reanchor";
 import { earlierEndTimeDroppedNote } from "@/components/ward-management/ward-legal-order-rules";
 import type { LeaveBed, LegalForm, Movement } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -231,5 +240,138 @@ describe("item 8: a transport order whose typed end time has passed is said, not
     const words = transportOrderFactWords(passed, seed.units, now, DAY_ZERO);
     expect(words).toMatch(/^Recorded · Form 4C ended \S.* · rule not signed$/u);
     expect(transportOrderFactWords(passed, seed.units)).toBe("Recorded · rule not signed");
+  });
+});
+
+// ── D-332 follow-up (after PR #1759): the absence row's snooze check, Change return time, CTO end time.
+
+describe("item 2: the absence row of a person with no status recorded is a real row", () => {
+  it("can be snoozed or acknowledged, as only a recorded Voluntary is left out", () => {
+    const absent = { absentWithoutLeave: { since: now - 10, steps: [] } };
+    const blank = onLeave(undefined, absent);
+    const stayId = blank.leaveBeds.at(-1)!.admissionId;
+    const rowId = `${INBOX_CATEGORIES.absent_without_leave.idPrefix}${stayId}`;
+    expect(inboxRowExists(blank, rowId)).toBe(true);
+    expect(inboxRowExists(onLeave("Voluntary", absent), rowId)).toBe(false);
+  });
+});
+
+describe("item 12: Change return time keeps the earlier time", () => {
+  const change = (state: WardFlowState, expectedReturn: number, extra: Record<string, unknown> = {}) => {
+    const bed = state.leaveBeds.find((b) => b.id === "LB-d331")!;
+    return wardFlowReducer(state, {
+      type: "CHANGE_LEAVE_RETURN_TIME",
+      role: "ward",
+      now,
+      leaveBedId: bed.id,
+      actingUnitId: bed.unitId,
+      expectedReturn,
+      ...extra,
+    } as never);
+  };
+
+  it("records the typed time and keeps the one it replaced, with when and who", () => {
+    const state = onLeave("Voluntary");
+    const first = change(state, now + 240);
+    const second = change(first, now + 300);
+    expect(second.rejections.length).toBe(state.rejections.length);
+    const bed = second.leaveBeds.find((b) => b.id === "LB-d331")!;
+    expect(bed.expectedReturn).toBe(now + 300);
+    expect(bed.earlierReturns?.map((entry) => entry.expectedReturn)).toEqual([now + 60, now + 240]);
+    expect(bed.earlierReturns?.[0]).toMatchObject({ at: now });
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(second)))).toBe(true);
+    // The kept times move with the demo clock like every other time.
+    expect(shiftInstants(second, 60).leaveBeds.find((b) => b.id === "LB-d331")!.earlierReturns?.[0]).toMatchObject({
+      at: now + 60,
+      expectedReturn: now + 120,
+    });
+  });
+
+  it("refuses a time not later than now, the same time, another unit and an absence", () => {
+    const state = onLeave("Voluntary");
+    for (const next of [
+      change(state, now),
+      change(state, now + 60),
+      change(state, now + 240, { actingUnitId: "another-unit" }),
+      change(onLeave("Voluntary", { absentWithoutLeave: { since: now - 1, steps: [] } }), now + 240),
+    ]) {
+      expect(next.rejections.length).toBeGreaterThan(state.rejections.length);
+    }
+  });
+
+  it("is the ward's and the coordinator's to raise", () => {
+    expect(EVENT_ROLE.CHANGE_LEAVE_RETURN_TIME).toEqual(["ward", "coordinator"]);
+  });
+});
+
+describe("item 13: a community treatment order's typed end time, flagged like a form", () => {
+  const quiet = seed.patients.find(
+    (p) =>
+      !p.communityTreatmentOrder &&
+      !seed.admissions.some((a) => a.patientId === p.id && a.state !== "departed") &&
+      !seed.movements.some((m) => m.patientId === p.id && !m.closure && m.stage !== "arrived"),
+  )!;
+  const record = (dueAt?: number) =>
+    wardFlowReducer(seed, {
+      type: "RECORD_COMMUNITY_TREATMENT_ORDER",
+      role: "community",
+      now,
+      patientId: quiet.id,
+      ...(dueAt === undefined ? {} : { dueAt }),
+    });
+
+  it("stores a typed end time later than now, refuses one that is not, and leaves it out when blank", () => {
+    const stored = record(now + 600);
+    expect(stored.patients.find((p) => p.id === quiet.id)!.communityTreatmentOrder!.dueAt).toBe(now + 600);
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(stored)))).toBe(true);
+    expect(record().patients.find((p) => p.id === quiet.id)!.communityTreatmentOrder!.dueAt).toBeUndefined();
+    const refused = record(now);
+    expect(refused.rejections.length).toBeGreaterThan(seed.rejections.length);
+    expect(refused.patients.find((p) => p.id === quiet.id)!.communityTreatmentOrder).toBeUndefined();
+  });
+
+  /** A seed person in a bed whose record holds an order in force with this typed end. */
+  function inBedWithOrder(dueAt: number | undefined) {
+    const stay = seed.admissions.find((a) => a.state === "occupied" && a.patientId)!;
+    const patients = seed.patients.map((p) =>
+      p.id === stay.patientId
+        ? {
+            ...p,
+            communityTreatmentOrder: {
+              form: "5A" as const,
+              recordedAt: now - 1000,
+              recordedBy: "Community team",
+              ...(dueAt === undefined ? {} : { dueAt }),
+            },
+          }
+        : p,
+    );
+    return { stay, rows: communityOrderEndStandings([stay], patients, now, thresholds) };
+  }
+
+  it("uses the Settings bands: amber soon, red urgent and passed, nothing beyond or with no end time", () => {
+    expect(inBedWithOrder(now + thresholds.soonMinutes).rows.map((r) => r.standing)).toEqual(["soon"]);
+    expect(inBedWithOrder(now + thresholds.urgentMinutes).rows.map((r) => r.standing)).toEqual(["urgent"]);
+    expect(inBedWithOrder(now - 1).rows.map((r) => r.standing)).toEqual(["passed"]);
+    expect(inBedWithOrder(now + thresholds.soonMinutes + 1).rows).toEqual([]);
+    expect(inBedWithOrder(undefined).rows).toEqual([]);
+  });
+
+  it("reaches the ward desk's live alerts in typed-time words", () => {
+    const { rows } = inBedWithOrder(now + 30);
+    const { liveFormAlerts } = wardLiveFormAlerts({
+      resolvePatientIdentity: () => ({ formalName: "Synthetic Person" }) as never,
+      accepted: [],
+      now,
+      thresholds,
+      overdueLeaveBeds: [],
+      unit: seed.units[0]!,
+      dayZero: DAY_ZERO,
+      communityOrderEnds: rows,
+    });
+    expect(liveFormAlerts).toHaveLength(1);
+    expect(liveFormAlerts[0]).toMatchObject({ tone: "critical", title: "Form 5A recorded end time" });
+    expect(liveFormAlerts[0]!.countdown).toMatch(/^Ends \S/u);
+    expect(`${liveFormAlerts[0]!.countdown} ${liveFormAlerts[0]!.text}`).not.toMatch(COUNTDOWN);
   });
 });

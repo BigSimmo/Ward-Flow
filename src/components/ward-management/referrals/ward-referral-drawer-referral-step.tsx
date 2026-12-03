@@ -46,6 +46,7 @@ import {
   YES_NO,
   yesNo,
 } from "./ward-referral-drawer-model";
+import { NO_KNOWN_RISKS_KEY, NO_KNOWN_RISKS_LABEL } from "./referral-risk-flags";
 import { Field, SelectBox, Choice, CardHead } from "./ward-referral-drawer-fields";
 import { CarriedNote } from "./referral-carried-note";
 import { ReferralAlternativesGroup } from "./referral-alternatives-group";
@@ -605,6 +606,16 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                   {RISK_FLAG_LABELS[key]}
                 </label>
               ))}
+              {/* D-331 item 4: the explicit answer, exclusive with the ticks. */}
+              <label className={styles.checkChip} data-checked={!!riskFlags[NO_KNOWN_RISKS_KEY]}>
+                <input
+                  type="checkbox"
+                  checked={!!riskFlags[NO_KNOWN_RISKS_KEY]}
+                  onChange={() => toggleRisk(NO_KNOWN_RISKS_KEY)}
+                  data-testid="ward-referral-no-known-risks"
+                />
+                {NO_KNOWN_RISKS_LABEL}
+              </label>
             </div>
           </fieldset>
         </div>
