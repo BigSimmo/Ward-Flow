@@ -330,11 +330,17 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   await goToDesk(page, (drawer) => drawer.getByTestId("workstation-open-officer"), "ward-officer-screen");
   await expectAccessible(page, testInfo, "officer job list");
   const select = page.getByTestId(`ward-officer-select-${movementId}`);
-  await expect(async () => {
-    await select.click();
-    await expect(page.getByTestId("ward-officer-detail")).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 15_000 });
   const detail = page.getByTestId("ward-officer-detail");
+  await expect(async () => {
+    // The officer desk initially folds long job lists, including this job on desktop.
+    if (!(await select.isVisible())) {
+      await page.getByRole("button", { name: /^Show all \d+$/u }).click({ timeout: 1_000 });
+    }
+    if ((await select.getAttribute("aria-expanded", { timeout: 1_000 })) !== "true") {
+      await select.click({ timeout: 1_000 });
+    }
+    await expect(detail).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
   await expect(detail.getByTestId(`ward-officer-cad-number-${movementId}`)).toContainText(cadNumber);
   await expectAccessible(page, testInfo, "officer job detail");
   // Audit three #9 (r10): the transport-logged status shows on Details only when it clashes with the
