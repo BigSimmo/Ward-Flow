@@ -40,7 +40,8 @@ test("real PostgreSQL: archive rollback refreshes warm readers and old polls ato
     }
     world.state.movements.push(copy);
     const later = new Date(at.getTime() + 31 * 24 * 60 * 60_000);
-    const archived = engine.archiveClosed(world, later);
+    // Schema 14 has no room for departed stays (that came with migration 20, D-338).
+    const archived = engine.archiveClosed(world, later, undefined, false);
     assert.ok(archived.archived.some((record) => record.id === copy.id));
     assert.ok(engine.validWorld(archived.world));
     const workspaceId = randomUUID();

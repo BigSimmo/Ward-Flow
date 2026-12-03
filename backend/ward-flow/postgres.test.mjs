@@ -1108,10 +1108,12 @@ test(
       await assert.rejects(rollBack("./infra/rollback-016-forecast-history.sql"), /not at migration 16/);
       await assert.rejects(rollBack("./infra/rollback-017-account-preferences.sql"), /not at migration 17/);
       await assert.rejects(rollBack("./infra/rollback-018-read-path-indexes.sql"), /not at migration 18/);
+      await assert.rejects(rollBack("./infra/rollback-019-list-revision-and-exports.sql"), /not at migration 19/);
       assert.equal((await owner.query("SELECT max(version) AS v FROM ward_flow.migrations")).rows[0].v, 20);
       let beforeRecordsRollback;
       let revision = 2;
       for (const [file, version] of [
+        ["./infra/rollback-020-archive-admissions.sql", 19],
         ["./infra/rollback-019-list-revision-and-exports.sql", 18],
         ["./infra/rollback-018-read-path-indexes.sql", 17],
         ["./infra/rollback-017-account-preferences.sql", 16],
@@ -1622,6 +1624,9 @@ test(
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
+        await client.query(
+          await readFile(new URL("./infra/rollback-020-archive-admissions.sql", import.meta.url), "utf8"),
+        );
         await client.query(
           await readFile(new URL("./infra/rollback-019-list-revision-and-exports.sql", import.meta.url), "utf8"),
         );
