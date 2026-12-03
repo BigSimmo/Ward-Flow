@@ -428,7 +428,6 @@ const unit = z
                     (episode.endedAt === undefined || episode.endedAt >= episode.startedAt) &&
                     (episode.lateEndEntry === undefined ||
                       (episode.endedAt !== undefined &&
-                        episode.lateEndEntry.recordedAt >= episode.recordedAt &&
                         isLateRestrictivePracticeEntry(episode.endedAt, episode.lateEndEntry.recordedAt))),
                 ),
               ),

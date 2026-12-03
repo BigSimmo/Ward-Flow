@@ -268,7 +268,12 @@ describe("workspace projection at receiving and originating desks", () => {
       originUnitId: undefined,
       destinations: [queuedLine(foreign.id)],
     };
-    const fromEd: Referral = { ...withDestination, id: "RF-SYNTHETIC-ED-SOURCE", source: "ed_medical" };
+    const fromEd: Referral = {
+      ...withDestination,
+      id: "RF-SYNTHETIC-ED-SOURCE",
+      source: "ed_medical",
+      destinations: [queuedLine(own.id), queuedLine(foreign.id)],
+    };
     const fromElsewhere: Referral = {
       ...withDestination,
       id: "RF-SYNTHETIC-WARD-SOURCE",
@@ -277,7 +282,7 @@ describe("workspace projection at receiving and originating desks", () => {
     };
     const scoped = scopeWorkspace({ ...base, referrals: [fromEd, fromElsewhere] }, bedManager, options);
     expect(scoped.referrals.map(({ id, destinations }) => ({ id, destinations }))).toEqual([
-      { id: fromEd.id, destinations: [] },
+      { id: fromEd.id, destinations: [queuedLine(own.id)] },
     ]);
   });
 
@@ -302,16 +307,23 @@ describe("workspace projection at receiving and originating desks", () => {
     ]);
   });
 
-  it("withholds foreign acceptance from a referred ward when the source admission was elsewhere", () => {
+  it("withholds foreign acceptance from a referred ward when the source admission and referral were elsewhere", () => {
+    const referral: Referral = {
+      ...base.referrals[0]!,
+      source: "psychiatric_ward",
+      originUnitId: foreign.id,
+      destinations: [queuedLine(foreign.id)],
+    };
     const movement = {
       ...base.movements[0]!,
-      referralId: undefined,
+      referralId: referral.id,
       sourceAdmissionId: "ADM-SYNTHETIC-FOREIGN",
       referredUnitIds: [own.id],
       acceptedUnitId: foreign.id,
       closure: undefined,
     };
-    const visible = scopeWorkspace({ ...base, movements: [movement] }, ward, options).movements[0];
+    const visible = scopeWorkspace({ ...base, movements: [movement], referrals: [referral] }, ward, options)
+      .movements[0];
     expect(visible?.id).toBe(movement.id);
     expect(visible).not.toHaveProperty("acceptedUnitId");
   });
