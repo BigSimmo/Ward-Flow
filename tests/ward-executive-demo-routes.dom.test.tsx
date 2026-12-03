@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * inside the executive frame, whether or not the desk's report could be made: a failed report used to
  * replace the whole page with one bare line and no way back. Synthetic data only.
  */
-const guard = vi.hoisted(() => ({ path: "/bedchart/settings", phone: false, failReport: false }));
+const guard = vi.hoisted(() => ({ path: "/bedchart/settings", phone: false, failReport: false, replace: vi.fn() }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () =>
@@ -19,7 +19,7 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => guard.path,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: guard.replace, prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("../src/components/ward-management/statistics/executive-statistics-projector", async (original) => {
@@ -37,7 +37,11 @@ vi.mock("../src/components/ward-management/statistics/executive-statistics-proje
 import Layout from "../src/app/bedchart/layout";
 import GovernancePage from "../src/app/bedchart/governance/page";
 import SettingsPage from "../src/app/bedchart/settings/page";
-import { resetWardAccessStoreForTests } from "../src/components/ward-management/shell/ward-access-store";
+import {
+  readWardAccessSnapshot,
+  resetWardAccessStoreForTests,
+  startAccessPreview,
+} from "../src/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "../src/components/ward-management/shell/ward-feature-flag-store";
 import { resetServiceScopeForTests } from "../src/components/ward-management/shell/ward-service-store";
 import { selectDemoRole } from "../src/components/ward-management/tools/ward-demo-role-session";
@@ -59,6 +63,7 @@ async function openAsDemoExecutive(path: string, Page: () => React.ReactNode) {
 beforeEach(() => {
   guard.phone = false;
   guard.failReport = false;
+  guard.replace.mockClear();
   resetWardAccessStoreForTests();
   resetServiceScopeForTests();
   window.localStorage.clear();
@@ -82,6 +87,28 @@ afterEach(() => {
 });
 
 describe("the demo Executive desk on Settings and Governance", () => {
+  it("keeps one preview exit available while the executive report fails and the browser is offline", async () => {
+    guard.failReport = true;
+    guard.path = "/bedchart/settings";
+    const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      startAccessPreview({ role: "executive", scope: { kind: "statewide" } });
+    });
+
+    render(await Layout({ children: <SettingsPage /> }));
+    const exit = screen.getByRole("button", { name: "Back to coordinator" });
+    expect(exit).toBeVisible();
+    await screen.findByText(/Public settings are unavailable/);
+    expect(screen.getByTestId("ward-offline-banner")).toBeVisible();
+    const exits = screen.getAllByRole("button", { name: "Back to coordinator" });
+    expect(exits).toHaveLength(1);
+    online.mockReturnValue(true);
+    fireEvent.click(exits[0]!);
+    expect(readWardAccessSnapshot()).toMatchObject({ access: { role: "coordinator" }, previewOf: null });
+    expect(guard.replace).toHaveBeenCalledWith("/bedchart");
+  }, 30_000);
+
   for (const failReport of [false, true]) {
     const when = failReport ? "when its report cannot be made" : "with its report";
     for (const phone of [false, true]) {
@@ -100,6 +127,7 @@ describe("the demo Executive desk on Settings and Governance", () => {
             phone ? "v10-phone" : "workspaces",
           );
         expect(screen.queryByTestId("ward-access-closed")).toBeNull();
+        expect(screen.queryByTestId("ward-access-end-preview")).toBeNull();
         expect(screen.queryByText(/Statistics are unavailable for this desk/)).toBeNull();
         if (phone) expect(screen.getByTestId("ward-phone-dock")).toBeInTheDocument();
         else expect(screen.getByTestId("ward-rail")).toBeInTheDocument();

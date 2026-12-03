@@ -149,7 +149,7 @@ function PageMark({ paging, noun }: { paging: Paging; noun: string }) {
       <span className={styles.pageControls}>
         {still ? null : (
           <Button size="sm" variant="ghost" onClick={togglePaused}>
-            {paused ? "Resume" : "Pause"}
+            {paused ? "Resume rotation" : "Pause rotation"}
           </Button>
         )}
         <Button size="sm" variant="ghost" onClick={next}>
