@@ -1,8 +1,8 @@
 # BedChart desk guides
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-03 -->
 
-_Updated 2026-11-10 - the four every-desk guides added to the index; role wording last checked against source at `b6aa5cde` (30 October)._
+_Updated 2026-12-03 - every guide re-checked against source on `main` at `30be6d0`: menus, phone bars and renamed buttons corrected. Not re-checked in a browser. 2026-11-10 - the four every-desk guides added to the index._
 
 One printable page for each desk. Each guide says what the desk sees first, the jobs it does most,
 what it cannot do, and how to tell that a change was saved.
