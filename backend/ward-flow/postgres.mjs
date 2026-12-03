@@ -1,6 +1,7 @@
 // @ts-check
 import { archiveAfterCommit, commandTimer } from "./after-commit.mjs";
 import { createHash } from "node:crypto";
+import { executiveReply } from "./executive-reply.mjs";
 import {
   ADMISSION_ARCHIVE_MIGRATION,
   ARCHIVE_MIGRATION,
@@ -246,21 +247,6 @@ export function createWorkspaceStore(
   }
   const pollNow = (at) =>
     engine.worldNow({ dayZero: pollClock?.dayZero, state: { clockOffsetMinutes: pollClock?.clockOffset } }, at);
-  /** The executive desk's snapshot around one report, as a full read and a cached poll send it. */
-  const executiveReply = (view, context, accessUntil, revision, now, report, archived = 0) => ({
-    kind: "executive-aggregate",
-    dataMode: "prototype",
-    actorId: view.actorId,
-    revision,
-    ...context,
-    accessUntil,
-    now,
-    report,
-    // D-330: more archived rows than one read holds, so the report is built from the newest
-    // ARCHIVE_READ_LIMIT (by closing time) and an older part of its window may be missing.
-    ...(archived > ARCHIVE_READ_LIMIT ? { archiveCutShort: true } : {}),
-    demoControls: false,
-  });
   /**
    * An executive poll answered from the report cache, with no transaction: only when this request's
    * own resolve (one statement with its memberships) saw the very row the cached report was built
@@ -294,15 +280,8 @@ export function createWorkspaceStore(
       ]),
     );
     if (!report) return null;
-    return executiveReply(
-      view,
-      context,
-      accessUntil,
-      Number(stamp.split(":")[0]),
-      now,
-      report,
-      executiveBasis.archived,
-    );
+    const cut = executiveBasis.archived > ARCHIVE_READ_LIMIT;
+    return executiveReply(view, context, accessUntil, Number(stamp.split(":")[0]), now, report, cut);
   }
   async function executiveSnapshot(connection, row, at, view, stamp) {
     const unavailable = () => new Error("Executive reporting is unavailable");
@@ -338,10 +317,7 @@ export function createWorkspaceStore(
         : null;
     let report = key ? executiveReplies.get(key) : undefined;
     if (!report) {
-      // The same global retention window as History, before role scoping: the newest
-      // ARCHIVE_READ_LIMIT rows. Past that many (D-330) the report is built from those newest rows
-      // and flagged `archiveCutShort`, rather than going permanently unavailable; a short read
-      // below the limit is still unavailable, so a missing tail never silently reads as zero.
+      // History's newest ARCHIVE_READ_LIMIT rows (D-330); a short read is unavailable, never zero.
       const { rows } = await connection.query(
         `SELECT collection, record_id, closed_at, body FROM ward_flow.archived_records WHERE workspace_id=$1 AND world_generation=$2 ORDER BY closed_at DESC, collection, record_id LIMIT ${ARCHIVE_READ_LIMIT}`,
         [workspaceId, row.payload.state.worldGeneration],
@@ -395,7 +371,8 @@ export function createWorkspaceStore(
       };
     // Projection is expensive. Membership must still be live when the result leaves the store.
     if (accessUntil <= clock().getTime()) throw new Error("role-ended");
-    return executiveReply(view, context, accessUntil, Number(row.revision), now, report, row.archived);
+    const cut = row.archived > ARCHIVE_READ_LIMIT;
+    return executiveReply(view, context, accessUntil, Number(row.revision), now, report, cut);
   }
   function scopedParts(row, at, view, senderView, stamp, entryTicket) {
     const reviewable = reviewIdsFor(row, row.payload, view, at);
@@ -834,12 +811,8 @@ export function createWorkspaceStore(
    * @param {number} [afterMinutes]
    */
   async function archiveOld(client, world, revision, at, view, actorId, afterMinutes = undefined) {
-    const { world: kept, archived } = engine.archiveClosed(
-      world,
-      at,
-      afterMinutes,
-      known.version >= ADMISSION_ARCHIVE_MIGRATION,
-    );
+    const stays = known.version >= ADMISSION_ARCHIVE_MIGRATION;
+    const { world: kept, archived } = engine.archiveClosed(world, at, afterMinutes, stays);
     if (!archived.length) return { world, inserted: 0 };
     const written = await client.query(
       "INSERT INTO ward_flow.archived_records(workspace_id, world_generation, collection, record_id, closed_at, body, archived_revision, archived_at) SELECT $1, $2, r.collection, r.record_id, r.closed_at, r.body, $3, $4 FROM jsonb_to_recordset($5::jsonb) AS r(collection text, record_id text, closed_at integer, body jsonb) ON CONFLICT DO NOTHING",
@@ -1418,8 +1391,7 @@ export function createWorkspaceStore(
           (current?.access?.role === "ward" || current?.access?.role === "bed_manager");
         return {
           archived: held.total,
-          // D-330: History holds only the newest ARCHIVE_READ_LIMIT; older records are not shown.
-          ...(held.total > ARCHIVE_READ_LIMIT ? { cutShort: true } : {}),
+          ...(held.total > ARCHIVE_READ_LIMIT ? { cutShort: true } : {}), // D-330: newest rows only
           through: held.through,
           sum: sum.toString(16).padStart(12, "0"),
           ...(partial ? { since } : {}),
