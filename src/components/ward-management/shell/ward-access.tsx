@@ -120,6 +120,7 @@ import {
 } from "../ward-partial-view";
 import { allEmergencyDepartments } from "../ward-sites";
 import { retainSharedSenderReadCollection } from "../ward-sender-read-collection";
+import { useTrainingMode } from "@/components/ward-management/demo-reset/ward-training-mode";
 
 export { useUnscopedWardFlow } from "./ward-access-context";
 
@@ -1218,6 +1219,8 @@ export function WardPrintAttribution({
 }) {
   const access = useEffectiveWardAccess();
   const shell = useWardShellPublic();
+  // Josh, 2 Dec 2026: the training banner is hidden on paper, so a sheet printed in training says so.
+  const training = useTrainingMode();
   if (!shell) return null;
   const { now } = shell;
   const stamped = at ?? now;
@@ -1228,7 +1231,8 @@ export function WardPrintAttribution({
   const day = (clock24 ? formatClock24WithDay(stamped, now) : formatInstantWithDay(stamped, now)).slice(clock.length);
   return (
     <span className={className} data-testid="ward-print-attribution">
-      {lead} {ACCESS_ROLE_LABELS[access.role]}, {shell.placeLabel}, at {clock} board time{day}. Synthetic data.
+      {lead} {ACCESS_ROLE_LABELS[access.role]}, {shell.placeLabel}, at {clock} board time{day}.{" "}
+      {training ? "Training copy, practice patients only. " : ""}Synthetic data.
     </span>
   );
 }

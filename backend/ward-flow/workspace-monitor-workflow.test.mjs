@@ -4,7 +4,7 @@
 // backend, with `gh` and `sleep` replaced, so each outcome is checked without any provider call.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -14,7 +14,7 @@ const workflow = readFileSync(new URL("../../.github/workflows/backend-uptime.ym
 
 /** The `run: |` body of the named step, with its indent removed. */
 function stepScript(/** @type {string} */ name) {
-  const lines = workflow.split("\n");
+  const lines = workflow.replace(/\r\n/g, "\n").split("\n");
   const start = lines.findIndex((line) => line === `      - name: ${name}`);
   assert.ok(start >= 0, `step "${name}" is in the workflow`);
   const run = lines.findIndex((line, index) => index > start && line === "        run: |");
@@ -77,6 +77,19 @@ after(() => {
   rmSync(bin, { recursive: true, force: true });
 });
 
+/** Resolve Git Bash on Windows instead of WSL's `System32\bash.exe`. */
+function resolveBash() {
+  if (process.platform !== "win32") return "bash";
+  for (const candidate of [
+    process.env.GIT_BASH_PATH,
+    "C:\\Program Files\\Git\\bin\\bash.exe",
+    "C:\\Program Files\\Git\\usr\\bin\\bash.exe",
+  ]) {
+    if (candidate && existsSync(candidate)) return candidate;
+  }
+  return "bash";
+}
+
 /** Runs a step as GitHub does (`bash -eo pipefail`), returning its exit code, log and outputs. */
 async function runStep(/** @type {string} */ name, /** @type {Record<string, string>} */ env) {
   const dir = mkdtempSync(path.join(tmpdir(), "ward-monitor-run-"));
@@ -84,9 +97,19 @@ async function runStep(/** @type {string} */ name, /** @type {Record<string, str
   const ghLog = path.join(dir, "gh.log");
   writeFileSync(output, "");
   writeFileSync(ghLog, "");
-  const child = spawn("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", stepScript(name)], {
+  const basePath = process.env.PATH ?? process.env.Path ?? "";
+  const winEnv =
+    process.platform === "win32"
+      ? Object.fromEntries(
+          ["SYSTEMROOT", "WINDIR", "TEMP", "TMP", "PATHEXT"]
+            .map((key) => [key, process.env[key]])
+            .filter((entry) => entry[1] !== undefined),
+        )
+      : {};
+  const child = spawn(resolveBash(), ["--noprofile", "--norc", "-eo", "pipefail", "-c", stepScript(name)], {
     env: {
-      PATH: `${bin}:${process.env.PATH}`,
+      ...winEnv,
+      PATH: `${bin}${path.delimiter}${basePath}`,
       GITHUB_OUTPUT: output,
       GITHUB_SERVER_URL: "https://github.com",
       GITHUB_REPOSITORY: "BigSimmo/Ward-Flow",
@@ -103,13 +126,15 @@ async function runStep(/** @type {string} */ name, /** @type {Record<string, str
   child.stdout.on("data", (chunk) => (log += chunk));
   child.stderr.on("data", (chunk) => (log += chunk));
   const code = await new Promise((resolve) => child.on("close", resolve));
+  log = log.replace(/\r\n/g, "\n");
   const outputs = Object.fromEntries(
     readFileSync(output, "utf8")
+      .replace(/\r\n/g, "\n")
       .split("\n")
       .filter(Boolean)
       .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
   );
-  const gh = readFileSync(ghLog, "utf8");
+  const gh = readFileSync(ghLog, "utf8").replace(/\r\n/g, "\n");
   rmSync(dir, { recursive: true, force: true });
   return { code, log, outputs, gh };
 }

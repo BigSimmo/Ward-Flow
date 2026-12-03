@@ -139,14 +139,21 @@ export function freshAlerts(previousIds, current) {
   });
 }
 
+/** A plain act-now row: not an officer's job, a team update or a Pull now request. */
+export function isActNowRow(alert) {
+  return alert?.kind !== "job" && alert?.kind !== "community" && alert?.kind !== "pull-now";
+}
+
 export const OFFICER_PATH = "/bedchart/transport/officer";
 
 /**
  * The notification for a batch of new items. Takes only `{ site, kind }` per item, so no
  * identifier can reach the payload even if a caller passes a fuller object. A desk hears one kind
  * (engine `scopedActNowAlerts`): act-now rows, an officer's jobs or a community team's updates.
+ * `waiting` (optional, act-now only) is the desk's current total of act-now rows; the title then
+ * says that total, not the batch size (D-339 item 1). A bare number only, no identifier.
  */
-export function pushPayload(alerts) {
+export function pushPayload(alerts, waiting) {
   const count = alerts.length;
   const sites = [...new Set(alerts.map((alert) => alert?.site).filter((site) => typeof site === "string" && site))];
   const where = sites.length === 1 ? sites[0] : sites.length > 1 ? `${sites.length} sites` : "BedChart network";
@@ -170,6 +177,13 @@ export function pushPayload(alerts) {
     return {
       title: count === 1 ? "BedChart: Pull now. A bed is needed." : `BedChart: ${count} Pull now requests`,
       body: "Open Alerts to answer. Synthetic demo data.",
+      url: ALERTS_PATH,
+      tag: "ward-flow-act-now",
+    };
+  if (Number.isInteger(waiting) && waiting >= 1 && waiting <= 99999)
+    return {
+      title: `BedChart: ${waiting} act now ${waiting === 1 ? "item" : "items"} waiting`,
+      body: `${where}. Open Alerts to review. Synthetic demo data.`,
       url: ALERTS_PATH,
       tag: "ward-flow-act-now",
     };

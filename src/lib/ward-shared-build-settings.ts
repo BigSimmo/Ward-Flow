@@ -5,6 +5,8 @@
  * calls this and stops the build with a plain sentence instead. Values are never echoed, only names.
  */
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+/** Pinned synthetic Supabase project origin (matches `security-headers.ts` & `ward-supabase-auth.ts`). */
+const PINNED_WARD_SUPABASE_ORIGIN = "https://zakzoemeedfepxcstsou.supabase.co";
 
 type BuildEnvironment = Readonly<Record<string, string | undefined>>;
 
@@ -25,6 +27,16 @@ function addressProblem(name: string, value: string | undefined, development: bo
   return `${name} must start with https:// (plain http to this computer is allowed only in development).`;
 }
 
+function supabaseAddressProblem(value: string | undefined): string | null {
+  const baseProblem = addressProblem("NEXT_PUBLIC_WARD_SUPABASE_URL", value, false);
+  if (baseProblem) return baseProblem;
+  const normalized = value!.trim().replace(/\/$/, "");
+  if (normalized !== PINNED_WARD_SUPABASE_ORIGIN) {
+    return "NEXT_PUBLIC_WARD_SUPABASE_URL must match the pinned Supabase project address.";
+  }
+  return null;
+}
+
 /** Each missing or unusable shared-build setting, as a sentence. Empty when the build may go on. */
 export function sharedBuildSettingProblems(environment: BuildEnvironment): string[] {
   if (environment.NEXT_PUBLIC_WARD_SHARED_ENABLED !== "true") return [];
@@ -34,9 +46,7 @@ export function sharedBuildSettingProblems(environment: BuildEnvironment): strin
   ];
   // Supabase is the only shipped sign-in provider, and blank selects it (resolveWardAuthProvider).
   if ((environment.NEXT_PUBLIC_WARD_AUTH_PROVIDER?.trim() || "supabase") === "supabase") {
-    problems.push(
-      addressProblem("NEXT_PUBLIC_WARD_SUPABASE_URL", environment.NEXT_PUBLIC_WARD_SUPABASE_URL, development),
-    );
+    problems.push(supabaseAddressProblem(environment.NEXT_PUBLIC_WARD_SUPABASE_URL));
     if (!environment.NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY?.trim())
       problems.push("NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY is not set.");
   }

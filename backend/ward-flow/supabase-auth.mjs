@@ -13,6 +13,8 @@ const ALGORITHMS = Object.freeze({
 /** The published keys are kept this long, and re-read at most this often when a key is missing. */
 const JWKS_TTL_MS = 10 * 60_000;
 const JWKS_RETRY_MS = 60_000;
+/** Allowed forward clock skew on `iat`, so slight NTP drift does not reject a fresh sign-in. */
+export const CLOCK_SKEW_MS = 300_000;
 /** A token Supabase confirmed is reused for this long (never past its own expiry). */
 const CONFIRMED_TTL_MS = 60_000;
 const CONFIRMED_MAX = 1_000;
@@ -71,13 +73,18 @@ function decodeJwt(token) {
   };
 }
 
-/** The optional not-before claim restricts a token only when present. No clock tolerance. */
+/**
+ * The optional not-before claim restricts a token only when present (no clock tolerance).
+ * The optional issued-at claim, when present, must be finite and no further ahead than
+ * `CLOCK_SKEW_MS`, so a forged future `iat` cannot force repeated key-list unavailable replies.
+ */
 function validTokenTimes(claims, at) {
   const seconds = at / 1000;
   return (
     Number.isFinite(claims.exp) &&
     claims.exp > seconds &&
-    (claims.nbf === undefined || (Number.isFinite(claims.nbf) && claims.nbf <= seconds))
+    (claims.nbf === undefined || (Number.isFinite(claims.nbf) && claims.nbf <= seconds)) &&
+    (claims.iat === undefined || (Number.isFinite(claims.iat) && claims.iat <= seconds + CLOCK_SKEW_MS / 1000))
   );
 }
 
@@ -140,8 +147,14 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
     }
   }
 
-  /** @type {{ keys: Map<any, any>, listed: Set<any>, fetchedAt: number, attemptedAt: number, pending: Promise<void> | null }} */
-  const jwks = { keys: new Map(), listed: new Set(), fetchedAt: -Infinity, attemptedAt: -Infinity, pending: null };
+  /** @type {{ keys: Map<any, any>, listed: Set<any>, fetchedAt: number, attemptedAt: number, pending: Promise<boolean> | null }} */
+  const jwks = {
+    keys: new Map(),
+    listed: new Set(),
+    fetchedAt: -Infinity,
+    attemptedAt: -Infinity,
+    pending: null,
+  };
   /**
    * The usable published key for a kid, and whether a current key list (younger than the cache
    * lifetime) does not name the kid at all. A key that is listed but unusable here is neither.
@@ -196,8 +209,10 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
         jwks.keys = keys.next;
         jwks.listed = keys.listed;
         jwks.fetchedAt = at;
+        return true;
       } catch {
         // Keys stay usable until the cache lifetime ends. After that, tokens fall back to Supabase.
+        return false;
       } finally {
         jwks.pending = null;
       }
@@ -372,14 +387,16 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
     const algorithm = ALGORITHMS[jwt.header.alg];
     if (Object.hasOwn(ALGORITHMS, jwt.header.alg) && typeof jwt.header.kid === "string") {
       const { key: published, unlisted, fetchedAt } = await publishedKey(jwt.header.kid);
-      // A current key list that does not name this kid means Supabase does not sign with it, so the
-      // token is not sent to Supabase. Refused outright when the list was read after the token was
-      // issued (a removed key, or a made-up one). Otherwise answered as unavailable, so a client
-      // retries once the list catches up with a new key.
       if (!published && unlisted) {
-        const issuedAt = typeof claims.iat === "number" ? claims.iat * 1000 : -Infinity;
-        if (fetchedAt >= issuedAt) throw new InvalidCredentialError("Unauthorised");
-        throw new VerifierUnavailableError("Signing key not published");
+        // JWT iat has second precision. A list requested during the same second may predate
+        // issuance, so the token stays pending until the fetch starts after that second ends.
+        const issuedBefore = typeof claims.iat === "number" ? (claims.iat + 1) * 1000 : -Infinity;
+        if (fetchedAt >= issuedBefore) {
+          throw new InvalidCredentialError("Unauthorised");
+        }
+        throw Object.assign(new VerifierUnavailableError("Signing key not published"), {
+          code: "signing_key_pending",
+        });
       }
       if (published) {
         const audience = Array.isArray(claims.aud) ? claims.aud : [claims.aud];

@@ -54,7 +54,7 @@ describe("Top 25 item 20: long stay and delayed discharge summary", () => {
 
   it("has no escalation point while no expected date is recorded", () => {
     const [summary] = longStaySummaries([noPlan], now, []);
-    expect(summary!.flag.reasons).toEqual(["long-stay-no-plan"]);
+    expect(summary!.flag.reasons).toEqual(["no-expected-date"]);
     expect(summary!.escalationAt).toBeUndefined();
     expect(summary!.escalationReached).toBe(false);
   });

@@ -54,7 +54,7 @@ function renderPlacement(
   source: Referral["source"] = "ed_medical",
 ) {
   scope.deskInScope = deskInScope;
-  render(
+  return render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <AcceptedReferral source={source} />
     </WardFlowProvider>,
@@ -69,6 +69,33 @@ describe("accepted referral placement respects the desk's ED scope", () => {
       /Ask the bed coordinator to start it/,
     );
   });
+
+  it.each(["fsh-adult-secure", "scgh-ed"])(
+    "sends a desk scoped to %s outside the accepting ward to the coordinator",
+    (only) => {
+      renderPlacement((deskId) => deskId === only);
+      expect(screen.queryByRole("button", { name: "Start placement" })).not.toBeInTheDocument();
+      expect(screen.getByTestId("ward-accepted-placement-coordinator")).toBeInTheDocument();
+    },
+  );
+
+  it.each(["scgh-ed", "scgh-adult-open"])(
+    "closes the placement form when the desk's coverage narrows to %s",
+    (only) => {
+      const view = renderPlacement((deskId) => deskId === "scgh-adult-open" || deskId === "scgh-ed");
+      fireEvent.click(screen.getByRole("button", { name: "Start placement" }));
+      expect(screen.getByRole("button", { name: "Confirm and start placement" })).toBeInTheDocument();
+
+      scope.deskInScope = (deskId) => deskId === only;
+      view.rerender(
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <AcceptedReferral source="ed_medical" />
+        </WardFlowProvider>,
+      );
+      expect(screen.getByTestId("ward-accepted-placement-coordinator")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Confirm and start placement" })).not.toBeInTheDocument();
+    },
+  );
 
   it.each([
     [

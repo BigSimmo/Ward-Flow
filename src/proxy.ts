@@ -79,6 +79,11 @@ const staticRouteRedirects: Record<string, string> = {
   // `redirects()`, which Next runs before this proxy, so they answered before the door with no
   // security headers.
   "/bedchart/transport": "/bedchart/transport/officer",
+  // [L3]: forward /bedchart/community and /bedchart/review here before bedchart/layout.tsx and
+  // loading.tsx stream; their page.tsx files stay as redirect backstops (community/[teamId] is
+  // unaffected because staticRouteRedirects matches exact pathnames only).
+  "/bedchart/community": "/bedchart/hub/catchments",
+  "/bedchart/review": "/bedchart/governance?tab=review",
 };
 
 /**
@@ -128,15 +133,34 @@ export function movedRouteTarget(pathname: string): string | null {
 const { isDevelopment, isLocalHttpRuntime } = resolveRuntimeFlags();
 const sharedOrigins = resolveSharedWorkspaceOrigins();
 
+/** Applies a redirect target path: the request's other query params are kept, and the target's own query wins (as the page backstop does). */
+function applyRedirectTarget(url: URL, target: string): void {
+  const queryIndex = target.indexOf("?");
+  if (queryIndex === -1) {
+    url.pathname = target;
+    return;
+  }
+  url.pathname = target.slice(0, queryIndex);
+  const defaults = new URLSearchParams(target.slice(queryIndex + 1));
+  for (const [key, value] of defaults) {
+    url.searchParams.set(key, value);
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const canonical = canonicalHostTarget(request.headers.get("host"), pathname, request.nextUrl.search);
-  if (canonical) return NextResponse.redirect(canonical, 308);
-
   // A fresh, unguessable nonce per request (see Next.js CSP guide). Buffer+base64
   // matches the documented pattern and keeps the value header-safe.
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildContentSecurityPolicy({ isDevelopment, isLocalHttpRuntime, nonce, sharedOrigins });
+  // Every response the browser sees must carry the enforced CSP header (including 308 host redirects, [L4b]).
+  const withCsp = (response: NextResponse) => {
+    response.headers.set("content-security-policy", csp);
+    return response;
+  };
+
+  const canonical = canonicalHostTarget(request.headers.get("host"), pathname, request.nextUrl.search);
+  if (canonical) return withCsp(NextResponse.redirect(canonical, 308));
 
   // Fetch Metadata plus an Origin/Referer host check (see `@/lib/api-csrf` for why
   // `Sec-Fetch-Site: cross-site` alone is not enough).
@@ -147,8 +171,7 @@ export async function proxy(request: NextRequest) {
         { error: "Cross-site request blocked.", code: "cross_site_forbidden" },
         { status: 403 },
       );
-      response.headers.set("content-security-policy", csp);
-      return response;
+      return withCsp(response);
     }
   }
 
@@ -173,11 +196,6 @@ export async function proxy(request: NextRequest) {
     }
     return headers;
   };
-  // Every response the browser sees must carry the enforced CSP header.
-  const withCsp = (response: NextResponse) => {
-    response.headers.set("content-security-policy", csp);
-    return response;
-  };
 
   // A1K-05 and H-0195 (Josh, 27 Oct 2026): a malformed address anywhere on the site is a real 404, answered before the front door (it reveals nothing) so a visitor never sees a bare 502. Next fails
   // decoding a bad percent-encoding in a dynamic segment before the page runs (a bare 500), so
@@ -197,7 +215,7 @@ export async function proxy(request: NextRequest) {
   let doorRequest = request;
   if (movedTarget) {
     const url = request.nextUrl.clone();
-    url.pathname = movedTarget;
+    applyRedirectTarget(url, movedTarget);
     doorRequest = new NextRequest(url, { headers: request.headers });
   }
   const door = await frontDoorVerdict(doorRequest);
@@ -205,7 +223,7 @@ export async function proxy(request: NextRequest) {
 
   if (movedTarget) {
     const url = request.nextUrl.clone();
-    url.pathname = movedTarget;
+    applyRedirectTarget(url, movedTarget);
     return withCsp(NextResponse.redirect(url, 308));
   }
 
@@ -213,7 +231,7 @@ export async function proxy(request: NextRequest) {
 
   if (redirectTarget) {
     const url = request.nextUrl.clone();
-    url.pathname = redirectTarget;
+    applyRedirectTarget(url, redirectTarget);
     return withCsp(NextResponse.redirect(url));
   }
 

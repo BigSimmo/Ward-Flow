@@ -1,3 +1,4 @@
+import { relative, sep } from "node:path";
 import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
@@ -21,7 +22,7 @@ async function codeLineCounts(files: string[]) {
     const message = result.messages.find((m) => m.ruleId === "max-lines");
     const count = Number(message?.message.match(/\((\d+)\)/)?.[1]);
     if (!Number.isInteger(count)) throw new Error(`no max-lines count for ${result.filePath}`);
-    counts.set(files.find((file) => result.filePath.endsWith(file)) ?? result.filePath, count);
+    counts.set(relative(process.cwd(), result.filePath).split(sep).join("/"), count);
   }
   return counts;
 }

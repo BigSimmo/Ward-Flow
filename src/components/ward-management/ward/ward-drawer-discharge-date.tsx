@@ -10,6 +10,8 @@ import { useWardRaise } from "../ward-flow-raise";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { DISCHARGE_DAYS, dayOptionLabel, typedTimeToInstant } from "../patients/patient-ward-change-card";
+import { DischargeDateMoveReason } from "@/components/ward-management/discharge-date-move-reason";
+import type { DelayedDischargeReason } from "../ward-admissions";
 import styles from "./ward-drawer-discharge-date.module.css";
 
 /**
@@ -41,6 +43,7 @@ export function WardDrawerDischargeDate({
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(0);
   const [time, setTime] = useState("");
+  const [reason, setReason] = useState<DelayedDischargeReason | null>(null);
   const [openedAt, setOpenedAt] = useState(now);
   const parsed = typedTimeToInstant(time, day, openedAt);
   const dayFromToday = day + dayOf(openedAt) - dayOf(now);
@@ -70,6 +73,7 @@ export function WardDrawerDischargeDate({
             save.forget();
             setOpenedAt(now);
             setDay(startOnRecorded ? recordedDay : 0);
+            setReason(null);
             setTime(startOnRecorded && recordedAt !== null ? clockInputValue(recordedAt) : "");
             setOpen(true);
           }}
@@ -88,6 +92,8 @@ export function WardDrawerDischargeDate({
         raise("UPDATE_EXPECTED_DISCHARGE", {
           admissionId,
           expectedDischargeAt: parsed,
+          // D-339 item 4: an optional reason, only when a recorded date is being moved.
+          ...(hasDate && reason !== null ? { reason } : {}),
           ...(routeRole === "ward" ? { actingUnitId: unitId } : {}),
         }),
       () => {
@@ -134,6 +140,7 @@ export function WardDrawerDischargeDate({
               ? `${formatInstantWithDay(parsed, now)}. That time has passed.`
               : formatInstantWithDay(parsed, now)}
       </p>
+      {hasDate ? <DischargeDateMoveReason value={reason} onChange={setReason} unavailable={save.pending} /> : null}
       {save.error ? <p role="alert">{save.error}</p> : null}
       <div className={styles.actions}>
         <Button

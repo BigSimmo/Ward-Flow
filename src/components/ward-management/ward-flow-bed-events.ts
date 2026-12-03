@@ -3,6 +3,7 @@ import { endPreparationForSeatedBed } from "./ward-bed-numbers";
 import { appendRefreshRequest } from "./ward/ward-buzz-keys";
 import { type CountedFigure, nextUnchangedShifts } from "./capacity/shift-confirmations";
 import {
+  DELAYED_DISCHARGE_REASONS,
   isDelayOwner,
   isDelayedDischargeReason,
   isDischargeBarrier,
@@ -257,9 +258,19 @@ export function reduceBedEvent(
       if (typeof stayStart === "number" && event.expectedDischargeAt < stayStart) {
         return reject(state, event, "The expected discharge cannot be before the stay began");
       }
+      if (event.reason !== undefined && !DELAYED_DISCHARGE_REASONS.includes(event.reason)) {
+        return reject(state, event, `UPDATE_EXPECTED_DISCHARGE reason must be chosen from DELAYED_DISCHARGE_REASONS`);
+      }
       decision.outcome = "accepted";
       decision.reasonCode = "none";
-      return updateExpectedDischargeDate(state, admission, event.expectedDischargeAt, event.now, event.role);
+      return updateExpectedDischargeDate(
+        state,
+        admission,
+        event.expectedDischargeAt,
+        event.now,
+        event.role,
+        event.reason,
+      );
     }
 
     case "CLEAR_STAY_DISCHARGE_BLOCKER": {
@@ -896,11 +907,13 @@ export function reduceBedEvent(
     case "EVALUATE_LEAVE_BED_WARNINGS": {
       let noticeCount = state.notices.length;
       const notices: Notice[] = [];
+      let changed = false;
       const leaveBeds = state.leaveBeds.map((leaveBed) => {
         if (leaveBed.openWarningAt !== undefined) return leaveBed;
         if (!leaveBedNeedsOpenWarning(leaveBed.confirmedAt, leaveBed.openWarningAt, event.now)) {
           return leaveBed;
         }
+        changed = true;
         notices.push(
           makeNotice(
             event.now,
@@ -913,6 +926,7 @@ export function reduceBedEvent(
         );
         return { ...leaveBed, openWarningAt: event.now };
       });
+      if (!changed && notices.length === 0) return state;
       const next = { ...state, leaveBeds };
       return notices.length === 0 ? next : appendNotices(next, notices);
     }

@@ -19,6 +19,7 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { enteredOfflineNote, type EventLogEntry } from "@/components/ward-management/ward-event-log";
+import { enteredLateNote, readHappenedAt } from "@/components/ward-management/ward-entered-late";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import {
   eventHistoryWording,
@@ -798,13 +799,20 @@ function auditRows(
       record,
       recordedAt: finite(event.at),
       who: historyActorLabel(event.actor, { unit: unitName }),
-      action: `${wording}${outcome}`,
+      action: `${wording}${outcome}${auditLateNote(event)}`,
       eventTypes: [dedupeType(event.action, event.actor.role)],
       ...(event.action === "RECORD_OBSERVATION_LEVEL" ? { observationAccepted: event.outcome === "accepted" } : {}),
       ...auditBeforeAfter(event, dayZero, zone),
     });
   }
   return rows;
+}
+
+/** D-339 item 3: an arrival or discharge entered late names when it really happened. */
+function auditLateNote(event: AuditEvent): string {
+  const happenedAt = event.outcome === "accepted" ? readHappenedAt(event.details) : null;
+  const at = finite(event.at);
+  return happenedAt === null || at === null ? "" : `. ${enteredLateNote(happenedAt, at)}`;
 }
 
 function logRecord(entry: EventLogEntry, ids: PatientChronology["recordIds"], units: readonly Unit[]): string | null {
@@ -925,11 +933,13 @@ export function patientChronology(input: ChronologyInput): PatientChronology {
     // H1 (D-210 (Josh, 14 Nov 2026), ruling 1): a step that waited happened when the person acted
     // and was written down when it reached the server.
     const sentAt = entry.accepted ? finite(entry.sentAt) : null;
+    const late = entry.accepted && at !== null ? readHappenedAt(entry) : null;
     const action = !entry.accepted
       ? `${wording} (refused)`
-      : sentAt !== null && at !== null
-        ? `${wording} (${enteredOfflineNote(sentAt, at)})`
-        : wording;
+      : `${sentAt !== null && at !== null ? `${wording} (${enteredOfflineNote(sentAt, at)})` : wording}${
+          // D-339 item 3: a step typed in after an outage names when it really happened.
+          late !== null && at !== null ? `. ${enteredLateNote(late, at)}` : ""
+        }`;
     drafts.push({
       draft: {
         record,
