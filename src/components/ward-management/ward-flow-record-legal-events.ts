@@ -209,6 +209,7 @@ export function reduceRecordedLegalEvent(
                 recordedAt: previous.recordedAt,
                 recordedBy: previous.recordedBy,
                 endedAt: previous.endedAt,
+                ...(previous.dueAt === undefined ? {} : { dueAt: previous.dueAt }),
               },
             ]
           : undefined;

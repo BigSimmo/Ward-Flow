@@ -234,7 +234,14 @@ export type CommunityTreatmentOrder = {
   earlier?: EndedCommunityTreatmentOrder[];
 };
 
-type EndedCommunityTreatmentOrder = { form: "5A"; recordedAt: Instant; recordedBy: string; endedAt: Instant };
+type EndedCommunityTreatmentOrder = {
+  form: "5A";
+  recordedAt: Instant;
+  recordedBy: string;
+  endedAt: Instant;
+  /** D-332 item 13: the end time typed from the form, kept when the next order is recorded. */
+  dueAt?: Instant;
+};
 
 /** True while a Form 5A is in force (not yet ended). */
 export function activeCommunityTreatmentOrder(patient: Patient | undefined): CommunityTreatmentOrder | undefined {

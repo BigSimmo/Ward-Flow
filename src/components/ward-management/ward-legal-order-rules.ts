@@ -81,7 +81,8 @@ export function legalRecordWarnings(
  * D-332 (Josh, 2 Dec 2026), item 3: recording a different form, or a continuation, with no end time
  * typed replaces the end time in force, which then stays only in the history. Said in words when the
  * form type is chosen; never a block. Nothing when no end time is in force, when the same form is
- * re-recorded (its end time is kept) or when the new form's own end time is typed.
+ * re-recorded as a new form (its end time is kept) or when the new form's own end time is typed. A
+ * continuation with the same code still drops the end time, so `continuation` keeps the note.
  */
 export function earlierEndTimeDroppedNote(
   movement: Pick<Movement, "legalForm"> | undefined,
@@ -89,9 +90,10 @@ export function earlierEndTimeDroppedNote(
   now: Instant,
   dayZero?: Date,
   newEndTimeTyped = false,
+  continuation = false,
 ): string | null {
   if (!movement || !nextFormCode || newEndTimeTyped) return null;
-  if (movement.legalForm?.code === nextFormCode) return null;
+  if (!continuation && movement.legalForm?.code === nextFormCode) return null;
   const dueAt = currentLegalDueAt(movement);
   if (dueAt === undefined) return null;
   return `The earlier end time (${typedClock(dueAt, now, dayZero)}) will no longer be shown.`;

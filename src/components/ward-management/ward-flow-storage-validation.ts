@@ -261,7 +261,13 @@ function nested(value: unknown, depth = 0): boolean {
 // D-38: a community treatment order is the one non-text patient field: Form 5A, a finite recorded
 // time and a role label. D-40: earlier orders have each ended, and hold the same four facts and
 // nothing else. Neither may carry another key.
-const endedOrder = z.strictObject({ form: z.literal("5A"), recordedAt: finite, recordedBy: text, endedAt: finite });
+const endedOrder = z.strictObject({
+  form: z.literal("5A"),
+  recordedAt: finite,
+  recordedBy: text,
+  endedAt: finite,
+  dueAt: z.optional(finite),
+});
 const patient = z.catchall(
   z.object({
     id: text.check(z.regex(/^PT-/)),

@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 210 CURRENT ENGINE EVENTS
-Source-contract SHA256: f7dfe170ce24a7b5d0101bf813b3ddf669032d796f587791b0deda3cd962797b
+Source-contract SHA256: 854dbd0d1974a27ac89dc859b8931bdaf406e479b43fe5697b64a135b2b09155
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -463,7 +463,7 @@ Source-contract SHA256: f7dfe170ce24a7b5d0101bf813b3ddf669032d796f587791b0deda3c
   effects: No automatic expiry, placement, legal-status change or bed move
   effects: The step can be taken back by UNDO_PATIENT_RECORD within the Undo window, filed against the patient record.
   tests: tests/ward-absence-and-cto.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:172; SHA256 9ab8d678e8a48b96489f81a46430d2fd9cfdb28b81690e1a556698ae06f56cc5
+  Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:172; SHA256 56eecb3e49343f97ac4f31ce066f1fec368cc8fc08d8b6ad3ce945aeed7eb563
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:227; SHA256 b357237194260b8d4217cdcb662fef206299b560c73cc14b8d2d8e47f7e80488
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1459; SHA256 8d60f2b8fd9dfd74dd6387ccc2aee4b754282488645dc8fb0d84955eb8e6ad41
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 e2401018f3ec6446d7f8bfb6352ec706fbaa9b72a4970165b93ee3aefca141cc
@@ -1449,13 +1449,13 @@ Source-contract SHA256: f7dfe170ce24a7b5d0101bf813b3ddf669032d796f587791b0deda3c
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:564
   Event/dispatch reference: src/components/ward-management/ward-flow-record-events.ts:1375
-  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:306
+  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:307
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1844
 - RECORD_LEGAL_FORM_CODE — modelled; event roles: ed, coordinator, ward
   Reviewed command model: Chosen form code without an invented written time.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:566
   Event/dispatch reference: src/components/ward-management/ward-flow-record-events.ts:1376
-  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:305
+  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:306
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1845
   Subject: A movement's current legal-form record
   Before: Current form, or no form recorded
@@ -1469,7 +1469,7 @@ Source-contract SHA256: f7dfe170ce24a7b5d0101bf813b3ddf669032d796f587791b0deda3c
   effects: Does not calculate legal expiry or default the written time. Undo is part of UNDO_LEGAL_FORM_RECORD.
   effects: A new form code also clears the typed receipt mark and any paper details typed for the old form.
   tests: tests/ward-ed-handover-events.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:305; SHA256 9ab8d678e8a48b96489f81a46430d2fd9cfdb28b81690e1a556698ae06f56cc5
+  Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:306; SHA256 56eecb3e49343f97ac4f31ce066f1fec368cc8fc08d8b6ad3ce945aeed7eb563
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2251; SHA256 8d60f2b8fd9dfd74dd6387ccc2aee4b754282488645dc8fb0d84955eb8e6ad41
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 f665fb537e741d0e53bf2d42a785094fb584e83a5e30e41e61b253157f8edb07
   Reviewed source: src/components/ward-management/ward-access-state.ts:756; SHA256 e2401018f3ec6446d7f8bfb6352ec706fbaa9b72a4970165b93ee3aefca141cc
@@ -1477,7 +1477,7 @@ Source-contract SHA256: f7dfe170ce24a7b5d0101bf813b3ddf669032d796f587791b0deda3c
   Reviewed command model: Canonical fixed-list choices, or field removed for an empty selection.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:568
   Event/dispatch reference: src/components/ward-management/ward-flow-record-events.ts:1377
-  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:230
+  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:231
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1846
   Subject: An open movement's ED presentation choices
   Before: Recorded ED presentation list or none
@@ -1489,7 +1489,7 @@ Source-contract SHA256: f7dfe170ce24a7b5d0101bf813b3ddf669032d796f587791b0deda3c
   effects: Filters choices into canonical list order, deduplicating them; empty choice removes edPresentations.
   effects: Does not change movement stage, diagnosis, legal status or capacity. Included in ED-step Undo.
   tests: tests/ward-ed-handover-events.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:230; SHA256 9ab8d678e8a48b96489f81a46430d2fd9cfdb28b81690e1a556698ae06f56cc5
+  Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:231; SHA256 56eecb3e49343f97ac4f31ce066f1fec368cc8fc08d8b6ad3ce945aeed7eb563
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2282; SHA256 8d60f2b8fd9dfd74dd6387ccc2aee4b754282488645dc8fb0d84955eb8e6ad41
   Reviewed source: src/components/ward-management/ward-undo.ts:92; SHA256 f665fb537e741d0e53bf2d42a785094fb584e83a5e30e41e61b253157f8edb07
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 e2401018f3ec6446d7f8bfb6352ec706fbaa9b72a4970165b93ee3aefca141cc
@@ -1497,7 +1497,7 @@ Source-contract SHA256: f7dfe170ce24a7b5d0101bf813b3ddf669032d796f587791b0deda3c
   Reviewed command model: records the written legal form's typed details on the movement's current form.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:570
   Event/dispatch reference: src/components/ward-management/ward-flow-record-events.ts:1378
-  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:247
+  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:248
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1847
   Subject: The current legal form on one movement
   Before: Form recorded, details as last typed
@@ -1511,18 +1511,18 @@ Source-contract SHA256: f7dfe170ce24a7b5d0101bf813b3ddf669032d796f587791b0deda3c
   effects: Replaces the form's details with the merged values; other form fields are unchanged.
   tests: tests/ward-legal-form-gap-items.test.ts
   Reviewed source: src/components/ward-management/ward-flow-record-events.ts:103; SHA256 238e2bb3fd4afc27d60a559dfd018e27d9c4074766d805021401e5b041526aad
-  Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:247; SHA256 9ab8d678e8a48b96489f81a46430d2fd9cfdb28b81690e1a556698ae06f56cc5
+  Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:248; SHA256 56eecb3e49343f97ac4f31ce066f1fec368cc8fc08d8b6ad3ce945aeed7eb563
 - RECORD_COUNTRY_EXTENSION — diagram-reviewed; event roles: ed, coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:571
   Event/dispatch reference: src/components/ward-management/ward-flow-record-events.ts:1379
-  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:423
+  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:424
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1848
 - RECORD_LEGAL_FORM_CONTINUATION — diagram-reviewed; event roles: ed, coordinator, ward, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:572
   Event/dispatch reference: src/components/ward-management/ward-flow-record-events.ts:1380
-  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:456
+  Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:457
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1849
 - EVALUATE_ARRIVAL_LATENESS — diagram-reviewed; event roles: coordinator, ed, ward
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.

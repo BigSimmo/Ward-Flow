@@ -205,6 +205,8 @@ describe("item 3: recording another form with no end time says the earlier end t
     expect(
       earlierEndTimeDroppedNote({ legalForm: { code: "5A", dueAt: now + 60 } as LegalForm }, "5B", now),
     ).not.toBeNull();
+    // A same-code continuation still replaces the end time, so it still says so.
+    expect(earlierEndTimeDroppedNote(movement, "3B", now, DAY_ZERO, false, true)).not.toBeNull();
   });
 
   it("says nothing for the same form, a new end time typed, no end time in force or an ended form", () => {
@@ -328,6 +330,25 @@ describe("item 13: a community treatment order's typed end time, flagged like a 
     const refused = record(now);
     expect(refused.rejections.length).toBeGreaterThan(seed.rejections.length);
     expect(refused.patients.find((p) => p.id === quiet.id)!.communityTreatmentOrder).toBeUndefined();
+  });
+
+  it("keeps an ended order's typed end time when the next order is recorded", () => {
+    const first = record(now + 600);
+    const ended = wardFlowReducer(first, {
+      type: "END_COMMUNITY_TREATMENT_ORDER",
+      role: "community",
+      now,
+      patientId: quiet.id,
+    });
+    const next = wardFlowReducer(ended, {
+      type: "RECORD_COMMUNITY_TREATMENT_ORDER",
+      role: "community",
+      now: now + 1,
+      patientId: quiet.id,
+    });
+    const order = next.patients.find((p) => p.id === quiet.id)!.communityTreatmentOrder!;
+    expect(order.earlier?.[0]?.dueAt).toBe(now + 600);
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(next)))).toBe(true);
   });
 
   /** A seed person in a bed whose record holds an order in force with this typed end. */

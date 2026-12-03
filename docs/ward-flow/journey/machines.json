@@ -1852,7 +1852,7 @@
       {
         "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
         "line": 59,
-        "sha256": "9ab8d678e8a48b96489f81a46430d2fd9cfdb28b81690e1a556698ae06f56cc5"
+        "sha256": "56eecb3e49343f97ac4f31ce066f1fec368cc8fc08d8b6ad3ce945aeed7eb563"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -1876,8 +1876,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
-        "line": 457,
-        "sha256": "817ccd43ac671cfce18a9e1b49c3df85082908c2a7bc499dfac8151db9e716c0"
+        "line": 463,
+        "sha256": "de742712e8f024541608ac963967e87ab132580f27a90528b3c8b7aa04cb8179"
       },
       {
         "path": "src/components/ward-management/ward-flow-transport-events.ts",

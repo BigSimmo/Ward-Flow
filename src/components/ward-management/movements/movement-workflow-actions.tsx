@@ -89,7 +89,7 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
       ? "Cancel the active transport booking before releasing the bed."
       : "Choose a release and reopen reason first.";
   // D-332 item 3: a continuation with no end time typed replaces the one in force; said, never blocked.
-  const earlierEndDropped = earlierEndTimeDroppedNote(movement, form || undefined, now, dayZero, expiry !== "");
+  const earlierEndDropped = earlierEndTimeDroppedNote(movement, form || undefined, now, dayZero, expiry !== "", true);
   const continuationWarnings = form
     ? [
         ...legalRecordWarnings(movement, { continuationFormCode: form }),
