@@ -363,7 +363,7 @@ function ComparePresentation({
       id: "over-sd",
       value: wardsOverSpread ?? "none",
       word: wardsOverSpread === null,
-      label: wardsOverSpread === 1 ? "ward over 1 SD" : "wards over 1 SD",
+      label: `${wardsOverSpread === 1 ? "ward" : "wards"} more than one standard deviation above mean occupancy`,
     },
     { id: "ready", value: readyBeds, label: `ready, ${readyPct}% of ${totalBeds} beds` },
     {
