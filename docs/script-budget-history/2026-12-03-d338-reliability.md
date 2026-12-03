@@ -1,7 +1,7 @@
 # 3 Dec 2026: reliability audit fixes (D-338, PR #1766)
 
-- `/bedchart/ward/rph-adult-secure`: 665.1 → 665.4 KB (measured 665.2 KB).
-- `/bedchart/statistics`: 674.2 → 675.2 KB (measured 675.0 KB).
+- `/bedchart/ward/rph-adult-secure`: 665.4 (main) → 665.6 KB (measured 665.4 KB, just over the limit, against main alone at 665.2 KB).
+- `/bedchart/statistics`: 674.2 → 675.4 KB (measured 675.2 KB, just over the limit, against main alone at 674.9 KB).
 - `/bedchart/ed`: 575.2 → 575.5 KB (measured 575.3 KB after the second merge with main; the shared
   working-day helpers and the Retry wording are loaded here too).
 
