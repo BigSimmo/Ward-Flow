@@ -480,7 +480,8 @@ export function WaitCell({ referral, now }: { referral: Referral; now: Instant }
       <b>{waited}</b>
       <span>
         {overdue ? <StatusGlyph tone="danger" size={12} /> : null}
-        {due}
+        {/* D-330 item 4: past 72 hours the row says what it needs, not only how late it is. */}
+        {getReferralPriority(referral, now) === "needs_decision" ? "Needs a decision" : due}
       </span>
     </span>
   );
