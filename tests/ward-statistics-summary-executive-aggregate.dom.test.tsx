@@ -148,7 +148,7 @@ describe("Summary's executive aggregate view", () => {
     expect(guard.operational).not.toHaveBeenCalled();
   });
 
-  it("retains capacity grouping, selection, feed-ready inspector evidence and scoped CSV", () => {
+  it("retains capacity grouping, selection, feed-ready inspector evidence and scoped CSV", async () => {
     summary();
     const chart = screen.getByTestId("ward-statistics-capacity-chart");
     fireEvent.click(within(chart).getByRole("radio", { name: /^Wards$/ }));
@@ -158,7 +158,7 @@ describe("Summary's executive aggregate view", () => {
     if (showAll) fireEvent.click(showAll);
     const row = within(chart).getByRole("button", { name: new RegExp(`^${ward.name}:`) });
     fireEvent.click(row);
-    const details = screen.getByTestId("capacity-details");
+    const details = await screen.findByTestId("capacity-details");
     expect(within(details).getByRole("link", { name: new RegExp(ward.name) })).toHaveTextContent(
       `${ward.capacityReady} ready`,
     );

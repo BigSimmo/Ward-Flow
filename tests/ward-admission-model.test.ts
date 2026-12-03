@@ -93,6 +93,8 @@ function anAdmission(overrides: Partial<Admission> = {}): Admission {
     dischargeBarrier: null,
     clinicallyReadySince: null,
     delayedDischargeReason: null,
+    delayedDischargeOwner: null,
+    delayedDischargeChaseBy: null,
     dischargeCriteria: null,
     stepDownCandidate: false,
     // Smart features idea 5 (19 Oct 2026): bed meeting actions, so the built fixture carries every field.
@@ -603,6 +605,10 @@ describe("Admission privacy — structural", () => {
     // listed reason the stay has not ended. Chosen, never typed.
     "clinicallyReadySince",
     "delayedDischargeReason",
+    // WIDENED ON PURPOSE, 2 Dec 2026 — Josh, D-333 item 2: who on the team chases the delay (a
+    // role from a fixed list) and the day to chase it by. Chosen, never typed.
+    "delayedDischargeOwner",
+    "delayedDischargeChaseBy",
     "dischargeCriteria",
     "stepDownCandidate",
     "state",
@@ -713,6 +719,8 @@ describe("Admission privacy — structural", () => {
       dischargeBarrier: "Accommodation / Housing",
       clinicallyReadySince: DAY_ZERO + 25 * MINUTES_PER_DAY,
       delayedDischargeReason: "Accommodation / Housing",
+      delayedDischargeOwner: "social_work",
+      delayedDischargeChaseBy: DAY_ZERO + 27 * MINUTES_PER_DAY,
       dischargeCriteria: { setAt: DAY_ZERO, items: [{ criterion: "Accommodation confirmed", metAt: null }] },
       stepDownCandidate: true,
       meetingActions: [{ kind: "review_step_down", owner: "coordinator", dueAt: 600, recordedAt: 360 }],

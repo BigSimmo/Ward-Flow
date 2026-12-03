@@ -36,21 +36,21 @@ function OnlyMovements({ movements, children }: { movements: Movement[]; childre
 }
 
 describe("current-capacity explorer", () => {
-  it("aggregates hospitals, exposes ward-level evidence, and clears a selected bar", () => {
+  it("aggregates hospitals, exposes ward-level evidence, and clears a selected bar", async () => {
     chart();
     const bar = screen.getByRole("button", {
       // CB-3: the row's visible context line sits between the name and the breakdown.
       name: /^Royal Perth Hospital: .+, 4 ready, 0 pulled, 2 closed, 14 occupied of 20 beds/,
     });
     fireEvent.click(bar);
-    const details = within(screen.getByTestId("capacity-details"));
+    const details = within(await screen.findByTestId("capacity-details"));
     expect(details.getByRole("link", { name: /Alpha/ })).toHaveAttribute("href", "/bedchart/statistics/ward/Alpha");
     expect(details.getByRole("link", { name: /Beta/ })).toBeInTheDocument();
     fireEvent.click(bar);
     expect(screen.queryByTestId("capacity-details")).not.toBeInTheDocument();
   });
 
-  it("uses the ruled boxes: a pulled patient is Pulled, not Occupied, and the empty unoffered bed is Closed", () => {
+  it("uses the ruled boxes: a pulled patient is Pulled, not Occupied, and the empty unoffered bed is Closed", async () => {
     // A seeded pulled admission (`movementId: null`) sits inside the occupied count until
     // `bedStates` takes it out — see `ward-bed-states.ts`.
     const pulled = { id: "AD-PULLED-1", unitId: "Alpha", state: "pulled", movementId: null } as unknown as Admission;
@@ -59,7 +59,7 @@ describe("current-capacity explorer", () => {
       name: /Royal Perth Hospital: .+, 4 ready, 1 pulled, 2 closed, 13 occupied of 20 beds/,
     });
     fireEvent.click(bar);
-    const details = within(screen.getByTestId("capacity-details"));
+    const details = within(await screen.findByTestId("capacity-details"));
     expect(details.getByText("Pulled")).toBeInTheDocument();
     expect(details.getByText("Closed")).toBeInTheDocument();
     // "Held" now means only a bed kept for a patient on leave; it never labels the empty unoffered box.
@@ -160,7 +160,7 @@ describe("current-capacity explorer", () => {
     );
   });
 
-  it("moves keyboard focus between capacity rows and returns it when details close", () => {
+  it("moves keyboard focus between capacity rows and returns it when details close", async () => {
     chart();
     const perth = screen.getByRole("button", { name: /Royal Perth Hospital: .+, 4 ready/ });
     const fiona = screen.getByRole("button", { name: /Fiona Stanley Hospital: .+, 0 ready/ });
@@ -168,7 +168,7 @@ describe("current-capacity explorer", () => {
     fireEvent.keyDown(perth, { key: "ArrowDown" });
     expect(fiona).toHaveFocus();
     fireEvent.click(fiona);
-    const close = screen.getByRole("button", { name: "Close capacity details" });
+    const close = await screen.findByRole("button", { name: "Close capacity details" });
     close.focus();
     fireEvent.keyDown(close, { key: "Escape" });
     expect(screen.queryByTestId("capacity-details")).toBeNull();
