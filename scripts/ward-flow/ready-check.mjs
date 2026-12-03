@@ -20,7 +20,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const LINE = "codex/task-ward-flow-live-state-20260831";
-const NODE_MODULES = "D:\\Worktrees\\Database\\ward-lead\\node_modules";
+const NODE_MODULES = "D:\\Repos\\WardFlow\\main\\node_modules";
 const TSC_CACHE_DIR = process.env.WARD_TSC_CACHE_DIR ?? "D:/Repos/ward-flow-logs/tsc-cache";
 const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
@@ -40,7 +40,7 @@ console.log(
   `ready-check: ${branch.slice(0, 10)} merges cleanly onto ${onto.slice(0, 10)} (tree ${tree.slice(0, 10)}).`,
 );
 
-const folder = path.join("D:\\Worktrees\\Database", `ward-ready-check-${process.pid}`);
+const folder = path.join("D:\\Repos\\WardFlow\\worktrees", `ward-ready-check-${process.pid}`);
 const unlinkModules = () => {
   const link = path.join(folder, "node_modules");
   try {

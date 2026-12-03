@@ -44,7 +44,7 @@ function usage() {
   process.exit(2);
 }
 
-const wardLead = path.resolve(opts["ward-lead"] ?? "D:/Worktrees/Database/ward-lead");
+const wardLead = path.resolve(opts["ward-lead"] ?? "D:/Repos/WardFlow/main");
 const git = (argv) => execFileSync("git", ["-C", wardLead, ...argv], { encoding: "utf8" }).trim();
 const tryGit = (argv) => {
   try {

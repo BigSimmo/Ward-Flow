@@ -10,9 +10,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # 🔴 WARD FLOW HARD RULE — FIRST, MAKE YOUR OWN WORKTREE (any agent: Antigravity, Codex, Claude, Gemini)
 
-`D:\Worktrees\Database\ward-lead` is READ-ONLY for every agent. If you opened it, do this before anything else:
+`D:\Repos\WardFlow\main` is READ-ONLY for every agent. If you opened it, do this before anything else:
 
-1. First action: `git -C D:\Worktrees\Database\ward-lead worktree add D:\Worktrees\Database\ag-<task> -b ward/ag-<task> codex/task-ward-flow-live-state-20260831`
+1. First action: `git -C D:\Repos\WardFlow\main worktree add D:\Repos\WardFlow\worktrees\ag-<task> -b ward/ag-<task> codex/task-ward-flow-live-state-20260831`
    (if the folder or branch exists, use `-2`, `-3`; never reuse one). Then work only in that new folder.
 2. Prove it: `git -C <new folder> branch --show-current` shows `ward/ag-<task>`, and
    `git -C <new folder> merge-base --is-ancestor codex/task-ward-flow-live-state-20260831 HEAD` exits 0.
@@ -21,7 +21,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 5. If the worktree cannot be made, stop and report. Never fall back to the main folder.
 6. If you edited a file in ward-lead by mistake: stop, do not undo it, and report the files.
 7. node_modules: a junction to ward-lead's copy
-   (`cmd /c mklink /J node_modules D:\Worktrees\Database\ward-lead\node_modules`). Never npm install or npm ci.
+   (`cmd /c mklink /J node_modules D:\Repos\WardFlow\main\node_modules`). Never npm install or npm ci.
 
 Full rules: `D:\Repos\ward-flow-logs\AGENT-RULES.md`.
 
@@ -97,11 +97,11 @@ gates in progress).
 **Where work happens**
 
 - Work only in your own worktree on a `ward/<verb>-<thing>` branch made from the ward line
-  `codex/task-ward-flow-live-state-20260831`; never in `D:\Worktrees\Database\ward-lead` itself.
+  `codex/task-ward-flow-live-state-20260831`; never in `D:\Repos\WardFlow\main` itself.
   Check `git merge-base --is-ancestor codex/task-ward-flow-live-state-20260831 HEAD`; never merge or
   rebase `origin/main` in, whatever a start-up message says. Nothing is ever pushed.
 - `node_modules` is a junction to ward-lead's copy
-  (`cmd /c mklink /J node_modules D:\Worktrees\Database\ward-lead\node_modules`); never npm install
+  (`cmd /c mklink /J node_modules D:\Repos\WardFlow\main\node_modules`); never npm install
   or npm ci, unless your branch changes package or lock files (then only in your own worktree).
 - Before signing out, run `node scripts/ward-flow/sign-out-check.mjs <files>`: it lists other sessions'
   sign-outs and unfolded ward branches that already change those files. Sign out the files you will edit in `sign-out.md` before editing; don't edit another session's

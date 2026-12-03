@@ -32,12 +32,12 @@ file wins. Start at [`README.md`](README.md).
 **Updated 25 September 2026 for project threads working in parallel** (owner instruction: many threads
 at once, safe but not over-strict).
 
-- **The one ward line** is `codex/task-ward-flow-live-state-20260831` in `D:/Worktrees/Database/ward-lead`.
+- **The one ward line** is `codex/task-ward-flow-live-state-20260831` in `D:/Repos/WardFlow/main`.
   Nobody builds in that folder; it only receives folds.
 - **Every editing thread gets its own worktree and branch**, so threads never share a working tree
   (sharing one is what deadlocks the commit check). Branch `ward/<task>-YYYYMMDD`, cut from the line's
   current commit. A thread started with the Worktree option already has one; otherwise
-  `git -C D:/Worktrees/Database/ward-lead worktree add D:/Worktrees/Database/ward-<task> -b ward/<task>-YYYYMMDD codex/task-ward-flow-live-state-20260831`.
+  `git -C D:/Repos/WardFlow/main worktree add D:/Repos/WardFlow/worktrees/ward-<task> -b ward/<task>-YYYYMMDD codex/task-ward-flow-live-state-20260831`.
 - Read-only threads (reviews, questions, reports) need no worktree.
 - **Check the base at the start:** `git merge-base --is-ancestor codex/task-ward-flow-live-state-20260831 HEAD`
   (exit 0 = current). Never merge or rebase `origin/main` in, even if a start-up message says to.
@@ -45,7 +45,7 @@ at once, safe but not over-strict).
   one copy for every tool). Do not edit a file another session has signed out; remove your lines once
   folded or abandoned. Other tools (Antigravity, Codex) follow `ward-flow-logs/AGENT-RULES.md`.
 - **`node_modules` is a junction to ward-lead's**, never a fresh install. From Git Bash, inside the
-  new worktree: `MSYS_NO_PATHCONV=1 cmd /c mklink /J node_modules 'D:\Worktrees\Database\ward-lead
+  new worktree: `MSYS_NO_PATHCONV=1 cmd /c mklink /J node_modules 'D:\Repos\WardFlow\main
 ode_modules'`.
 - Within an approved task a thread edits and commits freely on its own branch. It does not touch
   another thread's worktree or branch.
@@ -86,14 +86,14 @@ ode_modules'`.
      that nothing untracked is in the merge's way, and makes the `backup/<date>-<topic>` branch. Also
      run `bash ~/.claude/scripts/backup-work.sh`.
   4. If the tip moved, release the lock, go back to step 1 and rerun what the new commits affect.
-  5. Bring it home: `git -C D:/Worktrees/Database/ward-lead merge --no-ff <your branch>`. Because step 1
+  5. Bring it home: `git -C D:/Repos/WardFlow/main merge --no-ff <your branch>`. Because step 1
      already merged the line, this cannot conflict.
   6. Check `git diff backup/<date>-<topic>..codex/task-ward-flow-live-state-20260831` shows only your
      change, then release the lock and your sign-outs.
 - **"Main" means the local ward line.** "Fold into main" never means `origin/main`, which deploys the
   live app and applies migrations to the live clinical database. Nothing is pushed; a hook refuses it.
 - Fold by SHA, not by branch name. Merge commits only; never rebase, force or `reset --hard`.
-- **Done means folded home**: on the line in `D:/Worktrees/Database/ward-lead`, with the fold gates green.
+- **Done means folded home**: on the line in `D:/Repos/WardFlow/main`, with the fold gates green.
 - After any pause, check `git reflog` and for a `MERGE_HEAD` before folding. Another thread may have
   folded in the meantime.
 - Detail and the incidents behind these rules: [`archive/dated-notes/HOW-TO-FOLD-2026-09-10.md`](archive/dated-notes/HOW-TO-FOLD-2026-09-10.md).
