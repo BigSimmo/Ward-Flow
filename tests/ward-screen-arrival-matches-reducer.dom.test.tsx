@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { CurrentBookingPull } from "./helpers/ward-current-pull";
 import { describe, expect, it } from "vitest";
 // The pre-commit hook's staged-file typecheck compiles only this file (plus .d.ts roots), so it
 // never sees tests/setup/jsdom.setup.ts's global jest-dom matcher augmentation.
@@ -78,6 +79,7 @@ describe("ward screen arrival and release controls follow the reducer", () => {
     )!;
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <CurrentBookingPull movementId={pulled.id} />
         <BookTransport movementId={pulled.id} />
         <WardScreen unitId={pulled.acceptedUnitId!} />
       </WardFlowProvider>,
