@@ -37,6 +37,7 @@ import {
 import { ED_ARRIVAL_MODES, FIRST_CONTACT_TARGETS } from "./referral-submission";
 import {
   GENDER_UNANSWERED,
+  isListedOrigin,
   LEGAL_STATUS_FORM_CODES,
   legalStatusOptionLabel,
   REFERRAL_GENDER_NOT_RECORDED,
@@ -282,7 +283,8 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
   const fromAsked = !sendingWard && !senderMissing;
   const originError =
     sourceKind === "ed" ? "Choose the referring emergency department" : "Choose the location of referral";
-  const originMissing = fromAsked && !originValid;
+  const sourceMissing = fromAsked && sourceKind === "";
+  const originMissing = fromAsked && !sourceMissing && !originValid;
   const sendingTeamMissing = fromAsked && sourceKind === "community" && !sendingTeam.trim();
   const genderUnanswered = destType === "ward" && referralGender === "";
   // The step's faults in the order the step shows them, for the error summary.
@@ -296,6 +298,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
           : []),
         // FORM-REF (Josh, 5 Nov 2026): the reason warns in Before you send, so only what blocks is
         // listed here. The location and referring service block when the sending desk cannot fill them.
+        ...(sourceMissing ? [{ id: `${sectionId}-source-ed`, text: "Choose the referral source" }] : []),
         ...(originMissing ? [{ id: `${sectionId}-origin`, text: originError }] : []),
         ...(sendingTeamMissing ? [{ id: `${sectionId}-sending`, text: "Record the referring community service" }] : []),
         ...(legalStatus === ""
@@ -333,7 +336,9 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
               ? "Ward referral"
               : sourceKind === "ed"
                 ? "Emergency referral"
-                : "Community referral"}
+                : sourceKind === "community"
+                  ? "Community referral"
+                  : "Source not recorded"}
           </span>
         </CardHead>
         <div className={styles.cardBody}>
@@ -362,12 +367,16 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                     <button
                       key={kind}
                       type="button"
+                      id={`${sectionId}-source-${kind}`}
                       aria-pressed={sourceKind === kind}
                       onClick={() => {
                         if (kind === sourceKind) return;
                         setSourceKind(kind);
                         // Finding 46: back on Emergency, an ED desk's own department comes back.
-                        setOriginSiteCode(kind === "ed" ? (deskOriginSite ?? "") : "");
+                        setOriginSiteCode(
+                          (kind === "ed" ? deskOriginSite : undefined) ??
+                            (sourceKind === "" && isListedOrigin(originSiteCode, kind) ? originSiteCode : ""),
+                        );
                       }}
                     >
                       {kind === "community" ? "Community" : "Emergency"}
@@ -386,6 +395,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                     id={`${sectionId}-origin`}
                     className={styles.fieldSelect}
                     value={originSiteCode}
+                    disabled={sourceMissing}
                     onChange={(e) => setOriginSiteCode(e.target.value)}
                   >
                     <option value="">Choose location</option>

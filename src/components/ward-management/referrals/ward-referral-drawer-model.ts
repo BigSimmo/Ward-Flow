@@ -615,7 +615,7 @@ export type KeptDraft = {
   /** Finding 40: "Catchment not known" was chosen for a ward or ED referral. Omitted when not. */
   catchmentNotKnown?: boolean;
   homeRegion: HomeRegion | "";
-  sourceKind: "community" | "ed";
+  sourceKind: "" | "community" | "ed";
   originSiteCode: string;
   sendingTeam: string;
   referralSex: RecordedSex;

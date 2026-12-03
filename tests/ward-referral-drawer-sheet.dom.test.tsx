@@ -86,6 +86,31 @@ describe("referral slide-out, option B", () => {
     expect(chip()).not.toBeChecked();
   });
 
+  it("allows the ward referral to reach its details with an unticked catchment and an unanswered source", () => {
+    const opened = renderDrawer({ initialPatientId: "PT-002" });
+    const unknown = within(screen.getByTestId("ward-referral-catchment-not-known")).getByRole("checkbox");
+    expect(unknown).not.toBeChecked();
+    fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const source = within(screen.getByRole("group", { name: "Source" }));
+    expect(source.getByRole("button", { name: "Community" })).toHaveAttribute("aria-pressed", "false");
+    expect(source.getByRole("button", { name: "Emergency" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByLabelText("Referring service location")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Choose the referral source", { exact: true })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Close referral side drawer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep draft and close" }));
+    opened.unmount();
+
+    renderDrawer({ initialPatientId: "PT-002" });
+    const restoredSource = within(screen.getByRole("group", { name: "Source" }));
+    expect(screen.getByTestId("ward-referral-draft-restored")).toBeVisible();
+    expect(restoredSource.getByRole("button", { name: "Community" })).toHaveAttribute("aria-pressed", "false");
+    expect(restoredSource.getByRole("button", { name: "Emergency" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(restoredSource.getByRole("button", { name: "Emergency" }));
+    expect(screen.getByLabelText("Referring emergency department")).toBeEnabled();
+  });
+
   it("opens on the destination a link asks for", () => {
     renderDrawer({ initialDestination: "community" });
     expect(referTo().getByRole("button", { name: "Community" })).toHaveAttribute("aria-pressed", "true");
@@ -171,6 +196,8 @@ describe("referral slide-out, option B", () => {
     renderDrawer({ initialDestination: "ed", initialCategory: "ed", initialOriginSiteCode: "RPH" });
     expect(referTo().getByRole("button", { name: "ED" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText(/Reason for referral/)).toHaveValue("Kept reason");
+    const source = within(screen.getByRole("group", { name: "Source" }));
+    expect(source.getByRole("button", { name: "Emergency" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText("Referring emergency department")).toHaveValue("RPH");
   });
 

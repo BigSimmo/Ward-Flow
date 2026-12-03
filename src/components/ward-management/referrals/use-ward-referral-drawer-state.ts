@@ -335,10 +335,14 @@ export function useWardReferralDrawerState({
     (effectiveInitialOriginSiteCode && initialCategory !== "ward" && initialCategory !== "community"
       ? "ed"
       : undefined);
-  const [sourceKind, setSourceKind] = useState<"community" | "ed">(
+  const [sourceKind, setSourceKind] = useState<"" | "community" | "ed">(
     openerSourceKind ??
       kept?.sourceKind ??
-      (liveOriginSite || initialCategory === "ed" || deskOriginSite ? "ed" : "community"),
+      (liveOriginSite || initialCategory === "ed" || deskOriginSite
+        ? "ed"
+        : initialCategory === "community" || deskSendingTeam
+          ? "community"
+          : ""),
   );
   const [originSiteCode, setOriginSiteCode] = useState(
     effectiveInitialOriginSiteCode ?? kept?.originSiteCode ?? deskOriginSite ?? liveOriginSite ?? "",
@@ -830,11 +834,13 @@ export function useWardReferralDrawerState({
   const identityFromRecord = sexFromRecord && genderFromRecord;
   // A9-10: a ward referral answers bed security; it no longer starts on "Open".
   const securityUnanswered = destType === "ward" && security !== "Secure" && security !== "Open";
-  const originValid = !!sendingWard || (!senderMissing && isListedOrigin(originSiteCode, sourceKind));
+  const originValid =
+    !!sendingWard || (!senderMissing && sourceKind !== "" && isListedOrigin(originSiteCode, sourceKind));
   // FORM-REF: the reason warns (`sendWarnings`); these block. Josh, 5 Nov 2026 (finding 2): the location and referring
   // service come from the sending desk and block only when nothing fills them: an accepted referral needs both to move.
   function referralError() {
     if (senderMissing) return NO_SENDING_WARD;
+    if (!sendingWard && sourceKind === "") return "Choose the referral source.";
     if (!originValid)
       return sourceKind === "ed" ? "Choose the referring emergency department." : "Choose the location of referral.";
     if (sendingTeamMissing) return "Record the referring community service.";
