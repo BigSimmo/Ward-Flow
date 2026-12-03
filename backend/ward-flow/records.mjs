@@ -567,6 +567,70 @@ export const conflictRecordType = (collection) => (collection && RECORD_TYPES[co
 export const staleReason = (collection) =>
   `Another desk changed this ${conflictRecordType(collection)} first. Review the latest board before trying again.`;
 
+/** L7: existing-record reference fields mapped to their live collection name in `state`. */
+const RECORD_REFERENCE_COLLECTIONS = {
+  patientId: "patients",
+  movementId: "movements",
+  admissionId: "admissions",
+  sourceAdmissionId: "admissions",
+  referralSourceAdmissionId: "admissions",
+  referralId: "referrals",
+  nextReferralId: "referrals",
+  plannedAdmissionId: "plannedAdmissions",
+  releaseId: "bedReleases",
+  leaveBedId: "leaveBeds",
+  nextLeaveBedId: "leaveBeds",
+  noticeId: "notices",
+  alertId: "broadcastAlerts",
+  reviewId: "auditReviews",
+  handedItemId: "handedItems",
+  callbackId: "carerCallbacks",
+};
+function namedRecordReferences(value, found = [], depth = 0) {
+  if (depth > 8) return found;
+  if (Array.isArray(value)) for (const entry of value) namedRecordReferences(entry, found, depth + 1);
+  else if (isPlainObject(value)) {
+    if (
+      (value.type === "RECORD_BED_MEETING_ACTION" ||
+        value.type === "COMPLETE_BED_MEETING_ACTION" ||
+        value.type === "UNDO_BED_MEETING_ACTION") &&
+      isPlainObject(value.subject) &&
+      typeof value.subject.id === "string" &&
+      (value.subject.kind === "movement" || value.subject.kind === "admission")
+    ) {
+      found.push({
+        collection: value.subject.kind === "movement" ? "movements" : "admissions",
+        recordId: value.subject.id,
+      });
+    }
+    for (const [field, entry] of Object.entries(value)) {
+      if (typeof entry === "string" && Object.hasOwn(RECORD_REFERENCE_COLLECTIONS, field))
+        found.push({ collection: RECORD_REFERENCE_COLLECTIONS[field], recordId: entry });
+      else namedRecordReferences(entry, found, depth + 1);
+    }
+  }
+  return found;
+}
+
+/** Missing typed references whose removal might have happened after the sender's view. */
+export function missingCommandRecords({ core, before, event, expectedRevision, priorRevision, seen }) {
+  if (!core || expectedRevision <= 0 || expectedRevision >= priorRevision) return [];
+  if (Number(core[REVISIONS]?.worldGeneration ?? priorRevision) > expectedRevision) return [];
+  const references = namedRecordReferences(event);
+  if (!references.length) return [];
+  const live = splitWorld(before).parts;
+  const missing = new Map();
+  for (const { collection, recordId } of references) {
+    if (!Array.isArray(before.state[collection])) continue;
+    const key = partKey(collection, recordId);
+    if (live.has(key)) continue;
+    const later = seen?.[recordToken(key)];
+    const since = Number.isSafeInteger(later) ? Math.max(expectedRevision, later) : expectedRevision;
+    if (since < priorRevision) missing.set(key, { collection, record_id: recordId, since });
+  }
+  return [...missing.values()];
+}
+
 /**
  * As `conflicts`, but names the collection of the first record that clashed: "" for a clash on a
  * field kept whole, `null` for no clash.

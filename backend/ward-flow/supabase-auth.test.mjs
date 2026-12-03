@@ -700,6 +700,39 @@ test("unknown kid is refused only when the key list was requested after the toke
   assert.deepEqual(calls, [JWKS, JWKS]);
 });
 
+test("a rotated token issued in the same second as an in-flight fetch can retry and verify", async () => {
+  const second = Math.floor(Date.now() / 1000);
+  let at = second * 1000 + 100;
+  let calls = 0;
+  let releaseFirst = (_response) => {};
+  const first = new Promise((resolve) => {
+    releaseFirst = resolve;
+  });
+  const verify = createSupabaseAuthenticator(config, {
+    now: () => at,
+    fetch: async (url) => {
+      assert.equal(url, JWKS);
+      calls += 1;
+      return calls === 1 ? first : Response.json(published);
+    },
+  });
+  const initial = verify(signed("RS256", "rsa-1"));
+  at += 800;
+  const token = signed("ES256", "ec-1", claims({ iat: second }));
+  const pending = assert.rejects(
+    verify(token),
+    (/** @type {Error & { code?: string }} */ error) =>
+      error instanceof VerifierUnavailableError && error.code === "signing_key_pending",
+  );
+  releaseFirst(Response.json({ keys: [published.keys[1]] }));
+  assert.equal(await initial, coordinator);
+  await pending;
+  assert.equal(calls, 1);
+  at += 60_000;
+  assert.equal(await verify(token), coordinator);
+  assert.equal(calls, 2);
+});
+
 test("forged iat and unknown kid never burn Sentry's shared service-unavailable throttle", async () => {
   assert.equal(handledFailureEvent(503, "signing_key_pending"), null);
 

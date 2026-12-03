@@ -154,8 +154,7 @@ test("M6: omitted-unitId handover sign-off fingerprints pre-injection so retries
 });
 
 // ---------------------------------------------------------------------------
-// [L7] A reference to a record that is absent is never classed as stale: the store keeps no
-// proof that it existed, so an unknown id keeps the engine's own 422 refusal
+// [L7] Absence on its own is insufficient; an unknown id keeps the engine's own 422 refusal.
 // ---------------------------------------------------------------------------
 test("L7: an absent record reference at an older revision keeps the engine 422 refusal (no stale 409 without proof it existed)", async () => {
   const base = engine.seedWorld(BASE_AT);
@@ -267,6 +266,8 @@ test("L7: an absent record reference at an older revision keeps the engine 422 r
     }
     if (sql.includes("FROM ward_flow.archived_records")) return { rows: [{ archived: 0 }] };
     if (sql.includes("FROM ward_flow.break_glass")) return { rows: [] };
+    if (sql.startsWith("WITH recent AS MATERIALIZED") || sql.includes("JOIN ward_flow.archived_records r"))
+      return { rows: [] };
     assert.fail(`Unexpected SQL in L7 store test: ${sql.slice(0, 100)}`);
   };
 

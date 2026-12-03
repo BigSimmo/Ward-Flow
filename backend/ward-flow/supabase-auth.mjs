@@ -387,19 +387,11 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
     const algorithm = ALGORITHMS[jwt.header.alg];
     if (Object.hasOwn(ALGORITHMS, jwt.header.alg) && typeof jwt.header.kid === "string") {
       const { key: published, unlisted, fetchedAt } = await publishedKey(jwt.header.kid);
-      // A current key list that does not name this kid means Supabase does not sign with it, so the
-      // token is not sent to Supabase. Refused outright when a fresh check just confirmed the key
-      // is not published, when the kid was already confirmed absent from the current list, or when
-      // the list was read after the token was issued (a removed key, or a made-up one). Otherwise
-      // answered as unavailable (marked `signing_key_pending` so unverified tokens cannot burn
-      // Sentry's outage throttle), so a client retries once the list catches up with a new key.
       if (!published && unlisted) {
-        // A key list proves a key absent only for tokens issued before that list was requested
-        // (`fetchedAt` is when the fetch started). A fetch that began before a rotation can return the
-        // old list after a token with the new key was issued, so such a token is never refused here:
-        // it is answered as pending.
-        const issuedAt = typeof claims.iat === "number" ? claims.iat * 1000 : -Infinity;
-        if (fetchedAt >= issuedAt) {
+        // JWT iat has second precision. A list requested during the same second may predate
+        // issuance, so the token stays pending until the fetch starts after that second ends.
+        const issuedBefore = typeof claims.iat === "number" ? (claims.iat + 1) * 1000 : -Infinity;
+        if (fetchedAt >= issuedBefore) {
           throw new InvalidCredentialError("Unauthorised");
         }
         throw Object.assign(new VerifierUnavailableError("Signing key not published"), {

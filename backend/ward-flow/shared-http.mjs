@@ -7,6 +7,7 @@ import { forecastHistoryInput, forecastReasonRole } from "./forecast-history.mjs
 import { accountPreferencesInput } from "./account-preferences.mjs";
 import { COMMAND_LIMIT, PUSH_SUBSCRIBE_LIMIT, createWindowLimiter } from "./request-limits.mjs";
 import { reportFailure } from "./error-report.mjs";
+import { isRecordSizeConstraintError } from "./records.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Each shared path and the closed route name it is logged under. */
@@ -889,17 +890,10 @@ export function createSharedHandler({
         return reply(400, { error: "The command is invalid; no change was saved" });
       // H-0291 / L8: the save would take the workspace or a single record past its size limit. It
       // rolled back, so this change is definitely not saved, and retrying the same change cannot succeed.
-      const recordTooLarge =
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === "23514" &&
-        "constraint" in error &&
-        (error.constraint === "workspace_records_body_check" || error.constraint === "archived_records_body_check");
       if (
         (typeof error === "object" && error !== null && "name" in error && error.name === "WorkspaceTooLargeError") ||
         messageOf(error) === "Workspace too large" ||
-        recordTooLarge
+        isRecordSizeConstraintError(error)
       )
         return reply(
           413,

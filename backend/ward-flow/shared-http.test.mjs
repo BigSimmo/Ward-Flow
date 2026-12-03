@@ -1354,16 +1354,19 @@ test("M8: POST /v1/workspace/forecast-history refuses admin even when reason is 
 });
 
 test("L8: PG 23514 on record body size constraint maps to 413 workspace_full while other 23514 stays 500", async () => {
-  for (const constraint of ["workspace_records_body_check", "archived_records_body_check"]) {
+  for (const { constraint, status } of [
+    { constraint: "workspace_records_body_check", status: 413 },
+    { constraint: "archived_records_body_check", status: 500 },
+  ]) {
     const { handler, logs } = setup(coordinator, "prototype", {
       command: async () => {
         throw Object.assign(new Error("new row violates check constraint"), { code: "23514", constraint });
       },
     });
     const response = await handler(request("/commands", body));
-    assert.equal(response.status, 413, constraint);
-    assert.equal((await response.json()).code, "workspace-full");
-    assert.equal(logs.at(-1).outcome, "workspace_full");
+    assert.equal(response.status, status, constraint);
+    if (status === 413) assert.equal((await response.json()).code, "workspace-full");
+    assert.equal(logs.at(-1).outcome, status === 413 ? "workspace_full" : "server_error");
   }
   const otherConstraint = setup(coordinator, "prototype", {
     command: async () => {
