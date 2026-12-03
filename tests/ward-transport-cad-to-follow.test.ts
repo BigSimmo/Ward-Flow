@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { currentBookingPull } from "./helpers/ward-current-pull";
 import { COLLECTION_IDENTITY_REFUSAL } from "../src/components/ward-management/ward-transport-collection-events";
 import { cadNumberToFollow } from "../src/components/ward-management/ward-cad-number";
 import { ABSCONDED_IN_TRANSIT } from "../src/components/ward-management/ward-change-reasons";
@@ -23,7 +24,11 @@ function job(state: WardFlowState, movementId: string) {
   return state.movements.find((movement) => movement.id === movementId)!.transport!;
 }
 
-function book(provider: string, cadNumber: string | undefined, state = seedWardFlowState()) {
+function book(
+  provider: string,
+  cadNumber: string | undefined,
+  state = currentBookingPull(seedWardFlowState(), "WF-004"),
+) {
   return wardFlowReducer(state, {
     type: "BOOK_TRANSPORT",
     role: "coordinator",
@@ -60,7 +65,9 @@ describe("CAD to follow", () => {
   );
 
   it("still refuses a typed placeholder at booking", () => {
-    expect(book("Ambulance (St John)", "TBC").rejections[0]?.reason).toContain("cadNumber refused");
+    expect(book("Ambulance (St John)", "TBC", seedWardFlowState()).rejections[0]?.reason).toContain(
+      "cadNumber refused",
+    );
   });
 
   it("adds the CAD number later, with when and who, and then no longer reads as to follow", () => {

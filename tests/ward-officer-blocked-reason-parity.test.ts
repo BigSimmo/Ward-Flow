@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { currentBookingPull } from "./helpers/ward-current-pull";
 import {
   acceptedBlockedReason,
   arrivedBlockedReason,
@@ -101,7 +102,7 @@ describe("every officer action the screen enables is one the reducer will accept
     );
     expect(pulled, "no pulled movement without transport exists to build a handover from").toBeDefined();
     const movementId = (pulled as Movement).id;
-    state = wardFlowReducer(state, {
+    state = wardFlowReducer(currentBookingPull(state, movementId, NOW), {
       type: "BOOK_TRANSPORT",
       role: "ed",
       now: NOW,
