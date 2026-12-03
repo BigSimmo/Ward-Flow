@@ -16,9 +16,7 @@ import { applyLoopChecksDemoOverlay } from "./ward-loop-checks-demo";
  *   as it only decorates records that exist.
  */
 export function applySeedDemoOverlays(state: WardFlowState, now: Instant): WardFlowState {
-  const liveSharedBuild = process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true";
-  if (liveSharedBuild) return state;
-  const noRecords = state.movements.length === 0 && state.admissions.length === 0;
-  const withLoopChecks = noRecords ? state : applyLoopChecksDemoOverlay(state, now);
-  return applyWaitlistDemoOverlay(withLoopChecks, now);
+  if (process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true") return state;
+  const hasRecords = state.movements.length > 0 || state.admissions.length > 0;
+  return applyWaitlistDemoOverlay(hasRecords ? applyLoopChecksDemoOverlay(state, now) : state, now);
 }
