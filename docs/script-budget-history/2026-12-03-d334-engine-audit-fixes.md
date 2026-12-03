@@ -4,7 +4,7 @@
 - `/bedchart/ward/rph-adult-secure`: 665.1 → 665.7 KB (measured 665.4 KB against main's 665.0 KB).
 - `/bedchart/statistics`: 674.2 → 675.4 KB (measured 675.1 KB; main alone was already 674.8 KB, over its budget).
 
-Every raise is under the 5 KB a PR may add (D-82). `/bedchart/referrals` stays at 621.8 KB (measured 620.7 KB).
+After merging `main` at `30be6d0d`, `/bedchart` (Home) measured 625.0 KB against 624.8 KB (main measured 624.5 KB), so it rises to 625.3 KB (+0.5 KB, the same shared engine code). Every raise is under the 5 KB a PR may add (D-82). `/bedchart/referrals` stays at 621.8 KB (measured 620.7 KB).
 
 **Why it grew.** The new `WITHDRAW_REFERRAL_ACCEPTANCE` handler and the sending-ward closure on `RECORD_LEAVING` are engine code that every screen loads (about 0.4 KB).
 
