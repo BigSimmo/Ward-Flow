@@ -245,7 +245,7 @@ describe("shared referral suitability decisions", () => {
     expect(denied.world).toBe(partial.world);
     expect(applyCommand(partial.world, { ...event, unitIds: ["unknown-ward"] }, FIXED_CLOCK).outcome).toBe("denied");
     expect(() => applyCommand(partial.world, { ...event, role: "ward" }, FIXED_CLOCK)).toThrow("invalid-command");
-    expect(applyCommand(partial.world, { ...event, unitIds: "invalid" }, FIXED_CLOCK).outcome).toBe("denied");
+    expect(() => applyCommand(partial.world, { ...event, unitIds: "invalid" }, FIXED_CLOCK)).toThrow("invalid-command");
     expect(() => applyCommand(partial.world, { ...event, unitIds: 42 }, FIXED_CLOCK)).toThrow("invalid-command");
   });
 
