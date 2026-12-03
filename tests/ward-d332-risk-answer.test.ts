@@ -5,7 +5,7 @@ import {
   riskAnswered,
   riskFlagsWords,
   toggleRiskDraft,
-} from "@/components/ward-management/referrals/referral-risk-flags";
+} from "@/components/ward-management/referral-risk-flags";
 import { isRecoverableReferralDraft } from "@/components/ward-management/referrals/referral-draft-validation";
 import { observationAt } from "@/components/ward-management/ward-observation";
 import { speciallingGate } from "@/components/ward-management/ward-eligibility";

@@ -17,7 +17,7 @@ import { legalStatusFull } from "@/components/ward-management/ward-legal-forms";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import type { AdmissionChecklistItem } from "@/components/ward-management/ward-admission-checklist";
-import { riskFlagLabel } from "@/components/ward-management/referrals/referral-risk-flags";
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import {
   referralLetterModel,
   type ReferralLetterRow,

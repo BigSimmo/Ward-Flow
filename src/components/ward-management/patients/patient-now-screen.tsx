@@ -775,73 +775,82 @@ export function PatientNowScreen({
   type LiveStay = NonNullable<NonNullable<typeof resolved>["liveAdmission"]>;
   function submitStayChange(
     type: Parameters<typeof gate>[0],
-    event: (stay: LiveStay) => Parameters<typeof dispatch>[0],
+    send: (stay: LiveStay) => void,
     done = () => showWardForm("none"),
   ) {
     const stay = resolved?.liveAdmission;
     if (!stay || !gate(type).allowed) return;
     setWardAttemptFor({ admissionId: stay.id, start: rejections.length });
-    wardSave.submit(() => dispatch(event(stay)), done);
+    wardSave.submit(() => send(stay), done);
   }
   function recordLeave(expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean) {
-    submitStayChange("RECORD_LEAVE_BED", (stay) => ({
-      type: "RECORD_LEAVE_BED",
-      role: routeRole,
-      now,
-      unitId: stay.unitId,
-      actingUnitId: stay.unitId,
-      admissionId: stay.id,
-      expectedReturn,
-      kind,
-      // #101 (Josh, 27 Oct 2026): the authority tick, asked only for a patient on an order.
-      ...(psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised }),
-    }));
+    submitStayChange("RECORD_LEAVE_BED", (stay) =>
+      dispatch({
+        type: "RECORD_LEAVE_BED",
+        role: routeRole,
+        now,
+        unitId: stay.unitId,
+        actingUnitId: stay.unitId,
+        admissionId: stay.id,
+        expectedReturn,
+        kind,
+        // #101 (Josh, 27 Oct 2026): the authority tick, asked only for a patient on an order.
+        ...(psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised }),
+      }),
+    );
   }
   // D-332 item 12: the ward retypes the return time; the earlier one is kept on the leave bed.
   function changeReturn(expectedReturn: number) {
     const leaveBed = stayLeaveBed;
     if (!leaveBed) return;
-    submitStayChange("CHANGE_LEAVE_RETURN_TIME", () => ({
-      type: "CHANGE_LEAVE_RETURN_TIME",
-      role: routeRole,
-      now,
-      leaveBedId: leaveBed.id,
-      actingUnitId: leaveBed.unitId,
-      expectedReturn,
-    }));
+    submitStayChange("CHANGE_LEAVE_RETURN_TIME", () =>
+      dispatch({
+        type: "CHANGE_LEAVE_RETURN_TIME",
+        role: routeRole,
+        now,
+        leaveBedId: leaveBed.id,
+        actingUnitId: leaveBed.unitId,
+        expectedReturn,
+      }),
+    );
   }
   function goneToEd() {
-    submitStayChange("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT", (stay) => ({
-      type: "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT",
-      role: routeRole,
-      now,
-      admissionId: stay.id,
-      actingUnitId: stay.unitId,
-    }));
-  }
-  function returnFromEd() {
-    // No form to close: the At ED card shows the save in flight and any failure on its Return cell.
-    submitStayChange(
-      "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT",
-      (stay) => ({
-        type: "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT",
+    submitStayChange("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT", (stay) =>
+      dispatch({
+        type: "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT",
         role: routeRole,
         now,
         admissionId: stay.id,
         actingUnitId: stay.unitId,
       }),
+    );
+  }
+  function returnFromEd() {
+    // No form to close: the At ED card shows the save in flight and any failure on its Return cell.
+    submitStayChange(
+      "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT",
+      (stay) =>
+        dispatch({
+          type: "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT",
+          role: routeRole,
+          now,
+          admissionId: stay.id,
+          actingUnitId: stay.unitId,
+        }),
       () => {},
     );
   }
   function saveDischarge(expectedDischargeAt: number) {
-    submitStayChange("UPDATE_EXPECTED_DISCHARGE", (stay) => ({
-      type: "UPDATE_EXPECTED_DISCHARGE",
-      role: routeRole,
-      now,
-      admissionId: stay.id,
-      expectedDischargeAt,
-      actingUnitId: stay.unitId,
-    }));
+    submitStayChange("UPDATE_EXPECTED_DISCHARGE", (stay) =>
+      dispatch({
+        type: "UPDATE_EXPECTED_DISCHARGE",
+        role: routeRole,
+        now,
+        admissionId: stay.id,
+        expectedDischargeAt,
+        actingUnitId: stay.unitId,
+      }),
+    );
   }
   const wardAttemptStart =
     wardAttemptFor && wardAttemptFor.admissionId === resolved?.liveAdmission?.id ? wardAttemptFor.start : undefined;

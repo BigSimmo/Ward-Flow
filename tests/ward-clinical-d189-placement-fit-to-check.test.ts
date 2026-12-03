@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { riskFlagLabel } from "@/components/ward-management/referrals/referral-risk-flags";
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import { eligibility } from "@/components/ward-management/ward-eligibility";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";

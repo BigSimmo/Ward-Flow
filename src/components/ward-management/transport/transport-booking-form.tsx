@@ -69,8 +69,8 @@ import {
   type TravelMode,
   type TransportProvider,
 } from "@/components/ward-management/ward-model";
-import { useMovementRiskFlags } from "@/components/ward-management/referrals/use-movement-risk-flags";
-import { riskFlagLabel } from "@/components/ward-management/referrals/referral-risk-flags";
+import { useMovementRiskFlags } from "@/components/ward-management/use-movement-risk-flags";
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import styles from "./transport-booking-form.module.css";
 
 /**

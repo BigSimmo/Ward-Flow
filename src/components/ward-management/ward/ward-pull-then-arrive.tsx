@@ -27,7 +27,7 @@ import { observationIsRecorded, type Observation } from "@/components/ward-manag
 import { UNDO_WINDOW_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import type { BoardBed } from "./ward-bed-board-logic";
 import type { ComingRowUndo } from "./ward-coming-and-going";
-import { riskFlagsWords } from "@/components/ward-management/referrals/referral-risk-flags";
+import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import type { PullStepChoice } from "./ward-pull-bed-choice-sheet";
 import { useWardCommandCompletion, wardCommandFailure } from "./use-ward-command-completion";
 
@@ -288,9 +288,8 @@ export function WardPullBedChoice({
   beds: readonly BoardBed[];
   isMixed: boolean;
 }) {
-  const { movements, referrals, resolvePatientIdentity, wardReferralInbox } = useWardFlowSelect(
+  const { movements, resolvePatientIdentity, wardReferralInbox } = useWardFlowSelect(
     "movements",
-    "referrals",
     "resolvePatientIdentity",
     "wardReferralInbox",
   );
@@ -306,14 +305,12 @@ export function WardPullBedChoice({
       : wardReferralInbox(movement.acceptedUnitId).find(
           (entry) => entry.id === movement.referralId && entry.state === "accepted",
         )?.heldBedNumber);
-  // D-332 item 5: the referral's ticked risks in words, for whoever chooses the bed.
+  // D-332 item 5: the referral's ticked risks in words, for whoever chooses the bed. Read from the
+  // ward's own inbox entry, never the full referral list (FD-23).
   const intake =
-    movement.referralId === undefined
+    movement.referralId === undefined || movement.acceptedUnitId === undefined
       ? undefined
-      : (referrals.find((referral) => referral.id === movement.referralId)?.intake ??
-        (movement.acceptedUnitId === undefined
-          ? undefined
-          : wardReferralInbox(movement.acceptedUnitId).find((entry) => entry.id === movement.referralId)?.intake));
+      : wardReferralInbox(movement.acceptedUnitId).find((entry) => entry.id === movement.referralId)?.intake;
   const riskLine =
     intake === undefined
       ? movement.referralId === undefined

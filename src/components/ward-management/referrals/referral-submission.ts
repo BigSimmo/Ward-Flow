@@ -350,7 +350,7 @@ export function referralIntakeError(intake: ReferralIntakeDetails): string | nul
   if (!Array.isArray(intake.riskFlags) || intake.riskFlags.some((flag) => !REFERRAL_RISK_FLAGS.includes(flag)))
     return "Choose recorded risk flags.";
   if (intake.noKnownRisks !== undefined && (intake.noKnownRisks !== true || intake.riskFlags.length > 0))
-    return "No known risks cannot be sent with a ticked risk.";
+    return "Choose either No known risks or the risks that apply, not both.";
   const medical = intake.medicalClearance;
   if (
     !onlyFields(medical, ["cleared", "expectedAt", "contactName", "contactPhone", "syntheticTimelineBase"]) ||

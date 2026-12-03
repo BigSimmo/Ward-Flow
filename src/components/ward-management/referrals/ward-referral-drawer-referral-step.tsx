@@ -46,7 +46,7 @@ import {
   YES_NO,
   yesNo,
 } from "./ward-referral-drawer-model";
-import { NO_KNOWN_RISKS_KEY, NO_KNOWN_RISKS_LABEL } from "./referral-risk-flags";
+import { NO_KNOWN_RISKS_KEY, NO_KNOWN_RISKS_LABEL } from "@/components/ward-management/referral-risk-flags";
 import { Field, SelectBox, Choice, CardHead } from "./ward-referral-drawer-fields";
 import { CarriedNote } from "./referral-carried-note";
 import { ReferralAlternativesGroup } from "./referral-alternatives-group";

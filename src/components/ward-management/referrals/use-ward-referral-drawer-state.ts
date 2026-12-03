@@ -141,7 +141,7 @@ import {
   RISK_ANSWER_NEEDED,
   riskAnswered,
   toggleRiskDraft,
-} from "./referral-risk-flags";
+} from "@/components/ward-management/referral-risk-flags";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { NO_SENDING_WARD, useReferralUrlPrefill, useSheetSender } from "./use-referral-sheet-sender";
 export { NO_SENDING_WARD };

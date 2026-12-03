@@ -5,7 +5,7 @@ import {
   type EligibilityGate,
   type GateResult,
 } from "@/components/ward-management/ward-eligibility";
-import { riskFlagsWords } from "@/components/ward-management/referrals/referral-risk-flags";
+import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { observationSummary } from "@/components/ward-management/ward-observation";
 

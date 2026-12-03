@@ -873,21 +873,6 @@ const BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = [
       return leaveBed ? { type: "END_LEAVE_BED", leaveBedId: leaveBed.id, actingUnitId: leaveBed.unitId } : null;
     },
   ],
-  [
-    1,
-    // D-332 item 12: a retyped leave return time, sometimes not later than now (refused).
-    (state, random) => {
-      const leaveBed = pick(random, state.leaveBeds);
-      return leaveBed
-        ? {
-            type: "CHANGE_LEAVE_RETURN_TIME",
-            leaveBedId: leaveBed.id,
-            actingUnitId: leaveBed.unitId,
-            expectedReturn: currentNow + int(random, -60, 2880),
-          }
-        : null;
-    },
-  ],
   [1, admissionEvent("RECORD_ABSENT_WITHOUT_LEAVE", ["occupied"])],
   [1, admissionEvent("UNDO_ABSENT_WITHOUT_LEAVE", ["occupied"])],
   [1, admissionEvent("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT", ["occupied"])],
@@ -2763,6 +2748,26 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       (_state, random, movement) => ({ arrivedAt: movement.openedAt - Math.floor(random() * 240 + 1) }),
     ),
   ],
+  // D-332 item 12: a retyped leave return time, sometimes not later than now (refused). Weight 0
+  // and last, so only the coverage sweep sends it and every other builder's draws stay as they were.
+  [
+    0,
+    (state, random) => {
+      const leaveBed = pick(random, state.leaveBeds);
+      return leaveBed
+        ? {
+            type: "CHANGE_LEAVE_RETURN_TIME",
+            leaveBedId: leaveBed.id,
+            actingUnitId: leaveBed.unitId,
+            expectedReturn: currentNow + int(random, -60, 2880),
+          }
+        : null;
+    },
+  ],
+  // D-332: adding the return-time builder moved the coverage sweep, and Undo of a ward decline was
+  // only ever drawn through the generic Undo builder. Weight 0 and last: the sweep always sends it,
+  // aimed at any movement (refused when it holds no decline), and no weighted draw changes.
+  [0, movementEvent("UNDO_WARD_DECLINE")],
 ];
 
 /**
