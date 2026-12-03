@@ -636,6 +636,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     RECORD_COMMUNITY_TREATMENT_ORDER: false,
     END_COMMUNITY_TREATMENT_ORDER: false,
     END_LEAVE_BED: false,
+    CHANGE_LEAVE_RETURN_TIME: false,
     REQUEST_CAPACITY_REFRESH: false,
     RECEIVE_REFERRAL: false,
     ACCEPT_REFERRAL: false,

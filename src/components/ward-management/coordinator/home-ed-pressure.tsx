@@ -268,7 +268,7 @@ export function HomeEdPressure({ now, movements, edHref, service, onHero = false
         data-testid="ward-home-ed-pressure"
       >
         <header className={heroStyles.edHead}>
-          <h3 className={heroStyles.edLabel}>Waiting in ED</h3>
+          <h3 className={heroStyles.edLabel}>Waiting in ED for an inpatient bed</h3>
           {population ? (
             // Page tops (Josh, 9 Nov 2026): the population line opens All EDs.
             <Link href={WARD_ED_HREF} className={heroStyles.edPopulation} data-testid="ward-home-ed-all-link">

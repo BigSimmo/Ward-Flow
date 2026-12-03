@@ -12,6 +12,7 @@ import {
   findWardFlowEventTypeCoverageGaps,
   useWardFlow,
 } from "@/components/ward-management/ward-flow-provider";
+import { extendPull } from "./helpers/ward-current-pull";
 
 /*
  * Y4 privacy remediation, 2026-09-17 — Opus adversarial review findings F2, F3, F4, F7 (round 1)
@@ -304,6 +305,7 @@ describe("ward-flow-provider default-deny persistence privacy", () => {
       if (!movement) throw new Error("Fixture must carry at least one bed-pulled movement");
 
       act(() => {
+        current!.dispatch(extendPull(movement.id, current!.now));
         current!.dispatch({
           type: "BOOK_TRANSPORT",
           role: "ed",

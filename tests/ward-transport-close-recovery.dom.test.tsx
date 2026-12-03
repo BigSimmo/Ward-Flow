@@ -69,14 +69,15 @@ function EdHarness({ dispatch }: { dispatch: WardCommandDispatch }) {
 }
 
 function CommunityHarness({ dispatch }: { dispatch: WardCommandDispatch }) {
+  const now = movement.pullExpiresAt ?? NOW_ANCHOR;
   const transport = useCommunityScreenTransport({
-    raise: wardRaise(dispatch, "community", NOW_ANCHOR),
+    raise: wardRaise(dispatch, "community", now),
     teamId: "synthetic-team",
-    now: NOW_ANCHOR,
+    now,
   });
   const view = {
     ...transport,
-    now: NOW_ANCHOR,
+    now,
     movements: [movement, other],
     umrnLookup: state,
   } as unknown as CommunityScreenView;

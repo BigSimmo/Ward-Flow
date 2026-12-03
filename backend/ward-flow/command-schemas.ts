@@ -9,6 +9,7 @@ import { PARALLEL_REFERRAL_CAP } from "../../src/components/ward-management/ward
 import { REFERRAL_INFORMATION_NEED_IDS } from "../../src/components/ward-management/referrals/referral-information-needs";
 import { PATIENT_ARCHIVE_REASONS } from "../../src/components/ward-management/ward-patient-archive";
 import { ON_BEHALF_REASON_IDS } from "../../src/components/ward-management/ward-on-behalf-reason";
+import { STEP_BACK_REASONS } from "../../src/components/ward-management/ward-model-vocabulary";
 
 /**
  * Shape checks for commands sent to the shared workspace, before the reducer sees them.
@@ -67,6 +68,7 @@ const ids = z.array(id).max(MAX_ITEMS);
 const record = z.record(z.string(), z.unknown());
 
 const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
+  WITHDRAW_REFERRAL_ACCEPTANCE: z.looseObject({ referralId: id, reason: z.enum(STEP_BACK_REASONS) }),
   MARK_REFERRAL_INFORMATION_MET: z
     .looseObject({
       referralId: id,
@@ -121,6 +123,10 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
   RECORD_ED_ARRIVAL_TIME: z.looseObject({ movementId: id, arrivedAt: instant }),
   // #101 (Josh, 27 Oct 2026): the psychiatrist's authority tick, a yes or no when it was asked.
   RECORD_LEAVE_BED: z.looseObject({ admissionId: id, psychiatristAuthorised: z.boolean().optional() }),
+  // D-332 item 13: a CTO's typed end time from the form, when given; the reducer checks it.
+  RECORD_COMMUNITY_TREATMENT_ORDER: z.looseObject({ patientId: id, dueAt: instant.optional() }),
+  // D-332 item 12: a typed new leave return time; the reducer checks it is later than now.
+  CHANGE_LEAVE_RETURN_TIME: z.looseObject({ leaveBedId: id, actingUnitId: id, expectedReturn: instant }),
   // #177 (Josh, 27 Oct 2026): an involuntary return's Form 4C and escort answers, when given.
   RECORD_REPATRIATION: z.looseObject({
     admissionId: id,

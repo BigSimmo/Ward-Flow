@@ -1154,11 +1154,12 @@ export function BedMeetingTvScreen({
     "plannedAdmissions",
   );
   const board: TvBoard = tvBoardOf(boardParam, ward !== undefined ? "ward" : ed !== undefined ? "ed" : "meeting");
-  const { scenario, configuration, shared, dayZero } = useWardFlowSelect(
+  const { scenario, configuration, shared, dayZero, boardClockPause } = useWardFlowSelect(
     "scenario",
     "configuration",
     "shared",
     "dayZero",
+    "boardClockPause",
   );
   const now = useWardFlowClock();
   const deviceService = useServiceScope();
@@ -1344,6 +1345,10 @@ export function BedMeetingTvScreen({
   ]);
 
   const stamp = asAtStamp(shownNow);
+  const local = shared?.enabled !== true;
+  const demoClock = local
+    ? `Demo · ${boardClockPause?.paused ? "Board time paused" : "Board time"}${stamp.time ? ` · ${stamp.time}` : " not recorded"}`
+    : null;
   const nameOfStay = (admissionId: string) => {
     const stay = admissions.find((admission) => admission.id === admissionId);
     return stay ? patientOf(stay).formalName : "";
@@ -1441,7 +1446,7 @@ export function BedMeetingTvScreen({
           longestPlace={longestRecordedPlace(view.sheet.ed.longestWaits)}
           checking={meetingCheckingText(view.sheet, view.extras, shownNow)}
           live={live}
-          local={shared?.enabled !== true}
+          demoClock={demoClock}
           asAt={stamp.time}
           stale={staleWarning}
           now={shownNow}
@@ -1485,19 +1490,19 @@ export function BedMeetingTvScreen({
               {title}
             </h1>
             <p className={styles.sub} data-testid="bed-meeting-tv-as-at">
-              {live && stamp.time !== null ? <LivePulse /> : null}
-              {stamp.time === null
-                ? "Time not recorded"
-                : live
-                  ? `As at ${stamp.time}`
-                  : `Last updated ${stamp.time}`}{" "}
-              ·{" "}
-              {live
-                ? // TV-07: the local demo shares nothing, so "updates on its own" must not hide that.
-                  shared?.enabled === true
-                  ? "updates on its own"
-                  : "updates on its own, this browser only"
-                : staleWarning}
+              {!live ? (
+                <>
+                  {local ? "Demo · " : null}
+                  {stamp.time === null ? "Time not recorded" : `Last updated ${stamp.time}`} · {staleWarning}
+                </>
+              ) : demoClock !== null ? (
+                demoClock
+              ) : (
+                <>
+                  {stamp.time !== null ? <LivePulse /> : null}
+                  {stamp.time === null ? "Time not recorded" : `As at ${stamp.time}`} · updates on its own
+                </>
+              )}
             </p>
             <LocalSettingsNote className={styles.sub} testId="bed-meeting-tv-local-settings" />
           </div>

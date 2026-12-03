@@ -1030,7 +1030,8 @@
   }
 
   .panel[data-area="brief"] dt {
-    font-size: calc(var(--tv-row) * 0.7);
+    /* 12 px floor (O-15.1): --tv-row floors at 15 px, so 0.7 × 15 px is 10.5 px without max(). */
+    font-size: max(var(--wf-fs-12), calc(var(--tv-row) * 0.7));
   }
 }
 

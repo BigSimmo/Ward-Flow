@@ -48,7 +48,8 @@ describe("Q2: an empty risk-flag list reads None recorded", () => {
     expect(risk).not.toHaveTextContent("None flagged");
   });
 
-  it("the handover pack says None recorded on the referral", () => {
+  // D-332 item 4 (Josh, 2 Dec 2026): an untouched risk section now reads "None ticked on the referral".
+  it("the handover pack says None ticked on the referral", () => {
     const input = {
       movement: { id: "WF-SYNTH-1", legalStatus: "Voluntary", acceptedUnitId: "U-SYNTH" },
       patient: { name: "Testperson, Alex", umrn: "UM100001", ageSex: "41, female" },
@@ -64,7 +65,7 @@ describe("Q2: an empty risk-flag list reads None recorded", () => {
     const rows = handoverPackModel(input)
       .sections.flatMap((section) => section.rows)
       .filter((row) => row.label === "Risks");
-    expect(rows.map((row) => row.value)).toEqual(["None recorded on the referral"]);
+    expect(rows.map((row) => row.value)).toEqual(["None ticked on the referral"]);
   });
 });
 

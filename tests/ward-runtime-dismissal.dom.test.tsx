@@ -7,6 +7,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { ArrivalTimeModal } from "@/components/ward-management/referrals/arrival-time-modal";
 import { OfficerScreen } from "@/components/ward-management/officer/officer-screen";
 import { useState } from "react";
+import { CurrentBookingPull } from "./helpers/ward-current-pull";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -47,6 +48,7 @@ describe("unfinished journey editor dismissal", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <ConfirmHost />
+        <CurrentBookingPull movementId={movement.id} />
         <OfficerScreen />
       </WardFlowProvider>,
     );

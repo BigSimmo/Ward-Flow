@@ -8,7 +8,11 @@ import { defaultWardConfiguration } from "@/components/ward-management/ward-conf
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import { useUndoableStep, type UndoableStepOptions } from "@/components/ward-management/use-undoable-step";
-import { heldUntilExtendedLabel, pullExtensionChoices } from "@/components/ward-management/ward-bed-hold-extension";
+import {
+  heldUntilExtendedLabel,
+  canExtendPullAtStage,
+  pullExtensionChoices,
+} from "@/components/ward-management/ward-bed-hold-extension";
 import { PULL_HOLD_MAX_TOTAL_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import styles from "./ward-extend-hold.module.css";
 
@@ -27,9 +31,9 @@ export function ExtendHoldControl({
   now,
   showHeldUntil = true,
 }: { movement: Movement; showHeldUntil?: boolean } & Pick<UndoableStepOptions, "dispatch" | "rejections" | "now">) {
-  const pullHoldMinutes =
-    useOptionalWardFlowSelect("configuration")?.configuration.pullHoldMinutes ??
-    defaultWardConfiguration().pullHoldMinutes;
+  const flow = useOptionalWardFlowSelect("configuration", "admissions");
+  const pullHoldMinutes = flow?.configuration.pullHoldMinutes ?? defaultWardConfiguration().pullHoldMinutes;
+  const admissions = flow?.admissions ?? [];
   const routeRole = useRouteRole();
   const gate = useRoleGate()("EXTEND_PULL", movement.id);
   // M9: a ward desk extends only a pull at one of its own wards, acting as that ward.
@@ -38,9 +42,15 @@ export function ExtendHoldControl({
   const [open, setOpen] = useState(false);
   const chipsId = useId();
   const heldUntil = heldUntilExtendedLabel(movement, now);
-  if (movement.stage !== "pulled" || movement.pullExpiresAt === undefined || movement.closure || bedElsewhere)
+  if (
+    !canExtendPullAtStage(movement, admissions) ||
+    movement.pullExpiresAt === undefined ||
+    movement.closure ||
+    movement.transport?.collectedAt !== undefined ||
+    bedElsewhere
+  )
     return null;
-  const choices = pullExtensionChoices(movement, now, pullHoldMinutes);
+  const choices = pullExtensionChoices(movement, now, pullHoldMinutes, admissions);
   const atMaximum = choices.length === 0;
   return (
     <div className={styles.extend} data-testid={`extend-hold-${movement.id}`}>

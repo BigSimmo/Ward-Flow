@@ -203,6 +203,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT: "care-record",
   RECORD_LEAVE_BED: "care-record",
   END_LEAVE_BED: "care-record",
+  CHANGE_LEAVE_RETURN_TIME: "care-record",
 
   // --- New: journey step (LG-6) -----------------------------------------------------------------
   RECORD_EXAMINATION: "journey",

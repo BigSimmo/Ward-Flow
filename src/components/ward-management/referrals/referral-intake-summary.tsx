@@ -65,7 +65,7 @@ export function ReferralIntakeSummary({ intake }: { intake?: ReferralIntakeDetai
         </span>
         <span>
           <strong>Recorded risk flags</strong>
-          {intake.riskFlags.join(", ") || "None selected"}
+          {intake.riskFlags.join(", ") || (intake.noKnownRisks ? "No known risks" : "None ticked on the referral")}
         </span>
         {intake.clearanceChecklist && Object.keys(intake.clearanceChecklist).length > 0 && (
           <span>

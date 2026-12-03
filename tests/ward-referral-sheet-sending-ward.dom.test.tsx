@@ -137,6 +137,7 @@ async function walkToWards(umrn = ON_WARD_UMRN, notOnWardReason?: string, afterS
   if (notOnWardReason)
     fireEvent.change(screen.getByLabelText("Why is the ward referring them?"), { target: { value: notOnWardReason } });
   next("Next");
+  fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
   fireEvent.change(screen.getByLabelText(/Patient story/), { target: { value: "Synthetic ward to ward story" } });
   // LEGAL-REF (5 Nov 2026): the legal status blocks until answered; "Not yet recorded" counts.
   const legal = screen.getByLabelText("Legal status") as HTMLSelectElement;
@@ -301,6 +302,7 @@ describe("the New referral sheet on a ward page", () => {
     next("Next");
     const reason = screen.getByLabelText(/Reason for referral/) as HTMLInputElement;
     fireEvent.change(reason, { target: { value: "" } });
+    fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
     fireEvent.change(screen.getByLabelText(/Patient story/), { target: { value: "Synthetic ward to ward story" } });
     // Form rule (design audit FORM-REF, 5 Nov 2026): a blank reason warns in "Before you send" and
     // the next step opens; the length limit still blocks.
