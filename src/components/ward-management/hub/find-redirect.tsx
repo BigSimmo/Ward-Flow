@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 
 import { PLACES_HREF } from "./places-hrefs";
-import { findHref, type FindTab } from "./find-tabs";
+import { findHref, useFindTabs, type FindTab } from "./find-tabs";
 
 /**
  * Find (mock-up, 26 Nov 2026): the old index pages hand over to their Find tab. The desk's access is
@@ -16,7 +16,8 @@ import { findHref, type FindTab } from "./find-tabs";
 export function RedirectToFind({ tab, children }: { tab: FindTab; children: ReactNode }) {
   const router = useRouter();
   const canOpen = useCanOpenHref();
-  const go = canOpen(PLACES_HREF);
+  const tabs = useFindTabs();
+  const go = canOpen(PLACES_HREF) && tabs.some((item) => item.id === tab);
   useEffect(() => {
     if (go) router.replace(findHref(tab));
   }, [go, router, tab]);

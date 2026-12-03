@@ -19,6 +19,9 @@ const TERM_NAMES: Readonly<Record<string, string>> = {
   WACHS: "WA Country Health Service",
   ECT: "Electroconvulsive therapy",
   NIC: "Nurse in charge",
+  PSP: "Personal support person",
+  MHAS: "Mental Health Advocacy Service",
+  PIR: "Post-incident review",
 };
 
 /** The full name for a code the app knows, or `undefined`. */

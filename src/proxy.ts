@@ -82,7 +82,7 @@ const staticRouteRedirects: Record<string, string> = {
   // [L3]: forward /bedchart/community and /bedchart/review here before bedchart/layout.tsx and
   // loading.tsx stream; their page.tsx files stay as redirect backstops (community/[teamId] is
   // unaffected because staticRouteRedirects matches exact pathnames only).
-  "/bedchart/community": "/bedchart/hub/catchments",
+  "/bedchart/community": "/bedchart/hub?tab=teams",
   "/bedchart/review": "/bedchart/governance?tab=review",
 };
 

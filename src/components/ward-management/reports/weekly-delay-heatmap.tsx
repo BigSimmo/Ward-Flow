@@ -69,7 +69,9 @@ export function WeeklyDelayHeatmap({
         "A hold-up with no recorded end is not counted.",
       ]}
     >
-      {map.wardsWithNone > 0 ? `${map.wardsWithNone} more wards with none` : "Every ward in view"}
+      {map.wardsWithNone > 0
+        ? `${map.wardsWithNone} more ${map.wardsWithNone === 1 ? "ward" : "wards"} with none`
+        : "Every ward in view"}
       {pressureBedDays !== undefined && Math.abs(pressureBedDays - map.total) >= 0.05
         ? `. Pressure this week counts ${bedDays(pressureBedDays)} past the expected date only; this grid adds ${bedDays(
             Math.round((map.total - pressureBedDays) * 10) / 10,

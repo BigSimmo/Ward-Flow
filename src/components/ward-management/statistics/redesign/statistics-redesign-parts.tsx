@@ -245,6 +245,7 @@ export function Bars({
     sub: row.sub,
     value: row.value,
     display: row.display ?? String(row.value),
+    valueText: typeof row.display === "string" ? row.display : undefined,
     flag: row.flag,
   }));
   return (

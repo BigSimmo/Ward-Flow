@@ -7,8 +7,8 @@
 import { openActivityPanel } from "@/components/ward-management/shell/ward-activity-panel-store";
 import { WardPanelAddress } from "@/components/ward-management/shell/ward-panel-address";
 
-const openNotices = () => openActivityPanel({ tab: "notices" });
+const openActivity = () => openActivityPanel({ tab: "notices-if-unread" });
 
 export default function WardActivityRedirectPage() {
-  return <WardPanelAddress label="Activity" open={openNotices} />;
+  return <WardPanelAddress label="Activity" open={openActivity} />;
 }

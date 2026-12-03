@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BedSingle, Check, ChevronDown, ChevronUp } from "lucide-react";
 
 import { Icon, Segmented, StatusGlyph, rowDim, tableClasses } from "@/components/wf";
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import {
@@ -253,8 +254,7 @@ export function HospitalCapacityMatrix({
                       </span>
                     )}
                     <span className={styles.sub}>
-                      <span title={r.siteName}>{r.siteCode}</span> · {r.occupied}{" "}
-                      {BED_STATE_LABELS.occupied.toLowerCase()}
+                      <SpelledCodes text={r.siteCode} /> · {r.occupied} {BED_STATE_LABELS.occupied.toLowerCase()}
                       {r.onLeave > 0 ? `, ${r.onLeave} on leave` : null}
                       {r.pendingPreparation > 0 ? `, ${r.pendingPreparation} being made ready` : null}
                     </span>

@@ -530,7 +530,7 @@ function ComparePhone({ wardRows, edRows }: { wardRows: WardRow[]; edRows: EdCom
                   <StatusGlyph tone="neutral" size={9} />
                   {wardReferenceProtected
                     ? "Some counts are hidden, so bars, order and network reference are not shown."
-                    : "Ring: over 1 SD above the mean. Wards differ in case mix."}
+                    : "Ring: more than one standard deviation above the mean. Wards differ in case mix."}
                 </span>
               </p>
             </>
@@ -842,7 +842,7 @@ function WardComparison({ rows, asAt }: { rows: WardRow[]; asAt: string }) {
           "Some counts are hidden, so bars, order and network reference are not shown · wards differ in case mix"
         ) : (
           <>
-            <Glyph tone="neutral" /> Over 1 SD above the mean · wards differ in case mix
+            <Glyph tone="neutral" /> More than one standard deviation above the mean · wards differ in case mix
           </>
         )}
       </Foot>
@@ -997,7 +997,7 @@ function EdComparison({ rows, asAt }: { rows: EdCompareRow[]; asAt: string }) {
           "Some counts are hidden, so bars, order and network reference are not shown."
         ) : (
           <>
-            <Glyph tone="neutral" /> Over 1 SD above the mean
+            <Glyph tone="neutral" /> More than one standard deviation above the mean
           </>
         )}
       </Foot>
