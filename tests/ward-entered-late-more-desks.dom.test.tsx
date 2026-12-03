@@ -1,10 +1,21 @@
 import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, screen, within } from "@testing-library/react";
-import { useLayoutEffect } from "react";
+import { createRef, useLayoutEffect, type ReactNode } from "react";
 import { renderWithToasts as render } from "./helpers/with-toasts";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+
+vi.mock("next/link", () => ({
+  default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 
 import { WardBoard, boardArrivalAllowed } from "@/components/ward-management/board/ward-board";
+import { WardBedDossierDrawer } from "@/components/ward-management/ward/ward-bed-dossier-drawer";
+import type { BedItem } from "@/components/ward-management/ward/ward-bed-tone";
+import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { WARD_ADMISSIONS_ANCHOR, wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import { ENTERED_LATE_FIELD_LABEL, readHappenedAt } from "@/components/ward-management/ward-entered-late";
@@ -133,4 +144,55 @@ it("records a board discharge at the typed time of a paper discharge during a re
   fireEvent.click(within(dialog).getByRole("button", { name: "Record discharge" }));
   expect(probe.current!.rejections).toHaveLength(rejections);
   expect((probe.current!.eventLog ?? []).some((entry) => readHappenedAt(entry) === PAPER_TIME)).toBe(true);
+});
+
+function DrawerWithOutage({ onRecordLeft }: { onRecordLeft: () => void }) {
+  const flow = useWardFlow();
+  const unit = flow.units[0];
+  return (
+    <WardFlowOverride
+      value={{ ...flow, outageWindows: [{ id: "OUT-1", ...OUTAGE, recordedAt: NOW - 20, by: "coordinator" }] }}
+    >
+      <WardBedDossierDrawer
+        selectedBed={3}
+        bedItem={
+          {
+            bedNumber: 3,
+            bedLabel: "Bed 03",
+            status: "occupied",
+            statusText: "Occupied",
+            patientAlias: "Synthetic Person X",
+            admissionId: "adm-x",
+            stayAdmissionId: "adm-x",
+            umrn: "SYN0000",
+          } as BedItem
+        }
+        unit={unit}
+        onClose={() => {}}
+        drawerLeavingDestination={LEAVING_DESTINATIONS[0].id}
+        setDrawerLeavingDestination={() => {}}
+        onRecordLeft={onRecordLeft}
+        bedDrawerRef={createRef<HTMLElement>()}
+        onKeyDown={() => {}}
+      />
+    </WardFlowOverride>
+  );
+}
+
+it("sends the typed time of a paper discharge from the ward page's bed drawer", () => {
+  const onRecordLeft = vi.fn();
+  render(
+    <WardFlowProvider initialNow={NOW}>
+      <DrawerWithOutage onRecordLeft={onRecordLeft} />
+    </WardFlowProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Record discharge" }));
+  const dialog = screen.getByTestId("ward-drawer-confirm");
+  expect(within(dialog).getByText(ENTERED_LATE_FIELD_LABEL)).toBeInTheDocument();
+  fireEvent.change(within(dialog).getByTestId("ward-drawer-confirm-happened-at"), {
+    target: { value: formatInstant(PAPER_TIME) },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Record discharge" }));
+  expect(onRecordLeft).toHaveBeenCalledTimes(1);
+  expect(onRecordLeft.mock.calls[0][4]).toBe(PAPER_TIME);
 });

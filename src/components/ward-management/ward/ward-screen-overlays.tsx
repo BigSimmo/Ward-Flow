@@ -37,7 +37,7 @@ type WardScreenBedDrawerProps = {
   setSelectedBed: Dispatch<SetStateAction<number | null>>;
   drawerLeavingDestination: LeavingDestination | "";
   setDrawerLeavingDestination: Dispatch<SetStateAction<LeavingDestination | "">>;
-  handleDrawerRecordLeft: (admissionId: string, who: string, awaitingTransport?: boolean) => void;
+  handleDrawerRecordLeft: (admissionId: string, who: string, awaitingTransport?: boolean, happenedAt?: number) => void;
   pathname: string;
   routeRole: WardChromeRole;
   pendingBedReleases: BedRelease[];
@@ -214,8 +214,8 @@ export function WardScreenBedDrawer({
             }}
             drawerLeavingDestination={drawerLeavingDestination}
             setDrawerLeavingDestination={setDrawerLeavingDestination}
-            onRecordLeft={(admissionId, who, _destination, awaitingTransport) => {
-              handleDrawerRecordLeft(admissionId, who, awaitingTransport);
+            onRecordLeft={(admissionId, who, _destination, awaitingTransport, happenedAt) => {
+              handleDrawerRecordLeft(admissionId, who, awaitingTransport, happenedAt);
             }}
             onUpdateBlocker={
               // The bed manager and coordinator record blockers from this drawer too (Josh, 26 Oct
