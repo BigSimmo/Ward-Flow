@@ -1633,6 +1633,16 @@ function candidatesForMovements(
           return [{ type, role, now, referralId: referral.id, unitId, actingUnitId: unitId }];
         }),
       );
+    case "WITHDRAW_REFERRAL_ACCEPTANCE":
+      // D-334: step a ward back from an acceptance it can no longer honour. One candidate per
+      // live accepted ward arm; the reason is any of the shared step-back reasons.
+      return state.referrals.flatMap((referral) =>
+        referral.destinations.some(
+          (arm) => arm.state === "accepted" && arm.destination.kind === "psychiatric_ward" && !arm.withdrawnAt,
+        )
+          ? [{ type, role, now, referralId: referral.id, reason: "the_bed_was_lost" as const }]
+          : [],
+      );
     case "DECLINE_REFERRAL":
       // Every queued referral crossed with every real decline reason, same "offer every
       // legitimate candidate" reasoning as ACCEPT_REFERRAL above.

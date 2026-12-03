@@ -36,7 +36,7 @@ import {
   serviceStatisticsHref,
   wardStatisticsHref,
 } from "@/components/ward-management/shell/ward-facade";
-import { bedsPendingPreparation, openBedsNow } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import { readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { unitCapacity, wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import { OUT_OF_AREA_BANDS, TRAVEL_BAND_LABELS } from "@/components/ward-management/ward-distance";
@@ -88,7 +88,6 @@ type ServiceModel = {
   occupancyPct: number;
   zeroReadyWards: number;
   pendingPreparation: number;
-  totalOpenNow: number;
   raised: StatisticsCount;
   placedWithinService: StatisticsCount;
   placedElsewhereCount: StatisticsCount;
@@ -143,7 +142,6 @@ function ExecutiveServiceScreen({ serviceId }: { serviceId: string }) {
     occupancyPct: selected.beds.total ? Math.round((selected.beds.inUse / selected.beds.total) * 100) : 0,
     zeroReadyWards: readyRows.filter((row) => row.capacity.available === 0).length,
     pendingPreparation,
-    totalOpenNow: selected.openNow,
     raised: selected.referrals.raised,
     placedWithinService: selected.referrals.placedWithinService,
     placedElsewhereCount: selected.referrals.placedElsewhere,
@@ -322,11 +320,6 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
     () => serviceUnits.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0),
     [serviceUnits, bedReleases],
   );
-  // Pullable is smaller than Ready and clamped per ward, never subtracted from the service total.
-  const totalOpenNow = useMemo(
-    () => serviceUnits.reduce((sum, unit) => sum + openBedsNow(unit, bedReleases), 0),
-    [serviceUnits, bedReleases],
-  );
 
   // Where this service's OWN referral demand ended up, by the referral's origin site.
   const referralDemand = useMemo(() => {
@@ -441,7 +434,6 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
         occupancyPct,
         zeroReadyWards,
         pendingPreparation,
-        totalOpenNow,
         raised: ownReferrals.length,
         placedWithinService,
         placedElsewhereCount,
@@ -537,7 +529,6 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
     occupancyPct,
     zeroReadyWards,
     pendingPreparation,
-    totalOpenNow,
     raised,
     placedWithinService,
     placedElsewhereCount,
@@ -708,7 +699,6 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
               totalReady={totalReady}
               zeroReadyWards={zeroReadyWards}
               pendingPreparation={pendingPreparation}
-              openNow={totalOpenNow}
             />
             <Follow className={detail.followBody}>
               <StatCard
@@ -1007,14 +997,12 @@ function ReadyBeds({
   totalReady,
   zeroReadyWards,
   pendingPreparation,
-  openNow,
 }: {
   service: HealthService;
   readyRows: { unit: { id: string; name: string; cohort: string }; capacity: { available: number } }[];
   totalReady: number;
   zeroReadyWards: number;
   pendingPreparation: number;
-  openNow: number;
 }) {
   return (
     <StatCard
@@ -1039,10 +1027,6 @@ function ReadyBeds({
                 <dt className={styles.figureLabel}>Ready</dt>
               </div>
               <div className={styles.figure}>
-                <dd className={styles.figureValue}>{openNow}</dd>
-                <dt className={styles.figureLabel}>Open now</dt>
-              </div>
-              <div className={styles.figure}>
                 <dd className={styles.figureValue}>{pendingPreparation}</dd>
                 <dt className={styles.figureLabel}>Pending</dt>
               </div>
@@ -1055,9 +1039,7 @@ function ReadyBeds({
               </div>
             </dl>
             <SrOnly>
-              <p data-testid="ward-statistics-service-pending-preparation">
-                {pendingPreparation} pending, {openNow} open now
-              </p>
+              <p data-testid="ward-statistics-service-pending-preparation">{pendingPreparation} pending</p>
               <p data-testid="ward-statistics-service-zero-ready-wards">
                 <span data-testid="ward-statistics-service-zero-ready-wards-value">{zeroReadyWards}</span> of{" "}
                 {readyRows.length} {readyRows.length === 1 ? "ward" : "wards"} without ready beds

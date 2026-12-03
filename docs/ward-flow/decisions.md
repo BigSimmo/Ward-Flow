@@ -346,6 +346,10 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-330](#d-330-mechanism-review-five-answers-and-the-top-ten-build-1-december-2026)                                                                                      | Mechanism review: five answers and top-ten build                                                              | Active                                           |
 | [D-331](#d-331-admin-and-features-audit-fixes-support-link-training-prints-ed-band-whats-new-weekly-audit-list-2-december-2026)                                          | Admin and features audit fixes                                                                                | Active                                           |
 | [D-332](#d-332-mental-health-safety-audit-ten-fixes-and-five-rulings-2-december-2026)                                                                                    | Mental health safety audit: ten fixes and five rulings                                                        | Active                                           |
+| [D-334](#d-334-the-coordinator-can-withdraw-an-accepted-transfer-that-has-no-bed-journey-1-december-2026)                                                                | Withdraw an accepted transfer with no journey                                                                 | Active                                           |
+| [D-335](#d-335-a-transfer-closes-when-the-sending-ward-discharges-the-patient-1-december-2026)                                                                           | Transfer closes when the sending ward discharges                                                              | Active                                           |
+| [D-336](#d-336-a-pulled-bed-whose-time-has-run-out-stays-pulled-until-a-person-releases-it-1-december-2026)                                                              | Lapsed pull stays manual                                                                                      | Active                                           |
+| [D-337](#d-337-statistics-drops-the-open-for-placement-figure-1-december-2026)                                                                                           | Statistics drops "Open for placement"                                                                         | Active                                           |
 | [D-339](#d-339-outage-phone-alert-privacy-label-discharge-date-and-bed-meeting-rulings-1-december-2026)                                                                  | Outage, phone alert, privacy label, discharge date and bed meeting rulings                                    | Active                                           |
 | [D-340](#d-340-the-wa-mental-health-act-time-limit-table-is-signed-off-3-december-2026)                                                                                  | The WA Mental Health Act time-limit table is signed off                                                       | Active                                           |
 
@@ -3607,6 +3611,34 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Decision:** (1) An admitted person on a form gets the same amber "ending soon" and red rows before the typed end time that open journeys get, from the existing Settings bands. (2) The absent-without-leave red row uses the fail-safe rule: only a recorded Voluntary is left out (as D-69). (3) Recording a form or continuation with no end time says that the earlier end time will no longer be shown. (4) An untouched risk section reads "None ticked on the referral", and a referral needs an explicit "No known risks" answer, or a tick, before it is sent. (5) The pull dialog shows the referral's ticked risks and the specialling check's existing sentence above the observation choice. (6) A person on a form with no end time typed gets one amber row "No end time recorded" (D-329 item 2 wording). (7) "Needs security escort" on the referral shows as words beside the transport escort question; nothing is pre-selected. (8) A transport order whose typed end time has passed shows an information line ("Form 4C ended 15:42"), not a block. (9) The community "no follow-up arranged" filter uses the existing 7-day window check. (10) "On leave" figures leave out people absent without leave, as Statistics already does. (11) The specialling check stays information only (D-209 item 9). (12) Leave gets "Change return time" (typed, history kept), and a voluntary person's passed return time raises an amber row. (13) A community treatment order on the patient record carries a typed end time, flagged like a form.
 - **Why:** the audit found that BedChart warned only after a legal form ended, that two rule slips could drop an absent or detained person off every list, and that risk ticks rarely reached whoever chooses the bed.
 - **Boundary:** D-70 and D-93 stand: times are typed from the form, never calculated or counted down. Josh signed off the WA Act time-limit table in the audit on 3 December 2026 (D-340). Nothing blocks placement (D-209 item 9). Mock-up shots before the PR is marked ready. Synthetic data only.
+
+## D-334. The coordinator can withdraw an accepted transfer that has no bed journey (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, project chat ("Yes to all recommendations"), answering questions from the data engine integrity audit (project files `audits-1-dec/engine/`).
+- **Decision:** after the 5-minute Undo has run out, the bed coordinator can still withdraw a ward's acceptance of a referral that has no bed journey and nobody in a bed for it (a ward-to-ward transfer, for example). A reason from the step-back list is required, as for "Withdraw acceptance" on a journey. The answer goes back to waiting, any bed held for it is released in the same act, and the accepting ward and the sending ward are told.
+- **Why:** such a referral had no way out once accepted: Decline said "already accepted" and the referrer could not withdraw it.
+- **Boundary:** coordinator only. A referral with a journey keeps using "Withdraw acceptance" on that journey. Synthetic data only.
+
+## D-335. A transfer closes when the sending ward discharges the patient (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, project chat ("Yes to all recommendations"), answering questions from the data engine integrity audit (project files `audits-1-dec/engine/`).
+- **Decision:** when the sending ward records a patient leaving, a ward-to-ward transfer still open for that stay (accepted, or waiting for an answer) closes in the same act, with the reason "patient left the sending ward". Any bed held for it is released and the wards asked are told. Discharge is not blocked.
+- **Why:** the referral stayed accepted for a patient who had gone, and a bed could still be pulled for them.
+- **Boundary:** only a referral with no bed journey and no stay of its own. Undoing the discharge does not reopen the referral; it is sent again if still needed. Synthetic data only.
+
+## D-336. A pulled bed whose time has run out stays pulled until a person releases it (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, project chat ("Yes to all recommendations"), answering questions from the data engine integrity audit (project files `audits-1-dec/engine/`).
+- **Decision:** keep manual release. The "Pull expired, bed still pulled" alert stays the prompt. The 12-hour total does not release a bed on its own for now.
+- **Why:** a person should decide whether the patient is still coming before a bed is given back.
+- **Boundary:** no product change.
+
+## D-337. Statistics drops the "Open for placement" figure (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, project chat ("Yes to all recommendations"), answering questions from the data engine integrity audit (project files `audits-1-dec/engine/`).
+- **Decision:** remove "Open for placement" (and the same figure shown as "Placeable" and "Open now") from the Statistics overview, network and service screens. "Ready" answers the same question and already takes off pulled and named beds.
+- **Why:** two near-identical bed numbers side by side invite quoting the wrong one.
+- **Boundary:** the executive data still carries the figure; only the screens stop showing it. The audit's two top-strip findings were void (that strip is no longer shown), so its "Out today" question was dropped. Synthetic data only.
 
 ## D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)
 

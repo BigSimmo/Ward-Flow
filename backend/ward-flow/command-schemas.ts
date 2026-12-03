@@ -10,6 +10,7 @@ import { PARALLEL_REFERRAL_CAP } from "../../src/components/ward-management/ward
 import { REFERRAL_INFORMATION_NEED_IDS } from "../../src/components/ward-management/referrals/referral-information-needs";
 import { PATIENT_ARCHIVE_REASONS } from "../../src/components/ward-management/ward-patient-archive";
 import { ON_BEHALF_REASON_IDS } from "../../src/components/ward-management/ward-on-behalf-reason";
+import { STEP_BACK_REASONS } from "../../src/components/ward-management/ward-model-vocabulary";
 
 /**
  * Shape checks for commands sent to the shared workspace, before the reducer sees them.
@@ -69,6 +70,7 @@ const record = z.record(z.string(), z.unknown());
 
 const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
   ...commandFieldSchemas,
+  WITHDRAW_REFERRAL_ACCEPTANCE: z.looseObject({ referralId: id, reason: z.enum(STEP_BACK_REASONS) }),
   MARK_REFERRAL_INFORMATION_MET: z
     .looseObject({
       referralId: id,

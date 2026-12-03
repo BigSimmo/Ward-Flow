@@ -91,7 +91,7 @@ import {
 } from "./referral-board-helpers";
 import styles from "./referrals.module.css";
 import { demographicLabel, journeyDuration, referralJourneyStages } from "./referral-board-model";
-import { DecidedSection, QueuedSection } from "./referral-board-sections";
+import { QueuedSection } from "./referral-board-queue-section";
 import { WaitRunway } from "./wait-runway";
 import { ReferralAlerts } from "./referral-alerts";
 import { LiveDecisionClock, personLine } from "./referral-panel-parts";
@@ -138,6 +138,10 @@ const ShortcutsSheet = dynamic(
   withLoadRetry(() => import("./referral-board-sheets").then((m) => m.ShortcutsSheet)),
   { ssr: false },
 );
+const loadDecidedSection = () => import("./referral-board-sections").then((module) => module.DecidedSection);
+const DecidedSection = dynamic(withLoadRetry(loadDecidedSection, "Referral History did not load"));
+preloadWhenIdle(loadDecidedSection);
+
 const PullAcceptedReferral = dynamic(
   withLoadRetry(() => import("./pull-accepted-referral").then((m) => m.PullAcceptedReferral)),
   {
@@ -425,6 +429,9 @@ export function ReferralBoard({
   const decidedTotal = allDecided.length;
   // Community desk: an empty queue opens on History, the team's decided referrals.
   const view = chosenView ?? (communityDesk && queued.length === 0 && decidedTotal > 0 ? "history" : "queue");
+  const [historyOpened, setHistoryOpened] = useState(view === "history");
+  // Keep History mounted once opened so its list and filters survive a return to Queue.
+  if (view === "history" && !historyOpened) setHistoryOpened(true);
   const selectedInQueue = selectedReferralId
     ? queued.find((referral) => referral.id === selectedReferralId)
     : undefined;
@@ -1186,18 +1193,20 @@ export function ReferralBoard({
                     Decided in <b>{durMinutes(medianDecision)}</b> (median)
                   </p>
                 )}
-                <DecidedSection
-                  decided={decided}
-                  decidedTotal={decidedTotal}
-                  units={units}
-                  movements={movements}
-                  patients={patients}
-                  now={now}
-                  selectedId={selectedReferralId}
-                  onSelect={handleSelect}
-                  undoRole={readOnly ? undefined : routeRole}
-                  onPull={!readOnly && routeRole === "coordinator" ? setPulling : undefined}
-                />
+                {historyOpened ? (
+                  <DecidedSection
+                    decided={decided}
+                    decidedTotal={decidedTotal}
+                    units={units}
+                    movements={movements}
+                    patients={patients}
+                    now={now}
+                    selectedId={selectedReferralId}
+                    onSelect={handleSelect}
+                    undoRole={readOnly ? undefined : routeRole}
+                    onPull={!readOnly && routeRole === "coordinator" ? setPulling : undefined}
+                  />
+                ) : null}
                 {decisionsByHour.length > 0 && decidedToday.length > 0 ? (
                   <div className={styles.v6Chart}>
                     <h3 className={styles.v6Eyebrow}>Decisions by hour</h3>
