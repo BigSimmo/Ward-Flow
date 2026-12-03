@@ -36,6 +36,7 @@ const legalExpiryCorrection = z.looseObject({
 });
 const clinicallyReady = z.looseObject({ since: number, reason: text });
 const intakeWindow = z.looseObject({ from: number, to: number });
+const lateRestrictivePracticeEntry = z.literal("late-post-downtime").optional();
 
 /**
  * Wire field types for commands previously covered only by the envelope bounds.
@@ -588,6 +589,7 @@ export const commandFieldSchemas = {
     actingUnitId: text.optional(),
     episodeId: text,
     endedAt: number,
+    lateEntryReason: lateRestrictivePracticeEntry,
   }),
   RECORD_RESTRICTIVE_PRACTICE_FOLLOW_UP: z.looseObject({
     unitId: text,
@@ -602,6 +604,7 @@ export const commandFieldSchemas = {
     admissionId: text,
     practice: text,
     startedAt: number,
+    lateEntryReason: lateRestrictivePracticeEntry,
   }),
   RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT: z.looseObject({
     admissionId: text,

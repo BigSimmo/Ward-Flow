@@ -51,6 +51,17 @@ describe("shared command wire fields", () => {
     );
   });
 
+  it.each([
+    { type: "RECORD_RESTRICTIVE_PRACTICE_START", admissionId: "AD-01", practice: "seclusion", startedAt: 720 },
+    { type: "RECORD_RESTRICTIVE_PRACTICE_END", episodeId: "RP-01", endedAt: 750 },
+  ])("accepts a supported downtime entry or the original envelope for $type", (entry) => {
+    const command = { ...entry, role: "ward", unitId: "synthetic-ward" };
+    expect(validSharedCommand(command)).toBe(true);
+    expect(validSharedCommand({ ...command, lateEntryReason: "late-post-downtime" })).toBe(true);
+    expect(validSharedCommand({ ...command, lateEntryReason: "another reason" })).toBe(false);
+    expect(validSharedCommand({ ...command, lateEntryReason: null })).toBe(false);
+  });
+
   it("preserves explicit clears and refuses malformed bounded lists", () => {
     expect(
       validSharedCommand({ type: "SET_CLINICALLY_READY", role: "coordinator", admissionId: "AD-01", ready: null }),
