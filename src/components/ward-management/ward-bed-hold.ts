@@ -1,5 +1,6 @@
 import {
   DEFAULT_DUE_SOON_THRESHOLDS,
+  formatInstantWithDay,
   isTimePassed,
   splitDuration,
   type DueSoonThresholds,
@@ -93,9 +94,38 @@ export function pulledWithoutLimitLabel(movement: Pick<Movement, "stage" | "pull
     : undefined;
 }
 
+/** The detailed pull clock on a movement that still holds the bed. */
+export function pullHoldStatusLine(
+  movement: Pick<Movement, "stage" | "pullExpiresAt" | "pullExtensions">,
+  now: Instant,
+): string | undefined {
+  const { pullExpiresAt, pullExtensions } = movement;
+  if (pullExpiresAt === undefined) return pulledWithoutLimitLabel(movement);
+  if (bedHoldLapsed(pullExpiresAt, now))
+    return "Pull time limit passed. The bed stays pulled until released or given a new limit.";
+  return `Bed pulled · ${splitDuration(pullExpiresAt - now)} left · Pull time limit ${formatInstantWithDay(pullExpiresAt, now)}${pullExtensions?.length ? " · extended" : ""}`;
+}
+
 /** True when the hold has lapsed: the one bed-hold condition that belongs in Act now. */
 export function bedHoldLapsed(pullExpiresAt: Instant | undefined, now: Instant): boolean {
   return isTimePassed(pullExpiresAt, now);
+}
+
+/** Compact reservation status used alongside the destination and transport details. */
+export function pullHoldSummary(pullExpiresAt: Instant | undefined, now: Instant): string {
+  const hold = bedHold(pullExpiresAt, now);
+  if (!hold) return "No pull expiry recorded";
+  return hold.state === "lapsed" ? "Pull expired · review required" : `${splitDuration(hold.minutes)} remaining`;
+}
+
+/** A new booking needs a current pull; a historical job is handled before this check. */
+export function transportBookingHoldRefusal(
+  movement: Pick<Movement, "pullExpiresAt">,
+  now: Instant,
+): string | undefined {
+  return bedHoldLapsed(movement.pullExpiresAt, now)
+    ? "The pull time limit has passed. Ask the receiving ward or bed coordinator to review the reservation before booking transport."
+    : undefined;
 }
 
 /**

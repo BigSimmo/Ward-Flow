@@ -101,6 +101,7 @@ import { usePlannedRows } from "./planned-rows";
 import { waitingHref } from "@/components/ward-management/delays/waiting-href";
 import { needsYouCount } from "@/components/ward-management/figures/decision-counts";
 import { WardReadyForNextLines } from "../ward/ward-ready-for-next-lines";
+import { acceptedPullWardBoardHref, useAcceptedPull } from "./accepted-pull-rows";
 
 // Simplification mock-up (area 2 item 1): Flow folded into Waiting; `?list=queue` redirects there.
 const HOME_VIEWS = ["needs", "planned"] as const;
@@ -677,24 +678,23 @@ export function CoordinatorScreen() {
   // Plan item 2i (proposal): the hero's next step, from the same figures as the hero's toggles.
   // Act now first, then referrals to decide, then past-target waits in the flow; one at a time.
   const actPressed = shownView === "needs" && needsFocus === "act";
-  // Audit two #115: the first Act now row as Needs you draws it, accepted referrals with no bed pulled
-  // first (their Placement opens on "Pull the bed"), then the alerts, oldest first.
+  const pull = useAcceptedPull();
+  const { setPulling } = pull;
+  const firstPull = toPull[0];
+  const firstPullBoard = firstPull && acceptedPullWardBoardHref(firstPull);
+  // Open the same action as the first row in Act now, including its alternate ward-board route.
   const openFirstActNow = () => {
-    const firstPull = toPull[0];
-    const firstAlert = actEntries[0];
-    if (firstPull?.movementId) {
-      setSelectedAlertId(undefined);
-      selectMovement(firstPull.movementId);
+    if (firstPullBoard) {
+      router?.push(firstPullBoard);
     } else if (firstPull) {
       setSelectedAlertId(undefined);
       selectMovement(undefined);
-      selectReferral(firstPull.referral.id);
-    } else if (firstAlert) {
-      alertHandlers.onSelect(firstAlert);
+      setPulling(firstPull);
+    } else if (actEntries[0]) {
+      alertHandlers.onSelect(actEntries[0]);
     }
   };
-  // U39 (30 Nov 2026): Open next says what it opens, the first Act now row's own step.
-  const firstActStep = toPull[0] ? "Pull the bed" : actEntries[0]?.action.label;
+  const firstActStep = firstPull ? (firstPullBoard ? "Open bed board" : "Pull the bed") : actEntries[0]?.action.label;
   const openNextLabel = firstActStep ? `Open next: ${firstActStep}` : "Open next";
   const decidePressed = shownView === "needs" && needsFocus === "decide";
   // Simplification mock-up (area 2 item 1): past-target waits open Waiting, longest wait first.
@@ -1050,6 +1050,7 @@ export function CoordinatorScreen() {
                 <MyListCard
                   act={actEntries}
                   toPull={toPull}
+                  pull={pull}
                   since={<HomeSinceBanner now={now} inline />}
                   referralCap={Math.max(0, 8 - actEntries.length - toPull.length) || 2}
                   referrals={referralQueue}
@@ -1083,6 +1084,7 @@ export function CoordinatorScreen() {
           </div>
 
           {placementNode}
+          {pull.sheet}
           {releaseSheetUsed ? (
             <HomeReleaseSheet entry={releaseAlert} onClose={() => setReleaseAlertId(undefined)} />
           ) : null}

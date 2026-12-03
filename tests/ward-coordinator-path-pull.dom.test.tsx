@@ -1,6 +1,18 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect, useState, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("@/components/ward-management/referrals/accepted-ward-referral", async (load) => {
+  const actual = await load<typeof import("@/components/ward-management/referrals/accepted-ward-referral")>();
+  return { ...actual, acceptedReferralsAwaitingPull: vi.fn(actual.acceptedReferralsAwaitingPull) };
+});
+vi.mock("next/navigation", async (load) => ({
+  ...(await load<typeof import("next/navigation")>()),
+  usePathname: () => "/bedchart",
+  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 // jsdom has no App Router context for next/link.
 vi.mock("next/link", () => ({
@@ -19,6 +31,7 @@ import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { ToastProvider } from "@/components/wf";
+import { unitHref } from "@/components/ward-management/shell/ward-facade";
 
 /**
  * WS-02 and WS-03 (workflow speed audit, 26 Oct 2026): after a ward accepts, the coordinator pulls
@@ -151,7 +164,12 @@ describe("Pull the bed: form and status that do not fit (finding 78)", () => {
 });
 
 describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
+  const accepted = vi.mocked(acceptedReferralsAwaitingPull);
+  const readAccepted = accepted.getMockImplementation()!;
   beforeEach(() => window.sessionStorage.clear());
+  afterEach(() => {
+    accepted.mockImplementation(readAccepted);
+  });
 
   it("puts an accepted referral with no bed pulled in Act now, with Pull the bed opening the one-step sheet", async () => {
     render(
@@ -185,6 +203,75 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     const confirm = within(screen.getByTestId("home-pull-accepted-foot")).getByTestId("ward-pull-accepted-confirm");
     expect(confirm).toHaveAttribute("data-placement-action");
     expect(confirm).toHaveAttribute("form", sheet.id);
+  });
+
+  it("opens the pull sheet from the hero for both a fresh acceptance and a released pull", async () => {
+    // Isolate the one-step entries so this exercises the hero when it starts with that route.
+    accepted.mockImplementation((...args) => readAccepted(...args).filter((entry) => entry.startsJourney));
+    render(
+      <ToastProvider>
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <Capture />
+          <CoordinatorScreen />
+        </WardFlowProvider>
+      </ToastProvider>,
+    );
+    const next = () => acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements)[0]!;
+    const item = next();
+    expect(item.startsJourney).toBe(true);
+    expect(item.movementId).toBeUndefined();
+    const clickHero = () => {
+      const button = screen.getByTestId("home-next-action");
+      expect(button).toHaveAccessibleName("Open next: Pull the bed");
+      fireEvent.click(button);
+    };
+    clickHero();
+    await screen.findByTestId(`ward-pull-accepted-${item.referral.id}`);
+    const status = screen.getByTestId("ward-pull-accepted-legal-status");
+    const legalForm = screen.getByTestId("ward-pull-accepted-legal-form") as HTMLSelectElement;
+    const observation = screen.getByTestId("ward-pull-accepted-observation");
+    if (!within(status).queryByRole("radio", { checked: true }))
+      fireEvent.click(within(status).getByRole("radio", { name: "Voluntary" }));
+    if (legalForm.value === "") fireEvent.change(legalForm, { target: { value: "none" } });
+    if (!within(observation).queryByRole("radio", { checked: true }))
+      fireEvent.click(within(observation).getByRole("radio", { name: "General" }));
+    await act(async () => fireEvent.click(screen.getByTestId("ward-pull-accepted-confirm")));
+    const movement = current!.movements.find((entry) => entry.referralId === item.referral.id)!;
+    expect(movement.stage).toBe("pulled");
+
+    act(() => {
+      current!.dispatch({
+        type: "RELEASE_PULL",
+        role: "coordinator",
+        now: NOW_ANCHOR,
+        movementId: movement.id,
+        reason: "ward_withdrew_the_bed",
+      });
+    });
+    expect(next()).toMatchObject({ movementId: movement.id });
+    clickHero();
+    const reopened = await screen.findByTestId(`ward-pull-accepted-${item.referral.id}`);
+    expect(reopened).toBeVisible();
+    expect(within(reopened).queryByTestId("ward-pull-accepted-legal-status")).toBeNull();
+  });
+
+  it("routes the hero to the same ward board as a referral that cannot start a journey here", () => {
+    push.mockClear();
+    render(
+      <ToastProvider>
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <Capture />
+          <CoordinatorScreen />
+        </WardFlowProvider>
+      </ToastProvider>,
+    );
+    const button = screen.getByTestId("home-next-action");
+    expect(button).toHaveAccessibleName("Open next: Open bed board");
+    fireEvent.click(button);
+    const entry = readAccepted(current!.referrals, current!.units, current!.movements)[0]!;
+    expect(entry.startsJourney).toBe(false);
+    expect(push).toHaveBeenCalledWith(`${unitHref(entry.unitId)}?tab=board`);
+    expect(screen.queryByTestId("home-pull-accepted-sheet")).toBeNull();
   });
 
   // Q111 (Josh, 1 Nov 2026): Alerts lists the same rows in Act now, so Alerts and Home agree.

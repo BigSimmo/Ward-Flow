@@ -6,7 +6,7 @@
 import { ChevronDown } from "lucide-react";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { Dialog, Menu, useOptionalToast, type MenuItem } from "@/components/wf";
-import { SELECTABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
+import { RECORDABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
 import { formTitleForCode } from "@/lib/form-register";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import redesign from "./ed-board-redesign.module.css";
@@ -162,7 +162,7 @@ export function FormCell({
   const [pending, setPending] = useState<PendingForm | null>(null);
   const items: MenuItem[] = [
     { kind: "heading", id: "head", label: "Legal form" },
-    ...SELECTABLE_LEGAL_FORMS.map((form) => ({
+    ...RECORDABLE_LEGAL_FORMS.map((form) => ({
       id: form.code,
       checkable: "radio" as const,
       checked: shown === form.code,

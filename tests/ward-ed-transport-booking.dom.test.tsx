@@ -48,8 +48,8 @@ import { chooseEdChoice } from "./helpers/ed-raise-into-movement";
  * blank-radio checks below would pass whether or not somebody wired `legalStatus` back in.
  *
  * Everything here is driven through the real screen, the real provider and the real reducer.
- * Nothing dispatches directly: the panel is opened, the fields are set and the control is pressed
- * exactly as a clinician would, and the result is read back through `useWardFlow`.
+ * The booking is submitted through the screen and read back through `useWardFlow`.
+ * The sample hold sometimes needs a real `EXTEND_PULL` in setup so the other booking rules can run.
  */
 function heldBedMovement(): Movement {
   const movement = seedWardFlowState().movements.find(
@@ -110,13 +110,29 @@ function TransportProbe({ movementId }: { movementId: string }) {
   );
 }
 
-function renderEdFor(movement: Movement) {
-  return render(
+function ExtendSamplePull({ movementId }: { movementId: string }) {
+  const { dispatch } = useWardFlow();
+  return (
+    <button
+      type="button"
+      onClick={() => dispatch({ type: "EXTEND_PULL", movementId, role: "coordinator", minutes: 60, now: NOW_ANCHOR })}
+    >
+      Extend sample pull
+    </button>
+  );
+}
+
+function renderEdFor(movement: Movement, { extendExpiredPull = true } = {}) {
+  const expiringFixture = movement.stage === "pulled" && (movement.pullExpiresAt ?? NOW_ANCHOR) < NOW_ANCHOR;
+  const view = render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <EdScreen edId={movement.originEdId!} />
       <TransportProbe movementId={movement.id} />
+      {expiringFixture ? <ExtendSamplePull movementId={movement.id} /> : null}
     </WardFlowProvider>,
   );
+  if (expiringFixture && extendExpiredPull) fireEvent.click(screen.getByRole("button", { name: "Extend sample pull" }));
+  return view;
 }
 
 const escortRadios = (movementId: string) => ({
@@ -144,6 +160,71 @@ function fillPhoneLoggedFields(movementId: string, cadNumber: string, status: "v
 }
 
 describe("booking transport from the sending emergency department", () => {
+  it("disables booking for the expired sample pull until renewal", () => {
+    const movement = heldBedMovement();
+    expect(movement.pullExpiresAt).toBeLessThan(NOW_ANCHOR);
+    renderEdFor(movement, { extendExpiredPull: false });
+    const toggle = () => screen.getByTestId(`ward-ed-book-transport-toggle-${movement.id}`);
+    expect(toggle()).toHaveAttribute("aria-disabled", "true");
+    expect(toggle()).toHaveAccessibleDescription(/receiving ward or bed coordinator to review the reservation/);
+    fireEvent.click(toggle());
+    expect(screen.queryByTestId(`ward-ed-book-transport-${movement.id}`)).toBeNull();
+    expect(screen.getByTestId("transport-probe")).toHaveTextContent("no-transport|rejections=0");
+    fireEvent.click(screen.getByRole("button", { name: "Extend sample pull" }));
+    expect(toggle()).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(toggle());
+    expect(screen.getByTestId(`ward-ed-book-transport-${movement.id}`)).toBeInTheDocument();
+  });
+
+  it("keeps an edited booking open and guards discarding it when the pull expires", async () => {
+    const { id, originEdId } = heldBedMovement();
+    const desk = (now: number) => (
+      <WardFlowProvider initialNow={now}>
+        <EdScreen edId={originEdId!} />
+        <TransportProbe movementId={id} />
+        <ExtendSamplePull movementId={id} />
+        <ConfirmHost />
+      </WardFlowProvider>
+    );
+    const { rerender } = render(desk(NOW_ANCHOR));
+    fireEvent.click(screen.getByRole("button", { name: "Extend sample pull" }));
+    fireEvent.click(screen.getByTestId(`ward-ed-book-transport-toggle-${id}`));
+    fireEvent.change(screen.getByTestId(`ward-ed-transport-provider-${id}`), {
+      target: { value: TRANSPORT_PROVIDERS[1] },
+    });
+    fireEvent.click(escortRadios(id).no);
+    fillPhoneLoggedFields(id, "CAD-9911", "involuntary");
+    const dialog = () => screen.getByTestId(`ward-ed-book-transport-${id}`);
+    const save = () => screen.getByTestId(`ward-ed-book-transport-confirm-${id}`);
+    const reason = () => screen.getByTestId(`ward-ed-transport-legal-reason-${id}`);
+    expect(reason()).toHaveValue("treating_team_confirmed");
+    rerender(desk(NOW_ANCHOR + 60));
+    expect(save()).not.toHaveAttribute("aria-disabled");
+
+    rerender(desk(NOW_ANCHOR + 61));
+    expect(dialog()).toBeInTheDocument();
+    expect(save()).toHaveAttribute("aria-disabled", "true");
+    expect(save()).toHaveAccessibleDescription(/receiving ward or bed coordinator to review the reservation/);
+    expect(within(dialog()).getByText(/before booking transport/, { selector: 'p[role="status"]' })).toBeVisible();
+    expect(screen.getByTestId(`ward-ed-transport-cad-number-${id}`)).toHaveValue("CAD-9911");
+    expect(reason()).toHaveValue("treating_team_confirmed");
+    fireEvent.click(save());
+    expect(screen.getByTestId("transport-probe")).toHaveTextContent("no-transport|rejections=0");
+
+    fireEvent.keyDown(dialog(), { key: "Escape" });
+    const question = await screen.findByTestId("wf-confirm-dialog");
+    fireEvent.click(within(question).getByRole("button", { name: "Keep editing" }));
+    await act(async () => {});
+    expect(dialog()).toBeInTheDocument();
+    expect(reason()).toHaveValue("treating_team_confirmed");
+    fireEvent.keyDown(dialog(), { key: "Escape" });
+    fireEvent.click(
+      within(await screen.findByTestId("wf-confirm-dialog")).getByRole("button", { name: "Discard answers" }),
+    );
+    await act(async () => {});
+    expect(screen.queryByTestId(`ward-ed-book-transport-${id}`)).toBeNull();
+  });
+
   it("⚠️ OPENS THE ESCORT QUESTION BLANK, for a patient the deleted derivation would have escorted", () => {
     const movement = heldBedMovement();
     // Stated first, because every assertion below is only meaningful against this patient: the

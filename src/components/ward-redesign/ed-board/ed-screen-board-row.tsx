@@ -53,6 +53,7 @@ import {
   renderEdRowFacts,
 } from "@/components/ward-redesign/legal-copies/ed-screen-row-facts";
 import { renderEdRowForms } from "@/components/ward-management/ed/ed-screen-row-forms";
+import { isEdTransportDialogOpen } from "@/components/ward-management/ed/ed-screen-transport-dialog";
 import {
   EdHandoverCheck,
   pressEdHandoverReady,
@@ -102,7 +103,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
   });
   const examBlocked = examinationBlockedReason(movement, patientInfo.displayName);
   const handoverBlocked = handoverBlockedReason(movement, patientInfo.displayName);
-  const transportBlocked = bookTransportBlockedReason(movement, patientInfo.displayName);
+  const transportBlocked = bookTransportBlockedReason(movement, patientInfo.displayName, now);
   const transportLegalFormWarning = transportLegalFormNotice(movement, units);
   const transportOpen = transportOpenFor === movement.id;
   const withdrawBlocked = withdrawReferralBlockedReason(movement, patientInfo.displayName);
@@ -322,8 +323,6 @@ export function renderEdBoardRow(
 ): ReactNode {
   const row = edBoardRowModel(movement, ctx);
   const {
-    transportOpen,
-    transportBlocked,
     withdrawOpen,
     withdrawBlocked,
     examOpen,
@@ -362,7 +361,7 @@ export function renderEdBoardRow(
   const subFormOpen =
     (communityReferralOpenFor === movement.id && !cmhtBlocked) ||
     (withdrawOpen && !withdrawBlocked) ||
-    (transportOpen && !transportBlocked) ||
+    isEdTransportDialogOpen(row) ||
     (examOpen && !examBlocked) ||
     (edOutcomeOpen && !edOutcomeBlocked) ||
     urgencyChangeOpen ||
