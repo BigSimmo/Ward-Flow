@@ -97,7 +97,7 @@ export function lastPackPrintedAt(
 
 /**
  * When a print by `role` last covered any of these wards, or `null`: the "Last printed" line under
- * the pack's Print button (Batch 4 item 24, D-142; the offline notice too, D-331 item 6). Ids and times only.
+ * the pack's Print button (Batch 4 item 24, D-142; the offline notice too, D-334 item 6). Ids and times only.
  */
 export function lastPrintedByRole(
   records: readonly DowntimePackPrintRecord[] | undefined,

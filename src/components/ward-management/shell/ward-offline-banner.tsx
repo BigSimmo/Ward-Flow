@@ -46,7 +46,7 @@ function useFullscreenElement(): Element | null {
 
 /**
  * Fix plan item 9: offline, the notice names the last downtime pack, the copy to work from on paper.
- * D-331 item 6: it gives the pack's taken time and this desk's last print, never "printed or saved".
+ * D-334 item 6: it gives the pack's taken time and this desk's last print, never "printed or saved".
  */
 function useLastDowntimePack(): { takenAt: Instant; unitIds: readonly string[] } | null {
   const owner = useDowntimePackOwner();
@@ -74,7 +74,7 @@ export type OfflineNoticeFacts = {
   now: Instant;
 };
 
-/** D-331 item 6: the notice's sentences after "You're offline", short and in this order. */
+/** D-334 item 6: the notice's sentences after "You're offline", short and in this order. */
 export function offlineNoticeLines(facts: OfflineNoticeFacts): { status: string; pack: string } {
   const at = (instant: Instant) => formatInstantWithDay(instant, facts.now);
   const status = [
@@ -197,7 +197,7 @@ function WardOfflineNotice() {
       data-wf-offline-note=""
       style={fullscreenElement ? FULLSCREEN_PLACEMENT : undefined}
     >
-      {/* Audit four #84 (28 Nov 2026): short sentences; D-331 item 6: the pack's taken and printed times. */}
+      {/* Audit four #84 (28 Nov 2026): short sentences; D-334 item 6: the pack's taken and printed times. */}
       {`You're offline. ${lines.status} `}
       <span className={styles.bannerPack} data-testid="ward-offline-banner-pack">
         {lines.pack}

@@ -112,7 +112,7 @@ export function PatientFlightHeader({
           PT1: with the at a glance row, the interpreter shows once, under Alerts. */}
       {tags}
       {glance ? null : interpreterTag}
-      {/* D-331 item 2: the "Confidential" pill is removed until the privacy officer defines it (D-311). */}
+      {/* D-334 item 2: the "Confidential" pill is removed until the privacy officer defines it (D-311). */}
     </span>
   );
   const isPhone = useIsPhone();

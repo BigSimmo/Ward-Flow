@@ -35,7 +35,7 @@ export function useDischargeDepartureField(
 ) {
   const [answer, setAnswer] = useState<{ releaseId: string; waiting: boolean } | null>(null);
   const { admissions } = useWardFlowSelect("admissions");
-  // D-331 item 3: after a recorded outage, the real time they left may be typed.
+  // D-334 item 3: after a recorded outage, the real time they left may be typed.
   const late = useEnteredLateField("ward-discharge-departure-happened-at", release?.id);
   if (!release)
     return {

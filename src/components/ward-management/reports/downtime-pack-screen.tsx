@@ -554,7 +554,7 @@ export function DowntimePackScreen() {
   const missing = pack.wards.flatMap((ward) =>
     (ward.absentWithoutLeave ?? []).map((line) => ({ ward: ward.name, line })),
   );
-  // D-331 item 7: the bed-by-bed list of each of the desk's own wards, in the counts table's order.
+  // D-334 item 7: the bed-by-bed list of each of the desk's own wards, in the counts table's order.
   const bedRows = groups.flatMap((group) =>
     group.wards.flatMap((ward) =>
       ward.bedList && ward.bedList.length > 0 ? [{ unitId: ward.unitId, name: ward.name, rows: ward.bedList }] : [],
@@ -707,7 +707,7 @@ export function DowntimePackScreen() {
                 className={`${tableClasses.table} ${styles.table} ${styles.packTable}`}
                 data-testid="ward-downtime-bed-list"
               >
-                {/* D-331 item 7: who is in each of the desk's own beds, as the ward's printed bed list. */}
+                {/* D-334 item 7: who is in each of the desk's own beds, as the ward's printed bed list. */}
                 <caption className={styles.srOnly}>Bed by bed at {at(pack.generatedAt)}, synthetic</caption>
                 <thead>
                   <tr>

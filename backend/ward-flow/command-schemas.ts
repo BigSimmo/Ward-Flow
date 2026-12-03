@@ -155,7 +155,7 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
   // X1b-5: only the server's own sweep raises late notices "automatically"; a desk may not claim it.
   EVALUATE_ARRIVAL_LATENESS: z.looseObject({ movementId: id, automatic: z.never().optional() }),
   PATIENT_COLLECTED: z.looseObject({ movementId: id, exception: record.optional() }),
-  // D-331 item 3: `happenedAt`, the typed real time of an arrival entered late after an outage.
+  // D-334 item 3: `happenedAt`, the typed real time of an arrival entered late after an outage.
   PATIENT_ARRIVED: z.looseObject({
     movementId: id,
     actingUnitId: id.optional(),
@@ -194,7 +194,7 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
     admissionId: id,
     expectedDischargeAt: instant,
     actingUnitId: id.optional(),
-    // D-331 item 4: optional move reason; the reducer checks it is one of DELAYED_DISCHARGE_REASONS.
+    // D-334 item 4: optional move reason; the reducer checks it is one of DELAYED_DISCHARGE_REASONS.
     reason: label.optional(),
   }),
   SET_DISCHARGE_CRITERIA: z.looseObject({

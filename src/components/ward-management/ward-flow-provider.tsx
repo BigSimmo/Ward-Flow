@@ -174,7 +174,7 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
     actingRole?: "ward" | "coordinator",
     /**
      * Item 18: "Left the ward", still on site waiting for transport (the bed is Ready at once).
-     * D-331 item 3: `happenedAt`, the typed real time of a discharge done on paper in an outage.
+     * D-334 item 3: `happenedAt`, the typed real time of a discharge done on paper in an outage.
      */
     options?: { awaitingTransport?: boolean; bedReadyNow?: boolean; happenedAt?: Instant },
   ): ReturnType<WardCommandDispatch>;
@@ -1387,7 +1387,7 @@ function WardFlowWorld({
           );
           const late = typeof options?.happenedAt === "number" ? { happenedAt: options.happenedAt } : {};
           if (read.status === "allowed" && read.value.identity.kind === "legacy-anonymous") {
-            // D-331 item 3: an older stay with no patient link records no typed late time.
+            // D-334 item 3: an older stay with no patient link records no typed late time.
             if (late.happenedAt !== undefined)
               return {
                 commandId: `local-${++commandsRef.current.sequence}`,

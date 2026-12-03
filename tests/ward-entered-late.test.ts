@@ -16,7 +16,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { validSharedCommand } from "../backend/ward-flow/command-schemas";
 
 /*
- * D-331 item 3 (Josh, 1 Dec 2026): after a recorded outage, a person may type the real time an
+ * D-334 item 3 (Josh, 1 Dec 2026): after a recorded outage, a person may type the real time an
  * admission, a discharge or a ward transfer happened. The event keeps `now` as its entry time and
  * carries `happenedAt`; the timeline uses `happenedAt`; history marks it "Entered late".
  */
@@ -71,7 +71,7 @@ const arriver = seed.movements.find(
     wardFlowReducer(seed, arrive(movement.id)).movements.find((row) => row.id === movement.id)?.stage === "arrived",
 )!;
 
-describe("entered late: the check (D-331 item 3)", () => {
+describe("entered late: the check (D-334 item 3)", () => {
   it("takes no time, or a time inside a recorded outage and not after now", () => {
     expect(enteredLateRefusal(seed, undefined, ENTRY)).toBeNull();
     expect(enteredLateRefusal(seed, NOW_ANCHOR + 30, ENTRY)).toBeNull();
@@ -99,7 +99,7 @@ describe("entered late: the check (D-331 item 3)", () => {
   });
 });
 
-describe("entered late: the reducer uses the typed time (D-331 item 3)", () => {
+describe("entered late: the reducer uses the typed time (D-334 item 3)", () => {
   it("a discharge records the typed time as the time they left", () => {
     const after = wardFlowReducer(seed, discharge(leaver.id, NOW_ANCHOR + 30));
     expect(newRefusals(seed, after)).toEqual([]);
@@ -156,7 +156,7 @@ describe("entered late: the reducer uses the typed time (D-331 item 3)", () => {
   });
 });
 
-describe("entered late: history marks it (D-331 item 3)", () => {
+describe("entered late: history marks it (D-334 item 3)", () => {
   it("the history row keeps the entry time and says when it happened", () => {
     const event = arrive(arriver.id, NOW_ANCHOR + 30);
     const row = buildHistoryEntry(event, ENTRY);

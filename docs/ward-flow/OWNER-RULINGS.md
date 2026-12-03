@@ -492,7 +492,7 @@ safe global key across 30 files.
 | `D-328` | `decisions.md`:3571 | D-328. A full ward can be asked and can accept before a bed is ready (1 December 2026) |
 | `D-329` | `decisions.md`:3578 | D-329. Six wording and alert rulings from the 1 December audits (1 December 2026) |
 | `D-330` | `decisions.md`:3585 | D-330. Mechanism review: five answers and the top-ten build (1 December 2026) |
-| `D-331` | `decisions.md`:3593 | D-331. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026) |
+| `D-334` | `decisions.md`:3593 | D-334. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1124,7 +1124,7 @@ safe global key across 30 files.
 - `D-328` — line 3571, heading: "D-328. A full ward can be asked and can accept before a bed is ready (1 December 2026)"
 - `D-329` — line 3578, heading: "D-329. Six wording and alert rulings from the 1 December audits (1 December 2026)"
 - `D-330` — line 3585, heading: "D-330. Mechanism review: five answers and the top-ten build (1 December 2026)"
-- `D-331` — line 3593, heading: "D-331. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)"
+- `D-334` — line 3593, heading: "D-334. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 

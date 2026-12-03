@@ -92,7 +92,7 @@ export function WardDrawerDischargeDate({
         raise("UPDATE_EXPECTED_DISCHARGE", {
           admissionId,
           expectedDischargeAt: parsed,
-          // D-331 item 4: an optional reason, only when a recorded date is being moved.
+          // D-334 item 4: an optional reason, only when a recorded date is being moved.
           ...(hasDate && reason !== null ? { reason } : {}),
           ...(routeRole === "ward" ? { actingUnitId: unitId } : {}),
         }),

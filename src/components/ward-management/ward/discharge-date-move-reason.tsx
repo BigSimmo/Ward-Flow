@@ -4,7 +4,7 @@ import { ChipGroup, FilterChip } from "@/components/wf";
 import { DELAYED_DISCHARGE_REASONS, type DelayedDischargeReason } from "../ward-admissions";
 
 /**
- * D-331 item 4 (Josh, 1 Dec 2026): moving an expected discharge date asks an optional reason, chosen
+ * D-334 item 4 (Josh, 1 Dec 2026): moving an expected discharge date asks an optional reason, chosen
  * from the D-101 delay reasons and never typed. Tap a reason again to clear it. The reason is
  * shown only when a date is already recorded, because setting a first date is not a move.
  */

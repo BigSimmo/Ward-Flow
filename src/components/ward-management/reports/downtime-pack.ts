@@ -41,7 +41,7 @@ export type DowntimeWard = {
    */
   absentWithoutLeave?: { admissionId: string; person: string; since: Instant }[];
   /**
-   * D-331 item 7: who is in each bed, as the ward's printed bed list shows it (`bedListRow`), so the
+   * D-334 item 7: who is in each bed, as the ward's printed bed list shows it (`bedListRow`), so the
    * paper can say who is in each bed. Only the desk's own wards are in `wards` (issue #628); an ED
    * desk has none (R-FIGS-8). Kept with the pack, in tab memory only (D-72).
    */
@@ -128,7 +128,7 @@ export type DowntimePackInput = {
   now: Instant;
   /** One identity line for a journey, or for a ward stay (an absence without leave names a stay). */
   identify: (subject: Movement | Admission) => string;
-  /** D-331 item 7: the bed-by-bed rows for one of `bedUnits`, as its printed bed list reads them. */
+  /** D-334 item 7: the bed-by-bed rows for one of `bedUnits`, as its printed bed list reads them. */
   bedList?: (unit: Unit) => BedListRow[];
 };
 

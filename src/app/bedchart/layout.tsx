@@ -233,7 +233,7 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
               <WardRowDensity />
               <WardLiveRegion />
               <WardActNowNotifier />
-              {/* D-331 item 1: asks once per sign-in to turn this phone's alerts on. Renders nothing. */}
+              {/* D-334 item 1: asks once per sign-in to turn this phone's alerts on. Renders nothing. */}
               <WardPhoneAlertsPrompt />
               {/* Reset demo closes any Undo toast still waiting (live walk 16 Nov 2026). Renders nothing. */}
               <WardUndoWorldClear />

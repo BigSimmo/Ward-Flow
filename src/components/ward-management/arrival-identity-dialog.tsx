@@ -44,7 +44,7 @@ export function ArrivalIdentityDialog({
   wardName: string;
   /** Where the person is coming from, when known. */
   comingFrom?: string;
-  /** D-331 item 3: `happenedAt` is the typed real time, when `enteredLate` offered it and one was typed. */
+  /** D-334 item 3: `happenedAt` is the typed real time, when `enteredLate` offered it and one was typed. */
   onConfirm: (late: { happenedAt?: Instant }) => void;
   onClose: () => void;
   testId?: string;
@@ -58,7 +58,7 @@ export function ArrivalIdentityDialog({
    */
   step?: "arrival" | "collection";
   /**
-   * D-331 item 3: offer "It happened earlier (during the outage)" while a recorded outage ended in
+   * D-334 item 3: offer "It happened earlier (during the outage)" while a recorded outage ended in
    * the last 24 hours. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
    */
   enteredLate?: boolean;

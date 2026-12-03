@@ -123,7 +123,7 @@ export function bedMeetingAgenda(
         subject: admissionSubject(admission),
         record: admission,
         unitId: admission.unitId,
-        // D-331 item 3: a held-up stay also says how far past its expected date it is and when the
+        // D-334 item 3: a held-up stay also says how far past its expected date it is and when the
         // escalation point falls, read from the summary the handover uses (D-329 wording).
         detail: [strandedPromptText(flag), heldUpTimingText(summaryById.get(flag.admissionId), now)]
           .filter((part) => part !== "")
@@ -158,7 +158,7 @@ export function bedMeetingAgenda(
     { id: "ed-waits", title: "Longest ED waits", items: edWaits },
     { id: "holds", title: "Pulled beds, soonest to expire", items: holds },
     { id: "stranded", title: "Stranded stays", items: stranded },
-    // D-331 item 5: after the first three lists, so the hero's three figures stay as they were.
+    // D-334 item 5: after the first three lists, so the hero's three figures stay as they were.
     { id: "discharges", title: "Discharges today and tomorrow", items: discharges },
     { id: "out-of-area", title: "Out of area", items: outOfArea },
   ].map((section) => ({
@@ -224,7 +224,7 @@ function edSortStart(movement: Movement): Instant {
 }
 
 /**
- * D-331 item 3: "Held up. Past expected date by 30 h · escalate from 2:00 pm". Empty when the stay has
+ * D-334 item 3: "Held up. Past expected date by 30 h · escalate from 2:00 pm". Empty when the stay has
  * no recorded expected date, because nothing is read that was not recorded. On-screen times read
  * am/pm (D-254); the escalation point is the ward's own expected date plus the registered hours.
  */
@@ -244,7 +244,7 @@ function heldUpTimingText(summary: ReturnType<typeof longStaySummaries>[number] 
 export type DischargeAgendaEntry = { admission: Admission; detail: string; value: string; caption: string };
 
 /**
- * D-331 item 5: stays whose expected discharge falls on today or tomorrow (the Perth day, `dayOf`, as
+ * D-334 item 5: stays whose expected discharge falls on today or tomorrow (the Perth day, `dayOf`, as
  * the TV "Going out" panel counts it), grouped by ward in the units' own order and then by expected
  * time. The expected time is the open release's, when one is recorded, else the stay's own date. A
  * "Held up" reason is shown as recorded: the ward's hold, else the D-101 delay reason of a

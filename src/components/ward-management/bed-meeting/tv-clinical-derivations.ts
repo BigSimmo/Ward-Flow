@@ -284,7 +284,7 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
             : pulled
               ? null
               : needsExpectedDatePrompt(admission, now)
-                ? // D-331 item 4: the same 48 hour rule as the ward board; a prompt only.
+                ? // D-334 item 4: the same 48 hour rule as the ward board; a prompt only.
                   { text: "No date set" }
                 : null;
 

@@ -425,7 +425,7 @@ export function reduceTransportEvent(
       }
       const unit = findUnit(state, movement.acceptedUnitId);
       if (!unit) return reject(state, event, `no unit found for id ${movement.acceptedUnitId}`);
-      // D-331 item 3: an arrival done on paper during a recorded outage may carry its real time. It
+      // D-334 item 3: an arrival done on paper during a recorded outage may carry its real time. It
       // is the arrival's timeline fact; `event.now` stays the entry time.
       const lastStepAt = Math.max(
         ...[

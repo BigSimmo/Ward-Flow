@@ -479,7 +479,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
       detailRelease.unitId,
       destination,
       s.releaseActor.role === "coordinator" ? "coordinator" : "ward",
-      // D-331 item 3: the typed real time, when one was typed after a recorded outage.
+      // D-334 item 3: the typed real time, when one was typed after a recorded outage.
       { awaitingTransport, ...(departure.happenedAt === undefined ? {} : { happenedAt: departure.happenedAt }) },
     );
     // The completion carries this command's accepted Undo record, including shared saves.
