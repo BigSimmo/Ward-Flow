@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { CircleX } from "lucide-react";
 import { Button, Dialog, Radio } from "@/components/wf";
 import { STEP_BACK_REASONS, stepBackReasonLabels, type StepBackReason } from "@/components/ward-management/ward-model";
 import styles from "./withdraw-referral-acceptance.module.css";
@@ -33,9 +33,17 @@ export function WithdrawReferralAcceptance({
   };
   return (
     <>
-      <Button variant="ghost" size="sm" icon={RotateCcw} data-testid={testId} onClick={() => setOpen(true)}>
-        Withdraw acceptance
-      </Button>
+      {/* Icon only: the decided row's action column holds Pull bed beside it, as the bed-board link does. */}
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        icon={CircleX}
+        aria-label={`Withdraw ${wardName}'s acceptance`}
+        title="Withdraw acceptance"
+        data-testid={testId}
+        onClick={() => setOpen(true)}
+      />
       <Dialog
         open={open}
         onClose={close}
