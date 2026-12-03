@@ -236,7 +236,7 @@ export function ServiceOccupancyCard({
         </span>
         <span>
           <b>{entry.headroom}</b>
-          Headroom
+          Ready or closed beds
         </span>
       </span>
       <span className={styles.serviceSites}>{entry.hospitals}</span>
@@ -300,7 +300,7 @@ export function ServiceOccupancyCard({
                     { value: entry.ready, label: BED_STATE_LABELS.ready.toLowerCase() },
                     { value: entry.pulled, label: BED_STATE_LABELS.pulled.toLowerCase() },
                     { value: entry.closed, label: BED_STATE_LABELS.closed.toLowerCase() },
-                    { value: entry.headroom, label: "headroom" },
+                    { value: entry.headroom, label: "ready or closed beds" },
                   ]}
                 />
               </Tile>

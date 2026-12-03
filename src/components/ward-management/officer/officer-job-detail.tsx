@@ -98,7 +98,7 @@ export type OfficerJobDetailContext = {
   setDiversionOpen: Dispatch<SetStateAction<boolean>>;
   setDiversionPlace: Dispatch<SetStateAction<TransportWhereabouts | undefined>>;
   setDiversionReason: Dispatch<SetStateAction<DiversionReason | undefined>>;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, warning?: boolean) => void;
   toggleIdentityChecked: (movement: Movement) => void;
   unitFor: (movement: Movement) => Unit | undefined;
   /** The board's clock words (`useClockZoneLabel`, F-113). */
@@ -181,7 +181,14 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
         aria-disabled={blocked ? "true" : undefined}
         aria-describedby={blocked ? `${step.testId}-unavailable-${movement.id}` : undefined}
         title={blocked ?? undefined}
-        onClick={blocked ? ignoreUnavailableActivation : step.run}
+        onClick={(event) => {
+          if (blocked) {
+            ignoreUnavailableActivation(event);
+            ctx.showToast(blocked, true);
+            return;
+          }
+          step.run();
+        }}
       >
         Mark {step.label.toLowerCase()}
       </Button>

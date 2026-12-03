@@ -223,8 +223,9 @@ describe("static compatibility redirects", () => {
     const community = await proxy(requestFor("/bedchart/community?site=rph"));
     expect(community.status).toBe(307);
     const communityLocation = new URL(community.headers.get("location")!);
-    expect(communityLocation.pathname).toBe("/bedchart/hub/catchments");
-    expect(communityLocation.search).toBe("?site=rph");
+    expect(communityLocation.pathname).toBe("/bedchart/hub");
+    expect(communityLocation.searchParams.get("tab")).toBe("teams");
+    expect(communityLocation.searchParams.get("site")).toBe("rph");
     expect(community.headers.get("content-security-policy")).toBeTruthy();
 
     // Dynamic team route stays untouched.

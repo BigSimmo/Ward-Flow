@@ -276,7 +276,6 @@ export function WardBarServiceSelector({
           </span>
         ) : null}
         {!isFixedJurisdiction && <ChevronDown className={styles.scopeCaret} aria-hidden="true" strokeWidth={1.75} />}
-        <span className="sr-only">{deskPlace ?? activeServiceBadgeLabel}</span>
       </button>
       {isPhone ? (
         <span className={styles.scopeLive} aria-hidden="true">

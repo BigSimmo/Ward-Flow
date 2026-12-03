@@ -21,11 +21,12 @@ import styles from "./find-screen.module.css";
 export function FindScreen({ tab: requested }: { tab: FindTab }) {
   const tabs = useFindTabs();
   // A desk that may not open the asked-for tab lands on its first one.
-  const tab = tabs.some((item) => item.id === requested) ? requested : (tabs[0]?.id ?? requested);
+  const tab = tabs.some((item) => item.id === requested) ? requested : (tabs[0]?.id ?? null);
   const [query, setQuery] = useState("");
   useReportFindTab(tab);
   // The tabs, then Places' pinned and recently opened strip (hidden until used), on every tab.
   const memoryUsed = useFindMemoryUsed();
+  if (tab === null) return <p>Your desk cannot open any Find tabs.</p>;
   const pageSwitch = <FindMemoryStrip />;
   const heroTabs = <FindHeroTabs value={tab} />;
   // Keyed by tab, so each page mounts fresh and reads the carried words once, as it opens.

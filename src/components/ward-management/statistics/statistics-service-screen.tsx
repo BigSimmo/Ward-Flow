@@ -751,7 +751,7 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
                         >
                           {small(outOfAreaNotBanded)}
                         </dd>
-                        <dt className={styles.figureLabel}>Not banded</dt>
+                        <dt className={styles.figureLabel}>Travel time not recorded</dt>
                       </div>
                     </dl>
                     <BarList
