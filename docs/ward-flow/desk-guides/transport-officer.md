@@ -1,6 +1,6 @@
 # Desk guide: Transport officer
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-03 -->
 
 You move patients between places for your own health service.
 
@@ -14,12 +14,12 @@ On a phone, the bar at the bottom has **My jobs, Alerts, On-call, Activity**.
 ## Jobs you do most
 
 1. **Open a job.** Choose a job from the list to see the booking, the forms and the arrival plan.
-2. **Move it along.** Press **Mark accepted**, then **Mark en route**, **Mark collected** and
-   **Mark arrived at ward** as each step happens.
+2. **Move it along.** Press **Accepted**, then **En route**, **Collected** and **Arrived at ward** as
+   each step happens. On the list the first step reads **Accept**.
 3. **Undo a slip.** If you pressed the wrong step, use **Undo** on the message straight away.
-4. **Divert.** After collection, if the patient must go somewhere else, use **Divert** and record the diversion.
+4. **Divert.** After collection, if the patient must go somewhere else, use **Divert**, say why, and press **Record diversion**.
 5. **Check the forms.** Use **Inspect form** to check the forms pack before you leave.
-6. **Hand over.** Use **Copy handover** for a plain summary of open jobs.
+6. **Hand over.** Use **Copy for handover** for a plain summary of open jobs.
 
 You get phone alerts when a job is new or changes.
 
@@ -36,8 +36,8 @@ You get phone alerts when a job is new or changes.
   "Saved on this device only."
 - On a shared board a small "Saving…" note shows while a save goes through. If it takes longer
   than 8 seconds, or you are offline, the status line warns you not to reload.
-- If it reads "Connection unavailable — changes are disabled." and shows **Retry**: stay on the
-  page and press **Retry**. Do not reload. Reloading loses the unconfirmed action.
+- If it reads "Connection unavailable, so changes are switched off." and shows **Retry**: stay on
+  the page and press **Retry**. Do not reload. Reloading loses the unconfirmed action.
 - A message saying an action was not recorded means nothing changed. Read the reason and try again.
 - If Retry keeps failing, phone the coordinator and the receiving ward.
 
