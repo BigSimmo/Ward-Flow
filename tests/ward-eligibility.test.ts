@@ -428,6 +428,19 @@ describe("forensic, on the movement path", () => {
 });
 
 describe("security gate — a mixed ward's locked beds are reachable", () => {
+  it("keeps a ward with zero ready beds suitable for a secure referral while withholding immediate placement", () => {
+    const candidate = unit({ lockedBeds: 1, allocatableLocked: 1 });
+    const request = referral();
+    const destination = request.destinations[0]?.destination;
+    if (destination?.kind !== "psychiatric_ward") throw new Error("Fixture must ask for a ward.");
+    for (const ready of [0, 1]) {
+      const { gates } = referralEligibility(request, destination, candidate, NOW, () => ready);
+      expect(gates.find(({ gate }) => gate === "security")?.pass).toBe(true);
+      expect(gates.find(({ gate }) => gate === "locked_bed_free")?.pass).toBe(ready === 1);
+      expect(gates.find(({ gate }) => gate === "allocatable_bed")?.pass).toBe(ready === 1);
+    }
+  });
+
   // ⚠️ THE DEFECT THIS FIXES. Before 2026-09-04 the gate read
   //   `movement.security === "Open" || unit.security === "Secure"`
   // so a ward with locked beds but recorded as Open failed every Secure patient.

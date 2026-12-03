@@ -98,6 +98,23 @@ describe("hasFullPatientAccess ([H7] datesOnlyAdmission-only guard)", () => {
     expect(hasFullPatientAccess(expired, patient.id)).toBe(false);
   });
 
+  it("keeps a one-minute grant limited to its target and withdraws detail at the exact expiry", () => {
+    const granted = makePatient("PT-H7-GRANTED-ONLY");
+    const other = makePatient("PT-H7-OTHER-STAY");
+    const state: WardFlowState = {
+      ...base,
+      patients: [...base.patients, granted, other],
+      admissions: [...base.admissions, makeAdmission("ADM-GRANTED", granted.id), makeAdmission("ADM-OTHER", other.id)],
+    };
+    const until = NOW_ANCHOR + 1;
+    const at = (now: number) =>
+      scopeWorkspace(state, communityDesk, { now, places, grants: [{ patientId: granted.id, until }] });
+    expect(hasFullPatientAccess(at(until - 1), granted.id)).toBe(true);
+    expect(hasFullPatientAccess(at(until - 1), other.id)).toBe(false);
+    expect(hasFullPatientAccess(at(until), granted.id)).toBe(false);
+    expect(at(until).datesOnlyAdmissionIds.has("ADM-GRANTED")).toBe(true);
+  });
+
   it("grants full access when a catchment client concurrently holds a full admission, outbound referral, or inbound referral", () => {
     const patientFullStay = makePatient("PT-H7-CONCURRENT-STAY");
     const inboundReferral = makeReferral("REF-H7-INBOUND", patientFullStay.id, {

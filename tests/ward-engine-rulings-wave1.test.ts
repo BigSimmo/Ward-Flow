@@ -143,6 +143,13 @@ describe("late arrival notices", () => {
     expect(isArrivalLate(NOW - 30, "pulled", NOW)).toBe(false);
   });
 
+  it("marks an arrival late at 61 minutes and keeps 60 minutes within the grace period", () => {
+    expect(isArrivalLate(NOW - 60, "moving", NOW)).toBe(false);
+    expect(isArrivalLate(NOW - 61, "moving", NOW)).toBe(true);
+    expect(isArrivalLate(NOW - 61, "arrived", NOW)).toBe(false);
+    expect(isArrivalLate(NOW - 61, "moving", NOW, true)).toBe(false);
+  });
+
   it("EVALUATE_ARRIVAL_LATENESS notifies the referrer and the destination ward once", () => {
     const seeded = seedWardFlowState();
     const unit = seeded.units[0]!;
