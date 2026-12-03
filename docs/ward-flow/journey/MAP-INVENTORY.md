@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 209 CURRENT ENGINE EVENTS
-Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc0310304e977a3
+Source-contract SHA256: 98d4f5fe0809fc2f24f67b7d35d18edbfc264d74fe79cb22cd9e755d160fe72d
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -259,14 +259,14 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1964
   Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1324
   Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:36
-  Subject: A movement’s current transport job
+  Subject: A movementâ€™s current transport job
   Before: Live, unarrived, uncancelled transport with no nonblank CAD number
   After: Same job carrying a trimmed CAD number and cadAdded time/role
   Scope: ED, ward, community, coordinator or officer in EVENT_ROLE. Ward acts only for the sending stay/ward; shared scope also restricts ED to origin ED and community to the sending team. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
   payload: movementId; cadNumber is required text, trimmed after validation
   payload: actingUnitId required in practice for ward callers; role and now
   guards: Existing open movement and live job; no existing nonblank CAD number
-  guards: Reject blank or placeholder CAD values; ward’s actingUnitId must identify the sending ward
+  guards: Reject blank or placeholder CAD values; wardâ€™s actingUnitId must identify the sending ward
   effects: Updates only movement.transport.cadNumber and cadAdded; does not dispatch, accept or advance the job
   tests: tests/ward-transport-cad-to-follow.test.ts
   Reviewed source: src/components/ward-management/ward-flow-transport-events.ts:1214; SHA256 b827741c7c08a2d8e08ddf0db912336b2979107ef8a7aae8e84a3589f622f284
@@ -395,7 +395,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Before: Occupied stay, not away at ED, with no recorded absence
   After: Leave-bed record carries absentWithoutLeave {since,steps:[]}; stay remains occupied
   Scope: Ward or coordinator; every caller supplies the admission ward claim. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
-  payload: admissionId; actingUnitId must match the stay’s ward; role and now
+  payload: admissionId; actingUnitId must match the stayâ€™s ward; role and now
   guards: Stay must exist and be occupied
   guards: Reject another ward, existing absence, or a stay recorded away at an ED
   effects: Updates an existing leave-bed record or creates one with expectedReturn=now; preserves existing leave details
@@ -415,7 +415,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Subject: An existing absence without leave
   Before: Absence has no record of this listed missing-person step
   After: Same absence with one timed step appended
-  Scope: Ward or coordinator; actingUnitId must equal the absence record’s unit. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
+  Scope: Ward or coordinator; actingUnitId must equal the absence recordâ€™s unit. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
   payload: admissionId; actingUnitId; step from ABSENCE_STEPS; role and now
   guards: An absence record must exist for the admission
   guards: Step must be listed, not already recorded, and not earlier than absence.since
@@ -432,7 +432,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Event/dispatch reference: src/components/ward-management/ward-flow-record-events.ts:1374
   Event/dispatch reference: src/components/ward-management/ward-flow-record-legal-events.ts:172
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1835
-  Subject: A patient’s recorded community treatment order
+  Subject: A patientâ€™s recorded community treatment order
   Before: Patient exists with no current order, no occupied stay and no open non-arrived placement
   After: Form 5A recorded with time and desk label; any ended order retained in earlier history
   Scope: Community or coordinator. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -452,7 +452,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:224
   Event/dispatch reference: src/components/ward-management/ward-flow-bed-events.ts:686
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1728
-  Subject: A patient’s current community treatment order
+  Subject: A patientâ€™s current community treatment order
   Before: Order exists and has no endedAt
   After: Same order retained with endedAt=now
   Scope: Community or coordinator. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -527,7 +527,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:247
   Event/dispatch reference: src/components/ward-management/ward-flow-bed-events.ts:260
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1719
-  Subject: An admission’s current discharge blocker
+  Subject: An admissionâ€™s current discharge blocker
   Before: Admission carries a non-null blockReason
   After: Admission blockReason=null; clearance retained on matching pending release or admission
   Scope: Ward, site bed manager or coordinator; actingUnitId must equal admission.unitId. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -585,13 +585,13 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Source-reviewed command model: Same movement carries {unitId,flaggedAt,source}; no bed is promised.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:318
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1984
-  Subject: A waiting movement’s receiving-unit preference
+  Subject: A waiting movementâ€™s receiving-unit preference
   Before: Waiting unplaced movement with an open suitable ward request and current turnaround source
   After: Same movement carries {unitId,flaggedAt,source}; no bed is promised
   Scope: Coordinator only, within its shared authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
   payload: movementId; unitId; optional source cld or departure; finite now; role
   guards: Unit and target must exist; current source must be CLD-ready occupied criteria with feature enabled, or confirmed unblocked departure on an occupied stay
-  guards: Clinical/legal gates must pass (allocation/freshness and the helper’s locked-bed security exception are separate); open request must match selected unit
+  guards: Clinical/legal gates must pass (allocation/freshness and the helperâ€™s locked-bed security exception are separate); open request must match selected unit
   guards: Movement must be open, not arrived and unaccepted
   guards: Same unit/source preference already recorded is refused
   effects: Sets turnaroundPriority only; does not hold capacity, discharge anybody, accept a request or advance stage
@@ -606,13 +606,13 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Source-reviewed command model: Same referral carries {unitId,flaggedAt,source}; no bed is promised.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:319
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1985
-  Subject: A waiting referral’s receiving-unit preference
+  Subject: A waiting referralâ€™s receiving-unit preference
   Before: Waiting unplaced referral with an open suitable ward request and current turnaround source
   After: Same referral carries {unitId,flaggedAt,source}; no bed is promised
   Scope: Coordinator only, within its shared authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
   payload: referralId; unitId; optional source cld or departure; finite now; role
   guards: Unit and target must exist; current source must be CLD-ready occupied criteria with feature enabled, or confirmed unblocked departure on an occupied stay
-  guards: Clinical/legal gates must pass (allocation/freshness, the referral path's locked_bed_free capacity check (H9, D-210) and the helper’s locked-bed security exception are separate); open request must match selected unit
+  guards: Clinical/legal gates must pass (allocation/freshness, the referral path's locked_bed_free capacity check (H9, D-210) and the helperâ€™s locked-bed security exception are separate); open request must match selected unit
   guards: Referral must still be queued with an unwithdrawn ward request; no linked movement may exist
   guards: Same unit/source preference already recorded is refused
   effects: Sets turnaroundPriority only; does not hold capacity, discharge anybody, accept a request or advance stage
@@ -628,7 +628,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:322
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1866
   Event/dispatch reference: src/components/ward-management/ward-flow-referral-followup-events.ts:17
-  Subject: One addressed ward’s copy of a referral
+  Subject: One addressed wardâ€™s copy of a referral
   Before: Ward copy exists without openedAt
   After: Same copy has openedAt=now; answer state unchanged
   Scope: Ward or coordinator; actingUnitId must equal unitId even for the coordinator. Named copy preferred, otherwise an unnamed ward copy. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -646,12 +646,12 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:323
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1867
   Event/dispatch reference: src/components/ward-management/ward-flow-referral-followup-events.ts:118
-  Subject: One awaiting ward copy’s information checklist
+  Subject: One awaiting ward copyâ€™s information checklist
   Before: Ward copy queued and unwithdrawn
   After: New listed needs appended; existing open needs retained without duplication
   Scope: Ward for its own copy or coordinator; named copy preferred over unnamed. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
   payload: referralId; unitId; needs is a nonempty list from REFERRAL_INFORMATION_NEEDS
-  payload: actingUnitId optional in type but required for ward’s own-unit check; role and now
+  payload: actingUnitId optional in type but required for wardâ€™s own-unit check; role and now
   guards: Applicable ward copy must still await answer
   guards: Every need must be listed; at least one deduplicated need must not already be open
   effects: Appends {need,at,by} to informationNeeds; met historical needs can be requested again
@@ -693,7 +693,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Scope: Coordinator may assign any listed owner desk; ED/community may take only for their own role. Not a lock on other permitted actions. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
   payload: referralId; owner from REFERRAL_OWNER_DESKS; role and finite now
   guards: Referral must exist and not be accepted or fully withdrawn; the follow-up helper does not require a queued arm
-  guards: Owner must be listed; reject another desk’s self-assignment and same current owner
+  guards: Owner must be listed; reject another deskâ€™s self-assignment and same current owner
   effects: Appends {owner,at,by}; destinations, answers and decision clock unchanged
   tests: tests/ward-referral-owner-and-calls.test.ts
   tests: tests/ward-referral-owner-and-calls-scope.test.ts
@@ -707,7 +707,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:329
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1875
   Event/dispatch reference: src/components/ward-management/ward-flow-referral-owner-events.ts:67
-  Subject: A front-door referral’s call log
+  Subject: A front-door referralâ€™s call log
   Before: Referral not accepted or fully withdrawn, with prior contact history or none
   After: New checked contact/outcome entry appended
   Scope: Coordinator, ED or community, subject to record/place scope; contact names the called place, not acting authority. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -728,7 +728,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:331
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1882
   Event/dispatch reference: src/components/ward-management/ward-flow-referral-commitment-events.ts:24
-  Subject: One awaiting ward copy’s response commitment
+  Subject: One awaiting ward copyâ€™s response commitment
   Before: Open referral awaiting this ward, commitment absent or not resolved
   After: Checked step/promise/callback entry appended without answering referral
   Scope: Coordinator records any listed step/callback; ward only its own acknowledged/promised step. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -752,7 +752,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:332
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1888
   Event/dispatch reference: src/components/ward-management/ward-flow-referral-ask-events.ts:25
-  Subject: An open community referral’s addressed wards
+  Subject: An open community referralâ€™s addressed wards
   Before: Open community referral has named ward request(s) with reusable bed requirements
   After: Additional named wards queued, preserving existing destinations
   Scope: Coordinator only; no automatic ranking or suggestion. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -774,7 +774,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:335
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1895
   Event/dispatch reference: src/components/ward-management/ward-flow-ward-closure-events.ts:17
-  Subject: A ward’s admissions closure
+  Subject: A wardâ€™s admissions closure
   Before: Known ward open to admissions
   After: isClosed=true with admissionsClosure reason/time/desk and optional expected reopening
   Scope: Ward for itself, site bed manager or coordinator within authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -794,14 +794,14 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:336
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1896
   Event/dispatch reference: src/components/ward-management/ward-flow-ward-closure-events.ts:72
-  Subject: A ward’s admissions closure
+  Subject: A wardâ€™s admissions closure
   Before: Known ward marked closed
   After: isClosed=false; admissionsClosure removed
   Scope: Ward for itself, site bed manager or coordinator within authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
   payload: unitId; actingUnitId for ward; role and now
   guards: Ward must exist and be closed
   effects: Removes closure record rather than advancing any waiting move; changes no bed count
-  effects: Reopening is a person’s action; old closure-linked review/transition records are no longer current
+  effects: Reopening is a personâ€™s action; old closure-linked review/transition records are no longer current
   tests: tests/ward-closure.test.ts
   tests: tests/ward-loop-checks.test.ts
   Reviewed source: src/components/ward-management/ward-flow-ward-closure-events.ts:72; SHA256 2fd18c518e21b86c1cda4b425c6cf5163251b409d3cddffd1f8a3b225f5142ef
@@ -813,7 +813,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:338
   Event/dispatch reference: src/components/ward-management/ward-flow-bed-closure-events.ts:24
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1902
-  Subject: One exact numbered bed’s closure mark
+  Subject: One exact numbered bedâ€™s closure mark
   Before: Empty offerable bed is open, or numbered bed has active closed mark
   After: closed=true appends a mark, or writes a listed reason onto an active mark that has none; closed=false stamps active mark reopenedAt
   Scope: Ward, site bed manager or coordinator; actingUnitId must equal unitId. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -834,7 +834,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:343
   Event/dispatch reference: src/components/ward-management/ward-flow-bed-meeting-events.ts:30
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1936
-  Subject: A movement or admission’s agreed meeting task
+  Subject: A movement or admissionâ€™s agreed meeting task
   Before: Subject exists and has no open action of this kind
   After: meetingActions appended with chosen task, owner and due time
   Scope: Coordinator chair only; owner names a role, not a person. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -863,7 +863,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   payload: subject {kind:movement|admission,id}; listed action; actingUnitId for ward owner; role and now
   guards: Subject and open listed action must exist
   guards: Caller must be coordinator or correct owning role/place
-  effects: Retains task and stamps completion; does not enact the action or change subject’s stage
+  effects: Retains task and stamps completion; does not enact the action or change subjectâ€™s stage
   tests: tests/ward-bed-meeting-actions.test.ts
   tests: tests/ward-bed-manager-actions.test.ts
   tests: tests/ward-consolidated-meeting-counts-20261104.test.ts
@@ -875,48 +875,48 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Source-reviewed command model: New episode with typed start and recording metadata appended.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:348
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1909
-  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:61
-  Subject: A ward’s operational restrictive-practice episodes
+  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:62
+  Subject: A wardâ€™s operational restrictive-practice episodes
   Before: Occupied stay on this ward with no open same-practice episode
   After: New episode with typed start and recording metadata appended
   Scope: Ward for itself or coordinator; site bed manager cannot record episodes. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
   payload: unitId; admissionId; practice from RESTRICTIVE_PRACTICE_IDS; startedAt
-  payload: actingUnitId for ward; role and now; typed time finite and within last 24h, not future
+  payload: actingUnitId for ward, role, now and a finite start time. For an entry over 24 hours old, supply the late-post-downtime reason.
   guards: Known ward, occupied admission belonging to it, listed practice
   guards: Reject invalid typed time and duplicate open practice for same stay
-  effects: Appends Unit.restrictivePractice.episodes with generated id, startedAt, recordedAt and desk label
+  effects: Appends the episode with its generated id, event and recording times and recording desk. A late start retains its reason on the episode and in the audit.
   effects: No legal limit or order computed; no occupancy change; separate departure guards require open episodes ended
   tests: tests/ward-restrictive-practice.test.ts
   tests: tests/ward-audit-s3-restrictive-practice-departure.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:61; SHA256 5e2f0d1e4b5e3a3415d5114400ba622bb5e83a84787491e7a93f4f5a3c7f935b
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:62; SHA256 ef1dab66938b6e2091e06a26ec77101d32878e27857573a3206f48172a22e79d
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:350; SHA256 e4c77a4a55759deed6b5d5463f6769af4577b3c98a056d268299567deab30ef5
-  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:136; SHA256 c605b305700a3df7cb0e8f7f1f923ac844971e33743d4227b677773e9ec056aa
+  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:157; SHA256 cc1c29ee17fc458e66078e4ba2268d0f661436fb191d5dad56a3914c81baec2e
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - RECORD_RESTRICTIVE_PRACTICE_END — modelled; event roles: ward, coordinator
   Source-reviewed command model: Same episode stamped with typed endedAt.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:349
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1910
-  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:95
-  Subject: One ward’s open restrictive-practice episode
+  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:98
+  Subject: One wardâ€™s open restrictive-practice episode
   Before: Episode exists without endedAt
   After: Same episode stamped with typed endedAt
   Scope: Ward for itself or coordinator; site bed manager cannot end episodes. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
   payload: unitId; episodeId; endedAt; actingUnitId for ward; role and now
-  payload: endedAt finite, within last 24h, not future or before startedAt
+  payload: Finite end at or after the start and at or before now. For an entry over 24 hours old, supply the late-post-downtime reason.
   guards: Known ward and open episode
   guards: Reject invalid/before-start typed time or already-ended episode; current admission occupancy is not required
-  effects: Sets endedAt on episode and retains its start/recording metadata
+  effects: Sets endedAt and retains start metadata. A late end records its reason and entry time on the episode and tags the audit.
   effects: No patient transfer, bed move or legal decision performed
   tests: tests/ward-restrictive-practice.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:95; SHA256 5e2f0d1e4b5e3a3415d5114400ba622bb5e83a84787491e7a93f4f5a3c7f935b
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:98; SHA256 ef1dab66938b6e2091e06a26ec77101d32878e27857573a3206f48172a22e79d
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:351; SHA256 e4c77a4a55759deed6b5d5463f6769af4577b3c98a056d268299567deab30ef5
-  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:147; SHA256 c605b305700a3df7cb0e8f7f1f923ac844971e33743d4227b677773e9ec056aa
+  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:169; SHA256 cc1c29ee17fc458e66078e4ba2268d0f661436fb191d5dad56a3914c81baec2e
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - RECORD_RESTRICTIVE_PRACTICE_FOLLOW_UP — modelled; event roles: ward, coordinator
   Reviewed command model: marks or clears one follow-up task on an ended restrictive-practice episode.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:351
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1911
-  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:109
+  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:121
   Subject: One restrictive-practice episode on a ward
   Before: Episode ended, with its follow-up tasks marked so far
   After: The chosen follow-up task marked done or cleared
@@ -928,13 +928,13 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   effects: Sets or removes the task in the episode's followUp; an empty followUp is removed.
   tests: tests/ward-legal-form-gap-items.test.ts
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1887; SHA256 19b4a8cd00388218beba5f1b537bbe332124979be11f5f8c7dbc93501ff0e958
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:109; SHA256 5e2f0d1e4b5e3a3415d5114400ba622bb5e83a84787491e7a93f4f5a3c7f935b
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:121; SHA256 ef1dab66938b6e2091e06a26ec77101d32878e27857573a3206f48172a22e79d
 - RECORD_WARD_INCIDENT — modelled; event roles: ward, coordinator
   Source-reviewed command model: New category/time incident appended.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:352
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1912
-  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:131
-  Subject: A ward’s operational incident list
+  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:143
+  Subject: A wardâ€™s operational incident list
   Before: Known ward with existing or empty incident history
   After: New category/time incident appended
   Scope: Ward for itself or coordinator; site bed manager cannot record incidents. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -944,16 +944,16 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   effects: Appends ward incident id/category/at/recordedAt/recordedBy
   effects: No patient, bed, stay or legal record changes; detailed incident report remains outside this app
   tests: tests/ward-restrictive-practice.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:131; SHA256 5e2f0d1e4b5e3a3415d5114400ba622bb5e83a84787491e7a93f4f5a3c7f935b
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:143; SHA256 ef1dab66938b6e2091e06a26ec77101d32878e27857573a3206f48172a22e79d
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:354; SHA256 e4c77a4a55759deed6b5d5463f6769af4577b3c98a056d268299567deab30ef5
-  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:160; SHA256 c605b305700a3df7cb0e8f7f1f923ac844971e33743d4227b677773e9ec056aa
+  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:183; SHA256 cc1c29ee17fc458e66078e4ba2268d0f661436fb191d5dad56a3914c81baec2e
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - SET_SECLUSION_ROOM_STATUS — modelled; event roles: ward, bed_manager, coordinator
   Source-reviewed command model: seclusionRoom replaced with status, time and desk label.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:353
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1913
-  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:152
-  Subject: A ward’s recorded seclusion-room availability
+  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:164
+  Subject: A wardâ€™s recorded seclusion-room availability
   Before: Room status absent or different
   After: seclusionRoom replaced with status, time and desk label
   Scope: Ward for itself, site bed manager or coordinator within authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -962,18 +962,18 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   effects: Writes only Unit.restrictivePractice.seclusionRoom
   effects: Does not start/end an episode or alter beds; selectors show an open seclusion episode as in use over the recorded availability
   tests: tests/ward-restrictive-practice.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:152; SHA256 5e2f0d1e4b5e3a3415d5114400ba622bb5e83a84787491e7a93f4f5a3c7f935b
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:164; SHA256 ef1dab66938b6e2091e06a26ec77101d32878e27857573a3206f48172a22e79d
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:355; SHA256 e4c77a4a55759deed6b5d5463f6769af4577b3c98a056d268299567deab30ef5
-  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:184; SHA256 c605b305700a3df7cb0e8f7f1f923ac844971e33743d4227b677773e9ec056aa
+  Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:207; SHA256 cc1c29ee17fc458e66078e4ba2268d0f661436fb191d5dad56a3914c81baec2e
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - MARK_CANCELLED_MOVE_CHECK — modelled; event roles: coordinator, ward
-  Source-reviewed command model: Selected item’s mark replaced with addressed/not_applicable and time/desk.
+  Source-reviewed command model: Selected itemâ€™s mark replaced with addressed/not_applicable and time/desk.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:357
   Event/dispatch reference: src/components/ward-management/ward-flow-loop-check-events.ts:58
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1924
-  Subject: A cancelled move’s follow-up checklist
+  Subject: A cancelled moveâ€™s follow-up checklist
   Before: Move is cancelled, with prior mark or no mark for selected item
-  After: Selected item’s mark replaced with addressed/not_applicable and time/desk
+  After: Selected itemâ€™s mark replaced with addressed/not_applicable and time/desk
   Scope: Coordinator or ward that accepted this move. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
   payload: movementId; item from CANCELLED_MOVE_CHECK_ITEMS; mark from CANCELLED_MOVE_CHECK_MARKS
   payload: actingUnitId for ward; role and now
@@ -990,7 +990,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:358
   Event/dispatch reference: src/components/ward-management/ward-flow-loop-check-events.ts:79
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1925
-  Subject: A standing acceptance’s operational conditions
+  Subject: A standing acceptanceâ€™s operational conditions
   Before: Open accepted move without this current condition
   After: New condition appended tied to acceptedUnitId and acceptedAt
   Scope: Coordinator or the accepting ward. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -1011,7 +1011,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:359
   Event/dispatch reference: src/components/ward-management/ward-flow-loop-check-events.ts:80
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1926
-  Subject: A current acceptance’s unmet condition
+  Subject: A current acceptanceâ€™s unmet condition
   Before: Open accepted move has this current condition not met
   After: Condition retained with met {at,by}
   Scope: Coordinator or the accepting ward. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -1028,7 +1028,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:360
   Event/dispatch reference: src/components/ward-management/ward-flow-loop-check-events.ts:139
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1927
-  Subject: A ward’s active restriction review reminder
+  Subject: A wardâ€™s active restriction review reminder
   Before: Restriction currently active, with prior review or none
   After: One current review for restriction recorded/replaced
   Scope: Ward for itself, site bed manager or coordinator within authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -1048,7 +1048,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:361
   Event/dispatch reference: src/components/ward-management/ward-flow-loop-check-events.ts:169
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1928
-  Subject: A closed ward’s current handover checklist
+  Subject: A closed wardâ€™s current handover checklist
   Before: Ward has admissionsClosure and selected still-pointing record is unmarked
   After: Closure transitionMarks appended with current derived item and recording metadata
   Scope: Ward for itself, site bed manager or coordinator within authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -1123,7 +1123,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:438
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1861
   Event/dispatch reference: src/components/ward-management/ward-flow-referral-answer-events.ts:731
-  Subject: An accepted ward arm’s exact numbered bed hold
+  Subject: An accepted ward armâ€™s exact numbered bed hold
   Before: Current accepted, unwithdrawn ward arm without started bed journey; old numbered hold may exist
   After: Same arm carries chosen heldBedNumber
   Scope: Ward for its own beds or coordinator; shared place/record boundary also applies. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.
@@ -1218,15 +1218,15 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:100
   Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:518
 - TAKE_INBOX_ITEM_OWNERSHIP — modelled; event roles: coordinator
-  Source-reviewed command model: Ownership history appended; current owner is acting role’s label.
+  Source-reviewed command model: Ownership history appended; current owner is acting roleâ€™s label.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:542
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2150
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:112
   Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:536
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: Real current inbox row not already owned by this desk
-  After: Ownership history appended; current owner is acting role’s label
-  Scope: Coordinator role only; shared authenticated scope must also permit the row’s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.
+  After: Ownership history appended; current owner is acting roleâ€™s label
+  Scope: Coordinator role only; shared authenticated scope must also permit the rowâ€™s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.
   payload: inboxItemId trimmed before lookup; role and now
   guards: Row must exist; same current owner for this occurrence refused
   effects: Appends {at,by} to inboxOwnership; underlying row/fact and its visibility unchanged
@@ -1244,12 +1244,12 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:122
   Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:556
   Subject: A coordinator inbox row and its occurrence-specific history
-  Before: Ownership history’s current entry belongs to acting role, applying a current-row start when available
+  Before: Ownership historyâ€™s current entry belongs to acting role, applying a current-row start when available
   After: Ownership history appended with kind=released; ownership relinquished
-  Scope: Coordinator role only; shared authenticated scope must also permit the row’s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.
+  Scope: Coordinator role only; shared authenticated scope must also permit the rowâ€™s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.
   payload: inboxItemId trimmed before lookup; role and now
   guards: A blank or non-text inboxItemId is refused before any history is read
-  guards: Current owner must match acting role after filtering entries older than the row’s current occurrence, if a start is available; this branch does not independently require row existence
+  guards: Current owner must match acting role after filtering entries older than the rowâ€™s current occurrence, if a start is available; this branch does not independently require row existence
   effects: Appends released history entry; does not delete prior ownership, resolve fact or hide row
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-alerts-release-ownership.dom.test.tsx
@@ -1268,7 +1268,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: Real current inbox row visible or previously snoozed
   After: Latest snoozed entry hides row until chosen return time while fact remains
-  Scope: Coordinator role only; shared authenticated scope must also permit the row’s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.
+  Scope: Coordinator role only; shared authenticated scope must also permit the rowâ€™s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.
   payload: inboxItemId; reason from SNOOZE_REASON_IDS; finite until after now; role and now
   guards: Real row and listed reason
   guards: until within SNOOZE_MAX_MINUTES (currently24h); act-now row limited by RED_ROW_SNOOZE_CAP_MINUTES (currently60min)
@@ -1290,7 +1290,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: History has an active snooze, applying a current-row start when available
   After: Snooze history appended with kind=returned; active snooze ends now
-  Scope: Coordinator role only; shared authenticated scope must also permit the row’s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.
+  Scope: Coordinator role only; shared authenticated scope must also permit the rowâ€™s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.
   payload: inboxItemId trimmed before lookup; role and now
   guards: A blank or non-text inboxItemId is refused before any history is read
   guards: Active snooze must exist after occurrence filtering; expired or older-occurrence entry refused; this branch does not independently require row existence
@@ -1673,7 +1673,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   Before: Seeded check metadata or a previously recorded check
   After: Latest {entryId, at, by} check for that identifier
   Scope: coordinator, bed_manager, ward, ed, community or officer. This reducer validates identifier shape, not membership in the seeded directory; authenticated access remains separate.
-  payload: entryId matching the 1–80 character slug pattern; now; role.
+  payload: entryId matching the 1â€“80 character slug pattern; now; role.
   guards: entryId must be a string matching the directory-entry slug grammar.
   effects: Replaces the latest check for the same identifier while retaining checks for other identifiers; audit records successive checks.
   effects: Does not change the directory's phone/contact data or verify it against an external service.
@@ -2023,7 +2023,7 @@ Source-contract SHA256: edbab899696e457d37aa7c24ba5d16de321b17220943b9f03cc03103
   guards: Ward caller must name its actingUnitId and all affected wards must be that unit.
   guards: Admission authorisation gate needs a listed override reason when applicable; other placement gates are rechecked on conversion.
   guards: Ward must be open to new admissions. Sex and ageBand are listed.
-  guards: Linked patient exists, has no occupied/pulled bed or existing booked planned admission; recorded birth date matches cohort on arrival date. Initials-only requires 1–3 letters; the panel names digits and more than three letters separately, while blank initials get the generic "Initials are one to three letters." line; a direct event with neither patient nor initials is rejected by the patient-or-initials guard.
+  guards: Linked patient exists, has no occupied/pulled bed or existing booked planned admission; recorded birth date matches cohort on arrival date. Initials-only requires 1â€“3 letters; the panel names digits and more than three letters separately, while blank initials get the generic "Initials are one to three letters." line; a direct event with neither patient nor initials is rejected by the patient-or-initials guard.
   effects: Appends a booked plan and increments plannedAdmissionSequence; linked gender comes from patient record, never event.
   effects: Stores a required same-ward authorisation override. No bed count or admission changes until conversion; initials invoke the typed-text persistence boundary.
   tests: tests/ward-planned-admissions.test.ts

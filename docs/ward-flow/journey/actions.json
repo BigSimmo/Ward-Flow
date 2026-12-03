@@ -2589,7 +2589,7 @@
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
           "line": 514,
-          "sha256": "0ca746b44f5a3184616bbfca80c8ab43403e5848289cc366102c9e791e0a3c6f"
+          "sha256": "496e1f789a66ef9044d17ddc5658bfb6fdca75f8c6458c027ed91a7d6acd1c23"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2658,7 +2658,7 @@
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
           "line": 525,
-          "sha256": "0ca746b44f5a3184616bbfca80c8ab43403e5848289cc366102c9e791e0a3c6f"
+          "sha256": "496e1f789a66ef9044d17ddc5658bfb6fdca75f8c6458c027ed91a7d6acd1c23"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2735,7 +2735,7 @@
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
           "line": 533,
-          "sha256": "0ca746b44f5a3184616bbfca80c8ab43403e5848289cc366102c9e791e0a3c6f"
+          "sha256": "496e1f789a66ef9044d17ddc5658bfb6fdca75f8c6458c027ed91a7d6acd1c23"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2812,7 +2812,7 @@
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
           "line": 578,
-          "sha256": "0ca746b44f5a3184616bbfca80c8ab43403e5848289cc366102c9e791e0a3c6f"
+          "sha256": "496e1f789a66ef9044d17ddc5658bfb6fdca75f8c6458c027ed91a7d6acd1c23"
         },
         {
           "path": "src/components/ward-management/tools/ward-tool-feed.tsx",
@@ -5566,8 +5566,8 @@
         },
         {
           "path": "src/components/ward-management/governance-registers.tsx",
-          "line": 620,
-          "sha256": "008056c678c4c8aa367fac4039483c66b27d7fce740d8c4a8611a178cdd213d3"
+          "line": 621,
+          "sha256": "51d8b39b03e6f06811a7c042d896092b46be910235a8587867c7fb6b7e622b70"
         }
       ]
     }
