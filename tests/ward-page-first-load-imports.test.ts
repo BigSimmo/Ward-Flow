@@ -51,6 +51,23 @@ describe("first-load imports", () => {
     }
   });
 
+  it("shares clipboard diagnostics between the route and global error pages", async () => {
+    const config = await loadNextConfig();
+    const result = config.webpack!({ output: {}, plugins: [], optimization: { splitChunks: { cacheGroups: {} } } }, {
+      dev: false,
+      isServer: false,
+      webpack: { NormalModuleReplacementPlugin: class {} },
+    } as never);
+    const group = result.optimization.splitChunks.cacheGroups.errorDiagnostics;
+    for (const file of ["use-copy-diagnostics", "copy-to-clipboard", "privacy"]) {
+      expect(group.test.test("/app/src/lib/" + file + ".ts")).toBe(true);
+    }
+    expect(group.test.test("/app/src/lib/other.ts")).toBe(false);
+    expect(group.chunks({ name: "app/error" })).toBe(true);
+    expect(group.chunks({ name: "app/global-error" })).toBe(true);
+    expect(group.chunks({ name: "app/bedchart/page" })).toBe(false);
+  });
+
   it("the patient and officer screens take the copy header line from the clipboard helper, not the referral letter", () => {
     for (const file of [`${WM}/patients/patient-now-screen.tsx`, `${WM}/officer/officer-screen.tsx`]) {
       const imports = staticImportsOf(file);
@@ -78,6 +95,7 @@ describe("first-load imports", () => {
       `/app/${WM}/ward-role-gate.tsx`,
       `/app/${WM}/ward-role-permissions.ts`,
       `/app/${WM}/shell/ward-service-store.ts`,
+      `/app/${WM}/shell/ward-bar-page-tools.tsx`,
       `/app/${WM}/shell/ward-prototype-footer.tsx`,
       "/app/src/components/contextual-back-link.tsx",
     ])

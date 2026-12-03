@@ -165,6 +165,15 @@ const nextConfig: NextConfig = {
     if (!dev && !isServer && splitChunks && typeof splitChunks === "object") {
       splitChunks.cacheGroups = {
         ...splitChunks.cacheGroups,
+        // Both top-level error boundaries ship on the first page. Share their identical
+        // clipboard diagnostics instead of including the redaction and copy code twice.
+        errorDiagnostics: {
+          test: /[\\/]src[\\/]lib[\\/](use-copy-diagnostics|copy-to-clipboard|privacy)\.ts$/,
+          name: "wf-error-diagnostics",
+          chunks: (chunk: { name?: string | null }) => /^app[\\/](global-)?error$/.test(chunk.name ?? ""),
+          enforce: true,
+          priority: 25,
+        },
         wfOverlayRoot: {
           test: /[\\/]src[\\/]components[\\/]wf[\\/](sheet-focus|overlay-root)\.tsx?$/,
           name: "wf-overlay-root",
@@ -185,7 +194,7 @@ const nextConfig: NextConfig = {
         // lucide's icon base. Same code, same behaviour; one copy each. Scripts only, so no
         // stylesheet moves and the cascade is unchanged.
         wfDeskShared: {
-          test: /[\\/]src[\\/]components[\\/](ward-management[\\/](use-dirty-state-guard|ward-role-gate|ward-role-permissions|shell[\\/]ward-service-store|shell[\\/]ward-prototype-footer)|contextual-back-link)\.tsx?$/,
+          test: /[\\/]src[\\/]components[\\/](ward-management[\\/](use-dirty-state-guard|ward-role-gate|ward-role-permissions|shell[\\/](ward-bar-page-tools|ward-service-store|ward-prototype-footer))|contextual-back-link)\.tsx?$/,
           name: "wf-desk-shared",
           chunks: "all",
           enforce: true,

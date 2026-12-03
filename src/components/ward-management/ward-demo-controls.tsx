@@ -77,17 +77,3 @@ function WardDemoClockView({
     </button>
   );
 }
-
-/** The Tools sheet loads its board clock and demo controls when first needed. */
-export function WardToolsFooter({ clockText, onOpen }: { clockText: string; onOpen: (button: HTMLElement) => void }) {
-  return (
-    <div className={barStyles.drawerFoot}>
-      <span>Synthetic prototype</span>
-      <WardDemoClockPopover onOpen={onOpen}>
-        <span className={barStyles.footClock}>
-          Board time <b>{clockText}</b>
-        </span>
-      </WardDemoClockPopover>
-    </div>
-  );
-}

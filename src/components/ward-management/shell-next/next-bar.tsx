@@ -29,6 +29,7 @@ import { WardGlobalSearch } from "@/components/ward-management/ward-global-searc
 import type { HealthService, Unit } from "@/components/ward-management/ward-model";
 import { WARD_ALERTS_HREF, WARD_REFERRAL_INTAKE_HREF } from "@/components/ward-management/ward-nav";
 import { wardPlaceFor } from "@/components/ward-management/ward-place";
+import { WardDemoClockPopover } from "@/components/ward-management/ward-demo-controls";
 import {
   ActivityPanel,
   WardReferralDrawer,
@@ -57,11 +58,6 @@ const loadToolsSheet = () =>
 // test clock never fires (ui-ward-roles.spec.ts demo clock journey).
 const WardToolsSheet = dynamic(withLoadRetry(loadToolsSheet, "Tools did not load"));
 preloadWhenIdle(loadToolsSheet);
-
-const loadToolsFooter = () =>
-  import("@/components/ward-management/ward-demo-controls").then((module) => module.WardToolsFooter);
-const WardToolsFooter = dynamic(withLoadRetry(loadToolsFooter, "Tools footer did not load"));
-preloadWhenIdle(loadToolsFooter);
 import { subscribeToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { useToolsTwoPane } from "@/components/ward-management/tools/ward-tools-two-pane";
 import { useDemoMenuFromSheet } from "@/components/ward-management/tools/ward-demo-menu-open";
@@ -1320,7 +1316,17 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
         titleClassName={`${styles.drawerTitle} ${polish.toolsTitle}`}
         closeButtonClassName={styles.drawerClose}
         bodyClassName={styles.drawerBody}
-        footer={<WardToolsFooter clockText={liveClockFace} onOpen={(from) => openDemoMenuFromSheet("tools", from)} />}
+        footer={
+          <div className={styles.drawerFoot}>
+            {/* Audit four #53: the second "/" hint is gone; the search field carries its own. */}
+            <span>Synthetic prototype</span>
+            <WardDemoClockPopover onOpen={(from) => openDemoMenuFromSheet("tools", from)}>
+              <span className={styles.footClock}>
+                Board time <b>{formatInstant(now)}</b>
+              </span>
+            </WardDemoClockPopover>
+          </div>
+        }
         footerClassName={styles.drawerFooter}
       >
         <WardToolsSheet
