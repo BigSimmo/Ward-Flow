@@ -19,6 +19,11 @@ export type UnitAuthorisation = "on_register" | "not_on_register" | "not_stated"
 
 export const AUTHORISATION_NOT_STATED = "Not stated";
 
+/** Preserve the legacy flag in serialized sample units. Placement and register labels do not use it. */
+export function legacySampleAuthorisationFlag(spec: { authorised?: boolean }): boolean {
+  return spec.authorised ?? true;
+}
+
 /** The register the labels quote, and its date. */
 const AUTHORISATION_REGISTER_DATE = "7 Sep 2026";
 

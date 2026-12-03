@@ -196,6 +196,17 @@ describe("BedChart's new addresses (D-250)", () => {
     expect(canonicalHostTarget("localhost:3000", "/bedchart", "")).toBeNull();
     expect(canonicalHostTarget(null, "/bedchart", "")).toBeNull();
   });
+
+  it("attaches the enforced CSP header to 308 canonical host redirects ([L4b])", async () => {
+    const response = await proxy(
+      new NextRequest(new URL("https://www.bedchart.com/bedchart/ed?site=rph"), {
+        headers: { host: "www.bedchart.com" },
+      }),
+    );
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe("https://bedchart.com/bedchart/ed?site=rph");
+    expect(response.headers.get("content-security-policy")).toBeTruthy();
+  });
 });
 
 describe("static compatibility redirects", () => {
@@ -206,6 +217,39 @@ describe("static compatibility redirects", () => {
       const location = new URL(response.headers.get("location")!);
       expect(location.pathname, path).toBe("/bedchart");
     }
+  });
+
+  it("forwards /bedchart/community and /bedchart/review in proxy before layout/loading ([L3])", async () => {
+    const community = await proxy(requestFor("/bedchart/community?site=rph"));
+    expect(community.status).toBe(307);
+    const communityLocation = new URL(community.headers.get("location")!);
+    expect(communityLocation.pathname).toBe("/bedchart/hub/catchments");
+    expect(communityLocation.search).toBe("?site=rph");
+    expect(community.headers.get("content-security-policy")).toBeTruthy();
+
+    // Dynamic team route stays untouched.
+    const team = await proxy(requestFor("/bedchart/community/midland"));
+    expect(team.status).toBe(200);
+
+    const review = await proxy(requestFor("/bedchart/review?site=rph"));
+    expect(review.status).toBe(307);
+    const reviewLocation = new URL(review.headers.get("location")!);
+    expect(reviewLocation.pathname).toBe("/bedchart/governance");
+    expect(reviewLocation.searchParams.get("tab")).toBe("review");
+    expect(reviewLocation.searchParams.get("site")).toBe("rph");
+    expect(review.headers.get("content-security-policy")).toBeTruthy();
+
+    // The target's own tab wins over a request's tab; unrelated parameters such as site stay.
+    const overridden = await proxy(requestFor("/bedchart/review?tab=registers&site=rph"));
+    const overriddenLocation = new URL(overridden.headers.get("location")!);
+    expect(overriddenLocation.searchParams.get("tab")).toBe("review");
+    expect(overriddenLocation.searchParams.get("site")).toBe("rph");
+
+    const movedReview = await proxy(requestFor("/ward-flow/review"));
+    expect(movedReview.status).toBe(308);
+    const movedLocation = new URL(movedReview.headers.get("location")!);
+    expect(movedLocation.pathname).toBe("/bedchart/governance");
+    expect(movedLocation.searchParams.get("tab")).toBe("review");
   });
 
   it("forwards the other alias addresses before the app loads (A33), keeping the query", async () => {

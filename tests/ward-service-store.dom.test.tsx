@@ -161,6 +161,16 @@ describe("WardBar's Service selector, wired to the store", () => {
     expect((panel.textContent ?? "").toLowerCase()).not.toContain("not wired");
   });
 
+  it("keeps the current waiting wording and the retired Close control out of the live panel (CB-1)", async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await user.click(screen.getByTestId("ward-bar-service-trigger"));
+    const panel = within(screen.getByTestId("ward-bar-service-panel"));
+    const total = waitingInEds(seedWardFlowState().movements, NOW_ANCHOR).total;
+    expect(panel.getByText(`${total} waiting`, { exact: true })).toBeVisible();
+    expect(panel.queryByRole("button", { name: "Close Service" })).toBeNull();
+  });
+
   // Owner request (9 Oct 2026): the painted footer note and the "scopes the lists" hint are gone.
   // The sentence stays for screen readers only, so what the choice narrows is still announced.
   it("shows the Service heading, with the scope note for screen readers only", async () => {

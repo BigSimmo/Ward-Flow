@@ -132,6 +132,23 @@ export function jsonByteLength(value) {
   return typeof length === "number" ? length : Buffer.byteLength(JSON.stringify(value), "utf8");
 }
 
+/** Migration 10 single-row body limit (`octet_length(body::text) <= 1048576`). */
+export const MAX_RECORD_BYTES = 1_048_576;
+
+/** L8: true when any planned upsert row exceeds migration 10's 1 MiB jsonb body check. */
+export const hasOversizedRecord = (upserts) =>
+  upserts.some((part) => jsonbTextByteLength(part.body) > MAX_RECORD_BYTES);
+
+/**
+ * L8: true when PostgreSQL rejected the `workspace_records` body size CHECK (SQLSTATE 23514).
+ * Only that one constraint counts: the table's record-id, kind and revision CHECKs are integrity
+ * faults and must surface as server errors, not as a misleading "too large" 413.
+ */
+export function isRecordSizeConstraintError(error) {
+  const pg = /** @type {{ code?: unknown, constraint?: unknown } | null | undefined} */ (error);
+  return pg?.code === "23514" && pg.constraint === "workspace_records_body_check";
+}
+
 /**
  * The UTF-8 byte length of `value` as stored jsonb prints it, which is what every size CHECK in the
  * migrations measures (`octet_length(payload::text)` on a jsonb column). jsonb's text form puts a
@@ -549,6 +566,25 @@ export const conflictRecordType = (collection) => (collection && RECORD_TYPES[co
 /** The 409 sentence for a clash: the record type and the desk only, never a patient or record id. */
 export const staleReason = (collection) =>
   `Another desk changed this ${conflictRecordType(collection)} first. Review the latest board before trying again.`;
+
+/** Missing typed references whose removal might have happened after the sender's view. */
+export function missingCommandRecords({ core, before, commandReferences, expectedRevision, priorRevision, seen }) {
+  if (!core || expectedRevision <= 0 || expectedRevision >= priorRevision) return [];
+  if (Number(core[REVISIONS]?.worldGeneration ?? priorRevision) > expectedRevision) return [];
+  const references = commandReferences();
+  if (!references.length) return [];
+  const live = splitWorld(before).parts;
+  const missing = new Map();
+  for (const { collection, id: recordId } of references) {
+    if (!Array.isArray(before.state[collection])) continue;
+    const key = partKey(collection, recordId);
+    if (live.has(key)) continue;
+    const later = seen?.[recordToken(key)];
+    const since = Number.isSafeInteger(later) ? Math.max(expectedRevision, later) : expectedRevision;
+    if (since < priorRevision) missing.set(key, { collection, record_id: recordId, since });
+  }
+  return [...missing.values()];
+}
 
 /**
  * As `conflicts`, but names the collection of the first record that clashed: "" for a clash on a

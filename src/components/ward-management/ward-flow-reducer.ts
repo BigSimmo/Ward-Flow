@@ -210,8 +210,7 @@ import { withDemoStageTimes } from "@/components/ward-management/ward-demo-stage
 
 import { type SupportNotificationRecord } from "@/components/ward-management/ward-support-notifications";
 // Closing the loop, package D (24 Oct 2026).
-import { applyLoopChecksDemoOverlay } from "./ward-loop-checks-demo";
-import { applyWaitlistDemoOverlay } from "./ward-demo-waitlist";
+import { applySeedDemoOverlays } from "./ward-seed-demo-overlays";
 import { reduceReviewReadyEvent } from "./ward-flow-review-ready-events";
 import { withSeedCalendarDays, withSeedClockFaceRecords } from "./ward-seed-clock";
 // S6 example data (3 Nov 2026): no demo list opens empty. A live shared build swaps in a no-op.
@@ -654,14 +653,14 @@ function seedAuthoredWorld(
   // A16-14 (Josh, 13 Nov 2026): the legal-form worked examples are opt-in, as the hard cases are,
   // so the ordinary day's headlines come from ordinary people. The presenter switches them on.
   const withExamples = workedExamples ? applyRulingsDemoOverlay(seed, NOW_ANCHOR) : seed;
-  const demo = network ? seed : applyLoopChecksDemoOverlay(withExamples, NOW_ANCHOR);
+  // Audit H4: the loop-checks and wait-list overlays are skipped for the network scenarios and in a
+  // live shared build (`applySeedDemoOverlays`).
+  const demo = network ? seed : applySeedDemoOverlays(withExamples, NOW_ANCHOR);
   // Feature item 13's intake windows and the staff request belong to a clock face, so they are
   // added after any reseed shift (`withSeedClockFaceRecords`, time audit G1).
   // H10, D-210 (Josh, 14 Nov 2026): seeded stays carry no bed kind or number; each takes them once,
   // from its seat and the ward's own free locked and open figures (`withDerivedStayBeds`).
-  return withDerivedStayBeds(
-    applyExampleListsOverlay(network ? demo : applyWaitlistDemoOverlay(demo, NOW_ANCHOR), NOW_ANCHOR),
-  );
+  return withDerivedStayBeds(applyExampleListsOverlay(demo, NOW_ANCHOR));
 }
 
 /**

@@ -336,9 +336,11 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   const identityOf = (subject: PatientResolutionSubject) =>
     patientIdentityLine(resolveSubjectPatient(subject, umrnLookup));
   const demoUmrnOf = (patientId: string) =>
-    DEMO_COMMUNITY_CASELOAD.find((row) => row.patientId === patientId)?.umrn ??
-    DEMO_COMMUNITY_UMRNS[patientId] ??
-    UMRN_NOT_RECORDED;
+    sharedWorkspace
+      ? UMRN_NOT_RECORDED
+      : (DEMO_COMMUNITY_CASELOAD.find((row) => row.patientId === patientId)?.umrn ??
+        DEMO_COMMUNITY_UMRNS[patientId] ??
+        UMRN_NOT_RECORDED);
   const team =
     communityTeamById(teamId) ??
     (teamId === "fremantle" || teamId === "alma-street" ? communityTeamById("alma-street-fremantle") : null);
@@ -854,7 +856,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   const usesDemoReferrals = isDemoMode && !hasAnyReferralsForTeam;
   // Audit B2 (5 Nov 2026): the Midland page lists the mock-up team's referrals, so its hero, tab and
   // phone figures count those same open referrals, and a decision lowers every count at once.
-  const midlandToAnswer = openReferrals(MIDLAND_REFERRALS, midlandDecisions).length;
+  const midlandToAnswer = sharedWorkspace ? 0 : openReferrals(MIDLAND_REFERRALS, midlandDecisions).length;
   const waitingCount = midlandDemo
     ? midlandToAnswer
     : usesDemoReferrals
