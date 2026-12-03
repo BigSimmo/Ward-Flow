@@ -19,3 +19,7 @@ which day a stay belongs to, so nothing larger was worth it.
 **After merging PR #1765 from main (3 Dec).** #1765 raised the same three screens from the same base, so
 this PR keeps its own small raise on top: ED 577.5 → 577.8, Ward 670.4 → 670.6 and Statistics
 677.4 → 678.6 KB.
+
+After the same merge, CI measured two more screens just over: `/bedchart/referrals` 621.8 → 622.1 KB
+(measured 622.1, the "Needs a decision" check and coordinator close) and `/bedchart/ed/arm-ed`
+717.0 → 717.2 KB (measured 717.2, the shared working-day helpers).
