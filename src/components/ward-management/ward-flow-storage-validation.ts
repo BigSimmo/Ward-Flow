@@ -262,7 +262,13 @@ function nested(value: unknown, depth = 0): boolean {
 // D-38: a community treatment order is the one non-text patient field: Form 5A, a finite recorded
 // time and a role label. D-40: earlier orders have each ended, and hold the same four facts and
 // nothing else. Neither may carry another key.
-const endedOrder = z.strictObject({ form: z.literal("5A"), recordedAt: finite, recordedBy: text, endedAt: finite });
+const endedOrder = z.strictObject({
+  form: z.literal("5A"),
+  recordedAt: finite,
+  recordedBy: text,
+  endedAt: finite,
+  dueAt: z.optional(finite),
+});
 const patient = z.catchall(
   z.object({
     id: text.check(z.regex(/^PT-/)),
@@ -278,6 +284,8 @@ const patient = z.catchall(
         recordedAt: finite,
         recordedBy: text,
         endedAt: z.optional(finite),
+        // D-332 item 13: the end time typed from the form, when one was.
+        dueAt: z.optional(finite),
         earlier: z.optional(z.array(endedOrder)),
       }),
     ),
@@ -780,6 +788,8 @@ const leaveBed = z.looseObject({
   absentWithoutLeave: z.optional(absence),
   // #101 (Josh, 27 Oct 2026): the ward's yes or no, when the psychiatrist's authority was asked.
   psychiatristAuthorised: z.optional(bool),
+  // D-332 item 12: the return times "Change return time" replaced, each with when and which role.
+  earlierReturns: z.optional(z.array(z.strictObject({ at: finite, by: text, expectedReturn: finite }))),
 });
 
 const refreshRequest = z.looseObject({

@@ -50,13 +50,14 @@ export function MovementCheckInDrawer({
   now: Instant;
   onClose: () => void;
 }) {
-  const { movements, units, patients, referrals, dispatch, rejections } = useWardFlowSelect(
+  const { movements, units, patients, referrals, dispatch, rejections, dayZero } = useWardFlowSelect(
     "movements",
     "units",
     "patients",
     "referrals",
     "dispatch",
     "rejections",
+    "dayZero",
   );
   // As on Transport: a desk following along (ED, ward, community) sees the step but may not take it,
   // and raises as itself so the reducer refuses it even if a control slips; anyone else is the crew.
@@ -171,7 +172,8 @@ export function MovementCheckInDrawer({
   const delivered = job?.arrivedAt !== undefined;
   const legLabel = delivered ? "Delivered" : leg === "Accepted" ? "Booked" : leg;
   // Review R3: the one paperwork rule decides the order fact, with its "rule not signed" words.
-  const order = transportOrderFactWords(movement, units);
+  // D-332 item 8: a recorded order whose typed end time has passed says "Form 4C ended 3:42 pm".
+  const order = transportOrderFactWords(movement, units, now, dayZero);
   const facts = [
     { id: "provider", label: "Provider", value: job?.provider ?? "Not recorded" },
     {

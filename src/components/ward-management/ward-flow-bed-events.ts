@@ -30,6 +30,7 @@ import {
   BED_RELEASE_WAITING_ON,
   type BedRelease,
   type CapacityConfirmer,
+  type LeaveBed,
   type Movement,
   type Notice,
   type Unit,
@@ -37,6 +38,7 @@ import {
 import { isUploadedFileType, uploadedFileTypeOf } from "@/components/ward-management/ward-uploaded-file";
 import type { BedEventHelpers, WardFlowState } from "./ward-flow-reducer";
 import { nextBedReleaseId } from "./ward-runtime-ids";
+import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 
 /**
  * A ward's own beds and stays: bed moves, capacity, bed release and preparation, leave, discharge
@@ -58,6 +60,7 @@ export type BedEvent = Extract<
       | "CLEAR_BED_RELEASE_BLOCK"
       | "SET_BED_PREPARATION"
       | "END_LEAVE_BED"
+      | "CHANGE_LEAVE_RETURN_TIME"
       | "END_COMMUNITY_TREATMENT_ORDER"
       | "REQUEST_CAPACITY_REFRESH"
       | "SET_STEP_DOWN_CANDIDATE"
@@ -697,6 +700,43 @@ export function reduceBedEvent(
         );
       }
       return { ...state, leaveBeds: state.leaveBeds.filter((candidate) => candidate.id !== leaveBed.id) };
+    }
+
+    case "CHANGE_LEAVE_RETURN_TIME": {
+      // D-332 item 12: a typed new return time, with the one it replaces kept on the leave bed.
+      const leaveBed = findLeaveBed(state, event.leaveBedId);
+      if (!leaveBed) return reject(state, event, `no leave bed found for id ${event.leaveBedId}`);
+      if (event.actingUnitId !== leaveBed.unitId) {
+        return reject(
+          state,
+          event,
+          `CHANGE_LEAVE_RETURN_TIME was raised acting as unit ${event.actingUnitId} but leave bed ${leaveBed.id} belongs to unit ${leaveBed.unitId}`,
+        );
+      }
+      if (leaveBed.absentWithoutLeave) {
+        return reject(state, event, "This person is recorded absent without leave. Record their return instead.");
+      }
+      if (typeof event.expectedReturn !== "number" || !Number.isFinite(event.expectedReturn)) {
+        return reject(state, event, "CHANGE_LEAVE_RETURN_TIME expectedReturn must be a time");
+      }
+      if (event.expectedReturn <= event.now) {
+        return reject(state, event, "The new return time must be later than now.");
+      }
+      if (event.expectedReturn === leaveBed.expectedReturn) {
+        return reject(state, event, "That is already the recorded return time.");
+      }
+      const changed: LeaveBed = {
+        ...leaveBed,
+        expectedReturn: event.expectedReturn,
+        earlierReturns: [
+          ...(leaveBed.earlierReturns ?? []),
+          { at: event.now, by: WARD_FLOW_ROLE_LABELS[event.role], expectedReturn: leaveBed.expectedReturn },
+        ],
+      };
+      return {
+        ...state,
+        leaveBeds: state.leaveBeds.map((candidate) => (candidate.id === leaveBed.id ? changed : candidate)),
+      };
     }
 
     case "END_COMMUNITY_TREATMENT_ORDER": {

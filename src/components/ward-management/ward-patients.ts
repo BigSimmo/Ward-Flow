@@ -224,11 +224,24 @@ export type CommunityTreatmentOrder = {
   recordedAt: Instant;
   recordedBy: string;
   endedAt?: Instant;
+  /**
+   * D-332 (Josh, 2 Dec 2026), item 13: the end time typed from the form when the order was
+   * recorded, if one was. Never calculated (D-70, D-93). The ward desk flags it with the Settings
+   * bands, as for a form (`communityOrderEndStandings`).
+   */
+  dueAt?: Instant;
   /** Orders that ended before this one, oldest first. Each has ended, so `endedAt` is required. */
   earlier?: EndedCommunityTreatmentOrder[];
 };
 
-type EndedCommunityTreatmentOrder = { form: "5A"; recordedAt: Instant; recordedBy: string; endedAt: Instant };
+type EndedCommunityTreatmentOrder = {
+  form: "5A";
+  recordedAt: Instant;
+  recordedBy: string;
+  endedAt: Instant;
+  /** D-332 item 13: the end time typed from the form, kept when the next order is recorded. */
+  dueAt?: Instant;
+};
 
 /** True while a Form 5A is in force (not yet ended). */
 export function activeCommunityTreatmentOrder(patient: Patient | undefined): CommunityTreatmentOrder | undefined {

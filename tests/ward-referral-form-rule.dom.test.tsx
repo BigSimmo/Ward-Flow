@@ -76,6 +76,8 @@ describe("New referral form rule (FORM-REF)", () => {
     fireEvent.click(within(screen.getByTestId("ward-referral-fold-clinical")).getByText("More clinical detail"));
     expect(screen.getByLabelText(/Patient story/)).toBeVisible();
     fillOrigin();
+    // The risk question is answered before the referral can move on (D-332).
+    fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
     expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent(
       /^Not recorded: catchment.*\. You can still send\.$/,
     );

@@ -74,12 +74,26 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
-Source digests re-reviewed for the clinical practice fixes (D-333, 3 December 2026, 4 cited files). Baseline was `main` at `dd3f149a5`; every cited line, and every refusal's source line, was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+Source digests re-reviewed for the clinical practice fixes (D-333, 3 December 2026, 4 cited files). Baseline was `main` at `fcd29629e`; every cited line, and every refusal's source line, was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
 - `ward-flow-bed-events.ts`, `ward-flow-storage-validation.ts`: `SET_CLINICALLY_READY` may carry a delay owner from `DELAY_OWNERS` and a chase-by day of today or later, and refuses an unlisted owner or an earlier day. The event's notes and two new refusals are added; the other guards are unchanged.
 - `ward-derivations.ts`, `ward-board-clinically-ready.tsx`: derivation and screen only. No dispatch, role or guard changed.
 
-Source digests re-reviewed for the audit remediation PR (3 December 2026, 6 cited files). Baseline was `main` at `dd3f149a5`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+Source digests re-reviewed for the D-332 follow-up (3 December 2026), after main was merged in: `patients/patient-now-screen.tsx`, `referrals/use-ward-referral-drawer-state.ts`, `ward-flow-bed-events.ts`, `ward-flow-event-roles.ts`, `ward-flow-events.ts`, `ward-flow-record-legal-events.ts`, `ward-flow-reducer.ts` and `ward-inbox-reducer.ts`. New: the `CHANGE_LEAVE_RETURN_TIME` event (ward and coordinator, keeps the earlier return time on the leave bed), a typed CTO end time, the inbox snooze counting a missing legal status as on an order, and the referral send waiting for a risk answer. In `patient-now-screen.tsx` the leave, ED, return and discharge saves now share one helper, so each of its eight cited lines was re-pointed at that action's own dispatch line. No other dispatch, payload, role or guard changed.
+
+Source digests re-reviewed again for two D-332 review fixes (3 December 2026): `ward-flow-record-legal-events.ts`, `ward-flow-storage-validation.ts`, `ward-patients.ts`, `ward-legal-order-rules.ts` and `movements/movement-workflow-actions.tsx`. An ended community treatment order now keeps its typed end time when the next order is recorded, and a same-code continuation with no end time now says the earlier end time will no longer be shown. Cited lines were mapped by a line diff and none sat on a changed line.
+
+Source digests re-reviewed a third time for the D-332 CI fixes (3 December 2026): in `patients/patient-now-screen.tsx` each stay change now calls `dispatch` with its own literal event type inside the shared helper, so every cited line was re-pointed at its `type:` line; `ward/ward-pull-then-arrive.tsx` reads the risks from the ward's own inbox entry only. No event, payload, role or guard changed.
+
+Source digest re-reviewed for the ED deterioration bed fix (D-332, 3 December 2026): `ward-flow-reducer.ts`. Releasing a seeded stage-only hold (no reservation row) no longer raises the Ready figure past the empty bed numbers; it records the disagreement for re-confirmation instead, and on an all-locked ward the released bed counts as locked. Cited lines were mapped by a line diff and none sat on a changed line.
+
+Source digests re-reviewed for the mental health safety audit (D-332, 3 December 2026, 5 cited files). Baseline was `main` at `e75c8338b`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- `movement-workflow-actions.tsx`, `legal-forms-sheets.tsx`: a continuation or new form that replaces an end time in force now says so beside the form. It never blocks, and no dispatch, payload or role changed.
+- `ward-screen.tsx`, `ward-eligibility.ts`: the pull sheet takes the whole unit and the specialling gate is exported. No dispatch, role or guard changed.
+- `community-screen.tsx`: lines moved only.
+
+Source digests re-reviewed for the audit remediation PR (3 December 2026, 6 cited files). Baseline was `main` at `e75c8338b`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
 - Reviewed again on 3 December against the 19 October access ruling. A new journey for an accepted ED or ambulance referral requires coverage of both the sending ED and the accepting ward. The ward placement form and shared pull form explain who can start it when either place is outside the desk. Community journeys have no sending ED. Reopening a linked journey still uses its existing pull checks. The release action and ED arrival recording rule are unchanged.
 - Reviewed the source references for the shared command access check. The same record and meeting-subject checks now also identify stale-save candidates in the backend. The authorised targets and refusal order are unchanged.

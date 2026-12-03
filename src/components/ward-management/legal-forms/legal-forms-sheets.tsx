@@ -25,7 +25,7 @@ import {
 } from "@/components/wf";
 import { formatInstantWithDay, minuteOfDayFromClockText, type Instant } from "@/components/ward-management/ward-clock";
 import { movementRefuses3C } from "@/components/ward-management/ward-legal-clock";
-import { afterEndedOrderWarning } from "@/components/ward-management/ward-legal-order-rules";
+import { afterEndedOrderWarning, earlierEndTimeDroppedNote } from "@/components/ward-management/ward-legal-order-rules";
 import { refusedAfter3E, type After3EReason } from "@/components/ward-management/ward-legal-after-3e";
 import { After3EReasonField } from "@/components/ward-management/after-3e-reason-field";
 import { currentLegalPosition, legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
@@ -281,6 +281,8 @@ export function RecordFormSheet({
   const selectedMovement = openMovements.find((movement) => movement.id === draft.movement);
   // R-LEGAL-11 (Josh, 14 Nov 2026): a form after a recorded Form 3E warns here, never blocks (AK-L-14).
   const afterEndedOrder = afterEndedOrderWarning(selectedMovement, draft.form || undefined);
+  // D-332 item 3: a different form replaces the end time in force; say so, never block.
+  const earlierEndDropped = earlierEndTimeDroppedNote(selectedMovement, draft.form || undefined, now, dayZero);
   // D-226 (Josh, 14 Nov 2026): a continuation-type form after a Form 3E is refused; the coordinator
   // may record it with a listed reason.
   const [after3EReason, setAfter3EReason] = useState<After3EReason | "">("");
@@ -563,6 +565,7 @@ export function RecordFormSheet({
         {/* Redesign: one line, so nobody reads a deadline into the time typed here (D5, D-70). */}
         <p className={asWritten.asWritten} data-testid="ward-legal-forms-record-as-written">
           Only the written time is recorded. No end time is calculated.
+          {earlierEndDropped ? ` ${earlierEndDropped}` : null}
         </p>
         {replacesNote ? (
           <p className={styles.note} role="status" data-testid="ward-legal-forms-replaces">
