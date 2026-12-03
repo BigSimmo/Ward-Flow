@@ -203,14 +203,13 @@ export function inboxItemIsActNow(inboxItemId: string): boolean {
  * Used by the ownership and snooze events; the same test `ACKNOWLEDGE_INBOX_ITEM` applies.
  */
 export function inboxRowExists(state: WardFlowState, inboxItemId: string): boolean {
-  // D-333 item 1: the network row names no movement. It exists while anyone is still on the
-  // waiting list with no ward accepted, which is when the inbox can show it.
+  // D-333 item 1: the network row names no movement. It exists while any open journey has no ward
+  // accepted, the only time the inbox can show it. The per-person rows of the same category accept
+  // any movement id, so this is no looser than they are.
   if (inboxItemId === ALL_WARDS_FULL_INBOX_ID) {
     return state.movements.some(
       (movement: Movement) =>
-        !movement.closure &&
-        (movement.stage === "placement_requested" || movement.stage === "destination_review") &&
-        movement.acceptedUnitId === undefined,
+        !movement.closure && movement.stage !== "arrived" && movement.acceptedUnitId === undefined,
     );
   }
   const dischargePrefix = INBOX_CATEGORIES.support_notification_discharge.idPrefix;
