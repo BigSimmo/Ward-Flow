@@ -345,6 +345,10 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-329](#d-329-six-wording-and-alert-rulings-from-the-1-december-audits-1-december-2026)                                                                                 | Six wording and alert rulings from the audits                                                                 | Active                                           |
 | [D-330](#d-330-mechanism-review-five-answers-and-the-top-ten-build-1-december-2026)                                                                                      | Mechanism review: five answers and top-ten build                                                              | Active                                           |
 | [D-331](#d-331-admin-and-features-audit-fixes-support-link-training-prints-ed-band-whats-new-weekly-audit-list-2-december-2026)                                          | Admin and features audit fixes                                                                                | Active                                           |
+| [D-334](#d-334-the-coordinator-can-withdraw-an-accepted-transfer-that-has-no-bed-journey-1-december-2026)                                                                | Withdraw an accepted transfer with no journey                                                                 | Active                                           |
+| [D-335](#d-335-a-transfer-closes-when-the-sending-ward-discharges-the-patient-1-december-2026)                                                                           | Transfer closes when the sending ward discharges                                                              | Active                                           |
+| [D-336](#d-336-a-pulled-bed-whose-time-has-run-out-stays-pulled-until-a-person-releases-it-1-december-2026)                                                              | Lapsed pull stays manual                                                                                      | Active                                           |
+| [D-337](#d-337-statistics-drops-the-open-for-placement-figure-1-december-2026)                                                                                           | Statistics drops "Open for placement"                                                                         | Active                                           |
 
 ---
 
@@ -3626,4 +3630,4 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** two near-identical bed numbers side by side invite quoting the wrong one.
 - **Boundary:** the executive data still carries the figure; only the screens stop showing it. The audit's two top-strip findings were void (that strip is no longer shown), so its "Out today" question was dropped. Synthetic data only.
 
-D-332 and D-333 are taken by open PRs #1762 and #1763. The next free number is D-338.
+D-332 is claimed by open PR #1762. D-333 is claimed by open PR #1763. The next free number is D-338.
