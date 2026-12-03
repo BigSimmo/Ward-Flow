@@ -286,7 +286,7 @@ export const WARD_NAV: readonly WardNavItem[] = [
   {
     id: "ward",
     href: "/bedchart/ward/rph-adult-secure",
-    label: "Example ward",
+    label: "Dabakarn (example ward)",
     group: "role",
     exampleOnly: true,
   },
@@ -296,7 +296,7 @@ export const WARD_NAV: readonly WardNavItem[] = [
   {
     id: "ed",
     href: "/bedchart/ed/peel-ed",
-    label: "Example ED",
+    label: "Peel Health Campus (example ED)",
     group: "role",
     exampleOnly: true,
   },

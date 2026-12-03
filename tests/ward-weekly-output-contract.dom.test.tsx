@@ -50,6 +50,20 @@ it("carries complete Perth period boundaries and a dated generation stamp on det
   expect(period).toHaveTextContent("Counted to Fri 23 Oct 2026, 10:42 demo time (exclusive)");
 });
 
+it("keeps the ED opening date and switches its clock face when printing", () => {
+  report();
+  const opened = () => within(screen.getByTestId("ward-weekly-ed-table")).getAllByText(/^Opened /u)[0]!;
+  const onScreen = opened().textContent!;
+  expect(onScreen).toMatch(/^Opened \w{3} \d{1,2} \w+, \d{1,2}:\d{2} (am|pm)$/u);
+  try {
+    act(() => window.dispatchEvent(new Event("beforeprint")));
+    expect(opened()).toHaveTextContent(new RegExp(`^${onScreen.split(",")[0]}, \\d{2}:\\d{2}$`, "u"));
+  } finally {
+    act(() => window.dispatchEvent(new Event("afterprint")));
+  }
+  expect(opened()).toHaveTextContent(onScreen);
+});
+
 it("keeps a historical selected week and its honest occupied-time label when the phone print tree takes over", () => {
   const listeners = new Set<() => void>();
   let phone = false;
