@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+// D-330 (2 Dec 2026): stale referrals read "Needs a decision", the working day runs 07:00 to 07:00,
+// and an idle lock keeps typed work for the same account.
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  clearSessionDrafts,
+  draftAccountDiffers,
+  draftSessionVersion,
+  readSessionDraft,
+  sessionDraftKey,
+  setDraftAccount,
+  writeSessionDraft,
+} from "../src/components/ward-management/ward-session-drafts";
+
+import {
+  getReferralPriority,
+  referralPriorityLabel,
+} from "../src/components/ward-management/referrals/referral-priority";
+import { isOverdue } from "../src/components/ward-management/referrals/referral-board-parts";
+import { NEEDS_DECISION_AFTER_MINUTES, referralNeedsDecision } from "../src/components/ward-management/ward-referrals";
+import { dayOf, MINUTES_PER_DAY, workingDayOf } from "../src/components/ward-management/ward-clock";
+import { leftSinceMidnight, leftToday } from "../src/components/ward-management/ward-leaving-today";
+import { handoverAt } from "../src/components/ward-management/handover/handover-model";
+import {
+  endWardFlowBrowserSessionAndPass,
+  keepDraftsThroughNextSessionEnd,
+} from "../src/components/ward-management/ward-browser-data";
+import type { Referral } from "../src/components/ward-management/ward-model";
+import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
+
+const RAISED = 1000;
+const referral = (urgency: 1 | 2 | 3): Referral => ({
+  id: "RF-D330",
+  ageBand: "Adult",
+  destinations: [
+    {
+      destination: {
+        kind: "psychiatric_ward",
+        sex: "Female",
+        gender: "Female",
+        secureBedNeeded: false,
+        involuntaryBedNeeded: false,
+        highAcuityNursingNeeded: false,
+      },
+      state: "queued",
+    },
+  ],
+  homeRegion: "Perth Metropolitan",
+  suburb: { kind: "named", name: "Armadale" },
+  source: "community",
+  raisedAt: RAISED,
+  urgency,
+  originSiteCode: "RPH",
+  transportNeeded: false,
+  ...FIXTURE_HISTORY,
+});
+
+describe("D-330 item 4: Needs a decision", () => {
+  it("is 72 hours on the running referral clock, and ranks above Overdue", () => {
+    expect(NEEDS_DECISION_AFTER_MINUTES).toBe(72 * 60);
+    const r = referral(3);
+    expect(referralNeedsDecision(r, RAISED + NEEDS_DECISION_AFTER_MINUTES - 1)).toBe(false);
+    expect(getReferralPriority(r, RAISED + NEEDS_DECISION_AFTER_MINUTES - 1)).toBe("overdue");
+    expect(referralNeedsDecision(r, RAISED + NEEDS_DECISION_AFTER_MINUTES)).toBe(true);
+    expect(getReferralPriority(r, RAISED + NEEDS_DECISION_AFTER_MINUTES)).toBe("needs_decision");
+    expect(referralPriorityLabel("needs_decision")).toBe("Needs a decision");
+    expect(isOverdue(r, RAISED + NEEDS_DECISION_AFTER_MINUTES), "still counted in the overdue tally").toBe(true);
+  });
+
+  it("stops once triage has stopped the clock", () => {
+    const triaged = { ...referral(1), triagedAt: RAISED + 30 };
+    expect(referralNeedsDecision(triaged, RAISED + 10 * NEEDS_DECISION_AFTER_MINUTES)).toBe(false);
+  });
+});
+
+describe("D-330 item 3: the 07:00 to 07:00 working day", () => {
+  const at = (day: number, hour: number, minute = 0) => day * MINUTES_PER_DAY + hour * 60 + minute;
+
+  it("changes at 07:00, not midnight", () => {
+    expect(workingDayOf(at(3, 6, 59))).toBe(2);
+    expect(workingDayOf(at(3, 7))).toBe(3);
+    expect(workingDayOf(at(3, 23, 59))).toBe(3);
+    expect(workingDayOf(at(4, 0, 30))).toBe(3);
+    expect(dayOf(at(4, 0, 30)), "the calendar day still turns at midnight").toBe(4);
+  });
+
+  it("keeps a 22:30 departure in Left today after midnight, and in Left since midnight only until then", () => {
+    const stays = [{ leftAt: at(3, 22, 30) }];
+    expect(leftToday(stays, at(4, 1))).toHaveLength(1);
+    expect(leftToday(stays, at(4, 7, 1))).toHaveLength(0);
+    expect(leftSinceMidnight(stays, at(4, 1))).toHaveLength(0);
+    expect(leftSinceMidnight(stays, at(3, 23))).toHaveLength(1);
+  });
+
+  it("reads the 23:00 handover as the one just held after midnight, not tomorrow's", () => {
+    expect(handoverAt("ev", at(4, 0, 30))).toBe(at(3, 23));
+    expect(handoverAt("ev", at(4, 12))).toBe(at(4, 23));
+    expect(handoverAt("am", at(4, 0, 30))).toBe(at(4, 7));
+  });
+});
+
+describe("D-330 item 5: an idle lock keeps typed work", () => {
+  const write = () => {
+    const key = sessionDraftKey("standard", "note", "subject");
+    expect(writeSessionDraft(key, "typed words", draftSessionVersion())).toBe(true);
+    return key;
+  };
+  beforeEach(() => {
+    clearSessionDrafts();
+    window.sessionStorage.clear();
+    setDraftAccount("account-a");
+  });
+
+  it("keeps the drafts when the session ends for an idle lock", async () => {
+    const key = write();
+    keepDraftsThroughNextSessionEnd(true);
+    await endWardFlowBrowserSessionAndPass().catch(() => false);
+    expect(readSessionDraft(key)).toBe("typed words");
+    keepDraftsThroughNextSessionEnd(false);
+  });
+
+  it("clears them on an ordinary sign-out (D-300 item 13)", async () => {
+    const key = write();
+    keepDraftsThroughNextSessionEnd(false);
+    await endWardFlowBrowserSessionAndPass().catch(() => false);
+    expect(readSessionDraft(key)).toBeNull();
+  });
+
+  it("clears them when a different account signs in, and not for the same one", () => {
+    const key = write();
+    expect(draftAccountDiffers("account-a")).toBe(false);
+    setDraftAccount("account-a");
+    expect(readSessionDraft(key)).toBe("typed words");
+    expect(draftAccountDiffers("account-b")).toBe(true);
+    setDraftAccount("account-b");
+    expect(readSessionDraft(key)).toBeNull();
+  });
+});

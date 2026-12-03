@@ -1,4 +1,4 @@
-import { dayOf, type Instant } from "@/components/ward-management/ward-clock";
+import { workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
 /*
@@ -35,7 +35,9 @@ export function releasesExpectedToFree(
   );
 }
 
-/** Freeing later today: `isExpectedToFree` up to the end of today's demonstration day (`dayOf`). */
+/** Freeing later today: `isExpectedToFree` up to the end of today's 07:00 to 07:00 working day (`workingDayOf`, D-330 item 3). */
 export function isFreeingToday(release: BedRelease, now: Instant): boolean {
-  return isExpectedToFree(release, now, Number.POSITIVE_INFINITY) && dayOf(release.expectedAt) === dayOf(now);
+  return (
+    isExpectedToFree(release, now, Number.POSITIVE_INFINITY) && workingDayOf(release.expectedAt) === workingDayOf(now)
+  );
 }

@@ -9,8 +9,7 @@
 export type SaveProblem = readonly [happened: string, doNow: string];
 
 const NOT_CONFIRMED = "Save is not confirmed.";
-const RETRY =
-  "Keep this page open and press Retry to confirm this change. Retry uses the same command, so it will not be saved twice.";
+const RETRY = "Retry sends this change again. It will not be saved twice.";
 const CHECK = "Check the board, then try again.";
 /** Not sent yet: definitely not saved. */
 const unsent = (why: string, doNow = CHECK): SaveProblem => [`${why}, so this action was not saved.`, doNow];
@@ -75,7 +74,10 @@ export const SAVE_PROBLEMS = {
   /** A queued action dropped because the board could not be read back. */
   queuedNotRefreshed: unsent("The board could not be refreshed", "Press Retry to reload it, then try again."),
   /** The shared board could not be read back after a change. */
-  notRefreshed: ["The shared board could not be refreshed.", "Press Retry to reload it before making changes."],
+  notRefreshed: [
+    "The shared board could not be refreshed. Your change may already be saved.",
+    "Press Retry to reload the board, and check your change is there before making it again.",
+  ],
   /** The working role changed after this action was sent. */
   roleChangedWhileSaving: sent("The working role changed"),
   /** The working role changed before this action was sent. */

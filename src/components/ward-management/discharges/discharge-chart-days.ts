@@ -1,4 +1,4 @@
-import { dayOf, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
+import { workingDayOf, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { matchesHighlight, perthDay, recordStatus } from "./discharge-board-model";
@@ -26,7 +26,7 @@ export function dischargeChartDays({
   openReleases: readonly BedRelease[];
   openScopedRecords: readonly DischargeRecord[];
 }): DischargeDay[] {
-  const today = dayOf(now);
+  const today = workingDayOf(now);
   const chartDays: DischargeDay[] = [
     {
       key: "past",

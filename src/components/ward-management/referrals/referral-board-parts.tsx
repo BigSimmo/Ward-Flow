@@ -157,7 +157,8 @@ export function declineReasonWords(reason: string | undefined): string {
 }
 
 export function isOverdue(referral: Referral, now: Instant): boolean {
-  return getReferralPriority(referral, now) === "overdue";
+  const priority = getReferralPriority(referral, now);
+  return priority === "overdue" || priority === "needs_decision";
 }
 
 /** The tier's own window, or the any-tier one if that is shorter (Josh's defaults, not legal limits). */

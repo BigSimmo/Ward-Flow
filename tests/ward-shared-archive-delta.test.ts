@@ -26,6 +26,8 @@ const world = engine.seedWorld(at);
 const split = engine.archiveClosedState(world.state, 10_000_000 + engine.ARCHIVE_AFTER_MINUTES);
 const liveWorld = { ...world, state: JSON.parse(JSON.stringify(split.state)) as WardFlowState };
 const generation = liveWorld.state.worldGeneration;
+// This test reads the board's movements; stays and bed releases archive beside them (D-330).
+const archivedMovements = split.archived.filter((record) => record.collection === "movements");
 
 const hashOf = (collection: string, body: { id: string }) =>
   createHash("sha256")
@@ -295,12 +297,12 @@ describe("a desk that holds the archive is sent only what is new", () => {
     try {
       await shared.refresh();
       await vi.waitFor(() => expect(archiveReads).toHaveLength(1));
-      await vi.waitFor(() => expect(shown().has(split.archived[0]!.id)).toBe(true));
+      await vi.waitFor(() => expect(shown().has(archivedMovements[0]!.id)).toBe(true));
       archive(split.archived.slice(4), 5);
       await shared.refresh();
       await vi.waitFor(() => expect(archiveReads).toHaveLength(2));
       await vi.waitFor(() => {
-        for (const record of split.archived) expect(shown().has(record.id)).toBe(true);
+        for (const record of archivedMovements) expect(shown().has(record.id)).toBe(true);
       });
       expect(archiveReads[0]!.since).toBeNull();
       expect(archiveReads[1]!.since).toBe("2");

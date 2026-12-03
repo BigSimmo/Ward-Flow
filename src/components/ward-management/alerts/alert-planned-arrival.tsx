@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useState } from "react";
 
 import { Button, useOptionalToast } from "@/components/wf";
@@ -59,7 +60,7 @@ export function AlertPlannedArrival({
     const say = (outcome: WardCommandOutcome | void) => {
       if (outcome?.isCurrent && !outcome.isCurrent()) return;
       if (outcome && outcome.status !== "accepted") {
-        const reason = outcome.message ?? "The action was refused.";
+        const reason = outcome.message ? refusalReasonText(outcome.message) : "The action was refused.";
         toast?.push({
           tone: "warning",
           title: outcome.status === "refused" ? `Not recorded: ${reason}` : (outcome.message ?? SAVE_NOT_CONFIRMED),

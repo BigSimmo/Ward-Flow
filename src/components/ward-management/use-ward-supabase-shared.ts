@@ -7,10 +7,11 @@ import type { SharedView, SharedWorkspaceClient } from "./ward-shared-client";
 import {
   beginWardDeviceAccount,
   endWardFlowBrowserSession,
+  keepDraftsThroughNextSessionEnd,
   endWardFlowTabSession,
   onWardSessionEnd,
 } from "./ward-browser-data";
-import { setDraftAccount } from "./ward-session-drafts";
+import { draftAccountDiffers, setDraftAccount } from "./ward-session-drafts";
 import { clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
 import { startWardPolling } from "./ward-shared-polling";
 import { setWardExportReporter } from "./ward-export-log";
@@ -304,7 +305,8 @@ export function useWardSupabaseShared(
     const fail = (error: unknown) => {
       if (closed || (error instanceof WardAuthError && error.kind === "cancelled")) return;
       const expired = error instanceof WardAuthError && error.kind === "session";
-      if (expired) disconnect();
+      // A lapsed session keeps typed work for the same account signing back in (D-330 item 5).
+      if (expired) disconnect(false);
       const message = error instanceof WardAuthError ? error.message : "Shared sign-in is unavailable. Try again.";
       const messageKind: WardCredentialMessageKind =
         error instanceof WardAuthError && error.kind === "credentials"
@@ -325,7 +327,9 @@ export function useWardSupabaseShared(
       const actorId = auth.userId;
       // Item 13 (30 Nov 2026 rulings): a different person at this device starts with empty pins and reminders.
       beginWardDeviceAccount(actorId);
-      disconnect(connectedActorId !== null && connectedActorId !== actorId);
+      keepDraftsThroughNextSessionEnd(false);
+      // D-330 item 5: typed work is kept for the same account after an idle lock, cleared for a different one.
+      disconnect((connectedActorId !== null && connectedActorId !== actorId) || draftAccountDiffers(actorId));
       setDraftAccount(actorId);
       connectedActorId = actorId;
       setSignedIn(true);
@@ -596,8 +600,11 @@ export function useWardSupabaseShared(
           // `reason` is shown on the sign-in screen; a deliberate sign-out (no reason) ends every tab.
           signOut: async (reason, everyTab = reason === undefined, askOtherTabs = false) => {
             const returnPath = window.location.pathname;
+            // D-330 item 5: an idle lock (it carries a reason and asks the other tabs) keeps typed work
+            // for the same account signing back in; a deliberate sign-out clears it (D-300 item 13).
+            keepDraftsThroughNextSessionEnd(askOtherTabs);
             if (askOtherTabs) {
-              disconnect();
+              disconnect(false);
               // Another tab is in use: only this tab signs out, and the shared session stays.
               if (await otherTabInUse()) {
                 let failure: string | null = null;
@@ -627,7 +634,7 @@ export function useWardSupabaseShared(
             const chosen = workingAs.get();
             workingAs.set(null);
             // Stop board reads, queued writes and late responses in the click's own call stack.
-            disconnect();
+            disconnect(!askOtherTabs);
             // Signed in means the client has loaded, so this cleanup still runs in the click. It
             // starts before the storage sweep below, which also removes its ownership receipt.
             releasePhoneAlerts(base.toString(), token, chosen, ownerId);

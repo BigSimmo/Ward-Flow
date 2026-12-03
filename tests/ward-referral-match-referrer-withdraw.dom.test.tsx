@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
@@ -284,5 +284,23 @@ describe("withdrawing a whole referral from the match view", () => {
     fireEvent.click(screen.getByTestId("ward-referral-match-cancel-withdraw"));
     expect(screen.getByTestId("recorded-by").textContent?.replace(/\|/g, "")).toBe("");
     expect(screen.getByTestId("ward-referral-match-withdraw")).toBeInTheDocument();
+  });
+
+  // D-330 item 4: nothing closes by itself; after 72 hours the coordinator may close it, after a confirm.
+  it("offers Close as no longer needed only after 72 hours, and only on a confirm", () => {
+    renderReferral("RF-009");
+    expect(screen.queryByTestId("ward-referral-match-close-no-longer-needed")).not.toBeInTheDocument();
+    cleanup();
+    const dispatch = vi.fn();
+    const source = seedWardFlowState().referrals.find((candidate) => candidate.id === "RF-009")!;
+    const stale: Referral = { ...source, raisedAt: NOW_ANCHOR - 73 * 60, triagedAt: undefined };
+    render(<ReferralMatchView referral={stale} units={[]} now={NOW_ANCHOR} dispatch={dispatch} rejections={[]} />);
+    const open = screen.getByRole("button", { name: "Close as no longer needed" });
+    fireEvent.click(open);
+    expect(dispatch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("ward-referral-match-confirm-close-no-longer-needed"));
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "RECORD_REFERRER_WITHDRAWAL", role: "coordinator", referralId: stale.id }),
+    );
   });
 });

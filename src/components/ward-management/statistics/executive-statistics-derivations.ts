@@ -973,7 +973,7 @@ export function executiveJourney(
     },
     {
       id: "discharged" as const,
-      label: "Left today",
+      label: "Left since midnight",
       caption: "Stays ended since 12:00 am",
       tone: "success" as const,
       figure: countFigure(endedToday),

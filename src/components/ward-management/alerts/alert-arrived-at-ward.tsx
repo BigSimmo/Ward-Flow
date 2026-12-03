@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { useEffect, useRef, useState } from "react";
 
@@ -84,7 +85,7 @@ function ArrivedAtWardControl({
     const say = (outcome: WardCommandOutcome | void) => {
       if (outcome?.isCurrent && !outcome.isCurrent()) return;
       if (outcome && outcome.status !== "accepted") {
-        const reason = outcome.message ?? "The action was refused.";
+        const reason = outcome.message ? refusalReasonText(outcome.message) : "The action was refused.";
         toastApi?.push({
           tone: "warning",
           title: outcome.status === "refused" ? `Not recorded: ${reason}` : (outcome.message ?? SAVE_NOT_CONFIRMED),
@@ -123,7 +124,7 @@ function ArrivedAtWardControl({
             void Promise.resolve(undone).then(
               (result) => {
                 if (result && result.status !== "accepted") {
-                  const reason = result.message ?? "The action was refused.";
+                  const reason = result.message ? refusalReasonText(result.message) : "The action was refused.";
                   toastApi.push({
                     tone: "warning",
                     title:

@@ -65,7 +65,8 @@ export function WardSignInEnding() {
   );
   return (
     <p className={styles.strip} role="status" data-testid="ward-sign-in-ending">
-      {demo ? "The demo code ends" : "Your sign-in ends"} at {clock(end.endsAt)}. Save what you are doing, then {again}.
+      {demo ? "The demo code ends" : "Your sign-in ends"} at {clock(end.endsAt)}. Send what you are doing, then {again}.
+      Unsent text is kept if you sign back in, and cleared if you sign out.
     </p>
   );
 }
