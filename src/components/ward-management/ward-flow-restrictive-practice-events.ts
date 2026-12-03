@@ -5,6 +5,7 @@ import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { Unit } from "./ward-model";
 import {
   EMPTY_WARD_RESTRICTIVE_PRACTICE,
+  LATE_POST_DOWNTIME_ENTRY,
   RESTRICTIVE_PRACTICE_FOLLOW_UP_TASK_IDS,
   RESTRICTIVE_PRACTICE_IDS,
   SECLUSION_ROOM_STATUS_IDS,
@@ -15,8 +16,7 @@ import {
 
 /**
  * SECLUSION, RESTRAINT AND INCIDENTS (D-72, operational view only). Each event writes the ward's
- * own `Unit.restrictivePractice` and nothing else: no bed count, stay or legal record moves. Times
- * are typed, checked only against now and the last day, and nothing computes a legal limit.
+ * own `Unit.restrictivePractice`. Times are typed, and nothing computes a legal limit.
  *
  * The reducer passes its helpers in, since this file may not import the reducer at run time.
  */
@@ -55,6 +55,7 @@ export function reduceRestrictivePracticeEvent(
   if (!unit) return reject(state, event, `no unit found for id ${event.unitId}`);
   const record: WardRestrictivePractice = unit.restrictivePractice ?? EMPTY_WARD_RESTRICTIVE_PRACTICE;
   const by = WARD_FLOW_ROLE_LABELS[event.role];
+  let lateEntry = false;
   let next: WardRestrictivePractice;
 
   switch (event.type) {
@@ -66,8 +67,9 @@ export function reduceRestrictivePracticeEvent(
       if (!stay || stay.unitId !== unit.id || stay.state !== "occupied") {
         return reject(state, event, `${event.admissionId} is not a patient on ${unit.name} now`);
       }
-      const timeRefusal = typedTimeRefusal(event.startedAt, event.now);
+      const timeRefusal = typedTimeRefusal(event.startedAt, event.now, undefined, { reason: event.lateEntryReason });
       if (timeRefusal) return reject(state, event, timeRefusal);
+      lateEntry = event.lateEntryReason === LATE_POST_DOWNTIME_ENTRY;
       if (
         record.episodes.some(
           (episode) =>
@@ -87,6 +89,7 @@ export function reduceRestrictivePracticeEvent(
             startedAt: event.startedAt,
             recordedAt: event.now,
             recordedBy: by,
+            ...(lateEntry ? { lateStartReason: LATE_POST_DOWNTIME_ENTRY } : {}),
           },
         ],
       };
@@ -96,12 +99,21 @@ export function reduceRestrictivePracticeEvent(
       const episode = record.episodes.find((candidate) => candidate.id === event.episodeId);
       if (!episode) return reject(state, event, `no episode ${event.episodeId} on ${unit.name}`);
       if (episode.endedAt !== undefined) return reject(state, event, "This has already been recorded as ended");
-      const timeRefusal = typedTimeRefusal(event.endedAt, event.now, episode.startedAt);
+      const timeRefusal = typedTimeRefusal(event.endedAt, event.now, episode.startedAt, {
+        reason: event.lateEntryReason,
+      });
       if (timeRefusal) return reject(state, event, timeRefusal);
+      lateEntry = event.lateEntryReason === LATE_POST_DOWNTIME_ENTRY;
       next = {
         ...record,
         episodes: record.episodes.map((candidate) =>
-          candidate === episode ? { ...candidate, endedAt: event.endedAt } : candidate,
+          candidate === episode
+            ? {
+                ...candidate,
+                endedAt: event.endedAt,
+                ...(lateEntry ? { lateEndEntry: { reason: LATE_POST_DOWNTIME_ENTRY, recordedAt: event.now } } : {}),
+              }
+            : candidate,
         ),
       };
       break;
@@ -162,7 +174,7 @@ export function reduceRestrictivePracticeEvent(
   }
 
   decision.outcome = "accepted";
-  decision.reasonCode = "none";
+  decision.reasonCode = lateEntry ? LATE_POST_DOWNTIME_ENTRY : "none";
   const updated: Unit = { ...unit, restrictivePractice: next };
   return replaceUnit(state, unit.id, updated);
 }

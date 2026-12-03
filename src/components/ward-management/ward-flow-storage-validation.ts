@@ -9,9 +9,11 @@ import {
 } from "./ward-flow-storage-invariants";
 import { hasDuplicateRetainedUmrns } from "./ward-retained-umrn";
 import {
+  LATE_POST_DOWNTIME_ENTRY,
   RESTRICTIVE_PRACTICE_IDS,
   SECLUSION_ROOM_STATUS_IDS,
   WARD_INCIDENT_CATEGORY_IDS,
+  isLateRestrictivePracticeEntry,
 } from "@/components/ward-management/restrictive-practice/ward-restrictive-practice";
 import { isPatientRegistrationScope } from "./ward-patient-registration";
 import * as z from "zod/mini";
@@ -412,12 +414,22 @@ const unit = z
                 endedAt: z.optional(finite),
                 recordedAt: finite,
                 recordedBy: text,
+                lateStartReason: z.optional(z.literal(LATE_POST_DOWNTIME_ENTRY)),
+                lateEndEntry: z.optional(
+                  z.strictObject({ reason: z.literal(LATE_POST_DOWNTIME_ENTRY), recordedAt: finite }),
+                ),
               })
               .check(
                 z.refine(
                   (episode) =>
                     episode.startedAt <= episode.recordedAt &&
-                    (episode.endedAt === undefined || episode.endedAt >= episode.startedAt),
+                    isLateRestrictivePracticeEntry(episode.startedAt, episode.recordedAt) ===
+                      (episode.lateStartReason !== undefined) &&
+                    (episode.endedAt === undefined || episode.endedAt >= episode.startedAt) &&
+                    (episode.lateEndEntry === undefined ||
+                      (episode.endedAt !== undefined &&
+                        episode.lateEndEntry.recordedAt >= episode.recordedAt &&
+                        isLateRestrictivePracticeEntry(episode.endedAt, episode.lateEndEntry.recordedAt))),
                 ),
               ),
           )

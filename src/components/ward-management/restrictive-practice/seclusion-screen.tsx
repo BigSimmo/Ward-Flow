@@ -31,7 +31,7 @@ import pageTop from "@/components/ward-management/page-top-title.module.css";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { WardPrototypeFooter } from "../shell/ward-prototype-footer";
 import { wardPlaceLookup } from "../ward-access-places";
-import { formatInstantWithDay, MINUTES_PER_DAY, pastInstantFromClockText, type Instant } from "../ward-clock";
+import { formatInstantWithDay, MINUTES_PER_DAY, type Instant } from "../ward-clock";
 import type { WardFlowRole } from "../ward-flow-roles";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
@@ -52,11 +52,12 @@ import {
 } from "./restrictive-practice-view";
 import {
   openEpisodes,
-  typedTimeRefusal,
   type RestrictivePractice,
   type RestrictivePracticeEpisode,
+  type RestrictivePracticeLateEntryReason,
   type WardIncidentCategory,
 } from "./ward-restrictive-practice";
+import { RestrictivePracticeDateFields, useRestrictivePracticeTime } from "./restrictive-practice-time-fields";
 import styles from "./seclusion-screen.module.css";
 
 /** The room's four states, in the order the table lists them: what needs a look first. */
@@ -530,8 +531,13 @@ function WardCard({
                   now={now}
                   onEnd={
                     mayRecord
-                      ? (endedAt) =>
-                          raise("RECORD_RESTRICTIVE_PRACTICE_END", { ...acting, episodeId: episode.id, endedAt })
+                      ? (endedAt, lateEntryReason) =>
+                          raise("RECORD_RESTRICTIVE_PRACTICE_END", {
+                            ...acting,
+                            episodeId: episode.id,
+                            endedAt,
+                            lateEntryReason,
+                          })
                       : undefined
                   }
                 />
@@ -542,8 +548,14 @@ function WardCard({
             <StartForm
               ward={ward}
               now={now}
-              onStart={(admissionId, practice, startedAt) =>
-                raise("RECORD_RESTRICTIVE_PRACTICE_START", { ...acting, admissionId, practice, startedAt })
+              onStart={(admissionId, practice, startedAt, lateEntryReason) =>
+                raise("RECORD_RESTRICTIVE_PRACTICE_START", {
+                  ...acting,
+                  admissionId,
+                  practice,
+                  startedAt,
+                  lateEntryReason,
+                })
               }
             />
           ) : open.length === 0 ? null : (
@@ -586,21 +598,6 @@ function WardCard({
   );
 }
 
-/** The typed time box shared by every form here, and why its time cannot be used yet. */
-function useTypedTime(now: Instant, after?: Instant) {
-  const [text, setText] = useState("");
-  const at = pastInstantFromClockText(text, now);
-  const refusal =
-    text.trim() === ""
-      ? "Type the time first."
-      : at === undefined
-        ? "Type the time, like 2:30 pm or 14:30."
-        : aheadOfNowBeforeStart(at, now, after)
-          ? "The time cannot be later than now"
-          : typedTimeRefusal(at, now, after);
-  return { text, setText, at, refusal };
-}
-
 /** Audit 24-3 SV-1: a save still out, or why it was not recorded. What was typed stays in the form. */
 function SaveAnswer({ save, testId }: { save: WardFormSave; testId: string }) {
   if (save.pending && !save.error)
@@ -616,14 +613,6 @@ function SaveAnswer({ save, testId }: { save: WardFormSave; testId: string }) {
   ) : null;
 }
 
-/**
- * A typed end time a few minutes ahead of the clock reads as yesterday, so it lands before the start.
- * Say it is later than now when today's reading is the nearer one.
- */
-function aheadOfNowBeforeStart(at: Instant, now: Instant, after?: Instant): boolean {
-  return after !== undefined && at < after && at + MINUTES_PER_DAY - now < now - at;
-}
-
 function TimeField({
   label,
   time,
@@ -631,7 +620,7 @@ function TimeField({
   now,
 }: {
   label: string;
-  time: ReturnType<typeof useTypedTime>;
+  time: ReturnType<typeof useRestrictivePracticeTime>;
   testId: string;
   /** Item 26 (30 Nov 2026 rulings): with the board clock, a one-tap Now beside the box (never prefilled). */
   now?: Instant;
@@ -665,11 +654,11 @@ function EpisodeRow({
   name: string;
   now: Instant;
   /** Left out where this desk may not record the end (D-80). */
-  onEnd?: (endedAt: Instant) => ReturnType<WardCommandDispatch>;
+  onEnd?: (endedAt: Instant, lateEntryReason?: RestrictivePracticeLateEntryReason) => ReturnType<WardCommandDispatch>;
 }) {
   const [ending, setEnding] = useState(false);
   const formId = useId();
-  const time = useTypedTime(now, episode.startedAt);
+  const time = useRestrictivePracticeTime(now, episode.startedAt, true);
   const save = useWardFormSave(episode.id);
   return (
     <li className={styles.episode} data-testid="seclusion-episode">
@@ -702,6 +691,7 @@ function EpisodeRow({
           style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
         >
           <TimeField label="Ended at" time={time} testId="seclusion-episode-end-time" />
+          <RestrictivePracticeDateFields label="Ended at" time={time} />
           <Button
             variant="pri"
             aria-disabled={time.refusal || save.pending ? "true" : undefined}
@@ -710,7 +700,7 @@ function EpisodeRow({
               const endedAt = time.at;
               if (time.refusal || endedAt === undefined) return;
               save.submit(
-                () => onEnd(endedAt),
+                () => onEnd(endedAt, time.lateEntryReason),
                 () => setEnding(false),
               );
             }}
@@ -737,14 +727,19 @@ function StartForm({
 }: {
   ward: Unit;
   now: Instant;
-  onStart: (admissionId: string, practice: RestrictivePractice, startedAt: Instant) => ReturnType<WardCommandDispatch>;
+  onStart: (
+    admissionId: string,
+    practice: RestrictivePractice,
+    startedAt: Instant,
+    lateEntryReason?: RestrictivePracticeLateEntryReason,
+  ) => ReturnType<WardCommandDispatch>;
 }) {
   const { admissions } = useWardFlowSelect("admissions");
   const patientOf = usePatientOf();
   const formId = useId();
   const [admissionId, setAdmissionId] = useState("");
   const [practice, setPractice] = useState<RestrictivePractice | "">("");
-  const time = useTypedTime(now);
+  const time = useRestrictivePracticeTime(now, undefined, true);
   const save = useWardFormSave(ward.id);
   const stays = admissions.filter((stay) => stay.unitId === ward.id && stay.state === "occupied");
   const refusal =
@@ -785,6 +780,7 @@ function StartForm({
         </Select>
       </Field>
       <TimeField label="Started at" time={time} testId="seclusion-start-time" />
+      <RestrictivePracticeDateFields label="Started at" time={time} />
       <Button
         variant="pri"
         aria-disabled={refusal || save.pending ? "true" : undefined}
@@ -794,11 +790,11 @@ function StartForm({
           if (refusal || practice === "" || startedAt === undefined) return;
           // Cleared only once the record is accepted, so a refused or unconfirmed start keeps its answers.
           save.submit(
-            () => onStart(admissionId, practice, startedAt),
+            () => onStart(admissionId, practice, startedAt, time.lateEntryReason),
             () => {
               setAdmissionId("");
               setPractice("");
-              time.setText("");
+              time.clear();
             },
           );
         }}
@@ -825,7 +821,7 @@ function IncidentForm({
 }) {
   const formId = useId();
   const [category, setCategory] = useState<WardIncidentCategory | "">("");
-  const time = useTypedTime(now);
+  const time = useRestrictivePracticeTime(now);
   const save = useWardFormSave("incident");
   const refusal = category === "" ? "Choose the kind of incident first." : time.refusal;
   return (
