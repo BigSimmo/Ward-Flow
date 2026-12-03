@@ -2853,7 +2853,7 @@ const pullRouteDraft: Builder = (state, random) => {
  * `ed_medical`, role `ward` only `psychiatric_ward`), so the pull route's ED-source referrals are
  * received whichever role the step would have drawn. No random draw, so pinned streams stay put.
  */
-function withEdSourceRole<T extends { source: string }>(draft: T): T & { role?: WardFlowRole } {
+function withEdSourceRole(draft: Draft): Draft {
   return draft.source === "community" ? draft : { ...draft, role: "community" };
 }
 
