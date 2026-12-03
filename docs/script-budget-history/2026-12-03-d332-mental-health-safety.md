@@ -4,7 +4,8 @@ Raised on top of `main` at `a0b1357cc`, by this PR's own growth as measured on h
 
 - `/bedchart`: 624.8 → 625.2 KB (hosted CI 625.0 KB; main alone 624.5 KB).
 - `/bedchart/ed`: 577.5 → 577.9 KB (this PR adds about 0.4 KB).
-- `/bedchart/ward/rph-adult-secure`: 670.4 → 671.5 KB (this PR adds about 1.1 KB).
+- `/bedchart/referrals`: 621.8 → 622.4 KB (hosted CI 622.2 KB; main alone 621.7 KB).
+- `/bedchart/ward/rph-adult-secure`: 670.4 → 671.8 KB (hosted CI 671.6 KB; main alone 670.2 KB).
 - `/bedchart/ed/arm-ed`: 717.0 → 718.1 KB (this PR adds about 1.1 KB).
 - `/bedchart/statistics`: 677.4 → 678.6 KB (this PR adds about 1.2 KB).
 
