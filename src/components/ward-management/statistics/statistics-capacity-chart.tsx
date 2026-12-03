@@ -1,8 +1,8 @@
 "use client";
 
 import { Fragment, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { BedSingle, Check, ChevronRight, Download, ListFilter, X } from "lucide-react";
+import dynamic from "next/dynamic";
+import { BedSingle, Check, ChevronRight, Download, ListFilter } from "lucide-react";
 
 import {
   Button,
@@ -16,6 +16,8 @@ import {
   StatusGlyph,
   type MenuItem,
 } from "@/components/wf";
+import { withLoadRetry } from "@/components/ward-management/load-retry";
+import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 import { EarlyMenu } from "@/components/ward-management/menu-early";
 import { BED_ALERT_THRESHOLD_PERCENT } from "../shell/ward-service-bed-alerts";
 import { bedsPendingPreparation } from "../ward-bed-availability";
@@ -75,7 +77,7 @@ type CapacityInput = CapacityOptions &
       }
   );
 
-type CapacityRow = {
+export type CapacityRow = {
   id: string;
   name: string;
   context: string;
@@ -103,6 +105,14 @@ const SORT_LABELS: Record<SortKey, string> = {
   beds: "Largest capacity",
   name: "Name A to Z",
 };
+
+// The chart's details only render after someone selects a row.
+const loadDetails = () => import("./statistics-capacity-details").then((m) => m.StatisticsCapacityDetails);
+const CapacityDetails = dynamic(withLoadRetry(loadDetails, "Capacity details did not load"), {
+  ssr: false,
+  loading: () => <p role="status">Loading capacity details…</p>,
+});
+preloadWhenIdle(loadDetails);
 
 /** The chart lists its first seven rows, the rest behind Show all. */
 const FIRST_ROWS = 7;
@@ -331,65 +341,6 @@ function CapacityChartView({
     onSelect: () => setSort(key),
   }));
 
-  const details = selected ? (
-    <aside className={styles.inspector} aria-label="Selected capacity details" data-testid="capacity-details">
-      <div className={styles.inspectorHeading}>
-        <h3>{selected.name}</h3>
-        <span>{selected.context}</span>
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          icon={X}
-          aria-label="Close capacity details"
-          onClick={closeDetails}
-        />
-      </div>
-      <dl className={styles.detailsMetrics}>
-        <div>
-          <dt>{BED_STATE_LABELS.ready}</dt>
-          <dd>{selected.ready}</dd>
-        </div>
-        <div>
-          <dt>{BED_STATE_LABELS.pulled}</dt>
-          <dd>{selected.pulled}</dd>
-        </div>
-        <div>
-          <dt>{BED_STATE_LABELS.closed}</dt>
-          <dd>{selected.closed}</dd>
-        </div>
-        <div>
-          <dt>{BED_STATE_LABELS.occupied}</dt>
-          <dd>
-            {selected.occupied}
-            {selected.onLeave > 0 ? ` · ${selected.onLeave} on leave` : null}
-          </dd>
-        </div>
-        <div>
-          <dt>Total beds</dt>
-          <dd>{selected.beds}</dd>
-        </div>
-      </dl>
-      <div className={styles.wardList}>
-        {selected.units.map((unit) => {
-          const href = `/bedchart/statistics/ward/${encodeURIComponent(unit.id)}`;
-          return canOpen(href) ? (
-            <Link key={unit.id} href={href}>
-              <span>{unit.name}</span>
-              <strong>{unit.available} ready</strong>
-              <Icon icon={ChevronRight} size={14} />
-            </Link>
-          ) : (
-            <div key={unit.id}>
-              <span>{unit.name}</span>
-              <strong>{unit.available} ready</strong>
-            </div>
-          );
-        })}
-      </div>
-    </aside>
-  ) : null;
-
   return (
     <StatCard
       className={styles.chart}
@@ -593,7 +544,9 @@ function CapacityChartView({
                   </button>
                   {/* The details open under their own row, so the chart keeps its full width (UX audit
                     21 Oct 2026): beside the chart they crushed the bars to about 20px. */}
-                  {selected?.id === row.id ? details : null}
+                  {selected?.id === row.id ? (
+                    <CapacityDetails selected={selected} onClose={closeDetails} canOpen={canOpen} />
+                  ) : null}
                 </Fragment>
               );
             })
