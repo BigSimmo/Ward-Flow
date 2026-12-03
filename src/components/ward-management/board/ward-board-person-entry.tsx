@@ -10,7 +10,7 @@ import type { ResolvedPatientInfo } from "@/components/ward-management/ward-pati
 import { patientAgeYears } from "@/components/ward-management/ward-patients";
 import { calendarDateOf } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { clinicallyReadyText } from "@/components/ward-management/ward-delayed-discharge";
+import { clinicallyReadyText, delayChaseText } from "@/components/ward-management/ward-delayed-discharge";
 import styles from "./board.module.css";
 import redesign from "./ward-board-panels.module.css";
 import { expectedPhrase, movesPhrase, type Occupant } from "./ward-board-model";
@@ -103,6 +103,11 @@ export function PersonEntry({
             {clinicallyReadyText(occupant.clinicallyReady, clock?.dayZero ?? null)}
           </p>
         )}
+        {occupant.clinicallyReady !== null && delayChaseText(occupant.clinicallyReady, clock?.dayZero ?? null) && (
+          <p className={styles.personLine} data-testid={`${idPrefix}-${occupant.key}-chase`}>
+            {delayChaseText(occupant.clinicallyReady, clock?.dayZero ?? null)}
+          </p>
+        )}
         {occupant.awayAtEdHours !== null && (
           <p className={styles.personAway} data-testid="ward-board-person-away">
             {occupant.awayAtEdHours === 0
@@ -188,6 +193,11 @@ export function PersonEntry({
         {occupant.clinicallyReady !== null && (
           <p className={styles.personLine} data-testid={`${idPrefix}-${occupant.key}-ready`}>
             {clinicallyReadyText(occupant.clinicallyReady, clock?.dayZero ?? null)}
+          </p>
+        )}
+        {occupant.clinicallyReady !== null && delayChaseText(occupant.clinicallyReady, clock?.dayZero ?? null) && (
+          <p className={styles.personLine} data-testid={`${idPrefix}-${occupant.key}-chase`}>
+            {delayChaseText(occupant.clinicallyReady, clock?.dayZero ?? null)}
           </p>
         )}
         {occupant.expectedDays !== null && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
+import { seedWardFlowState, wardFlowReducer } from "../src/components/ward-management/ward-flow-reducer";
 import {
   buildActionInbox,
   eligibleCandidatesAmong,
@@ -8,7 +8,12 @@ import {
 } from "../src/components/ward-management/ward-derivations";
 import type { Movement, Unit } from "../src/components/ward-management/ward-model";
 import { causeOf } from "../src/components/ward-management/delays/delays-derivations";
-import { INBOX_CATEGORIES } from "../src/components/ward-management/ward-inbox-reducer";
+import {
+  ALL_WARDS_FULL_INBOX_ID,
+  INBOX_CATEGORIES,
+  inboxItemIsActNow,
+  inboxRowExists,
+} from "../src/components/ward-management/ward-inbox-reducer";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
@@ -104,9 +109,41 @@ describe("no eligible bed (clinical owner ruling 14 Oct 2026)", () => {
       expect(rowIds(waiting, [candidate.unit])).toEqual([]);
     });
 
-    it("raises the row when the only ward really has no bed", () => {
+    it("counts a person who fits a ward that only lacks a bed in the one network row (D-333 item 1)", () => {
       const full = { ...candidate.unit, allocatable: { ...candidate.unit.allocatable, value: 0 } };
-      expect(rowIds(waiting, [full])).toEqual([rowId]);
+      expect(rowIds(waiting, [full])).toEqual([ALL_WARDS_FULL_INBOX_ID]);
+      const row = buildActionInbox([waiting], NOW_ANCHOR, [full]).find((item) => item.id === ALL_WARDS_FULL_INBOX_ID);
+      expect(row?.title).toBe("All wards full: 1 waiting");
+      expect(row?.tone).toBe("warning");
+      expect(row?.owner).toBe("Bed coordinator");
+    });
+
+    it("files the network row under waiting and lets the coordinator acknowledge it (D-333 item 1)", () => {
+      expect(inboxItemIsActNow(ALL_WARDS_FULL_INBOX_ID)).toBe(false);
+      expect(inboxItemIsActNow(rowId)).toBe(true);
+      const state = seedWardFlowState();
+      const onList = { ...state, movements: [waiting] };
+      expect(waiting.acceptedUnitId).toBeUndefined();
+      expect(inboxRowExists(onList, ALL_WARDS_FULL_INBOX_ID)).toBe(true);
+      expect(inboxRowExists({ ...state, movements: [] }, ALL_WARDS_FULL_INBOX_ID)).toBe(false);
+      const acknowledged = wardFlowReducer(onList, {
+        type: "ACKNOWLEDGE_INBOX_ITEM",
+        role: "coordinator",
+        now: NOW_ANCHOR,
+        inboxItemId: ALL_WARDS_FULL_INBOX_ID,
+      });
+      expect(acknowledged.rejections.length).toBe(onList.rejections.length);
+      expect(acknowledged.inboxAcknowledgements[ALL_WARDS_FULL_INBOX_ID]).toBeDefined();
+    });
+
+    it("keeps the red row per person when the only ward does not suit them", () => {
+      // A forensic ward is never offered from this pathway, so the ward does not suit the person.
+      const unsuitable = { ...candidate.unit, forensic: true };
+      const failing = eligibleCandidatesAmong(waiting, [unsuitable], NOW_ANCHOR, 1)[0]!.verdict.gates.filter(
+        (gate) => !gate.pass,
+      );
+      expect(failing.map((gate) => gate.gate)).toContain("forensic");
+      expect(rowIds(waiting, [unsuitable])).toEqual([rowId]);
     });
 
     it("does not raise the row for a ward refused only because its capacity figure is stale", () => {

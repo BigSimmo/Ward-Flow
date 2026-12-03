@@ -154,11 +154,20 @@ describe("discharge checklist (feature 37)", () => {
     expect(rows.map((row) => [row.item, row.state, row.source])).toEqual([
       ["community_follow_up", "done", "follow_up"],
       ["medicines", "not_needed", "discharge_list"],
+      ["legal_status", "outstanding", "none"],
+      ["safety_plan", "outstanding", "none"],
       ["carer_told", "outstanding", "none"],
       ["gp_letter", "done", "ticked"],
+      ["belongings", "outstanding", "none"],
     ]);
-    expect(dischargeChecklistTally(rows)).toEqual({ settled: 3, total: 4 });
-    expect(outstandingDischargeChecks(rows)).toEqual(["Carer or family told"]);
+    expect(dischargeChecklistTally(rows)).toEqual({ settled: 3, total: 7 });
+    // D-333 item 3: the three added lines are advisory and listed with the rest.
+    expect(outstandingDischargeChecks(rows)).toEqual([
+      "Legal order ended, or order in place",
+      "Safety plan given",
+      "Carer or family told",
+      "Belongings returned",
+    ]);
   });
 
   it("keeps an item the discharge list holds outstanding, even with follow-up arranged", () => {
