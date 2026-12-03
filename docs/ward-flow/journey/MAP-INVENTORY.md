@@ -269,7 +269,7 @@ Source-contract SHA256: 9b9789b2648958e6eeb4d4f57d80b4aca9b8385aa2e4c67edfefd685
   guards: Reject blank or placeholder CAD values; wardâ€™s actingUnitId must identify the sending ward
   effects: Updates only movement.transport.cadNumber and cadAdded; does not dispatch, accept or advance the job
   tests: tests/ward-transport-cad-to-follow.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-transport-events.ts:1214; SHA256 d1221a77e6a4720dcbc1cd16d3293a15136832d0948daf645085753f2bcc3a99
+  Reviewed source: src/components/ward-management/ward-flow-transport-events.ts:1214; SHA256 d21d347b48081618dfd7c0cb6b1837314916ba74bf38e287a03401b9fc9a2e6f
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:193; SHA256 b357237194260b8d4217cdcb662fef206299b560c73cc14b8d2d8e47f7e80488
   Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:30; SHA256 ff2349b1f48fd174eb445019e47b0c68e1c8960cb58c4f5603d685b3b6ca5948
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
