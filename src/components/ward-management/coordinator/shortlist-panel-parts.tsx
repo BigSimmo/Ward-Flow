@@ -64,7 +64,7 @@ export function FitGroup({ kind, title, children }: { kind: string; title: strin
  * identifier on a clinician's screen.** Do not restore the `??` fallback and do not widen the key
  * back to `string`: both make this map incapable of failing again, which is the whole defect.
  */
-export const GATE_LABELS: Record<EligibilityGate, string> = {
+const GATE_LABELS: Record<EligibilityGate, string> = {
   acuity: "Acuity mix",
   age: "Age band",
   allocatable_bed: "Allocatable bed",
