@@ -23,7 +23,7 @@ function shownClock(minutesAgo: number) {
 
 function renderScreen() {
   render(
-    <WardFlowProvider initialNow={NOW_ANCHOR}>
+    <WardFlowProvider initialNow={NOW_ANCHOR} initialDayZero={Date.parse("2026-12-03T00:00:00+08:00")}>
       <SeclusionScreen />
     </WardFlowProvider>,
   );
@@ -52,6 +52,40 @@ function heroFigure(label: string): string {
 }
 
 describe("seclusion, restraint and incidents view", () => {
+  it("records an older start and end after explicitly choosing the post-downtime reason", () => {
+    renderScreen();
+    chooseWardWithPatients();
+    const patient = screen.getByTestId("seclusion-start-patient");
+    const stay = within(patient).getAllByRole("option")[1]!;
+    fireEvent.change(patient, { target: { value: stay.getAttribute("value") } });
+    fireEvent.change(screen.getByTestId("seclusion-start-practice"), { target: { value: "seclusion" } });
+    fireEvent.change(screen.getByTestId("seclusion-start-time"), { target: { value: "10:00" } });
+    const startDate = screen.getByLabelText("Started at date (optional)");
+    expect(startDate).toHaveValue("");
+    const start = screen.getByTestId("seclusion-start");
+    fireEvent.change(startDate, { target: { value: "31/11/2026" } });
+    expect(start).toHaveAttribute("aria-disabled", "true");
+    fireEvent.change(startDate, { target: { value: "01/12/2026" } });
+    expect(start).toHaveAttribute("aria-disabled", "true");
+    const checkbox = screen.getByRole("checkbox", { name: "Late post-downtime entry" });
+    expect(checkbox).not.toBeChecked();
+    fireEvent.click(checkbox);
+    expect(start).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(start);
+    expect(screen.getByTestId("seclusion-episode")).toBeInTheDocument();
+    expect(startDate).toHaveValue("");
+    fireEvent.click(screen.getByTestId("seclusion-episode-end-open"));
+    fireEvent.change(screen.getByTestId("seclusion-episode-end-time"), { target: { value: "11:00" } });
+    fireEvent.change(screen.getByLabelText("Ended at date (optional)"), { target: { value: "01/12/2026" } });
+    const end = screen.getByTestId("seclusion-episode-end");
+    expect(end).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Late post-downtime entry" }));
+    expect(end).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(end);
+    expect(screen.queryByTestId("seclusion-episode")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Happened at date (optional)")).not.toBeInTheDocument();
+  });
+
   it("says it is operational only, word for word, and computes no legal limit", () => {
     renderScreen();
     // D-218 (Josh, 14 Nov 2026): the operational-only scope note is gone.
