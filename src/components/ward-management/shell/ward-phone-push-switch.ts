@@ -27,6 +27,12 @@ function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
 }
 
 /**
+ * Every mounted switch hears a change made through another (the sign-in prompt and the Alerts screen
+ * line can be up together, D-334 item 1), so none keeps showing the old on or off.
+ */
+const settledListeners = new Set<(api: PhonePushApi, state: PhonePushState) => void>();
+
+/**
  * The phone alerts switch for this device: its state, and `setEnabled` to turn it on or off.
  * It shows On only when the signed-in account owns an active server record for this device, so a
  * shared device never shows another account's alerts as this account's. Turning on asks the
@@ -66,6 +72,16 @@ export function usePhonePush(): [PhonePushState, (enabled: boolean) => Promise<P
     };
   }, [api]);
 
+  useEffect(() => {
+    const hear = (from: PhonePushApi, state: PhonePushState) => {
+      if (from === api) setChecked({ api: from, state });
+    };
+    settledListeners.add(hear);
+    return () => {
+      settledListeners.delete(hear);
+    };
+  }, [api]);
+
   // Derived during render, not set in the effect: access and browser support are known now; only
   // the server key and this device's subscription need the asynchronous check above.
   let state: PhonePushState;
@@ -84,7 +100,7 @@ export function usePhonePush(): [PhonePushState, (enabled: boolean) => Promise<P
         // Nothing was confirmed: a failed turn-on is still off, a failed turn-off is still on.
         next = enabled ? "error" : "error-on";
       }
-      setChecked({ api, state: next });
+      for (const hear of settledListeners) hear(api, next);
       return next;
     },
     [api, state],

@@ -70,7 +70,8 @@ import { DowntimeOldPacksBand, lastPrintedByRole } from "./downtime-pack-old-ban
 import { DowntimeRecordOutage } from "./downtime-pack-record-outage";
 import { nextDowntimePackAt } from "./downtime-pack-schedule";
 import { useRecordDowntimePackPrint } from "./downtime-pack-print-hook";
-import { useTakeDowntimePack } from "./use-take-downtime-pack";
+import { primeBedListRows, useTakeDowntimePack } from "./use-take-downtime-pack";
+import { wardBedListRows } from "@/components/ward-management/ward/ward-bed-list-pack-rows";
 import { reportDay, reportMoment } from "./report-parts";
 import { FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-ended";
 import topTitle from "../shell/page-top-title.module.css";
@@ -78,6 +79,8 @@ import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-share
 import styles from "./reports.module.css";
 import tabsStyles from "./downtime-pack-tabs.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+
+primeBedListRows(wardBedListRows);
 
 const NOT_RECORDED = "Not recorded";
 const OFFLINE_LABEL = "taken offline";

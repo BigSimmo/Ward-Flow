@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   useDueSoonThresholds,
@@ -9,7 +9,7 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import type { Unit } from "@/components/ward-management/ward-model";
-import { wardBedListRows } from "@/components/ward-management/ward/ward-bed-list-rows";
+import type { wardBedListRows } from "@/components/ward-management/ward/ward-bed-list-pack-rows";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
@@ -20,6 +20,39 @@ import { currentWardExportRevision } from "@/components/ward-management/ward-exp
 import { downtimePack, lastDowntimeSyncAt, noteDowntimeSync, rememberDowntimePack } from "./downtime-pack";
 import { useDowntimePackAccess } from "./downtime-pack-context";
 import { useOwnUnits } from "./use-own-units";
+
+type BedListRows = typeof wardBedListRows;
+let loadedBedListRows: BedListRows | null = null;
+
+/** The downtime screen already carries the bed list, so its first-opening pack has it at once. */
+export function primeBedListRows(rows: BedListRows): void {
+  loadedBedListRows = rows;
+}
+
+/**
+ * The bed-by-bed list reads the ward roster, which every screen's shell does not otherwise need, so it
+ * loads on its own after first paint (phone size limits). The downtime screen primes it, so a pack taken
+ * there always has it. A background pack taken in the first moments elsewhere carries the bed counts
+ * only, as before D-334 item 7, and the next hourly pack has the list.
+ */
+function useBedListRows(): BedListRows | null {
+  const [rows, setRows] = useState<BedListRows | null>(() => loadedBedListRows);
+  useEffect(() => {
+    if (rows) return;
+    let live = true;
+    void import("@/components/ward-management/ward/ward-bed-list-pack-rows").then(
+      (module) => {
+        loadedBedListRows = module.wardBedListRows;
+        if (live) setRows(() => module.wardBedListRows);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [rows]);
+  return rows;
+}
 
 /**
  * Takes a downtime pack of the desk's current scope and remembers it in this tab's memory (D-18).
@@ -61,6 +94,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
   // D-334 item 7: the bed-by-bed list reads the ward screen's own roster inputs.
   const thresholds = useDueSoonThresholds();
   const criteriaLedOn = useWardFeatureFlag("top25-criteria-led-discharge");
+  const bedListRows = useBedListRows();
   // Beds of the desk's own wards only (issue #628): another ward's stays are not in this desk's
   // records. Every ward still names a destination.
   const bedUnits = useOwnUnits(units);
@@ -107,22 +141,26 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
         // Surname first (D-83): "Family, Given · UMRN", the one identity line (bug list row 17).
         identify: (subject) => patientIdentityLine(patientOf(subject)),
         // D-334 item 7: who is in each of the desk's own beds, as the ward's printed bed list shows.
-        bedList: (unit: Unit) =>
-          wardBedListRows({
-            unit,
-            admissions,
-            bedReleases,
-            leaveBeds,
-            movements,
-            resolvePatientIdentity,
-            now,
-            thresholds,
-            criteriaLedOn,
-            patients,
-            plannedAdmissions,
-            dayZero,
-            wardReferralInbox,
-          }),
+        ...(bedListRows
+          ? {
+              bedList: (unit: Unit) =>
+                bedListRows({
+                  unit,
+                  admissions,
+                  bedReleases,
+                  leaveBeds,
+                  movements,
+                  resolvePatientIdentity,
+                  now,
+                  thresholds,
+                  criteriaLedOn,
+                  patients,
+                  plannedAdmissions,
+                  dayZero,
+                  wardReferralInbox,
+                }),
+            }
+          : {}),
       });
       if (!online) pack.offline = { lastSyncAt: lastDowntimeSyncAt(worldGeneration, now) };
       const revision = currentWardExportRevision();
@@ -144,6 +182,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
       referrals,
       now,
       patientOf,
+      bedListRows,
       resolvePatientIdentity,
       thresholds,
       criteriaLedOn,

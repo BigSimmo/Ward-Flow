@@ -82,7 +82,7 @@ export function outageSpan(outage: Pick<OutageWindowRecord, "from" | "to">, now:
 
 /**
  * The dialog's reading of the typed late time: blank (it happened now), a time inside the outage,
- * or why it cannot go. The time is read as the latest such clock time not after now.
+ * or why it cannot go. The time is read as the latest such clock time not after the outage ended.
  */
 export function readEnteredLate(
   text: string,
@@ -90,7 +90,9 @@ export function readEnteredLate(
   now: Instant,
 ): EnteredLateReading {
   if (text.trim() === "") return { kind: "blank" };
-  const at = pastInstantFromClockText(text, now);
+  // The latest such clock time not after the outage ended, so a time from yesterday's outage reads as
+  // yesterday even when typed today (Codex review on #1765).
+  const at = pastInstantFromClockText(text, Math.min(now, outage.to));
   if (at === undefined) return { kind: "unreadable" };
   return at >= outage.from && at <= outage.to ? { kind: "ok", at } : { kind: "outside" };
 }

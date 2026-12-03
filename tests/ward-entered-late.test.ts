@@ -5,6 +5,7 @@ import {
   enteredLateNote,
   enteredLateOutage,
   enteredLateRefusal,
+  readEnteredLate,
 } from "@/components/ward-management/ward-entered-late";
 import { eventLogEntryFor } from "@/components/ward-management/ward-event-log";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
@@ -13,6 +14,7 @@ import { isValidStoredWardFlowState } from "@/components/ward-management/ward-fl
 import { buildHistoryEntry } from "@/components/ward-management/ward-history";
 import type { OutageWindowRecord } from "@/components/ward-management/ward-outage-catch-up";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { formatInstant } from "@/components/ward-management/ward-clock";
 import { validSharedCommand } from "../backend/ward-flow/command-schemas";
 
 /*
@@ -169,5 +171,16 @@ describe("entered late: history marks it (D-334 item 3)", () => {
   it("the session log keeps the typed time, and nothing else new", () => {
     expect(eventLogEntryFor(discharge(leaver.id, NOW_ANCHOR + 30), true).happenedAt).toBe(NOW_ANCHOR + 30);
     expect(eventLogEntryFor(discharge(leaver.id), true)).not.toHaveProperty("happenedAt");
+  });
+});
+
+describe("D-334 item 3: reading the typed late time", () => {
+  it("reads a clock time from yesterday's outage as yesterday, even when typed today (Codex on #1765)", () => {
+    // Outage yesterday 9:00 to 11:00; entry today at 10:00; it happened yesterday at 9:30.
+    const day = 24 * 60;
+    const outage = { from: NOW_ANCHOR, to: NOW_ANCHOR + 120 };
+    const happened = NOW_ANCHOR + 30;
+    const now = NOW_ANCHOR + day + 60;
+    expect(readEnteredLate(formatInstant(happened), outage, now)).toEqual({ kind: "ok", at: happened });
   });
 });

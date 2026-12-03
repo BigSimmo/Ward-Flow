@@ -1,10 +1,8 @@
-import { BED_STATE_LABELS, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
+import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { formatSheetMoment, type Instant, isClockBreached } from "@/components/ward-management/ward-clock";
-import { isOpen } from "@/components/ward-management/ward-derivations";
-import type { LeaveBed, Unit } from "@/components/ward-management/ward-model";
 import { observationSummary } from "@/components/ward-management/ward-observation";
 
-import { wardBedRoster, type WardScreenBed } from "./ward-screen-derivations";
+import type { WardScreenBed } from "./ward-screen-derivations";
 
 /**
  * One printed bed list row, in words (Tier 1 item 9). The ward's printed bed list and the downtime
@@ -92,29 +90,4 @@ function formEnd(bed: WardScreenBed, now: Instant, dayZero: Date): string {
   if (!bed.legalStatusLabel?.startsWith(`Form ${form.code}`)) return "";
   // A dated time, never "tomorrow": the paper copy may be read days later.
   return `${isClockBreached(form.dueAt, now) ? "Ended" : "Ends"} ${formatSheetMoment(form.dueAt, dayZero)}`;
-}
-
-type WardBedListInputs = Omit<Parameters<typeof wardBedRoster>[0], "unit" | "unitLeaveBeds" | "states" | "accepted"> & {
-  unit: Unit;
-  leaveBeds: readonly LeaveBed[];
-};
-
-/**
- * D-334 item 7: the bed-by-bed rows for one ward, from the same roster the ward's Every bed card
- * and printed bed list read (`wardBedRoster`), with the ward's own lists picked as its screen picks
- * them (`useWardUnitQueues`, `useWardScreenFigures`). For the downtime pack, kept in tab memory only.
- */
-export function wardBedListRows(inputs: WardBedListInputs): BedListRow[] {
-  const { unit, admissions, bedReleases, leaveBeds, movements, wardReferralInbox, now, dayZero } = inputs;
-  const unitLeaveBeds = leaveBeds.filter((bed) => bed.unitId === unit.id);
-  const accepted = movements.filter((movement) => isOpen(movement) && movement.acceptedUnitId === unit.id);
-  const states = bedStates(
-    unit,
-    admissions,
-    bedReleases,
-    leaveBeds,
-    networkNamedHolds(movements, wardReferralInbox?.(unit.id) ?? []),
-  );
-  const { bedsList } = wardBedRoster({ ...inputs, unitLeaveBeds, states, accepted });
-  return bedsList.map((bed) => bedListRow(bed, now, dayZero));
 }
