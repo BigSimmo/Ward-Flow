@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**884 rulings/items extracted, across 43 of 44 files.**
+**888 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 634 distinct IDs
+## ID index — 638 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -493,6 +493,10 @@ safe global key across 30 files.
 | `D-329` | `decisions.md`:3579 | D-329. Six wording and alert rulings from the 1 December audits (1 December 2026) |
 | `D-330` | `decisions.md`:3586 | D-330. Mechanism review: five answers and the top-ten build (1 December 2026) |
 | `D-331` | `decisions.md`:3594 | D-331. Admin and features audit fixes: support link, training prints, ED band, What's new, weekly, audit list (2 December 2026) |
+| `D-334` | `decisions.md`:3601 | D-334. The coordinator can withdraw an accepted transfer that has no bed journey (1 December 2026) |
+| `D-335` | `decisions.md`:3608 | D-335. A transfer closes when the sending ward discharges the patient (1 December 2026) |
+| `D-336` | `decisions.md`:3615 | D-336. A pulled bed whose time has run out stays pulled until a person releases it (1 December 2026) |
+| `D-337` | `decisions.md`:3622 | D-337. Statistics drops the "Open for placement" figure (1 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -801,7 +805,7 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-322 item(s):
+326 item(s):
 
 - `D-1` — line 351, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
 - `D-2` — line 361, heading: "D-2. Railway is disconnected"
@@ -1125,6 +1129,10 @@ safe global key across 30 files.
 - `D-329` — line 3579, heading: "D-329. Six wording and alert rulings from the 1 December audits (1 December 2026)"
 - `D-330` — line 3586, heading: "D-330. Mechanism review: five answers and the top-ten build (1 December 2026)"
 - `D-331` — line 3594, heading: "D-331. Admin and features audit fixes: support link, training prints, ED band, What's new, weekly, audit list (2 December 2026)"
+- `D-334` — line 3601, heading: "D-334. The coordinator can withdraw an accepted transfer that has no bed journey (1 December 2026)"
+- `D-335` — line 3608, heading: "D-335. A transfer closes when the sending ward discharges the patient (1 December 2026)"
+- `D-336` — line 3615, heading: "D-336. A pulled bed whose time has run out stays pulled until a person releases it (1 December 2026)"
+- `D-337` — line 3622, heading: "D-337. Statistics drops the "Open for placement" figure (1 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
