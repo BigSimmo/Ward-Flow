@@ -22,7 +22,8 @@ export function ExecutivePreviewExit() {
         data-testid="ward-access-end-preview"
         onClick={() => {
           endAccessPreview();
-          router.replace(WARD_HOME_HREF);
+          // Leave the loaded route in place so the restored desk can work offline.
+          if (navigator.onLine) router.replace(WARD_HOME_HREF);
         }}
       >
         Back to coordinator

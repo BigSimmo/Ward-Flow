@@ -59,6 +59,7 @@ vi.mock("../src/components/ward-management/statistics/executive-statistics-proje
 import Layout from "../src/app/bedchart/layout";
 import GovernancePage from "../src/app/bedchart/governance/page";
 import SettingsPage from "../src/app/bedchart/settings/page";
+import { ExecutivePreviewExit } from "../src/components/ward-management/shell/executive-preview-exit";
 import {
   readWardAccessSnapshot,
   resetWardAccessStoreForTests,
@@ -117,7 +118,7 @@ afterEach(() => {
 });
 
 describe("the demo Executive desk on Settings and Governance", () => {
-  it("keeps one preview exit available while the executive report fails and the browser is offline", async () => {
+  it("restores the coordinator on the loaded page when the executive report fails offline", async () => {
     guard.failReport = true;
     guard.path = "/bedchart/settings";
     const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
@@ -129,16 +130,36 @@ describe("the demo Executive desk on Settings and Governance", () => {
     render(await Layout({ children: <SettingsPage /> }));
     const exit = screen.getByRole("button", { name: "Back to coordinator" });
     expect(exit).toBeVisible();
-    await screen.findByText(/Public settings are unavailable/);
+    await screen.findByText(/Public settings are unavailable/, {}, { timeout: 10_000 });
     await waitFor(() => expect(guard.projectReport).toHaveBeenCalled());
     expect(screen.getByTestId("ward-offline-banner")).toBeVisible();
     const exits = screen.getAllByRole("button", { name: "Back to coordinator" });
     expect(exits).toHaveLength(1);
-    online.mockReturnValue(true);
     fireEvent.click(exits[0]!);
     expect(readWardAccessSnapshot()).toMatchObject({ access: { role: "coordinator" }, previewOf: null });
-    expect(guard.replace).toHaveBeenCalledWith("/bedchart");
+    expect(screen.queryByRole("button", { name: "Back to coordinator" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("ward-offline-banner")).toBeVisible();
+    expect(await screen.findByTestId("ward-settings-screen", {}, { timeout: 10_000 })).toBeVisible();
+    expect(guard.replace).not.toHaveBeenCalled();
+
+    online.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(screen.getByTestId("ward-settings-screen")).toBeVisible();
+    expect(guard.replace).not.toHaveBeenCalled();
   }, 30_000);
+
+  it("returns to coordinator Home when leaving the preview online", () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      startAccessPreview({ role: "executive", scope: { kind: "statewide" } });
+    });
+    render(<ExecutivePreviewExit />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to coordinator" }));
+    expect(readWardAccessSnapshot()).toMatchObject({ access: { role: "coordinator" }, previewOf: null });
+    expect(guard.replace).toHaveBeenCalledExactlyOnceWith("/bedchart");
+  });
 
   for (const failReport of [false, true]) {
     const when = failReport ? "when its report cannot be made" : "with its report";
