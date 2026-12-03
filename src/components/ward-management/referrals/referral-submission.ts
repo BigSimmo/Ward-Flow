@@ -149,6 +149,11 @@ export type ReferralIntakeDetails = {
   reasonForReferral: string;
   legalStatus: string;
   riskFlags: (typeof REFERRAL_RISK_FLAGS)[number][];
+  /**
+   * D-332 item 4: the sender's explicit "No known risks" answer, kept apart from an untouched risk
+   * section (no ticks and this absent). Optional, so every older record stays valid. Never with a tick.
+   */
+  noKnownRisks?: true;
   medicalClearance: {
     cleared: boolean;
     expectedAt?: string;
@@ -309,6 +314,7 @@ export function referralIntakeError(intake: ReferralIntakeDetails): string | nul
       "reasonForReferral",
       "legalStatus",
       "riskFlags",
+      "noKnownRisks",
       "medicalClearance",
       "triageAndRampCompleted",
       "charts",
@@ -343,6 +349,8 @@ export function referralIntakeError(intake: ReferralIntakeDetails): string | nul
     return "Clinical presentation is invalid or too long.";
   if (!Array.isArray(intake.riskFlags) || intake.riskFlags.some((flag) => !REFERRAL_RISK_FLAGS.includes(flag)))
     return "Choose recorded risk flags.";
+  if (intake.noKnownRisks !== undefined && (intake.noKnownRisks !== true || intake.riskFlags.length > 0))
+    return "Choose either No known risks or the risks that apply, not both.";
   const medical = intake.medicalClearance;
   if (
     !onlyFields(medical, ["cleared", "expectedAt", "contactName", "contactPhone", "syntheticTimelineBase"]) ||

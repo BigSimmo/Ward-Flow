@@ -78,6 +78,7 @@ describe("P148 the drawer cleans referral text before it sends", () => {
     next("Next");
     fireEvent.click(screen.getByRole("button", { name: "Emergency" }));
     fireEvent.change(screen.getByLabelText("Referring emergency department"), { target: { value: "RPH" } });
+    fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
     fireEvent.change(screen.getByLabelText(/Patient story/), {
       target: { value: `  Synthetic story${BIDI_OVERRIDE} kept inner text  ` },
     });

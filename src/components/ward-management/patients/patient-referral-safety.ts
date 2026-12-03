@@ -14,7 +14,7 @@
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { tentativeDiagnosisPhrase } from "@/components/ward-management/ward-diagnosis";
 import { seededReferralDossier } from "@/components/ward-management/ward-referral-dossier-seed";
-import { riskFlagLabel } from "@/components/ward-management/referrals/referral-risk-flags";
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 
 /** The referral fields this file reads: a full referral or a ward's scoped inbox entry (FD-23). */
 export type CardReferral = Pick<Referral, "id" | "raisedAt" | "intake">;

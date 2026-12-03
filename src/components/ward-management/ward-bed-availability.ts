@@ -266,7 +266,9 @@ export function capacityBreakdownLists(
     expectedToday: [],
     blockedToday: [],
     confirmedHeldUpToday: [],
-    onLeave: leave.filter((bed) => bed.unitId === unit.id),
+    // D-332 (Josh, 2 Dec 2026), item 10: "On leave" leaves out people absent without leave, as
+    // Statistics already splits them (D-115 item 6). Their bed stays held (D-38); it is never leave.
+    onLeave: leave.filter((bed) => bed.unitId === unit.id && !bed.absentWithoutLeave),
     excludedBeyondToday: 0,
   };
   for (const release of releases) {

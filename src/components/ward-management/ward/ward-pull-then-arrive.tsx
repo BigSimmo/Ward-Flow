@@ -27,6 +27,7 @@ import { observationIsRecorded, type Observation } from "@/components/ward-manag
 import { UNDO_WINDOW_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import type { BoardBed } from "./ward-bed-board-logic";
 import type { ComingRowUndo } from "./ward-coming-and-going";
+import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import type { PullStepChoice } from "./ward-pull-bed-choice-sheet";
 import { useWardCommandCompletion, wardCommandFailure } from "./use-ward-command-completion";
 
@@ -277,12 +278,13 @@ export function useWardPullThenArrive(unitId: string, raise: WardRaise, screen: 
 /** The pull step, open while `step.asking` names a movement on the record. */
 export function WardPullBedChoice({
   step,
-  unitName,
+  unit,
   beds,
   isMixed,
 }: {
   step: WardPullThenArrive;
-  unitName: string;
+  /** The ward: its name, and its authored specialling staff total (D-332 item 5, information only). */
+  unit: { readonly name: string; readonly speciallingCapacity: number };
   beds: readonly BoardBed[];
   isMixed: boolean;
 }) {
@@ -303,12 +305,26 @@ export function WardPullBedChoice({
       : wardReferralInbox(movement.acceptedUnitId).find(
           (entry) => entry.id === movement.referralId && entry.state === "accepted",
         )?.heldBedNumber);
+  // D-332 item 5: the referral's ticked risks in words, for whoever chooses the bed. Read from the
+  // ward's own inbox entry, never the full referral list (FD-23).
+  const intake =
+    movement.referralId === undefined || movement.acceptedUnitId === undefined
+      ? undefined
+      : wardReferralInbox(movement.acceptedUnitId).find((entry) => entry.id === movement.referralId)?.intake;
+  const riskLine =
+    intake === undefined
+      ? movement.referralId === undefined
+        ? undefined
+        : "Risks: not recorded"
+      : `Risks: ${riskFlagsWords(intake.riskFlags, intake.noKnownRisks)}`;
   return (
     <PullBedChoiceSheet
+      riskLine={riskLine}
+      speciallingPlaces={unit.speciallingCapacity}
       key={`${movement.id}:${asking.askBed}`}
       movement={movement}
       name={resolvePatientIdentity(movement).formalName}
-      unitName={unitName}
+      unitName={unit.name}
       beds={beds}
       isMixed={isMixed}
       askBed={asking.askBed}
