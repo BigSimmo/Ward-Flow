@@ -1756,8 +1756,8 @@
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-sheets.tsx",
-        "line": 361,
-        "sha256": "b3683244df6f043fe6ce17a5efa46de4e536bc2fec3b75e72677cf5b99a2f265"
+        "line": 363,
+        "sha256": "bdfdfa83fbe9c002016613e25fed282888caf8d553260a325ac2a73f0a82be55"
       },
       {
         "path": "src/components/ward-management/patients/add-patient.tsx",
@@ -1812,7 +1812,7 @@
       {
         "path": "src/components/ward-management/ward-eligibility.ts",
         "line": 56,
-        "sha256": "7f364fbd2e220348b5816048536da7d667cc6b852d85d2adc7043abe3f59d8df"
+        "sha256": "8284584f2c637686374a005549a34cbaa7de593e3a4e524f2978a2a8436e9f8a"
       },
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",

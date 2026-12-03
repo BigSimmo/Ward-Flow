@@ -3,7 +3,7 @@
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Movement } from "@/components/ward-management/ward-model";
 
-/** D-331 item 7: the risks ticked on a journey's own referral, read from the record only. */
+/** D-332 item 7: the risks ticked on a journey's own referral, read from the record only. */
 export function useMovementRiskFlags(movement: object | undefined): readonly string[] | undefined {
   const selected = useOptionalWardFlowSelect("referrals");
   const referralId = (movement as Partial<Pick<Movement, "referralId">> | undefined)?.referralId;

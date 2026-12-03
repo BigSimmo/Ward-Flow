@@ -768,7 +768,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     (a) =>
       followUpFilter === "all" ||
       (followUpFilter === "missing_arrangement"
-        ? // D-331 item 9: "arranged, no date" is not done; the 7-day window check decides.
+        ? // D-332 item 9: "arranged, no date" is not done; the 7-day window check decides.
           followUpWithinWindowCheck({
             followUp: a.followUp,
             careJourney: a.careJourney,

@@ -277,6 +277,8 @@ describe("never-build drift guard", () => {
       /mailto:\$\{contact\.referralEmail\}`/u.test(text);
     const mailtoUse = (text: string, file: string) =>
       allowedMailto(text, file) ||
+      // D-331 (Josh, 2 Dec 2026): Report a problem links the support address, with no subject or body.
+      (file.endsWith("help/ward-help-report-view.tsx") && /href=\{`mailto:\$\{email\}`\}/u.test(text)) ||
       file.endsWith("use-dirty-state-guard.ts") ||
       // Web push needs a contact for the server operator (the VAPID subject); it names no patient.
       (file === "backend/ward-flow/push.mjs" && /\.test\(subject\)/u.test(text));

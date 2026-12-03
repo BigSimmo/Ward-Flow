@@ -79,7 +79,7 @@ export function PullBedChoiceSheet({
   askBed: boolean;
   /** The bed this ward already holds for this person, if any. */
   heldBed?: number;
-  /** D-331 item 5: the referral's ticked risks in words, shown above the observation choice. */
+  /** D-332 item 5: the referral's ticked risks in words, shown above the observation choice. */
   riskLine?: string;
   /** This ward's authored specialling staff total; with none, the specialling sentence shows (information only). */
   speciallingPlaces: number;
@@ -141,7 +141,7 @@ export function PullBedChoiceSheet({
     (askLevel && level === "intermittent" && intervalMinutes === "" ? CHOOSE_INTERVAL_LINE : undefined) ??
     (bedReady ? undefined : bedLine);
   const ready = lockLine === undefined;
-  // D-331 item 5: the specialling check's own sentence, only when the ward has no specialling staff.
+  // D-332 item 5: the specialling check's own sentence, only when the ward has no specialling staff.
   // Information only: it never locks the step (D-209 item 9).
   const speciallingGateNow = speciallingGate(level === "" ? movement.observation : observationAt(level), {
     speciallingCapacity: speciallingPlaces,

@@ -74,6 +74,12 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for the mental health safety audit (D-332, 3 December 2026, 5 cited files). Baseline was `main` at `e75c8338b`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- `movement-workflow-actions.tsx`, `legal-forms-sheets.tsx`: a continuation or new form that replaces an end time in force now says so beside the form. It never blocks, and no dispatch, payload or role changed.
+- `ward-screen.tsx`, `ward-eligibility.ts`: the pull sheet takes the whole unit and the specialling gate is exported. No dispatch, role or guard changed.
+- `community-screen.tsx`: lines moved only.
+
 Source digests re-reviewed for D-328 (2 December 2026, full wards accept and wait for a bed, 8 cited files). Baseline was `main` at `ce5452fb6`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
 - `ward-flow-referral-answer-events.ts`, `ward-flow-reducer.ts`, `ward-eligibility.ts`: `ACCEPT_REFERRAL` with no bed number and `ACCEPT_IN_PRINCIPLE` set the bed-count checks aside when the only bed failure is no ready bed or no locked bed free. `HOLD_REFERRAL_BED` and `PULL_PATIENT` still check every gate. No role or place rule changed.

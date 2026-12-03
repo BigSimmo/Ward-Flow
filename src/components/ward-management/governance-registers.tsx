@@ -7,12 +7,19 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent as ReactKey
 
 import { OverrideRegister } from "@/components/ward-management/override-register";
 import { allOverrides } from "@/components/ward-management/ward-derivations";
-import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  formatInstant,
+  formatInstantWithDay,
+  formatSheetMoment,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
-import { WardFlowContext } from "./ward-flow-provider";
+import { WardFlowContext, useOptionalWardFlowSelect } from "./ward-flow-provider";
+import { auditEventByLabel, auditEventInRange, auditExportLines } from "./governance-audit-filter";
 import { useEffectiveWardAccess } from "./shell/ward-access-store";
 import eventList from "./governance-event-list.module.css";
 import type { WardCommandOutcome } from "./ward-shared-client";
@@ -28,6 +35,7 @@ import {
   CardFoot,
   CardHead,
   Count,
+  DateField,
   Field,
   FolderTabs,
   Hero,
@@ -35,6 +43,7 @@ import {
   HeroFigures,
   HeroQuickChips,
   HeroTop,
+  ListPicker,
   LiveChip,
   Segmented,
   folderTabClasses,
@@ -212,7 +221,8 @@ export function GovernanceWorkbench(props: WorkbenchProps) {
   // opened which record. Gaps by site, Registers (seclusion, restraint, incidents) and Reports (a
   // patient's chronology, the downtime board) are not its to open, so it has Review and the Audit
   // trail only, and always opens on Review, where record access is.
-  const adminDesk = useEffectiveWardAccess().role === "admin";
+  const access = useEffectiveWardAccess();
+  const adminDesk = access.role === "admin";
   // The open tab survives a demo reset; everything else in the session starts again. It opens on
   // Review when something waits (v10 mockup), and on Gaps by site when the session holds nothing.
   // GV1: Forms' seclusion view links here with `?tab=registers`.
@@ -264,6 +274,12 @@ function GovernanceSession({
   const [category, setCategory] = useState<"all" | AuditCategory>("all");
   const [outcome, setOutcome] = useState<"all" | AuditEvent["outcome"]>("all");
   const [reviewFilter, setReviewFilter] = useState<"all" | "unreviewed" | AuditReview["decision"]>("all");
+  // D-331: day range (YYYY-MM-DD, "" for open) and who (the desk or role the event records).
+  const [fromDay, setFromDay] = useState("");
+  const [toDay, setToDay] = useState("");
+  const [byFilter, setByFilter] = useState("all");
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const exportAccess = useEffectiveWardAccess();
   // `undefined` until someone chooses, so the pane opens on the newest event waiting; `null` once
   // they close it, so it stays closed.
   const [selection, setSelection] = useState<AuditEvent | null | undefined>(undefined);
@@ -338,9 +354,46 @@ function GovernanceSession({
       (event) =>
         (category === "all" || event.category === category) &&
         (outcome === "all" || event.outcome === outcome) &&
-        (reviewFilter === "all" || (isReviewableEvent(event) && reviewState(event) === reviewFilter)),
+        (reviewFilter === "all" || (isReviewableEvent(event) && reviewState(event) === reviewFilter)) &&
+        (byFilter === "all" || auditEventByLabel(event) === byFilter) &&
+        auditEventInRange(event, fromDay, toDay, dayZero),
     )
     .reverse();
+  const byOptions = [...new Set(rows.map(auditEventByLabel))].sort();
+  const dateFiltered = fromDay !== "" || toDay !== "";
+  // D-331: the filtered list as a spreadsheet, for the governance (record-access) role only. Fixed
+  // labels only; the download is logged by `downloadBlob` (item 39).
+  const exportEvents = async () => {
+    const { downloadCsv } = await import("@/components/ward-management/ward-csv");
+    const filtered =
+      category !== "all" || outcome !== "all" || reviewFilter !== "all" || byFilter !== "all" || dateFiltered;
+    downloadCsv(
+      "audit-events.csv",
+      auditExportLines(visible, {
+        when: (at) =>
+          at === null
+            ? "Time unavailable"
+            : dayZero
+              ? formatSheetMoment(at, dayZero, { includeYearAndZone: true })
+              : formatInstantWithDay(at, now),
+        what: (event) => actionLabels[event.action],
+        category: (event) => categoryLabels[event.category],
+        outcome: (event) => outcomeLabels[event.outcome],
+        review: (event) =>
+          isReviewableEvent(event)
+            ? reviewState(event) === "unreviewed"
+              ? "Unreviewed"
+              : reviewLabels[reviewState(event) as AuditReview["decision"]]
+            : "Not reviewable",
+      }),
+      {
+        asAt: formatSheetMoment(now, dayZero ?? new Date(0), { includeYearAndZone: true }),
+        scope: filtered
+          ? `Audit events; the ${visible.length} of ${events.length} the current filters show`
+          : "Audit events; everything captured this session, no filter applied",
+      },
+    );
+  };
   // On a phone or a portrait tablet the event opens over the list, so nothing opens unasked there.
   const opening = selection === undefined && !isPhone && !isTabletPortrait ? (toReview[0] ?? visible[0]) : selection;
   const selected =
@@ -1168,6 +1221,48 @@ function GovernanceSession({
                 <option value="reviewed">Reviewed</option>
                 <option value="follow-up-required">Follow-up required</option>
               </Select>
+              <ListPicker
+                id="governance-filter-by"
+                name="governanceFilterBy"
+                testId="governance-filter-by"
+                label="By whom"
+                placeholder="By anyone"
+                value={byFilter === "all" ? null : byFilter}
+                options={byOptions.map((label) => ({ value: label, label }))}
+                onChange={(next) => {
+                  setByFilter(next ?? "all");
+                  choose(null);
+                }}
+              />
+              <DateField
+                id="governance-filter-from"
+                name="governanceFilterFrom"
+                aria-label="From date"
+                placeholder="From DD/MM/YYYY"
+                value={fromDay}
+                onValueChange={(day) => {
+                  setFromDay(day);
+                  choose(null);
+                }}
+              />
+              <DateField
+                id="governance-filter-to"
+                name="governanceFilterTo"
+                aria-label="To date"
+                placeholder="To DD/MM/YYYY"
+                value={toDay}
+                onValueChange={(day) => {
+                  setToDay(day);
+                  choose(null);
+                }}
+              />
+              {allowed && exportAccess.role !== "admin" ? (
+                <ListExportButton
+                  load={exportEvents}
+                  disabled={visible.length === 0}
+                  testId="governance-audit-export"
+                />
+              ) : null}
             </div>
             <EventTable
               label="Captured events"
@@ -1183,7 +1278,12 @@ function GovernanceSession({
                   <ClipboardList aria-hidden="true" size={16} />
                   <h3>{events.length ? "No matching events" : "No events captured yet"}</h3>
                   {events.length ? <p>Change the filters to see other captured events.</p> : null}
-                  {events.length > 0 && (category !== "all" || outcome !== "all" || reviewFilter !== "all") ? (
+                  {events.length > 0 &&
+                  (category !== "all" ||
+                    outcome !== "all" ||
+                    reviewFilter !== "all" ||
+                    byFilter !== "all" ||
+                    dateFiltered) ? (
                     <button
                       type="button"
                       className={buttonClass({ variant: "sec", size: "sm" })}
@@ -1191,6 +1291,9 @@ function GovernanceSession({
                         setCategory("all");
                         setOutcome("all");
                         setReviewFilter("all");
+                        setByFilter("all");
+                        setFromDay("");
+                        setToDay("");
                         choose(null);
                       }}
                     >

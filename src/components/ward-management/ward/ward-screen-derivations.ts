@@ -481,12 +481,12 @@ type WardLiveFormAlertsInputs = {
    */
   admittedLegalPassed?: readonly Movement[];
   /**
-   * D-331 items 1 and 6: people admitted to this ward on a form whose typed end is within the
+   * D-332 items 1 and 6: people admitted to this ward on a form whose typed end is within the
    * Settings bands, or who have no end time typed (`admittedLegalUpcoming`). Left out, none.
    */
   admittedLegalUpcoming?: readonly AdmittedLegalUpcoming[];
   /**
-   * D-331 item 12: this ward's voluntary people whose typed leave return time has passed
+   * D-332 item 12: this ward's voluntary people whose typed leave return time has passed
    * (`voluntaryLeaveReturnPassed`). Left out, none.
    */
   voluntaryReturnPassed?: readonly { leaveBed: LeaveBed; admission: Admission }[];
@@ -579,7 +579,7 @@ export function wardLiveFormAlerts({
         movementId: movement.id,
       };
     }),
-    // D-331 items 1 and 6: the same bands before the typed end as an open journey, and one amber
+    // D-332 items 1 and 6: the same bands before the typed end as an open journey, and one amber
     // row when no end time is typed. Words only ("Ends 3:42 pm"), never a countdown (D-93).
     ...admittedLegalUpcoming.map(({ movement, standing }) => {
       const formWords = legalFormNowWords(movement);
@@ -604,7 +604,7 @@ export function wardLiveFormAlerts({
         movementId: movement.id,
       };
     }),
-    // D-331 item 12: a voluntary person's typed return time has passed. Amber, words only.
+    // D-332 item 12: a voluntary person's typed return time has passed. Amber, words only.
     ...voluntaryReturnPassed.map(({ leaveBed, admission }) => ({
       key: `leave-return-${admission.id}`,
       tone: "warning" as const,

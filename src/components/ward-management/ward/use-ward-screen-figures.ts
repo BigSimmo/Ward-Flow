@@ -78,11 +78,11 @@ export function useWardScreenFigures(
         admittedLegalPassed: admittedLegalExpiryPassed(movements, admissions, now).filter(
           (movement) => movement.acceptedUnitId === unit.id,
         ),
-        // D-331 items 1 and 6: the same bands before the typed end, and no end time recorded.
+        // D-332 items 1 and 6: the same bands before the typed end, and no end time recorded.
         admittedLegalUpcoming: admittedLegalUpcoming(movements, admissions, now, thresholds).filter(
           ({ movement }) => movement.acceptedUnitId === unit.id,
         ),
-        // D-331 item 12: this ward's voluntary people whose typed leave return time has passed.
+        // D-332 item 12: this ward's voluntary people whose typed leave return time has passed.
         voluntaryReturnPassed: voluntaryLeaveReturnPassed(
           { leaveBeds: unitLeaveBeds, admissions, movements, patients, plannedAdmissions },
           now,

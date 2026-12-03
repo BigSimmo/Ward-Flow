@@ -283,7 +283,7 @@ export function WardPullBedChoice({
   isMixed,
 }: {
   step: WardPullThenArrive;
-  /** The ward: its name, and its authored specialling staff total (D-331 item 5, information only). */
+  /** The ward: its name, and its authored specialling staff total (D-332 item 5, information only). */
   unit: { readonly name: string; readonly speciallingCapacity: number };
   beds: readonly BoardBed[];
   isMixed: boolean;
@@ -306,7 +306,7 @@ export function WardPullBedChoice({
       : wardReferralInbox(movement.acceptedUnitId).find(
           (entry) => entry.id === movement.referralId && entry.state === "accepted",
         )?.heldBedNumber);
-  // D-331 item 5: the referral's ticked risks in words, for whoever chooses the bed.
+  // D-332 item 5: the referral's ticked risks in words, for whoever chooses the bed.
   const intake =
     movement.referralId === undefined
       ? undefined
