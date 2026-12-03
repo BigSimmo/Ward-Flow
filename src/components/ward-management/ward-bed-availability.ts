@@ -228,6 +228,11 @@ export function openBedsNow(unit: Unit, releases: BedRelease[]): number {
  * the menu all count it this way; `ward-held-up.ts` carries the labels. Discharges keeps its own
  * "any date" group.
  */
+/** A stay is held up when a discharge hold reason is recorded on it (the ward's own hold, D-101). */
+export function stayIsHeldUp(stay: { blockReason: unknown }): boolean {
+  return stay.blockReason !== null;
+}
+
 export function isHeldUpDueByTomorrow(release: BedRelease, now: Instant): boolean {
   return release.state !== "discharged" && release.blocker !== null && releaseBand(release, now) !== "beyond-today";
 }

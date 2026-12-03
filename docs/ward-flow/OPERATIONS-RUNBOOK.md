@@ -1,10 +1,10 @@
 # Ward Flow operations runbook
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-03 -->
 
 Written 24 October 2026 from repository docs and config; not tested against the live services.
 
-_Updated 2026-11-10 — checked-in local restore drill (audit M40); 2026-11-07 — weekly keep-alive for scheduled workflows; 2026-11-06 — one rollback route with a release pause switch (front-end audit CB-2); 2026-11-05 — health diagnostics and release identities reconciled against source; Documentation owns. No live service check was performed._
+_Updated 2026-12-03 — re-checked against `main` at `30be6d0`: release blocks and build check, scheduled-failure issue, hosted schema 19 and Free plan (D-324); 2026-11-10 — checked-in local restore drill (audit M40); 2026-11-07 — weekly keep-alive for scheduled workflows; 2026-11-06 — one rollback route with a release pause switch (front-end audit CB-2); 2026-11-05 — health diagnostics and release identities reconciled against source; Documentation owns. No live service check was performed._
 
 **Who this is for:** whoever looks after the hosted synthetic prototype. **Status:** current
 guidance, pulled together from the dated records linked below. Those records hold the detail and
@@ -86,6 +86,9 @@ Weekly, or before a demonstration. All read-only.
 
 1. **Uptime issues.** Look for an open `backend-down` issue in the repo. GitHub turns scheduled
    workflows off after 60 days without repo activity, so check the workflow still runs.
+   Look too for an open `release-blocked` issue (a 6 am release that did not finish, or a service
+   that never reported the released build) and an open `scheduled-workflow-failure` issue (a failed
+   scheduled CI, dependency audit or receipt clean-up, from `scheduled-ci-watch.yml`).
 2. **Railway.** For each of the three services, find the current successful deployment and its
    commit. Do not mistake a WAITING or SKIPPED entry for the live one. Method:
    [RAILWAY-OPERATIONS.md, read the four states](RAILWAY-OPERATIONS.md#read-the-four-states-separately).
@@ -112,8 +115,8 @@ Weekly, or before a demonstration. All read-only.
    environment, so it is a live change. The audit history is never pruned.
 6. **Quiet periods.** Two things stop by themselves when nobody is working on Ward Flow:
    - GitHub turns off every scheduled workflow after 60 days without repository activity:
-     backend uptime, the daily release, receipt pruning, the dependency audit and the scheduled CI
-     run. `.github/workflows/workflow-keepalive.yml` re-enables them every Monday at 7 am Perth to reset
+     backend uptime, the daily release, receipt pruning, the weekly dependency audit, the docs
+     freshness reminder and the scheduled CI runs. `.github/workflows/workflow-keepalive.yml` re-enables them every Monday at 7 am Perth to reset
      that clock, and leaves alone any you switched off by hand. If its own weekly run stops, check
      each workflow's Actions page for recent scheduled runs. Turn back on only a workflow GitHub
      disabled for inactivity; leave one that was switched off on purpose alone. (To hold releases,
@@ -123,9 +126,8 @@ Weekly, or before a demonstration. All read-only.
      token-authorised `/healthz` diagnostics should then report `database: unavailable`, or signed-in
      `/readyz` should fail. An ordinary `/healthz` call still reports process liveness. Shared saves
      cannot complete while the database is unavailable. Restoring it is done in
-
-     the Supabase dashboard and is a live change, so it needs Josh's yes. The current plan is not
-     recorded in the repo; on a paid plan this does not happen.
+     the Supabase dashboard and is a live change, so it needs Josh's yes. The project was on the
+     Free plan on 1 December 2026 (D-324); on a paid plan this does not happen.
 
    Before a quiet spell (a holiday, or a paused pilot), note the date, and check both on return.
 
@@ -138,6 +140,11 @@ Weekly, or before a demonstration. All read-only.
   goes ahead if they pass. Recorded as turned on for `ward-flow` on 4 October and for
   `ward-flow-backend` and `ward-flow-shared` on 19 October 2026. Current settings were not
   re-read for this page.
+- The release refuses to move `live` while a `backend-down` uptime issue is open. A 6 am run that
+  does not finish opens (or comments on) one `release-blocked` issue for the owner.
+- After `live` moves, the release's check-live job reads each service's public health check until
+  all three report the released commit as their build, and raises the same `release-blocked` issue
+  if one never does (item 12, 30 November 2026 rulings). It reads health checks only.
 - While a new deploy builds or waits, the previous successful deploy keeps serving.
 - **Database migrations never run on deploy.** The backend refuses to migrate at startup. A
   migration is a separate, approved administrator step
@@ -241,8 +248,8 @@ and remaining acceptance. This document does not activate monitoring or authoris
 What the repo knows, from [RETENTION-AND-BACKUP.md](RETENTION-AND-BACKUP.md#backups):
 
 - Backups are set in the Supabase dashboard, not in code. The repo cannot turn them on.
-- **The current Supabase plan is not recorded.** On the Free plan there are no automatic
-  backups. On Pro, daily backups are kept 7 days. PITR is a paid add-on.
+- **The project was on the Free plan on 1 December 2026, with backups off and deferred** (D-324).
+  On the Free plan there are no automatic backups. On Pro, daily backups are kept 7 days. PITR is a paid add-on.
 - **Never use "restore in place" on the live project.** It replaces the live database and takes
   it offline.
 - After any restore, the `wardflow_backend` password must be reset and the backend setting
@@ -355,7 +362,8 @@ the other drills are in [OPERATIONS-DRILLS.md](OPERATIONS-DRILLS.md).
 
 ## Known gaps
 
-- Supabase plan, backup availability and live schema version: **not observed**.
+- Supabase plan and schema: Free plan, backups off, schema version 19, recorded when migration 019
+  was applied on 1 December 2026 (D-324). No Supabase backup has been observed.
 - Hosted browser sign-in, save, reload and conflict: **pending**.
 - Hosted restore and app rollback: **never run**.
 - Supabase "Allow new users to sign up": **off** since 14 November 2026 (D-173).

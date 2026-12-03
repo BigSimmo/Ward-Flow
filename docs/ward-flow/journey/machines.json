@@ -1767,7 +1767,7 @@
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
         "line": 1,
-        "sha256": "08ebf122d63b2c8dce291a97f194d09c9a04f5f3027fa0fe2f9f8ee6222b6f9c"
+        "sha256": "d7f69c415413af1d11080dfb30c1db76c9b4dcef433061f74febb7d1ca024473"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner-body.tsx",
@@ -1817,7 +1817,7 @@
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",
         "line": 615,
-        "sha256": "0d0d54d1e440408a3c62e2b9e5ca27060cfb6cc7f45a9b721f242d266eac8438"
+        "sha256": "d3eaffebc50de4061bf793d57fe985985cc0bd9be53992f0f191fc3e6a076df9"
       },
       {
         "path": "src/components/ward-management/ward-flow-departure.ts",
@@ -1832,7 +1832,7 @@
       {
         "path": "src/components/ward-management/ward-flow-events.ts",
         "line": 1,
-        "sha256": "dd75905db01006039657a8e5ebdb6d9f875199d367b474d3afd7e153e4adb949"
+        "sha256": "6ddf3831151bdf756505c027dcf6d172a76803ad58441301643ba5d4f4f564d3"
       },
       {
         "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1842,7 +1842,7 @@
       {
         "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
         "line": 1,
-        "sha256": "feefcc1d6efda633ba1f272bac524701849a87b574ae0619c871f8858efee14b"
+        "sha256": "312c4b850998107f0d6ed4e1ea5869ec6c986ddceed8751fc804e18a41566303"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -1882,7 +1882,7 @@
       {
         "path": "src/components/ward-management/ward-flow-transport-events.ts",
         "line": 100,
-        "sha256": "b827741c7c08a2d8e08ddf0db912336b2979107ef8a7aae8e84a3589f622f284"
+        "sha256": "d1221a77e6a4720dcbc1cd16d3293a15136832d0948daf645085753f2bcc3a99"
       },
       {
         "path": "src/components/ward-management/ward-flow-undo-events.ts",

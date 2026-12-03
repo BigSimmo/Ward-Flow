@@ -142,11 +142,12 @@ const SHORT_TITLES: Record<string, string> = {
   "ed-waits": "ED waits",
   holds: "Pulled beds",
   stranded: "Stranded",
+  discharges: "Discharges",
   "out-of-area": "Out of area",
 };
 
 /** The chips that narrow the agenda to one or more lists. None pressed shows every list. */
-type ListChip = "ed-waits" | "holds" | "stranded" | "out-of-area" | "referrals" | "actioned";
+type ListChip = "ed-waits" | "holds" | "stranded" | "discharges" | "out-of-area" | "referrals" | "actioned";
 
 /** Each list shows this many people, then "Show N more" (DESIGN-SYSTEM section 4 folds at about eight). */
 const ROWS_SHOWN = 5;
@@ -1128,7 +1129,9 @@ function urgencyOf(sectionId: string, item: AgendaItem, now: Instant): { tag: st
 const SUGGESTED_KINDS: Readonly<Record<string, readonly BedMeetingActionKind[]>> = {
   "ed-waits": ["seek_bed_elsewhere", "chase_ward", "review_legal_form"],
   holds: ["chase_ward", "book_transport"],
-  stranded: ["chase_ndis", "call_guardianship", "family_meeting", "review_step_down"],
+  stranded: ["chase_ndis", "call_guardianship", "family_meeting", "review_step_down", "escalate_executive_on_call"],
+  // D-339 item 5: a discharge held up today or tomorrow may need transport, the ward's answer or the executive.
+  discharges: ["book_transport", "chase_ward", "escalate_executive_on_call"],
   "out-of-area": ["seek_bed_elsewhere", "book_transport", "review_step_down"],
 };
 

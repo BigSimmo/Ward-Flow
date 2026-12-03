@@ -57,7 +57,7 @@ describe("default broadcast length (R-HOME-21)", () => {
   });
 });
 
-describe("7-day discharge plan prompt (R-HOME-11)", () => {
+describe("no expected discharge date prompt (R-HOME-11, 48 hours from D-339 item 4)", () => {
   it("adds one quiet info row naming the signed line, and none for zero", async () => {
     const { wardLiveFormAlerts } = await import("@/components/ward-management/ward/ward-screen-derivations");
     const base = {
@@ -71,8 +71,9 @@ describe("7-day discharge plan prompt (R-HOME-11)", () => {
     expect(wardLiveFormAlerts(base).liveFormAlerts).toEqual([]);
     const rows = wardLiveFormAlerts({ ...base, longStayNoPlanCount: 2 }).liveFormAlerts;
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ key: "long-stay-no-plan", tone: "info" });
-    expect(rows[0]?.text).toContain("2 stays have reached 7 days");
+    expect(rows[0]).toMatchObject({ key: "no-expected-date", tone: "info" });
+    expect(rows[0]?.text).toContain("2 stays have been here 48 hours or more");
+    expect(rows[0]?.text).toContain("A prompt only");
     expect(rows[0]?.text).toContain("Clears when an expected discharge date is recorded");
   });
 });

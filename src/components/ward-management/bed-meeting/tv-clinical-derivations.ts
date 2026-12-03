@@ -12,6 +12,7 @@ import {
   elapsedOpenMinutes,
   isUnderAForm,
 } from "@/components/ward-management/ed/ed-home-derivations";
+import { needsExpectedDatePrompt } from "@/components/ward-management/ward-stranded";
 import { movementMedicalClearance } from "@/components/ward-management/ed/ed-screen-model";
 import {
   currentLegalDueAt,
@@ -282,7 +283,10 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
               }
             : pulled
               ? null
-              : { text: "No date set" };
+              : needsExpectedDatePrompt(admission, now)
+                ? // D-339 item 4: the same 48 hour rule as the ward board; a prompt only.
+                  { text: "No date set" }
+                : null;
 
       const arrivedToday = pulled || (admission.arrivedAt !== null && dayOf(admission.arrivedAt) === today);
       const row: WardClinicalRow = {

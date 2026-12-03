@@ -802,13 +802,13 @@ export const MORE_PAGES: readonly Around[] = [
       {
         target: id("bed-meeting-agenda-ed-waits"),
         title: "The lists",
-        body: "Longest ED waits, pulled beds soonest to expire, stranded stays, out of area and closed beds past review.",
+        body: "Longest ED waits, pulled beds soonest to expire, stranded stays, discharges today and tomorrow (with any held-up reason), out of area and closed beds past review.",
       },
       {
         acts: ["RECORD_BED_MEETING_ACTION"],
         target: id("bed-meeting-add-action"),
         title: "Add an action",
-        body: "Action on a row records what was agreed for that person, with an owner and when it is due.",
+        body: "Action on a row records what was agreed for that person, with an owner and when it is due. Actions include Escalate to executive on call and Review bed closure.",
       },
       {
         target: id("bed-meeting-agenda-referrals"),
