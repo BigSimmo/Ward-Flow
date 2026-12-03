@@ -15,7 +15,7 @@ describe("AUD-A11Y-02 / TASK-L6-07: explanatory disabled button static guard", (
             disabled={unavailable}
             aria-describedby="why-unavailable"
           >
-            Accept in principle
+            Accept
           </button>
         );
       }
@@ -43,7 +43,7 @@ describe("AUD-A11Y-02 / TASK-L6-07: explanatory disabled button static guard", (
                 if (disabled) return;
               }}
             >
-              Accept in principle
+              Accept
             </button>
             <button type="button" disabled={disabled}>
               Plain disabled without aria-describedby

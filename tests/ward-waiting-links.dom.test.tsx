@@ -45,7 +45,7 @@ describe("the Delays board's saved views", () => {
     window.history.replaceState(null, "", "/bedchart/waiting?view=form");
     withProvider(<DelaysScreen />);
     // Simplification mock-up (26 Nov 2026): the saved views live in the list head's Filters menu.
-    expect(viewItem(/^Form due within 3\s?h/u)).toHaveAttribute("aria-checked", "true");
+    expect(viewItem(/^Form ends within 3\s?h/u)).toHaveAttribute("aria-checked", "true");
     closeMenu();
     const [shown, total] = shownCount().split(" of ").map(Number);
     expect(shown).toBeLessThan(total!);

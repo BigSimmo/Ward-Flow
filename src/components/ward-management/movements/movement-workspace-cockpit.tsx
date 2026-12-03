@@ -294,7 +294,7 @@ export function MovementWorkspaceCockpit({
       ? [
           {
             at: deadline,
-            label: `The deadline on the ${legalFormNameLabelFirst(patient.legalForm)} passed`,
+            label: `The end time of the ${legalFormNameLabelFirst(patient.legalForm)} passed`,
           },
         ]
       : []),
@@ -729,7 +729,7 @@ export function MovementWorkspaceCockpit({
             />
             {deadline !== undefined && patient.legalForm ? (
               <WardFigure
-                label={`Deadline on the ${legalFormNameLabelFirst(patient.legalForm)}`}
+                label={`End time of the ${legalFormNameLabelFirst(patient.legalForm)}`}
                 value={typedClock(deadline, now, dayZero)}
                 flagged={flagged.has("deadline")}
                 sub={isClockBreached(deadline, now) ? "Ended" : "Ends"}

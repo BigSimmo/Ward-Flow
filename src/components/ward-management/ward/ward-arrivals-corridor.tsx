@@ -32,7 +32,7 @@ import {
 import { restrictionNotice, eligibilityWarning } from "@/components/ward-management/ward-derivations";
 import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
 const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
-  ACCEPT_IN_PRINCIPLE: "Accept in principle",
+  ACCEPT_IN_PRINCIPLE: "Accept",
   PULL_PATIENT: "Pull the bed",
   PATIENT_ARRIVED: "Record arrival",
   RELEASE_HELD_BED: "Release pulled bed",
@@ -168,6 +168,8 @@ export function WardArrivalsCorridor({
   const confirmArrival = (
     movement: Movement,
     exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason },
+    /** D-339 item 3: the typed real time of an arrival done on paper during a recorded outage. */
+    happenedAt?: number,
   ) => {
     priorRejectionCountRef.current = rejections.length;
     const unitId = unit.id;
@@ -179,6 +181,7 @@ export function WardArrivalsCorridor({
         movementId: movement.id,
         actingUnitId: unitId,
         ...(exception ? { exception } : {}),
+        ...(happenedAt === undefined ? {} : { happenedAt }),
       },
       {
         success: arrivalRecordedWords(resolvePatientIdentity(movement).displayName, movement, beds),
@@ -676,9 +679,10 @@ export function WardArrivalsCorridor({
         wardName={unit.name}
         comingFrom={arriveConfirmMovement ? originPlaceLabel(arriveConfirmMovement) : undefined}
         onClose={() => setArriveConfirmId(null)}
-        onConfirm={() => {
+        enteredLate
+        onConfirm={(late) => {
           setArriveConfirmId(null);
-          if (arriveConfirmMovement) confirmArrival(arriveConfirmMovement);
+          if (arriveConfirmMovement) confirmArrival(arriveConfirmMovement, undefined, late.happenedAt);
         }}
       />
     </section>

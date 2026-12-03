@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { CurrentBookingPull } from "./helpers/ward-current-pull";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,7 +78,9 @@ describe("F-57: Home pull", () => {
         </WardFlowProvider>
       </ToastProvider>,
     );
-    const [first] = acceptedReferralsAwaitingPull(flow!.referrals, flow!.units, flow!.movements);
+    const first = acceptedReferralsAwaitingPull(flow!.referrals, flow!.units, flow!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     expect(first, "the seed has an accepted referral with no bed pulled").toBeDefined();
     const row = screen
       .getByTestId("home-accepted-to-pull")
@@ -187,6 +190,7 @@ describe("F-57: the patient page's Transport panel", () => {
     render(
       <ToastProvider>
         <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <CurrentBookingPull movementId={"WF-004"} />
           <PatientNowScreen movementId="WF-004" />
         </WardFlowProvider>
       </ToastProvider>,

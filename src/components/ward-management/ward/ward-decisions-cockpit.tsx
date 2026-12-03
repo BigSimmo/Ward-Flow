@@ -60,6 +60,7 @@ export interface WardDecisionsCockpitProps {
   rollupOverdue?: boolean;
   rollupConfirmed?: boolean;
   rollupTimeLabel?: string;
+  rollupConfirmedAtLabel?: string;
   plannedDischarges?: number;
   onConfirmRollup?: () => void;
   staffingFact?: string;
@@ -160,6 +161,7 @@ export function WardDecisionsCockpit({
   rollupOverdue = false,
   rollupConfirmed = false,
   rollupTimeLabel = "09:30",
+  rollupConfirmedAtLabel,
   plannedDischarges = 0,
   onConfirmRollup,
   staffingFact,
@@ -188,6 +190,7 @@ export function WardDecisionsCockpit({
       rollupOverdue={rollupOverdue}
       rollupConfirmed={rollupConfirmed}
       rollupTimeLabel={rollupTimeLabel}
+      rollupConfirmedAtLabel={rollupConfirmedAtLabel}
       plannedDischarges={plannedDischarges}
       onConfirmRollup={onConfirmRollup}
       staffingFact={staffingFact}
@@ -206,6 +209,7 @@ function Queue({
   rollupOverdue,
   rollupConfirmed,
   rollupTimeLabel,
+  rollupConfirmedAtLabel,
   plannedDischarges,
   onConfirmRollup,
   staffingFact,
@@ -219,6 +223,7 @@ function Queue({
   rollupOverdue: boolean;
   rollupConfirmed: boolean;
   rollupTimeLabel: string;
+  rollupConfirmedAtLabel?: string;
   plannedDischarges: number;
   onConfirmRollup?: () => void;
   staffingFact?: string;
@@ -332,7 +337,7 @@ function Queue({
           data-testid="ward-confirm-morning-rollup-btn"
           onClick={onConfirmRollup}
         >
-          Confirm numbers
+          Confirm morning numbers
         </button>
       ) : undefined,
     });
@@ -351,7 +356,10 @@ function Queue({
       group: "done",
       tone: "success",
       title: `Morning bed numbers confirmed (due ${rollupTimeLabel})`,
-      sub: `${plannedDischarges} ${plannedDischarges === 1 ? "discharge" : "discharges"} planned today`,
+      sub: joinSub(
+        rollupConfirmedAtLabel ? `Recorded ${rollupConfirmedAtLabel}` : undefined,
+        `${plannedDischarges} ${plannedDischarges === 1 ? "discharge" : "discharges"} planned today`,
+      ),
       testId: "ward-morning-rollup-confirmed-banner",
     });
   }

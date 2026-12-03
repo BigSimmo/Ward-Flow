@@ -241,7 +241,7 @@ export function renderEdRowFacts(row: EdBoardRowModel, ctx: EdScreenContext) {
             className={styles.cardMeta}
             data-testid={`ward-ed-legal-form-expiry-history-${movement.id}`}
           >
-            {`Extension recorded ${formatInstantWithDay(entry.at, now)}: new expiry ${typedClock(entry.dueAt, now, ctx.dayZero)}`}
+            {`Extension recorded ${formatInstantWithDay(entry.at, now)}: new end time ${typedClock(entry.dueAt, now, ctx.dayZero)}`}
           </p>
         ))}
     </>

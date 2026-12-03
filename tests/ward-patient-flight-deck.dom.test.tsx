@@ -54,7 +54,7 @@ function referAndAccept(): number {
   fireEvent.click(screen.getByLabelText("Placement checked with the ward"));
   fireEvent.click(refer);
   expect(screen.getByTestId("live-stage")).toHaveTextContent("destination_review");
-  fireEvent.click(screen.getByRole("button", { name: /^Accept bed at / }));
+  fireEvent.click(screen.getByRole("button", { name: /^Accept at / }));
   expect(screen.getByTestId("live-stage")).toHaveTextContent("accepted_awaiting_bed");
   expect(screen.getByRole("heading", { name: "Receiving ward and transport" })).toHaveFocus();
   return Number(screen.getByTestId("live-bed-count").textContent);
@@ -232,13 +232,17 @@ describe("unified Patient Now clinical flight deck", () => {
     // The bed gate's action opens the placement work as the Destination sheet (device audit 11 Oct 2026).
     expect(screen.getByRole("dialog", { name: "Destination and placement" })).toBeInTheDocument();
   });
-  it("opens the ward shortlist directly from a task referral action", async () => {
+  it("keeps Legal now and Fit to travel visible before opening placement from a task link", async () => {
     const { default: Page } = await import("@/app/bedchart/movements/[movementId]/page");
     const page = await Page({
       params: Promise.resolve({ movementId: encodeRecordAddress("WF-012") }),
       searchParams: Promise.resolve({ taskAction: "refer" }),
     });
     render(<WardFlowProvider initialNow={NOW_ANCHOR}>{page}</WardFlowProvider>);
+    expect(screen.queryByRole("dialog", { name: "Destination and placement" })).toBeNull();
+    expect(screen.getByText("Legal now", { exact: true })).toBeVisible();
+    expect(screen.getByText("Fit to travel", { exact: true })).toBeVisible();
+    fireEvent.click(screen.getByTestId("ward-patient-destination-row"));
     expect(screen.getByRole("region", { name: "Ask wards" })).toBeVisible();
   });
   it("opens coordination contacts directly from a task contact action", async () => {

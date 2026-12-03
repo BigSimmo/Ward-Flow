@@ -7,6 +7,7 @@ import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-fo
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { currentCareContactCompleted } from "../ward-care-journey";
+import { followUpWithinWindowCheck } from "../discharges/discharge-follow-up-check";
 import type { DischargeOpenHandle } from "../ward-discharge-records";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
@@ -335,9 +336,11 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   const identityOf = (subject: PatientResolutionSubject) =>
     patientIdentityLine(resolveSubjectPatient(subject, umrnLookup));
   const demoUmrnOf = (patientId: string) =>
-    DEMO_COMMUNITY_CASELOAD.find((row) => row.patientId === patientId)?.umrn ??
-    DEMO_COMMUNITY_UMRNS[patientId] ??
-    UMRN_NOT_RECORDED;
+    sharedWorkspace
+      ? UMRN_NOT_RECORDED
+      : (DEMO_COMMUNITY_CASELOAD.find((row) => row.patientId === patientId)?.umrn ??
+        DEMO_COMMUNITY_UMRNS[patientId] ??
+        UMRN_NOT_RECORDED);
   const team =
     communityTeamById(teamId) ??
     (teamId === "fremantle" || teamId === "alma-street" ? communityTeamById("alma-street-fremantle") : null);
@@ -767,7 +770,15 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     (a) =>
       followUpFilter === "all" ||
       (followUpFilter === "missing_arrangement"
-        ? a.followUp?.state !== "arranged"
+        ? // D-332 item 9: "arranged, no date" is not done; the 7-day window check decides.
+          followUpWithinWindowCheck({
+            followUp: a.followUp,
+            careJourney: a.careJourney,
+            leftAt: a.leftAt,
+            expectedDischargeAt: a.expectedDischargeAt,
+            now,
+            onCto: false,
+          }).warning
         : !currentCareContactCompleted(a.careJourney)),
   );
   const unattributable = admissionsWithNoCommunityTeam(source, sourceReferrals);
@@ -845,7 +856,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   const usesDemoReferrals = isDemoMode && !hasAnyReferralsForTeam;
   // Audit B2 (5 Nov 2026): the Midland page lists the mock-up team's referrals, so its hero, tab and
   // phone figures count those same open referrals, and a decision lowers every count at once.
-  const midlandToAnswer = openReferrals(MIDLAND_REFERRALS, midlandDecisions).length;
+  const midlandToAnswer = sharedWorkspace ? 0 : openReferrals(MIDLAND_REFERRALS, midlandDecisions).length;
   const waitingCount = midlandDemo
     ? midlandToAnswer
     : usesDemoReferrals

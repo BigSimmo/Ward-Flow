@@ -20,6 +20,7 @@ import { daysInBed } from "@/components/ward-management/ward-admissions";
 import { daysBetween } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
+import { transportBookingHoldRefusal } from "@/components/ward-management/ward-bed-hold";
 import { communityDeclineBlockedReason } from "@/components/ward-management/community/community-blocked-reasons";
 import { UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
 import { COMMUNITY_DECLINE_REASONS } from "@/components/ward-management/ward-model";
@@ -247,6 +248,8 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                   admission.movementId !== null &&
                   movement !== undefined &&
                   transport === undefined;
+                const holdRefusal = canBook ? transportBookingHoldRefusal(movement, now) : undefined;
+                const holdRefusalId = `ward-community-booking-hold-${admission.id}`;
                 const person = phonePerson(admission.patientId);
                 const stayDays = daysInBed(admission, now);
                 const patientId = admission.patientId;
@@ -285,11 +288,22 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                   value: stayDays === null ? "Not arrived" : `${stayDays}d`,
                   time: bedStateLabel(admission),
                   onSelect: patientId !== null ? () => openDossier(patientId) : undefined,
-                  action: canBook
-                    ? { label: "Record booking", onAction: () => openTransportBook(admission.movementId!) }
-                    : ownBooking
-                      ? { label: "Cancel booking", onAction: () => openTransportCancel(admission.movementId!) }
-                      : undefined,
+                  action:
+                    canBook && !holdRefusal
+                      ? { label: "Record booking", onAction: () => openTransportBook(admission.movementId!) }
+                      : ownBooking
+                        ? { label: "Cancel booking", onAction: () => openTransportCancel(admission.movementId!) }
+                        : undefined,
+                  controls: holdRefusal ? (
+                    <>
+                      <Button size="sm" aria-disabled="true" aria-describedby={holdRefusalId}>
+                        Record booking
+                      </Button>
+                      <p id={holdRefusalId} className={phoneCss.rowNote}>
+                        {holdRefusal}
+                      </p>
+                    </>
+                  ) : undefined,
                   note:
                     transport === undefined
                       ? acceptedNote

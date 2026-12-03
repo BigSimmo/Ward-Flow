@@ -215,7 +215,7 @@ export class SharedWorkspaceClient {
   /** Offline: queued saves stay, pinned to the board they were made on (`pinToBoard`), and say so. */
   private holdQueued() {
     this.offlineHold = this.pendingOffline = true;
-    pinToBoard(this.queue, this.sheetSeen, this.held(), true);
+    pinToBoard(this.queue, this.sheetSeen, this.held(), true, this.ownSeen);
     for (const queued of this.queue) this.settle(queued.commandId, "failed", saveProblem("heldOffline"));
   }
   /** P058: a conflict cancels only the queued actions on its own record; the rest still go. */
@@ -906,6 +906,7 @@ export class SharedWorkspaceClient {
       }
       if (restored && (this.view.snapshot || this.view.executiveSnapshot)) {
         pinToBoard(this.queue, this.sheetSeen, this.held(), false);
+        this.ownSeen.clear();
         [this.headRevision, this.needsRefresh] = [0, true];
         return this.publish({ snapshot: null, workspaceId, status: "loading", error: null });
       }
@@ -1065,7 +1066,7 @@ export class SharedWorkspaceClient {
     // Made while offline: pinned now, before a resend can adopt a newer board.
     this.recoveryWrite(commandId, "queued");
     if (this.offlineHold)
-      pinToBoard(this.queue.slice(-1), this.sheetSeen, this.held(), this.view.status === "unavailable");
+      pinToBoard(this.queue.slice(-1), this.sheetSeen, this.held(), this.view.status === "unavailable", this.ownSeen);
     // #817: a poll in flight is stopped (reads change nothing) so the save goes now, not after it.
     this.pollAbort?.abort();
     this.publish({});

@@ -863,6 +863,7 @@ export function recordExtrasFor(
   patientId: string | undefined,
   boardDay: Date = todaysSampleDay(),
 ): RecordExtras | undefined {
+  if (process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true") return undefined;
   return patientId ? extrasOn(boardDay)[patientId] : undefined;
 }
 

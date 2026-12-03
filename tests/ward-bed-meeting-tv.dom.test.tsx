@@ -745,11 +745,50 @@ describe("the ward and ED TV views", () => {
     online.mockRestore();
   });
 
-  it("says a local screen updates in this browser only (TV-07) and keeps its prototype mark in the header (TV-08)", () => {
+  it("labels the local demo board clock and keeps its prototype mark in the header", () => {
     renderTv();
-    expect(screen.getByTestId("bed-meeting-tv-as-at")).toHaveTextContent("updates on its own, this browser only");
+    expect(screen.getByTestId("bed-meeting-tv-as-at")).toHaveTextContent(/^Demo · Board time · \d{1,2}:\d{2} [ap]m$/u);
     const header = screen.getByTestId("bed-meeting-tv").querySelector("header");
     expect(header).toHaveTextContent("Synthetic prototype, not for clinical use");
+  });
+
+  it.each([
+    ["bed meeting", {}],
+    ["ward flow", { ward: "rph-adult-secure" }],
+    ["ward clinical", { ward: "rph-adult-secure", board: "clinical" }],
+    ["ED flow", { ed: "rph-ed" }],
+    ["ED clinical", { ed: "rph-ed", board: "clinical" }],
+  ] as const)("shows the paused demo clock on %s, with offline taking priority", (_name, props) => {
+    const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
+    function Clock() {
+      const { boardClockPause } = useWardFlow();
+      return <button onClick={boardClockPause?.toggle}>Toggle Board time</button>;
+    }
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Clock />
+        <BedMeetingTvScreen {...props} />
+      </WardFlowProvider>,
+    );
+    const asAt = () => screen.getByTestId("bed-meeting-tv-as-at");
+    const initial = asAt().textContent;
+    expect(initial).toMatch(/^Demo · Board time · \d{1,2}:\d{2} [ap]m$/u);
+    const toggle = () => fireEvent.click(screen.getByRole("button", { name: "Toggle Board time" }));
+    toggle();
+    expect(asAt()).toHaveTextContent(initial!.replace("Board time", "Board time paused"));
+    expect(screen.queryByTestId("tv-live")).toBeNull();
+
+    online.mockReturnValue(false);
+    act(() => window.dispatchEvent(new Event("offline")));
+    expect(asAt()).toHaveTextContent(/^Demo · Last updated .* · offline, not updating$/u);
+    expect(asAt()).not.toHaveTextContent("paused");
+
+    online.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(asAt()).toHaveTextContent("Board time paused");
+    toggle();
+    expect(asAt()).toHaveTextContent(initial!);
+    online.mockRestore();
   });
 
   it("names a long wait in words, in a neutral colour (TV-10, D-24 restored by D-194)", () => {

@@ -74,6 +74,35 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for the D-332 follow-up (3 December 2026), after main was merged in: `patients/patient-now-screen.tsx`, `referrals/use-ward-referral-drawer-state.ts`, `ward-flow-bed-events.ts`, `ward-flow-event-roles.ts`, `ward-flow-events.ts`, `ward-flow-record-legal-events.ts`, `ward-flow-reducer.ts` and `ward-inbox-reducer.ts`. New: the `CHANGE_LEAVE_RETURN_TIME` event (ward and coordinator, keeps the earlier return time on the leave bed), a typed CTO end time, the inbox snooze counting a missing legal status as on an order, and the referral send waiting for a risk answer. In `patient-now-screen.tsx` the leave, ED, return and discharge saves now share one helper, so each of its eight cited lines was re-pointed at that action's own dispatch line. No other dispatch, payload, role or guard changed.
+
+Source digests re-reviewed again for two D-332 review fixes (3 December 2026): `ward-flow-record-legal-events.ts`, `ward-flow-storage-validation.ts`, `ward-patients.ts`, `ward-legal-order-rules.ts` and `movements/movement-workflow-actions.tsx`. An ended community treatment order now keeps its typed end time when the next order is recorded, and a same-code continuation with no end time now says the earlier end time will no longer be shown. Cited lines were mapped by a line diff and none sat on a changed line.
+
+Source digests re-reviewed a third time for the D-332 CI fixes (3 December 2026): in `patients/patient-now-screen.tsx` each stay change now calls `dispatch` with its own literal event type inside the shared helper, so every cited line was re-pointed at its `type:` line; `ward/ward-pull-then-arrive.tsx` reads the risks from the ward's own inbox entry only. No event, payload, role or guard changed.
+
+Source digest re-reviewed for the ED deterioration bed fix (D-332, 3 December 2026): `ward-flow-reducer.ts`. Releasing a seeded stage-only hold (no reservation row) no longer raises the Ready figure past the empty bed numbers; it records the disagreement for re-confirmation instead, and on an all-locked ward the released bed counts as locked. Cited lines were mapped by a line diff and none sat on a changed line.
+
+Source digests re-reviewed for the mental health safety audit (D-332, 3 December 2026, 5 cited files). Baseline was `main` at `e75c8338b`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- `movement-workflow-actions.tsx`, `legal-forms-sheets.tsx`: a continuation or new form that replaces an end time in force now says so beside the form. It never blocks, and no dispatch, payload or role changed.
+- `ward-screen.tsx`, `ward-eligibility.ts`: the pull sheet takes the whole unit and the specialling gate is exported. No dispatch, role or guard changed.
+- `community-screen.tsx`: lines moved only.
+
+Source digests re-reviewed for the audit remediation PR (3 December 2026, 6 cited files). Baseline was `main` at `e75c8338b`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- Reviewed again on 3 December against the 19 October access ruling. A new journey for an accepted ED or ambulance referral requires coverage of both the sending ED and the accepting ward. The ward placement form and shared pull form explain who can start it when either place is outside the desk. Community journeys have no sending ED. Reopening a linked journey still uses its existing pull checks. The release action and ED arrival recording rule are unchanged.
+- Reviewed the source references for the shared command access check. The same record and meeting-subject checks now also identify stale-save candidates in the backend. The authorised targets and refusal order are unchanged.
+- `ward-flow-bed-events.ts`: `EVALUATE_LEAVE_BED_WARNINGS` returns the same state when it warns nobody. What it records and sends is unchanged.
+- `ward-flow-protected-record-events.ts`: a comment only (seeded governance entries are reviewable in demo mode only).
+- `ward-flow-reducer.ts`: the demo overlays moved to `ward-seed-demo-overlays.ts`, which skips them in a live shared build. No event, role or guard changed.
+- `community-screen.tsx`: a shared workspace shows no demo UMRN and no Midland demo count. No dispatch, payload or role changed.
+
+Source digests re-reviewed for D-328 (2 December 2026, full wards accept and wait for a bed, 8 cited files). Baseline was `main` at `ce5452fb6`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
+
+- `ward-flow-referral-answer-events.ts`, `ward-flow-reducer.ts`, `ward-eligibility.ts`: `ACCEPT_REFERRAL` with no bed number and `ACCEPT_IN_PRINCIPLE` set the bed-count checks aside when the only bed failure is no ready bed or no locked bed free. `HOLD_REFERRAL_BED` and `PULL_PATIENT` still check every gate. No role or place rule changed.
+- `ward-flow-referral-send-events.ts`, `ward-flow-referral-ask-events.ts`: `REFER_TO_UNITS` and `ASK_MORE_WARDS` may ask a ward that fits with no bed now. A closed ward is still refused.
+- `referrals/referral-match.tsx`, `coordinator/shortlist-panel.tsx`, `patients/patient-transit-operations.tsx`: such a ward is choosable and reads "waits for a bed". No other dispatch changed.
+
 Source digests re-reviewed for item 2c (1 December 2026, D-322 2c). Baseline was this branch after #1751; cited lines were mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
 - `ward-flow-referral-send-events.ts`: `RAISE_REFERRAL` now writes `edArrivalNotRecorded` when a request is raised at an ED with no arrival typed and none recorded on a continued acceptance. `RECORD_ED_ARRIVAL_TIME` clears it, keeps no raise time as an arrival, takes an Undo guard (`expectedArrivedAt`) and, for the Undo of an added time, `restoreNotRecorded`. No role, place rule or other event changed.

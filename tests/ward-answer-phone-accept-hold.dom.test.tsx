@@ -47,11 +47,11 @@ describe("ward answer phone sheet: the pull time limit starts on the standard li
     expect(choices).toHaveLength(2);
     expect(within(hold).getByRole("button", { name: /standard$/ })).toHaveAttribute("aria-pressed", "true");
     expect(within(hold).getByRole("button", { name: /extra travel$/ })).toHaveAttribute("aria-pressed", "false");
-    expect(within(sheet).getByRole("button", { name: "Accept in principle" })).not.toHaveAttribute("aria-disabled");
+    expect(within(sheet).getByRole("button", { name: "Accept" })).not.toHaveAttribute("aria-disabled");
 
     fireEvent.click(within(hold).getByRole("button", { name: /extra travel$/ }));
     expect(within(hold).getByRole("button", { name: /extra travel$/ })).toHaveAttribute("aria-pressed", "true");
-    const ready = within(sheet).getByRole("button", { name: "Accept in principle" });
+    const ready = within(sheet).getByRole("button", { name: "Accept" });
     expect(ready).not.toHaveAttribute("aria-disabled");
     fireEvent.click(ready);
     const accepts = dispatch.mock.calls.map(([event]) => event).filter((event) => event.type === "ACCEPT_IN_PRINCIPLE");
@@ -83,7 +83,7 @@ describe("ward answer phone sheet: the pull time limit starts on the standard li
     expect(sheet.textContent).not.toContain("This patient");
     const fact = within(sheet).getByText("Patient").nextElementSibling;
     expect(fact?.textContent).toBe(name);
-    expect(screen.getByRole("dialog", { name: "Accept in principle" })).toHaveAccessibleDescription(
+    expect(screen.getByRole("dialog", { name: "Accept referral" })).toHaveAccessibleDescription(
       expect.stringContaining(name),
     );
   });

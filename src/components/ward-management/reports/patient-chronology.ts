@@ -19,6 +19,7 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { enteredOfflineNote, type EventLogEntry } from "@/components/ward-management/ward-event-log";
+import { enteredLateNote, readHappenedAt } from "@/components/ward-management/ward-entered-late";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import {
   eventHistoryWording,
@@ -231,7 +232,7 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Examination outcome recorded": ["RECORD_EXAMINATION"],
     "Medical clearance recorded": ["RECORD_MOVEMENT_MEDICAL_CLEARANCE", "RECORD_MEDICAL_CLEARANCE"],
     "Form extension recorded": ["RECORD_COUNTRY_EXTENSION", "RECORD_LEGAL_FORM_EXPIRY"],
-    "Form expiry recorded": ["RECORD_LEGAL_FORM_EXPIRY", "RECORD_LEGAL_FORM_CONTINUATION"],
+    "Form end time recorded": ["RECORD_LEGAL_FORM_EXPIRY", "RECORD_LEGAL_FORM_CONTINUATION"],
     "Form receipt time corrected": ["CORRECT_LEGAL_FORM_RECEIPT"],
     "Arrival details recorded": ["SET_ARRIVAL_DETAILS"],
     "Arrival details updated": ["SET_ARRIVAL_DETAILS"],
@@ -480,8 +481,8 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
     add({
       recordedAt: finite(expiry.at),
       who: whoLabel(expiry.by),
-      action: expiry.basis === "extension" ? "Form extension recorded" : "Form expiry recorded",
-      after: `Typed expiry ${formatSheetMoment(expiry.dueAt, dayZero, { includeYearAndZone: true, zone })}`,
+      action: expiry.basis === "extension" ? "Form extension recorded" : "Form end time recorded",
+      after: `Typed end time ${formatSheetMoment(expiry.dueAt, dayZero, { includeYearAndZone: true, zone })}`,
     });
   }
   for (const correction of movement.legalFormReceiptCorrections ?? []) {
@@ -798,13 +799,20 @@ function auditRows(
       record,
       recordedAt: finite(event.at),
       who: historyActorLabel(event.actor, { unit: unitName }),
-      action: `${wording}${outcome}`,
+      action: `${wording}${outcome}${auditLateNote(event)}`,
       eventTypes: [dedupeType(event.action, event.actor.role)],
       ...(event.action === "RECORD_OBSERVATION_LEVEL" ? { observationAccepted: event.outcome === "accepted" } : {}),
       ...auditBeforeAfter(event, dayZero, zone),
     });
   }
   return rows;
+}
+
+/** D-339 item 3: an arrival or discharge entered late names when it really happened. */
+function auditLateNote(event: AuditEvent): string {
+  const happenedAt = event.outcome === "accepted" ? readHappenedAt(event.details) : null;
+  const at = finite(event.at);
+  return happenedAt === null || at === null ? "" : `. ${enteredLateNote(happenedAt, at)}`;
 }
 
 function logRecord(entry: EventLogEntry, ids: PatientChronology["recordIds"], units: readonly Unit[]): string | null {
@@ -925,11 +933,13 @@ export function patientChronology(input: ChronologyInput): PatientChronology {
     // H1 (D-210 (Josh, 14 Nov 2026), ruling 1): a step that waited happened when the person acted
     // and was written down when it reached the server.
     const sentAt = entry.accepted ? finite(entry.sentAt) : null;
+    const late = entry.accepted && at !== null ? readHappenedAt(entry) : null;
     const action = !entry.accepted
       ? `${wording} (refused)`
-      : sentAt !== null && at !== null
-        ? `${wording} (${enteredOfflineNote(sentAt, at)})`
-        : wording;
+      : `${sentAt !== null && at !== null ? `${wording} (${enteredOfflineNote(sentAt, at)})` : wording}${
+          // D-339 item 3: a step typed in after an outage names when it really happened.
+          late !== null && at !== null ? `. ${enteredLateNote(late, at)}` : ""
+        }`;
     drafts.push({
       draft: {
         record,

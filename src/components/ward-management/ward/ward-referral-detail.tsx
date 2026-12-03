@@ -34,7 +34,7 @@ import {
   type ReferralIntakeDetails,
 } from "@/components/ward-management/referrals/referral-submission";
 import { documentLabel } from "@/components/ward-management/referrals/referral-document-links";
-import { riskFlagLabel } from "@/components/ward-management/referrals/referral-risk-flags";
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import { FIT_TO_CHECK_HEADING, fitToCheck, referralFit, type ReferralFit } from "./ward-referral-fit";
 import styles from "./ward-referral-detail.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
@@ -512,7 +512,7 @@ function ReferralDetailFooter({
         data-testid={`ward-referral-detail-accept-${movementId}`}
         onClick={blocked ? ignoreUnavailableActivation : onAccept}
       >
-        Accept in principle
+        Accept
       </Button>
     </div>
   );

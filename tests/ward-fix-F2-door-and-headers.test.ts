@@ -20,7 +20,7 @@ function requestFor(path: string): NextRequest {
 describe("A15-03 noindex on the files that skip the door", () => {
   it("tells crawlers to stay away from screenshots, app images and the manifest", async () => {
     const rules = (await (await loadNextConfig()).headers?.()) ?? [];
-    for (const source of ["/screenshots/:path*", "/icons/:path*", "/manifest.webmanifest"]) {
+    for (const source of ["/screenshots/:path*", "/icons/:path*", "/manifest.webmanifest", "/sign-in"]) {
       const rule = rules.find((entry) => entry.source === source);
       expect(rule?.headers, source).toContainEqual({ key: "X-Robots-Tag", value: "noindex, nofollow" });
     }

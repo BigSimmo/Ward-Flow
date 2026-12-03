@@ -12,10 +12,12 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { declinesByReason } from "@/components/ward-management/statistics/statistics-derivations";
+import { medianOf } from "@/components/ward-management/ward-statistics";
 import { occupiedBeds } from "@/components/ward-management/statistics/statistics-occupancy";
 import { edInpatientWaitEnd, isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { reasonLabel } from "./patient-chronology";
+import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 
 /**
  * WEEKLY OPERATIONS REPORT — read-only figures for one calendar week (Monday to Sunday), derived
@@ -103,6 +105,19 @@ export type WeeklyReport = {
   };
   declines: { placement: number; referral: number; byReason: ReasonCount[] };
   overrides: { placement: number; referral: number; byReason: ReasonCount[] };
+  /**
+   * Referral pressure (D-331). Wards run near full, so a referral often goes to a ward with no bed.
+   * `waitedForBed`: people a ward put on its wait list (answered "waitlisted") during the week, once
+   * each. `onWaitListsNow`: people on a ward wait list at this moment, whatever week is chosen.
+   * `acceptedToBed`: for referrals accepted during the week that have since reached a bed, the typical
+   * (median) minutes from acceptance to arrival; `null` when none has arrived yet. Accepted referrals
+   * still waiting for a bed are not in it, so a recent week reads short.
+   */
+  referralPressure: {
+    waitedForBed: number;
+    onWaitListsNow: number;
+    acceptedToBed: { medianMinutes: number | null; arrived: number };
+  };
   occupancy: {
     beds: number;
     occupiedBedDays: number;
@@ -170,6 +185,26 @@ function dischargeDatesRecordedFrom(
     return { recordedFrom: Number.isFinite(earliestAfter) ? (earliestAfter as Instant) : null, unmeasuredStays };
   }
   return { recordedFrom: latestInWeek > week.start ? (latestInWeek as Instant) : null, unmeasuredStays };
+}
+
+/** The headline figures as text or numbers, for the "Last week" line beside each (D-331). */
+export function headlineFigures(
+  report: {
+    edWaits: { count: number | string };
+    outOfArea: { bedDays: number };
+    delayedDischarge: { bedDays: number; recordedFrom: Instant | null };
+    occupancy: { averagePercent: number | null };
+  },
+  week: ReportWeek,
+) {
+  const delayedUnknown =
+    report.delayedDischarge.recordedFrom !== null && report.delayedDischarge.recordedFrom >= week.countedEnd;
+  return {
+    edWaits: report.edWaits.count,
+    outOfAreaDays: report.outOfArea.bedDays,
+    delayedDays: delayedUnknown ? "—" : report.delayedDischarge.bedDays,
+    occupancy: report.occupancy.averagePercent === null ? "—" : `${report.occupancy.averagePercent}%`,
+  };
 }
 
 export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWeek): WeeklyReport {
@@ -271,6 +306,29 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
     ),
   );
 
+  const waitedForBed = new Set<string>();
+  let onWaitListsNow = 0;
+  const toBedMinutes: number[] = [];
+  for (const movement of movements) {
+    if (movement.referralAnswerHistory?.some((entry) => entry.answer === "waitlisted" && inWeek(entry.at, week)))
+      waitedForBed.add(movement.id);
+    // Only a wait list answer that still stands: the reducer keeps the marker after a withdrawal or
+    // a later decline, so the marker alone is history, not membership.
+    if (
+      !movement.closure &&
+      movement.acceptedUnitId === undefined &&
+      (movement.waitlistedUnitIds ?? []).some((unitId) => waitlistStands(movement, unitId))
+    )
+      onWaitListsNow += 1;
+    if (inWeek(movement.acceptedAt, week)) {
+      const arrivals = admissions
+        .filter((admission) => admission.movementId === movement.id && admission.arrivedAt !== null)
+        .map((admission) => admission.arrivedAt as Instant)
+        .filter((at) => Number.isFinite(at) && at >= (movement.acceptedAt as Instant));
+      if (arrivals.length > 0) toBedMinutes.push(Math.min(...arrivals) - (movement.acceptedAt as Instant));
+    }
+  }
+
   const beds = units.reduce((sum, unit) => sum + unit.beds, 0);
   const countedMinutes = Math.max(0, week.countedEnd - week.start);
 
@@ -306,6 +364,11 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
           addressing.acceptOverrideReason ? [addressing.acceptOverrideReason] : [],
         ),
       ]),
+    },
+    referralPressure: {
+      waitedForBed: waitedForBed.size,
+      onWaitListsNow,
+      acceptedToBed: { medianMinutes: medianOf(toBedMinutes), arrived: toBedMinutes.length },
     },
     occupancy: {
       beds,

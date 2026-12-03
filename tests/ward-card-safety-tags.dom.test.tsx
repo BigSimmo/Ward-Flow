@@ -5,7 +5,7 @@ import { CardSafetyTags } from "@/components/ward-management/patients/card-safet
 import { interpreterRequired } from "@/components/ward-management/patients/patient-flight-header";
 import { interpreterLanguageRequired } from "@/components/ward-management/patients/patient-interpreter";
 import { referralCardFlags } from "@/components/ward-management/patients/patient-referral-safety";
-import { RISK_FLAG_LABELS } from "@/components/ward-management/referrals/referral-risk-flags";
+import { RISK_FLAG_LABELS } from "@/components/ward-management/referral-risk-flags";
 import { REFERRAL_RISK_FLAGS } from "@/components/ward-management/referrals/referral-submission";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";

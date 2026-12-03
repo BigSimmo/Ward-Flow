@@ -63,11 +63,13 @@ The test fails when a test mocks a module not in this list. Add it here, and to 
 @/components/ward-management/shell/ward-access-store
 @/components/ward-management/shell/ward-activity-panel-store
 @/components/ward-management/shell/ward-command-activity
+@/components/ward-management/shell/ward-act-now-notifications
 @/components/ward-management/shell/ward-desk-early
 @/components/ward-management/shell/ward-drawer-bus
 @/components/ward-management/shell/ward-feature-flag-store
 @/components/ward-management/shell/ward-live-region
 @/components/ward-management/shell/ward-phone-push
+@/components/ward-management/shell/ward-phone-push-switch
 @/components/ward-management/shell/ward-prototype-footer
 @/components/ward-management/shell/ward-service-store
 @/components/ward-management/shell/ward-shell-public-context

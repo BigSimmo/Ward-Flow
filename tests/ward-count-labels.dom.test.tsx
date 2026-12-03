@@ -91,6 +91,7 @@ describe("count labels say what they count", () => {
     // Page tops (Josh, 9 Nov 2026): this department's
     // waiting count is its own cell on the hero's "Switch ED" band (other departments' cells are links
     // named "N waiting"; this one is not a link).
+    expect(screen.getByText("Waiting at each ED. The board also includes people in transit.")).toBeVisible();
     const band = screen.getByRole("list", { name: "Switch ED" });
     const rphTile = within(band).getByTestId("ward-ed-switch-rph-ed");
     expect(rphTile.querySelector('[class*="cellValue"]')).toHaveTextContent(new RegExp(`^${rph.waiting}$`, "u"));

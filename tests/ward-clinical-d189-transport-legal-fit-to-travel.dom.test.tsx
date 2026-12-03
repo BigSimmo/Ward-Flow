@@ -217,7 +217,7 @@ describe("Mark handover ready asks for a reason on the patient page", () => {
     });
     fireEvent.click(screen.getByLabelText("Placement checked with the ward"));
     fireEvent.click(screen.getByRole("button", { name: "Ask 1 ward" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Accept bed at / }));
+    fireEvent.click(screen.getByRole("button", { name: /^Accept at / }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Pull the bed" }));
     expect(screen.getByTestId("probe-stage")).toHaveTextContent("pulled");
 

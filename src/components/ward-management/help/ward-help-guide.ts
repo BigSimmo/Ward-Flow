@@ -153,7 +153,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
       },
       {
         job: "Legal paperwork",
-        how: "Use Change legal status and Mark Form 1A received. Type any expiry time from the paper form.",
+        how: "Use Change legal status and Mark Form 1A received. Type any end time from the paper form.",
         go: "home",
       },
       {

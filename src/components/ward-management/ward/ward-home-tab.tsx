@@ -1,5 +1,6 @@
 "use client";
 
+import { arrivedEvent } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
@@ -98,6 +99,7 @@ import {
   type WardShiftView,
 } from "./ward-home-tab-model";
 import type { WardHomeTabProps } from "./ward-home-tab-props";
+import { useAcceptPullOffer } from "./use-accept-pull-offer";
 
 export {
   canSubmitDecline,
@@ -160,6 +162,7 @@ export function WardHomeTab({
   lastActionRejection,
   overrideReasonForm,
   onAcceptInPrinciple,
+  onAcceptAndPull,
   answerBlockedReason,
   liveFormAlerts,
   morningRollupConfirmed = false,
@@ -224,6 +227,7 @@ export function WardHomeTab({
     "broadcastAlerts",
     "movements",
   );
+  const acceptPullOffer = useAcceptPullOffer(unit, onAcceptAndPull); // Q4 (D-330)
   const thresholds = useDueSoonThresholds();
   const outlook = useWardTomorrowOutlook(unit, accepted, now); // WH3: tomorrow for this ward alone
   const pendingPreparation = bedsPendingPreparation(unit.id, bedReleases);
@@ -1095,12 +1099,13 @@ export function WardHomeTab({
   const routeRole = useRouteRole();
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
   const arriveRowMovement = movements.find((item) => item.id === arriveRowId);
-  function recordRowArrival(movement: Movement) {
+  function recordRowArrival(movement: Movement, happenedAt?: number) {
+    setArriveRowId(null);
     priorRejectionCountRef.current = rejections.length;
     const who = resolvePatientIdentity(movement).displayName;
     runStep(
       // Screens send the route's role; the shell's desk stamp decides (D-222).
-      { type: "PATIENT_ARRIVED", role: routeRole, now, movementId: movement.id, actingUnitId: unit.id },
+      arrivedEvent({ role: routeRole, now, movementId: movement.id, actingUnitId: unit.id }, happenedAt),
       {
         success: arrivalRecordedWords(who, movement, bedsList ?? []),
         who,
@@ -1216,7 +1221,7 @@ export function WardHomeTab({
                             data-testid={`ward-accept-${movement.id}`}
                             onClick={blocked ? ignoreUnavailableActivation : () => acceptIncoming(movement.id)}
                           >
-                            Accept in principle
+                            Accept
                           </Button>
                         </div>
 
@@ -1783,10 +1788,8 @@ export function WardHomeTab({
           wardName={unit.name}
           comingFrom={arriveRowMovement ? originPlaceLabel(arriveRowMovement) : undefined}
           onClose={() => setArriveRowId(null)}
-          onConfirm={() => {
-            setArriveRowId(null);
-            recordRowArrival(arriveRowMovement);
-          }}
+          enteredLate
+          onConfirm={(late) => recordRowArrival(arriveRowMovement, late.happenedAt)}
         />
       ) : null}
 
@@ -1819,6 +1822,13 @@ export function WardHomeTab({
               setAcceptFor(null);
               recordAccept(acceptMovement.id, acceptExtended);
             }}
+            {...acceptPullOffer(
+              acceptMovement,
+              acceptExtended,
+              answerBlockedReason ?? referralAnswerBlocked(acceptMovement, unit),
+              lastActionRejection?.movementId === acceptMovement.id,
+              () => setAcceptFor(null),
+            )}
           />
         );
       })()}

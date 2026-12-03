@@ -511,10 +511,10 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
   {
     id: "legal-form-expiry",
     topic: "Handover and reports",
-    title: "Record a legal form's expiry or extension",
+    title: "Record a legal form's end time or extension",
     keywords: "form expiry expires end time extension extend renew legal form",
     answer:
-      "On Legal forms, choose the form, press Extend recorded form, type the new expiry date and time and press Confirm extension. On the ED board, use Record expiry from the form or Record an extension, then Save. Type the time exactly as the form states it. The app never works it out.",
+      "On Legal forms, choose the form, press Extend recorded form, type the new end time date and time and press Confirm extension. On the ED board, use Record end time from the form or Record an extension, then Save. Type the time exactly as the form states it. The app never works it out.",
     desks: ["ed", "coordinator", "ward"],
     acts: ["RECORD_LEGAL_FORM_EXPIRY"],
     go: ["legal-forms", "ed"],
@@ -531,8 +531,8 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       },
       {
         target: [button("Extend recorded form"), { sel: '[data-testid^="ward-ed-legal-form-expiry-toggle-"]' }],
-        title: "Extend or record expiry",
-        body: "On Legal forms, Extend recorded form. On the ED board, Record expiry from the form or Record an extension.",
+        title: "Extend or record end time",
+        body: "On Legal forms, Extend recorded form. On the ED board, Record end time from the form or Record an extension.",
       },
       {
         target: [
@@ -556,7 +556,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
           { sel: '[data-testid^="ward-ed-legal-form-expiry-save-"]' },
         ],
         title: "Save",
-        body: "Confirm extension, or Save expiry or Save extension on the ED board. The row then shows the typed time.",
+        body: "Confirm extension, or Save end time or Save extension on the ED board. The row then shows the typed time.",
       },
     ],
   },

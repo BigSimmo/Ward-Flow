@@ -198,10 +198,10 @@ function formCellOf(id: string): HTMLElement {
 describe("the ED screen's form-expiry line reads only the typed expiry", () => {
   afterEach(cleanup);
 
-  it("Form 1A, formedAt present, no dueAt: shows 'No expiry recorded from the form.', never a computed limit", () => {
+  it("Form 1A, formedAt present, no dueAt: shows 'No end time recorded', never a computed limit", () => {
     render(<EdScreen edId="arm-ed" />);
     const line = screen.getByTestId(`ward-ed-form-expiry-${NO_EXPIRY_ID}`);
-    expect(line).toHaveTextContent("No expiry recorded from the form.");
+    expect(line).toHaveTextContent("No end time recorded");
     expect(
       line.textContent ?? "",
       "must never show an hour-limit or a remaining/countdown figure when nobody has typed an expiry",
@@ -217,7 +217,7 @@ describe("the ED screen's form-expiry line reads only the typed expiry", () => {
     expect(line.textContent ?? "").toMatch(/^Ended .+$/);
 
     const warning = screen.getByTestId(`ward-ed-form-expiry-warning-${PAST_DUE_ID}`);
-    expect(warning).toHaveTextContent("Warning: past the expiry written on the form. Check the form.");
+    expect(warning).toHaveTextContent("Warning: past the end time written on the form. Check the form.");
     // Master stress test LG-1 (14 Nov 2026): passed is red, as on Forms and Delays (D-210 ruling 3).
     expect(warning).toHaveAttribute("data-level", "danger");
 
@@ -240,7 +240,7 @@ describe("the ED screen's form-expiry line reads only the typed expiry", () => {
     // Master stress test RV1a-1 (14 Nov 2026): 30 minutes out is within the 1 h urgent warning, so
     // the ED row is red Act now, as Forms, Delays and the patient page are (D-210 ruling 3).
     const warning = screen.getByTestId(`ward-ed-form-expiry-warning-${CLOSE_DUE_ID}`);
-    expect(warning).toHaveTextContent("Act now: the expiry written on the form is close.");
+    expect(warning).toHaveTextContent("Act now: the end time written on the form is close.");
     expect(warning).toHaveAttribute("data-level", "danger");
     expect(screen.getByTestId(`ward-ed-patient-${CLOSE_DUE_ID}`)).toHaveAttribute("data-act-now", "true");
   });

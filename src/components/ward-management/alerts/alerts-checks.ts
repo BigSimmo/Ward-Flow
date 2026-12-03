@@ -40,9 +40,9 @@ export function alertChecks({
     {
       key: "legal",
       kind: "legal",
-      label: "Legal due time passed",
+      label: "Legal form end time passed",
       n: countKind("legal"),
-      scope: `Watches every movement carrying a recorded form expiry. ${countKind("legal")} of ${withDeadline.length} with a written deadline passed.`,
+      scope: `Watches every movement carrying a recorded form end time. ${countKind("legal")} of ${withDeadline.length} with a written end time passed.`,
     },
     {
       key: "declines",

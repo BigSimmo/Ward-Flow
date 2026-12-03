@@ -207,7 +207,7 @@ describe("Option A: Cross-Ward Authority Safeguards", () => {
 
       expect(shortenedAttempt.rejections).toHaveLength(withInitialForm.rejections.length + 1);
       expect(shortenedAttempt.rejections.at(-1)?.reason).toBe(
-        "A written form expiry cannot shorten an existing recorded expiry.",
+        "A written form end time cannot shorten an existing recorded end time.",
       );
     });
 

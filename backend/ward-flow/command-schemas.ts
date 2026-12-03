@@ -121,6 +121,10 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
   RECORD_ED_ARRIVAL_TIME: z.looseObject({ movementId: id, arrivedAt: instant }),
   // #101 (Josh, 27 Oct 2026): the psychiatrist's authority tick, a yes or no when it was asked.
   RECORD_LEAVE_BED: z.looseObject({ admissionId: id, psychiatristAuthorised: z.boolean().optional() }),
+  // D-332 item 13: a CTO's typed end time from the form, when given; the reducer checks it.
+  RECORD_COMMUNITY_TREATMENT_ORDER: z.looseObject({ patientId: id, dueAt: instant.optional() }),
+  // D-332 item 12: a typed new leave return time; the reducer checks it is later than now.
+  CHANGE_LEAVE_RETURN_TIME: z.looseObject({ leaveBedId: id, actingUnitId: id, expectedReturn: instant }),
   // #177 (Josh, 27 Oct 2026): an involuntary return's Form 4C and escort answers, when given.
   RECORD_REPATRIATION: z.looseObject({
     admissionId: id,
@@ -155,7 +159,13 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
   // X1b-5: only the server's own sweep raises late notices "automatically"; a desk may not claim it.
   EVALUATE_ARRIVAL_LATENESS: z.looseObject({ movementId: id, automatic: z.never().optional() }),
   PATIENT_COLLECTED: z.looseObject({ movementId: id, exception: record.optional() }),
-  PATIENT_ARRIVED: z.looseObject({ movementId: id, actingUnitId: id.optional(), exception: record.optional() }),
+  // D-339 item 3: `happenedAt`, the typed real time of an arrival entered late after an outage.
+  PATIENT_ARRIVED: z.looseObject({
+    movementId: id,
+    actingUnitId: id.optional(),
+    exception: record.optional(),
+    happenedAt: instant.optional(),
+  }),
   RECORD_ESCALATION: z.looseObject({ movementId: id, triedUnitIds: ids, contact: text }),
   CHANGE_URGENCY: z.looseObject({
     movementId: id,
@@ -188,6 +198,8 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
     admissionId: id,
     expectedDischargeAt: instant,
     actingUnitId: id.optional(),
+    // D-339 item 4: optional move reason; the reducer checks it is one of DELAYED_DISCHARGE_REASONS.
+    reason: label.optional(),
   }),
   SET_DISCHARGE_CRITERIA: z.looseObject({
     admissionId: id,

@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +21,17 @@ const UNIT_ID = "rph-adult-secure";
 
 // 09:40 AM on Day 0 = 9 * 60 + 40 = 580 minutes
 const OVERDUE_NOW = 580;
+
+function ConfirmationTimes() {
+  const { units, morningRollupConfirmations } = useWardFlow();
+  const unit = units.find((candidate) => candidate.id === UNIT_ID)!;
+  return (
+    <>
+      <output data-testid="latest-capacity-confirmation">{unit.allocatable.confirmedAt}</output>
+      <output data-testid="latest-morning-confirmation">{morningRollupConfirmations[UNIT_ID]?.confirmedAt}</output>
+    </>
+  );
+}
 
 function ConfirmRollupHelper() {
   const { dispatch, now } = useWardFlow();
@@ -72,10 +83,12 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
   it("renders the 09:30 Morning Bed Rollup Overdue banner when now is past 09:30 and rollup is unconfirmed", () => {
     render(
       <WardFlowProvider initialNow={OVERDUE_NOW}>
+        <ConfirmationTimes />
         <WardScreen unitId={UNIT_ID} />
       </WardFlowProvider>,
     );
 
+    const initialCapacityTime = screen.getByTestId("latest-capacity-confirmation").textContent;
     const banner = screen.getByTestId("ward-morning-rollup-overdue-banner");
     expect(banner).toBeInTheDocument();
     expect(banner).toHaveTextContent("Morning bed numbers not confirmed, due 9:30 am");
@@ -89,6 +102,33 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
     const confirmedBanner = screen.getByTestId("ward-morning-rollup-confirmed-banner");
     expect(confirmedBanner).toBeInTheDocument();
     expect(confirmedBanner).toHaveTextContent("Morning bed numbers confirmed (due 9:30 am)");
+    expect(confirmedBanner).toHaveTextContent("Recorded 9:40 am");
+    expect(screen.getByTestId("latest-capacity-confirmation")).toHaveTextContent(initialCapacityTime!);
+    expect(screen.getByTestId("latest-morning-confirmation")).toHaveTextContent(String(OVERDUE_NOW));
+  });
+
+  it("updates both confirmation times and clears the morning decision when the ward confirms both", async () => {
+    render(
+      <WardFlowProvider initialNow={OVERDUE_NOW}>
+        <ConfirmationTimes />
+        <WardScreen unitId={UNIT_ID} />
+      </WardFlowProvider>,
+    );
+
+    fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
+    const input = await screen.findByTestId("ward-capacity-input");
+    const newCount = (input as HTMLInputElement).value === "0" ? "1" : "0";
+    fireEvent.change(input, { target: { value: newCount } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm beds and morning numbers" })));
+
+    expect(screen.getByTestId("latest-capacity-confirmation")).toHaveTextContent(String(OVERDUE_NOW));
+    expect(screen.getByTestId("latest-morning-confirmation")).toHaveTextContent(String(OVERDUE_NOW));
+    expect(screen.queryByTestId("ward-morning-rollup-overdue-banner")).toBeNull();
+    expect(screen.getByTestId("ward-morning-rollup-confirmed-banner")).toHaveTextContent("Recorded 9:40 am");
+
+    fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
+    expect(await screen.findByText(`Currently confirmed ${newCount} at 9:40 am.`, { exact: false })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Confirm beds" })).toBeVisible();
   });
 
   it("renders the confirmed banner when morning rollup is already recorded for today", () => {

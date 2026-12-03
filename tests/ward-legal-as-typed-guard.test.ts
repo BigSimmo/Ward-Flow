@@ -51,10 +51,10 @@ const LEGAL_TIME = /legalForm|legalDue|LegalDue|deadline|Deadline|\bdueIn\b|form
 const RETIRED = [
   /\bleftText\s*\(/,
   /\belapsedFraction\s*\(/,
-  /passed its deadline/,
+  /passed its end time/,
   /left \(as written\)/,
   /Form expires in/,
-  /Form expiry passed \$\{/,
+  /Form end time passed \$\{/,
   /recorded expiry (?:in|passed)/,
   /(?:until|since) the typed expiry/,
   /The deadline (?:passed|is) \$\{/,
@@ -113,7 +113,7 @@ describe("legal form times only as typed: source", () => {
       "  const left = row.dueIn < 0 ? `${splitDuration(-row.dueIn)} overdue` : `${splitDuration(row.dueIn)} left`;",
       "                value={formatRemaining(minutesUntil(deadline, now))}",
       '    return { value: durMinutes(now - movement.legalForm.dueAt), state: "Overdue" };',
-      "    ? `${formCode} passed its deadline ${splitDuration(Math.abs(remaining))} ago`",
+      "    ? `${formCode} passed its end time ${splitDuration(Math.abs(remaining))} ago`",
       "              <span className={styles.clockBig}>{leftText(movement, now)}</span>",
       '    facts.push(["Form due", formatInstantWithDay(movement.legalForm.dueAt, now)]);',
       "  if (row.formDueAt !== undefined) return `Form due ${formatInstantWithDay(row.formDueAt, now)}`;",
@@ -173,7 +173,7 @@ describe("legal form times only as typed: what screens show", () => {
     expect(formTimeAsTyped(typed.legalForm, before, dayZero)).toMatch(
       new RegExp(`^Form ${typed.legalForm.code}\\b.* · ends `),
     );
-    expect(formTimeAsTyped({ ...typed.legalForm, dueAt: undefined }, before, dayZero)).toMatch(/no expiry recorded/);
+    expect(formTimeAsTyped({ ...typed.legalForm, dueAt: undefined }, before, dayZero)).toMatch(/no end time recorded/);
   });
 
   it("words a typed time days away with its date, never an age or a countdown (D1)", () => {
@@ -209,9 +209,9 @@ describe("legal form times only as typed: what screens show", () => {
     }
   });
 
-  it('words the "Legal due time passed" alert with the typed time, with no overdue count', () => {
+  it('words the "Legal form end time passed" alert with the typed time, with no overdue count', () => {
     const items = buildActionInbox(state.movements, after, state.units).filter(
-      (item) => item.movementId === typed.id && item.title === "Legal due time passed",
+      (item) => item.movementId === typed.id && item.title === "Legal form end time passed",
     );
     expect(items).toHaveLength(1);
     expect(items[0].detail).toMatch(/ended \S/);

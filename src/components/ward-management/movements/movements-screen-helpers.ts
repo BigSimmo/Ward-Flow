@@ -53,14 +53,14 @@ export const CAUSES: CauseDefinition[] = [
   {
     key: "legal_breached",
     rank: 1,
-    title: "Legal due time passed",
+    title: "Legal form end time passed",
     sev: "breach",
     mark: "Severe",
   },
   {
     key: "legal_expiring",
     rank: 2,
-    title: "Form expiry approaching",
+    title: "Form end time approaching",
     note: "under an hour and not yet passed",
     sev: "approach",
     mark: "Severe",

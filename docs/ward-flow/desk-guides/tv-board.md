@@ -1,14 +1,14 @@
 # Desk guide: Bed meeting TV board
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-03 -->
 
 The TV view puts the bed meeting on a wall screen. It is for looking at together, not for
 recording. It may be switched off in some builds.
 
 ## Who opens it
 
-The bed coordinator or a site bed manager: open **Capacity** and press **Open on TV**. A ward:
-press **On TV** on **My ward** for that ward's own screen. ED desks do not open the TV view.
+The bed coordinator or a site bed manager: on **Capacity**, open **Bed meeting sheet** and press
+**Open on TV**. A ward: use **Open on TV** in the **My ward** toolbar for that ward's own screen. ED desks do not open the TV view.
 
 ## What it shows
 

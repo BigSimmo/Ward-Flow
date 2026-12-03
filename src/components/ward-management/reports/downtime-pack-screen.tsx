@@ -70,7 +70,8 @@ import { DowntimeOldPacksBand, lastPrintedByRole } from "./downtime-pack-old-ban
 import { DowntimeRecordOutage } from "./downtime-pack-record-outage";
 import { nextDowntimePackAt } from "./downtime-pack-schedule";
 import { useRecordDowntimePackPrint } from "./downtime-pack-print-hook";
-import { useTakeDowntimePack } from "./use-take-downtime-pack";
+import { primeBedListRows, useTakeDowntimePack } from "./use-take-downtime-pack";
+import { wardBedListRows } from "@/components/ward-management/ward-bed-list-pack-rows";
 import { reportDay, reportMoment } from "./report-parts";
 import { FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-ended";
 import topTitle from "../shell/page-top-title.module.css";
@@ -78,6 +79,8 @@ import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-share
 import styles from "./reports.module.css";
 import tabsStyles from "./downtime-pack-tabs.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+
+primeBedListRows(wardBedListRows);
 
 const NOT_RECORDED = "Not recorded";
 const OFFLINE_LABEL = "taken offline";
@@ -554,6 +557,12 @@ export function DowntimePackScreen() {
   const missing = pack.wards.flatMap((ward) =>
     (ward.absentWithoutLeave ?? []).map((line) => ({ ward: ward.name, line })),
   );
+  // D-339 item 7: the bed-by-bed list of each of the desk's own wards, in the counts table's order.
+  const bedRows = groups.flatMap((group) =>
+    group.wards.flatMap((ward) =>
+      ward.bedList && ward.bedList.length > 0 ? [{ unitId: ward.unitId, name: ward.name, rows: ward.bedList }] : [],
+    ),
+  );
   // The four tables, shared by desktop and by the phone's printout: paper from any device carries
   // every table in full, never only the section a phone had open (remaining-pages audit 13 Oct 2026).
   const packTables = (
@@ -694,6 +703,56 @@ export function DowntimePackScreen() {
                 </li>
               ))}
             </ul>
+          ) : null}
+          {bedRows.length > 0 ? (
+            <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bed by bed table">
+              <table
+                className={`${tableClasses.table} ${styles.table} ${styles.packTable}`}
+                data-testid="ward-downtime-bed-list"
+              >
+                {/* D-339 item 7: who is in each of the desk's own beds, as the ward's printed bed list. */}
+                <caption className={styles.srOnly}>Bed by bed at {at(pack.generatedAt)}, synthetic</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Bed</th>
+                    <th scope="col">Patient</th>
+                    <th scope="col">State</th>
+                    <th scope="col">Legal status</th>
+                    <th scope="col">Form end</th>
+                    <th scope="col">Observations</th>
+                    <th scope="col">Expected out</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bedRows.map((ward) => (
+                    <Fragment key={ward.unitId}>
+                      <tr className={cx(styles.subtotal, tabsStyles.groupHead)}>
+                        <th scope="rowgroup" colSpan={7}>
+                          {ward.name} bed by bed
+                        </th>
+                      </tr>
+                      {ward.rows.map((row) => (
+                        <tr key={row.bedNumber} data-testid={`ward-downtime-bed-${ward.unitId}-${row.bedNumber}`}>
+                          <th scope="row">{row.bed}</th>
+                          <td>
+                            <span className={styles.cellMain}>{row.person}</span>
+                            {row.umrn ? <span className={styles.cellSub}>{row.umrn}</span> : null}
+                          </td>
+                          <td>
+                            <span className={styles.cellMain}>{row.state}</span>
+                            {row.note ? <span className={styles.cellSub}>{row.note}</span> : null}
+                          </td>
+                          <td>{row.legalStatus}</td>
+                          <td className={styles.time}>{row.formEnd}</td>
+                          <td>{row.observation}</td>
+                          <td className={styles.time}>{row.expectedOut}</td>
+                        </tr>
+                      ))}
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : null}
         </Card>
       )}
@@ -856,7 +915,7 @@ export function DowntimePackScreen() {
                   <th scope="col">Legal status</th>
                   <th scope="col">Made</th>
                   {formsReceived ? <th scope="col">Received</th> : null}
-                  <th scope="col">Typed expiry</th>
+                  <th scope="col">Typed end time</th>
                 </tr>
               </thead>
               <tbody>
@@ -1033,7 +1092,7 @@ export function DowntimePackScreen() {
                           { id: "received", label: "Received", value: at(line.receivedAt) },
                           {
                             id: "expiry",
-                            label: "Typed expiry",
+                            label: "Typed end time",
                             value: line.formEnded ? FORM_RECORDED_ENDED : at(line.typedExpiryAt),
                           },
                         ],

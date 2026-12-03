@@ -10,7 +10,7 @@ import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { Button, Menu, Popover, StatusGlyph, type MenuItem, type WfTone } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { SELECTABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
+import { RECORDABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
 import { formTitleForCode } from "@/lib/form-register";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { edClearanceTime } from "./ed-clearance-time";
@@ -152,7 +152,7 @@ export function FormCell({
         ] satisfies MenuItem[])
       : []),
     { kind: "heading", id: "head", label: "Legal form" },
-    ...SELECTABLE_LEGAL_FORMS.map((form) => ({
+    ...RECORDABLE_LEGAL_FORMS.map((form) => ({
       id: form.code,
       checkable: "radio" as const,
       checked: recordCode === form.code,

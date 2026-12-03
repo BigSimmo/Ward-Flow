@@ -188,6 +188,9 @@ test("Community referral: a community team refers from its own desk, the ward it
   await tapChoice(sheet.getByRole("radio", { name: urgencyTierLabel(3), exact: true }));
   await sheet.getByLabel("Recorded sex", { exact: true }).selectOption("Male");
   await sheet.getByLabel("Gender identity", { exact: true }).selectOption("Male");
+  // D-332 item 4: a referral needs a risk answer; this synthetic one has none, so "No known risks".
+  await sheet.getByTestId("ward-referral-no-known-risks").locator("xpath=ancestor::label[1]").click();
+  await expect(sheet.getByTestId("ward-referral-no-known-risks")).toBeChecked();
   await expect(sheet.getByRole("switch", { name: "High-acuity nursing" })).toHaveAttribute("aria-checked", "false");
   // r10: the patient story sits in the "More clinical detail" fold, closed until something is in it.
   const moreClinical = sheet.getByTestId("ward-referral-fold-clinical");

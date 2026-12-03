@@ -4,6 +4,7 @@ import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import { enteredOfflineNote } from "@/components/ward-management/ward-event-log";
+import { enteredLateNote, readHappenedAt } from "@/components/ward-management/ward-entered-late";
 
 /**
  * "both": the event changes a bed (held, occupied or freed) AND the patient's stay or movement, so
@@ -143,7 +144,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   CHANGE_LEGAL_STATUS: { category: "patient", plainWording: "Mental Health Act legal status changed" },
   RECORD_LEGAL_FORM_RECEIVED: { category: "patient", plainWording: "Statutory mental health form received" },
   CORRECT_LEGAL_FORM_RECEIPT: { category: "patient", plainWording: "Statutory form receipt record corrected" },
-  RECORD_LEGAL_FORM_EXPIRY: { category: "patient", plainWording: "Statutory form expiry date recorded" },
+  RECORD_LEGAL_FORM_EXPIRY: { category: "patient", plainWording: "Statutory form end time recorded" },
   RECORD_LEGAL_FORM_WRITTEN: { category: "patient", plainWording: "Statutory form completion recorded" },
   RECORD_LEGAL_FORM_CODE: { category: "patient", plainWording: "Statutory form recorded, written time not entered" },
   RECORD_ED_PRESENTATION: { category: "patient", plainWording: "ED presentation recorded" },
@@ -169,6 +170,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   SET_BED_PREPARATION: { category: "bed", plainWording: "Bed cleaning and preparation status updated" },
   RECORD_LEAVE_BED: { category: "bed", plainWording: "Patient leave of absence bed hold recorded" },
   END_LEAVE_BED: { category: "bed", plainWording: "Leave of absence bed hold concluded" },
+  CHANGE_LEAVE_RETURN_TIME: { category: "bed", plainWording: "Leave return time changed" },
   RECORD_ABSENT_WITHOUT_LEAVE: { category: "patient", plainWording: "Absent without leave recorded, bed held" },
   RECORD_ABSENCE_STEP: { category: "patient", plainWording: "Missing person step recorded" },
   RECORD_COMMUNITY_TREATMENT_ORDER: { category: "patient", plainWording: "Community treatment order recorded" },
@@ -366,7 +368,10 @@ export function buildHistoryEntry(event: WardFlowEvent, now: Instant): WardHisto
   const wording = eventHistoryWording(event.type, event.role) ?? event.type;
   // H1 (D-210 (Josh, 14 Nov 2026), ruling 1): a step that waited shows the time it was done and when it was sent.
   const sentAt = Reflect.get(event, "sentAt");
-  const summary = Number.isSafeInteger(sentAt) ? `${wording} (${enteredOfflineNote(sentAt as number, now)})` : wording;
+  const offline = Number.isSafeInteger(sentAt) ? `${wording} (${enteredOfflineNote(sentAt as number, now)})` : wording;
+  // D-339 item 3: a step typed in after an outage shows when it really happened beside its entry time.
+  const happenedAt = readHappenedAt(event);
+  const summary = happenedAt === null ? offline : `${offline}. ${enteredLateNote(happenedAt, now)}`;
 
   const time =
     event.now !== undefined && typeof event.now === "number" && Number.isFinite(event.now)

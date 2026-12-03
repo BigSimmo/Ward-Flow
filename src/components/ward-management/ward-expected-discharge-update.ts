@@ -1,4 +1,4 @@
-import { DISCHARGE_ROLE_LABELS, type Admission } from "./ward-admissions";
+import { DISCHARGE_ROLE_LABELS, type Admission, type DelayedDischargeReason } from "./ward-admissions";
 import type { Instant } from "./ward-clock";
 import { nextDischargeDateTrail } from "./ward-discharge-date-trail";
 import type { WardFlowRole } from "./ward-flow-roles";
@@ -12,6 +12,7 @@ export function updateExpectedDischargeDate(
   expectedAt: Instant,
   now: Instant,
   role: WardFlowRole,
+  reason?: DelayedDischargeReason,
 ): WardFlowState {
   const moved = admission.expectedDischargeAt !== null && admission.expectedDischargeAt !== expectedAt;
   // Feature 6: keep the first date and each move, so the board can say how far the plan slipped.
@@ -20,6 +21,7 @@ export function updateExpectedDischargeDate(
     admission.expectedDischargeAt,
     expectedAt,
     now,
+    reason,
   );
   const withDate = replaceAdmission(state, admission.id, {
     ...admission,

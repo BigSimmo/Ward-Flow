@@ -88,7 +88,7 @@ export type PatientNowSummaryProps = {
   isPhone: boolean;
   lastStay: Admission | undefined;
   liveMovement: Movement | undefined;
-  livePatient: (Patient & { confidential?: boolean }) | undefined;
+  livePatient: Patient | undefined;
   mode: PatientMode;
   modeMeta: { label: string; pill: string; tone: WfTone; placing: boolean; quiet: boolean };
   movementTimeLeft: FormTimeLeft | undefined;

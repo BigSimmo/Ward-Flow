@@ -1,4 +1,4 @@
-// D-125 (Josh, 10 Nov 2026; audit M2): an Accept in principle refused at save time is said on the
+// D-125 (Josh, 10 Nov 2026; audit M2): an Accept refused at save time is said on the
 // ward's own toast, naming the person, in the same words as the other refusals ("Not recorded: ...
 // Nothing was changed."). Before, the reason showed only on the row, without the name.
 // Synthetic seed data only.
@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe("a refused Accept in principle on the ward screen (D-125)", () => {
+describe("a refused Accept on the ward screen (D-125)", () => {
   it("says Not recorded on the toast, naming the person, and that nothing was changed", async () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -68,7 +68,7 @@ describe("a refused Accept in principle on the ward screen (D-125)", () => {
       message: "Another ward answered this referral first. Nothing was changed.",
     };
     await act(async () => {
-      fireEvent.click(within(dialog).getByRole("button", { name: "Confirm acceptance" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
     });
 
     const toast = screen.getByTestId("ward-action-toast");
@@ -99,7 +99,7 @@ describe("a refused Accept in principle on the ward screen (D-125)", () => {
       message: "Another ward answered this referral first.",
     };
     await act(async () => {
-      fireEvent.click(within(dialog).getByRole("button", { name: "Confirm acceptance" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
     });
 
     expect(await screen.findByText(`Not recorded: ${name}: Another ward answered this referral first.`)).toBeVisible();

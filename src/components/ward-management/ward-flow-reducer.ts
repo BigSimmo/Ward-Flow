@@ -1,5 +1,5 @@
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
-import { withDerivedStayBeds } from "./ward-bed-numbers";
+import { bedKindFiguresAgree, withDerivedStayBeds } from "./ward-bed-numbers";
 import {
   findMovement,
   findUnit,
@@ -110,6 +110,8 @@ import {
   eligibility,
   referralEligibility,
   SUITABILITY_GATES,
+  failingBeforeBed,
+  BED_COUNT_GATES,
   type EligibilityGate,
 } from "@/components/ward-management/ward-eligibility";
 import { sharedReadyLookup } from "@/components/ward-management/ward-shared-ready";
@@ -208,8 +210,7 @@ import { withDemoStageTimes } from "@/components/ward-management/ward-demo-stage
 
 import { type SupportNotificationRecord } from "@/components/ward-management/ward-support-notifications";
 // Closing the loop, package D (24 Oct 2026).
-import { applyLoopChecksDemoOverlay } from "./ward-loop-checks-demo";
-import { applyWaitlistDemoOverlay } from "./ward-demo-waitlist";
+import { applySeedDemoOverlays } from "./ward-seed-demo-overlays";
 import { reduceReviewReadyEvent } from "./ward-flow-review-ready-events";
 import { withSeedCalendarDays, withSeedClockFaceRecords } from "./ward-seed-clock";
 // S6 example data (3 Nov 2026): no demo list opens empty. A live shared build swaps in a no-op.
@@ -652,14 +653,14 @@ function seedAuthoredWorld(
   // A16-14 (Josh, 13 Nov 2026): the legal-form worked examples are opt-in, as the hard cases are,
   // so the ordinary day's headlines come from ordinary people. The presenter switches them on.
   const withExamples = workedExamples ? applyRulingsDemoOverlay(seed, NOW_ANCHOR) : seed;
-  const demo = network ? seed : applyLoopChecksDemoOverlay(withExamples, NOW_ANCHOR);
+  // Audit H4: the loop-checks and wait-list overlays are skipped for the network scenarios and in a
+  // live shared build (`applySeedDemoOverlays`).
+  const demo = network ? seed : applySeedDemoOverlays(withExamples, NOW_ANCHOR);
   // Feature item 13's intake windows and the staff request belong to a clock face, so they are
   // added after any reseed shift (`withSeedClockFaceRecords`, time audit G1).
   // H10, D-210 (Josh, 14 Nov 2026): seeded stays carry no bed kind or number; each takes them once,
   // from its seat and the ward's own free locked and open figures (`withDerivedStayBeds`).
-  return withDerivedStayBeds(
-    applyExampleListsOverlay(network ? demo : applyWaitlistDemoOverlay(demo, NOW_ANCHOR), NOW_ANCHOR),
-  );
+  return withDerivedStayBeds(applyExampleListsOverlay(demo, NOW_ANCHOR));
 }
 
 /**
@@ -845,6 +846,12 @@ function eligibilityRefusal(
    * first, above any waiver) and never a capacity refusal (refused before this is called).
    */
   waived: readonly EligibilityGate[] = [],
+  /**
+   * D-328 (Josh, 1 Dec 2026): true when a ward is asked or says yes in principle while the bed this
+   * person needs is not free (`movementWaitsForBed`). The bed-count checks then wait for the bed,
+   * as on the referral path; `PULL_PATIENT` never passes it, so taking a bed checks them all.
+   */
+  beforeBed = false,
 ): string | null {
   /**
    * T10 (item 8): the `gender_designation` check runs first, before the override early return
@@ -877,7 +884,11 @@ function eligibilityRefusal(
   }
   // `verdict` was already computed above, before the gender check — not recomputed here.
   const failed = verdict.gates.find(
-    (gate) => !gate.pass && SUITABILITY_GATES.includes(gate.gate) && !waived.includes(gate.gate),
+    (gate) =>
+      !gate.pass &&
+      SUITABILITY_GATES.includes(gate.gate) &&
+      !waived.includes(gate.gate) &&
+      !(beforeBed && BED_COUNT_GATES.includes(gate.gate)),
   );
   if (!failed) return null;
   return (
@@ -968,13 +979,18 @@ function referralAcceptanceRefusal(
    * Place tab and Capacity show, never a private figure. The referral's own held bed is left out.
    */
   state?: Pick<WardFlowState, "admissions" | "bedReleases" | "movements" | "referrals">,
+  /**
+   * D-328 (Josh, 1 Dec 2026): `"accept"` for the ward's yes, which may come before a bed is ready
+   * (`failingBeforeBed`); `"bed"` when a bed is held, which checks every gate as before.
+   */
+  stage: "accept" | "bed" = "bed",
 ): { refusal: string; overrideApplied?: undefined } | { refusal: null; overrideApplied: boolean } {
   const ready = state ? sharedReadyLookup(state, { referralId: referral.id }) : undefined;
   const verdict = referralEligibility(referral, destination, unit, now, ready);
+  const failed = stage === "accept" ? failingBeforeBed(verdict.gates) : verdict.gates.filter((gate) => !gate.pass);
   // `overrideApplied: false` on a clean verdict even with a reason, so no false override record is
   // written.
-  if (verdict.eligible) return { refusal: null, overrideApplied: false };
-  const failed = verdict.gates.filter((gate) => !gate.pass);
+  if (failed.length === 0) return { refusal: null, overrideApplied: false };
 
   // Checked BEFORE the reason is even read, so no ordering accident can let one through.
   const unbypassable = failed.find((gate) => !SUITABILITY_GATES.includes(gate.gate));
@@ -1071,24 +1087,34 @@ export function releasePulledBedAndAdmission(state: WardFlowState, movement: Mov
       (heldAdmission.movementId !== null && heldAdmission.movementId !== movement.id))
   )
     return state;
-  const lockedBedReleased = heldAdmission?.bedKind === "locked";
+  // A stage-only hold (a seeded movement with no reservation row) on an all-locked ward is a locked bed.
+  const lockedBedReleased =
+    heldAdmission === undefined
+      ? unit.lockedBeds > 0 && unit.lockedBeds >= unit.beds
+      : heldAdmission.bedKind === "locked";
   // A newer ward observation may already report the building/designation ceiling while this
   // reservation still exists. Release the actual hold, but do not manufacture a bed above that
   // ceiling or rewrite physical empty. Record the disagreement for explicit re-confirmation.
+  // H10: a stage-only hold frees no bed number, so it must not raise the Ready figures past the
+  // empty bed numbers. Record the disagreement instead.
+  const raised = {
+    allocatable: { ...unit.allocatable, value: Math.min(unit.beds, unit.allocatable.value + 1) },
+    allocatableLocked: Math.min(unit.lockedBeds, unit.allocatableLocked + (lockedBedReleased ? 1 : 0)),
+  };
+  const stageOnlyHoldOverpromises =
+    heldAdmission === undefined && !bedKindFiguresAgree({ ...unit, ...raised }, state.admissions);
   const releaseCountDisagrees =
-    unit.allocatable.value === unit.beds || (lockedBedReleased && unit.allocatableLocked === unit.lockedBeds);
+    stageOnlyHoldOverpromises ||
+    unit.allocatable.value === unit.beds ||
+    (lockedBedReleased && unit.allocatableLocked === unit.lockedBeds);
   // Audit 24-1 B-02: a seeded pulled stay (`movementId: null`) sits outside the empty count
   // (`bedStates`), so its bed becomes physically empty again here. Without this the released bed
   // stayed in Occupied with nobody in it, and a Closed bed read as an unnamed Occupied one.
   const seededPullReleased = heldAdmission?.movementId === null;
   const releasedUnit: Unit = {
     ...unit,
-    allocatable: {
-      ...unit.allocatable,
-      value: Math.min(unit.beds, unit.allocatable.value + 1),
-    },
+    ...(stageOnlyHoldOverpromises ? {} : raised),
     ...(seededPullReleased ? { empty: { ...unit.empty, value: Math.min(unit.beds, unit.empty.value + 1) } } : {}),
-    allocatableLocked: Math.min(unit.lockedBeds, unit.allocatableLocked + (lockedBedReleased ? 1 : 0)),
     ...(releaseCountDisagrees
       ? {
           reservationReleaseCapacityConflicts: [
@@ -1709,6 +1735,7 @@ export function reduceClinicalEvent(
     case "CLEAR_BED_RELEASE_BLOCK":
     case "SET_BED_PREPARATION":
     case "END_LEAVE_BED":
+    case "CHANGE_LEAVE_RETURN_TIME":
     case "END_COMMUNITY_TREATMENT_ORDER":
     case "REQUEST_CAPACITY_REFRESH":
     case "SET_STEP_DOWN_CANDIDATE":

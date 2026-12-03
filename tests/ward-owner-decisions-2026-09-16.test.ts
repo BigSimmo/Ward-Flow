@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { currentBookingPull } from "./helpers/ward-current-pull";
 import { seedWardFlowState, wardFlowReducer } from "../src/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 import { TRANSPORT_PROVIDERS } from "../src/components/ward-management/ward-model";
@@ -168,7 +169,7 @@ describe("2026-09-16 Product Owner Rulings Verification", () => {
         ),
       };
 
-      const booked = wardFlowReducer(state, {
+      const booked = wardFlowReducer(currentBookingPull(state, pulled.id), {
         type: "BOOK_TRANSPORT",
         role: "ward",
         now: NOW_ANCHOR,

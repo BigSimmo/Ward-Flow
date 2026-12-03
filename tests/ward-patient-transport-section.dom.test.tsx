@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { CurrentBookingPull } from "./helpers/ward-current-pull";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -142,6 +143,7 @@ describe("Patient Transport & Transfer Coordination section", () => {
   it("hides an open booking form when navigating to a patient-only record", () => {
     const { rerender } = render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <CurrentBookingPull movementId={"WF-004"} />
         <PatientNowScreen movementId="WF-004" />
       </WardFlowProvider>,
     );
@@ -162,6 +164,7 @@ describe("Patient Transport & Transfer Coordination section", () => {
   it("displays the recorded transport, CAD number, provider and quoted ETA for WF-004", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <CurrentBookingPull movementId={"WF-004"} />
         <RecordTransportFixture />
         <PatientNowScreen initialExampleId="WF-004" />
       </WardFlowProvider>,
@@ -236,6 +239,7 @@ describe("Patient Transport & Transfer Coordination section", () => {
   it("explains the supported cancel and rebook path instead of offering an edit on an active job", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <CurrentBookingPull movementId={"WF-004"} />
         <RecordTransportFixture />
         <PatientNowScreen initialExampleId="WF-004" />
       </WardFlowProvider>,
@@ -255,6 +259,7 @@ describe("Patient Transport & Transfer Coordination section", () => {
     const control = { calls: [] as WardFlowEvent[] };
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <CurrentBookingPull movementId={"WF-004"} />
         <ControlledCommands control={control}>
           <PatientNowScreen movementId="WF-004" />
         </ControlledCommands>
@@ -305,6 +310,7 @@ describe("Patient Transport & Transfer Coordination section", () => {
       };
       render(
         <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <CurrentBookingPull movementId={"WF-004"} />
           <ControlledCommands control={control}>
             <PatientNowScreen movementId="WF-004" />
           </ControlledCommands>
@@ -401,6 +407,7 @@ describe("Patient Transport & Transfer Coordination section", () => {
     const tomorrow = NOW_ANCHOR + 1440 + 30;
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <CurrentBookingPull movementId={"WF-004"} />
         <RecordTransportFixture estimatedAt={tomorrow} />
         <PatientNowScreen initialExampleId="WF-004" />
       </WardFlowProvider>,

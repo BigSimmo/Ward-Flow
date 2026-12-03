@@ -23,7 +23,7 @@ import { TierBarsKey } from "./ed-handover-cells";
 import handover from "./ed-handover.module.css";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
-import { minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
 
 const COLUMNS = ["Patient", "In ED", "Presentation", "Form", "Checks", "Referral", "Next"] as const;
 
@@ -34,6 +34,37 @@ type Band = {
   tone?: "danger" | "warning";
   test: (minutes: number | undefined) => boolean;
 };
+
+/** The longest-first bands, top to bottom; each person sits in exactly one. */
+export function edHandoverBands(accessTarget: number): readonly Band[] {
+  return [
+    {
+      id: "unrecorded",
+      title: ED_ARRIVAL_NOT_RECORDED,
+      note: "wait unknown",
+      tone: "warning",
+      test: (minutes) => minutes === undefined,
+    },
+    {
+      id: "over",
+      title: `Over ${Math.round(accessTarget / 60)} hours`,
+      note: "over the access target",
+      tone: "danger",
+      test: (minutes) => minutes !== undefined && minutes >= accessTarget,
+    },
+    {
+      id: "eight",
+      title: `${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} to ${Math.round(accessTarget / 60)} hours`,
+      tone: "warning",
+      test: (m) => m !== undefined && m >= ED_SEVERE_PRESSURE_WAIT_MINUTES && m < accessTarget,
+    },
+    {
+      id: "under",
+      title: `Under ${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} hours`,
+      test: (minutes) => minutes !== undefined && minutes < ED_SEVERE_PRESSURE_WAIT_MINUTES,
+    },
+  ];
+}
 
 export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
   const zone = useClockZoneLabel();
@@ -69,30 +100,11 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
     };
   }, [fullscreenBoard, setFullscreenBoard]);
 
-  // Item 2c (D-296): undefined when no ED arrival time is recorded. Such a person sits in the
-  // lowest band (leaving them out would drop them from the table) and never counts as its longest.
+  // Item 2c (D-296): undefined when no ED arrival time is recorded. D-331 (Josh, 2 Dec 2026): such a
+  // person gets their own band at the top, so a printed list never files them under the calm band.
   const minutesOf = (movement: (typeof visiblePatients)[number]) =>
     minutesInEdUntil(movement, Math.min(now, recordedEdDeparture(movement) ?? now));
-  const bands: Band[] = [
-    {
-      id: "over",
-      title: `Over ${Math.round(accessTarget / 60)} hours`,
-      note: "over the access target",
-      tone: "danger",
-      test: (minutes) => minutes !== undefined && minutes >= accessTarget,
-    },
-    {
-      id: "eight",
-      title: `${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} to ${Math.round(accessTarget / 60)} hours`,
-      tone: "warning",
-      test: (m) => m !== undefined && m >= ED_SEVERE_PRESSURE_WAIT_MINUTES && m < accessTarget,
-    },
-    {
-      id: "under",
-      title: `Under ${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} hours`,
-      test: (minutes) => minutes === undefined || minutes < ED_SEVERE_PRESSURE_WAIT_MINUTES,
-    },
-  ];
+  const bands = edHandoverBands(accessTarget);
 
   // Export (feature 44): everyone on the table (filters only highlight), never names; the builder
   // loads on the click.

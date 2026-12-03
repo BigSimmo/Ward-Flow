@@ -106,6 +106,9 @@ const SIGNED_BY_JOSH_9_NOV = { status: "signed", signedBy: "Josh (product owner)
 /** Josh chose 24 hours for an old downtime pack on 10 Nov 2026 (decision card, Batch 4 item 24, D-135). */
 const SIGNED_BY_JOSH_10_NOV = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-11-10" } as const;
 
+/** Josh ruled the 48 hour no-expected-date prompt on 1 Dec 2026 (D-339 item 4). */
+const SIGNED_BY_JOSH_1_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-01" } as const;
+
 /**
  * The name each observation level is shown under, everywhere Ward Flow shows one (fix plan item 10,
  * Josh, 21 Oct 2026). Names vary by health service, so this is the one place to change them: the
@@ -257,7 +260,7 @@ export const CLINICAL_VALUES = {
   // ---- Legal form warnings (before a typed due time; never a computed legal limit) -----------
   dueSoonUrgent: {
     ...SIGNED_BY_JOSH,
-    name: "Typed legal due time, urgent warning before it",
+    name: "Typed legal end time, urgent warning before it",
     group: "Legal form warnings",
     value: 1 * MINUTES_PER_HOUR,
     unit: "minutes",
@@ -265,7 +268,7 @@ export const CLINICAL_VALUES = {
   },
   dueSoon: {
     ...SIGNED_BY_JOSH,
-    name: "Typed legal due time, first warning before it",
+    name: "Typed legal end time, first warning before it",
     group: "Legal form warnings",
     value: 3 * MINUTES_PER_HOUR,
     unit: "minutes",
@@ -561,6 +564,14 @@ export const CLINICAL_VALUES = {
     group: "Discharge, leave and absence",
     value: 7,
     unit: "days",
+  },
+  noExpectedDatePrompt: {
+    // D-339 item 4 (Josh, 1 Dec 2026): a prompt only, never a hard stop, anywhere.
+    ...SIGNED_BY_JOSH_1_DEC,
+    name: "Stay with no expected discharge date prompted to record one, from",
+    group: "Discharge, leave and absence",
+    value: 48,
+    unit: "hours",
   },
   delayedDischargeEscalation: {
     ...SIGNED_BY_JOSH_16_OCT,

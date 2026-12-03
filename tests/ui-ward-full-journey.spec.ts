@@ -243,6 +243,9 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     // from the recorded sex, answered in its own select.
     await sheet.getByLabel("Recorded sex", { exact: true }).selectOption("Female");
     await sheet.getByLabel("Gender identity", { exact: true }).selectOption("Female");
+    // D-332 item 4: a referral needs a risk answer; this synthetic one has none, so "No known risks".
+    await sheet.getByTestId("ward-referral-no-known-risks").locator("xpath=ancestor::label[1]").click();
+    await expect(sheet.getByTestId("ward-referral-no-known-risks")).toBeChecked();
     await expect(sheet.getByRole("switch", { name: "High-acuity nursing" })).toHaveAttribute("aria-checked", "false");
     // r10: the patient story sits in the "More clinical detail" fold, closed until something is in it.
     const moreClinical = sheet.getByTestId("ward-referral-fold-clinical");
@@ -454,7 +457,7 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     // Q93: Accept opens the named accept dialog; choose the standard pull time limit and confirm.
     const acceptDialog = page.getByTestId("ward-accept-dialog");
     await acceptDialog.getByRole("radio", { name: /standard/u }).click();
-    await acceptDialog.getByRole("button", { name: "Confirm acceptance" }).click();
+    await acceptDialog.getByRole("button", { name: "Accept", exact: true }).click();
     await expect(acceptDialog).toHaveCount(0);
 
     // --- Step 5: the ward pulls the patient (the app's own bed-pull action — see this file's

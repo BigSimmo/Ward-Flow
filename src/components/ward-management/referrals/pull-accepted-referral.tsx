@@ -37,6 +37,7 @@ type RecordedObservationLevel = (typeof OBSERVATION_LEVELS)[number];
 import { usePatientOf } from "../ward-patient-name";
 import { acceptedAddressing } from "../ward-referrals";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
+import { useDeskInScope } from "../shell/ward-access";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { allEmergencyDepartments } from "../ward-sites";
 import {
@@ -151,7 +152,21 @@ function ChoiceRows<T extends string>({
  * accepted, in one event, so a refused pull starts nothing. Only after a refusal is the journey
  * offered on its own, where the reasons live. Each engine event follows a tap, never an effect.
  */
-export function PullAcceptedReferral({
+export function PullAcceptedReferral(props: PullAcceptedReferralProps) {
+  // Mechanism review Q1 (1 Dec 2026): a referral no journey can start from is listed with a link to
+  // the accepting ward's bed board, so this form never draws for it.
+  return props.item.startsJourney ? <PullAcceptedReferralForm {...props} /> : null;
+}
+
+type PullAcceptedReferralProps = {
+  item: AcceptedAwaitingPull;
+  onDone: () => void;
+  onPulled?: (pulled: PulledBed) => void;
+  onCancel?: () => void;
+  footSlot?: HTMLElement | null;
+};
+
+function PullAcceptedReferralForm({
   item,
   onDone,
   onPulled,
@@ -177,11 +192,12 @@ export function PullAcceptedReferral({
 }) {
   const { referral, unitId, unitName } = item;
   const baseId = useId();
-  const { movements, dispatch, rejections, dayZero } = useWardFlowSelect(
+  const { movements, dispatch, rejections, dayZero, shared } = useWardFlowSelect(
     "movements",
     "dispatch",
     "rejections",
     "dayZero",
+    "shared",
   );
   const now = useWardFlowClock();
   const gate = useRoleGate();
@@ -189,6 +205,7 @@ export function PullAcceptedReferral({
   // D-191 build answers (settling D-188): the accepting ward's desk or the coordinator pulls the
   // bed, and the pull is recorded under that desk's role. Any other desk is refused below.
   const access = useEffectiveWardAccess();
+  const deskInScope = useDeskInScope();
   const pullDesk = acceptedPullDesk(routeRole, access, unitId);
   const desk = "refusal" in pullDesk ? undefined : pullDesk.role;
   const deskRole = desk ?? "coordinator";
@@ -240,9 +257,18 @@ export function PullAcceptedReferral({
   const accepted = acceptedAddressing(referral);
   const destination = accepted?.destination.kind === "psychiatric_ward" ? accepted.destination : undefined;
   // A9-13: the journey starts at the department the referral is recorded at, whatever its source.
-  const ed = startsAcceptedJourneyAtEd(referral.source)
+  const startsAtEd = startsAcceptedJourneyAtEd(referral.source);
+  const ed = startsAtEd
     ? allEmergencyDepartments().find((place) => place.siteCode === referral.originSiteCode)
     : undefined;
+  const originRefusal =
+    shared?.enabled &&
+    item.movementId === undefined &&
+    ed &&
+    deskInScope &&
+    (!deskInScope(ed.id) || !deskInScope(unitId))
+      ? `This desk cannot start a movement from ${ed.name} to ${unitName}. Ask a bed coordinator who covers the source ED and accepting ward to start it.`
+      : undefined;
   const mismatch =
     destination && legalStatus !== ""
       ? legalStatusMismatchWarning(destination.involuntaryBedNeeded, legalStatus)
@@ -287,11 +313,10 @@ export function PullAcceptedReferral({
     (journeyStarted ? "The movement has started. Open it to pull the bed." : undefined) ??
     ("refusal" in pullDesk ? pullDesk.refusal : undefined) ??
     (item.movementId !== undefined && !reopened ? "The movement has changed. Open it to pull the bed." : undefined) ??
+    originRefusal ??
     (reopened ? undefined : gate("RAISE_REFERRAL").reason) ??
     gate("PULL_PATIENT").reason ??
-    (!destination || (startsAcceptedJourneyAtEd(referral.source) && !ed)
-      ? "This referral has no accepted ward place to pull from"
-      : undefined) ??
+    (!destination || (startsAtEd && !ed) ? "This referral has no accepted ward place to pull from" : undefined) ??
     (referral.source === "community" && !referral.sendingTeamName
       ? "This community referral has no referring team recorded"
       : undefined) ??
@@ -378,6 +403,7 @@ export function PullAcceptedReferral({
 
   /** Starts the accepted journey, with its bed pulled unless the pull was refused and declined. */
   function start(pullBed: boolean) {
+    if (originRefusal || (startsAtEd && !ed)) return;
     if (!desk || !destination || !referral.ageBand || legalStatus === "" || legalForm === "" || level === "") return;
     if (level === "intermittent" && intervalMinutes === "") return;
     setMessage(undefined);
@@ -490,6 +516,13 @@ export function PullAcceptedReferral({
       </p>
     </>
   );
+  if (originRefusal)
+    return (
+      <p role="status" className={styles.ctx} data-testid="ward-pull-accepted-origin-scope">
+        {originRefusal}
+      </p>
+    );
+
   return (
     <form
       id={formElementId}

@@ -1,6 +1,17 @@
 import { admittedStayForArrival, type Admission } from "@/components/ward-management/ward-admissions";
-import { isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
-import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
+import {
+  clockState,
+  isClockBreached,
+  type DueSoonThresholds,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
+import { activeCommunityTreatmentOrder, type Patient } from "@/components/ward-management/ward-patients";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import {
+  currentLegalDueAt,
+  currentLegalPosition,
+  currentLegalStanding,
+} from "@/components/ward-management/ward-legal-form-progression";
 import type { Movement } from "@/components/ward-management/ward-model";
 
 /**
@@ -32,5 +43,62 @@ export function admittedLegalExpiryPassed(
   return admittedOnAForm(movements, admissions).filter((movement) => {
     const dueAt = currentLegalDueAt(movement);
     return dueAt !== undefined && isClockBreached(dueAt, now);
+  });
+}
+
+/**
+ * WHERE AN ADMITTED PERSON'S FORM STANDS BEFORE ITS TYPED END (D-332 (Josh, 2 Dec 2026), items 1
+ * and 6). The same Settings bands an open journey gets (`currentLegalStanding`): "urgent" within the
+ * urgent warning (red), "soon" within the soon warning (amber). "not_recorded" is a form still in
+ * force with no end time typed (amber, "No end time recorded", D-329 item 2). A passed end time is
+ * `admittedLegalExpiryPassed`'s, so it is left out here; so is a typed time beyond the soon warning.
+ * Typed times only: nothing is calculated or counted down (D-70, D-93).
+ */
+export type AdmittedLegalUpcoming = { movement: Movement; standing: "urgent" | "soon" | "not_recorded" };
+
+export function admittedLegalUpcoming(
+  movements: readonly Movement[],
+  admissions: readonly Admission[],
+  now: Instant,
+  thresholds: DueSoonThresholds,
+): AdmittedLegalUpcoming[] {
+  return admittedOnAForm(movements, admissions).flatMap((movement): AdmittedLegalUpcoming[] => {
+    const standing = currentLegalStanding(movement, now, thresholds);
+    if (standing === "urgent" || standing === "soon") return [{ movement, standing }];
+    if (standing === "none" && currentLegalPosition(movement).inForce) return [{ movement, standing: "not_recorded" }];
+    return [];
+  });
+}
+
+/**
+ * A COMMUNITY TREATMENT ORDER'S TYPED END, FLAGGED LIKE A FORM (D-332 (Josh, 2 Dec 2026), item 13).
+ * For each person in a bed (`occupied`) whose patient record holds an order in force with an end
+ * time typed from the form: "passed" once the clock is after it, "urgent" and "soon" within the
+ * Settings bands, as `currentLegalStanding` reads a form. Beyond the soon warning, or with no end
+ * time typed, nothing. Typed times only; nothing is calculated (D-70, D-93).
+ */
+export type CommunityOrderEndStanding = {
+  admission: Admission;
+  dueAt: Instant;
+  standing: "passed" | "urgent" | "soon";
+};
+
+export function communityOrderEndStandings(
+  admissions: readonly Admission[],
+  patients: readonly Patient[],
+  now: Instant,
+  thresholds: DueSoonThresholds,
+): CommunityOrderEndStanding[] {
+  return admissions.flatMap((admission): CommunityOrderEndStanding[] => {
+    if (admission.state !== "occupied") return [];
+    // The person through the one resolver (D-14), never the stay's link read here.
+    const order = activeCommunityTreatmentOrder(resolveSubjectPatient(admission, { patients }).patient);
+    const dueAt = order?.dueAt;
+    if (typeof dueAt !== "number" || !Number.isFinite(dueAt)) return [];
+    const state = clockState(dueAt, now, thresholds);
+    if (state === "breached") return [{ admission, dueAt, standing: "passed" }];
+    if (state === "critical") return [{ admission, dueAt, standing: "urgent" }];
+    if (state === "due") return [{ admission, dueAt, standing: "soon" }];
+    return [];
   });
 }

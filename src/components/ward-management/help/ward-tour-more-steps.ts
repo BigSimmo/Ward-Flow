@@ -488,7 +488,7 @@ const LEGAL_FORMS: Further = {
   desk: "more",
   title: "Legal forms",
   body: (where) =>
-    `Legal forms, ${where}, lists every open movement with a legal form and the expiry time recorded from the paper form.`,
+    `Legal forms, ${where}, lists every open movement with a legal form and the end time recorded from the paper form.`,
 };
 const handover = (desk: DeskPlace): Further => ({
   id: "handover",

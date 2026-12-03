@@ -1,4 +1,5 @@
 import { admissionCriteriaEligibility } from "@/components/ward-management/ward-discharge-records";
+import { currentBookingPull } from "./ward-current-pull";
 import { OVERRIDE_REASONS } from "@/components/ward-management/ward-change-reasons";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -420,7 +421,7 @@ export const TYPED_TEXT_FIXTURES: readonly TypedTextFixture[] = [
       const now = typedTextFixtureClock(seed);
       const movement = openMovements(seed).find((candidate) => candidate.stage === "pulled" && !candidate.transport);
       if (!movement) throw new Error("RECORD_TRANSPORT_CAD: the seed has no pulled journey to book");
-      const before = wardFlowReducer(seed, {
+      const before = wardFlowReducer(currentBookingPull(seed, movement.id, now), {
         type: "BOOK_TRANSPORT",
         role: "coordinator",
         now,

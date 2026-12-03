@@ -484,14 +484,14 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
   },
   "legal-forms": {
     title: "Legal forms",
-    purpose: "Every open movement with a legal form, and the expiry time a person typed from that form.",
+    purpose: "Every open movement with a legal form, and the end time a person typed from that form.",
     actions: [
       "Switch between On a form, Checklist and History. Each row names its next step. Choose a patient to see their form.",
       "Use Record next form when a new form is written. Record and tell lists who to let know.",
     ],
     questions: [
       {
-        question: "Does BedChart work out when a form expires?",
+        question: "Does BedChart work out when a form ends?",
         answer: "No. A person types the time from the paper form.",
       },
       {
@@ -611,7 +611,7 @@ const PAGE_HELP: readonly PageHelp[] = [
     purpose: "One bed request at a time, for this ward to accept or decline.",
     actions: [
       "Read the request and check each gate: Pass or Does not pass.",
-      "Choose Accept in principle, or Decline with a reason.",
+      "Choose Accept, or Decline with a reason.",
       "Use Previous and Next when more than one request is waiting.",
     ],
     questions: [
@@ -663,7 +663,7 @@ const PAGE_HELP: readonly PageHelp[] = [
     title: "Bed board",
     purpose: "Every bed on one ward, who is in it, who is coming in and who is going out today and tomorrow.",
     actions: [
-      "Choose a bed to see its patient. Move the date, Record hold-up or Record discharge.",
+      "Choose a bed to see its patient. Move the date, Record held-up reason or Record discharge.",
       "Before handover lists what needs you before the next handover, such as a discharge still here.",
       "Show shift brief opens the ward's sheet for the shift.",
     ],
@@ -748,7 +748,7 @@ const PAGE_HELP: readonly PageHelp[] = [
     questions: [
       TV_QUESTION,
       {
-        question: "Does BedChart work out when a form expires?",
+        question: "Does BedChart work out when a form ends?",
         answer: "No. A person types the time from the paper form.",
       },
       {
@@ -1188,7 +1188,7 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
   },
   {
     term: "Shift brief",
-    meaning: "The ward's sheet for the shift: who came in, who is going, who is stuck and who is overdue.",
+    meaning: "The ward's sheet for the shift: who came in, who is going, who is held up and who is overdue.",
   },
   {
     term: "Notices",
@@ -1201,7 +1201,7 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
     term: "Tentative diagnosis",
     meaning: "A broad ICD-10-AM Chapter V block chosen from a fixed list. It is never a confirmed diagnosis.",
   },
-  { term: "Legal form", meaning: "The legal form a person recorded for a movement, with its due time as recorded." },
+  { term: "Legal form", meaning: "The legal form a person recorded for a movement, with its end time as recorded." },
 
   { term: "Out of area", meaning: "A patient in a bed outside their home health service." },
   { term: "AWOL", meaning: "Absent without leave: a patient who has left the ward without approved leave." },

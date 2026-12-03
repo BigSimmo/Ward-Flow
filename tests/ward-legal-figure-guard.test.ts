@@ -1037,7 +1037,7 @@ describe("Mental Health Act figures cannot return to the ward model", () => {
    * reaches it or that a user sees it. It would not catch the branch being made unreachable. That
    * is a real limit and Playwright remains the only thing that closes it.
    */
-  it("renders absence as 'no deadline recorded', never as a claim about the Act", () => {
+  it("renders absence as 'no end time recorded', never as a claim about the Act", () => {
     const renderers = [
       `${WARD_DIR}/movements/movement-workspace-derivations.ts`,
       `${WARD_DIR}/coordinator/shortlist-panel.tsx`,
@@ -1050,7 +1050,7 @@ describe("Mental Health Act figures cannot return to the ward model", () => {
       .find((form) => form.dueAt === undefined);
     expect(recordedWithoutDeadline, "the legal absence fixture must exist").toBeDefined();
     if (!recordedWithoutDeadline) throw new Error("No legal absence fixture");
-    expect(legalFormReadinessLine(recordedWithoutDeadline, NOW_ANCHOR)).toContain("no deadline recorded");
+    expect(legalFormReadinessLine(recordedWithoutDeadline, NOW_ANCHOR)).toContain("no end time recorded");
     expect(legalFormReadinessLine(recordedWithoutDeadline, NOW_ANCHOR)).not.toContain("no statutory deadline");
 
     for (const path of renderers) {
@@ -1062,8 +1062,8 @@ describe("Mental Health Act figures cannot return to the ward model", () => {
       // The wording states what the record holds, not what the legislation requires. Asserting an
       // absence in the Act is the same overreach as asserting the deleted seven-day figure.
       expect(
-        literals.some((literal) => literal.includes("no deadline recorded")),
-        `${path} no longer renders "no deadline recorded"`,
+        literals.some((literal) => literal.includes("no end time recorded")),
+        `${path} no longer renders "no end time recorded"`,
       ).toBe(true);
       expect(
         literals.filter((literal) => literal.includes("no statutory deadline")),

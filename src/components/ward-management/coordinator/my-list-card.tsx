@@ -43,7 +43,7 @@ import {
   promiseOverdue,
 } from "@/components/ward-management/referrals/referral-commitments-model";
 
-import { AcceptedPullRows, useAcceptedPull } from "./accepted-pull-rows";
+import { AcceptedPullRows, type useAcceptedPull } from "./accepted-pull-rows";
 import { HomeRow, PhoneRow } from "./home-rows";
 import styles from "./home-list.module.css";
 import { originPlace, shortPlace } from "@/components/ward-management/origin-place";
@@ -231,6 +231,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
 export function MyListCard({
   act,
   toPull = [],
+  pull,
   since,
   referrals,
   units,
@@ -247,6 +248,7 @@ export function MyListCard({
   act: QueueEntry[];
   /** WS-02: referrals a ward has accepted with no bed pulled yet. They sit in Act now. */
   toPull?: readonly AcceptedAwaitingPull[];
+  pull: Pick<ReturnType<typeof useAcceptedPull>, "pulling" | "setPulling" | "kept" | "undo">;
   /**
    * Wave 4 (D-191, notes item 7): the "Since 07:00 · … Review" line, folded into the top of this
    * card so Needs you is one card, not two.
@@ -292,7 +294,6 @@ export function MyListCard({
       : {};
   const shownReferrals = referralCap === undefined || allReferrals ? referrals : referrals.slice(0, referralCap);
   const [callSheetOpen, setCallSheetOpen] = useState(false);
-  const pull = useAcceptedPull();
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
   const actCount = act.length + toPull.length;
@@ -455,7 +456,6 @@ export function MyListCard({
     >
       {since}
       {body}
-      {pull.sheet}
       <div className={styles.needsFoot}>
         {/* Home mock-up: one quiet line; each group's head already says "oldest first". */}
         <span>Snoozed items come back by themselves.</span>

@@ -76,7 +76,7 @@ export function windowText(minutes: number): string {
  * no hours); a passed time moves the person to the "Form time passed" group above it.
  */
 export function waitingCauseTitle(cause: DelayCause): string {
-  return cause === "legal_expiring" ? "Form due soon" : causeTitle(cause);
+  return cause === "legal_expiring" ? "Form ending soon" : causeTitle(cause);
 }
 
 /** The groups with this page's titles. */

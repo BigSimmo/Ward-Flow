@@ -43,6 +43,7 @@ const WARD_RECOVERY_LINK_ELSEWHERE =
 /** This browser's local storage, or nothing when the browser blocks it. Never throws. */
 export const deviceStorage = {
   getItem(key: string): string | null {
+    if (typeof window === "undefined") return null;
     try {
       return window.localStorage.getItem(key);
     } catch {
@@ -50,9 +51,15 @@ export const deviceStorage = {
     }
   },
   setItem(key: string, value: string) {
-    window.localStorage.setItem(key, value);
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // Storage blocked or quota exceeded: ignore quietly so callers keep working.
+    }
   },
   removeItem(key: string) {
+    if (typeof window === "undefined") return;
     try {
       window.localStorage.removeItem(key);
     } catch {

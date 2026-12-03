@@ -100,6 +100,6 @@ export function formTimeAsTyped(legalForm: LegalForm, now: Instant, dayZero: Dat
   // never read as live.
   const position = currentLegalPosition({ legalForm });
   if (position.ended) return `${legalFormName(legalForm)} · ${FORM_RECORDED_ENDED.toLowerCase()}`;
-  if (position.dueAt === undefined) return `${legalFormName(legalForm)} · no expiry recorded from the form`;
+  if (position.dueAt === undefined) return `${legalFormName(legalForm)} · no end time recorded`;
   return `${legalFormName(legalForm)} · ${typedTimePhrase(position.dueAt, now, dayZero)}`;
 }

@@ -1,3 +1,5 @@
 {
-  "line": "An ED request with no arrival time now reads \"ED arrival time not recorded\" until the ED adds it from the row menu."
+  "line": "An ED request with no arrival time now reads \"ED arrival time not recorded\" until the ED adds it from the row menu.",
+  "workflow": true,
+  "desks": ["ed"]
 }

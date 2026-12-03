@@ -12,7 +12,7 @@ import {
   NEXT_FORM_TO_RECORD,
 } from "../ward-legal-form-progression";
 
-import { Check, CircleCheck, CircleAlert, ChevronDown, ChevronUp, Info } from "lucide-react";
+import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { createPortal, flushSync } from "react-dom";
 import { movementHref, patientHref, unitHref } from "@/components/ward-management/shell/ward-facade";
@@ -77,7 +77,7 @@ import {
   needsNoRecordedReason,
   restrictionNotice,
 } from "@/components/ward-management/ward-derivations";
-import { checkedGates, eligibility, gateMark, type GateResult } from "@/components/ward-management/ward-eligibility";
+import { checkedGates, eligibility, type GateResult } from "@/components/ward-management/ward-eligibility";
 import {
   ARRIVAL_MODE_LABELS,
   genderReviewNeeded,
@@ -133,7 +133,7 @@ import {
   capacityLine,
   Fact,
   focusFirstCandidate,
-  GATE_LABELS,
+  ShortlistGateResults,
   GLOSSARY_LINK_TEXT,
   InlineFact,
   LEGAL_STATUS_OPTIONS,
@@ -262,8 +262,8 @@ function legalFormLine(movement: Movement, now: Instant, dayZero: Date | undefin
   if (dueAt === undefined) {
     // States what the record holds, never what the Act requires (tests/ward-legal-figure-guard.test.ts).
     // Item 2c (D-296): no recorded ED arrival says so, never a wait counted from the raise time.
-    if (edWaitStart(movement) === undefined) return `${formCode} · no deadline recorded (${ED_ARRIVAL_NOT_RECORDED})`;
-    return `${formCode} · no deadline recorded (${elapsedLabel(movement, now)} in ED)`;
+    if (edWaitStart(movement) === undefined) return `${formCode} · no end time recorded (${ED_ARRIVAL_NOT_RECORDED})`;
+    return `${formCode} · no end time recorded (${elapsedLabel(movement, now)} in ED)`;
   }
   // Legal times only as typed (Josh, 31 Oct 2026, replacing D-71 item 5): "Form 4C (Transfer order)
   // · ends 15:42 as typed", never "due in 2h" or "passed its deadline 1h ago".
@@ -1713,13 +1713,18 @@ export function ShortlistPanel({
               {offerable.length === 0 && groups["no-bed"].length === 0 ? (
                 <p className={styles.placeholder}>No eligible destination.</p>
               ) : null}
-              {/* The wards that fit lead: a bed ready, then fits with no bed now (never selectable: the
-              engine refuses a ward with no bed). */}
+              {/* The wards that fit lead: a bed ready, then fits with no bed now. D-328 (Josh, 1 Dec
+              2026): a full ward the person fits is choosable and asked with nothing recorded; it
+              may accept and wait for a bed. Taking a bed still needs one. */}
               <FitGroup kind="bed" title="Fits, bed ready">
                 {groups.bed.map((candidate) => renderCandidate(candidate, "bed"))}
               </FitGroup>
               <FitGroup kind="no-bed" title="Fits, no bed now">
-                {groups["no-bed"].map((candidate) => renderUnavailable(candidate, "no-bed"))}
+                {groups["no-bed"].map((candidate) =>
+                  candidate.availability === "waits_for_bed"
+                    ? renderCandidate(candidate, "no-bed")
+                    : renderUnavailable(candidate, "no-bed"),
+                )}
               </FitGroup>
 
               {/* H8 (D-210 (Josh, 14 Nov 2026)): every check passes except an old bed count. Still
@@ -2203,46 +2208,7 @@ export function ShortlistPanel({
                   : `${activeNotice.text}. The security check below passes, but placing an open-status patient on a locked ward is a decision for a human, not a match.`}
               </p>
             ) : null}
-            {sortedGates.length === 0 ? (
-              <p id="ward-shortlist-gate-list" className={styles.placeholder}>
-                Select a candidate unit.
-              </p>
-            ) : (
-              <>
-                <ol id="ward-shortlist-gate-list" className={styles.shortlistGateList}>
-                  {sortedGates.map((gate) => (
-                    <li
-                      key={gate.gate}
-                      data-testid={`ward-gate-${gate.gate}`}
-                      data-pass={String(gate.pass)}
-                      data-mark={gateMark(gate)}
-                      className={styles.shortlistGateRow}
-                    >
-                      {gateMark(gate) === "info" ? (
-                        <Info aria-hidden="true" />
-                      ) : gate.pass ? (
-                        <CircleCheck aria-hidden="true" className={styles.shortlistGateIconOk} />
-                      ) : (
-                        <CircleAlert aria-hidden="true" className={styles.shortlistGateIconBad} />
-                      )}
-                      <span className={styles.shortlistGateLabel}>{GATE_LABELS[gate.gate]}</span>
-                      <strong
-                        className={
-                          gateMark(gate) === "info"
-                            ? undefined
-                            : gate.pass
-                              ? styles.shortlistGateVerdictOk
-                              : styles.shortlistGateVerdictBad
-                        }
-                      >
-                        {gateMark(gate) === "info" ? "For information" : gate.pass ? "Met" : "Not met"}
-                      </strong>
-                      <span className={styles.shortlistGateDetail}>{gate.detail}</span>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            )}
+            <ShortlistGateResults gates={sortedGates} />
           </details>
         );
       })()}

@@ -7,7 +7,7 @@ import { Fragment, type ReactNode } from "react";
 import { communityTeamOptionsForSuburb } from "@/components/ward-management/referrals/referral-destination-options";
 import { openReferralSheet } from "@/components/ward-management/shell/ward-drawer-bus";
 import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
-import type { Movement } from "@/components/ward-management/ward-model";
+import { ED_OUTCOME_LABELS, type Movement } from "@/components/ward-management/ward-model";
 import { communityPurposeOf } from "@/components/ward-management/ward-referrals";
 import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
@@ -42,6 +42,7 @@ import { EdArrivalCorrection } from "./ed-arrival-correction";
 import { renderEdBoardPhoneRow } from "./ed-screen-phone";
 import { renderEdRowControls, renderEdRowExpandedCards, renderEdRowFacts } from "./ed-screen-row-facts";
 import { renderEdRowForms } from "./ed-screen-row-forms";
+import { isEdTransportDialogOpen } from "./ed-screen-transport-dialog";
 import {
   EdHandoverCheck,
   pressEdHandoverReady,
@@ -92,7 +93,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
   });
   const examBlocked = examinationBlockedReason(movement, patientInfo.formalName);
   const handoverBlocked = handoverBlockedReason(movement, patientInfo.formalName);
-  const transportBlocked = bookTransportBlockedReason(movement, patientInfo.formalName);
+  const transportBlocked = bookTransportBlockedReason(movement, patientInfo.formalName, now);
   const transportLegalFormWarning = transportLegalFormNotice(movement, units);
   const transportOpen = transportOpenFor === movement.id;
   const withdrawBlocked = withdrawReferralBlockedReason(movement, patientInfo.formalName);
@@ -136,7 +137,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     legalFormExpiryDraftInstant === undefined
       ? "Enter both date and time from the paper record."
       : legalFormDueAt !== undefined && legalFormExpiryDraftInstant <= legalFormDueAt
-        ? "The extension must be later than the expiry already recorded."
+        ? "The extension must be later than the end time already recorded."
         : undefined;
   const legalFormExpirySaveBlocked = legalFormExpirySaveBlockedReason !== undefined;
   // T4: offered only once a receipt is actually recorded — the reducer's own
@@ -250,8 +251,9 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
       ? communityPurposeOf({ purpose: movement.communityPurpose }) === "assess_for_admission"
         ? "For community assessment for admission"
         : "For community follow-up"
-      : movement.edOutcome === "for_discharge"
-        ? "For discharge"
+      : movement.edOutcome !== undefined
+        ? // Q3 (D-330): every other ending prints its label from the one map.
+          ED_OUTCOME_LABELS[movement.edOutcome]
         : acceptedUnit
           ? acceptedUnit.name
           : movement.referredUnitIds.length > 0
@@ -313,8 +315,6 @@ export function renderEdBoardRow(
 ): ReactNode {
   const row = edBoardRowModel(movement, ctx);
   const {
-    transportOpen,
-    transportBlocked,
     withdrawOpen,
     withdrawBlocked,
     examOpen,
@@ -357,7 +357,7 @@ export function renderEdBoardRow(
   const subFormOpen =
     (communityReferralOpenFor === movement.id && !cmhtBlocked) ||
     (withdrawOpen && !withdrawBlocked) ||
-    (transportOpen && !transportBlocked) ||
+    isEdTransportDialogOpen(row) ||
     (examOpen && !examBlocked) ||
     (edOutcomeOpen && !edOutcomeBlocked) ||
     urgencyChangeOpen ||

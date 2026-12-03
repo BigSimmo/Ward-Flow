@@ -104,7 +104,7 @@ describe("Legal forms — wired confirm controls (F2.1)", () => {
       const renewConfirm = screen.getByTestId("ward-legal-forms-renew-confirm");
       expect(renewConfirm).toHaveAttribute("aria-disabled", "true");
       expect(renewConfirm).not.toBeDisabled();
-      expect(renewConfirm).toHaveAttribute("title", "Enter the new expiry date and time written on the form.");
+      expect(renewConfirm).toHaveAttribute("title", "Enter the new end time date and time written on the form.");
       fireEvent.click(renewConfirm);
       expect(screen.queryByText(/re-authorised under MHA 2014/i)).not.toBeInTheDocument();
 
@@ -149,7 +149,7 @@ describe("Legal forms — extension shows the day it will record", () => {
     expect(screen.queryByTestId("ward-legal-forms-renew-resolved")).not.toBeInTheDocument();
     expect(screen.getByTestId("ward-legal-forms-renew-confirm")).toHaveAttribute(
       "title",
-      "Enter the new expiry date and time written on the form.",
+      "Enter the new end time date and time written on the form.",
     );
   });
 
@@ -162,11 +162,11 @@ describe("Legal forms — extension shows the day it will record", () => {
     fireEvent.change(screen.getByTestId("ward-legal-forms-renew-expiry"), { target: { value: later } });
     expect(screen.getByTestId("ward-legal-forms-renew-resolved")).toHaveTextContent(
       // D-254: the box takes a 24-hour time; the screen reads it back am/pm.
-      `Records the new expiry as ${formatInstant(dueAt + 30)} tomorrow.`,
+      `Records the new end time as ${formatInstant(dueAt + 30)} tomorrow.`,
     );
   });
 
-  it("says so when the new expiry is earlier than the one recorded (audit TC2-03)", () => {
+  it("says so when the new end time is earlier than the one recorded (audit TC2-03)", () => {
     renderSheet();
     const earlier = formatClock24(dueAt - 30);
     fireEvent.change(screen.getByTestId("ward-legal-forms-renew-date"), {
@@ -174,7 +174,7 @@ describe("Legal forms — extension shows the day it will record", () => {
     });
     fireEvent.change(screen.getByTestId("ward-legal-forms-renew-expiry"), { target: { value: earlier } });
     expect(screen.getByTestId("ward-legal-forms-renew-resolved")).toHaveTextContent(
-      /This is earlier than the expiry already recorded .*Check the form\./,
+      /This is earlier than the end time already recorded .*Check the form\./,
     );
     expect(screen.getByTestId("ward-legal-forms-renew-confirm")).not.toHaveAttribute("aria-disabled", "true");
   });

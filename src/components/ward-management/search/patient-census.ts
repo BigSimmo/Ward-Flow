@@ -106,7 +106,6 @@ export type CensusRow = {
   dob: string | null;
   patientRecordId: string | null;
   communityTeam: string | null;
-  confidential: boolean;
   /** The origin's health service for a movement or referral ("North Metro"), else `null`. */
   service: string | null;
   /** The transport job's own status on a movement, else `null`. */
@@ -188,9 +187,9 @@ const OWNER_WORDS: Record<DelayOwnerId, string> = {
 function nextStepFor(cause: DelayCause | undefined, movement: Movement, moving: boolean): [string, CensusGlyph] {
   switch (cause) {
     case "legal_breached":
-      return ["Form due time passed", "act"];
+      return ["Form end time passed", "act"];
     case "legal_expiring":
-      return ["Form due within the hour", "risk"];
+      return ["Form ends within the hour", "risk"];
     case "no_eligible_bed":
       return ["No suitable bed", "risk"];
     case "awaiting_ward_answer":
@@ -283,7 +282,6 @@ export function buildCensus(state: {
       dob: patient?.dateOfBirth ?? null,
       patientRecordId: patient?.id ?? null,
       communityTeam: patient?.catchmentCommunityTeam ?? null,
-      confidential: Boolean((patient as { confidential?: boolean } | undefined)?.confidential),
       searchText: foldPatientSearchHaystack(`${info.displayName} ${info.formalName} ${info.umrn}`),
     };
   };
@@ -391,7 +389,7 @@ export function buildCensus(state: {
         : legalPosition.dueAt !== undefined
           ? `Due ${typedClock(legalPosition.dueAt, now, dayZero, face)}`
           : form
-            ? "No due time"
+            ? "No end time recorded"
             : "No form",
       formCode: form?.code ?? null,
       formDueAt: legalPosition.dueAt ?? null,
@@ -633,7 +631,6 @@ export function buildCensus(state: {
       dob: patient.dateOfBirth ?? null,
       patientRecordId: patient.id,
       communityTeam: patient.catchmentCommunityTeam ?? null,
-      confidential: Boolean((patient as { confidential?: boolean }).confidential),
       service: null,
       transport: null,
       escort: false,

@@ -263,7 +263,7 @@ export function StageRow({
       // A person recorded the form ended: its typed expiry is history, not a deadline.
       legalText = FORM_RECORDED_ENDED;
     } else if (dueAt === undefined) {
-      legalText = "No expiry recorded";
+      legalText = "No end time recorded";
     } else {
       if (standing.word) legalTagTone = standing.urgent ? "danger" : "warn";
       legalText = `${typedTimePhrase(dueAt, now, dayZero)}${standingSuffix(standing)}`;

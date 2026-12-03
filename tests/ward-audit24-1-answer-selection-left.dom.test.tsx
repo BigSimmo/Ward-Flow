@@ -1,6 +1,6 @@
 // Audit 24-1 D-01 and B-08: when the request on the ward answer view is answered or withdrawn at
 // another desk, the panel names who left and shows nobody until the user picks the next request;
-// the one-step Accept in principle toast names the person. Synthetic seed data only.
+// the one-step Accept toast names the person. Synthetic seed data only.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useLayoutEffect, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -224,7 +224,7 @@ describe("ward answer view: a request that leaves elsewhere is named, not swappe
   });
 });
 
-describe("ward answer view: the Accept in principle toast names the person (B-08)", () => {
+describe("ward answer view: the Accept toast names the person (B-08)", () => {
   it("says who was accepted", async () => {
     renderAnswer(UNIT);
     const id = shownId();

@@ -214,7 +214,7 @@ const JOBS: readonly HowTo[] = [
     title: "Accept or decline a referral",
     keywords: "decide answer approve reject refuse referral",
     answer:
-      "Press Decide on the referral and read it, with the destination's own checks. Then press Accept (Accept in principle on a ward) or choose a reason and Decline referral. A decline needs a reason. Only the ward or team it was sent to can answer for itself.",
+      "Press Decide on the referral and read it, with the destination's own checks. Then press Accept or choose a reason and Decline referral. A decline needs a reason. Only the ward or team it was sent to can answer for itself.",
     desks: ["coordinator", "ward", "community"],
     acts: ["ACCEPT_REFERRAL", "DECLINE_REFERRAL"],
     go: "home",
@@ -247,7 +247,7 @@ const JOBS: readonly HowTo[] = [
           { sel: "#main-content button", text: "Accept" },
         ],
         title: "Accept",
-        body: "Accept, or Accept in principle on a ward. The bed coordinator then pulls the bed.",
+        body: "Accept. The bed coordinator then pulls the bed.",
       },
       {
         target: [
@@ -786,7 +786,7 @@ const JOBS: readonly HowTo[] = [
     title: "Answer the ward's referrals",
     keywords: "accept decline ward referral answer one by one",
     answer:
-      "Open Answer one by one on your ward's home. Read each referral and the ward's own checks, then press Accept in principle (choosing the pull time limit) or Decline with a reason. A site bed manager can see them but cannot answer for the ward.",
+      "Open Answer one by one on your ward's home. Read each referral and the ward's own checks, then press Accept (choosing the pull time limit) or Decline with a reason. A site bed manager can see them but cannot answer for the ward.",
     desks: ["ward"],
     acts: ["ACCEPT_REFERRAL", "DECLINE_REFERRAL"],
     go: "home",
@@ -821,8 +821,8 @@ const JOBS: readonly HowTo[] = [
       },
       {
         target: tidStart("ward-accept-"),
-        title: "Accept in principle",
-        body: "Accepts for this ward. The coordinator then pulls the bed.",
+        title: "Accept",
+        body: "Accepts for this ward. The bed is pulled as a separate step, or at once with Accept and pull bed.",
       },
       {
         target: [tidStart("ward-decline-form-"), tidStart("ward-decline-toggle-")],

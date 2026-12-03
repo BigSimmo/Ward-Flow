@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { communityScopedReferrals } from "@/components/ward-management/ward-referral-visibility";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ConfirmHost, WF_PHONE_QUERY } from "@/components/wf";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
@@ -93,7 +94,7 @@ function pulledMovementWithoutTransport(): { movementId: string } {
   const movement = seedWardFlowState().movements.find(
     (candidate) => candidate.stage === "pulled" && candidate.transport === undefined,
   );
-  expect(movement, "seed must hold a pulled movement with no transport").toBeDefined();
+  expect(movement?.pullExpiresAt, "seed must hold a timed pull with no transport").toBeLessThan(NOW_ANCHOR);
   return { movementId: movement!.id };
 }
 
@@ -112,6 +113,13 @@ function TransportProbe({ movementId }: { movementId: string }) {
       <span data-testid="transport-probe-exceptions">
         {(movement?.transport?.exceptions ?? []).map((entry) => `${entry.step}:${entry.reason}`).join(",")}
       </span>
+      <button
+        type="button"
+        data-testid="renew-transport-fixture"
+        onClick={() => dispatch({ type: "EXTEND_PULL", role: "coordinator", now, movementId, minutes: 60 })}
+      >
+        Renew fixture hold
+      </button>
       <button
         type="button"
         data-testid="prebook-transport"
@@ -138,8 +146,9 @@ function TransportProbe({ movementId }: { movementId: string }) {
 
 function renderTeamScreen(movementId: string | null, patientId: Admission["patientId"] = null) {
   const referral = referralNamingTeam(TEAM.name);
-  return render(
-    <WardFlowProvider initialNow={NOW_ANCHOR}>
+  const tree = (now: number) => (
+    <WardFlowProvider initialNow={now}>
+      <ConfirmHost />
       {typeof movementId === "string" ? <TransportProbe movementId={movementId} /> : null}
       <CommunityScreen
         teamId={TEAM.id}
@@ -154,12 +163,14 @@ function renderTeamScreen(movementId: string | null, patientId: Admission["patie
         ]}
         referrals={communityScopedReferrals([referral])}
       />
-    </WardFlowProvider>,
+    </WardFlowProvider>
   );
+  const view = render(tree(NOW_ANCHOR));
+  if (movementId !== null) fireEvent.click(screen.getByTestId("renew-transport-fixture"));
+  return { ...view, setNow: (now: number) => view.rerender(tree(now)) };
 }
 
-function fillAndConfirmBooking(movementId: string, fitReason: string | null = "paper_sighted") {
-  fireEvent.click(screen.getByTestId(`ward-community-book-transport-${movementId}`));
+function fillTransportBooking(movementId: string, fitReason: string | null) {
   const dialog = screen.getByTestId(`ward-community-book-transport-dialog-${movementId}`);
   fireEvent.change(within(dialog).getByTestId(`ward-community-transport-provider-${movementId}`), {
     target: { value: TRANSPORT_PROVIDERS[1]! },
@@ -179,10 +190,82 @@ function fillAndConfirmBooking(movementId: string, fitReason: string | null = "p
   if (fitReason !== null) fireEvent.change(reason, { target: { value: fitReason } });
   const confirm = within(dialog).getByTestId(`ward-community-book-transport-confirm-${movementId}`);
   expect(confirm).not.toHaveAttribute("aria-disabled");
-  fireEvent.click(confirm);
+  return confirm;
 }
 
+function fillAndConfirmBooking(movementId: string, fitReason: string | null = "paper_sighted") {
+  fireEvent.click(screen.getByTestId(`ward-community-book-transport-${movementId}`));
+  fireEvent.click(fillTransportBooking(movementId, fitReason));
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
 describe("community admitted table — transport booking and cancel", () => {
+  it.each(["desktop", "phone"])(
+    "keeps booking drafts at expiry and blocks booking after expiry on %s",
+    async (layout) => {
+      if (layout === "phone") {
+        vi.stubGlobal(
+          "matchMedia",
+          vi.fn((query: string) => ({
+            matches: query === WF_PHONE_QUERY,
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+          })),
+        );
+      }
+      const { movementId } = pulledMovementWithoutTransport();
+      const { setNow } = renderTeamScreen(movementId, "PT-010");
+      if (layout === "phone") fireEvent.click(screen.getByRole("radio", { name: /In bed/ }));
+      const trigger = () => screen.getByRole("button", { name: "Record booking" });
+      fireEvent.click(trigger());
+      const dialog = () => screen.getByTestId(`ward-community-book-transport-dialog-${movementId}`);
+      const field = (part: string) => within(dialog()).getByTestId(`ward-community-${part}-${movementId}`);
+      expect(field("transport-legal-voluntary")).not.toBeChecked();
+      expect(field("transport-legal-involuntary")).not.toBeChecked();
+      expect(field("transport-escort-yes")).not.toBeChecked();
+      expect(field("transport-escort-no")).not.toBeChecked();
+      const save = fillTransportBooking(movementId, "paper_sighted");
+      fireEvent.change(field("transport-estimated-time"), { target: { value: "" } });
+      const holdAdvice = /receiving ward or bed coordinator to review the reservation/;
+      setNow(NOW_ANCHOR + 60);
+      expect(save).not.toHaveAttribute("aria-disabled");
+      setNow(NOW_ANCHOR + 61);
+      expect(save).toHaveAttribute("aria-disabled", "true");
+      expect(save).toHaveAccessibleDescription(holdAdvice);
+      expect(
+        within(dialog())
+          .getAllByRole("status")
+          .find((status) => holdAdvice.test(status.textContent ?? "")),
+      ).toBeVisible();
+      expect(field("transport-cad")).toHaveValue("CAD-7788");
+      expect(field("transport-legal-reason")).toHaveValue("paper_sighted");
+      fireEvent.click(save);
+      expect(screen.getByTestId("transport-probe-has-job")).toHaveTextContent("no");
+      expect(screen.getByTestId("transport-probe-rejections")).toHaveTextContent("0");
+      fireEvent.keyDown(dialog(), { key: "Escape" });
+      const question = await screen.findByTestId("wf-confirm-dialog");
+      fireEvent.click(within(question).getByRole("button", { name: "Discard answers" }));
+      await act(async () => {});
+      expect(screen.queryByTestId(`ward-community-book-transport-dialog-${movementId}`)).toBeNull();
+      expect(trigger()).toHaveAttribute("aria-disabled", "true");
+      expect(trigger()).toHaveAccessibleDescription(holdAdvice);
+      fireEvent.click(trigger());
+      expect(screen.queryByTestId(`ward-community-book-transport-dialog-${movementId}`)).toBeNull();
+      if (layout === "phone") {
+        const row = screen.getByTestId("ward-community-phone-in-bed-AD-TRANSPORT-01");
+        const reason = within(row).getByText(holdAdvice);
+        const person = within(row).getByRole("button", { name: /Davenporton/ });
+        expect(reason).toBeVisible();
+        expect(trigger().parentElement).toContainElement(reason);
+        expect(person.parentElement).not.toContainElement(trigger());
+        fireEvent.click(person);
+        expect(screen.getByRole("dialog", { name: /Patient record: Davenporton/ })).toBeVisible();
+      }
+    },
+  );
+
   it("shows the booking control for a pulled admission with a movementId and no transport", () => {
     const { movementId } = pulledMovementWithoutTransport();
     renderTeamScreen(movementId);

@@ -614,7 +614,7 @@ export function formExpiryLine(legalForm: LegalForm, now: Instant, dayZero?: Dat
   // page, downtime pack and handover do; its old typed end is history, never shown as live.
   const position = currentLegalPosition({ legalForm });
   if (position.ended) return `${FORM_RECORDED_ENDED}.`;
-  if (position.dueAt === undefined) return "No expiry recorded from the form.";
+  if (position.dueAt === undefined) return "No end time recorded";
   // Legal times only as typed (Josh, 31 Oct 2026): "Ends Mon 09:00 as typed" or "Ended … as typed",
   // never "(3h 20m left)" or "(passed 1h 05m ago)".
   return typedTimeLine(position.dueAt, now, dayZero);
@@ -633,11 +633,11 @@ export function formExpiryWarning(
   thresholds: DueSoonThresholds,
 ): string | undefined {
   const standing = currentLegalStanding({ legalForm }, now, thresholds);
-  if (standing === "passed") return "Warning: past the expiry written on the form. Check the form.";
+  if (standing === "passed") return "Warning: past the end time written on the form. Check the form.";
   // Master stress test RV1a-1 (14 Nov 2026): within the urgent warning reads "Act now", in words as
   // well as red, so 59 minutes never reads the same as nearly 3 hours.
-  if (standing === "urgent") return "Act now: the expiry written on the form is close.";
-  if (standing === "soon") return "Warning: the expiry written on the form is close.";
+  if (standing === "urgent") return "Act now: the end time written on the form is close.";
+  if (standing === "soon") return "Warning: the end time written on the form is close.";
   return undefined;
 }
 
@@ -731,9 +731,18 @@ export type EdStepEvent = Extract<
       | "HANDOVER_READY"
       | "REQUEST_PSYCH_REVIEW"
       | "RECORD_PSYCH_REVIEW_SEEN"
-      | "RECORD_ED_ARRIVAL_TIME";
+      | "RECORD_ED_ARRIVAL_TIME"
+      // Item 7 (D-330): these three get the standard Undo too.
+      | "RECORD_LEFT_DEPARTMENT"
+      | "RECORD_NO_REFERRAL"
+      | "WITHDRAW_REFERRAL";
   }
 >;
+
+/** Item 7 (D-330): the three ED steps the board records with the session's own desk role. */
+export type EdEndingStep =
+  | { type: "RECORD_LEFT_DEPARTMENT" | "RECORD_NO_REFERRAL"; movementId: string }
+  | { type: "WITHDRAW_REFERRAL"; movementId: string; actingPlaceId: string };
 
 /**
  * What the toast says once the engine accepts an ED next step, naming the person (surname first),
@@ -742,6 +751,10 @@ export type EdStepEvent = Extract<
 export function edStepSaid(event: EdStepEvent, who: string): string {
   // A12-01 (Josh, 18 Nov 2026, D-263): "Record no transport needed" stays one press, and its message
   // says that Undo brings the booking step back, because recording it hides Log booking.
+  // Item 7 (D-330): these three name the person in their own sentence.
+  if (event.type === "RECORD_LEFT_DEPARTMENT") return `${who} left the department`;
+  if (event.type === "RECORD_NO_REFERRAL") return `No referral recorded for ${who}`;
+  if (event.type === "WITHDRAW_REFERRAL") return `Referral withdrawn for ${who}`;
   if (removesBooking(event)) return `${edStepFact(event)} for ${who}. Undo brings Record booking back.`;
   return `${edStepFact(event)} for ${who}`;
 }
@@ -757,7 +770,9 @@ function removesBooking(event: EdStepEvent): boolean {
   return event.type === "RECORD_TRANSPORT_NEED" && !event.needed;
 }
 
-function edStepFact(event: EdStepEvent): string {
+function edStepFact(
+  event: Exclude<EdStepEvent, { type: "RECORD_LEFT_DEPARTMENT" | "RECORD_NO_REFERRAL" | "WITHDRAW_REFERRAL" }>,
+): string {
   switch (event.type) {
     case "RECORD_ARRIVED_IN_DEPARTMENT":
       return "Marked arrived in department";

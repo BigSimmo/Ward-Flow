@@ -291,7 +291,11 @@
    "file": "ward-model-movement-parts.ts",
    "members": [
     "for_discharge",
-    "for_community_follow_up"
+    "for_community_follow_up",
+    "medical_admission",
+    "transferred_other_hospital",
+    "left_before_seen",
+    "died"
    ]
   },
   "REFERRAL_SOURCES": {

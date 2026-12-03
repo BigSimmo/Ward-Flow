@@ -1,6 +1,6 @@
 # Desk guide: Seeing and using BedChart
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-03 -->
 
 This guide is for every desk. It covers the colour code, the display settings and the keyboard.
 

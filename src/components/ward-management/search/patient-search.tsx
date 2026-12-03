@@ -209,7 +209,6 @@ interface UnifiedCaseloadPatient {
   /** The recorded community team; `null` when none is recorded. */
   communityTeam: string | null;
   indigenous: boolean;
-  confidential?: boolean;
   origin: string;
   setting: string;
   service: string;
@@ -565,7 +564,7 @@ export function PatientSearchPage({
             // Legal times only as typed (31 Oct 2026): never a running "1h 15m overdue".
             legalExpires = typedTimeLine(movementDueAt, now, dayZero);
           } else {
-            legalExpires = "No due time recorded";
+            legalExpires = "No end time recorded";
           }
         }
 
@@ -579,7 +578,6 @@ export function PatientSearchPage({
           indigenous:
             aboriginalOrTorresStraitIslanderIdentityLabel(info.patient?.aboriginalOrTorresStraitIslanderStatus) !==
             undefined,
-          confidential: Boolean((info.patient as { confidential?: boolean } | undefined)?.confidential),
           origin: originText,
           setting: operational.setting,
           service: svc,
@@ -618,7 +616,7 @@ export function PatientSearchPage({
         // A referral carries no legal status or form; "Voluntary" used to be assumed for a community
         // one.
         const refLegal = "Not recorded";
-        const refLegalExpires = "No due time recorded";
+        const refLegalExpires = "No end time recorded";
 
         list.push({
           id: ref.id,
@@ -630,7 +628,6 @@ export function PatientSearchPage({
           indigenous:
             aboriginalOrTorresStraitIslanderIdentityLabel(info.patient?.aboriginalOrTorresStraitIslanderStatus) !==
             undefined,
-          confidential: Boolean((info.patient as { confidential?: boolean } | undefined)?.confidential),
           origin:
             ref.originSiteCode === undefined
               ? ORIGIN_NOT_RECORDED

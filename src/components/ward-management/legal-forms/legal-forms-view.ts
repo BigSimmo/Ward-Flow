@@ -238,7 +238,7 @@ export function formEvents(movement: Movement, edName: string): FormEventItem[] 
       id: `${movement.id}-expiry-${index}`,
       sortAt: entry.at,
       tone: "info",
-      text: entry.basis === "extension" ? `Form ${code} extended` : `Expiry typed from form ${code}`,
+      text: entry.basis === "extension" ? `Form ${code} extended` : `End time typed from form ${code}`,
     });
   }
   return items.sort((a, b) => b.sortAt - a.sortAt);

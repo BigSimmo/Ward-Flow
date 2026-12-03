@@ -46,7 +46,7 @@ describe("Ward Flow Dialog & Modal Accessibility Semantics", () => {
         </WardFlowProvider>,
       );
 
-      const blockerButtons = screen.queryAllByRole("button", { name: /^Record hold-up, / });
+      const blockerButtons = screen.queryAllByRole("button", { name: /^Record held-up reason, / });
       expect(blockerButtons.length).toBeGreaterThan(0);
       const trigger = blockerButtons[0];
       trigger.focus();
@@ -54,15 +54,17 @@ describe("Ward Flow Dialog & Modal Accessibility Semantics", () => {
 
       // Redesign (31 Oct 2026): the kit Dialog, titled like the tile's button, with the person and
       // the tile's label as its description.
-      const dialog = screen.getByRole("dialog", { name: "Record hold-up" });
+      const dialog = screen.getByRole("dialog", { name: "Record held-up reason" });
       expect(dialog).toBeInTheDocument();
       expect(dialog).toHaveAttribute("aria-modal", "true");
-      expect(document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")).toHaveTextContent("Record hold-up");
+      expect(document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")).toHaveTextContent(
+        "Record held-up reason",
+      );
       expect(document.getElementById(dialog.getAttribute("aria-describedby") ?? "")).not.toBeNull();
 
       // Close on Escape
       fireEvent.keyDown(dialog, { key: "Escape", code: "Escape" });
-      expect(screen.queryByRole("dialog", { name: "Record hold-up" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Record held-up reason" })).not.toBeInTheDocument();
 
       // Focus restoration
       await waitFor(() => {

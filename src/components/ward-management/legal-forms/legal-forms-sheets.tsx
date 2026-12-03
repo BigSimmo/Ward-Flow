@@ -25,7 +25,7 @@ import {
 } from "@/components/wf";
 import { formatInstantWithDay, minuteOfDayFromClockText, type Instant } from "@/components/ward-management/ward-clock";
 import { movementRefuses3C } from "@/components/ward-management/ward-legal-clock";
-import { afterEndedOrderWarning } from "@/components/ward-management/ward-legal-order-rules";
+import { afterEndedOrderWarning, earlierEndTimeDroppedNote } from "@/components/ward-management/ward-legal-order-rules";
 import { refusedAfter3E, type After3EReason } from "@/components/ward-management/ward-legal-after-3e";
 import { After3EReasonField } from "@/components/ward-management/after-3e-reason-field";
 import { currentLegalPosition, legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
@@ -281,6 +281,8 @@ export function RecordFormSheet({
   const selectedMovement = openMovements.find((movement) => movement.id === draft.movement);
   // R-LEGAL-11 (Josh, 14 Nov 2026): a form after a recorded Form 3E warns here, never blocks (AK-L-14).
   const afterEndedOrder = afterEndedOrderWarning(selectedMovement, draft.form || undefined);
+  // D-332 item 3: a different form replaces the end time in force; say so, never block.
+  const earlierEndDropped = earlierEndTimeDroppedNote(selectedMovement, draft.form || undefined, now, dayZero);
   // D-226 (Josh, 14 Nov 2026): a continuation-type form after a Form 3E is refused; the coordinator
   // may record it with a listed reason.
   const [after3EReason, setAfter3EReason] = useState<After3EReason | "">("");
@@ -562,7 +564,8 @@ export function RecordFormSheet({
         </div>
         {/* Redesign: one line, so nobody reads a deadline into the time typed here (D5, D-70). */}
         <p className={asWritten.asWritten} data-testid="ward-legal-forms-record-as-written">
-          Only the written time is recorded. No expiry is calculated.
+          Only the written time is recorded. No end time is calculated.
+          {earlierEndDropped ? ` ${earlierEndDropped}` : null}
         </p>
         {replacesNote ? (
           <p className={styles.note} role="status" data-testid="ward-legal-forms-replaces">
@@ -643,9 +646,9 @@ function ExtendSheetContent({
     extendUnavailable ??
     (targetPosition.ended ? "This form is recorded as ended, so no extension can be added to it." : undefined) ??
     (datedDueAt !== null && datedDueAt <= now
-      ? "The new expiry written on the form is already past. Check the date and time."
+      ? "The new end time written on the form is already past. Check the date and time."
       : undefined) ??
-    (parsedDueAt === null ? "Enter the new expiry date and time written on the form." : undefined);
+    (parsedDueAt === null ? "Enter the new end time date and time written on the form." : undefined);
   // Dismissing without saving drops the typed expiry, so it never greets the next patient's form.
   const dismiss = () => {
     if (pending.current) return;
@@ -721,7 +724,7 @@ function ExtendSheetContent({
             <TextInput locked readOnly value={label} />
           </Field>
           <div className={styles.fieldPair}>
-            <Field label="New expiry date" id={`${baseId}-legal-forms-renew-date`} hint="DD/MM/YYYY">
+            <Field label="New end date" id={`${baseId}-legal-forms-renew-date`} hint="DD/MM/YYYY">
               {/* The kit's typed DD/MM/YYYY box (bug list row 25), never the browser's date picker. */}
               <DateField
                 data-testid="ward-legal-forms-renew-date"
@@ -731,7 +734,7 @@ function ExtendSheetContent({
                 onValueChange={(date) => setExpiryState({ targetId: target.id, value: expiryValue, date })}
               />
             </Field>
-            <Field label="New expiry time" id={`${baseId}-legal-forms-renew-expiry`}>
+            <Field label="New end time" id={`${baseId}-legal-forms-renew-expiry`}>
               <TextInput
                 data-testid="ward-legal-forms-renew-expiry"
                 icon={Clock}
@@ -750,9 +753,9 @@ function ExtendSheetContent({
           {parsedDueAt !== null ? (
             // The resolved day is shown before Confirm records it.
             <p className={styles.note} role="status" data-testid="ward-legal-forms-renew-resolved">
-              Records the new expiry as {typedClock(parsedDueAt, now, dayZero)}.
+              Records the new end time as {typedClock(parsedDueAt, now, dayZero)}.
               {shortens && currentDueAt !== undefined
-                ? ` This is earlier than the expiry already recorded (${typedClock(currentDueAt, now, dayZero)}). Check the form.`
+                ? ` This is earlier than the end time already recorded (${typedClock(currentDueAt, now, dayZero)}). Check the form.`
                 : null}
             </p>
           ) : null}

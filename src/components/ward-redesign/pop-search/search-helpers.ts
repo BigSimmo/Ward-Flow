@@ -22,7 +22,7 @@ export function alertLine(
   nameFor: Parameters<typeof needsYouMeta>[2],
 ): string {
   const line = needsYouMeta(task, lookup, nameFor).replace(/ · UM\d+/u, "");
-  return /bed pull/iu.test(task.title) ? line.replace(/\boverdue\b/u, "past pull limit") : line;
+  return /bed pull/iu.test(task.title) ? line.replace(/\boverdue\b/u, "pull expired") : line;
 }
 
 /** Navigation permission never changes the catalogue or supplies a record entitlement. */

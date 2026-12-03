@@ -61,7 +61,9 @@ describe("Legal forms redesign, coordinator desk", () => {
     expect(time).not.toHaveAttribute("type", "time");
     expect(time).toHaveAttribute("placeholder", "HH:MM");
     // Nothing chosen for the person: region and age band open on Not recorded unless the form holds one.
-    expect(within(dialog).getByText("Only the written time is recorded. No expiry is calculated.")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Only the written time is recorded. No end time is calculated."),
+    ).toBeInTheDocument();
     const save = within(dialog).getByRole("button", { name: /^Save time/ });
     expect(save).toHaveAttribute("aria-disabled", "true");
     // Nothing typed, so Cancel closes at once.

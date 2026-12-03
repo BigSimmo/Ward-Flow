@@ -76,7 +76,7 @@ export type PatientNowPanelProps = {
   isTransportBooked: boolean;
   leaveLegal: { form: string; onOrder: boolean };
   liveMovement: Movement | undefined;
-  livePatient: (Patient & { confidential?: boolean }) | undefined;
+  livePatient: Patient | undefined;
   markAbsent: () => void;
   mode: PatientMode;
   movementInForce: boolean;
@@ -89,6 +89,8 @@ export type PatientNowPanelProps = {
   patientName: string;
   record: PatientNowRecord;
   recordLeave: (expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean) => void;
+  /** D-332 item 12: "Change return time" while on leave (`CHANGE_LEAVE_RETURN_TIME`). */
+  changeReturn: (expectedReturn: number) => void;
   recordReturn: () => void;
   resolved: ResolvedPatientNow;
   saveDischarge: (expectedDischargeAt: number) => void;
@@ -149,6 +151,7 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
     patientName,
     record,
     recordLeave,
+    changeReturn,
     recordReturn,
     resolved,
     saveDischarge,
@@ -231,8 +234,10 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
   const movements = useOptionalWardFlowSelect("movements")?.movements;
   const stayMovement =
     stay?.movementId != null ? movements?.find((movement) => movement.id === stay.movementId) : undefined;
+  // D-332 item 12: on leave (not absent), the same row offers only "Change return time".
+  const onLeaveNow = mode === "leave" && stayLeaveBed !== undefined && !stayLeaveBed.absentWithoutLeave;
   const wardChangeRow =
-    mode === "ward" && wardChangeOpen ? (
+    (mode === "ward" || onLeaveNow) && wardChangeOpen ? (
       <PatientWardChangeCard
         key={stay?.id}
         embedded
@@ -251,6 +256,7 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
         saveError={wardSaveError}
         roleLimit={stepLimit}
         leaveLegal={leaveLegal}
+        onChangeReturn={onLeaveNow ? changeReturn : undefined}
       />
     ) : null;
   return (

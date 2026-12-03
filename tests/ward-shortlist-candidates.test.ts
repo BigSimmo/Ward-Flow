@@ -14,6 +14,7 @@ import {
   eligibleCandidatesAmong,
   shortlistCandidates,
 } from "../src/components/ward-management/ward-derivations";
+import { acceptsWaitingForBed } from "../src/components/ward-management/ward-eligibility";
 import { fitKind } from "../src/components/ward-management/coordinator/home-fit";
 import { SUITABILITY_GATES, seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR, siteByCode } from "../src/components/ward-management/ward-sites";
@@ -191,17 +192,22 @@ describe("a ward that declined before is still reachable", () => {
     ).toBe(true);
 
     // The bucket is for wards whose ONLY failure is informational. A decline does not launder a
-    // missing bed, and no reason typed into a form creates a bed.
+    // missing bed: D-328 (Josh, 1 Dec 2026) lets a ward the person fits be asked with no bed now,
+    // as "waits for a bed", never as "previously declined"; anything else stays unavailable.
+    const expected = (candidate: NonNullable<typeof launderedCandidate>) =>
+      acceptsWaitingForBed(candidate.verdict) ? "waits_for_bed" : "unavailable";
     expect(
       launderedCandidate!.availability,
       `${launderedCandidate!.unit.name} fails a world fact and a decline has been allowed to hide it`,
-    ).toBe("unavailable");
+    ).toBe(expected(launderedCandidate!));
 
     // The seeded population still has to obey the same rule.
     for (const candidate of [...all, ...forDeclined]) {
       const gates = candidate.verdict.gates.filter((gate) => !gate.pass).map((gate) => gate.gate);
-      if (gates.includes("allocatable_bed") || gates.includes("specialling")) {
+      if (gates.includes("specialling")) {
         expect(candidate.availability, `${candidate.unit.name} fails a world fact`).toBe("unavailable");
+      } else if (gates.includes("allocatable_bed")) {
+        expect(candidate.availability, `${candidate.unit.name} has no bed`).toBe(expected(candidate));
       }
     }
   });
@@ -209,9 +215,8 @@ describe("a ward that declined before is still reachable", () => {
   it("blockingGate names the physical gate, never the decline, on a ward that carries both", () => {
     // ⚠️ THE POINT OF `blockingGate`: showing "Already declined this movement" against a ward that
     // is unavailable because it has NO BED tells the coordinator the wrong thing is wrong.
-    expect(launderedCandidate!.availability, "the constructed case is not unavailable, so this proves nothing").toBe(
-      "unavailable",
-    );
+    // D-328: a full ward the person fits is "waits for a bed", and the decline still does not hide it.
+    expect(launderedCandidate!.availability, "a decline has hidden the missing bed").not.toBe("previously_declined");
     const named = blockingGate(launderedCandidate!.verdict)?.gate;
     expect(named, "the shown gate is the decline, not the physical fact that actually blocks it").not.toBe(
       "prior_decline",
@@ -227,7 +232,14 @@ describe("a ward that declined before is still reachable", () => {
 
 describe("shortlistCandidates — ordering", () => {
   it("groups eligible first, then overridable, then unavailable", () => {
-    const rank = { eligible: 0, previously_declined: 1, overridable: 2, waitlist: 3, unavailable: 4 } as const;
+    const rank = {
+      eligible: 0,
+      previously_declined: 1,
+      waits_for_bed: 1,
+      overridable: 2,
+      waitlist: 3,
+      unavailable: 4,
+    } as const;
     const ranks = all.map((c) => rank[c.availability]);
     expect(ranks, "never a lower group before a higher one").toEqual([...ranks].sort((a, b) => a - b));
   });
@@ -292,7 +304,14 @@ describe("no catchment-priority ordering, for any patient", () => {
   );
 
   it("orders a secure-bed patient's wards by fit group, then health service and name only", () => {
-    const rank = { eligible: 0, previously_declined: 1, overridable: 2, waitlist: 3, unavailable: 4 } as const;
+    const rank = {
+      eligible: 0,
+      previously_declined: 1,
+      waits_for_bed: 1,
+      overridable: 2,
+      waitlist: 3,
+      unavailable: 4,
+    } as const;
     const keys = secure.map(
       (c) => [rank[c.availability], siteByCode(c.unit.siteCode)?.service ?? "", c.unit.name] as const,
     );

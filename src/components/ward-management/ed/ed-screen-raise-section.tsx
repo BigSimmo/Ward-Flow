@@ -142,8 +142,8 @@ const MISSING_FIELD_LABELS: Record<ReferralDraftField, string> = {
   observationInterval: "Check every",
   observationReviewTime: "Observation review time",
   highAcuity: "High-acuity nursing",
-  legalFormDueAtDate: "Expiry date",
-  legalFormDueAtTime: "Expiry time",
+  legalFormDueAtDate: "End date",
+  legalFormDueAtTime: "End time",
 };
 
 /** The control that takes focus for each unanswered question (the first radio of a pair). */
@@ -388,7 +388,7 @@ function EdRaiseIntoMovementForm({ ctx }: { ctx: EdScreenContext }) {
           />
           {draft.legalFormCode !== null ? (
             <fieldset className={styles.declineFieldset}>
-              <legend className={styles.declineLegend}>Expiry written on the form (optional)</legend>
+              <legend className={styles.declineLegend}>End time written on the form (optional)</legend>
               <label className={fieldClass("legalFormDueAtDate", styles.referralField)}>
                 Date
                 <DateField
@@ -402,7 +402,7 @@ function EdRaiseIntoMovementForm({ ctx }: { ctx: EdScreenContext }) {
               <div className={fieldClass("legalFormDueAtTime", styles.referralField)}>
                 <span aria-hidden="true">Time</span>
                 <EdTimeBox
-                  label="Expiry time"
+                  label="End time"
                   testId="ward-ed-referral-legal-form-due-at-time"
                   invalid={isMissing("legalFormDueAtTime")}
                   value={draft.legalFormDueAtTime}

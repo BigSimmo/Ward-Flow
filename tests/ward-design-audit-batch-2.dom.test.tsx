@@ -110,7 +110,9 @@ describe("bed meeting TV offline wording (DA-07)", () => {
     act(() => {
       window.dispatchEvent(new Event("online"));
     });
-    // Page tops (9 Nov 2026): once live again the as-at time moves back into the Live pill.
-    expect(screen.getByTestId("bed-meeting-tv-as-at")).toHaveTextContent("updates on its own");
+    const resumed = screen.getByTestId("bed-meeting-tv-as-at");
+    expect(resumed).toHaveTextContent("Demo · Board time");
+    expect(resumed).not.toHaveTextContent("offline, not updating");
+    expect(resumed).not.toHaveAttribute("data-wf-live");
   });
 });

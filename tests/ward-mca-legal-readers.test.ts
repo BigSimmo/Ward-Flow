@@ -70,7 +70,7 @@ describe("H4: every reader takes the one current legal position", () => {
       })
         .filter((item) => item.key === "deadline")
         .map((item) => item.chip);
-    expect(chips(now - 1)).toEqual(["Form expiry passed"]);
+    expect(chips(now - 1)).toEqual(["Form end time passed"]);
     expect(chips(now)).toEqual(["Act now"]);
     expect(chips(now + thresholds.soonMinutes)).toEqual(["Ending soon"]);
     expect(chips(now + thresholds.soonMinutes + 1)).toEqual([]);
@@ -161,7 +161,7 @@ describe("M1, ruling 2: a passed typed expiry for a person already admitted", ()
 
     const inbox = admittedLegalInboxItems({ movements, admissions, dayZero: DAY_ZERO }, now);
     expect(inbox).toHaveLength(1);
-    expect(inbox[0]).toMatchObject({ id: `legal-${target.id}`, tone: "danger", title: "Legal due time passed" });
+    expect(inbox[0]).toMatchObject({ id: `legal-${target.id}`, tone: "danger", title: "Legal form end time passed" });
 
     const { liveFormAlerts } = wardLiveFormAlerts({
       resolvePatientIdentity: () => ({ formalName: "Synthetic Person" }) as never,

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { CurrentBookingPull } from "./helpers/ward-current-pull";
 import { describe, expect, it } from "vitest";
 
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
@@ -14,6 +15,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 function renderEd() {
   return render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
+      <CurrentBookingPull movementId={"WF-004"} />
       <EdScreen edId="sjgm-ed" />
     </WardFlowProvider>,
   );

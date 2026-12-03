@@ -92,7 +92,7 @@ describe("Movements row legal line, as typed", () => {
     expect(far.querySelector('[data-testid="legal-limits-not-checked"]')).toBeNull(); // D-218: tag gone
     cleanup();
     const none = renderRow(withForm({ code: "3B", kind: "detention" }));
-    expect(none.textContent).toBe("No expiry recorded");
+    expect(none.textContent).toBe("No end time recorded");
     expect(none.querySelector('[data-testid="legal-limits-not-checked"]')).toBeNull();
   });
 });

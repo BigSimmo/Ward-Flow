@@ -16,15 +16,13 @@ import { standingFigures } from "@/components/ward-management/ward-standing-stri
 import { bedsPendingPreparation, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { bedStates, readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
-import { openEdJourneys } from "@/components/ward-management/ward-shared-figures";
+import { longestWaitingInEd, openEdJourneys } from "@/components/ward-management/ward-shared-figures";
 import {
   clockZoneLabel,
   formatInstant,
-  minutesUntil,
   splitDuration,
   type ClockZoneLabel,
 } from "@/components/ward-management/ward-clock";
-import { isOpen } from "@/components/ward-management/ward-derivations";
 import { HEALTH_SERVICES, type HealthService } from "@/components/ward-management/ward-model";
 import {
   NO_BEDS_TEXT,
@@ -133,13 +131,10 @@ function operationalFigures(input: BedSummaryInput) {
   // Occupancy is Occupied + Pulled, the one figure every other page prints (L1, 12 Oct 2026).
   const occupied = occupiedBeds(units, admissions, bedReleases, leaveBeds);
   const waiting = openEdJourneys(movements, now);
-  // The longest open wait, as All figures counts it (no record id or name in the text).
-  const oldest = movements
-    .filter(isOpen)
-    .reduce<number | undefined>(
-      (found, movement) => (found === undefined || movement.openedAt < found ? movement.openedAt : found),
-      undefined,
-    );
+  // Mechanism review (1 Dec 2026), item 9: the longest wait among people still waiting in the ED, from
+  // their recorded arrival. In transit and no recorded arrival are left out (D-296), so the figure
+  // is the one "Longest in ED" names.
+  const longestMinutes = longestWaitingInEd(movements, now);
   const flagged = standingFigures(
     { movements, units, admissions, bedReleases, leaveBeds, now, chromeRole: "coordinator" },
     thresholds,
@@ -159,7 +154,7 @@ function operationalFigures(input: BedSummaryInput) {
     heldUp,
     waiting,
     waitingByService: listByService(waiting.byService),
-    longest: oldest === undefined ? null : splitDuration(Math.max(minutesUntil(now, oldest), 0)),
+    longest: longestMinutes === undefined ? null : splitDuration(longestMinutes),
     flagged:
       flagged.length > 0 ? flagged.map((figure) => `${figure.value} ${figure.label.toLowerCase()}`).join(", ") : null,
   };
@@ -170,14 +165,14 @@ function occupancyLine(percent: number, inUse: number, beds: number): string {
   return beds > 0 ? `Occupancy: ${percent}% (${inUse} of ${beds} beds in use).` : `Occupancy: ${NO_BEDS_TEXT}.`;
 }
 
-function operationalMessage(id: Exclude<MessageId, "summary">, input: BedSummaryInput): Message {
+export function operationalMessage(id: Exclude<MessageId, "summary">, input: BedSummaryInput): Message {
   const f = operationalFigures(input);
   const zone = input.zone ?? clockZoneLabel(false);
   const readyLine = `Ready beds: ${f.readyTotal} of ${f.beds}${f.pending > 0 ? `, ${f.pending} pending preparation` : ""}.`;
   const readyByServiceLine = `Ready by service: ${f.readyByService || "none"}.`;
   const waitingLine = `Open ED movements: ${f.waiting.total}${f.waitingByService ? ` (${f.waitingByService})` : ""}.`;
   const stillLine = `Still in ED: ${f.waiting.stillInEd}. In transit or recorded departure: ${f.waiting.inTransit}.`;
-  const longestLine = `Longest wait: ${f.longest ?? "none open"}.`;
+  const longestLine = `Longest in ED: ${f.longest ?? "none open"}.`;
   if (id === "escalation") {
     return {
       title: `Mental health bed escalation at ${f.at} ${zone}`,

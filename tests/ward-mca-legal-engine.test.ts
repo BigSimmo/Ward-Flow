@@ -137,7 +137,7 @@ describe("M13 (e): no expiry or extension on a form recorded as ended", () => {
     const state = written("3A", { paperExpiresAt: now + 60 });
     const ended = run(state, { type: "RECORD_LEGAL_FORM_DETAILS", formCode: "3A", endedBy: "revoked" });
     const result = run(ended.next, { type: "RECORD_LEGAL_FORM_EXPIRY", dueAt: now + 600 });
-    expect(result.refused).toEqual(["This form is recorded as ended, so no expiry or extension can be added to it."]);
+    expect(result.refused).toEqual(["This form is recorded as ended, so no end time or extension can be added to it."]);
     const m = of(result.next);
     expect(m.legalForm?.dueAt).toBe(now + 60);
     expect(currentLegalDueAt(m)).toBeUndefined();

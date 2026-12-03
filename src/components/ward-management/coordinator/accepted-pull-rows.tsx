@@ -12,7 +12,9 @@ import { withSendingTeam } from "@/components/ward-management/referrals/referral
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { Button } from "@/components/wf";
+import { unitHref } from "@/components/ward-management/shell/ward-facade";
+import { Button, buttonClass } from "@/components/wf";
+import Link from "next/link";
 
 import { AcceptedPullPhoneRow } from "./accepted-pull-phone-row";
 import { HomeRow } from "./home-rows";
@@ -28,6 +30,11 @@ import { PulledBedRow } from "./pulled-bed-row";
  */
 export function useAcceptedPull() {
   return usePullBedStep();
+}
+
+/** The ward board is the pull route for referrals that cannot start a journey in one step. */
+export function acceptedPullWardBoardHref(entry: AcceptedAwaitingPull) {
+  return entry.startsJourney ? undefined : `${unitHref(entry.unitId)}?tab=board`;
 }
 
 /** The "Accepted, bed not pulled" rows. The page renders the sheet from useAcceptedPull. */
@@ -73,7 +80,6 @@ export function AcceptedPullRows({
           selected: pulling?.referral.id === referral.id,
           title: "Accepted, bed not pulled",
           openLabel: `Pull the bed for ${name} at ${entry.unitName}`,
-          onOpen: () => setPulling(entry),
           name,
           umrn: who.umrn,
         };
@@ -81,6 +87,9 @@ export function AcceptedPullRows({
         // R-HOME-1 (HOME-M1): only the first row keeps the filled button; the rest are outlined.
         const first = index === 0;
         const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
+        // Mechanism review Q1 (1 Dec 2026): a referral the engine cannot start a journey from is
+        // listed too, and its action is the link to the accepting ward's bed board, where the bed is held.
+        const holdHref = acceptedPullWardBoardHref(entry);
         return phone ? (
           <AcceptedPullPhoneRow
             key={referral.id}
@@ -95,26 +104,41 @@ export function AcceptedPullRows({
             ageNote={decidedAt === undefined ? "Time not recorded" : "since accepted"}
             openLabel={shared.openLabel}
             onPull={() => setPulling(entry)}
+            holdHref={holdHref}
+            holdTitle={`Open ${entry.unitName} bed board`}
             filled={first}
           />
         ) : (
           <HomeRow
             key={referral.id}
             {...shared}
+            {...(holdHref ? { href: holdHref } : { onOpen: () => setPulling(entry) })}
             where={`${entry.unitName} accepted · ${from}`}
             age={age}
             ageNote={decidedAt === undefined ? "Time not recorded" : "since accepted"}
             action={
-              // FS-3: the panel's one filled button (the first row's), as on the phone row and the Ward page.
-              <Button
-                size="sm"
-                variant={first ? "pri" : "sec"}
-                data-placement-action
-                aria-label={shared.openLabel}
-                onClick={() => setPulling(entry)}
-              >
-                Pull the bed
-              </Button>
+              holdHref ? (
+                <Link
+                  href={holdHref}
+                  className={buttonClass({ variant: first ? "pri" : "sec", size: "sm" })}
+                  title={`Open ${entry.unitName} bed board`}
+                  aria-label={`Open bed board for ${name} at ${entry.unitName}`}
+                  data-placement-action
+                >
+                  Open bed board
+                </Link>
+              ) : (
+                // FS-3: the panel's one filled button (the first row's), as on the phone row and the Ward page.
+                <Button
+                  size="sm"
+                  variant={first ? "pri" : "sec"}
+                  data-placement-action
+                  aria-label={shared.openLabel}
+                  onClick={() => setPulling(entry)}
+                >
+                  Pull the bed
+                </Button>
+              )
             }
           />
         );

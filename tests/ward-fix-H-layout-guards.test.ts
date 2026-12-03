@@ -76,7 +76,7 @@ describe("A5-01 the left-hand menu fits a laptop-height window", () => {
   const css = read(`${wm}/shell/ward-rail.module.css`);
   const tsx = read(`${wm}/shell-next/next-rail-body.tsx`);
 
-  it("under 850px tall the Bed alerts card folds to its pill", () => {
+  it("under 850px tall the Beds nearly full card folds to its pill", () => {
     const fold = mediaBlock(css, "screen and (min-width: 62.5625rem) and (max-height: 53.0625rem)");
     expect(fold).toMatch(
       /\.rail\[data-rail="open"\] \.capacityPulseStrip \.capacityFold,\s*\.rail\[data-rail="open"\] \.capacityPulseStrip \.alertsEyebrow\s*\{\s*display:\s*none;/u,

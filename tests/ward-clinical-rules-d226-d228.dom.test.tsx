@@ -114,13 +114,15 @@ describe("D-227 and D-228: Find a ward groups", () => {
     expect(within(screen.getByRole("group", { name: "Fits, bed ready" })).queryByText("Locked")).toBeNull();
   });
 
-  it("lists no bed now and not suitable apart, and neither can be ticked", () => {
+  // D-328 (Josh, 1 Dec 2026): a full ward the person fits can be ticked and asked; it can accept
+  // and wait for a bed. A ward no reason can reach still cannot.
+  it("lists no bed now and not suitable apart; no bed now can be ticked, not suitable cannot", () => {
     render(
       <FindAWard query="" onQueryChange={() => {}} rows={rows} chosen={[]} onToggle={() => {}} testIdPrefix="t" />,
     );
-    const noBed = screen.getByRole("group", { name: "No bed now" });
+    const noBed = screen.getByRole("group", { name: "Fits, no bed now" });
     expect(within(noBed).getByText("No bed now")).toBeInTheDocument();
-    expect(within(noBed).getByRole("checkbox")).toBeDisabled();
+    expect(within(noBed).getByRole("checkbox")).toBeEnabled();
     const unsuitable = screen.getByRole("group", { name: "Not suitable" });
     expect(within(unsuitable).getByRole("checkbox")).toBeDisabled();
     expect(screen.queryByText("Review")).toBeNull();

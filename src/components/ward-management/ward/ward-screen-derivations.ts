@@ -38,6 +38,10 @@ import { lockedBedsFree } from "@/components/ward-management/ward-bed-designatio
 import { bedReviewLine } from "../ward-bed-closure-review";
 import { arrivalIsLate } from "./ward-screen-helpers";
 import type { Admission } from "@/components/ward-management/ward-admissions";
+import type {
+  AdmittedLegalUpcoming,
+  CommunityOrderEndStanding,
+} from "@/components/ward-management/ward-legal-admitted";
 import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 import type { BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
@@ -477,6 +481,21 @@ type WardLiveFormAlertsInputs = {
    */
   admittedLegalPassed?: readonly Movement[];
   /**
+   * D-332 items 1 and 6: people admitted to this ward on a form whose typed end is within the
+   * Settings bands, or who have no end time typed (`admittedLegalUpcoming`). Left out, none.
+   */
+  admittedLegalUpcoming?: readonly AdmittedLegalUpcoming[];
+  /**
+   * D-332 item 12: this ward's voluntary people whose typed leave return time has passed
+   * (`voluntaryLeaveReturnPassed`). Left out, none.
+   */
+  voluntaryReturnPassed?: readonly { leaveBed: LeaveBed; admission: Admission }[];
+  /**
+   * D-332 item 13: this ward's people whose community treatment order's typed end is within the
+   * Settings bands or has passed (`communityOrderEndStandings`). Left out, none.
+   */
+  communityOrderEnds?: readonly CommunityOrderEndStanding[];
+  /**
    * R-HOME-11 (Josh, 14 Nov 2026): how many people on this ward have stayed `longStayPrompt` days
    * with no expected discharge date recorded. Left out or 0, no row.
    */
@@ -492,6 +511,9 @@ export function wardLiveFormAlerts({
   unit,
   dayZero,
   admittedLegalPassed = [],
+  admittedLegalUpcoming = [],
+  voluntaryReturnPassed = [],
+  communityOrderEnds = [],
   longStayNoPlanCount = 0,
 }: WardLiveFormAlertsInputs) {
   const liveFormAlerts = [
@@ -519,7 +541,7 @@ export function wardLiveFormAlerts({
         alerts.push({
           key: `form-${movement.id}`,
           tone: standing === "soon" ? "warning" : "critical",
-          title: formWords ? `${formWords} recorded due time` : "Legal form due",
+          title: formWords ? `${formWords} recorded end time` : "Legal form ending",
           // Legal times only as typed (31 Oct 2026): "Ends 15:42 as typed", never "1h 15m left".
           countdown: typedTimeLine(dueAt, now, dayZero),
           // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
@@ -551,12 +573,53 @@ export function wardLiveFormAlerts({
       return {
         key: `form-admitted-${movement.id}`,
         tone: "critical" as const,
-        title: formWords ? `${formWords} recorded due time passed` : "Legal form due time passed",
+        title: formWords ? `${formWords} recorded end time passed` : "Legal form end time passed",
         countdown: typedTimeLine(dueAt, now, dayZero),
         text: `${resolvePatientIdentity(movement).formalName}: recorded due ${typedClock(dueAt, now, dayZero)}. Record the next form or how this one ended.`,
         movementId: movement.id,
       };
     }),
+    // D-332 items 1 and 6: the same bands before the typed end as an open journey, and one amber
+    // row when no end time is typed. Words only ("Ends 3:42 pm"), never a countdown (D-93).
+    ...admittedLegalUpcoming.map(({ movement, standing }) => {
+      const formWords = legalFormNowWords(movement);
+      const name = resolvePatientIdentity(movement).formalName;
+      const dueAt = currentLegalDueAt(movement);
+      if (standing === "not_recorded" || dueAt === undefined) {
+        return {
+          key: `form-admitted-${movement.id}`,
+          tone: "warning" as const,
+          title: "No end time recorded",
+          countdown: formWords ?? "Legal form",
+          text: `${name}: ${formWords ?? "the form"} has no end time recorded. Type it from the form.`,
+          movementId: movement.id,
+        };
+      }
+      return {
+        key: `form-admitted-${movement.id}`,
+        tone: standing === "soon" ? ("warning" as const) : ("critical" as const),
+        title: formWords ? `${formWords} recorded end time` : "Legal form ending",
+        countdown: typedTimeLine(dueAt, now, dayZero),
+        text: `${name}: recorded due ${typedClock(dueAt, now, dayZero)}.`,
+        movementId: movement.id,
+      };
+    }),
+    // D-332 item 12: a voluntary person's typed return time has passed. Amber, words only.
+    ...voluntaryReturnPassed.map(({ leaveBed, admission }) => ({
+      key: `leave-return-${admission.id}`,
+      tone: "warning" as const,
+      title: "Return time has passed",
+      countdown: `Due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
+      text: `${resolvePatientIdentity(admission).formalName} (voluntary) was due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}, as typed by the ward. No return recorded.`,
+    })),
+    // D-332 item 13: a community treatment order's typed end, in the same bands as a form.
+    ...communityOrderEnds.map(({ admission, dueAt, standing }) => ({
+      key: `cto-end-${admission.id}`,
+      tone: standing === "soon" ? ("warning" as const) : ("critical" as const),
+      title: standing === "passed" ? "Form 5A recorded end time passed" : "Form 5A recorded end time",
+      countdown: typedTimeLine(dueAt, now, dayZero),
+      text: `${resolvePatientIdentity(admission).formalName}: community treatment order recorded due ${typedClock(dueAt, now, dayZero)}.`,
+    })),
     ...overdueLeaveBeds.map((leaveBed) => ({
       key: `leave-${leaveBed.id}`,
       tone: "info" as const,
@@ -570,16 +633,16 @@ export function wardLiveFormAlerts({
       actionLabel: "Open discharges",
       actionTarget: "discharges" as const,
     })),
-    // R-HOME-11 and Demo-Rules-RV1b-7 (Josh, 14 Nov 2026): a quiet, words-only prompt at the signed
-    // long-stay line. It blocks nothing and clears when a discharge plan (expected date) is recorded.
+    // R-HOME-11 and Demo-Rules-RV1b-7 (Josh, 14 Nov 2026): a quiet, words-only prompt after the
+    // 48 hour line (D-339 item 4, was the seven-day line). It blocks nothing and clears when a discharge plan (expected date) is recorded.
     ...(longStayNoPlanCount > 0
       ? [
           {
-            key: "long-stay-no-plan",
+            key: "no-expected-date",
             tone: "info" as const,
-            title: "Discharge plan prompt",
+            title: "No expected discharge date",
             countdown: `${longStayNoPlanCount} ${longStayNoPlanCount === 1 ? "stay" : "stays"}`,
-            text: `${longStayNoPlanCount === 1 ? "One stay has" : `${longStayNoPlanCount} stays have`} reached ${formatClinicalFigure(CLINICAL_VALUES.longStayPrompt.value, CLINICAL_VALUES.longStayPrompt.unit)} with no discharge plan recorded. Clears when an expected discharge date is recorded.`,
+            text: `${longStayNoPlanCount === 1 ? "One stay has" : `${longStayNoPlanCount} stays have`} been here ${formatClinicalFigure(CLINICAL_VALUES.noExpectedDatePrompt.value, CLINICAL_VALUES.noExpectedDatePrompt.unit)} or more with no expected discharge date. A prompt only. Clears when an expected discharge date is recorded.`,
             actionLabel: "Open discharges",
             actionTarget: "discharges" as const,
           },

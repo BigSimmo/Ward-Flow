@@ -9,8 +9,9 @@ import type { BedRelease } from "@/components/ward-management/ward-model";
  *
  * A GENTLE PROMPT, NOT A JUDGEMENT. Two recorded facts are read and nothing is inferred:
  *
- *   - `long-stay-no-plan` — somebody has been in the bed for at least `LONG_STAY_PROMPT_DAYS`
- *     and the ward has recorded no expected discharge date.
+ *   - `no-expected-date` — somebody has been in the bed for at least 48 hours
+ *     (`NO_EXPECTED_DATE_PROMPT_HOURS`, D-339 item 4; it was the seven-day long-stay line) and the
+ *     ward has recorded no expected discharge date.
  *   - `ready-but-waiting` — the ward has recorded a hold whose cause sits outside the ward:
  *     accommodation, a placement, a receiving service, family or carer arrangements, or a funding
  *     or plan decision (the NDIS case). These are where hidden bed-days sit.
@@ -27,6 +28,26 @@ import type { BedRelease } from "@/components/ward-management/ward-model";
  */
 export const LONG_STAY_PROMPT_DAYS = CLINICAL_VALUES.longStayPrompt.value;
 
+/**
+ * D-339 item 4 (Josh, 1 Dec 2026): a stay with no expected discharge date is prompted once it is
+ * this many hours old. A prompt only: nothing is blocked. Instants are minutes.
+ */
+export const NO_EXPECTED_DATE_PROMPT_HOURS = CLINICAL_VALUES.noExpectedDatePrompt.value;
+
+/**
+ * True when this admission is an occupied stay at least `NO_EXPECTED_DATE_PROMPT_HOURS` old with no
+ * expected discharge date. The ward board, Home, the bed meeting agenda and the TV "No date set"
+ * list all read this one rule.
+ */
+export function needsExpectedDatePrompt(admission: Admission, now: Instant): boolean {
+  if (admission.state !== "occupied") return false;
+  const expected = admission.expectedDischargeAt;
+  if (expected !== null && expected !== undefined && Number.isFinite(expected)) return false;
+  const arrivedAt = admission.arrivedAt;
+  if (arrivedAt === null || !Number.isFinite(arrivedAt) || !Number.isFinite(now)) return false;
+  return now - arrivedAt >= NO_EXPECTED_DATE_PROMPT_HOURS * 60;
+}
+
 export const STRANDED_WAITING_BLOCKERS = [
   "Awaiting accommodation",
   "Awaiting placement confirmation",
@@ -36,7 +57,7 @@ export const STRANDED_WAITING_BLOCKERS = [
   "Funding or plan decision pending",
 ] as const satisfies readonly BedReleaseBlocker[];
 
-type StrandedReason = "long-stay-no-plan" | "ready-but-waiting";
+type StrandedReason = "no-expected-date" | "ready-but-waiting";
 
 export type StrandedFlag = {
   admissionId: string;
@@ -69,9 +90,7 @@ export function strandedFlags(
     if (days === null) continue;
 
     const reasons: StrandedReason[] = [];
-    const expected = admission.expectedDischargeAt;
-    const hasPlan = expected !== null && Number.isFinite(expected);
-    if (days >= LONG_STAY_PROMPT_DAYS && !hasPlan) reasons.push("long-stay-no-plan");
+    if (needsExpectedDatePrompt(admission, now)) reasons.push("no-expected-date");
     const releaseBlocker = bedReleases?.find(
       (r) => r.admissionId === admission.id && r.state !== "discharged",
     )?.blocker;
@@ -169,7 +188,7 @@ export function longStaySummaries(
 /** The prompt in plain words, for one flag. */
 export function strandedPromptText(flag: StrandedFlag): string {
   const parts: string[] = [];
-  if (flag.reasons.includes("long-stay-no-plan")) {
+  if (flag.reasons.includes("no-expected-date")) {
     parts.push("No expected discharge date recorded yet");
   }
   if (flag.waitingOn !== null) {

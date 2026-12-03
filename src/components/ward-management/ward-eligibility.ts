@@ -427,7 +427,10 @@ function acuityGate(requested: boolean, unit: Unit, noun: string): GateResult {
  * `tests/ward-specialling-detail-claims-no-headroom.test.ts`). A referral records no observation
  * level, so the referral path says so.
  */
-function speciallingGate(observation: Observation | undefined, unit: Unit): GateResult {
+export function speciallingGate(
+  observation: Observation | undefined,
+  unit: Pick<Unit, "speciallingCapacity">,
+): GateResult {
   const places = unit.speciallingCapacity;
   const needed = observation === undefined ? 0 : observationStaff(observation.level);
   return {
@@ -931,12 +934,54 @@ export type PlacementFit = {
  * pass rule is "someone of the same sex is already there, or more than one bed is Ready": when it
  * fails, more Ready beds would pass it (H9).
  */
-const BED_COUNT_GATES: readonly EligibilityGate[] = [
+export const BED_COUNT_GATES: readonly EligibilityGate[] = [
   "capacity_freshness",
   "allocatable_bed",
   "locked_bed_free",
   "sex_mix",
 ];
+
+/**
+ * D-328 (Josh, 1 Dec 2026): a full ward can be asked, and can say yes, before a bed is ready. Wards
+ * run near 100% capacity, so most referrals go to a ward with no bed free.
+ *
+ * True when the bed this person needs is not free now: no Ready bed, or a locked bed is needed and
+ * none is free. Then the bed-count checks (`BED_COUNT_GATES`) wait for the bed: asking a ward and
+ * its yes do not need them, and a reason is not asked for them. Taking a bed still does: the pull
+ * and the bed hold check every gate as before, so no answer here creates a bed.
+ *
+ * A ward with a Ready bed is unchanged: its bay-mix or locked-bed check still needs a reason now.
+ */
+function waitsForBed(gates: readonly GateResult[]): boolean {
+  return gates.some((gate) => !gate.pass && (gate.gate === "allocatable_bed" || gate.gate === "locked_bed_free"));
+}
+
+/**
+ * D-328, the movement path's half: `eligibility()`'s own bed gate passes on `allocatable` alone
+ * (accept in principle), so whether the bed is free is read here from Ready, as the lists read it.
+ */
+export function movementWaitsForBed(
+  movement: Pick<Movement, "security">,
+  unit: Unit,
+  ready?: ReadyBedsLookup,
+): boolean {
+  const readyNow = readyBedsFor(unit, ready);
+  return readyNow <= 0 || (movement.security === "Secure" && Math.min(lockedBedsFree(unit), readyNow) <= 0);
+}
+
+/** The failing checks that still stand before a bed is taken (D-328): bed counts wait for the bed. */
+export function failingBeforeBed(gates: readonly GateResult[]): GateResult[] {
+  const failing = gates.filter((gate) => !gate.pass);
+  return waitsForBed(gates) ? failing.filter((gate) => !BED_COUNT_GATES.includes(gate.gate)) : failing;
+}
+
+/**
+ * D-328: the person fits this ward and only a bed is missing, so the ward can be asked and can
+ * accept, waiting for a bed. Read by every list that offers a full ward, so lists and the engine agree.
+ */
+export function acceptsWaitingForBed(verdict: EligibilityVerdict): boolean {
+  return !verdict.eligible && placementFit(verdict).kind === "no_bed" && waitsForBed(verdict.gates);
+}
 
 /** Which bed-count failure a `no_bed` row names first. */
 const NO_BED_ORDER: readonly EligibilityGate[] = [

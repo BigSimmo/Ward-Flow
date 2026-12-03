@@ -58,6 +58,7 @@ function Bridge({ children }: { children: ReactNode }) {
   return <WardFlowOverride value={{ ...base, referrals, patients, dispatch }}>{children}</WardFlowOverride>;
 }
 import * as React from "react";
+import { NO_KNOWN_RISKS_KEY } from "@/components/ward-management/referral-risk-flags";
 function Probe({ footer = false, panels = false }: { footer?: boolean; panels?: boolean }) {
   const value = useWardReferralDrawerState({
     onClose: vi.fn(),
@@ -105,6 +106,8 @@ function ready() {
     state.setOriginSiteCode("RPH");
     state.setSourceKind("ed");
     state.setUrgency("2");
+    // D-332 item 4: a referral needs a risk answer before it can be sent.
+    state.toggleRisk(NO_KNOWN_RISKS_KEY);
     state.setSelectedUnitIds(["rph-adult-secure"]);
     state.setDocumentation({
       medical: "yes",

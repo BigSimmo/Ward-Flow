@@ -218,7 +218,7 @@ describe("planned arrival preserves checked authority and allocation gates", () 
   it.each([
     { gender: undefined, sex: "Female" },
     { gender: "Non-binary", sex: "Female" },
-    { gender: "Female", sex: "Not recorded" },
+    { gender: "Female", sex: "Another term" },
   ] as const)("requires the R7 review even at an undesignated ward: %j", (patch) => {
     const booked = book(seedWardFlowState(), { unitId: "fre-adult-open", legalStatus: "Voluntary", ...patch });
     expect(booked.rejections).toEqual([]);

@@ -2573,8 +2573,8 @@
 
 /* Audit A5-01 (13 Nov 2026): on a laptop-height window the clock card and the Bed alerts card took
    the top 353px of the open rail, so the menu scrolled inside itself (1366x648 showed Home, Capacity
-   and Movements only). Under 850px tall the Bed alerts card folds to its one-line pill: the place rows
-   and the ready line step aside, and so does the "Bed alerts" word, which the card's spoken name
+   and Movements only). Under 850px tall the Beds nearly full card folds to its one-line pill: the place rows
+   and the ready line step aside, and so does the "Beds nearly full" word, which the card's spoken name
    still starts with. The card still opens the full list. */
 @media screen and (min-width: 62.5625rem) and (max-height: 53.0625rem) {
   .rail[data-rail="open"] .capacityPulseStrip .capacityFold,

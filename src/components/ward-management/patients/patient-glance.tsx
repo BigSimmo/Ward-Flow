@@ -14,7 +14,7 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { LeaveBed, Movement } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { observationSummary } from "@/components/ward-management/ward-observation";
-import { riskFlagLabel } from "@/components/ward-management/referrals/referral-risk-flags";
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import type { FormTimeLeft } from "@/components/ward-management/legal-forms/legal-form-time-left";
 import {
   FORM_RECORDED_ENDED,
@@ -98,7 +98,7 @@ type GlanceTile = {
 
 export type PatientGlanceProps = {
   mode: PatientMode;
-  patient?: Patient & { confidential?: boolean };
+  patient?: Patient;
   movement?: Movement;
   /** D-186 Q7: the page's one legal reading, shared with the Legal now card. */
   legalNow?: PatientLegalNow;
@@ -239,7 +239,7 @@ function alertsTile({ mode, patient, leaveBed, healthAlerts, onOpenDetails }: Pa
   for (const alert of healthAlerts ?? []) alerts.push({ text: alert, tone: "warning" });
   const interpreter = interpreterRequired(patient);
   if (interpreter) alerts.push({ text: `${interpreter} interpreter`, tone: "info" });
-  if (patient?.confidential) alerts.push({ text: "Restricted record", tone: "neutral" });
+  // D-339 item 2: no "Restricted record" alert; nothing sets it and the privacy officer has not defined it (D-311).
   // Round 2: an empty Alerts tile was noise. It shows only when there is something to know.
   if (alerts.length === 0) return null;
   return {
