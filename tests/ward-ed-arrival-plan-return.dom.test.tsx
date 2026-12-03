@@ -22,7 +22,7 @@ const recordToggle = () => screen.queryByTestId(/^ward-ed-drawer-arrival-plan-to
 const recordOpen = () => document.querySelector("dialog[open]") !== null;
 
 describe("ED arrival plan returns only to the record that opened it", () => {
-  it("closes the record while the plan is open and reopens it when the plan closes", () => {
+  it("closes the record while the plan is open and reopens it when the plan closes", async () => {
     renderEd();
     // The names that open a record sit in My list (page tops, 9 Nov 2026; Lists joined it 26 Nov 2026).
     fireEvent.click(screen.getByRole("radio", { name: /^My list/u }));
@@ -43,17 +43,17 @@ describe("ED arrival plan returns only to the record that opened it", () => {
     expect(toggle, "a seeded ED patient offers an arrival plan from the record").not.toBeNull();
     fireEvent.click(toggle as HTMLElement);
     expect(recordOpen()).toBe(false);
-    expect(screen.getByTestId("arrival-time-dialog")).toBeInTheDocument();
+    expect(await screen.findByTestId("arrival-time-dialog")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByTestId("arrival-time-dialog")).toBeNull();
     expect(recordToggle()).not.toBeNull();
   });
 
-  it("opens no record when a plan opened from a board row closes", () => {
+  it("opens no record when a plan opened from a board row closes", async () => {
     renderEd();
     const [rowToggle] = screen.getAllByTestId(/^ward-ed-arrival-plan-toggle-/u);
     fireEvent.click(rowToggle);
-    expect(screen.getByTestId("arrival-time-dialog")).toBeInTheDocument();
+    expect(await screen.findByTestId("arrival-time-dialog")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByTestId("arrival-time-dialog")).toBeNull();
     expect(recordToggle()).toBeNull();

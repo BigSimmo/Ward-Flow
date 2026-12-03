@@ -9,7 +9,7 @@ import {
   admissionStagePosition,
   type AdmissionStagePosition,
 } from "@/components/ward-management/statistics/statistics-derivations";
-import { bedsPendingPreparation, openBedsNow } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { totalReadyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
@@ -340,15 +340,13 @@ export function ServiceOccupancyCard({
   );
 }
 
-/** Physically empty, allocatable and open for placement across the network, with the ready split. */
+/** Physically empty and allocatable across the network, with the ready split (D-337: no "open for placement"). */
 export function EmptyToReadyCard({
   capacity,
-  openNow,
   closedTotal,
   preparingCount,
 }: {
   capacity: { ready: number; empty: number; allocatable: number };
-  openNow: number;
   closedTotal: number;
   preparingCount: number;
 }) {
@@ -369,7 +367,7 @@ export function EmptyToReadyCard({
         <BarList
           label="Empty to ready, across the network"
           track
-          max={Math.max(1, capacity.empty, capacity.allocatable, openNow)}
+          max={Math.max(1, capacity.empty, capacity.allocatable)}
           rows={[
             {
               id: "empty",
@@ -384,7 +382,6 @@ export function EmptyToReadyCard({
               value: capacity.allocatable,
               display: <span data-testid="ward-statistics-overview-capacity-allocatable">{capacity.allocatable}</span>,
             },
-            { id: "open", label: "Open for placement", value: openNow },
           ]}
         />
       </div>
@@ -537,10 +534,6 @@ export function NetworkOverviewCards({
     () => networkCapacity(units, bedReleases, admissions, holds),
     [units, bedReleases, admissions, holds],
   );
-  const openNow = useMemo(
-    () => units.reduce((sum, unit) => sum + openBedsNow(unit, bedReleases), 0),
-    [units, bedReleases],
-  );
   const preparingCount = useMemo(
     () => units.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0),
     [units, bedReleases],
@@ -555,12 +548,7 @@ export function NetworkOverviewCards({
   }
   return (
     <>
-      <EmptyToReadyCard
-        capacity={capacity}
-        openNow={openNow}
-        closedTotal={closedTotal}
-        preparingCount={preparingCount}
-      />
+      <EmptyToReadyCard capacity={capacity} closedTotal={closedTotal} preparingCount={preparingCount} />
       <AdmissionStagesCard admissions={admissions} />
     </>
   );
@@ -651,7 +639,6 @@ export function ExecutiveNetworkOverviewCards({
           empty: data.capacity.empty,
           allocatable: data.capacity.allocatable,
         }}
-        openNow={data.capacity.openNow}
         closedTotal={data.network.beds.closed}
         preparingCount={data.capacity.pendingPreparation}
       />

@@ -23,7 +23,7 @@ import {
   refusedAndNothingPending,
   type AdmissionStagePosition,
 } from "@/components/ward-management/statistics/statistics-derivations";
-import { bedsPendingPreparation, openBedsNow } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import { readDeclinesByReason } from "@/components/ward-management/statistics/statistics-decline-reporting";
 import { statisticsSectionById } from "@/components/ward-management/statistics/statistics-sections";
 import { serviceStatisticsHref, wardStatisticsHref } from "@/components/ward-management/shell/ward-facade";
@@ -122,10 +122,6 @@ export function StatisticsOverviewScreen() {
   const declinesReadout = useMemo(() => readDeclinesByReason(movements), [movements]);
   const preparingCount = useMemo(
     () => units.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0),
-    [units, bedReleases],
-  );
-  const openNow = useMemo(
-    () => units.reduce((sum, unit) => sum + openBedsNow(unit, bedReleases), 0),
     [units, bedReleases],
   );
   const refused = useMemo(() => refusedAndNothingPending(movements, units, now), [movements, units, now]);
@@ -235,7 +231,6 @@ export function StatisticsOverviewScreen() {
           capacity={{
             empty: capacity.empty,
             allocatable: capacity.allocatable,
-            open: openNow,
             ready: capacity.ready,
             closed: closedTotal,
             preparing: preparingCount,
@@ -289,12 +284,7 @@ export function StatisticsOverviewScreen() {
             </Follow>
 
             <FlushStack>
-              <EmptyToReadyCard
-                capacity={capacity}
-                openNow={openNow}
-                closedTotal={closedTotal}
-                preparingCount={preparingCount}
-              />
+              <EmptyToReadyCard capacity={capacity} closedTotal={closedTotal} preparingCount={preparingCount} />
 
               <AdmissionStagesCard admissions={admissions} />
 
@@ -426,10 +416,6 @@ export function StatisticsOverviewScreen() {
                         {small(refused.escalatedCount)}
                       </dd>
                     </div>
-                    <div className={styles.tile}>
-                      <dt className={styles.tileLabel}>Placeable</dt>
-                      <dd className={styles.tileValue}>{openNow}</dd>
-                    </div>
                   </dl>
                 </CardBody>
               </StatCard>
@@ -476,7 +462,7 @@ function OverviewPhone({
   services: { id: string; service: string; name: string; rate: number; beds: number }[];
   serviceFilter: string | null;
   onServiceFilter: (service: string | null) => void;
-  capacity: { empty: number; allocatable: number; open: number; ready: number; closed: number; preparing: number };
+  capacity: { empty: number; allocatable: number; ready: number; closed: number; preparing: number };
   /** `shown` is the count as this desk may see it ("fewer than 5" for an executive). */
   stages: { position: AdmissionStagePosition; label: string; count: number; shown: number | string }[];
   /** Refused and escalated arrive worded for an executive; the open count is worded here. */
@@ -538,7 +524,7 @@ function OverviewPhone({
       <PhoneSheetRow
         icon={Filter}
         title="Empty to ready"
-        sub={`${capacity.empty} empty · ${capacity.open} open for placement`}
+        sub={`${capacity.empty} empty · ${capacity.ready} ready`}
         testId="ward-statistics-overview-phone-capacity"
       >
         <PhoneFacts
@@ -546,7 +532,6 @@ function OverviewPhone({
           facts={[
             { id: "empty", label: "Physically empty", value: capacity.empty },
             { id: "allocatable", label: "Allocatable", value: capacity.allocatable },
-            { id: "open", label: "Open for placement", value: capacity.open },
             { id: "ready", label: BED_STATE_LABELS.ready, value: capacity.ready },
             { id: "closed", label: BED_STATE_LABELS.closed, value: capacity.closed },
             { id: "preparing", label: "Being made ready", value: capacity.preparing },
@@ -569,7 +554,6 @@ function OverviewPhone({
             { id: "open", label: "Open movements", value: small(decisions.open) },
             { id: "refused", label: "All refused", value: decisions.refused },
             { id: "escalated", label: "Escalated", value: decisions.escalated },
-            { id: "placeable", label: "Placeable", value: capacity.open },
           ]}
         />
         {declines === null ? null : (

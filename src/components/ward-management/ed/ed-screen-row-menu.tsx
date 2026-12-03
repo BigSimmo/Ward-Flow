@@ -9,7 +9,7 @@ import { MOVEMENT_STAGES, type Movement } from "@/components/ward-management/war
 import { edShortName } from "@/components/ward-management/ward-sites";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { movementReferralLink, transportNeedState } from "@/components/ward-management/ward-derivations";
-import { canSetArrivalPlan } from "@/components/ward-management/referrals/arrival-time-modal";
+import { canSetArrivalPlan } from "@/components/ward-management/referrals/arrival-plan-read";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import { handoverReadyGaps, type FitToTravelClearance } from "@/components/ward-management/ward-transport-checks";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
