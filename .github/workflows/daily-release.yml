@@ -306,6 +306,7 @@ jobs:
           RESULT: ${{ needs.release.result }}
           REASON: ${{ needs.release.outputs.reason }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PUSH_URL: ${{ secrets.WARD_FLOW_ALERT_PUSH_URL }}
         run: |
           set -euo pipefail
           [ "$GH_REPO" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected release repository" >&2; exit 1; }
@@ -322,6 +323,11 @@ jobs:
             gh issue comment "$open" --body "$body"
           else
             gh issue create --label "$LABEL" --title "Daily release did not run: $day" --body "$body"
+          fi
+          # D-338: one short phone message to the owner, no detail; skipped when the secret is unset.
+          if [ -n "${PUSH_URL:-}" ]; then
+            echo "::add-mask::$PUSH_URL"
+            curl --silent --max-time 15 --output /dev/null --header "Title: Ward Flow alert" --data "The 6 am Ward Flow release did not run ($day)." "$PUSH_URL" || true
           fi
 
   # Item 12 (30 Nov 2026 rulings, reliability R1): Railway builds the three services from `live` on

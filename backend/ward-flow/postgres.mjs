@@ -1,7 +1,9 @@
 // @ts-check
 import { archiveAfterCommit, commandTimer } from "./after-commit.mjs";
 import { createHash } from "node:crypto";
+import { executiveReply } from "./executive-reply.mjs";
 import {
+  ADMISSION_ARCHIVE_MIGRATION,
   ARCHIVE_MIGRATION,
   LATEST_MIGRATION,
   MINIMUM_RUNTIME_MIGRATION,
@@ -249,18 +251,6 @@ export function createWorkspaceStore(
   }
   const pollNow = (at) =>
     engine.worldNow({ dayZero: pollClock?.dayZero, state: { clockOffsetMinutes: pollClock?.clockOffset } }, at);
-  /** The executive desk's snapshot around one report, as a full read and a cached poll send it. */
-  const executiveReply = (view, context, accessUntil, revision, now, report) => ({
-    kind: "executive-aggregate",
-    dataMode: "prototype",
-    actorId: view.actorId,
-    revision,
-    ...context,
-    accessUntil,
-    now,
-    report,
-    demoControls: false,
-  });
   /**
    * An executive poll answered from the report cache, with no transaction: only when this request's
    * own resolve (one statement with its memberships) saw the very row the cached report was built
@@ -294,7 +284,8 @@ export function createWorkspaceStore(
       ]),
     );
     if (!report) return null;
-    return executiveReply(view, context, accessUntil, Number(stamp.split(":")[0]), now, report);
+    const cut = executiveBasis.archived > ARCHIVE_READ_LIMIT;
+    return executiveReply(view, context, accessUntil, Number(stamp.split(":")[0]), now, report, cut);
   }
   async function executiveSnapshot(connection, row, at, view, stamp) {
     const unavailable = () => new Error("Executive reporting is unavailable");
@@ -312,7 +303,6 @@ export function createWorkspaceStore(
       known.version < ARCHIVE_MIGRATION ||
       !Number.isSafeInteger(row.archived) ||
       row.archived < 0 ||
-      row.archived > ARCHIVE_READ_LIMIT ||
       typeof engine.executiveReport !== "function"
     )
       throw unavailable();
@@ -331,13 +321,12 @@ export function createWorkspaceStore(
         : null;
     let report = key ? executiveReplies.get(key) : undefined;
     if (!report) {
-      // The same global retention window as History, before role scoping. A missing tail is
-      // unavailable: it must never silently turn an older reporting week into zero.
+      // History's newest ARCHIVE_READ_LIMIT rows (D-338); a short read is unavailable, never zero.
       const { rows } = await connection.query(
         `SELECT collection, record_id, closed_at, body FROM ward_flow.archived_records WHERE workspace_id=$1 AND world_generation=$2 ORDER BY closed_at DESC, collection, record_id LIMIT ${ARCHIVE_READ_LIMIT}`,
         [workspaceId, row.payload.state.worldGeneration],
       );
-      if (rows.length !== row.archived) throw unavailable();
+      if (rows.length !== Math.min(row.archived, ARCHIVE_READ_LIMIT)) throw unavailable();
       const state = { ...row.payload.state };
       const collections = new Set(engine.ARCHIVED_COLLECTIONS);
       const seen = new Set();
@@ -353,13 +342,15 @@ export function createWorkspaceStore(
           throw unavailable();
         seen.add(identity);
       }
+      // A cut read can hold a stay without its older referral or movement: drop those, never fail the report.
+      const kept = row.archived > ARCHIVE_READ_LIMIT ? engine.dropDanglingArchived(state, rows) : rows;
       for (const collection of collections) {
         const live = state[collection];
         if (!Array.isArray(live)) throw unavailable();
         const liveIds = new Set(live.map((record) => record.id));
         state[collection] = [
           ...live,
-          ...rows
+          ...kept
             .filter((record) => record.collection === collection && !liveIds.has(record.record_id))
             .map((record) => record.body),
         ];
@@ -386,7 +377,8 @@ export function createWorkspaceStore(
       };
     // Projection is expensive. Membership must still be live when the result leaves the store.
     if (accessUntil <= clock().getTime()) throw new Error("role-ended");
-    return executiveReply(view, context, accessUntil, Number(row.revision), now, report);
+    const cut = row.archived > ARCHIVE_READ_LIMIT;
+    return executiveReply(view, context, accessUntil, Number(row.revision), now, report, cut);
   }
   function scopedParts(row, at, view, senderView, stamp, entryTicket) {
     const reviewable = reviewIdsFor(row, row.payload, view, at);
@@ -831,7 +823,8 @@ export function createWorkspaceStore(
    * @param {number} [afterMinutes]
    */
   async function archiveOld(client, world, revision, at, view, actorId, afterMinutes = undefined) {
-    const { world: kept, archived } = engine.archiveClosed(world, at, afterMinutes);
+    const stays = known.version >= ADMISSION_ARCHIVE_MIGRATION;
+    const { world: kept, archived } = engine.archiveClosed(world, at, afterMinutes, stays);
     if (!archived.length) return { world, inserted: 0 };
     if (hasOversizedRecord(archived)) throw new WorkspaceTooLargeError();
     const written = await client.query(

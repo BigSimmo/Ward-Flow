@@ -1,3 +1,4 @@
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { referralDraftMemory } from "./referral-draft-lifecycle";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WardFlowEvent } from "../ward-flow-events";
@@ -194,7 +195,13 @@ export function useReferralCommandCompletion({
       recoverableSubmissions.delete(key);
       submissionRef.current = null;
       setPending(false);
-      onError(outcome.message ?? "Referral could not be confirmed. Check the Referrals board before trying again.");
+      onError(
+        outcome.message
+          ? outcome.status === "refused"
+            ? refusalReasonText(outcome.message)
+            : outcome.message
+          : "Referral could not be confirmed. Check the Referrals board before trying again.",
+      );
     } else {
       setPending(true);
       if (submitted.unconfirmed)
@@ -419,7 +426,13 @@ export function useReferralPatientRegistration({
       } else {
         pendingNewPatient.current = null;
         setNewPatientPending(false);
-        setNewPatientError(outcome?.message ?? "Patient could not be added. Check the record before trying again.");
+        setNewPatientError(
+          outcome?.message
+            ? outcome.status === "refused"
+              ? refusalReasonText(outcome.message)
+              : outcome.message
+            : "Patient could not be added. Check the record before trying again.",
+        );
       }
     };
     try {

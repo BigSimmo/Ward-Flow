@@ -120,6 +120,7 @@ export function createArchiveReader({
       (current?.access?.role === "ward" || current?.access?.role === "bed_manager");
     return {
       archived: held.total,
+      ...(held.total > readLimit ? { cutShort: true } : {}), // D-338: History holds the newest rows only
       through: held.through,
       sum: sum.toString(16).padStart(12, "0"),
       ...(partial ? { since } : {}),
@@ -148,7 +149,7 @@ export function createArchiveReader({
   /**
    * @param {any} view
    * @param {number} [since]
-   * @returns {Promise<{ archived: number, records: any[], through?: number, sum?: string, since?: number, floor?: Array<number | string>, revision?: number, partialView?: { revision: number, accessContext: string, view: any } }>}
+   * @returns {Promise<{ archived: number, cutShort?: boolean, records: any[], through?: number, sum?: string, since?: number, floor?: Array<number | string>, revision?: number, partialView?: { revision: number, accessContext: string, view: any } }>}
    */
   async function archive(view, since) {
     if (view?.access?.role === "executive") throw new Error("Executive reporting does not include record access");

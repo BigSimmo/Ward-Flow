@@ -1,5 +1,6 @@
 // Registers every reducer slice before the engine runs a command (see ward-flow-reducer-slice-registry.ts).
 import "../../src/components/ward-management/ward-flow-reducer-slices";
+export { dropDanglingArchived } from "../../src/components/ward-management/ward-archive-links";
 import { commandMetadata } from "../../src/components/ward-management/ward-command-metadata";
 import { projectWardPartialView } from "../../src/components/ward-management/ward-partial-view-projector";
 import { projectExecutiveReportingFoundation } from "../../src/components/ward-management/statistics/executive-statistics-projector";
@@ -157,22 +158,30 @@ export { commandRecordReferences } from "../../src/components/ward-management/wa
  */
 export const ARCHIVE_AFTER_MINUTES = 30 * 24 * 60;
 /** The lists that are archived. Every other list stays whole in the live workspace. */
-export const ARCHIVED_COLLECTIONS = ["movements", "referrals", "broadcastAlerts"] as const;
+export const ARCHIVED_COLLECTIONS = ["movements", "referrals", "broadcastAlerts", "admissions", "bedReleases"] as const;
 export type ArchivedCollection = (typeof ARCHIVED_COLLECTIONS)[number];
 export type ArchivedRecord = { collection: ArchivedCollection; id: string; closedAt: number; body: unknown };
 
-/** Every text value anywhere in `value`, so a record named by any live record can be found. */
+/**
+ * Every text value anywhere in `value`, and every object key (a record can be named by a key, as
+ * `carerCallbacks` names admissions), so a record named by any live record can be found.
+ */
 function textsIn(value: unknown, into: Set<string>): Set<string> {
   if (typeof value === "string") into.add(value);
   else if (Array.isArray(value)) for (const entry of value) textsIn(entry, into);
-  else if (value && typeof value === "object") for (const entry of Object.values(value)) textsIn(entry, into);
+  else if (value && typeof value === "object")
+    for (const [key, entry] of Object.entries(value)) {
+      into.add(key);
+      textsIn(entry, into);
+    }
   return into;
 }
 
 /**
  * Splits off the closed records whose closing is older than `ARCHIVE_AFTER_MINUTES`: movements
- * that arrived or did not proceed, the referrals only those movements carry, and alerts stood down
- * or expired. A record any live record still names by id (an open movement, an admission, an undo
+ * that arrived or did not proceed, the referrals only those movements carry, alerts stood down
+ * or expired, and (D-338) admissions that departed (closed at `leftAt`). Admissions are left alone
+ * and their finished bed releases, until the database has migration 20 (`withAdmissions` false), as its archive table refuses them. A record any live record still names by id (an open movement, an admission, an undo
  * step, a recent audit entry) stays live, so the workspace never points at something it lacks;
  * it is archived on a later save once nothing names it. The result is checked as a whole: if the
  * smaller workspace would not pass the shared-state check, nothing is archived.
@@ -181,9 +190,10 @@ export function archiveClosed(
   world: SharedWorld,
   at: Date,
   afterMinutes: number = ARCHIVE_AFTER_MINUTES,
+  withAdmissions = true,
 ): { world: SharedWorld; archived: ArchivedRecord[] } {
   if (!validWorld(world)) return { world, archived: [] };
-  const { state, archived } = archiveClosedState(world.state, worldNow(world, at), afterMinutes);
+  const { state, archived } = archiveClosedState(world.state, worldNow(world, at), afterMinutes, withAdmissions);
   return { world: archived.length ? { ...world, state } : world, archived };
 }
 
@@ -196,6 +206,7 @@ export function archiveClosedState(
   state: WardFlowState,
   now: number,
   afterMinutes: number = ARCHIVE_AFTER_MINUTES,
+  withAdmissions = true,
 ): { state: WardFlowState; archived: ArchivedRecord[] } {
   const none = { state, archived: [] };
   const window = Number.isFinite(afterMinutes) ? Math.max(24 * 60, afterMinutes) : ARCHIVE_AFTER_MINUTES;
@@ -209,7 +220,18 @@ export function archiveClosedState(
       alert.status === "stood_down" ? alert.stoodDownAt : alert.status === "expired" ? alert.expiresAt : undefined;
     if (typeof closedAt === "number" && closedAt < cutoff) alerts.set(alert.id, closedAt);
   }
-  if (!movements.size && !alerts.size) return none;
+  const admissions = new Map<string, number>();
+  if (withAdmissions)
+    for (const admission of state.admissions)
+      if (admission.state === "departed" && typeof admission.leftAt === "number" && admission.leftAt < cutoff)
+        admissions.set(admission.id, admission.leftAt);
+  if (!movements.size && !alerts.size && !admissions.size) return none;
+  // A finished ("discharged") bed release goes with the departed stay it names. Releases are never
+  // removed otherwise, and each names its admission, so they would keep it on the live board.
+  const releases = new Map<string, number>();
+  for (const release of state.bedReleases)
+    if (release.state === "discharged" && admissions.has(release.admissionId))
+      releases.set(release.id, admissions.get(release.admissionId)!);
   // A referral goes with its movements, only when every movement that carries it is going.
   const referrals = new Map<string, number>();
   for (const movement of state.movements) {
@@ -220,7 +242,13 @@ export function archiveClosedState(
       referrals.set(movement.referralId, Math.max(closedAt, referrals.get(movement.referralId) ?? closedAt));
   }
   for (const [id, closedAt] of referrals) if (Number.isNaN(closedAt)) referrals.delete(id);
-  const going: Record<ArchivedCollection, Map<string, number>> = { movements, referrals, broadcastAlerts: alerts };
+  const going: Record<ArchivedCollection, Map<string, number>> = {
+    movements,
+    referrals,
+    broadcastAlerts: alerts,
+    admissions,
+    bedReleases: releases,
+  };
   // Keep anything a staying record names; keeping one can make another stay, so repeat until settled.
   for (;;) {
     const named = new Set<string>();
@@ -239,6 +267,12 @@ export function archiveClosedState(
           leaving.delete(id);
           kept = true;
         }
+    // A stay that stays keeps its finished releases: a release is never left without its stay.
+    for (const release of state.bedReleases)
+      if (releases.has(release.id) && !admissions.has(release.admissionId)) {
+        releases.delete(release.id);
+        kept = true;
+      }
     // A referral that stays keeps every movement that carries it: a referral is never left without one.
     for (const movement of state.movements)
       if (movement.referralId && movements.has(movement.id) && !referrals.has(movement.referralId)) {

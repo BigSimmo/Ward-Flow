@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { FilePlusCorner, History, ListPlus, Lock, RotateCcw, UserPlus, UserRound, UsersRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -618,7 +619,9 @@ export function AddPatientForm() {
         setLastRejection(
           tooLong
             ? `${tooLong} is too long. Shorten it and add again.`
-            : (message ?? "Patient could not be added. Check the identity details and existing records."),
+            : message
+              ? refusalReasonText(message)
+              : "Patient could not be added. Check the identity details and existing records.",
         );
       }
       setIsSubmitting(false);

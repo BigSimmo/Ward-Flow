@@ -165,36 +165,32 @@ test(
         "every archived record is named once",
       );
 
-      // GV-27: the rollback, run on this copy, puts every archived record back without loss.
-      const archivedBefore = new Map(archivedRows.map((row) => [`${row.collection}:${row.record_id}`, row.body]));
+      // D-338: at migration 20 departed stays are archived too, and the archive is their only copy, so
+      // the rollback of 20 refuses and changes nothing. (GV-27's full rollback to 14, putting every
+      // archived record back, is proved at migration 14 in archive-rollback-cache.test.mjs.)
+      const stays = archivedRows.filter((row) => row.collection === "admissions" || row.collection === "bedReleases");
+      assert.ok(stays.length > 0, "departed stays were archived");
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        for (const file of [
-          "./infra/rollback-019-list-revision-and-exports.sql",
-          "./infra/rollback-018-read-path-indexes.sql",
-          "./infra/rollback-017-account-preferences.sql",
-          "./infra/rollback-016-forecast-history.sql",
-          "./infra/rollback-015-list-and-tv-views.sql",
-          "./infra/rollback-014-archived-records.sql",
-        ])
-          await client.query(await readFile(new URL(file, import.meta.url), "utf8"));
-        await client.query("COMMIT");
-      } catch (error) {
+        await assert.rejects(
+          client.query(await readFile(new URL("./infra/rollback-020-archive-admissions.sql", import.meta.url), "utf8")),
+          /Archived admissions or bed releases exist and cannot be removed; keep migration 20/,
+        );
         await client.query("ROLLBACK");
-        throw error;
       } finally {
         client.release();
       }
-      const { rows: restored } = await pool.query(
-        "SELECT collection, record_id, body FROM ward_flow.workspace_records WHERE workspace_id=$1",
+      const { rows: kept } = await pool.query(
+        "SELECT collection, record_id, body FROM ward_flow.archived_records WHERE workspace_id=$1",
         [workspaceId],
       );
-      const live = new Map(restored.map((row) => [`${row.collection}:${row.record_id}`, row.body]));
-      for (const [id, body] of archivedBefore) {
-        assert.ok(live.has(id), id);
-        assert.deepEqual(live.get(id), body, id);
-      }
+      assert.deepEqual(
+        kept.map((row) => `${row.collection}:${row.record_id}`).sort(),
+        archivedRows.map((row) => `${row.collection}:${row.record_id}`).sort(),
+        "the refused rollback lost nothing",
+      );
+      assert.equal((await pool.query("SELECT max(version)::integer AS v FROM ward_flow.migrations")).rows[0].v, 20);
     } finally {
       await pool.end();
       await dropTestDatabase(admin, database);

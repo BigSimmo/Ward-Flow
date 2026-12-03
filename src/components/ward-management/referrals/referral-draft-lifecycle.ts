@@ -1,4 +1,4 @@
-import { onWardSessionEnd } from "../ward-browser-data";
+import { onWardSessionEnd, wardSessionEndKeepsDrafts } from "../ward-browser-data";
 import { clearSessionDrafts, setDraftAccessContext } from "../ward-session-drafts";
 
 /** Shared tab owner only: sign-out/reset must not load the referral form or recovery validator. */
@@ -48,4 +48,7 @@ export function clearReferralDraftMemory(): void {
 }
 
 // The kept draft and last referrer belong to the account that typed them (Codex review on PR #487).
-onWardSessionEnd(clearReferralDraftSession);
+// D-338 item 5: an idle lock keeps the typed referral for the same account signing back in.
+onWardSessionEnd(() => {
+  if (!wardSessionEndKeepsDrafts()) clearReferralDraftSession();
+});

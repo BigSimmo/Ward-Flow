@@ -10,8 +10,8 @@ import {
   type ReferralDeclineReason,
   type Rejection,
 } from "@/components/ward-management/ward-model";
-import { referralSenderRole } from "@/components/ward-management/ward-referrals";
-import { Segmented } from "@/components/wf";
+import { referralNeedsDecision, referralSenderRole } from "@/components/ward-management/ward-referrals";
+import { Button, Segmented } from "@/components/wf";
 import styles from "./referrals.module.css";
 import { MATCH_VIEW_DECISION_EVENTS } from "./referral-match-model";
 import { useSenderPresentation } from "../ward-sender-presentation";
@@ -128,9 +128,11 @@ export function useReferralMatchState({
    */
   const [withdrawRecorder, setWithdrawRecorder] = useState<"coordinator" | "sender">("coordinator");
   const [withdrawConfirmOpen, setWithdrawConfirmOpen] = useState(false);
+  const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
   // Audit CS3-01: each inline confirm step is checked against the board as it was when it opened.
   useHoldOpenForm(edAcceptConfirmOpen);
   useHoldOpenForm(withdrawConfirmOpen);
+  useHoldOpenForm(closeConfirmOpen);
   const [lastRejection, setLastRejection] = useState<Rejection | undefined>(undefined);
   // Same async-detection pattern the referral slide-out uses for its own send (`submissionRef`) —
   // `dispatch` never returns whether
@@ -196,16 +198,23 @@ export function useReferralMatchState({
   );
   const senderRole = referralSenderRole(referral);
   const senderLabel = senderRole === "ed" ? "The referring emergency department" : "The referring community team";
-  function handleWholeWithdraw() {
+  // D-338 item 4: the coordinator's "Close as no longer needed" is this same withdrawal, recorded as the coordinator.
+  function handleWholeWithdraw(asCoordinatorClose = false) {
     priorRejectionCountRef.current = rejections.length;
     dispatch({
       type: "RECORD_REFERRER_WITHDRAWAL",
-      role: scopedRecorder ? routeRole : withdrawRecorder === "sender" ? senderRole : "coordinator",
+      role:
+        scopedRecorder && !asCoordinatorClose
+          ? routeRole
+          : withdrawRecorder === "sender" && !asCoordinatorClose
+            ? senderRole
+            : "coordinator",
       now,
       referralId: referral.id,
-      ...(scopedRecorder && routeRole === "ward" ? { actingUnitId: referral.originUnitId } : {}),
+      ...(scopedRecorder && !asCoordinatorClose && routeRole === "ward" ? { actingUnitId: referral.originUnitId } : {}),
     });
     setWithdrawConfirmOpen(false);
+    setCloseConfirmOpen(false);
     setCheckToken((token) => token + 1);
   }
   /*
@@ -213,8 +222,54 @@ export function useReferralMatchState({
    * withdrawn; any answer already given stands. Offered only while the reducer would accept it.
    */
   // Audit 11 Oct 2026: Decide holds the decision; withdrawing sits one tap away in a disclosure.
-  const wholeWithdrawControl =
-    presentation.kind !== "unavailable" && presentation.canWithdraw && (!scopedRecorder || senderCanWithdraw) ? (
+  const canWithdrawWhole =
+    presentation.kind !== "unavailable" && presentation.canWithdraw && (!scopedRecorder || senderCanWithdraw);
+  /*
+   * D-338 item 4: after 72 hours unanswered the coordinator may close the referral as no longer
+   * needed. The same whole-referral withdrawal as "Record referrer cancellation", recorded as the
+   * coordinator, behind the same confirm step. Nothing closes by itself.
+   */
+  const needsDecisionClose =
+    canWithdrawWhole && !scopedRecorder && referralNeedsDecision(referral, now) ? (
+      <div className={styles.declineControls} data-testid="ward-referral-match-close-no-longer-needed-controls">
+        {!closeConfirmOpen ? (
+          <Button
+            variant="sec"
+            size="md"
+            type="button"
+            data-testid="ward-referral-match-close-no-longer-needed"
+            onClick={() => setCloseConfirmOpen(true)}
+          >
+            Close as no longer needed
+          </Button>
+        ) : (
+          <div className={styles.matchRowTop}>
+            <Button
+              variant="sec"
+              size="md"
+              type="button"
+              data-testid="ward-referral-match-confirm-close-no-longer-needed"
+              onClick={() => {
+                handleWholeWithdraw(true);
+              }}
+            >
+              Confirm: close as no longer needed
+            </Button>
+            <button
+              type="button"
+              className={styles.acceptButton}
+              data-testid="ward-referral-match-cancel-close-no-longer-needed"
+              onClick={() => setCloseConfirmOpen(false)}
+            >
+              Keep referral
+            </button>
+          </div>
+        )}
+      </div>
+    ) : null;
+  const wholeWithdrawControl = canWithdrawWhole ? (
+    <>
+      {needsDecisionClose}
       <details className={styles.moreActions} data-testid="ward-referral-match-more-actions">
         <summary className={styles.moreActionsSummary}>Record referrer cancellation</summary>
         <div className={styles.declineControls} data-testid="ward-referral-match-withdraw-controls">
@@ -257,7 +312,7 @@ export function useReferralMatchState({
                   type="button"
                   className={styles.declineButton}
                   data-testid="ward-referral-match-confirm-withdraw"
-                  onClick={handleWholeWithdraw}
+                  onClick={() => handleWholeWithdraw()}
                 >
                   Confirm withdrawal
                 </button>
@@ -274,7 +329,8 @@ export function useReferralMatchState({
           </div>
         </div>
       </details>
-    ) : null;
+    </>
+  ) : null;
 
   return {
     senderSummary,

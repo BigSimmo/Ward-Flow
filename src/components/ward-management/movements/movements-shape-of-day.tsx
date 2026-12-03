@@ -33,6 +33,7 @@ type ShapeTab = "stage" | "transport" | "waiting" | "resolved";
 
 export function ShapeOfTheDay({
   arrivedMovements,
+  closedMovements,
   closedToday,
   didNotProceedMovements,
   isInServiceScope,
@@ -49,6 +50,8 @@ export function ShapeOfTheDay({
   units,
 }: {
   arrivedMovements: Movement[];
+  /** Every closed movement: the Flow today chart counts the calendar day from these, not the working-day list. */
+  closedMovements: Movement[];
   closedToday: Movement[];
   didNotProceedMovements: Movement[];
   isInServiceScope: ((movement: Movement) => boolean) | null;
@@ -107,14 +110,20 @@ export function ShapeOfTheDay({
   // Flow today: opened and resolved in each hour since midnight.
   const today = dayOf(now);
   const hourNow = Math.floor(minuteOfDay(now) / 60);
-  const raised = [...openMovements, ...closedToday].filter((movement) => dayOf(movement.openedAt) === today);
+  // The closed list runs 07:00 to 07:00 (D-338 item 3); this chart stays on the calendar day it says,
+  // so it reads every closed movement, not that list (journeys closed 00:00 to 07:00 stay in).
+  const closedSinceMidnight = closedMovements.filter(
+    (movement) => movement.closure !== undefined && dayOf(movement.closure.at) === today,
+  );
+  const raised = [...openMovements, ...closedMovements].filter((movement) => dayOf(movement.openedAt) === today);
   const hours = Array.from({ length: hourNow + 1 }, (_, hour) => ({
     hour,
     opened: raised.filter((movement) => Math.floor(minuteOfDay(movement.openedAt) / 60) === hour).length,
-    resolved: closedToday.filter((movement) => Math.floor(minuteOfDay(movement.closure!.at) / 60) === hour).length,
+    resolved: closedSinceMidnight.filter((movement) => Math.floor(minuteOfDay(movement.closure!.at) / 60) === hour)
+      .length,
   }));
   const hourMax = Math.max(1, ...hours.flatMap((row) => [row.opened, row.resolved]));
-  const net = raised.length - closedToday.length;
+  const net = raised.length - closedSinceMidnight.length;
 
   // Outcomes: arrived against did not proceed, and how long the arrivals took.
   // Item 2c: the median leaves out anyone with no ED arrival recorded (an aggregate).
@@ -333,7 +342,7 @@ export function ShapeOfTheDay({
             </div>
             <div>
               <dt>Resolved today</dt>
-              <dd>{closedToday.length}</dd>
+              <dd>{closedSinceMidnight.length}</dd>
             </div>
             <div>
               <dt>Net change</dt>
@@ -347,7 +356,7 @@ export function ShapeOfTheDay({
           <div
             className={sh.chart}
             role="img"
-            aria-label={`By hour since midnight: ${raised.length} raised and ${closedToday.length} resolved today.`}
+            aria-label={`By hour since midnight: ${raised.length} raised and ${closedSinceMidnight.length} resolved today.`}
           >
             {hours.map((row) => (
               <div

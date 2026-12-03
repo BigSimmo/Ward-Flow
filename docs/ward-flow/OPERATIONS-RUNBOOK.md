@@ -41,7 +41,7 @@ There is no `supabase/` folder and no Railway config file in the repo. Build com
 commands, watch paths and the health-check path are Railway dashboard settings. The repo copy of
 the backend watch list is [watch-paths.mjs](../../backend/ward-flow/watch-paths.mjs). The schema is
 in [backend/ward-flow/migrations](../../backend/ward-flow/migrations), currently up to
-<!-- fact:latest-migration -->019-list-revision-and-exports<!-- /fact -->.
+<!-- fact:latest-migration -->020-archive-admissions<!-- /fact -->.
 
 ### Front door switch
 
@@ -242,6 +242,10 @@ It is a prototype exercise draft; hospital escalation wording needs local approv
 The browser error relay, Sentry frame scrubbing and request log from that draft are not part of
 this change; they wait for separate review. The [implementation evidence](evidence/2026-11-04-tier-improvements.md) records local proof
 and remaining acceptance. This document does not activate monitoring or authorise provider use.
+
+## Phone alert secret
+
+`WARD_FLOW_ALERT_PUSH_URL` (repository secret, D-338) is an ntfy.sh topic URL or any webhook that reaches Josh's phone only. The uptime check and the 6 am release notice POST one short, patient-free message to it when an outage, a stalled overnight sweep or a blocked release opens an issue; unset, the step skips quietly. A named backup person is added before any pilot.
 
 ## Backup and restore
 

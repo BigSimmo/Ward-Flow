@@ -16,7 +16,7 @@ See [Health and monitor configuration](#health-and-monitor-configuration) for th
 The provider is chosen by
 `WARD_DATABASE_PROVIDER` and `WARD_AUTH_PROVIDER` (see DATABASE.md). Runtime never migrates the
 database and never substitutes an administrator login. Shared readiness requires migrations `001`
-to `005` and accepts later versions through <!-- fact:latest-migration -->019-list-revision-and-exports<!-- /fact -->.
+to `005` and accepts later versions through <!-- fact:latest-migration -->020-archive-admissions<!-- /fact -->.
 These source files do not establish a current hosted connection or deployment.
 
 ## Health and monitor configuration
@@ -162,7 +162,7 @@ these source contracts; they do not establish the deployed token, database or al
   Use migration 11 or later when server-side sign-out and access-history guarantees are required;
   older schemas remain rollback compatibility, not evidence that those capabilities are present.
 - Browser settings template: `infra/frontend.env.example`.
-- Migrations (`/readyz` needs 1 to 5, and accepts later versions through <!-- fact:latest-migration -->019-list-revision-and-exports<!-- /fact -->):
+- Migrations (`/readyz` needs 1 to 5, and accepts later versions through <!-- fact:latest-migration -->020-archive-admissions<!-- /fact -->):
   - `001-shared-workspace.sql`: `ward_flow` schema, migrations, workspaces, commands and append-only audit.
   - `002-workspace-data-mode.sql`: `data_mode` column and a trigger that blocks reclassification.
   - `003-push-subscriptions.sql`: push subscriptions, baselines and deliveries.
