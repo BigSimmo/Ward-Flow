@@ -819,9 +819,16 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
     // eighteen had been decided. Asserted as two separate containments rather than as one pinned
     // sentence, so a rewording of the connecting words does not go red while a wrong NUMBER still
     // does. The scope is the <h2> alone — the cards below it are full of other digits.
+    const referralViews = page.getByRole("tablist", { name: "Referral views" });
+    const historyTab = referralViews.getByRole("tab", { name: /^History/u });
+    const queueTab = referralViews.getByRole("tab", { name: /^To decide/u });
+    await historyTab.click();
+    await expect(historyTab).toHaveAttribute("aria-selected", "true");
     const decidedHeading = page.getByTestId("ward-referral-board-decided").locator("h2");
     await expect(decidedHeading).toContainText(String(SEEDED_DECIDED_SHOWN));
     await expect(decidedHeading).toContainText(String(BOARD_DECIDED_TOTAL));
+    await queueTab.click();
+    await expect(queueTab).toHaveAttribute("aria-selected", "true");
     const queuedBefore = await queuedCardIds(page);
     expect(queuedBefore).toHaveLength(BOARD_QUEUED);
 
@@ -1002,17 +1009,14 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
      * The card's presence is still asserted below; it was the only real check while the heading
      * could not distinguish these two quantities.
      */
-    const decidedHeadingAfter = page.getByTestId("ward-referral-board-decided").locator("h2");
-    await expect(decidedHeadingAfter).toContainText(String(SEEDED_DECIDED_SHOWN));
-    await expect(decidedHeadingAfter).toContainText(String(BOARD_DECIDED_TOTAL + 1));
     expect(await queuedCardIds(page)).not.toContain(referralId);
     // Option A (9 Oct 2026): decided referrals live in the board's History tab. On a phone the
     // referral detail covers the board, so it is closed first.
     await page.getByRole("button", { name: "Close referral detail (Esc)" }).click();
-    await page
-      .getByTestId("ward-referral-board-screen")
-      .getByRole("tab", { name: /^History/u })
-      .click();
+    await historyTab.click();
+    await expect(historyTab).toHaveAttribute("aria-selected", "true");
+    await expect(decidedHeading).toContainText(String(SEEDED_DECIDED_SHOWN));
+    await expect(decidedHeading).toContainText(String(BOARD_DECIDED_TOTAL + 1));
     const decidedCard = page.getByTestId(`ward-referral-board-decided-card-${referralId}`);
     await expect(decidedCard).toBeVisible();
     await expect(decidedCard).toContainText("Accepted");
