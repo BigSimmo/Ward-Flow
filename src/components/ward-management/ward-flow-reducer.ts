@@ -1,5 +1,5 @@
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
-import { withDerivedStayBeds } from "./ward-bed-numbers";
+import { bedKindFiguresAgree, withDerivedStayBeds } from "./ward-bed-numbers";
 import {
   findMovement,
   findUnit,
@@ -1087,24 +1087,34 @@ export function releasePulledBedAndAdmission(state: WardFlowState, movement: Mov
       (heldAdmission.movementId !== null && heldAdmission.movementId !== movement.id))
   )
     return state;
-  const lockedBedReleased = heldAdmission?.bedKind === "locked";
+  // A stage-only hold (a seeded movement with no reservation row) on an all-locked ward is a locked bed.
+  const lockedBedReleased =
+    heldAdmission === undefined
+      ? unit.lockedBeds > 0 && unit.lockedBeds >= unit.beds
+      : heldAdmission.bedKind === "locked";
   // A newer ward observation may already report the building/designation ceiling while this
   // reservation still exists. Release the actual hold, but do not manufacture a bed above that
   // ceiling or rewrite physical empty. Record the disagreement for explicit re-confirmation.
+  // H10: a stage-only hold frees no bed number, so it must not raise the Ready figures past the
+  // empty bed numbers. Record the disagreement instead.
+  const raised = {
+    allocatable: { ...unit.allocatable, value: Math.min(unit.beds, unit.allocatable.value + 1) },
+    allocatableLocked: Math.min(unit.lockedBeds, unit.allocatableLocked + (lockedBedReleased ? 1 : 0)),
+  };
+  const stageOnlyHoldOverpromises =
+    heldAdmission === undefined && !bedKindFiguresAgree({ ...unit, ...raised }, state.admissions);
   const releaseCountDisagrees =
-    unit.allocatable.value === unit.beds || (lockedBedReleased && unit.allocatableLocked === unit.lockedBeds);
+    stageOnlyHoldOverpromises ||
+    unit.allocatable.value === unit.beds ||
+    (lockedBedReleased && unit.allocatableLocked === unit.lockedBeds);
   // Audit 24-1 B-02: a seeded pulled stay (`movementId: null`) sits outside the empty count
   // (`bedStates`), so its bed becomes physically empty again here. Without this the released bed
   // stayed in Occupied with nobody in it, and a Closed bed read as an unnamed Occupied one.
   const seededPullReleased = heldAdmission?.movementId === null;
   const releasedUnit: Unit = {
     ...unit,
-    allocatable: {
-      ...unit.allocatable,
-      value: Math.min(unit.beds, unit.allocatable.value + 1),
-    },
+    ...(stageOnlyHoldOverpromises ? {} : raised),
     ...(seededPullReleased ? { empty: { ...unit.empty, value: Math.min(unit.beds, unit.empty.value + 1) } } : {}),
-    allocatableLocked: Math.min(unit.lockedBeds, unit.allocatableLocked + (lockedBedReleased ? 1 : 0)),
     ...(releaseCountDisagrees
       ? {
           reservationReleaseCapacityConflicts: [
@@ -1725,6 +1735,7 @@ export function reduceClinicalEvent(
     case "CLEAR_BED_RELEASE_BLOCK":
     case "SET_BED_PREPARATION":
     case "END_LEAVE_BED":
+    case "CHANGE_LEAVE_RETURN_TIME":
     case "END_COMMUNITY_TREATMENT_ORDER":
     case "REQUEST_CAPACITY_REFRESH":
     case "SET_STEP_DOWN_CANDIDATE":

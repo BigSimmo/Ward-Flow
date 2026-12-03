@@ -504,7 +504,7 @@ export function countOf(count: number, destination: DrawerCategory): string {
 }
 
 // H-0821: one risk flag list for every screen.
-export { RISK_FLAG_LABELS } from "./referral-risk-flags";
+export { RISK_FLAG_LABELS } from "@/components/ward-management/referral-risk-flags";
 
 export const DESTINATION_LABELS: Record<DrawerCategory, string> = {
   ward: "Ward bed",

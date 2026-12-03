@@ -427,7 +427,10 @@ function acuityGate(requested: boolean, unit: Unit, noun: string): GateResult {
  * `tests/ward-specialling-detail-claims-no-headroom.test.ts`). A referral records no observation
  * level, so the referral path says so.
  */
-function speciallingGate(observation: Observation | undefined, unit: Unit): GateResult {
+export function speciallingGate(
+  observation: Observation | undefined,
+  unit: Pick<Unit, "speciallingCapacity">,
+): GateResult {
   const places = unit.speciallingCapacity;
   const needed = observation === undefined ? 0 : observationStaff(observation.level);
   return {

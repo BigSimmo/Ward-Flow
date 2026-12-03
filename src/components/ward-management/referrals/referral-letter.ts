@@ -87,7 +87,7 @@ export function referralLetterModel(input: ReferralTextInput): ReferralLetterMod
     row("Urgency", input.urgency),
     row("Legal status", input.legalStatus),
     row("Medical clearance", input.clearance === "Not answered" ? "" : input.clearance, "Not answered"),
-    { label: "Risks", value: input.risks.length ? input.risks.join(", ") : "None selected" },
+    { label: "Risks", value: input.risks.length ? input.risks.join(", ") : "None ticked on the referral" },
   ];
   const details = [
     row("Refer to", input.recipients.join(", "), "None chosen yet"),
@@ -181,7 +181,7 @@ export function referralIsbarText(
     `S: ${value(input.urgency)}. ${value(input.legalStatus)}.`,
     `B: ${value(input.history)}`,
     // Walk-through WT-40: the risk and clearance words keep their case ("ECG done", not "ecg done").
-    `A: Risks: ${input.risks.length ? input.risks.join(", ") : "None selected"}. Medical clearance: ${value(input.clearance)}${input.clearanceChecklist?.trim() ? ` (${input.clearanceChecklist.trim()})` : ""}.${charts ? ` Documents: ${charts}.` : ""}`,
+    `A: Risks: ${input.risks.length ? input.risks.join(", ") : "None ticked on the referral"}. Medical clearance: ${value(input.clearance)}${input.clearanceChecklist?.trim() ? ` (${input.clearanceChecklist.trim()})` : ""}.${charts ? ` Documents: ${charts}.` : ""}`,
     `R: ${value(input.reason)}.${input.needs?.length ? ` ${input.needs.join(", ")}.` : ""}${sent.decisionDue ? ` Decision due ${sent.decisionDue}.` : ""}`,
   ].join("\n");
 }

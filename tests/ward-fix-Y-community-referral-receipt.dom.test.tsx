@@ -61,6 +61,8 @@ describe("F-44: a completed Community referral reaches its receipt", () => {
     fireEvent.click(
       within(within(needs).getByRole("group", { name: "First contact within" })).getByLabelText("24 hours"),
     );
+    // The risk question is answered before sending (D-332).
+    fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
     // The short form still asks whether medical clearance is complete (D-77); the answer is synthetic.
     fireEvent.click(
       within(screen.getByRole("group", { name: "Has the patient been medically cleared?" })).getByLabelText("Yes"),

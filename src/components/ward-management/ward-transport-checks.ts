@@ -21,6 +21,7 @@ import {
   TRANSPORT_ORDER_PATTERN,
   TRANSPORT_PAPERWORK_STATUS_WORDS,
   transportOrderMissing,
+  transportOrderEndedWords,
   transportOrderOnFile,
 } from "@/components/ward-management/ward-transport-paperwork";
 import {
@@ -173,13 +174,19 @@ export function transportOrderGap(movement: TransportPaperworkRecord, units: Tra
  * The order fact a crew reads (Movements check-in drawer): the same one rule as the collection
  * check, so a person who passes it never reads "Not recorded" here (review R3, D-189 item 8(b)).
  */
-export function transportOrderFactWords(movement: TransportPaperworkRecord, units: TransportSiteUnits): string {
-  const value = transportOrderGap(movement, units)
-    ? "Not recorded"
-    : transportOrderOnFile(movement)
-      ? "Recorded"
-      : "Not needed";
-  return `${value} · ${TRANSPORT_PAPERWORK_STATUS_WORDS}`;
+export function transportOrderFactWords(
+  movement: TransportPaperworkRecord,
+  units: TransportSiteUnits,
+  now?: Instant,
+  dayZero?: Date,
+): string {
+  const onFile = transportOrderOnFile(movement);
+  const value = transportOrderGap(movement, units) ? "Not recorded" : onFile ? "Recorded" : "Not needed";
+  // D-332 item 8: a recorded order whose typed end time has passed says so, information only.
+  const ended = onFile && now !== undefined ? transportOrderEndedWords(movement, now, dayZero) : undefined;
+  return ended
+    ? `${value} · ${ended} · ${TRANSPORT_PAPERWORK_STATUS_WORDS}`
+    : `${value} · ${TRANSPORT_PAPERWORK_STATUS_WORDS}`;
 }
 
 /**

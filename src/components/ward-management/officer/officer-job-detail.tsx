@@ -62,7 +62,7 @@ import {
 } from "./officer-screen-helpers";
 import type { Dispatch, SetStateAction } from "react";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
-import { RISK_FLAG_LABELS } from "@/components/ward-management/referrals/referral-risk-flags";
+import { RISK_FLAG_LABELS } from "@/components/ward-management/referral-risk-flags";
 
 export type OfficerDetailTab = "details" | "forms" | "activity";
 

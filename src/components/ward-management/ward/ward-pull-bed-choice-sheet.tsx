@@ -32,6 +32,7 @@ import {
   pullFactSource,
   pullFactSourceText,
 } from "@/components/ward-management/pull-bed-facts";
+import { speciallingGate } from "@/components/ward-management/ward-eligibility";
 import { boardBedFits, fitReason, type BoardBed, type BoardPick } from "./ward-bed-board-logic";
 import styles from "./ward-pull-then-arrive.module.css";
 
@@ -64,6 +65,8 @@ export function PullBedChoiceSheet({
   isMixed,
   askBed,
   heldBed,
+  riskLine,
+  speciallingPlaces,
   onChoose,
   onCancel,
 }: {
@@ -76,6 +79,10 @@ export function PullBedChoiceSheet({
   askBed: boolean;
   /** The bed this ward already holds for this person, if any. */
   heldBed?: number;
+  /** D-332 item 5: the referral's ticked risks in words, shown above the observation choice. */
+  riskLine?: string;
+  /** This ward's authored specialling staff total; with none, the specialling sentence shows (information only). */
+  speciallingPlaces: number;
   onChoose: (choice: PullStepChoice) => void;
   onCancel: () => void;
 }) {
@@ -134,6 +141,12 @@ export function PullBedChoiceSheet({
     (askLevel && level === "intermittent" && intervalMinutes === "" ? CHOOSE_INTERVAL_LINE : undefined) ??
     (bedReady ? undefined : bedLine);
   const ready = lockLine === undefined;
+  // D-332 item 5: the specialling check's own sentence, only when the ward has no specialling staff.
+  // Information only: it never locks the step (D-209 item 9).
+  const speciallingGateNow = speciallingGate(level === "" ? movement.observation : observationAt(level), {
+    speciallingCapacity: speciallingPlaces,
+  });
+  const speciallingLine = speciallingPlaces <= 0 && speciallingGateNow.need ? speciallingGateNow.detail : undefined;
   const levelSource = pullFactSourceText(pullFactSource(false, level !== "", "", "ward"));
   const formSource = pullFactSourceText(pullFactSource(false, form !== "", "", "ward"));
 
@@ -187,6 +200,13 @@ export function PullBedChoiceSheet({
               </p>
             ) : null}
           </fieldset>
+        ) : null}
+        {riskLine || speciallingLine ? (
+          <p className={styles.note} data-testid="ward-pull-then-arrive-risks">
+            {riskLine}
+            {riskLine && speciallingLine ? " " : ""}
+            {speciallingLine}
+          </p>
         ) : null}
         {askLevel ? (
           <fieldset className={styles.fieldset} data-testid="ward-pull-then-arrive-observation">

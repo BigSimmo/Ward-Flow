@@ -100,6 +100,7 @@ describe("approved four-tab referral drawer journey", () => {
     render(<ConfirmHost />);
     confirmCatchment();
     tab("Referral");
+    fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
     fireEvent.change(screen.getByLabelText(/Patient story/), { target: { value: "Synthetic story retained" } });
     tab("Clearance");
     answer("Has the patient been medically cleared?", "No");
@@ -128,6 +129,7 @@ describe("approved four-tab referral drawer journey", () => {
     next("Next");
     fireEvent.click(screen.getByRole("button", { name: "Emergency" }));
     fireEvent.change(screen.getByLabelText("Referring emergency department"), { target: { value: "RPH" } });
+    fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
     fireEvent.change(screen.getByLabelText(/Patient story/), {
       target: { value: "Synthetic patient story for inbox review" },
     });
@@ -209,6 +211,7 @@ describe("a later referral from the same sender (item 27, 30 Nov 2026 rulings)",
     next("Next");
     fireEvent.click(screen.getByRole("button", { name: "Emergency" }));
     fireEvent.change(screen.getByLabelText("Referring emergency department"), { target: { value: "RPH" } });
+    fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
     fireEvent.change(screen.getByLabelText(/Patient story/), {
       target: { value: "Synthetic patient story for a repeat sender" },
     });
@@ -333,6 +336,7 @@ describe("an ED referral's expected arrival time (PR #1474 review)", () => {
     fireEvent.click(within(screen.getByRole("group", { name: "Refer to" })).getByRole("button", { name: "ED" }));
     confirmCatchment();
     tab("Referral");
+    fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
     fireEvent.change(arrival(), { target: { value: "13:45pm" } });
     nextFromReferral();
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -347,5 +351,26 @@ describe("an ED referral's expected arrival time (PR #1474 review)", () => {
     nextFromReferral();
     expect(arrival()).not.toBeVisible();
     expect(screen.queryByText(/for the expected arrival, or clear it/u)).not.toBeInTheDocument();
+  });
+
+  it("D-332 item 4: the Referral step does not move on until a risk is ticked or No known risks is chosen", () => {
+    setup();
+    fireEvent.click(within(screen.getByRole("group", { name: "Refer to" })).getByRole("button", { name: "ED" }));
+    confirmCatchment();
+    tab("Referral");
+    nextFromReferral();
+    expect(screen.getByRole("alert")).toHaveTextContent('Tick the risks that apply, or choose "No known risks".');
+    const none = screen.getByTestId("ward-referral-no-known-risks") as HTMLInputElement;
+    const aggression = screen.getByLabelText("Aggression") as HTMLInputElement;
+    fireEvent.click(aggression);
+    expect(aggression.checked).toBe(true);
+    // Mutually exclusive: choosing No known risks clears the tick, and a tick clears it again.
+    fireEvent.click(none);
+    expect(none.checked).toBe(true);
+    expect(aggression.checked).toBe(false);
+    fireEvent.click(aggression);
+    expect(none.checked).toBe(false);
+    nextFromReferral();
+    expect(screen.queryByText(/Tick the risks that apply/u)).not.toBeInTheDocument();
   });
 });

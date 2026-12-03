@@ -135,6 +135,13 @@ import {
   isListedOrigin,
   type WardReferralDrawerContentProps,
 } from "./ward-referral-drawer-model";
+import {
+  NO_KNOWN_RISKS_KEY,
+  NO_KNOWN_RISKS_LABEL,
+  RISK_ANSWER_NEEDED,
+  riskAnswered,
+  toggleRiskDraft,
+} from "@/components/ward-management/referral-risk-flags";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { NO_SENDING_WARD, useReferralUrlPrefill, useSheetSender } from "./use-referral-sheet-sender";
 export { NO_SENDING_WARD };
@@ -707,7 +714,7 @@ export function useWardReferralDrawerState({
     if (addedInForm) activateSection("patient");
   }
   function toggleRisk(key: string) {
-    setRiskFlags((prev) => ({ ...prev, [key]: !prev[key] }));
+    setRiskFlags((prev) => toggleRiskDraft(prev, key));
   }
 
   const { newPatientError, setNewPatientError, pendingNewPatient, newPatientPending, addNewPatient } =
@@ -849,6 +856,8 @@ export function useWardReferralDrawerState({
     if (!URGENCY_LEVELS.some((tier) => String(tier) === shownUrgency))
       return community ? "Choose when the team should first make contact." : "Choose the referral urgency.";
     if (genderUnanswered) return GENDER_UNANSWERED;
+    // D-332 item 4: a tick, or "No known risks", before the referral is sent.
+    if (!riskAnswered(riskFlags)) return RISK_ANSWER_NEEDED;
     const shortForm = community ? communityReferralError(communityPurpose, documentation) : null;
     if (shortForm) return shortForm;
     if (cleanReferralText(doctorNote).length > reasonRoom)
@@ -875,6 +884,7 @@ export function useWardReferralDrawerState({
         community && !communityPurpose,
         doctorNote.length > reasonRoom,
         genderUnanswered,
+        !riskAnswered(riskFlags),
         destType === "ed" && edArrivalWrong,
       ].filter(Boolean).length + (community ? clearanceNeeded(documentation) : 0),
     documentation: community ? 0 : documentationNeeded(documentation),
@@ -887,6 +897,8 @@ export function useWardReferralDrawerState({
     4 +
     (sendingWard ? 0 : 1) +
     (needsSendingTeam ? 1 : 0) +
+    // D-332 item 4: the risk answer.
+    1 +
     // A ward referral's gender identity and, since A9-10, its bed security.
     (destType === "ward" ? 2 : 0) +
     (community ? 2 : documentationItems(documentation)) +
@@ -1012,6 +1024,7 @@ export function useWardReferralDrawerState({
       reasonForReferral: referralReason,
       legalStatus: sentLegal,
       riskFlags: REFERRAL_RISK_FLAGS.filter((flag) => riskFlags[flag]),
+      ...(riskFlags[NO_KNOWN_RISKS_KEY] ? { noKnownRisks: true as const } : {}),
       medicalClearance: {
         cleared: isMedicalCleared,
         ...(isMedicalCleared
@@ -1204,7 +1217,7 @@ export function useWardReferralDrawerState({
     legalStatus: sentLegal,
     reason: referralReason,
     history: unidentifiedHistory,
-    risks: recordedFlags.map((key) => RISK_FLAG_LABELS[key]),
+    risks: riskFlags[NO_KNOWN_RISKS_KEY] ? [NO_KNOWN_RISKS_LABEL] : recordedFlags.map((key) => RISK_FLAG_LABELS[key]),
     clearance: clearance.label,
     clearanceChecklist: destType === "ward" ? clearanceChecklistWords(clearanceChecks) : "",
     needs: draftNeeds ? referralNeedsWords(draftNeeds, zone) : [],

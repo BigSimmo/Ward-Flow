@@ -1288,6 +1288,19 @@ function candidatesForMovements(
         leaveBedId: leaveBed.id,
         actingUnitId: leaveBed.unitId,
       }));
+    case "CHANGE_LEAVE_RETURN_TIME":
+      // D-332 item 12: a typed new return time an hour on, for every held leave bed not recorded
+      // absent; the leave bed's own unit acts, as END_LEAVE_BED does.
+      return state.leaveBeds
+        .filter((leaveBed) => !leaveBed.absentWithoutLeave)
+        .map((leaveBed) => ({
+          type,
+          role,
+          now,
+          leaveBedId: leaveBed.id,
+          actingUnitId: leaveBed.unitId,
+          expectedReturn: now + 60,
+        }));
     case "RECORD_ABSENT_WITHOUT_LEAVE":
       // D-38. One candidate per occupied stay, unconditioned: the reducer refuses a second absence,
       // and a stay already on leave turns into an absence rather than gaining a second held bed.

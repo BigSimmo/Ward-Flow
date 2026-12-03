@@ -62,7 +62,7 @@ describe("referral letter model and paper", () => {
     const model = referralLetterModel(input);
     expect(model.toConfirm).toEqual(["Medical clearance", "Refer to", "History", "Referrer contact"]);
     expect(model.key.find((row) => row.label === "Urgency")).toEqual({ label: "Urgency", value: "Tier 2, urgent" });
-    expect(model.key.find((row) => row.label === "Risks")?.value).toBe("None selected");
+    expect(model.key.find((row) => row.label === "Risks")?.value).toBe("None ticked on the referral");
   });
 
   it("renders one printable letter with the patient, the gaps and the referrer", () => {
