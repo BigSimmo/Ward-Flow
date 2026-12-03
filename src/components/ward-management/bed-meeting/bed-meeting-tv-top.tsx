@@ -23,7 +23,7 @@ export function MeetingTvTop({
   longestPlace,
   checking,
   live,
-  local,
+  demoClock,
   asAt,
   stale,
   chips,
@@ -38,8 +38,8 @@ export function MeetingTvTop({
   /** What the figures leave out, in one line (the bed count's age, beds being made ready). */
   checking: string;
   live: boolean;
-  /** TV-07: a local demo shares nothing, so the screen says it updates in this browser only. */
-  local: boolean;
+  /** The demo board clock label. A shared screen shows the live timestamp instead. */
+  demoClock: string | null;
   /** "10:42", or null when the time is not recorded. */
   asAt: string | null;
   /** TV-06: the red not-updating warning, shown in place of the Live pill. */
@@ -87,15 +87,23 @@ export function MeetingTvTop({
         titleMeta={
           <span className={styles.mark} data-testid="bed-meeting-tv-mark">
             Synthetic prototype, not for clinical use
-            {local ? <span className={styles.local}> · updates in this browser only</span> : null}
+            {demoClock !== null ? <span className={styles.local}> · updates in this browser only</span> : null}
           </span>
         }
         aside={
           live ? (
-            <span className={pageTop.pill} data-wf-live="" data-testid="bed-meeting-tv-as-at">
-              <i className={styles.liveDot} />
-              {asAt === null ? "Time not recorded" : `Live ${asAt}`}
-              <SrOnly>{local ? ", updates on its own, this browser only" : ", updates on its own"}</SrOnly>
+            <span
+              className={pageTop.pill}
+              data-wf-live={demoClock === null ? "" : undefined}
+              data-testid="bed-meeting-tv-as-at"
+            >
+              {demoClock ?? (
+                <>
+                  <i className={styles.liveDot} />
+                  {asAt === null ? "Time not recorded" : `Live ${asAt}`}
+                  <SrOnly>, updates on its own</SrOnly>
+                </>
+              )}
             </span>
           ) : undefined
         }
@@ -166,6 +174,7 @@ export function MeetingTvTop({
           pill={
             live ? undefined : (
               <p className={styles.staleLine} data-testid="bed-meeting-tv-as-at">
+                {demoClock !== null ? "Demo · " : null}
                 {asAt === null ? "Time not recorded" : `Last updated ${asAt}`} · {stale}
               </p>
             )

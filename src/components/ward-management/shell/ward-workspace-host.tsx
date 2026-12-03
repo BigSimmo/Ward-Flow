@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { ExecutivePreviewExit } from "./executive-preview-exit";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { WardFlowProvider } from "../ward-flow-provider";
 import { WardSharedAccess, useWardShared, type WardSharedConnection } from "../ward-shared-access";
@@ -20,7 +21,12 @@ const ExecutiveChrome = dynamic(
 );
 /** Code-split independently of the operational phone chrome. */
 export function WardExecutiveChromeMount({ children }: { children: ReactNode }) {
-  return <ExecutiveChrome>{children}</ExecutiveChrome>;
+  return (
+    <>
+      <ExecutivePreviewExit />
+      <ExecutiveChrome>{children}</ExecutiveChrome>
+    </>
+  );
 }
 /** A local/coordinator preview uses the same public chrome, with its authorised source retained
  * above this selector. Normal desks keep their existing chrome and operational hooks. */

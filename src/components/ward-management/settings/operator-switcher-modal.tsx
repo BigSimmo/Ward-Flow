@@ -44,7 +44,9 @@ import { useUnscopedWardFlow } from "@/components/ward-management/shell/ward-acc
 import {
   markDeskSwitch,
   setWardAccess,
+  readWardAccessSnapshot,
   startAccessPreview,
+  useEffectiveWardAccess,
   useWardAccessSnapshot,
 } from "@/components/ward-management/shell/ward-access-store";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -150,6 +152,7 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
   // Role access plan PR 1: with the flag on, opening a desk takes that desk's access.
   const accessOn = useWardFeatureFlag("role-access");
   const { access: currentAccess } = useWardAccessSnapshot();
+  const effectiveAccess = useEffectiveWardAccess();
   // Signed in to the shared workspace, the role comes from the server, never from this drawer: a
   // desk here only opens its screens (a coordinator can still preview, read only).
   const shared = useContext(SharedAccessContext) !== null;
@@ -166,7 +169,7 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
     () => () => {
       openLifetime.current += 1;
     },
-    [isOpen],
+    [isOpen, effectiveAccess],
   );
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -245,9 +248,9 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
   const keepsSignedInRole = accessOn && shared && !previewing;
 
   /** Takes the desk's access on the way to `href`, so the page left behind waits rather than closing. */
-  function takeAccess(access: WardAccess, href: string) {
-    if (!accessOn || (shared && !previewing)) return;
-    if (previewing) startAccessPreview(access);
+  function takeAccess(access: WardAccess, href: string, preview = previewing) {
+    if (!accessOn || (shared && !preview)) return;
+    if (preview) startAccessPreview(access);
     else setWardAccess(access);
     noteDeskSwitch(pathname === href ? undefined : pathname);
   }
@@ -271,30 +274,36 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
    * patient, so nothing personal is shown. In the shared workspace the signed-in role stays, so the
    * message names that role, not the desk's.
    */
-  function confirmSwitch(place: string, role: string) {
+  function confirmSwitch(place: string, role: string, preview = previewing) {
     toast?.push({
       tone: "success",
       title: `Now at ${place}`,
-      body: keepsSignedInRole
-        ? `Still working as ${ACCESS_ROLE_LABELS[currentAccess.role]}.`
-        : accessOn
-          ? `Working as ${role}. The menu shows this desk's pages.`
-          : `Working as ${role}.`,
+      body: preview
+        ? `Previewing as ${role}.`
+        : keepsSignedInRole
+          ? `Still working as ${ACCESS_ROLE_LABELS[currentAccess.role]}.`
+          : accessOn
+            ? `Working as ${role}. The menu shows this desk's pages.`
+            : `Working as ${role}.`,
     });
   }
 
   /** Desks the old drawer only previewed: bed manager per hospital, executive, service coordinator, admin. */
   function openAccessDesk(access: WardAccess, href: string) {
-    if (!reachable(href)) return;
+    const executivePreview = access.role === "executive" && currentAccess.role === "coordinator";
+    if (executivePreview && !sameAccess(currentAccess, effectiveAccess)) return;
+    const preview = previewing || executivePreview;
+    if (!executivePreview && !reachable(href)) return;
     const lifetime = openLifetime.current;
     const proceed = () => {
-      if (lifetime !== openLifetime.current || !reachable(href)) return;
-      takeAccess(access, href);
+      if (lifetime !== openLifetime.current || (!executivePreview && !reachable(href))) return;
+      if (executivePreview && !sameAccess(readWardAccessSnapshot().access, currentAccess)) return;
+      takeAccess(access, href, preview);
       // PR #489 review: a service coordinator is a coordinator, so the rail's person resets as it does
       // for the statewide coordinator tile, rather than keeping the last desk's persona.
       if (access.role === "coordinator" && !keepsSignedInRole) dispatchPersonaSyncForRole("coordinator");
       onClose();
-      confirmSwitch(accessPlaceLabel(access, units), ACCESS_ROLE_LABELS[access.role]);
+      confirmSwitch(accessPlaceLabel(access, units), ACCESS_ROLE_LABELS[access.role], preview);
       router.push(href);
     };
     if (confirmLeavingShell(proceed)) proceed();
@@ -551,17 +560,17 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
           ))}
           {accessOn ? (
             <>
-              {canReach(STATISTICS_HREF) ? (
+              {currentAccess.role === "coordinator" ? (
                 <button
                   type="button"
                   className={styles.stateTile}
                   data-testid="workstation-open-executive"
-                  onClick={() => openAccessDesk({ role: "executive", scope: { kind: "statewide" } }, STATISTICS_HREF)}
+                  onClick={() => openAccessDesk({ role: "executive", scope: currentAccess.scope }, STATISTICS_HREF)}
                 >
                   <Icon icon={Eye} size={16} />
                   <span className={`${styles.who} ${fold.whoWrap}`}>
                     <b>Executive</b>
-                    <span>Statewide figures only</span>
+                    <span>Preview figures</span>
                   </span>
                 </button>
               ) : null}

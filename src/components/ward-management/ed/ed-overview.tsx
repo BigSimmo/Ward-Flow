@@ -274,6 +274,7 @@ export function EdOverview({
             edDesk ? undefined : (
               <HeroBand
                 title="Switch ED"
+                note="Waiting at each ED. The board also includes people in transit."
                 aside="All EDs"
                 asideHref={canOpen("/bedchart/ed") ? "/bedchart/ed" : undefined}
                 testId="ward-ed-switch"

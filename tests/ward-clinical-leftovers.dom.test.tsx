@@ -56,6 +56,36 @@ function heldBedWithoutOrder(): Movement {
 }
 
 describe("Needs transport names the paperwork gap in the one rule's words", () => {
+  it("keeps an expired pull visible and prevents recording transport until renewed", () => {
+    const movement = { ...heldBedWithoutOrder(), pullExpiresAt: NOW_ANCHOR };
+    const onLog = vi.fn();
+    const card = (now: number, record: Movement) => (
+      <NeedsTransportCard
+        needing={[record]}
+        now={now}
+        isPhone={false}
+        bookingId={undefined}
+        nameFor={() => "Synthetic Person"}
+        umrnFor={() => undefined}
+        originShortFor={() => "ED"}
+        destinationLabelFor={() => "Ward"}
+        units={[]}
+        onLog={onLog}
+      />
+    );
+    const view = render(card(NOW_ANCHOR, movement));
+    const button = () => screen.getByTestId(`ward-officer-log-booking-${movement.id}`);
+    expect(button()).toBeEnabled();
+    view.rerender(card(NOW_ANCHOR + 1, movement));
+    expect(button()).toBeDisabled();
+    expect(button()).toHaveAccessibleDescription(/receiving ward or bed coordinator to review the reservation/);
+    fireEvent.click(button());
+    expect(onLog).not.toHaveBeenCalled();
+    view.rerender(card(NOW_ANCHOR + 1, { ...movement, pullExpiresAt: NOW_ANCHOR + 61 }));
+    fireEvent.click(button());
+    expect(onLog).toHaveBeenCalledWith(movement.id);
+  });
+
   it("shows the transport order label, never a form number", () => {
     const movement = heldBedWithoutOrder();
     render(
