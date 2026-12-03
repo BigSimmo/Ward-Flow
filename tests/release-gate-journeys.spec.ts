@@ -320,7 +320,7 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   await recordBooking.click();
   await expect(booking).toHaveCount(0);
   // The same person sheet can now record that the handover is ready.
-  await personSheet.getByRole("button", { name: "Mark handover ready", exact: true }).click();
+  await personSheet.getByRole("button", { name: /^(Mark handover ready|Handover ready)$/u }).click();
   await expectAccessible(page, testInfo, "ED person sheet after handover ready");
   await page.keyboard.press("Escape");
   await expect(personSheet).toHaveCount(0);
