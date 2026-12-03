@@ -768,10 +768,7 @@ export function PatientNowScreen({
     if (wardSave.pending) return;
     showWardForm(form);
   }
-  // Leave, gone to ED and the discharge date, from the change card. Each remembers where the
-  // rejection list stood, so the card can say when the engine refused.
-  // One ward change on the live stay: the gate, where the rejection list stood (so the card can say
-  // when the engine refused), then the save, closing the form when it lands.
+  // One ward change on the live stay: gate, note where the rejection list stood, save, close the form.
   type LiveStay = NonNullable<NonNullable<typeof resolved>["liveAdmission"]>;
   function submitStayChange(
     type: Parameters<typeof gate>[0],
@@ -783,6 +780,8 @@ export function PatientNowScreen({
     setWardAttemptFor({ admissionId: stay.id, start: rejections.length });
     wardSave.submit(() => send(stay), done);
   }
+  // The fields every stay change carries: who, when, which admission and its own ward acting.
+  const onStay = (stay: LiveStay) => ({ role: routeRole, now, admissionId: stay.id, actingUnitId: stay.unitId });
   function recordLeave(expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean) {
     submitStayChange("RECORD_LEAVE_BED", (stay) =>
       dispatch({
@@ -816,40 +815,20 @@ export function PatientNowScreen({
   }
   function goneToEd() {
     submitStayChange("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT", (stay) =>
-      dispatch({
-        type: "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT",
-        role: routeRole,
-        now,
-        admissionId: stay.id,
-        actingUnitId: stay.unitId,
-      }),
+      dispatch({ type: "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT", ...onStay(stay) }),
     );
   }
   function returnFromEd() {
     // No form to close: the At ED card shows the save in flight and any failure on its Return cell.
     submitStayChange(
       "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT",
-      (stay) =>
-        dispatch({
-          type: "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT",
-          role: routeRole,
-          now,
-          admissionId: stay.id,
-          actingUnitId: stay.unitId,
-        }),
+      (stay) => dispatch({ type: "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT", ...onStay(stay) }),
       () => {},
     );
   }
   function saveDischarge(expectedDischargeAt: number) {
     submitStayChange("UPDATE_EXPECTED_DISCHARGE", (stay) =>
-      dispatch({
-        type: "UPDATE_EXPECTED_DISCHARGE",
-        role: routeRole,
-        now,
-        admissionId: stay.id,
-        expectedDischargeAt,
-        actingUnitId: stay.unitId,
-      }),
+      dispatch({ type: "UPDATE_EXPECTED_DISCHARGE", ...onStay(stay), expectedDischargeAt }),
     );
   }
   const wardAttemptStart =

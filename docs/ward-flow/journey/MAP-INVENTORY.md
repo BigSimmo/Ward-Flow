@@ -404,7 +404,7 @@ Source-contract SHA256: 854dbd0d1974a27ac89dc859b8931bdaf406e479b43fe5697b64a135
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:689; SHA256 c39a711bcc254c09c0247988472a5d8b1214034f9cd35ee9ae78c792f39b70a5
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:219; SHA256 b357237194260b8d4217cdcb662fef206299b560c73cc14b8d2d8e47f7e80488
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1442; SHA256 8d60f2b8fd9dfd74dd6387ccc2aee4b754282488645dc8fb0d84955eb8e6ad41
-  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:808; SHA256 8f0849c19e78af07fb6be3e54918b905c514b5936c8e06dcf76e0e981fb645f4
+  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:807; SHA256 5b59c4b813963af44f129d9cfbb76c4efdd3bf830f97e05a3a660cb363fc3248
 - RECORD_ABSENT_WITHOUT_LEAVE — modelled; event roles: ward, coordinator
   Source-reviewed command model: Leave-bed record carries absentWithoutLeave {since,steps:[]}; stay remains occupied.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:223
