@@ -1,5 +1,6 @@
 import type { Cohort, SexDesignation, Site, Unit } from "./ward-model";
 import { STANDARD_WARD_SITES } from "./ward-sites";
+import { legacySampleAuthorisationFlag } from "./ward-authorisation";
 
 // The five demo variants share the same wards and EDs. This module holds no person or journey data.
 type WardDefinition = {
@@ -293,15 +294,19 @@ export function demoSites(unitFromSpec: (spec: WardSpec) => Unit): Site[] {
   }));
 }
 
-export function demoWardDetails(spec: WardSpec) {
+type WardCounts = Pick<Unit, "empty" | "allocatable" | "allocatableLocked" | "held" | "blocked" | "sexMix">;
+
+// Keep the demo seed's field order. The stored-state equivalence sweep follows serialized order.
+export function demoWard(spec: WardSpec, counts: WardCounts): Unit {
   return {
     id: spec.id,
     siteCode: spec.siteCode,
     name: spec.name,
     cohort: spec.cohort,
-    authorised: spec.authorised ?? true,
+    authorised: legacySampleAuthorisationFlag(spec),
     lockedBeds: spec.lockedBeds,
     beds: spec.beds,
+    ...counts,
     speciallingCapacity: spec.specialling,
     highAcuityCapacity: spec.highAcuity,
     sexDesignation: spec.sexDesignation,

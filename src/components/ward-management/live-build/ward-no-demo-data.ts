@@ -16,7 +16,7 @@ import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/component
 import type { Patient } from "@/components/ward-management/ward-patients";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { DemoNetwork, DemoNetworkVariant } from "@/components/ward-management/ward-demo-network";
-import { demoSites, demoWardDetails } from "@/components/ward-management/ward-demo-topology";
+import { demoSites, demoWard } from "@/components/ward-management/ward-demo-topology";
 import type {
   CommunityTeamConfig,
   DemoCaseloadRow,
@@ -133,15 +133,16 @@ export function withSeededReviewIds<T extends WardFlowState>(state: T): T {
 export function demoNetwork(variant: DemoNetworkVariant): DemoNetwork {
   void variant;
   return {
-    sites: demoSites((spec) => ({
-      ...demoWardDetails(spec),
-      empty: { value: 0, source: "feed", confirmedAt: 0, staleAfterMinutes: 15 },
-      allocatable: { value: 0, source: "ward", confirmedAt: 0, staleAfterMinutes: 90 },
-      allocatableLocked: 0,
-      held: 0,
-      blocked: 0,
-      sexMix: { Female: 0, Male: 0 },
-    })),
+    sites: demoSites((spec) =>
+      demoWard(spec, {
+        empty: { value: 0, source: "feed", confirmedAt: 0, staleAfterMinutes: 15 },
+        allocatable: { value: 0, source: "ward", confirmedAt: 0, staleAfterMinutes: 90 },
+        allocatableLocked: 0,
+        held: 0,
+        blocked: 0,
+        sexMix: { Female: 0, Male: 0 },
+      }),
+    ),
     patients: [],
     admissions: [],
     movements: [],

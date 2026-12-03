@@ -22,7 +22,7 @@ import type { Gender, Patient, PatientId } from "@/components/ward-management/wa
 import { mixSexOf } from "@/components/ward-management/ward-eligibility";
 import { NOW_ANCHOR, STANDARD_WARD_SITES } from "@/components/ward-management/ward-sites";
 import { GENERAL_OBSERVATION, observationAt } from "@/components/ward-management/ward-observation";
-import { DEMO_WARD_SPECS, OPEN, demoSites, demoWardDetails, type WardSpec } from "./ward-demo-topology";
+import { DEMO_WARD_SPECS, OPEN, demoSites, demoWard, type WardSpec } from "./ward-demo-topology";
 import { completeSyntheticReferralIntake } from "./ward-referral-intake-seed";
 import { withSampleLegalStatusFromForm } from "./ward-sample-legal-status";
 import { sampleReferralRaisedAt } from "./ward-sample-working-hours";
@@ -1150,8 +1150,7 @@ function deriveUnit(build: NetworkBuilder, spec: WardSpec): Unit {
   const empty = Math.max(0, spec.beds - here.length);
   const allocatable = Math.max(0, empty - heldForPull.length);
   const lockedFree = Math.max(0, spec.lockedBeds - onWard.filter((admission) => admission.bedKind === "locked").length);
-  return {
-    ...demoWardDetails(spec),
+  return demoWard(spec, {
     empty: { value: empty, source: "feed", confirmedAt: NOW_ANCHOR - 3, staleAfterMinutes: 15 },
     allocatable: { value: allocatable, source: "ward", confirmedAt: NOW_ANCHOR - 20, staleAfterMinutes: 90 },
     allocatableLocked: Math.min(allocatable, lockedFree),
@@ -1162,7 +1161,7 @@ function deriveUnit(build: NetworkBuilder, spec: WardSpec): Unit {
       Female: here.filter((admission) => mixSexOf(admission.gender, admission.sex) === "Female").length,
       Male: here.filter((admission) => mixSexOf(admission.gender, admission.sex) === "Male").length,
     },
-  };
+  });
 }
 
 function buildNetwork(variant: DemoNetworkVariant): DemoNetwork {
