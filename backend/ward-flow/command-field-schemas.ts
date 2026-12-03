@@ -201,7 +201,8 @@ export const commandFieldSchemas = {
     targetScope: text,
     targetScopeLabel: text,
     durationMinutes: number,
-    dispatchedByName: text,
+    // Older broadcasts omit the display name; the handler supplies its legacy label.
+    dispatchedByName: text.optional(),
     criticalReason: text.optional(),
     kind: text.optional(),
     targetUnitIds: z.array(text).optional(),
