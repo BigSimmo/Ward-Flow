@@ -38,6 +38,7 @@ import {
   type ArchivedCollection,
   type HeldArchive,
 } from "./ward-shared-archive-delta";
+import { dropDanglingArchived } from "./ward-archive-links";
 import { reuseUnchangedPayload } from "./ward-shared-client-reuse";
 import type { WardExportKind } from "./ward-export-log";
 import type { SharedRecordAccess, SharedRecordView } from "./ward-shared-record-access-types";
@@ -433,15 +434,10 @@ export class SharedWorkspaceClient {
         ? this.archive.held
         : null;
     try {
-      // Load the History-only helper alongside its request before checking the current desk and world.
       const read = async (path: string) => {
-        const [{ response, value }, archiveLinks] = await Promise.all([
-          this.request(path),
-          import("./ward-archive-links").catch(() => null),
-        ]);
+        const { response, value } = await this.request(path);
         const held = this.view.snapshot;
         if (
-          !archiveLinks ||
           epoch !== this.archiveEpoch ||
           !held ||
           held.accessContext !== accessContext ||
@@ -451,7 +447,7 @@ export class SharedWorkspaceClient {
           !response.ok
         )
           return null;
-        return { held, value, dropDanglingArchived: archiveLinks.dropDanglingArchived };
+        return { held, value };
       };
       let reply = await read(base ? `/v1/workspace/archive?since=${base.through}` : "/v1/workspace/archive");
       if (!reply) return;
@@ -462,7 +458,7 @@ export class SharedWorkspaceClient {
         folded = foldArchiveReply(reply.value, null);
       }
       if (folded === "invalid" || folded === "reread" || !this.rawPayload) return;
-      const { held, value, dropDanglingArchived } = reply;
+      const { held, value } = reply;
       const records: ArchivedRecords = {
         movements: [],
         referrals: [],
