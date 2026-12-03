@@ -18,7 +18,7 @@ import {
   arrivalEtaLabel,
   arrivalModeLabel,
   isArrivalLate,
-} from "@/components/ward-management/referrals/arrival-time-modal";
+} from "@/components/ward-management/referrals/arrival-plan-read";
 import { EdAdmissionChecklist } from "@/components/ward-management/ed/ed-admission-checklist";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { EdPlanPicker } from "@/components/ward-management/ed/ed-board-controls";

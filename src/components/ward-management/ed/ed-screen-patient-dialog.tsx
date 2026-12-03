@@ -16,7 +16,7 @@ import {
   arrivalModeLabel,
   canSetArrivalPlan,
   isArrivalLate,
-} from "@/components/ward-management/referrals/arrival-time-modal";
+} from "@/components/ward-management/referrals/arrival-plan-read";
 import { JourneyStrip, StatusGlyph } from "@/components/wf";
 import { edJourneyStages } from "./ed-journey";
 import { EdObservationControl } from "./ed-observation-control";
