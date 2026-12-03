@@ -66,6 +66,8 @@ function goLink(
   entries: readonly { id: string; href: string; label: string }[],
 ): GoLink | undefined {
   if (go === "home") return home.href ? { href: home.href, label: home.name } : undefined;
+  // The access admin lands on Governance but gives access in Settings (Access tab).
+  if (go.startsWith("settings#") && ROLE_SCREENS[role].settings) return { href: `/bedchart/${go}`, label: "Settings" };
   const entry = entries.find((candidate) => candidate.id === go);
   const screen = entry ? screenForPath(entry.href)?.screen : undefined;
   if (!entry || !screen || !ROLE_SCREENS[role][screen]) return undefined;
