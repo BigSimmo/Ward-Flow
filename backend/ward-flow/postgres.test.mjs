@@ -2671,6 +2671,7 @@ const contactReferral = () => ({
     reasonForReferral: "Synthetic referral for assessment",
     legalStatus: "Voluntary",
     riskFlags: [],
+    noKnownRisks: true,
     medicalClearance: {
       cleared: false,
       expectedAt: "2026-10-07T18:00+08:00",
@@ -2781,6 +2782,7 @@ test(
           reasonForReferral: "Synthetic referral for assessment",
           legalStatus: "Voluntary",
           riskFlags: [],
+          noKnownRisks: true,
           medicalClearance: {
             cleared: false,
             expectedAt: "2026-10-07T18:00+08:00",
