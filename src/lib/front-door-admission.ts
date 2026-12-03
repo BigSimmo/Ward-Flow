@@ -53,13 +53,12 @@ function claimedSubject(token: string): string | null {
   }
 }
 
+/** Pinned synthetic Supabase project origin (matches `security-headers.ts` & `ward-supabase-auth.ts`). */
+const PINNED_WARD_SUPABASE_ORIGIN = "https://zakzoemeedfepxcstsou.supabase.co";
+
 function configuredOrigin(): string | null {
-  try {
-    const url = new URL(process.env.NEXT_PUBLIC_WARD_SUPABASE_URL ?? "");
-    return url.protocol === "https:" && /^[a-z0-9]+\.supabase\.co$/.test(url.hostname) ? url.origin : null;
-  } catch {
-    return null;
-  }
+  const normalized = (process.env.NEXT_PUBLIC_WARD_SUPABASE_URL ?? "").trim().replace(/\/$/, "");
+  return normalized === PINNED_WARD_SUPABASE_ORIGIN ? PINNED_WARD_SUPABASE_ORIGIN : null;
 }
 
 export function createFrontDoorVerifier(dependencies: { fetch?: typeof fetch; now?: () => number } = {}) {

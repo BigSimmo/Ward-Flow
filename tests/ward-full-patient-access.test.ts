@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import { hasFullPatientAccess, scopeWorkspace } from "@/components/ward-management/ward-access-scope";
+import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
+import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
+import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";
+import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import type { Referral } from "@/components/ward-management/ward-model";
+import type { Patient } from "@/components/ward-management/ward-patients";
+import { STATEWIDE_COORDINATOR, type WardAccess } from "@/components/ward-management/ward-role-access";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+
+describe("hasFullPatientAccess ([H7] datesOnlyAdmission-only guard)", () => {
+  const base = seedWardFlowState();
+  const places = wardPlaceLookup(base.units);
+  const teamName = "Midland Community Team";
+  const communityDesk: WardAccess = { role: "community", scope: { kind: "team", teamName } };
+  const targetUnit = base.units[0]!;
+
+  function makePatient(id: Patient["id"], overrides: Partial<Patient> = {}): Patient {
+    return {
+      ...base.patients[0]!,
+      id,
+      umrn: `SYN-${id}`,
+      catchmentCommunityTeam: teamName,
+      registrationScope: undefined,
+      ...overrides,
+    };
+  }
+
+  function makeAdmission(id: string, patientId: Patient["id"], overrides: Partial<Admission> = {}): Admission {
+    return {
+      ...base.admissions[0]!,
+      id,
+      unitId: targetUnit.id,
+      patientId,
+      referralId: null,
+      movementId: null,
+      state: "occupied",
+      leftAt: null,
+      ...overrides,
+    };
+  }
+
+  function makeReferral(id: string, patientId: Patient["id"], overrides: Partial<Referral> = {}): Referral {
+    return {
+      ...base.referrals[0]!,
+      id,
+      patientId,
+      raisedAt: NOW_ANCHOR - 30,
+      ...overrides,
+    };
+  }
+
+  it("allows patients for statewide coordinators and rejects unknown patient ids", () => {
+    const scoped = scopeWorkspace(base, STATEWIDE_COORDINATOR, { now: NOW_ANCHOR, places });
+    expect(hasFullPatientAccess(scoped, base.patients[0]!.id)).toBe(true);
+    expect(hasFullPatientAccess(scoped, "PT-DOES-NOT-EXIST")).toBe(false);
+  });
+
+  it("denies full access when a community desk sees a catchment client solely via datesOnlyAdmission", () => {
+    const patient = makePatient("PT-H7-DATES-ONLY");
+    const admission = makeAdmission("ADM-H7-DATES-ONLY", patient.id);
+    const state: WardFlowState = {
+      ...base,
+      patients: [...base.patients, patient],
+      admissions: [...base.admissions, admission],
+    };
+
+    const scoped = scopeWorkspace(state, communityDesk, { now: NOW_ANCHOR, places });
+    expect(scoped.patients.some((p) => p.id === patient.id)).toBe(true);
+    expect(scoped.datesOnlyAdmissionIds.has(admission.id)).toBe(true);
+    expect(hasFullPatientAccess(scoped, patient.id)).toBe(false);
+  });
+
+  it("grants full access when an active break-glass grant covers a datesOnlyAdmission patient, and denies when expired", () => {
+    const patient = makePatient("PT-H7-GLASS");
+    const admission = makeAdmission("ADM-H7-GLASS", patient.id);
+    const state: WardFlowState = {
+      ...base,
+      patients: [...base.patients, patient],
+      admissions: [...base.admissions, admission],
+    };
+
+    const active = scopeWorkspace(state, communityDesk, {
+      now: NOW_ANCHOR,
+      places,
+      grants: [{ patientId: patient.id, until: NOW_ANCHOR + 60 }],
+    });
+    expect(active.datesOnlyAdmissionIds.has(admission.id)).toBe(false);
+    expect(hasFullPatientAccess(active, patient.id)).toBe(true);
+
+    const expired = scopeWorkspace(state, communityDesk, {
+      now: NOW_ANCHOR,
+      places,
+      grants: [{ patientId: patient.id, until: NOW_ANCHOR }],
+    });
+    expect(expired.datesOnlyAdmissionIds.has(admission.id)).toBe(true);
+    expect(hasFullPatientAccess(expired, patient.id)).toBe(false);
+  });
+
+  it("grants full access when a catchment client concurrently holds a full admission, outbound referral, or inbound referral", () => {
+    const patientFullStay = makePatient("PT-H7-CONCURRENT-STAY");
+    const inboundReferral = makeReferral("REF-H7-INBOUND", patientFullStay.id, {
+      source: "ed_medical",
+      destinations: [
+        {
+          destination: { kind: "community_team", teamName },
+          state: "queued",
+          referredAt: NOW_ANCHOR - 20,
+        },
+      ],
+    });
+    const datesOnlyStay = makeAdmission("ADM-H7-CATCHMENT-STAY", patientFullStay.id);
+    const fullStay = makeAdmission("ADM-H7-FULL-STAY", patientFullStay.id, { referralId: inboundReferral.id });
+
+    const patientOutbound = makePatient("PT-H7-OUTBOUND");
+    const outboundReferral = makeReferral("REF-H7-OUTBOUND", patientOutbound.id, {
+      source: "community",
+      sendingTeamName: teamName,
+      destinations: [
+        {
+          destination: {
+            kind: "psychiatric_ward",
+            unitId: targetUnit.id,
+            sex: "Female",
+            secureBedNeeded: false,
+            involuntaryBedNeeded: false,
+            highAcuityNursingNeeded: false,
+          },
+          state: "queued",
+          referredAt: NOW_ANCHOR - 15,
+        },
+      ],
+    });
+    const outboundStay = makeAdmission("ADM-H7-OUTBOUND-STAY", patientOutbound.id, {
+      referralId: outboundReferral.id,
+    });
+
+    const state: WardFlowState = {
+      ...base,
+      patients: [...base.patients, patientFullStay, patientOutbound],
+      admissions: [...base.admissions, datesOnlyStay, fullStay, outboundStay],
+      referrals: [...base.referrals, inboundReferral, outboundReferral],
+    };
+
+    const scoped = scopeWorkspace(state, communityDesk, { now: NOW_ANCHOR, places });
+    expect(scoped.datesOnlyAdmissionIds.has(datesOnlyStay.id)).toBe(true);
+    expect(scoped.datesOnlyAdmissionIds.has(fullStay.id)).toBe(false);
+    expect(hasFullPatientAccess(scoped, patientFullStay.id)).toBe(true);
+
+    expect(scoped.datesOnlyAdmissionIds.has(outboundStay.id)).toBe(true);
+    expect(hasFullPatientAccess(scoped, patientOutbound.id)).toBe(true);
+  });
+
+  it("grants full access for unlinked team-registered patients and booked patients on a ward desk", () => {
+    const unlinked = makePatient("PT-H7-UNLINKED", {
+      registrationScope: { kind: "team", placeId: teamName },
+    });
+    const bookedPatient = makePatient("PT-H7-BOOKED", { catchmentCommunityTeam: undefined });
+    const otherUnit = base.units.find((unit) => unit.id !== targetUnit.id)!;
+    const oldOtherStay = makeAdmission("ADM-H7-OLD-OTHER", bookedPatient.id, {
+      unitId: otherUnit.id,
+      state: "departed",
+      leftAt: NOW_ANCHOR - 30 * 24 * 60,
+    });
+    const booking: PlannedAdmission = {
+      id: "PA-H7-BOOKED",
+      patientId: bookedPatient.id,
+      initials: "HB",
+      reason: "planned_transfer",
+      unitId: targetUnit.id,
+      expectedArrivalAt: NOW_ANCHOR + 120,
+      expectedStayDays: 5,
+      legalStatus: "Voluntary",
+      ageBand: "Adult",
+      sex: "Female",
+      state: "booked",
+      bookedAt: NOW_ANCHOR - 10,
+      bookedBy: "ward",
+      changedAt: null,
+      changeCount: 0,
+      cancelledAt: null,
+      cancelReason: null,
+      convertedAt: null,
+      admissionId: null,
+    };
+
+    const state: WardFlowState = {
+      ...base,
+      patients: [...base.patients, unlinked, bookedPatient],
+      admissions: [...base.admissions, oldOtherStay],
+      plannedAdmissions: [...base.plannedAdmissions, booking],
+    };
+
+    const communityScoped = scopeWorkspace(state, communityDesk, { now: NOW_ANCHOR, places });
+    expect(hasFullPatientAccess(communityScoped, unlinked.id)).toBe(true);
+
+    const wardDesk: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [targetUnit.id] } };
+    const { state: wardState, scoped: wardScoped } = scopeWardFlowState(state, wardDesk, { now: NOW_ANCHOR, places });
+    expect(wardState.patients.some((p) => p.id === bookedPatient.id)).toBe(true);
+    expect(hasFullPatientAccess({ ...wardScoped, patients: wardState.patients }, bookedPatient.id)).toBe(true);
+  });
+});

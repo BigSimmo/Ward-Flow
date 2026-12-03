@@ -570,17 +570,9 @@ test(
     requests.push(store.archive(undefined));
     await bounded(gate.signal, "bootstrap archive never reached the real SQL scheduling gate");
     requests.push(store.archive({ ...desk }), store.archive({ ...desk }));
-    await bounded(
-      (async () => {
-        while (!(
-          pool.totalCount === 2 &&
-          pool.idleCount === 0 &&
-          (scopedResolved === 2 || (scopedResolved === 1 && pool.waitingCount === 1))
-        ))
-          await new Promise((resolve) => setTimeout(resolve, 10));
-      })(),
-      "two archive clients did not saturate the real pool",
-    );
+    // M7: followers waiting on the active archiveRefresh must not hold pool slots or starve the pool.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(pool.waitingCount, 0, "followers waiting on archiveRefresh do not saturate or starve the pool");
     gate.release();
     const answers = await bounded(Promise.all(requests), "archive refresh queue starved its own pool", 1_500);
     assert.equal(answers.length, 3);
@@ -588,6 +580,7 @@ test(
       answers.every((answer) => answer.archived > 0 && answer.records.length > 0),
       true,
     );
+    assert.equal(scopedResolved, 2, "both scoped readers resolve membership under their own lock after refresh");
     assert.equal(pool.waitingCount, 0, "all pool checkouts complete");
     const missing = createWorkspaceStore(pool, {
       workspaceId: randomUUID(),

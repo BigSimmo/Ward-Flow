@@ -24,6 +24,7 @@ export const SHAPED_PAGES: WardLoadingShapePaths = {
 export const HERO_PAGES: readonly string[] = [
   "/bedchart/about",
   "/bedchart/alerts",
+  // Covers `/bedchart/community/[teamId]` (the index `/bedchart/community` redirects in `src/proxy.ts`).
   "/bedchart/community",
   "/bedchart/delays",
   "/bedchart/discharges",
@@ -39,7 +40,6 @@ export const HERO_PAGES: readonly string[] = [
   "/bedchart/privacy",
   "/bedchart/referrals",
   "/bedchart/reports",
-  "/bedchart/review",
   "/bedchart/search",
   "/bedchart/seclusion",
   "/bedchart/settings",
@@ -66,4 +66,5 @@ export const PALE_PAGES: readonly string[] = [
   "/bedchart/network",
   "/bedchart/people",
   "/bedchart/queue",
+  "/bedchart/review",
 ];

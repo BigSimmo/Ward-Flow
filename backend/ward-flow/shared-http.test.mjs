@@ -1220,3 +1220,188 @@ test("archived records sent to a desk are logged as a list read, and an empty ar
   assert.equal((await handler(request("/archive?since=7"))).status, 200);
   assert.deepEqual(logged, ["list"]);
 });
+
+test("M4: push-unsubscribe works after role loss, multi-role choice, or switch to admin/executive while keeping auth, config and payload checks", async () => {
+  const endpoint = "https://fcm.googleapis.com/fcm/send/synthetic-device";
+  /** @type {Array<[string, Record<string, unknown>]>} */
+  const cases = [
+    ["revoked/no role", { status: "none" }],
+    ["multi-role choose", { status: "choose", choices: [{ membershipId: other, role: "ward" }] }],
+    [
+      "admin role",
+      {
+        status: "ok",
+        actorId: other,
+        membershipId: other,
+        access: { role: "admin", scope: { kind: "statewide" } },
+        grants: [],
+      },
+    ],
+    [
+      "executive role",
+      {
+        status: "ok",
+        actorId: other,
+        membershipId: other,
+        access: { role: "executive", scope: { kind: "statewide" } },
+        grants: [],
+      },
+    ],
+  ];
+  for (const [label, view] of cases) {
+    const unsubscribed = [];
+    const touches = [];
+    const handler = createHandler({
+      config: {
+        coordinatorIds: [coordinator],
+        origin: "https://ward-flow-production.up.railway.app",
+        push: { publicKey: "synthetic-key" },
+      },
+      sharedStore: {
+        viewer: async (_actorId, options) => {
+          touches.push(options?.touch);
+          return view;
+        },
+        pushByRole: () => false,
+        subscribe: async () => "subscribed",
+        unsubscribe: async (actorId, target) => {
+          unsubscribed.push([actorId, target]);
+          return "unsubscribed";
+        },
+        read: async () => ({ revision: 1, dataMode: "prototype" }),
+        sessionLimitMinutes: 720,
+      },
+      authenticate: async (token, /** @type {{ session?: any }} */ { session } = {}) => {
+        if (!token) throw new Error("Unauthorized");
+        if (session) session.signedInAt = session.startedAt = Date.now();
+        return other;
+      },
+      log: () => {},
+    });
+    const ok = await handler(request("/push-unsubscribe", { endpoint }));
+    assert.equal(ok.status, 200, label);
+    assert.deepEqual(await ok.json(), { subscribed: false, revoked: true }, label);
+    assert.deepEqual(unsubscribed, [[other, endpoint]], label);
+    assert.deepEqual(touches, [false], label);
+
+    // Unauthenticated, wrong method, wrong content-type, and bad endpoint remain refused.
+    assert.equal((await handler(request("/push-unsubscribe", { endpoint }, ""))).status, 401, label);
+    assert.equal((await handler(request("/push-unsubscribe"))).status, 405, label);
+    const nonJson = new Request("http://localhost/v1/workspace/push-unsubscribe", {
+      method: "POST",
+      headers: { authorization: "Bearer test", "content-type": "text/plain" },
+      body: JSON.stringify({ endpoint }),
+    });
+    assert.equal((await handler(nonJson)).status, 415, label);
+    assert.equal((await handler(request("/push-unsubscribe", { endpoint: 42 }))).status, 400, label);
+  }
+
+  // Without server push configuration, push-unsubscribe still returns 503.
+  const disabled = setup(other, "prototype", {
+    viewer: async () => ({ status: "none" }),
+  });
+  assert.equal((await disabled.handler(request("/push-unsubscribe", { endpoint }))).status, 503);
+});
+
+test("M8: POST /v1/workspace/forecast-history refuses admin even when reason is omitted, while forecast desks still record snapshots", async () => {
+  const snapshot = { day: 3, at: 3 * 1440 + 480, nowGap: -2, tomorrow: { low: -4, likely: -1, high: 2 } };
+  const adminRecorded = [];
+  const adminSetup = setup(other, "prototype", {
+    viewer: async () => ({
+      status: "ok",
+      actorId: other,
+      membershipId: other,
+      access: { role: "admin", scope: { kind: "statewide" } },
+      grants: [],
+    }),
+    forecastHistory: async () => ({ shared: true, snapshots: [], reasons: [] }),
+    recordForecast: async (_view, input) => {
+      adminRecorded.push(input);
+      return { status: 200, body: { shared: true } };
+    },
+  });
+  const snapshotOnly = await adminSetup.handler(request("/forecast-history", { generation: 0, snapshot }));
+  assert.equal(snapshotOnly.status, 403);
+  assert.equal(adminSetup.logs.at(-1).outcome, "role_denied");
+  assert.deepEqual(adminRecorded, [], "admin must not write forecast_snapshots");
+  const wrongMethod = await adminSetup.handler(
+    new Request("http://localhost/v1/workspace/forecast-history", {
+      method: "PUT",
+      headers: { authorization: "Bearer test", "content-type": "application/json" },
+      body: JSON.stringify({ generation: 0, snapshot }),
+    }),
+  );
+  assert.equal(wrongMethod.status, 405);
+
+  const wardRecorded = [];
+  const wardSetup = setup(other, "prototype", {
+    viewer: async () => ({
+      status: "ok",
+      actorId: other,
+      membershipId: other,
+      access: { role: "ward", scope: { kind: "ward", unitIds: ["unit-a"] } },
+      grants: [],
+    }),
+    forecastHistory: async () => ({ shared: true, snapshots: [], reasons: [] }),
+    recordForecast: async (_view, input) => {
+      wardRecorded.push(input);
+      return { status: 200, body: { shared: true } };
+    },
+  });
+  const allowed = await wardSetup.handler(request("/forecast-history", { generation: 0, snapshot }));
+  assert.equal(allowed.status, 200);
+  assert.deepEqual(wardRecorded, [{ generation: 0, snapshot }]);
+});
+
+test("L8: PG 23514 on record body size constraint maps to 413 workspace_full while other 23514 stays 500", async () => {
+  for (const { constraint, status } of [
+    { constraint: "workspace_records_body_check", status: 413 },
+    { constraint: "archived_records_body_check", status: 500 },
+  ]) {
+    const { handler, logs } = setup(coordinator, "prototype", {
+      command: async () => {
+        throw Object.assign(new Error("new row violates check constraint"), { code: "23514", constraint });
+      },
+    });
+    const response = await handler(request("/commands", body));
+    assert.equal(response.status, status, constraint);
+    if (status === 413) assert.equal((await response.json()).code, "workspace-full");
+    assert.equal(logs.at(-1).outcome, status === 413 ? "workspace_full" : "server_error");
+  }
+  const otherConstraint = setup(coordinator, "prototype", {
+    command: async () => {
+      throw Object.assign(new Error("new row violates check constraint"), {
+        code: "23514",
+        constraint: "other_check",
+      });
+    },
+  });
+  const serverFault = await otherConstraint.handler(request("/commands", body));
+  assert.equal(serverFault.status, 500);
+  assert.equal(otherConstraint.logs.at(-1).outcome, "server_error");
+});
+
+test("L10b: GET /v1/workspace/record-access prefers store.recordAccessReport single-transaction method when available", async () => {
+  const reportCalls = [];
+  const legacyCalls = [];
+  const { handler } = setup(coordinator, "prototype", {
+    recordAccessReport: async (view, patient) => {
+      reportCalls.push([view.access.role, patient]);
+      return { views: [{ id: 1 }], openings: [{ id: 2 }], covers: [{ id: 3 }] };
+    },
+    recordViews: async () => (legacyCalls.push("recordViews"), []),
+    breakGlassOpenings: async () => (legacyCalls.push("breakGlassOpenings"), []),
+    coversGiven: async () => (legacyCalls.push("coversGiven"), []),
+  });
+  const all = await handler(request("/record-access"));
+  assert.equal(all.status, 200);
+  assert.deepEqual(await all.json(), { views: [{ id: 1 }], openings: [{ id: 2 }], covers: [{ id: 3 }] });
+
+  const onePatient = await handler(request("/record-access?patient=PT-0001"));
+  assert.equal(onePatient.status, 200);
+  assert.deepEqual(reportCalls, [
+    ["coordinator", null],
+    ["coordinator", "PT-0001"],
+  ]);
+  assert.deepEqual(legacyCalls, [], "legacy 3-way Promise.all methods are bypassed when recordAccessReport exists");
+});

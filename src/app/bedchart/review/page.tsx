@@ -9,9 +9,10 @@ export const metadata: Metadata = {
 
 /**
  * Batch 3 (one Handover): "Before you hand over" is on Handover's Patients tab and "Everything today"
- * is the second group of Governance's Review tab, so this address opens there. Only the coordinator
- * opens /review, and the coordinator opens Governance (Flag 3), so no desk loses the page.
- * `TodaysReviewScreen` stays in its file, unused here.
+ * is the second group of Governance's Review tab, so this address opens there. `src/proxy.ts`
+ * (`staticRouteRedirects`) redirects `/bedchart/review` before layout/loading stream; this page
+ * stays as a matcher backstop. Only the coordinator opens /review, and the coordinator opens
+ * Governance (Flag 3), so no desk loses the page. `TodaysReviewScreen` stays in its file, unused here.
  */
 export default function WardTodaysReviewPage() {
   redirect("/bedchart/governance?tab=review");
