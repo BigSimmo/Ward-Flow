@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { CurrentBookingPull, currentBookingPull } from "./helpers/ward-current-pull";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -71,6 +72,7 @@ describe("adding a CAD number that was to follow", () => {
   it("names why the save is greyed, refuses a placeholder, and clears the box only once saved", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <CurrentBookingPull movementId={MOVEMENT} />
         <Harness />
       </WardFlowProvider>,
     );
@@ -95,6 +97,7 @@ describe("adding a CAD number that was to follow", () => {
     sessionStorage.clear();
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <CurrentBookingPull movementId={MOVEMENT} />
         <Harness />
       </WardFlowProvider>,
     );
@@ -118,7 +121,7 @@ describe("adding a CAD number that was to follow", () => {
   });
 
   it("keeps cancellation and rebooking separate through the actual shared client and DOM", async () => {
-    let state = seedWardFlowState();
+    let state = currentBookingPull(seedWardFlowState(), MOVEMENT);
     let revision = 1;
     let view: SharedView = { snapshot: null, receivedAt: 0, status: "loading", error: null, eventLog: [] };
     const listeners = new Set<() => void>();

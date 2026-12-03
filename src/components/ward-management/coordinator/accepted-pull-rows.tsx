@@ -32,6 +32,11 @@ export function useAcceptedPull() {
   return usePullBedStep();
 }
 
+/** The ward board is the pull route for referrals that cannot start a journey in one step. */
+export function acceptedPullWardBoardHref(entry: AcceptedAwaitingPull) {
+  return entry.startsJourney ? undefined : `${unitHref(entry.unitId)}?tab=board`;
+}
+
 /** The "Accepted, bed not pulled" rows. The page renders the sheet from useAcceptedPull. */
 export function AcceptedPullRows({
   toPull,
@@ -84,7 +89,7 @@ export function AcceptedPullRows({
         const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
         // Mechanism review Q1 (1 Dec 2026): a referral the engine cannot start a journey from is
         // listed too, and its action is the link to the accepting ward's bed board, where the bed is held.
-        const holdHref = entry.startsJourney ? undefined : `${unitHref(entry.unitId)}?tab=board`;
+        const holdHref = acceptedPullWardBoardHref(entry);
         return phone ? (
           <AcceptedPullPhoneRow
             key={referral.id}

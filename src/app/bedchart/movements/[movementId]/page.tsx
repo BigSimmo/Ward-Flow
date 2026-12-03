@@ -44,7 +44,7 @@ export default async function WardMovementPage({
       key={`${id}:${taskAction ?? ""}`}
       movementId={id}
       documentTitle={MOVEMENT_TITLE}
-      initialTaskAction={taskAction === "refer" || taskAction === "contact" ? taskAction : undefined}
+      initialTaskAction={taskAction === "contact" ? taskAction : undefined}
     />
   );
 }

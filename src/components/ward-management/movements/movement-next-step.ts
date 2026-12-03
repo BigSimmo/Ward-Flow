@@ -96,7 +96,7 @@ export function coordinatorQueueWords(
       };
 }
 
-/** The Patient page with its Ask wards list open, for one movement (`taskAction=refer`). */
+/** The Patient page for reviewing a movement before choosing Ask wards. */
 export function askWardsHref(movementId: string): string {
   return `${movementHref(movementId)}?taskAction=refer`;
 }
@@ -104,7 +104,7 @@ export function askWardsHref(movementId: string): string {
 /** Where a coordinator step is recorded: escalation lives on the coordinator screen, the rest on the Patient page. */
 export function nextStepTarget(step: MovementNextStep, movementId: string): { href: string; where: string } {
   // D-77, revised 8 Nov 2026 (Josh): Ask wards opens the Patient peek over the page (PatientPeekLink);
-  // this href stays for a new tab, where the Patient page opens with its Ask wards list open.
+  // in a new tab the Patient page shows travel and legal status before the user opens Ask wards.
   if (step.kind === "refer") return { href: askWardsHref(movementId), where: "the Patient page" };
   return step.kind === "escalate"
     ? { href: "/bedchart", where: "the coordinator screen" }

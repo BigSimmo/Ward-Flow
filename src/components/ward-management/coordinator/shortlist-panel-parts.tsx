@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { CircleAlert, CircleCheck, Info } from "lucide-react";
 
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
@@ -6,7 +7,7 @@ import { shortlistCandidates } from "@/components/ward-management/ward-derivatio
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { bedStates } from "@/components/ward-management/ward-bed-states";
-import type { EligibilityGate } from "@/components/ward-management/ward-eligibility";
+import { gateMark, type EligibilityGate, type GateResult } from "@/components/ward-management/ward-eligibility";
 import {
   URGENCY_LEVELS,
   type BedRelease,
@@ -63,7 +64,7 @@ export function FitGroup({ kind, title, children }: { kind: string; title: strin
  * identifier on a clinician's screen.** Do not restore the `??` fallback and do not widen the key
  * back to `string`: both make this map incapable of failing again, which is the whole defect.
  */
-export const GATE_LABELS: Record<EligibilityGate, string> = {
+const GATE_LABELS: Record<EligibilityGate, string> = {
   acuity: "Acuity mix",
   age: "Age band",
   allocatable_bed: "Allocatable bed",
@@ -74,13 +75,58 @@ export const GATE_LABELS: Record<EligibilityGate, string> = {
   legal_status: "Legal status",
   locked_bed_free: "Locked bed free",
   prior_decline: "Prior decline",
-  security: "Security level",
+  security: "Physical security fit",
   // 🔴 RENAMED FROM `sex_designation`, T10 (item 8, owner answer 17 September 2026): the ward's
   // own designation gate now reads the gender recorded at referral, never sex.
   gender_designation: "Gender designation",
   sex_mix: "Gender mix",
   specialling: "Specialling capacity",
 };
+
+export function ShortlistGateResults({ gates }: { gates: readonly GateResult[] }) {
+  if (!gates.length)
+    return (
+      <p id="ward-shortlist-gate-list" className={styles.placeholder}>
+        Select a candidate unit.
+      </p>
+    );
+  return (
+    <ol id="ward-shortlist-gate-list" className={styles.shortlistGateList}>
+      {gates.map((gate) => (
+        <li
+          key={gate.gate}
+          data-testid={`ward-gate-${gate.gate}`}
+          data-pass={String(gate.pass)}
+          data-mark={gateMark(gate)}
+          className={styles.shortlistGateRow}
+        >
+          {gateMark(gate) === "info" ? (
+            <Info aria-hidden="true" />
+          ) : gate.pass ? (
+            <CircleCheck aria-hidden="true" className={styles.shortlistGateIconOk} />
+          ) : (
+            <CircleAlert aria-hidden="true" className={styles.shortlistGateIconBad} />
+          )}
+          <span className={styles.shortlistGateLabel}>{GATE_LABELS[gate.gate]}</span>
+          <strong
+            className={
+              gateMark(gate) === "info"
+                ? undefined
+                : gate.pass
+                  ? styles.shortlistGateVerdictOk
+                  : styles.shortlistGateVerdictBad
+            }
+          >
+            {gateMark(gate) === "info" ? "For information" : gate.pass ? "Met" : "Not met"}
+          </strong>
+          <span className={styles.shortlistGateDetail}>
+            {gate.gate === "security" && gate.pass && gate.detail ? `Bed availability: ${gate.detail}` : gate.detail}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 /** Every `LegalStatus` value — the same hand-listed shape `ed-screen.tsx`'s own intake picker
  *  keeps, since `ward-model.ts` exports the type but no runtime list of its members. */

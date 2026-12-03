@@ -229,7 +229,7 @@ describe("ED clinical rows", () => {
 });
 
 describe("clinical TV screens", () => {
-  it("shows the ward clinical board with its board switch and live cue", () => {
+  it("shows the ward clinical board with its board switch and demo time", () => {
     const unit = wardWithLeave();
     renderTv({ ward: unit.id, board: "clinical" });
     const tv = screen.getByTestId("bed-meeting-tv");
@@ -243,7 +243,7 @@ describe("clinical TV screens", () => {
       "href",
       bedMeetingTvHref({ ward: unit.id }),
     );
-    expect(screen.getByTestId("tv-live")).toHaveTextContent("Live");
+    expect(screen.getByTestId("bed-meeting-tv-as-at")).toHaveTextContent("Demo · Board time");
   });
 
   it("shows the handover board's attention list and every bed", () => {
@@ -370,13 +370,13 @@ describe("clinical TV paging can be stopped (WCAG 2.2.2)", () => {
       act(() => vi.advanceTimersByTime(20_000));
       expect(pageText()).toContain("Page 2 of 3");
 
-      fireEvent.click(screen.getByRole("button", { name: "Pause" }));
-      expect(screen.getByRole("button", { name: "Resume" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Pause rotation" }));
+      expect(screen.getByRole("button", { name: "Resume rotation" })).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(60_000));
       expect(pageText()).toContain("Page 2 of 3");
       fireEvent.click(screen.getByRole("button", { name: "Next page" }));
       expect(pageText()).toContain("Page 3 of 3");
-      fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+      fireEvent.click(screen.getByRole("button", { name: "Resume rotation" }));
 
       // Focus inside the board holds the page too.
       fireEvent.focusIn(screen.getByRole("button", { name: "Next page" }));

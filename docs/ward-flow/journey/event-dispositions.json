@@ -23,8 +23,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1205,
-          "sha256": "c1a867c8bede8439b4071abe3750cf6d7136ff9507135c5abf71b5038817c98a"
+          "line": 1214,
+          "sha256": "d21d347b48081618dfd7c0cb6b1837314916ba74bf38e287a03401b9fc9a2e6f"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -3925,23 +3925,23 @@
       ],
       "scope": "coordinator and ward in the role table; a ward acts only for the unit holding the bed (claim, not proof).",
       "guards": [
-        "The movement exists, is not closed, is at stage pulled with a Pull time limit, and its patient has not been collected.",
+        "The movement is open and the patient has not been collected. It needs a recorded pull time limit. At handover-ready it also needs no live transport booking and a bed hold at the accepted ward. When the linked admission is visible, it must still be the matching pulled admission. Older and desk-scoped records with no admission in view use the movement stage as evidence of the hold.",
         "minutes is on the fixed list.",
-        "The new limit stays within PULL_HOLD_MAX_TOTAL_MINUTES (12 hours) of the pull; a lapsed limit is extended from now."
+        "The new limit stays within PULL_HOLD_MAX_TOTAL_MINUTES (12 hours) of the pull; a lapsed limit is extended from now. When none of the fixed amounts fits under the cap, no extension is offered. An expired reservation then needs receiving-ward or coordinator review before booking."
       ],
       "effects": [
-        "Moves Movement.pullExpiresAt later and appends { at, by, minutes } to Movement.pullExtensions; no bed count, stage or notice changes. PULL_PATIENT clears the list on a new pull."
+        "Moves Movement.pullExpiresAt later and appends { at, by, minutes } to Movement.pullExtensions; no bed count, stage or notice changes. PULL_PATIENT clears the list on a new pull. For a handover-ready movement without a booking, a successful renewal can make a later booking possible while the stage stays handover-ready."
       ],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
-          "line": 471,
-          "sha256": "0301065e4e59212b8388707b5107655014225ff8020d26a41d58a89710cf99a0"
+          "line": 475,
+          "sha256": "04aec6385aee421f68add3dcc48f43ba6ac078a34e9807bdd1704de408cf8f3f"
         },
         {
           "path": "src/components/ward-management/ward-bed-hold-extension.ts",
-          "line": 48,
-          "sha256": "668e77dbccc3fcaa5409abea768e539bb949659a919c68a81b0bfb4578cd04dc"
+          "line": 54,
+          "sha256": "95f9e3ce358b60218ab0ab6c2177d2f61ca8d28abca63e5556e09f5aa3bc56c3"
         }
       ],
       "tests": ["tests/ward-extend-pull.test.ts"]

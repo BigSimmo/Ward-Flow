@@ -12,6 +12,7 @@ import { TransportBookingForm } from "@/components/ward-management/transport/tra
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { useModalHeadingFocus } from "@/components/ward-management/use-modal-heading-focus";
 import { useTransportBookingClose } from "@/components/ward-management/transport/use-transport-booking-close";
+import { bookTransportBlockedReason } from "./ed-blocked-reasons";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
 
@@ -33,7 +34,7 @@ const ED_PART_NAMES = { cad: "transport-cad-number", legal: "transport-legal-sta
  * through by keyboard while the screen said it could not.
  */
 function EdTransportDialog({ row, ctx }: { row: EdBoardRowModel; ctx: EdScreenContext }) {
-  const { movement, patientInfo } = row;
+  const { movement, patientInfo, transportBlocked } = row;
   const { now, closeTransportDialog, transportDraft, setTransportDraft, submitBookTransport } = ctx;
   const [legalReason, setLegalReason] = useState<TransportExceptionReason | "">("");
   const save = useWardFormSave(movement.id);
@@ -74,16 +75,24 @@ function EdTransportDialog({ row, ctx }: { row: EdBoardRowModel; ctx: EdScreenCo
         patientName={patientInfo.formalName}
         now={now}
         testIds={{ prefix: "ward-ed", suffix: movement.id, names: ED_PART_NAMES }}
+        blockedReason={transportBlocked}
+        note={transportBlocked && <p role="status">{transportBlocked}</p>}
         pending={save.pending}
         error={save.error}
-        onSubmit={(booking) => submitBookTransport(movement.id, booking, save.submit)}
+        onSubmit={(booking) => {
+          if (!transportBlocked) submitBookTransport(movement.id, booking, save.submit);
+        }}
         onCancel={requestClose}
       />
     </Dialog>
   );
 }
 
+/** A lapsed hold blocks booking and saving while leaving an open draft in place. */
+export function isEdTransportDialogOpen(row: Pick<EdBoardRowModel, "movement" | "transportOpen">): boolean {
+  return row.transportOpen && !bookTransportBlockedReason(row.movement);
+}
+
 export function renderEdTransportDialog(row: EdBoardRowModel, ctx: EdScreenContext): ReactNode {
-  const { movement, transportOpen, transportBlocked } = row;
-  return transportOpen && !transportBlocked ? <EdTransportDialog key={movement.id} row={row} ctx={ctx} /> : null;
+  return isEdTransportDialogOpen(row) ? <EdTransportDialog key={row.movement.id} row={row} ctx={ctx} /> : null;
 }

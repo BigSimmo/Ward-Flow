@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 import { shiftEndInstant } from "@/components/ward-management/ward-board-time-features";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { unitCapacity } from "@/components/ward-management/ward-derivations";
+import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import type { Rejection } from "@/components/ward-management/ward-model";
 import { buttonClass } from "@/components/wf";
 import styles from "./ward.module.css";
@@ -154,9 +155,15 @@ export function WardScreenTabSections({
           rollupOverdue={!isRollupConfirmedToday && morningRollupDeadlinePassed}
           rollupConfirmed={isRollupConfirmedToday}
           rollupTimeLabel={morningRollupTimeLabel}
+          rollupConfirmedAtLabel={
+            rollupConfirmation ? formatInstantWithDay(rollupConfirmation.confirmedAt, now) : undefined
+          }
           plannedDischarges={rollupConfirmation?.expectedDischarges ?? releasesCountedToday.length}
           onConfirmRollup={handleConfirmMorningRollup}
-          staffingFact={`${unit.allocatable.value} ${unit.allocatable.value === 1 ? "bed" : "beds"} free for a new patient`}
+          staffingFact={`Last bed count: ${unit.allocatable.value} free to offer at ${formatInstantWithDay(
+            unit.allocatable.confirmedAt,
+            now,
+          )}${isBedCountStale(unit.allocatable.confirmedAt, now) ? " · count is stale" : ""}`}
           intakes={intakeDecisions}
           departures={departureDecisions}
           leaves={leaveDecisions}
