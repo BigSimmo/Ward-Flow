@@ -37,7 +37,7 @@
         "message": "RECEIVE_REFERRAL needs at least one destination",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 391
+          "line": 392
         }
       },
       {
@@ -45,7 +45,7 @@
         "message": "RECEIVE_REFERRAL may address at most ${state.configuration.parallelReferralCap} destinations, not ${event.destinations.length}",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 397
+          "line": 398
         }
       },
       {
@@ -53,7 +53,7 @@
         "message": "RECEIVE_REFERRAL cannot address the same destination kind twice",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 415
+          "line": 416
         }
       },
       {
@@ -61,7 +61,7 @@
         "message": "RECEIVE_REFERRAL edId must resolve to a real emergency department",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 429
+          "line": 430
         }
       },
       {
@@ -69,7 +69,7 @@
         "message": "RECEIVE_REFERRAL raised as role ed must carry source ed_medical, not ${event.source}",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 492
+          "line": 493
         }
       },
       {
@@ -77,7 +77,7 @@
         "message": "RECEIVE_REFERRAL source ed_medical requires an origin site with an emergency department",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 556
+          "line": 557
         }
       },
       {
@@ -85,7 +85,7 @@
         "message": "RECEIVE_REFERRAL coordinatorToPlace cannot name a ward",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 479
+          "line": 480
         }
       },
       {
@@ -93,7 +93,7 @@
         "message": "RECEIVE_REFERRAL coordinatorToPlace must be true when present",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 479
+          "line": 480
         }
       },
       {
@@ -101,7 +101,7 @@
         "message": "Only an emergency department or a community team sends a referral to the bed coordinator to place.",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 479
+          "line": 480
         }
       },
       {
@@ -109,7 +109,7 @@
         "message": "A ward now matches this referral. Choose the ward.",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 479
+          "line": 480
         }
       }
     ],
@@ -127,8 +127,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 378,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 379,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/referrals/use-ward-referral-drawer-state.ts",
@@ -137,33 +137,33 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 402,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 403,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 408,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 409,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 426,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 427,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 440,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 441,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 505,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 506,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 569,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 570,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         }
       ]
     }
@@ -360,7 +360,7 @@
         "message": "referral ${referral.id} was not addressed to ${event.destinationKind.replace(/_/g, \" \")}",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 842
+          "line": 846
         }
       },
       {
@@ -368,7 +368,7 @@
         "message": "referral ${referral.id} has already been accepted elsewhere",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 892
+          "line": 896
         }
       },
       {
@@ -376,7 +376,7 @@
         "message": "${event.destinationKind.replace(/_/g, \" \")} has already answered referral ${referral.id} (${addressing.state})",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 889
+          "line": 893
         }
       },
       {
@@ -384,7 +384,7 @@
         "message": "referral ${referral.id} was withdrawn by its referrer, so ${event.destinationKind.replace(/_/g, \" \")} cannot accept it",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 901
+          "line": 905
         }
       },
       {
@@ -392,7 +392,7 @@
         "message": "referral ${referral.id} already has an open movement (${openLinkedMovement.id}); it cannot also be accepted into a ward while that movement is open",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 979
+          "line": 983
         }
       },
       {
@@ -400,7 +400,7 @@
         "message": "ACCEPT_REFERRAL into a psychiatric ward must name a unit",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 984
+          "line": 988
         }
       },
       {
@@ -408,7 +408,7 @@
         "message": "This referral was sent to the bed coordinator to place. The coordinator records the ward's answer.",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 876
+          "line": 880
         }
       }
     ],
@@ -426,8 +426,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 763,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 767,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/community/community-screen.tsx",
@@ -446,33 +446,33 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 858,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 862,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 891,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 895,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 908,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 912,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 919,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 923,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 997,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 1001,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1002,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 1006,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         }
       ]
     }
@@ -494,7 +494,7 @@
         "message": "referral ${referral.id} has already been accepted elsewhere",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1252
+          "line": 1256
         }
       },
       {
@@ -502,7 +502,7 @@
         "message": "referral ${referral.id} was withdrawn by its referrer, so ${event.destinationKind.replace(/_/g, \" \")} cannot decline it",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1244
+          "line": 1248
         }
       },
       {
@@ -510,7 +510,7 @@
         "message": "DECLINE_REFERRAL reason must be chosen from ${declineReasonListName[event.destinationKind]}, the vocabulary for ${event.destinationKind.replace(/_/g, \" \")} destinations",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1270
+          "line": 1274
         }
       },
       {
@@ -518,7 +518,7 @@
         "message": "This referral was sent to the bed coordinator to place. The coordinator records the ward's answer.",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1257
+          "line": 1261
         }
       }
     ],
@@ -536,8 +536,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1193,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 1197,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/community/community-screen.tsx",
@@ -556,18 +556,18 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1247,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 1251,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1263,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 1267,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1290,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 1294,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         }
       ]
     }
@@ -1069,7 +1069,7 @@
         "message": "cannot accept a closed movement (${movement.closure.reason})",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 116
+          "line": 117
         }
       },
       {
@@ -1077,7 +1077,7 @@
         "message": "movement ${movement.id} is already accepted at ${already?.name ?? movement.acceptedUnitId}, so ${attemptedUnit?.name ?? event.unitId} cannot accept it as well",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 124
+          "line": 125
         }
       },
       {
@@ -1085,7 +1085,7 @@
         "message": "cannot accept a movement at its current stage (${stageCopy[movement.stage].label})",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 131
+          "line": 132
         }
       },
       {
@@ -1093,7 +1093,7 @@
         "message": "${event.unitId} does not hold a live referral for movement ${movement.id}",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 135
+          "line": 136
         }
       }
     ],
@@ -1111,8 +1111,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 116,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 117,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -1131,23 +1131,23 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 122,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 123,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 130,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 131,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 137,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 138,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 141,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 142,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         }
       ]
     }
@@ -1169,7 +1169,7 @@
         "message": "cannot decline at the movement's current stage (${stageCopy[movement.stage].label})",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 264
+          "line": 265
         }
       },
       {
@@ -1177,7 +1177,7 @@
         "message": "${event.unitId} does not hold a live referral for movement ${movement.id}",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 268
+          "line": 269
         }
       },
       {
@@ -1185,7 +1185,7 @@
         "message": "DECLINE reason must be chosen from DECLINE_REASONS",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 319
+          "line": 320
         }
       }
     ],
@@ -1203,8 +1203,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 256,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 257,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -1218,18 +1218,18 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 270,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 271,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 274,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 275,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 328,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 329,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         }
       ]
     }
@@ -1315,7 +1315,7 @@
         "message": "movement ${movement.id}'s patient has been collected; use STOP_TRANSPORT",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1372
+          "line": 1376
         }
       },
       {
@@ -1323,7 +1323,7 @@
         "message": "movement ${movement.id} has a transport job booked; cancel it (CANCEL_TRANSPORT) before withdrawing the acceptance",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1378
+          "line": 1382
         }
       },
       {
@@ -1331,7 +1331,7 @@
         "message": "movement ${movement.id}'s pulled bed matches no releasable reservation",
         "source": {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1388
+          "line": 1392
         }
       }
     ],
@@ -1349,8 +1349,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1356,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 1360,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
@@ -1359,18 +1359,18 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1396,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 1400,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1402,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 1406,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-          "line": 1412,
-          "sha256": "92f2a43256288f770b8332cef6272a9f55258ba1912755423ffb3e320e8aa58a"
+          "line": 1416,
+          "sha256": "e15b527101e697705f61e09066cf2a2289f2dea4979b49d5eaf1850500807e4c"
         }
       ]
     }
