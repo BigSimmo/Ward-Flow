@@ -909,8 +909,8 @@
         },
         {
           "path": "src/components/ward-management/ed/ed-screen.tsx",
-          "line": 399,
-          "sha256": "43ec4c99e62bc4f7f4cd7682840c663e88f34a7ec148cef86cd9767eecc792b1"
+          "line": 407,
+          "sha256": "4b2a741606e0f2735f72e96bea7554f2b336f10aad32daca686b41de6b729b16"
         },
         {
           "path": "src/components/ward-management/referrals/pull-accepted-referral.tsx",
@@ -1691,7 +1691,7 @@
         {
           "path": "src/components/ward-management/ed/ed-screen-row-menu.tsx",
           "line": 546,
-          "sha256": "314f60c65258502555db67e2eae1ea2ca202969c1f5c3e901310ff6fe6baac1d"
+          "sha256": "15423b38bd1252a6587c507143b7d70809abc2e6848f0047c76939caa78c441c"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -2227,7 +2227,7 @@
         {
           "path": "src/components/ward-management/ed/ed-screen-row-menu.tsx",
           "line": 523,
-          "sha256": "314f60c65258502555db67e2eae1ea2ca202969c1f5c3e901310ff6fe6baac1d"
+          "sha256": "15423b38bd1252a6587c507143b7d70809abc2e6848f0047c76939caa78c441c"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -2242,7 +2242,7 @@
         {
           "path": "src/components/ward-management/ed/ed-screen-row-facts.tsx",
           "line": 99,
-          "sha256": "c5b19003895a55905ce16999bd448777521f5f738d1294d7d51d9226a2d8ec85"
+          "sha256": "7b2a5f051c310af8c1559a49a33c1b44c129eed4b395aada6246938cd745f4c4"
         },
         {
           "path": "src/components/ward-management/patients/patient-status-card.tsx",
@@ -3111,7 +3111,7 @@
         {
           "path": "src/components/ward-management/ed/ed-screen-row-menu.tsx",
           "line": 688,
-          "sha256": "314f60c65258502555db67e2eae1ea2ca202969c1f5c3e901310ff6fe6baac1d"
+          "sha256": "15423b38bd1252a6587c507143b7d70809abc2e6848f0047c76939caa78c441c"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -5707,7 +5707,7 @@
         {
           "path": "src/components/ward-management/ed/ed-screen-referred.tsx",
           "line": 303,
-          "sha256": "cdd2a75a4b8d3e98dc2a7999bbc061c2a885c6014eaa932d556c2ff1fb85ed2e"
+          "sha256": "e2d8019d8fdbd7da5929915ca0de2de279575b9ca9ff4e3f4f79e0535145bbf8"
         },
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -5793,8 +5793,8 @@
         },
         {
           "path": "src/components/ward-management/referrals/arrival-time-modal.tsx",
-          "line": 190,
-          "sha256": "7aa8e9e249e5622f5340a65f07495061668d5a939a3ee4890680b0372654a340"
+          "line": 162,
+          "sha256": "23ceb60eea325e9afa78b0a611b8c4ac3647f97f1a30d6da306aa32c8d3b9e64"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",

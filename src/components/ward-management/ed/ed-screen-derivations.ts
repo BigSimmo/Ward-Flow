@@ -27,7 +27,7 @@ import {
   arrivalEtaLabel,
   arrivalModeLabel,
   isArrivalLate,
-} from "@/components/ward-management/referrals/arrival-time-modal";
+} from "@/components/ward-management/referrals/arrival-plan-read";
 import type { EdNeedsItem } from "./ed-needs-you";
 import { resolveSubjectPatient, UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
 import { foldPatientSearchText } from "@/components/ward-management/ward-patients";
