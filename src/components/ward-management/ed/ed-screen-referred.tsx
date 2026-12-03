@@ -16,7 +16,7 @@ import {
   arrivalModeLabel,
   canSetArrivalPlan,
   isArrivalLate,
-} from "@/components/ward-management/referrals/arrival-time-modal";
+} from "@/components/ward-management/referrals/arrival-plan-read";
 import type { EdScreenContext } from "./ed-screen-context";
 import { ANSWERED_VISIBLE_CAP, answeredAddressingLabel, urgencyTone } from "./ed-screen-model";
 import { EdRecordGender } from "./ed-record-gender";
