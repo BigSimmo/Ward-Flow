@@ -30,6 +30,7 @@ import {
   type AccessPlaces,
 } from "../../src/components/ward-management/ward-access-admin";
 import { commandScopeRefusal, scopeWardFlowState } from "../../src/components/ward-management/ward-access-state";
+import { hasFullPatientAccess } from "../../src/components/ward-management/ward-access-scope";
 import { HEALTH_SERVICES, type HealthService } from "../../src/components/ward-management/ward-model";
 import { uploadedFileTypeOf } from "../../src/components/ward-management/ward-uploaded-file";
 import { CLINICAL_VALUES } from "../../src/components/ward-management/ward-clinical-values";
@@ -63,12 +64,16 @@ import { isValidSharedWardFlowState } from "../../src/components/ward-management
 import { checkSyntheticPayload } from "../../src/lib/synthetic-data-guard";
 import { SITE_FEATURE_SWITCH_ROLE } from "../../src/components/ward-management/ward-site-feature-switches";
 import { boundAudit, PERSISTED_AUDIT_EVENTS } from "../../src/components/ward-management/ward-audit";
+import {
+  governanceSeedEnabled,
+  syntheticGovernanceAuditEvents,
+} from "../../src/components/ward-management/ward-governance-seed";
 import { stampDesk, stampedRole } from "../../src/components/ward-management/ward-desk-stamp";
 import { withoutDeskStamp } from "../../src/components/ward-management/ward-desk-stamp-shape";
 import { cleanReferralFields } from "../../src/components/ward-management/referrals/referral-text-clean";
 import { offlineEntryTime } from "../../src/components/ward-management/ward-offline-entry";
 
-export { checkSyntheticPayload };
+export { checkSyntheticPayload, governanceSeedEnabled, hasFullPatientAccess, syntheticGovernanceAuditEvents };
 
 export type SharedWorld = { version: 1; state: WardFlowState; dayZero: string; startedAt: string };
 
@@ -144,6 +149,7 @@ export function demoOnlyCommand(value: unknown): boolean {
  * (`boundAudit`, `ward-audit.ts`, D-222). The database audit table is the full record.
  */
 export { PERSISTED_AUDIT_EVENTS, boundAudit };
+export { commandRecordReferences } from "../../src/components/ward-management/ward-access-state";
 
 /**
  * Closed records older than this leave the live workspace for the archive table (Josh, 25 Oct
@@ -637,6 +643,35 @@ export function scopeWorld(
     reviewableBreakGlassEventIds: new Set(reviewableBreakGlassEventIds),
   });
   return { ...world, state };
+}
+
+/**
+ * Single-pass scoping for `POST /v1/workspace/record-access`: returns the desk's scoped state
+ * plus whether a patient holds full-access eligibility (rather than visibility resting solely on
+ * a catchment `datesOnlyAdmission`).
+ */
+export function scopeWorldForRecordAccess(
+  world: SharedWorld,
+  access: WardAccess,
+  at: Date,
+  grants: readonly StoredGrant[] = [],
+): { state: WardFlowState; hasFullPatientAccess: (patientId: string) => boolean } {
+  if (accessIsWholeNetwork(access)) {
+    return {
+      state: world.state,
+      hasFullPatientAccess: (patientId: string) => world.state.patients.some((patient) => patient.id === patientId),
+    };
+  }
+  const { state, scoped } = scopeWardFlowState(world.state, access, {
+    now: worldNow(world, at),
+    places: getWardPlaceLookup(world.state.units),
+    grants: worldGrants(world, grants, at),
+  });
+  const accessScope = { ...scoped, patients: state.patients };
+  return {
+    state,
+    hasFullPatientAccess: (patientId: string) => hasFullPatientAccess(accessScope, patientId),
+  };
 }
 
 /** Response-only sender display data, derived privately from the full stored world.

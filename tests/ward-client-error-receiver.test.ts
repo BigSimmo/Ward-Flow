@@ -109,6 +109,45 @@ describe("client error receiver", () => {
     expect(statuses.at(-1)).toBe(429);
   });
 
+  it("accepts chunked requests without Content-Length and bounds streamed bytes ([L1])", async () => {
+    const error = vi.spyOn(logger, "error");
+    const encode = (text: string) => new TextEncoder().encode(text);
+    const chunked = (parts: string[]) =>
+      new Request("https://synthetic.invalid/api/client-error", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: new ReadableStream({
+          start(controller) {
+            for (const part of parts) controller.enqueue(encode(part));
+            controller.close();
+          },
+        }),
+        duplex: "half",
+      } as RequestInit);
+
+    const payload = JSON.stringify(good);
+    const ok = await POST(chunked([payload.slice(0, 20), payload.slice(20)]));
+    expect(ok.status).toBe(204);
+    expect(error).toHaveBeenCalledWith("ward.client_error", {
+      errorType: "TypeError",
+      route: "/bedchart/people/[id]",
+      release: "abc123",
+      role: "ward",
+    });
+
+    const oversize = await POST(chunked(["{", "x".repeat(600), "}"]));
+    expect(oversize.status).toBe(413);
+
+    const badLength = await POST(
+      new Request("https://synthetic.invalid/api/client-error", {
+        method: "POST",
+        headers: { "content-type": "application/json", "content-length": "not-a-number" },
+        body: payload,
+      }),
+    );
+    expect(badLength.status).toBe(400);
+  });
+
   it("matches the proxy's CSRF guard for a cross-site POST", async () => {
     const { apiMutationCsrfVerdict, isCsrfGuardedApiRequest } = await import("@/lib/api-csrf");
     expect(isCsrfGuardedApiRequest("POST", "/api/client-error")).toBe(true);

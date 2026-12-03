@@ -2,6 +2,7 @@
 
 import { useContext, useEffect, useState } from "react";
 import { FRONT_DOOR_END_COOKIE, FRONT_DOOR_SIGN_IN_PATH } from "@/lib/front-door-pass";
+import { WARD_TIME_ZONE } from "@/lib/ward-time-zone";
 import { useLeaveDemo } from "./leave-demo";
 import { SharedSessionContext } from "./ward-shared-session-context";
 import styles from "./ward-sign-in-ending.module.css";
@@ -26,7 +27,12 @@ export function signInEndingSoon(end: SignInEnd | null, now: number): SignInEnd 
 }
 
 function clock(ms: number): string {
-  return new Date(ms).toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return new Date(ms).toLocaleTimeString("en-AU", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: WARD_TIME_ZONE,
+  });
 }
 
 /**

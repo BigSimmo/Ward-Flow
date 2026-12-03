@@ -159,7 +159,7 @@ export function createHandler({
           event: "ward_backend_request",
           requestId,
           route,
-          method: ["GET", "POST", "OPTIONS"].includes(request.method) ? request.method : "OTHER",
+          method: ["GET", "HEAD", "POST", "OPTIONS"].includes(request.method) ? request.method : "OTHER",
           status,
           outcome,
           durationMs: Math.round(performance.now() - startedAt),
@@ -167,9 +167,20 @@ export function createHandler({
       } catch {
         // Optional diagnostics must not alter the API result.
       }
-      return status === 204
-        ? new Response(null, { status, headers: { ...headers, ...extraHeaders } })
-        : Response.json(value, { status, headers: { ...headers, ...extraHeaders } });
+      if (status === 204) return new Response(null, { status, headers: { ...headers, ...extraHeaders } });
+      if (request.method === "HEAD") {
+        const length = Buffer.byteLength(JSON.stringify(value));
+        return new Response(null, {
+          status,
+          headers: {
+            "content-type": "application/json",
+            "content-length": String(length),
+            ...headers,
+            ...extraHeaders,
+          },
+        });
+      }
+      return Response.json(value, { status, headers: { ...headers, ...extraHeaders } });
     };
     if (origin && origin !== config.origin) return respond(403, { error: "Origin not allowed" }, "origin_denied");
     if (origin) {
@@ -182,7 +193,9 @@ export function createHandler({
     // Always 200 while the process runs, so a database outage does not fail Railway's health check
     // and restart a healthy server; the uptime workflow reads `database` instead.
     // Audit P177: only the uptime monitor, holding the shared token, sees the database answer.
-    if (path === "/healthz" && request.method === "GET")
+    if (path === "/healthz") {
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return respond(405, { error: "Method not allowed" }, "refused", { allow: "GET, HEAD" });
       return respond(
         200,
         uptimeTokenMatches(uptimeToken, request.headers.get(UPTIME_TOKEN_HEADER))
@@ -196,6 +209,7 @@ export function createHandler({
             }
           : { service: "ward-flow-backend", status: "ok", ...(buildId ? { build: buildId } : {}) },
       );
+    }
     if (path !== "/readyz") return respond(404, { error: "Not found" });
     if (request.method === "OPTIONS" && origin)
       return respond(204, null, "preflight", {
@@ -203,6 +217,9 @@ export function createHandler({
         "access-control-allow-headers": "Authorization, Content-Type",
         "access-control-max-age": "600",
       });
+    // L9: refuse unsupported methods (including HEAD) on /readyz before sign-in verification.
+    if (request.method !== "GET")
+      return respond(405, { error: "Method not allowed" }, "refused", { allow: "GET, OPTIONS" });
     try {
       await authenticate(request.headers.get("authorization"), { clientAddress: meta.clientAddress });
     } catch (error) {
@@ -214,7 +231,6 @@ export function createHandler({
         return respond(503, { error: "Sign-in verification unavailable; try again shortly" }, "verifier_unavailable");
       return respond(401, { code: "auth-denied", error: "Sign in with the authorised account" }, "auth_denied");
     }
-    if (request.method !== "GET") return respond(405, { error: "Method not allowed" });
     try {
       if (sharedStore) await sharedStore.ready();
       return respond(200, sharedStore ? { database: "ready" } : {});
@@ -327,6 +343,17 @@ export function listen(handler, config, { deadlineMs = HANDLER_DEADLINE_MS } = {
         ]);
         clearTimeout(timer);
         const headers = Object.fromEntries(response.headers);
+        if (incoming.method === "HEAD") {
+          if (headers["content-length"] !== undefined) {
+            await response.body?.cancel();
+          } else {
+            const body = Buffer.from(await response.arrayBuffer());
+            if (body.length) headers["content-length"] = String(body.length);
+          }
+          outgoing.writeHead(response.status, { ...BACKEND_SECURITY_HEADERS, ...headers });
+          outgoing.end();
+          return;
+        }
         const segments = /** @type {any} */ (response)[REPLY_SEGMENTS];
         const mayCompress =
           acceptsGzip(incoming.headers["accept-encoding"]) &&

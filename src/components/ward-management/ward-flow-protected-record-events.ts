@@ -135,7 +135,8 @@ export function reduceProtectedRecordEvent(
 
   if (event.type === "REVIEW_AUDIT_EVENT") {
     if (!safeCounter(event.expectedReviewCount) || !reviewDecision(event.decision)) return deny("invalid-payload");
-    // v10 pass 2: the synthetic seeded governance entries (`ward-governance-seed.ts`) are reviewable too.
+    // v10 pass 2: the synthetic seeded governance entries (`ward-governance-seed.ts`) are reviewable
+    // in prototype/demo mode only; `governanceAuditEntry` gates them off in live/shared mode.
     const entry = governanceAuditEntry(state, event.eventId);
     // D-222: a History line (one per save) is a record of who did what, never on the Review list.
     if (!entry || entry.generation !== state.worldGeneration || entry.category === "review" || isHistoryLine(entry))

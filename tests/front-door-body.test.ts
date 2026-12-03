@@ -116,7 +116,7 @@ describe("front-door raw body bounds", () => {
     claims.padding = "x".repeat(6114 - Buffer.byteLength(JSON.stringify(claims)));
     const token = `${part({ alg: "HS256", typ: "JWT" })}.${part(claims)}.cw`;
     expect(token.length).toBe(8192);
-    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://synthetic.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://zakzoemeedfepxcstsou.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_synthetic");
     vi.stubGlobal(
       "fetch",

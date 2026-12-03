@@ -128,6 +128,10 @@ function archiveStore() {
   const plan = planSave([], liveWorld, REVISION);
   let transactionOpen = false;
   let workspaceLocked = false;
+  // A save is what archives records, and every save moves the world to a new revision. The archive
+  // reader holds its rows per revision (audit M7), so the stand-in world moves on with each archive.
+  let saves = 0;
+  const worldRevision = () => REVISION + Math.max(0, saves - 1);
   const recordRows = () =>
     plan.upserts.map(
       (part: {
@@ -156,7 +160,7 @@ function archiveStore() {
         rows: [
           {
             data_mode: "prototype",
-            revision: String(REVISION),
+            revision: String(worldRevision()),
             payload: structuredClone(plan.core),
             cache_updated_at: new Date(at),
           },
@@ -219,9 +223,11 @@ function archiveStore() {
     engine,
     clock: () => new Date(at),
   });
-  const archive = (records: typeof split.archived, revision: number) =>
+  const archive = (records: typeof split.archived, revision: number) => {
+    saves += 1;
     rows.push(...records.map((record) => ({ ...record, body: structuredClone(record.body), revision })));
-  return { store, archive, asked, count: () => rows.length };
+  };
+  return { store, archive, asked, count: () => rows.length, worldRevision };
 }
 
 describe("a desk that holds the archive is sent only what is new", () => {
@@ -236,7 +242,8 @@ describe("a desk that holds the archive is sent only what is new", () => {
     const unchanged = await store.archive(undefined, 2);
     expect(unchanged.records).toEqual([]);
     expect(unchanged.sum).toBe(whole.sum);
-    expect(asked.at(-1)).toEqual({ after: 2, sent: 0 });
+    // Nothing was archived and the world is at the same revision, so the held rows answer it.
+    expect(asked).toEqual([{ after: 0, sent: 4 }]);
 
     archive(split.archived.slice(4), 5);
     const delta = await store.archive(undefined, 2);
@@ -259,7 +266,7 @@ describe("a desk that holds the archive is sent only what is new", () => {
   });
 
   it("the shared client asks with what it holds, ends with every archived record and refetches only the new ones", async () => {
-    const { store, archive, count } = archiveStore();
+    const { store, archive, count, worldRevision } = archiveStore();
     archive(split.archived.slice(0, 4), 2);
     let view: SharedView | undefined;
     const archiveReads: Array<{ since: string | null; bytes: number }> = [];
@@ -280,7 +287,7 @@ describe("a desk that holds the archive is sent only what is new", () => {
         return Response.json({
           snapshot: {
             dataMode: "prototype",
-            revision: REVISION,
+            revision: worldRevision(),
             now: 0,
             archived: count(),
             payload: {

@@ -16,6 +16,8 @@ import {
   conflictingCollection,
   conflictRecordType,
   coveredRecords,
+  hasOversizedRecord,
+  isRecordSizeConstraintError,
   jsonbTextByteLength,
   staleReason,
   markerKind,
@@ -40,6 +42,8 @@ import { canonical } from "./workspace-shared.mjs";
 import { createPushDelivery, pushStore } from "./workspace-push.mjs";
 import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
+import { createArchiveReader } from "./workspace-archive.mjs";
+import { createCommandAuthority } from "./workspace-command-authority.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
 
 // The store's areas live in workspace-*.mjs; these names stay exported from here.
@@ -521,7 +525,7 @@ export function createWorkspaceStore(
       scopedReplies.clear();
       executiveReplies.clear();
       archivedKnown = null;
-      archiveHeld = null;
+      clearArchiveCache();
     }
     if (pending && pending.revision === Number(revision) && pending.updatedAt === at) confirmed = pending;
     // A save still committing is newer than this row; any other pending state never committed.
@@ -573,8 +577,9 @@ export function createWorkspaceStore(
   function forgetVersionOnMissing(error) {
     if (error?.code === "42P01" || error?.code === "42703") {
       known = { version: 0, until: 0 };
-      // A rolled-back archive table may come back empty: count it again.
+      // A rolled-back archive table may come back empty: count and read it again.
       archivedKnown = null;
+      clearArchiveCache();
     }
   }
   /**
@@ -669,6 +674,8 @@ export function createWorkspaceStore(
             const whole = read && completed(read);
             if (!whole) {
               confirmed = null;
+              archivedKnown = null;
+              clearArchiveCache();
               if (attempt === 0) continue;
               throw new Error("Stored workspace records are incomplete");
             }
@@ -718,6 +725,8 @@ export function createWorkspaceStore(
       let whole = completed(read);
       if (!whole) {
         confirmed = null;
+        archivedKnown = null;
+        clearArchiveCache();
         ({ rows: whole } = await client.query(
           `SELECT ${RECORD_COLUMNS} FROM ward_flow.workspace_records WHERE workspace_id=$1`,
           [workspaceId],
@@ -773,6 +782,7 @@ export function createWorkspaceStore(
     }
     if (bytes > MAX_WORLD_BYTES) throw new WorkspaceTooLargeError();
     const plan = planSave(row.stored, world, revision, row.core);
+    if (hasOversizedRecord(plan.upserts)) throw new WorkspaceTooLargeError();
     // One round trip under the workspace lock: the workspace row, the records gone and the
     // records changed are written by one statement, so they still commit or fail together.
     await writeRecords(client, plan, at, { revision, core: plan.core });
@@ -816,6 +826,7 @@ export function createWorkspaceStore(
     const stays = known.version >= ADMISSION_ARCHIVE_MIGRATION;
     const { world: kept, archived } = engine.archiveClosed(world, at, afterMinutes, stays);
     if (!archived.length) return { world, inserted: 0 };
+    if (hasOversizedRecord(archived)) throw new WorkspaceTooLargeError();
     const written = await client.query(
       "INSERT INTO ward_flow.archived_records(workspace_id, world_generation, collection, record_id, closed_at, body, archived_revision, archived_at) SELECT $1, $2, r.collection, r.record_id, r.closed_at, r.body, $3, $4 FROM jsonb_to_recordset($5::jsonb) AS r(collection text, record_id text, closed_at integer, body jsonb) ON CONFLICT DO NOTHING",
       [
@@ -912,56 +923,6 @@ export function createWorkspaceStore(
       : undefined;
   }
   /**
-   * History's archive rows held in this process (audit PS-01): the newest `ARCHIVE_READ_LIMIT` of
-   * one world generation, newest closed first, with how many there are and the newest revision
-   * read. Rows are written once and never changed, and saves archive under the workspace lock in
-   * revision order, so each read asks the database only for rows archived after `through`.
-   * @type {{ generation: number, through: number, total: number, rows: Array<{ collection: string, id: string, closedAt: number, body: any, archivedRevision: number }> } | null}
-   */
-  let archiveHeld = null;
-  /** @type {Promise<unknown>} One refresh at a time, so two reads never count the same rows twice. */
-  let archiveRefresh = Promise.resolve();
-  const archiveOrder = (a, b) =>
-    b.closedAt - a.closedAt ||
-    (a.collection < b.collection ? -1 : a.collection > b.collection ? 1 : 0) ||
-    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  function heldArchive(generation, connection = pool) {
-    const refresh = archiveRefresh.then(async () => {
-      if (archiveHeld?.generation !== generation) archiveHeld = { generation, through: 0, total: 0, rows: [] };
-      const held = /** @type {NonNullable<typeof archiveHeld>} */ (archiveHeld);
-      const { rows } = await connection
-        .query(
-          'SELECT collection, record_id, closed_at, body, archived_revision, count(*) OVER ()::integer AS archived, max(archived_revision) OVER () AS through FROM ward_flow.archived_records WHERE workspace_id=$1 AND world_generation=$2 AND archived_revision > $3 ORDER BY closed_at DESC, collection COLLATE "C", record_id COLLATE "C" LIMIT $4',
-          [workspaceId, generation, held.through, ARCHIVE_READ_LIMIT],
-        )
-        .catch((error) => {
-          forgetVersionOnMissing(error);
-          if (archiveHeld === held) archiveHeld = null;
-          throw error;
-        });
-      if (!rows.length || archiveHeld !== held) return held;
-      const fresh = rows.map((row) => ({
-        collection: row.collection,
-        id: row.record_id,
-        closedAt: row.closed_at,
-        body: row.body,
-        archivedRevision: Number(row.archived_revision) || 0,
-      }));
-      const keys = new Set(fresh.map((row) => `${row.collection}\0${row.id}`));
-      archiveHeld = {
-        generation,
-        through: Math.max(held.through, Number(rows[0].through) || 0),
-        total: held.total + (rows[0].archived ?? rows.length),
-        rows: [...held.rows.filter((row) => !keys.has(`${row.collection}\0${row.id}`)), ...fresh]
-          .sort(archiveOrder)
-          .slice(0, ARCHIVE_READ_LIMIT),
-      };
-      return archiveHeld;
-    });
-    archiveRefresh = refresh.catch(() => {});
-    return refresh;
-  }
-  /**
    * Writes a save plan's records and, with `workspace`, the workspace row too, in one statement:
    * each earlier step is a data-modifying WITH, which PostgreSQL always runs to completion with
    * the statement, so the writes commit or fail together. A plan's deletes and upserts never
@@ -1000,11 +961,22 @@ export function createWorkspaceStore(
     }
     const last = steps.pop();
     if (!last) return;
-    await client.query(
-      steps.length ? `WITH ${steps.map((step, index) => `step${index} AS (${step})`).join(", ")} ${last}` : last,
-      values,
-    );
+    const sql = steps.length
+      ? `WITH ${steps.map((step, index) => `step${index} AS (${step})`).join(", ")} ${last}`
+      : last;
+    await client.query(sql, values).catch((error) => {
+      if (isRecordSizeConstraintError(error)) throw new WorkspaceTooLargeError();
+      throw error;
+    });
   }
+  /** A signed-in bootstrap coordinator's view (no membership), once the server names the list. */
+  const bootstrapView = (view) =>
+    bootstrapCoordinatorIds !== null && typeof view?.actorId === "string" && !view.membershipId;
+  /** M5 / M113: a bootstrap coordinator past its end date, or taken off the list, stops here. */
+  const assertBootstrapActive = (view, at) => {
+    if (bootstrapView(view) && !bootstrapCoordinatorIds?.(at.getTime()).includes(view.actorId))
+      throw new Error("role-ended");
+  };
   async function lock(client, actorId, at, view) {
     let row = await lockedWorld(client, "UPDATE");
     if (!row) {
@@ -1043,6 +1015,8 @@ export function createWorkspaceStore(
       scopedReplies.clear();
       scopedReplyStamp = null;
       scopedReplyEpoch += 1;
+      archivedKnown = null;
+      clearArchiveCache();
       throw new Error(refusal);
     }
     // A selected ward desk can include several cover memberships. Resolve all of them again
@@ -1052,7 +1026,7 @@ export function createWorkspaceStore(
       const current = await resolveViewer(actorId, { workingAs: view.membershipId }, client, at, view.version);
       if (current.status !== "ok") throw new Error("role-ended");
       Object.assign(view, current);
-    }
+    } else assertBootstrapActive(view, at);
     return row;
   }
   async function read(actorId, view) {
@@ -1061,17 +1035,20 @@ export function createWorkspaceStore(
     if (view?.access?.role === "executive" && !view.membershipId) throw new Error("role-ended");
     if (view?.membershipId) return scopedRead(actorId, view);
     const at = clock();
+    assertBootstrapActive(view, at);
     // Read only: the cached record bodies are shared, not copied (audit PS-05).
     const stored = await readWorld(pool, undefined, { copy: false });
     if (stored && engine.validWorld(stored.payload)) {
       stored.archived = await archivedCount(pool, stored.payload, stored.revision);
       await prepareReviewAuthority(pool, stored, view);
+      if (bootstrapView(view)) assertBootstrapActive(view, clock());
       return snapshot(stored, at, view, replyEpoch === scopedReplyEpoch ? stored.stamp : undefined, null, replyTicket);
     }
     return transaction(async (client, now) => {
       const row = await lock(client, actorId, now, view);
       row.archived = await archivedCount(client, row.payload, row.revision);
       await prepareReviewAuthority(client, row, view);
+      if (bootstrapView(view)) assertBootstrapActive(view, clock());
       return snapshot(row, now, view, undefined, client);
     });
   }
@@ -1108,9 +1085,6 @@ export function createWorkspaceStore(
       return snapshot(row, now, current, undefined, client);
     });
   }
-  /** A signed-in bootstrap coordinator's view (no membership), once the server names the list. */
-  const bootstrapView = (view) =>
-    bootstrapCoordinatorIds !== null && typeof view?.actorId === "string" && !view.membershipId;
   /** Detail/history reads share the same authority boundary as a full scoped snapshot. */
   async function currentRecordRead(view, send, recordAccess = false) {
     return transaction(async (client, at) => {
@@ -1128,12 +1102,21 @@ export function createWorkspaceStore(
         current = await resolveViewer(view.actorId, { workingAs: view.membershipId }, client, at, view.version);
         if (current.status !== "ok") throw new Error("role-ended");
         Object.assign(view, current);
-      } else if (bootstrapView(view) && !bootstrapCoordinatorIds?.(at.getTime()).includes(view.actorId))
-        // M113: a bootstrap account past its end date, or taken off the list, stops here too.
-        throw new Error("role-ended");
+      } else assertBootstrapActive(view, at);
       return send(client, at, current, row);
     });
   }
+  const { archive, clearArchiveCache } = createArchiveReader({
+    pool,
+    workspaceId,
+    engine,
+    schemaVersion,
+    forgetVersionOnMissing,
+    currentRecordRead,
+    accessContext,
+    readLimit: ARCHIVE_READ_LIMIT,
+    sumModulus: ARCHIVE_SUM_MODULUS,
+  });
   const { viewer, resolveViewer } = createViewer({
     pool,
     workspaceId,
@@ -1149,6 +1132,13 @@ export function createWorkspaceStore(
     workspaceId,
     engine,
     readWorld,
+  });
+  const { commandScopeRefusal, removedRecordConflict } = createCommandAuthority({
+    workspaceId,
+    engine,
+    version: () => known.version,
+    reviewIdsFor,
+    breakGlassReviewRefusal,
   });
   const { evaluatePush, deliver, deliverOnce } = createPushDelivery({
     pool,
@@ -1179,7 +1169,7 @@ export function createWorkspaceStore(
       return false;
     }
   }
-  const accessMethods = accessStore({
+  const accessStoreArgs = {
     pool,
     workspaceId,
     engine,
@@ -1190,11 +1180,13 @@ export function createWorkspaceStore(
     lock,
     audit,
     read,
+    readWorld,
     snapshot,
     prepareReviewAuthority,
     unusedBefore,
     MAX_TERM,
-  });
+  };
+  const accessMethods = accessStore(accessStoreArgs);
   const { auditPage, ...recordViewMethods } = recordViewsStore({
     pool,
     workspaceId,
@@ -1202,7 +1194,6 @@ export function createWorkspaceStore(
     clock,
     forgetVersionOnMissing,
     transaction,
-    read,
     readWorld,
     currentRecordRead,
     recordsInPlace,
@@ -1279,6 +1270,7 @@ export function createWorkspaceStore(
      */
     async poll(actorId, knownRevision, view, knownContext = null) {
       const at = clock();
+      assertBootstrapActive(view, at);
       const seen = view?.workspaceStamp;
       const stamp =
         seen && Number.isSafeInteger(seen.revision) && Number.isFinite(seen.updatedAt)
@@ -1310,6 +1302,7 @@ export function createWorkspaceStore(
         "SELECT data_mode, revision, date_trunc('milliseconds', updated_at) AS updated_at, payload->>'dayZero' AS day_zero, payload->'state'->'clockOffsetMinutes' AS clock_offset FROM ward_flow.workspaces WHERE id=$1 AND data_mode='prototype'",
         [workspaceId],
       );
+      if (bootstrapView(view)) assertBootstrapActive(view, clock());
       const row = rows[0];
       if (row && row.updated_at instanceof Date)
         rememberPollClock(`${Number(row.revision)}:${row.updated_at.getTime()}`, row.day_zero, row.clock_offset);
@@ -1342,86 +1335,8 @@ export function createWorkspaceStore(
       },
       forgetVersionOnMissing,
     }),
-    /**
-     * History's archived records (migration 14): the newest `ARCHIVE_READ_LIMIT` of this world
-     * generation, newest closed first, narrowed by the desk's place exactly as its live workspace is
-     * (`engine.scopeArchive`). Before 14 there is no archive and the list is empty. With `since`,
-     * only the records archived after that revision are sent (audit PS-01).
-     * @param {any} view
-     * @param {number} [since]
-     * @returns {Promise<{ archived: number, cutShort?: boolean, records: any[], through?: number, sum?: string, since?: number, floor?: Array<number | string>, revision?: number, partialView?: { revision: number, accessContext: string, view: any } }>}
-     */
-    async archive(view, since) {
-      if (view?.access?.role === "executive") throw new Error("Executive reporting does not include record access");
-      if ((await schemaVersion()) < ARCHIVE_MIGRATION) {
-        archiveHeld = null;
-        return { archived: 0, records: [] };
-      }
-      const send = async (connection, at, current, stored) => {
-        if (current?.access?.role === "executive")
-          throw new Error("Executive reporting does not include record access");
-        if (!stored || !engine.validWorld(stored.payload)) return { archived: 0, records: [] };
-        const held = await heldArchive(stored.payload.state.worldGeneration, connection);
-        const records = held.rows;
-        const shown = current
-          ? engine.scopeArchive(stored.payload, records, current.access, at, current.grants)
-          : records;
-        // Audit PS-01: each record carries a short hash of the copy this desk is shown, and the reply
-        // the sum of them all. A desk that already holds the archive names the revision it holds
-        // (`since`) and is sent only the records archived after it; it keeps the rest, drops what
-        // falls below `floor`, and checks the sum. Any mismatch (its place, a break glass record or a
-        // masking rule changed) and it reads the whole archive again, so it never keeps a stale copy.
-        let sum = 0;
-        const hashed = shown.map((record) => {
-          const hash = createHash("sha256")
-            .update(`${record.collection}\0${record.id}\0${JSON.stringify(record.body)}`)
-            .digest("hex")
-            .slice(0, 12);
-          sum = (sum + Number.parseInt(hash, 16)) % ARCHIVE_SUM_MODULUS;
-          return { record, hash };
-        });
-        const partial = typeof since === "number" && Number.isSafeInteger(since) && since >= 0 && since <= held.through;
-        // A retention marker must not disclose a record outside this desk.
-        // Checksum mismatch already forces a full reread when no authorised floor remains.
-        const last = held.total > records.length ? shown.at(-1) : undefined;
-        // The sender progress for the archived records shown, worked out here from the full stored
-        // records (never from the masked copies sent below) and bound to this desk's access view and
-        // the revision it was worked out at, as the live snapshot's is. Ward and bed manager desks only.
-        const context = accessContext(at, current);
-        const senderView =
-          typeof context.accessContext === "string" &&
-          (current?.access?.role === "ward" || current?.access?.role === "bed_manager");
-        return {
-          archived: held.total,
-          ...(held.total > ARCHIVE_READ_LIMIT ? { cutShort: true } : {}), // D-338: newest rows only
-          through: held.through,
-          sum: sum.toString(16).padStart(12, "0"),
-          ...(partial ? { since } : {}),
-          ...(last ? { floor: [last.closedAt, last.collection, last.id] } : {}),
-          records: hashed
-            .filter(({ record }) => !partial || record.archivedRevision > /** @type {number} */ (since))
-            .map(({ record, hash }) => ({
-              collection: record.collection,
-              body: record.body,
-              closedAt: record.closedAt,
-              hash,
-            })),
-          ...(senderView
-            ? {
-                revision: Number(stored.revision),
-                partialView: {
-                  revision: Number(stored.revision),
-                  accessContext: context.accessContext,
-                  view: engine.archivePartialViewForWorld(stored.payload, records, current.access, at, current.grants),
-                },
-              }
-            : {}),
-        };
-      };
-      // Every queued archive refresh already owns its connection. A bootstrap refresh
-      // must not wait for a pool slot held by scoped readers queued behind that refresh.
-      return currentRecordRead(view, send);
-    },
+    // History's archived records (migration 14, audit PS-01, M7; workspace-archive.mjs).
+    archive,
     // Roles, cover, requests for access, sign-outs and break glass (workspace-access.mjs).
     ...accessMethods,
     /**
@@ -1458,12 +1373,27 @@ export function createWorkspaceStore(
         // still cannot find as not applied. A late arrival of that save is then refused with this
         // answer (`NOT_APPLIED_FINGERPRINT` in `command`), so "not applied" stays true, and saving
         // is no longer held for the rest of the sign-in on a save that never left the device.
-        rows = await transaction(async (client) => {
+        rows = await transaction(async (client, at) => {
           const { rowCount } = await client.query(
             "SELECT 1 FROM ward_flow.workspaces WHERE id=$1 AND data_mode='prototype' FOR UPDATE",
             [workspaceId],
           );
           if (!rowCount) return [];
+          // M8: re-verify authority under the workspace lock before persisting the settle row.
+          if (view?.membershipId || bootstrapView(view)) {
+            at.setTime(clock().getTime());
+            if (view?.membershipId) {
+              const current = await resolveViewer(
+                view.actorId ?? actorId,
+                { workingAs: view.membershipId },
+                client,
+                at,
+                view.version,
+              );
+              if (current.status !== "ok") throw new Error("role-ended");
+              Object.assign(view, current);
+            } else assertBootstrapActive(view, at);
+          }
           await client.query(
             "INSERT INTO ward_flow.commands(workspace_id, actor_id, command_id, fingerprint, status, result) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING",
             [workspaceId, actorId, commandId, NOT_APPLIED_FINGERPRINT, 422, NOT_APPLIED_RESULT],
@@ -1511,6 +1441,9 @@ export function createWorkspaceStore(
       // Decision 41 (Josh, 31 Oct 2026): a ward's handover sign-off names its ward. A one-ward desk's
       // ward comes from its membership, as the team does above; a desk working several wards must
       // name one, and commandRefusal keeps it to the desk's own wards.
+      // M6: compute the canonical receipt fingerprint from the pre-injection client payload so
+      // adding or losing ward cover before a retry never turns a replay into a 422 mismatch.
+      const preInjected = event;
       if (
         view?.access?.role === "ward" &&
         view.access.scope.kind === "ward" &&
@@ -1525,6 +1458,13 @@ export function createWorkspaceStore(
       const storable = engine.storableCommand(event);
       // H-0694, H-0179: a whole-network desk is recorded under its own role, never the screen's.
       event = view?.access ? engine.deskCommand(view.access, storable) : storable;
+      const storableClient = preInjected === supplied ? storable : engine.storableCommand(preInjected);
+      const fingerprintedEvent =
+        preInjected === supplied
+          ? event
+          : view?.access
+            ? engine.deskCommand(view.access, storableClient)
+            : storableClient;
       // Audit E-06: a guard refusal is a refusal with its reason, like any other, not a bad request.
       const privacyRefusal = engine.privacyRefusal(event);
       if (!privacyRefusal && !engine.validCommand(event)) throw new Error("invalid-command");
@@ -1542,12 +1482,12 @@ export function createWorkspaceStore(
             ),
           )
           .digest("hex");
-      const fingerprint = fingerprintOf(event);
-      // Audit F-01: a receipt written before file content was dropped was fingerprinted with it, so
-      // an older tab retrying that same command still matches its receipt.
-      const legacyFingerprint = supplied === event ? fingerprint : fingerprintOf(supplied);
-      // A receipt written before the desk role was stamped holds the stored, unstamped command.
-      const unstampedFingerprint = storable === event ? fingerprint : fingerprintOf(storable);
+      const fingerprint = fingerprintOf(fingerprintedEvent);
+      // Audit F-01 & M6: keep matching older/in-flight receipts fingerprinted with file content,
+      // unstamped roles, or server-injected unitId.
+      const legacyFingerprint = supplied === fingerprintedEvent ? fingerprint : fingerprintOf(supplied);
+      const unstampedFingerprint = storable === fingerprintedEvent ? fingerprint : fingerprintOf(storable);
+      const injectedFingerprint = event === fingerprintedEvent ? fingerprint : fingerprintOf(event);
       let queued = false;
       /** The archive count this save leaves, kept for later reads once the save commits (PS-11). */
       let archiveSettled = null;
@@ -1583,7 +1523,9 @@ export function createWorkspaceStore(
         if (previous.rowCount) {
           row.archived = await archivedCount(client, row.payload, row.revision);
           const receipt = previous.rows[0];
-          if (![fingerprint, legacyFingerprint, unstampedFingerprint].includes(receipt.fingerprint))
+          if (
+            ![fingerprint, legacyFingerprint, unstampedFingerprint, injectedFingerprint].includes(receipt.fingerprint)
+          )
             return {
               status: 422,
               body: {
@@ -1601,18 +1543,7 @@ export function createWorkspaceStore(
             Object.hasOwn(receipt.result, "receiptAccessContext") &&
             receiptAccessContext === (accessContext(at, view).accessContext ?? null);
           const detailsAllowed =
-            view?.access?.role !== "executive" &&
-            sameAccess &&
-            (!view ||
-              (!engine.commandRefusal(
-                row.payload,
-                view.access,
-                event,
-                at,
-                view.grants,
-                reviewIdsFor(row, row.payload, view, at),
-              ) &&
-                !breakGlassReviewRefusal(row, view, event, at)));
+            view?.access?.role !== "executive" && sameAccess && !commandScopeRefusal(row, view, event, at);
           // A command can create related records whose ids were absent from the request. Those
           // records may later move outside this unchanged desk while the original request remains
           // permitted (for example, moving a new planned booking to another service). Checked
@@ -1666,28 +1597,26 @@ export function createWorkspaceStore(
         const archivedBefore = cachedArchiveCount(row.payload, priorRevision);
         const generationBefore = row.payload.state.worldGeneration;
         let archivedRows = 0;
-        // The sender's own role and place, checked before the revision, so a desk never learns
-        // whether a record outside its place changed. A refusal can still show that an id
-        // exists, because ids it cannot find fall through to the engine's own not-found reply.
-        const scopeRefusal = view
-          ? (engine.commandRefusal(
-              row.payload,
-              view.access,
-              event,
-              at,
-              view.grants,
-              reviewIdsFor(row, row.payload, view, at),
-            ) ?? breakGlassReviewRefusal(row, view, event, at))
-          : null;
+        // Check the sender's own role and place before revision conflicts. A recently removed
+        // target can be stale only when its committed body passes the same write-scope rules.
+        const scopeRefusal = commandScopeRefusal(row, view, event, at);
         if (privacyRefusal) {
           outcome = "denied";
           status = 422;
           reason = privacyRefusal;
         } else if (scopeRefusal) {
-          outcome = "denied";
-          status = 422;
-          reason = scopeRefusal;
-          code = "scope";
+          const clash = demoRefused
+            ? null
+            : await removedRecordConflict(client, row, view, event, at, expectedRevision, seen);
+          if (clash) {
+            reason = staleReason(clash);
+            recordType = conflictRecordType(clash);
+          } else {
+            outcome = "denied";
+            status = 422;
+            reason = scopeRefusal;
+            code = "scope";
+          }
         } else if (demoRefused) {
           // Refused like any other denial, so the attempt is audited and a retry replays it.
           outcome = "denied";
@@ -1707,7 +1636,7 @@ export function createWorkspaceStore(
             account: /** @type {{ displayName?: string | null } | null} */ (view)?.displayName ?? null,
           });
           const after = applied.outcome === "accepted" ? applied.world : row.payload;
-          const clash =
+          let clash =
             priorRevision === expectedRevision
               ? null
               : conflictingCollection({
@@ -1720,6 +1649,9 @@ export function createWorkspaceStore(
                   priorRevision,
                   seen,
                 });
+          if (clash === null && applied.outcome !== "accepted") {
+            clash = await removedRecordConflict(client, row, view, event, at, expectedRevision, seen);
+          }
           const stale = clash !== null;
           // P058: the reply names the record type only, never a patient, bed or record id.
           if (stale) reason = staleReason(clash);
@@ -1893,6 +1825,7 @@ export function createWorkspaceStore(
     "listAccess",
     "listCovers",
     "recordViews",
+    "recordAccessReport",
     "breakGlassOpenings",
     "coversGiven",
     "forecastHistory",
@@ -1908,5 +1841,47 @@ export function createWorkspaceStore(
       });
     };
   }
+  // M8: mutation paths outside `command()` also re-verify locked authority before writing, under
+  // the same `workspaces FOR SHARE` boundary used by detail/archive reads.
+  const baseRecordForecast = store.recordForecast.bind(store);
+  store.recordForecast = async (view, input) => {
+    if (!view?.membershipId && !bootstrapView(view)) return baseRecordForecast(view, input);
+    const version = await schemaVersion();
+    const originalScope = JSON.stringify(view?.access);
+    return currentRecordRead(view, async (client, _at, current, stored) => {
+      if (JSON.stringify(current.access) !== originalScope) throw new Error("role-ended");
+      return forecastHistoryStore({
+        pool: client,
+        workspaceId,
+        schemaVersion: async () => version,
+        worldGeneration: async () =>
+          stored && engine.validWorld(stored.payload) ? stored.payload.state.worldGeneration : null,
+        forgetVersionOnMissing,
+      }).recordForecast(current, input);
+    });
+  };
+  const baseLogExport = store.logExport.bind(store);
+  store.logExport = async (view, kind, revision) => {
+    if (!view?.membershipId && !bootstrapView(view)) return baseLogExport(view, kind, revision);
+    const originalScope = JSON.stringify(view?.access);
+    return currentRecordRead(
+      view,
+      async (client, loggedAt, current) => {
+        if (JSON.stringify(current.access) !== originalScope) throw new Error("role-ended");
+        return recordViewsStore({
+          pool: client,
+          workspaceId,
+          engine,
+          clock: () => new Date(loggedAt),
+          forgetVersionOnMissing,
+          transaction: async (run) => run(client, loggedAt),
+          readWorld,
+          currentRecordRead,
+          recordsInPlace,
+        }).logExport(current, kind, revision);
+      },
+      true,
+    );
+  };
   return store;
 }

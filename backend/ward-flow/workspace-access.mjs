@@ -115,6 +115,14 @@ export function createViewer({
             until: new Date(grant.until),
           })),
         );
+      const maxTermMs = Number.isFinite(engine.ACCESS_MAX_TERM_MINUTES)
+        ? engine.ACCESS_MAX_TERM_MINUTES * 60_000
+        : Infinity;
+      const termClampedUntil = (row) => {
+        const expiresMs = new Date(row.expires_at).getTime();
+        const grantedMs = row.granted_at != null ? new Date(row.granted_at).getTime() : NaN;
+        return Number.isFinite(grantedMs) ? Math.min(expiresMs, grantedMs + maxTermMs) : expiresMs;
+      };
       const roles = [];
       const wardCovers = [];
       for (const row of rows) {
@@ -129,17 +137,21 @@ export function createViewer({
           wardCovers.push({
             membershipId: row.id,
             access,
+            kind: "cover",
+            grantedAt: row.granted_at ?? null,
             lastUsed: row.last_used_at ?? null,
-            accessUntil: new Date(row.expires_at).getTime(),
+            accessUntil: termClampedUntil(row),
           });
         // Cover gives no place of its own, so it can never be passed on (own: null).
         else
           roles.push({
             membershipId: row.id,
             access,
+            kind: row.kind ?? "role",
             own: row.kind === "cover" ? null : access,
+            grantedAt: row.granted_at ?? null,
             lastUsed: row.last_used_at ?? null,
-            accessUntil: new Date(row.expires_at).getTime(),
+            accessUntil: termClampedUntil(row),
           });
       }
       // Cover of a ward joins a nurse in charge's own ward, so night cover of two wards is one desk.
@@ -177,12 +189,12 @@ export function createViewer({
     let grants = [];
     let recentGrant = false;
     const writeEvery = new Date(at.getTime() - LAST_USED_EVERY_MS);
-    if (
+    const willTouch =
       touch &&
       chosen.membershipId &&
       version >= ACCESS_COVER_MIGRATION &&
-      (!chosen.lastUsed || new Date(chosen.lastUsed) < writeEvery)
-    )
+      (!chosen.lastUsed || new Date(chosen.lastUsed) < writeEvery);
+    if (willTouch)
       // When this role was last worked as, for the "not used" switch-off. Written at most hourly,
       // and only sent when due, so the board's poll does not cost a write each time.
       await connection
@@ -194,6 +206,18 @@ export function createViewer({
           forgetVersionOnMissing(error);
           throw error;
         });
+    let accessUntil = "accessUntil" in chosen && typeof chosen.accessUntil === "number" ? chosen.accessUntil : Infinity;
+    if (
+      chosen.membershipId &&
+      version >= ACCESS_COVER_MIGRATION &&
+      chosen.kind !== "cover" &&
+      Number.isFinite(engine.ACCESS_UNUSED_MINUTES)
+    ) {
+      const effectiveLastUsed = willTouch ? at : (chosen.lastUsed ?? chosen.grantedAt);
+      const lastUsedMs = effectiveLastUsed != null ? new Date(effectiveLastUsed).getTime() : NaN;
+      if (Number.isFinite(lastUsedMs))
+        accessUntil = Math.min(accessUntil, lastUsedMs + engine.ACCESS_UNUSED_MINUTES * 60_000);
+    }
     if (chosen.membershipId) {
       const rows = grantRows.get(chosen.membershipId) ?? [];
       const nowMs = at.getTime();
@@ -223,7 +247,7 @@ export function createViewer({
       actorId,
       version,
       membershipId: chosen.membershipId,
-      accessUntil: "accessUntil" in chosen && typeof chosen.accessUntil === "number" ? chosen.accessUntil : Infinity,
+      accessUntil,
       access: chosen.access,
       // The role as granted, before any cover joined it: what this desk may give cover of. `null`
       // when the desk is working as cover, which is never given on.
@@ -249,11 +273,16 @@ export function accessStore({
   lock,
   audit,
   read,
+  readWorld = /** @type {any} */ (null),
   snapshot,
   prepareReviewAuthority,
   unusedBefore,
   MAX_TERM,
 }) {
+  // L10a: read only the world payload (reusing the process record cache) instead of building a full
+  // desk snapshot when listing access or cover; fall back to `read()` only if the workspace is not seeded yet.
+  const loadWorldPayload = async (actorId) =>
+    (readWorld ? (await readWorld(pool, "payload", { copy: false }))?.payload : null) ?? (await read(actorId)).payload;
   // D-80: a role's end date is at most 12 months away.
   const tooLong = (expiresAt, at) => expiresAt.getTime() > at.getTime() + engine.ACCESS_MAX_TERM_MINUTES * 60_000;
   // A2-02: the app sends a role's length in whole minutes and the server sets the end on its own
@@ -504,10 +533,10 @@ export function accessStore({
       const blocked = accessRefusal(view);
       if (blocked) return blocked;
       const at = clock();
-      const world = await read(view.actorId);
+      const payload = await loadWorldPayload(view.actorId);
       const inside = (row) => {
         const access = engine.parseAccess(row.role, row.scope);
-        return !!access && engine.scopeWithin(world.payload, access.scope, view.access.scope);
+        return !!access && engine.scopeWithin(payload, access.scope, view.access.scope);
       };
       // A role that names no health service gives nothing and has no place to filter by, so only a
       // statewide access admin sees it, marked to be given again with a service (RA-02).
@@ -663,8 +692,8 @@ export function accessStore({
       const blocked = coverRefusalBefore9(view);
       if (blocked) return blocked;
       const at = clock();
-      const world = await read(view.actorId);
       const coordinator = view.access.role === "coordinator";
+      const payload = coordinator ? await loadWorldPayload(view.actorId) : null;
       // Read a page at a time and filtered as read, so cover elsewhere never crowds out this desk's.
       const rows = await pagedMemberships(
         coordinator
@@ -674,7 +703,7 @@ export function accessStore({
         (row) => {
           if (row.granted_by === view.actorId || row.actor_id === view.actorId) return true;
           const access = engine.parseAccess(row.role, row.scope);
-          return coordinator && !!access && engine.scopeWithin(world.payload, access.scope, view.access.scope);
+          return coordinator && !!access && engine.scopeWithin(payload, access.scope, view.access.scope);
         },
         200,
       );

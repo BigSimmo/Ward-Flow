@@ -1,6 +1,16 @@
 "use client";
 
-import { FrontDoorPage } from "@/components/ward-management/front-door/front-door-page";
+import { FrontDoor, FrontDoorStatus, publicDemoUrl } from "@/components/ward-management/front-door/front-door";
+import { useFrontDoorAuth } from "@/components/ward-management/front-door/use-front-door-auth";
+
+function signInDemoUrl(hasAccountSignIn: boolean): string | null {
+  const configured = process.env.NEXT_PUBLIC_WARD_DEMO_URL?.trim();
+  if (configured) return publicDemoUrl(configured);
+  // [M3] On demo builds with no account sign-in and no explicit NEXT_PUBLIC_WARD_DEMO_URL,
+  // stay on-origin at `/bedchart` rather than linking to the production Railway demo URL.
+  if (!hasAccountSignIn && process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED !== "true") return "/bedchart";
+  return publicDemoUrl(configured);
+}
 
 /**
  * WARD FLOW — SIGN IN.
@@ -20,5 +30,19 @@ import { FrontDoorPage } from "@/components/ward-management/front-door/front-doo
  * signed in has no rail to stand in and no bar to read.
  */
 export function WardFlowSignInScreen() {
-  return <FrontDoorPage next="/bedchart" mode="account" tv={false} accountLabel="Username" demoFirst />;
+  const { phase, form } = useFrontDoorAuth("/bedchart");
+  if (phase !== "ready")
+    return (
+      <FrontDoorStatus
+        title="Opening BedChart"
+        status={
+          phase === "checking"
+            ? "Checking your sign-in. This usually takes a few seconds."
+            : "Signed in. Opening your home page."
+        }
+      />
+    );
+  return (
+    <FrontDoor form={form} tv={false} demoUrl={signInDemoUrl(form !== undefined)} accountLabel="Username" demoFirst />
+  );
 }
