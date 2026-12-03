@@ -52,6 +52,7 @@ import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import {
   ChipGroup,
+  Button,
   FilterChip,
   ListPicker,
   StateLine,
@@ -992,12 +993,12 @@ export function PatientTransitOperations({
           {/* The booked provider, CAD number, quoted ETA and escort show once, in the Transport block
               below this workspace (device audit, 11 Oct 2026). */}
           {canAttemptBooking && !booking && (
-            <button
+            <Button
               ref={bookTriggerRef}
               type="button"
+              variant="pri"
               className={styles.primary}
-              {...bookGate.buttonProps}
-              disabled={holdRefusal !== undefined || bookGate.buttonProps.disabled}
+              aria-disabled={holdRefusal !== undefined || !bookGate.allowed}
               aria-describedby={holdRefusal ? `${movement.id}-booking-hold` : bookGate.buttonProps["aria-describedby"]}
               onClick={() => {
                 if (!bookGate.allowed || holdRefusal) return;
@@ -1009,7 +1010,7 @@ export function PatientTransitOperations({
               }}
             >
               Record transport booking
-            </button>
+            </Button>
           )}
           {canAttemptBooking &&
             !booking &&

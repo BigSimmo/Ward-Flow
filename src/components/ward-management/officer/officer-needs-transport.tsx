@@ -119,7 +119,9 @@ export function scrollToNeedsTransport() {
     .getElementById("ward-officer-need-heading")
     ?.scrollIntoView({ block: "start", behavior: wardScrollBehavior() });
   document
-    .querySelector<HTMLElement>('[data-testid^="ward-officer-log-booking-"]:not([disabled])')
+    .querySelector<HTMLElement>(
+      '[data-testid^="ward-officer-log-booking-"]:not([disabled]):not([aria-disabled="true"])',
+    )
     ?.focus({ preventScroll: true });
 }
 
@@ -273,7 +275,7 @@ export function NeedsTransportCard({
                   variant={next ? "pri" : "sec"}
                   size={isPhone ? undefined : "sm"}
                   aria-pressed={current}
-                  disabled={holdRefusal !== undefined}
+                  aria-disabled={holdRefusal !== undefined}
                   aria-describedby={holdRefusal ? `ward-officer-booking-hold-${movement.id}` : undefined}
                   data-testid={`ward-officer-log-booking-${movement.id}`}
                   onClick={() => {

@@ -19,7 +19,7 @@ import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/w
 import { clockOn } from "./patient-now-records";
 import styles from "./patient-now.module.css";
 import { Ambulance } from "lucide-react";
-import { StatusGlyph } from "@/components/wf";
+import { Button, StatusGlyph } from "@/components/wf";
 import type { Dispatch, SetStateAction } from "react";
 import type { Movement, Rejection, TransportProvider } from "@/components/ward-management/ward-model";
 import type { PatientMode } from "./patient-mode";
@@ -145,16 +145,19 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
               )}
             </span>
             {canBook && !showTransportForm && !isTransportBooked && (
-              <button
+              <Button
                 type="button"
+                variant="pri"
                 className={styles.transportActionBtn}
-                disabled={holdRefusal !== undefined}
+                aria-disabled={holdRefusal !== undefined}
                 aria-describedby={holdRefusal ? "pnTransportHoldRefusal" : undefined}
-                onClick={openTransportForm}
+                onClick={() => {
+                  if (!holdRefusal) openTransportForm();
+                }}
                 data-testid="ward-patient-book-transport-btn"
               >
                 Mark as Booked
-              </button>
+              </Button>
             )}
           </div>
         )}

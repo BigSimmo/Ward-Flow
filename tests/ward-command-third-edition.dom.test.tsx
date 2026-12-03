@@ -86,7 +86,7 @@ describe("Command third-edition restyle — panel order and heading pins", () =>
     // bedflow moved to Capacity, Beds that fit takes its place, and Placement previews nobody.
     const atRest = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     // Sticky header redesign (Josh, 9 Nov 2026): one plain hero title; the counts are its figures,
-    // and the ED strip sits inside the hero under its own level-3 "Waiting in ED" heading.
+    // and the ED strip sits inside the hero under its own level-3 "Waiting in ED for an inpatient bed" heading.
     expect(atRest[0]).toBe("Bed flow right now");
     // Wave 4 (D-191): count label nouns, as Capacity says them; no window word under "right now".
     expect(screen.getByTestId("home-figure-ed")).toHaveTextContent(/^\d+ Open ED movements$/u);
@@ -98,7 +98,9 @@ describe("Command third-edition restyle — panel order and heading pins", () =>
     // so the ED strip head keeps its title and the link to All EDs.
     expect(screen.getByTestId("ward-home-ed-population")).toHaveTextContent(/^Open All EDs$/u);
     const edPressure = screen.getByTestId("ward-home-ed-pressure");
-    expect(within(edPressure).getByRole("heading", { level: 3, name: "Waiting in ED" })).toBeInTheDocument();
+    expect(
+      within(edPressure).getByRole("heading", { level: 3, name: "Waiting in ED for an inpatient bed" }),
+    ).toBeInTheDocument();
     const heroTitle = screen.getByRole("heading", { level: 2, name: "Bed flow right now" });
     expect(heroTitle.compareDocumentPosition(edPressure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Home without Flow (item 4, r10): Home holds Needs you, Beds that fit and Later today, and no
