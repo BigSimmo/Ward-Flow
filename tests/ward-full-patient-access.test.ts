@@ -4,10 +4,10 @@ import { wardPlaceLookup } from "@/components/ward-management/ward-access-places
 import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";
 import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import type { Referral } from "@/components/ward-management/ward-model";
+import type { Notice, Referral } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { STATEWIDE_COORDINATOR, type WardAccess } from "@/components/ward-management/ward-role-access";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { edById, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 describe("hasFullPatientAccess ([H7] datesOnlyAdmission-only guard)", () => {
   const base = seedWardFlowState();
@@ -216,5 +216,115 @@ describe("hasFullPatientAccess ([H7] datesOnlyAdmission-only guard)", () => {
     const { state: wardState, scoped: wardScoped } = scopeWardFlowState(state, wardDesk, { now: NOW_ANCHOR, places });
     expect(wardState.patients.some((p) => p.id === bookedPatient.id)).toBe(true);
     expect(hasFullPatientAccess({ ...wardScoped, patients: wardState.patients }, bookedPatient.id)).toBe(true);
+  });
+});
+
+describe("workspace projection at receiving and originating desks", () => {
+  const base = seedWardFlowState();
+  const places = wardPlaceLookup(base.units);
+  const own = base.units[0]!;
+  const foreign = base.units.find((unit) => unit.siteCode !== own.siteCode)!;
+  const bedManager: WardAccess = { role: "bed_manager", scope: { kind: "site", siteCode: own.siteCode } };
+  const ward: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [own.id] } };
+  const options = { now: NOW_ANCHOR, places };
+
+  const queuedLine = (unitId: string): Referral["destinations"][number] => ({
+    destination: {
+      kind: "psychiatric_ward",
+      unitId,
+      sex: "Female",
+      gender: "Female",
+      secureBedNeeded: false,
+      involuntaryBedNeeded: false,
+      highAcuityNursingNeeded: false,
+    },
+    state: "queued",
+  });
+
+  it("keeps only the receiving ward's placement history and untargeted entries", () => {
+    const entry = {
+      at: NOW_ANCHOR - 30,
+      by: "coordinator",
+      reason: "A single room is available on this ward",
+      wardChecked: true,
+    } as const;
+    const ownPlacement = { ...entry, unitIds: [own.id] };
+    const untargetedPlacement = { ...entry, unitIds: [] };
+    const referral: Referral = {
+      ...base.referrals[0]!,
+      source: "psychiatric_ward",
+      originUnitId: foreign.id,
+      destinations: [queuedLine(own.id), queuedLine(foreign.id)],
+      genderPlacements: [ownPlacement, untargetedPlacement, { ...entry, unitIds: [foreign.id] }],
+    };
+    const scoped = scopeWorkspace({ ...base, referrals: [referral] }, ward, options);
+    expect(scoped.referrals[0]?.genderPlacements).toEqual([ownPlacement, untargetedPlacement]);
+  });
+
+  it("lets a site follow its ED's open referral while withholding every foreign unaccepted line", () => {
+    const withDestination = {
+      ...base.referrals[0]!,
+      originSiteCode: own.siteCode,
+      originUnitId: undefined,
+      destinations: [queuedLine(foreign.id)],
+    };
+    const fromEd: Referral = {
+      ...withDestination,
+      id: "RF-SYNTHETIC-ED-SOURCE",
+      source: "ed_medical",
+      destinations: [queuedLine(own.id), queuedLine(foreign.id)],
+    };
+    const fromElsewhere: Referral = {
+      ...withDestination,
+      id: "RF-SYNTHETIC-WARD-SOURCE",
+      source: "psychiatric_ward",
+      originUnitId: foreign.id,
+    };
+    const scoped = scopeWorkspace({ ...base, referrals: [fromEd, fromElsewhere] }, bedManager, options);
+    expect(scoped.referrals.map(({ id, destinations }) => ({ id, destinations }))).toEqual([
+      { id: fromEd.id, destinations: [queuedLine(own.id)] },
+    ]);
+  });
+
+  it("keeps same-site notices addressed through either type of registered place", () => {
+    const ed = edById(own.siteCode)!;
+    const makeNotice = (id: string, placeId: string): Notice => ({
+      id,
+      raisedAt: NOW_ANCHOR - 20,
+      about: { referralId: base.referrals[0]!.id },
+      to: { role: "bed_manager", placeId },
+      kind: "referral_accepted_referrer",
+      sentence: "Synthetic referral accepted.",
+    });
+    const notices = [
+      makeNotice("NOTICE-WARD", own.id),
+      makeNotice("NOTICE-ED", ed.id),
+      makeNotice("OTHER", foreign.id),
+    ];
+    expect(scopeWorkspace({ ...base, notices }, bedManager, options).notices.map(({ id }) => id)).toEqual([
+      "NOTICE-WARD",
+      "NOTICE-ED",
+    ]);
+  });
+
+  it("withholds foreign acceptance from a referred ward when the source admission and referral were elsewhere", () => {
+    const referral: Referral = {
+      ...base.referrals[0]!,
+      source: "psychiatric_ward",
+      originUnitId: foreign.id,
+      destinations: [queuedLine(foreign.id)],
+    };
+    const movement = {
+      ...base.movements[0]!,
+      referralId: referral.id,
+      sourceAdmissionId: "ADM-SYNTHETIC-FOREIGN",
+      referredUnitIds: [own.id],
+      acceptedUnitId: foreign.id,
+      closure: undefined,
+    };
+    const visible = scopeWorkspace({ ...base, movements: [movement], referrals: [referral] }, ward, options)
+      .movements[0];
+    expect(visible?.id).toBe(movement.id);
+    expect(visible).not.toHaveProperty("acceptedUnitId");
   });
 });

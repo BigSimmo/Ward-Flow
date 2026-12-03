@@ -4,6 +4,7 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import {
   designationSummary,
   lockedBedsFree,
+  numberedBedKind,
   numberedBedKindRefusal,
   openBeds,
   openBedsFree,
@@ -75,6 +76,25 @@ describe("bed designation arithmetic", () => {
     expect(openBedsFree(allReadyBedsLocked)).toBe(0);
     expect(numberedBedKindRefusal(allReadyBedsLocked, 1, false)).toBeNull();
     expect(numberedBedKindRefusal(allReadyBedsLocked, 5, false)).toContain("No open capacity remains");
+  });
+
+  it("accepts only numbered beds 1 to the ward total, with the locked split inclusive", () => {
+    const unit = mixedUnit();
+    expect(numberedBedKind(unit, 1)).toBe("locked");
+    expect(numberedBedKind(unit, unit.lockedBeds)).toBe("locked");
+    expect(numberedBedKind(unit, unit.lockedBeds + 1)).toBe("open");
+    expect(numberedBedKind(unit, unit.beds)).toBe("open");
+    for (const number of [0, 1.5, unit.beds + 1]) {
+      expect(numberedBedKind(unit, number)).toBeUndefined();
+      expect(numberedBedKindRefusal(unit, number, false)).toContain("outside this ward");
+    }
+  });
+
+  it("requires a ready locked bed first for a secure movement, then allows an open fallback when none remain", () => {
+    const unit = mixedUnit();
+    expect(numberedBedKindRefusal(unit, 1, true)).toBeNull();
+    expect(numberedBedKindRefusal(unit, 5, true)).toContain("Choose a locked bed first");
+    expect(numberedBedKindRefusal({ ...unit, allocatableLocked: 0 }, 5, true)).toBeNull();
   });
 
   // ⚠️ The floor that stops these helpers reporting a plausible lie. A fixture whose

@@ -52,7 +52,9 @@ describe("restrictive-practice recovery integrity", () => {
     expect(isValidStoredWardFlowState(state)).toBe(false);
     episode.endedAt = episode.recordedAt - 1440;
     expect(isValidStoredWardFlowState(state)).toBe(false);
-    episode.endedAt -= 1;
+    episode.endedAt -= 2;
+    // A corrected device clock can move backwards after the start was recorded.
+    episode.lateEndEntry.recordedAt -= 1;
     expect(isValidStoredWardFlowState(state)).toBe(true);
     const file = buildScenarioFile(state, NOW_ANCHOR, WARD_FLOW_STORED_STATE_VERSION, new Date("2026-10-23T00:00:00Z"));
     if (!file.ok) throw new Error(file.reason);

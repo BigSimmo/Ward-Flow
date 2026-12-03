@@ -144,6 +144,7 @@ describe("late arrival notices", () => {
   });
 
   it("marks an arrival late at 61 minutes and keeps 60 minutes within the grace period", () => {
+    expect(isArrivalLate(undefined, "moving", NOW)).toBe(false);
     expect(isArrivalLate(NOW - 60, "moving", NOW)).toBe(false);
     expect(isArrivalLate(NOW - 61, "moving", NOW)).toBe(true);
     expect(isArrivalLate(NOW - 61, "arrived", NOW)).toBe(false);
