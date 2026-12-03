@@ -30,7 +30,8 @@ const SEED = seedWardFlowState();
 const QUEUED_IDS = new Set(referralQueueOrder(SEED.referrals).map(({ id }) => id));
 const decided = SEED.referrals.filter(({ id }) => !QUEUED_IDS.has(id));
 const awaiting = acceptedReferralsAwaitingPull(decided, SEED.units, []);
-const pullId = awaiting[0]?.referral.id ?? "";
+const pullId = awaiting.find((item) => item.startsJourney)?.referral.id ?? "";
+const noJourneyId = awaiting.find((item) => !item.startsJourney)?.referral.id;
 
 const NOTE =
   "Acceptance records the decision only. No bed is pulled, no patient is moved and no transport is arranged.";
@@ -83,6 +84,18 @@ describe("Recently decided row actions (RQ7)", () => {
     fireEvent.click(inTable!);
     expect(onPull).toHaveBeenCalledTimes(1);
     expect(onPull.mock.calls[0]![0].referral.id).toBe(pullId);
+  });
+
+  // Mechanism review Q1 (1 Dec 2026): a listed referral no journey can start from links to the ward.
+  it("gives a referral no journey can start from the ward bed board link, never the pull sheet", () => {
+    const onPull = vi.fn();
+    renderDecided({ onPull });
+    if (noJourneyId === undefined) return;
+    expect(screen.queryByTestId(`ward-referral-board-decided-pull-${noJourneyId}`)).toBeNull();
+    const link = screen.getByTestId(`ward-referral-board-decided-hold-${noJourneyId}`);
+    expect(link).toHaveAttribute("href", expect.stringContaining("?tab=board"));
+    fireEvent.click(link);
+    expect(onPull).not.toHaveBeenCalled();
   });
 
   it("shows no Pull bed when onPull is left out", () => {

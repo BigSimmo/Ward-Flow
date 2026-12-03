@@ -53,7 +53,9 @@ function Capture() {
 
 function PullAgainForm() {
   const value = useWardFlow();
-  const [[item]] = useState(() => acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements));
+  const [item] = useState(() =>
+    acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements).find((entry) => entry.startsJourney),
+  );
   return item && target.movementId ? (
     <PullAcceptedReferral item={{ ...item, movementId: target.movementId }} onDone={() => {}} />
   ) : (

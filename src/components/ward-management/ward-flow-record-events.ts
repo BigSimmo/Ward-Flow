@@ -49,6 +49,7 @@ import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-managemen
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import {
   BLOCKERS_MEANING_NOTHING_IS_BLOCKING,
+  ED_OUTCOME_LABELS,
   ED_OUTCOMES,
   EXAMINATION_OUTCOMES,
   type Movement,
@@ -374,7 +375,8 @@ export function reduceRecordedFactEvent(
       }
       // Gives back a pulled bed and its admission, or does nothing; safe to call unconditionally.
       const withoutPulledBed = releaseMovementBed(state, movement, event.now);
-      const reasonLabel = event.outcome === "for_discharge" ? "For discharge" : "For community follow-up";
+      // Q3 (D-330): one code path for every ending; only the label differs.
+      const reasonLabel = ED_OUTCOME_LABELS[event.outcome];
       // P1-4 (Ward Lead audit): captured before `updatedMovement` overwrites them, so the accepting
       // ward, the transport officer and any ward with a live request can be told the bed search
       // ended.

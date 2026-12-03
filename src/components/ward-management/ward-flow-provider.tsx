@@ -173,7 +173,7 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
     leavingDestination: LeavingDestination,
     actingRole?: "ward" | "coordinator",
     /** Item 18: "Left the ward", still on site waiting for transport (the bed is Ready at once). */
-    options?: { awaitingTransport?: boolean },
+    options?: { awaitingTransport?: boolean; bedReadyNow?: boolean },
   ): ReturnType<WardCommandDispatch>;
   readDischargeRecords(actor: WardRecordActor, unitId?: string): RecordRead<readonly DischargeRecord[]>;
   openDischargeRecord(actor: WardRecordActor, admissionId: string, reason?: OnBehalfReasonId): DischargeOpenHandle;
@@ -1372,7 +1372,11 @@ function WardFlowWorld({
     () =>
       ({
         recordWardDeparture: (admissionId, actingUnitId, leavingDestination, actingRole = "ward", options) => {
-          const awaiting = options?.awaitingTransport === true ? { awaitingTransport: true as const } : {};
+          const awaiting = {
+            ...(options?.awaitingTransport === true ? { awaitingTransport: true as const } : {}),
+            // Q5 (D-330): "Bed ready now" ticked on "They have left".
+            ...(options?.bedReadyNow === true ? { bedReadyNow: true as const } : {}),
+          };
           const read = selectDischargeRecord(
             state,
             actingRole === "coordinator" ? { role: "coordinator" } : { role: "ward", actingUnitId },

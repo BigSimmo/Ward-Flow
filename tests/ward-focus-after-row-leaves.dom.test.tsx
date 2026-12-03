@@ -119,7 +119,7 @@ describe("focus after a row's own button closes it", () => {
     expect(document.activeElement).toBe(screen.getByTestId("meeting-action-mark-done"));
   });
 
-  it("moves from Accept in principle to the next request, never to the page (Ward answer)", () => {
+  it("moves from Accept to the next request, never to the page (Ward answer)", () => {
     const movement = movementById("WF-002")!;
     const unit = unitById("fsh-older-adult")!;
     render(

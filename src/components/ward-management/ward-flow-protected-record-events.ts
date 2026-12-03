@@ -508,7 +508,16 @@ export function reduceProtectedRecordEvent(
   if (leftWardProblem) return deny("transition", "denied", leftWardProblem);
   return appendAudit(
     state,
-    departAdmission(state, admission, unit, event.now, event.leavingDestination, event.role, awaitingTransport),
+    departAdmission(
+      state,
+      admission,
+      unit,
+      event.now,
+      event.leavingDestination,
+      event.role,
+      awaitingTransport,
+      event.bedReadyNow === true,
+    ),
     event,
     {
       outcome: "accepted",

@@ -1256,7 +1256,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Mark that a patient left the department",
     keywords: "left department gone discharged off board remove ed",
     answer:
-      "After the outcome is recorded, open the patient and press Left the department. BedChart names the person and UMRN; press Left the department again to confirm. It takes them off your board and cannot be undone there.",
+      "After the outcome is recorded, open the patient and press Left the department. BedChart names the person and UMRN; press Left the department again to confirm. It takes them off your board, and the message offers Undo.",
     desks: ["ed"],
     acts: ["RECORD_LEFT_DEPARTMENT"],
     go: "home",
@@ -1346,12 +1346,12 @@ export const DESK_JOBS: readonly HowTo[] = [
           { sel: "button[aria-expanded]", text: "Not available yet" },
         ],
         title: "Withdraw referral",
-        body: "Asks before it withdraws. There is no undo for a withdrawal. Not offered yet? Not available yet says why.",
+        body: "Asks before it withdraws; once recorded, the message offers Undo. Not offered yet? Not available yet says why.",
       },
       {
         target: { sel: '[data-testid^="ward-ed-withdraw-referral-confirm-"]', up: 2 },
         title: "Check it",
-        body: "Says how many live referrals it withdraws, and that it cannot be undone.",
+        body: "Says what it withdraws. Once recorded, the message offers Undo.",
       },
       {
         target: { sel: '[data-testid^="ward-ed-withdraw-referral-confirm-"]' },

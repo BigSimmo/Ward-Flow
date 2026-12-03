@@ -340,31 +340,32 @@ const BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = [
   ],
   [
     2,
-    (state, random) => ({
-      type: "RECEIVE_REFERRAL",
-      ageBand: pick(random, ["Adult", "Older adult", "Youth"]),
-      destinations: [
-        {
-          kind: "psychiatric_ward",
-          ...(chance(random, 0.6) ? { unitId: pick(random, state.units)?.id } : {}),
-          sex: pick(random, ["Female", "Male"]),
-          gender: pick(random, REFERRAL_GENDERS),
-          secureBedNeeded: chance(random, 0.3),
-          involuntaryBedNeeded: chance(random, 0.3),
-          highAcuityNursingNeeded: chance(random, 0.2),
-        },
-      ],
-      homeRegion: "Perth Metropolitan",
-      suburb: { kind: "named", name: "Armadale" },
-      // Audit (14 Nov 2026), D-210 (Josh, 14 Nov 2026): with the pull route on, ED-source referrals
-      // too, so the one-tap pull raises a journey from an ED as well as from the community. Off, the
-      // draw is not made, so the seeded runs other tests pin do not move.
-      source: currentPullRoute ? pick(random, ["community", "ed_medical", "ambulance"] as const) : "community",
-      urgency: int(random, 1, 3),
-      originSiteCode: pick(random, ["SCGH", "RPH", "FSH"]),
-      transportNeeded: chance(random, 0.5),
-      ...FIXTURE_HISTORY,
-    }),
+    (state, random) =>
+      withEdSourceRole({
+        type: "RECEIVE_REFERRAL",
+        ageBand: pick(random, ["Adult", "Older adult", "Youth"]),
+        destinations: [
+          {
+            kind: "psychiatric_ward",
+            ...(chance(random, 0.6) ? { unitId: pick(random, state.units)?.id } : {}),
+            sex: pick(random, ["Female", "Male"]),
+            gender: pick(random, REFERRAL_GENDERS),
+            secureBedNeeded: chance(random, 0.3),
+            involuntaryBedNeeded: chance(random, 0.3),
+            highAcuityNursingNeeded: chance(random, 0.2),
+          },
+        ],
+        homeRegion: "Perth Metropolitan",
+        suburb: { kind: "named", name: "Armadale" },
+        // Audit (14 Nov 2026), D-210 (Josh, 14 Nov 2026): with the pull route on, ED-source referrals
+        // too, so the one-tap pull raises a journey from an ED as well as from the community. Off, the
+        // draw is not made, so the seeded runs other tests pin do not move.
+        source: currentPullRoute ? pick(random, ["community", "ed_medical", "ambulance"] as const) : "community",
+        urgency: int(random, 1, 3),
+        originSiteCode: pick(random, ["SCGH", "RPH", "FSH"]),
+        transportNeeded: chance(random, 0.5),
+        ...FIXTURE_HISTORY,
+      }),
   ],
   [
     3,
@@ -2846,6 +2847,15 @@ const pullRouteDraft: Builder = (state, random) => {
     },
   };
 };
+
+/**
+ * An ED or ambulance referral is raised in the community desk's name (R9: role `ed` carries only
+ * `ed_medical`, role `ward` only `psychiatric_ward`), so the pull route's ED-source referrals are
+ * received whichever role the step would have drawn. No random draw, so pinned streams stay put.
+ */
+function withEdSourceRole<T extends { source: string }>(draft: T): T & { role?: WardFlowRole } {
+  return draft.source === "community" ? draft : { ...draft, role: "community" };
+}
 
 /** Whether the run being built sends the one-tap pull route and ED-source referrals. */
 let currentPullRoute = false;

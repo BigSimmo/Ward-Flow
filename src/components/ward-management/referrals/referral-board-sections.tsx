@@ -947,8 +947,10 @@ function DecidedRowActions({
   // Any other accepted ward bed with no bed held yet: the same link the decide panel gives, to the
   // accepting ward's bed board, where the bed is held.
   const accepted = acceptedAddressing(referral);
+  // Q1 (1 Dec 2026): a listed referral no journey can start from has no sheet; it takes this link too.
+  const pullHere = toPull?.startsJourney ? toPull : undefined;
   const wardToHold =
-    !movement && !toPull && onPull && accepted && accepted.heldBedNumber === undefined && !accepted.withdrawnAt
+    !movement && !pullHere && onPull && accepted && accepted.heldBedNumber === undefined && !accepted.withdrawnAt
       ? acceptedWardOf(referral, units)
       : undefined;
   // M11 and owner question 8 (D-210 (Josh, 14 Nov 2026)): the coordinator's Home flag opens here.
@@ -978,7 +980,7 @@ function DecidedRowActions({
       ? (withdrawable.acceptedUnitId ?? withdrawable.destination.unitId)
       : undefined;
   const withdrawWard = units.find((unit) => unit.id === withdrawUnitId);
-  if (!canUndo && !movement && !toPull && !wardToHold && !heldElsewhere && !withdrawable) return null;
+  if (!canUndo && !movement && !pullHere && !wardToHold && !heldElsewhere && !withdrawable) return null;
   return (
     <span className={a.decidedActions} data-testid={`ward-referral-board-decided-actions-${referral.id}${suffix}`}>
       {heldElsewhere ? (
@@ -1029,13 +1031,13 @@ function DecidedRowActions({
         >
           Open movement
         </Link>
-      ) : toPull && onPull ? (
+      ) : pullHere && onPull ? (
         <Button
           variant="ghost"
           size="sm"
           icon={BedSingle}
           data-testid={`ward-referral-board-decided-pull-${referral.id}${suffix}`}
-          onClick={() => onPull(toPull)}
+          onClick={() => onPull(pullHere)}
         >
           Pull bed
         </Button>
@@ -1056,10 +1058,10 @@ function DecidedRowActions({
           heldBedNumber={withdrawable.heldBedNumber}
           testId={`ward-referral-board-withdraw-acceptance-${referral.id}${suffix}`}
           onWithdraw={(reason) => {
-            if (!flow) return;
+            if (!flow || !undoRole) return;
             wardRaise(
               flow.dispatch,
-              "coordinator",
+              undoRole,
               nowRef.current,
             )("WITHDRAW_REFERRAL_ACCEPTANCE", {
               referralId: referral.id,

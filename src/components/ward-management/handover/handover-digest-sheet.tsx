@@ -168,9 +168,9 @@ export function HandoverDigestSheet({
   );
 }
 
-/** "Longest wait 7d 1h": the wait set in mono. */
+/** "Longest in ED 7d 1h": the wait set in mono. */
 function LongestText({ text }: { text: string }) {
-  const match = /^(Longest wait) (.+)$/.exec(text);
+  const match = /^(Longest in ED) (.+)$/.exec(text);
   if (!match) return <>{text}</>;
   return (
     <>

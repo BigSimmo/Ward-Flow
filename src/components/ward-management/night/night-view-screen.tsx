@@ -29,12 +29,16 @@ import {
   nightContacts,
   nightEdWaits,
   nightOnTheWay,
+  nightPromisedBeds,
   nightReadyBeds,
 } from "@/components/ward-management/night-view-figures";
+import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
+import { pulledBedText } from "@/components/ward-management/ward-pulled-bed-text";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import {
   healthServiceAcronym,
   movementBelongsToService,
+  referralBelongsToService,
   unitHealthService,
 } from "@/components/ward-management/ward-service-scope";
 
@@ -97,6 +101,16 @@ export function NightViewScreen() {
   );
   const waits = useMemo(() => nightEdWaits(scopedMovements, now), [scopedMovements, now]);
   const onTheWay = useMemo(() => nightOnTheWay(scopedMovements, now), [scopedMovements, now]);
+  const scopedReferrals = useMemo(
+    () =>
+      service === null ? referrals : referrals.filter((referral) => referralBelongsToService(referral, service, units)),
+    [referrals, units, service],
+  );
+  const promised = useMemo(
+    () => nightPromisedBeds(scopedMovements, scopedReferrals, units, now),
+    [scopedMovements, scopedReferrals, units, now],
+  );
+  const promisedRows = useFold(promised, "night-promised-list");
   const bedRows = useFold(beds.wards, "night-beds-list");
   const movingRows = useFold(onTheWay, "night-moving-list");
   const contacts = useMemo(() => nightContacts(network.sites, minuteOfDay(now)), [network.sites, now]);
@@ -201,6 +215,56 @@ export function NightViewScreen() {
               {beds.wardsWithNone} {beds.wardsWithNone === 1 ? "ward has" : "wards have"} no bed ready
             </p>
           ) : null}
+        </Card>
+
+        <Card aria-labelledby="night-promised-title" data-testid="night-promised">
+          <CardHead
+            title={<span id="night-promised-title">Beds promised</span>}
+            icon={BedSingle}
+            iconPlain
+            action={
+              <Link href={HANDOVER_HREF} className={styles.headLink}>
+                Handover
+              </Link>
+            }
+          />
+          {promised.length === 0 ? (
+            <EmptyState title="No bed promised" />
+          ) : (
+            <ul className={styles.rows} id="night-promised-list">
+              {promisedRows.rows.map((entry) => {
+                const key = entry.kind === "referral" ? entry.item.referral.id : entry.movement.id;
+                const ward =
+                  entry.kind === "referral"
+                    ? entry.item.unitName
+                    : (unitName(entry.movement.acceptedUnitId) ?? "a ward not recorded");
+                return (
+                  <li key={key} className={styles.row} data-testid={`night-promised-${key}`}>
+                    <span className={styles.rowMain}>
+                      <Link
+                        href={
+                          entry.kind === "referral"
+                            ? referralBoardHref(entry.item.referral.id)
+                            : movementHref(entry.movement.id)
+                        }
+                        className={styles.rowTitle}
+                      >
+                        {entry.kind === "referral"
+                          ? patientOf(entry.item.referral).displayName
+                          : patientOf({ movementId: entry.movement.id }).displayName}
+                      </Link>
+                      <span className={styles.rowSub}>
+                        {entry.kind === "pulled"
+                          ? pulledBedText(ward, entry.movement.pullExpiresAt, now)
+                          : `Accepted by ${ward}, bed not pulled`}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {promisedRows.more}
         </Card>
 
         <Card aria-labelledby="night-steps-title" data-testid="night-ed-steps">
