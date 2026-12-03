@@ -4,18 +4,17 @@ import type { DelayCause, DelayGroup } from "./delays-derivations";
 import type { BoardRow } from "./delays-board-model";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { allEmergencyDepartments, edShortName } from "@/components/ward-management/ward-sites";
-import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
+import { isEdInTransit, notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import {
   ED_SEVERE_PRESSURE_WAIT_MINUTES,
   LONG_WAIT_MINUTES,
   LONG_WAIT_TEXT,
 } from "@/components/ward-management/ward-operational-defaults";
 
-export type WaitBandId = "over24" | "over8" | "under8";
+export type WaitBandId = "over24" | "over8" | "under8" | "transit";
 /**
- * Longest wait, grouped (redesign): over a day all shown, 8 to 24 hours the first four, the rest
- * folded. The bands count everyone on the list, in transit too, so the middle band is "8 to 24
- * hours" rather than "Over 8 hours", which the header uses for people still in an ED (Josh, 30 Oct).
+ * Longest wait, grouped. People in transit from ED have their own group, with the same
+ * definition as the headline count. The remaining bands keep their existing order and limits.
  */
 export const WAIT_BANDS: readonly {
   id: WaitBandId;
@@ -35,7 +34,7 @@ export const WAIT_BANDS: readonly {
     // D-24, restored by D-194 (Josh, 13 Nov 2026): a wait past 24 hours is plain, like the other groups.
     tone: undefined,
     limit: Number.POSITIVE_INFINITY,
-    test: (row) => row.waited >= LONG_WAIT_MINUTES,
+    test: (row) => !isEdInTransit(row.movement) && row.waited >= LONG_WAIT_MINUTES,
   },
   {
     id: "over8",
@@ -43,7 +42,8 @@ export const WAIT_BANDS: readonly {
     note: "",
     tone: "warning",
     limit: 4,
-    test: (row) => row.waited >= ED_SEVERE_PRESSURE_WAIT_MINUTES && row.waited < LONG_WAIT_MINUTES,
+    test: (row) =>
+      !isEdInTransit(row.movement) && row.waited >= ED_SEVERE_PRESSURE_WAIT_MINUTES && row.waited < LONG_WAIT_MINUTES,
   },
   {
     id: "under8",
@@ -51,7 +51,15 @@ export const WAIT_BANDS: readonly {
     note: "",
     tone: undefined,
     limit: 0,
-    test: (row) => row.waited < ED_SEVERE_PRESSURE_WAIT_MINUTES,
+    test: (row) => !isEdInTransit(row.movement) && row.waited < ED_SEVERE_PRESSURE_WAIT_MINUTES,
+  },
+  {
+    id: "transit",
+    title: "In transit",
+    note: "",
+    tone: undefined,
+    limit: Number.POSITIVE_INFINITY,
+    test: (row) => isEdInTransit(row.movement),
   },
 ];
 
@@ -87,8 +95,7 @@ export function retitledGroups(groups: DelayGroup[]): DelayGroup[] {
 }
 
 /**
- * Josh, 30 Oct 2026: the bands count everyone on the list, so each says who is not in an ED
- * ("includes 3 in transit") and is not read against the header's Over 8h (people still in an ED).
+ * Time bands also hold ward and community rows. Name these separately from people in ED.
  */
 export function bandIncludes(list: readonly BoardRow[]): string | undefined {
   const notInEd = notWaitingParts(waitingSplit(list.map((row) => row.movement)));

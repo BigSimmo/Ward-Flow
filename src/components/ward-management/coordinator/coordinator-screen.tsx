@@ -589,8 +589,13 @@ export function CoordinatorScreen() {
   // Checking foot: what this page watched, as counts. Never "All clear". Review finding 14 (12 Nov
   // 2026): with a service chosen, it counts that service's wards only, as the rest of Home does.
   const checkedUnits = service === null ? units : units.filter((unit) => unitHealthService(unit) === service);
-  const staleBedCounts = checkedUnits.filter((unit) => isBedCountStale(unit.allocatable.confirmedAt, now)).length;
-  const wardsNotReporting = checkedUnits.filter((unit) => isBedCountStale(unit.allocatable.confirmedAt, now)).length;
+  let staleBedCounts = 0;
+  let wardsNotReporting = 0;
+  for (const unit of checkedUnits) {
+    const confirmedAt = unit.allocatable.confirmedAt;
+    if (!Number.isFinite(confirmedAt)) wardsNotReporting++;
+    else if (isBedCountStale(confirmedAt, now)) staleBedCounts++;
+  }
 
   // Not deferred: the placement panel's Offer and Refer act on this movement, so it must always be the one
   // the queue selection and `data-subject-movement` name. A deferred copy could act for the previous patient.
