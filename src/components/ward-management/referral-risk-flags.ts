@@ -32,7 +32,7 @@ export const RISK_ANSWER_NEEDED = 'Tick the risks that apply, or choose "No know
 
 /** True when a draft's risk record holds an explicit answer: one tick, or "No known risks". */
 export function riskAnswered(draft: Readonly<Record<string, boolean>>): boolean {
-  return Object.values(draft).some(Boolean);
+  return draft[NO_KNOWN_RISKS_KEY] === true || Object.keys(RISK_FLAG_LABELS).some((flag) => draft[flag] === true);
 }
 
 /** The draft after pressing a chip: "No known risks" and the ticks are mutually exclusive. */
