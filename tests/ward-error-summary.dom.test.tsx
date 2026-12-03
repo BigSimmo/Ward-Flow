@@ -207,7 +207,9 @@ describe("Referral later steps: error summary", () => {
     await openWithPatientDone();
     fireEvent.click(screen.getByRole("button", { name: /^Next$/ }));
     await waitFor(() => expect(step("Referral")).toHaveAttribute("aria-pressed", "true"));
-    // The sample person's Referral step is already complete, so Next reaches Clearance.
+    // The sample person's Referral step is complete once the risk question is answered (D-332), so
+    // Next then reaches Clearance.
+    fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
     fireEvent.click(screen.getByRole("button", { name: /^Next$/u }));
     await waitFor(() => expect(step("Clearance")).toHaveAttribute("aria-pressed", "true"));
     fireEvent.click(screen.getByRole("button", { name: /^Next$/u }));

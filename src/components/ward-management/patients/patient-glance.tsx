@@ -14,7 +14,7 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { LeaveBed, Movement } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { observationSummary } from "@/components/ward-management/ward-observation";
-import { riskFlagLabel } from "@/components/ward-management/referrals/referral-risk-flags";
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import type { FormTimeLeft } from "@/components/ward-management/legal-forms/legal-form-time-left";
 import {
   FORM_RECORDED_ENDED,

@@ -23,3 +23,6 @@ this PR keeps its own small raise on top: ED 577.5 → 577.8, Ward 670.4 → 670
 After the same merge, CI measured two more screens just over: `/bedchart/referrals` 621.8 → 622.2 KB
 (measured 622.1 rounded down, so 622.2 to clear it; the "Needs a decision" check and coordinator close) and `/bedchart/ed/arm-ed`
 717.0 → 717.2 KB (measured 717.2, the shared working-day helpers).
+
+**After merging PR #1762 from main (3 Dec).** This PR's small raises are kept on top of #1762's new
+limits: Referrals 622.4 → 622.8, ED 577.9 → 578.2, Ward 671.8 → 672.0 and ED arm 718.1 → 718.3 KB.

@@ -192,6 +192,9 @@ async function raiseReferralInSlideOut(page: Page, referral: SlideOutReferral) {
   await tapChoice(sheet.getByRole("radio", { name: urgencyTierLabel(referral.urgency), exact: true }));
   await sheet.getByLabel("Recorded sex", { exact: true }).selectOption(referral.sex);
   await sheet.getByLabel("Gender identity", { exact: true }).selectOption(referral.gender);
+  // D-332 item 4: a referral needs a risk answer; this synthetic one has none, so "No known risks".
+  await sheet.getByTestId("ward-referral-no-known-risks").locator("xpath=ancestor::label[1]").click();
+  await expect(sheet.getByTestId("ward-referral-no-known-risks")).toBeChecked();
   const acuity = sheet.getByRole("switch", { name: "High-acuity nursing" });
   if ((await acuity.getAttribute("aria-checked")) !== String(referral.highAcuityNursing)) await acuity.click();
   await expect(acuity).toHaveAttribute("aria-checked", String(referral.highAcuityNursing));

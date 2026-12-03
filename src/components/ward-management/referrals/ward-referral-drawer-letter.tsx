@@ -230,7 +230,10 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
                   </div>
                   <div>
                     <dt>Risk flags</dt>
-                    <dd>{sentDetails.riskFlags.join(", ") || "None selected"}</dd>
+                    <dd>
+                      {sentDetails.riskFlags.join(", ") ||
+                        (sentDetails.noKnownRisks ? "No known risks" : "None ticked on the referral")}
+                    </dd>
                   </div>
                   {sentDetails.arrival ? (
                     <div>

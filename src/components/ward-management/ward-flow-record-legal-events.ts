@@ -191,6 +191,13 @@ export function reduceRecordedLegalEvent(
           `patient ${patient.id} has an open placement or stay; record the order once it has closed`,
         );
       }
+      // D-332 item 13: an end time typed from the form, when given, must be a time later than now.
+      if (
+        event.dueAt !== undefined &&
+        (typeof event.dueAt !== "number" || !Number.isFinite(event.dueAt) || event.dueAt <= event.now)
+      ) {
+        return reject(state, event, "The end time on the form must be a time later than now.");
+      }
       // D-40: an ended order is kept in `earlier` rather than overwritten, so Documents still lists it.
       const previous = patient.communityTreatmentOrder;
       const earlier =
@@ -202,6 +209,7 @@ export function reduceRecordedLegalEvent(
                 recordedAt: previous.recordedAt,
                 recordedBy: previous.recordedBy,
                 endedAt: previous.endedAt,
+                ...(previous.dueAt === undefined ? {} : { dueAt: previous.dueAt }),
               },
             ]
           : undefined;
@@ -209,6 +217,7 @@ export function reduceRecordedLegalEvent(
         form: "5A" as const,
         recordedAt: event.now,
         recordedBy: WARD_FLOW_ROLE_LABELS[event.role],
+        ...(event.dueAt === undefined ? {} : { dueAt: event.dueAt }),
         ...(earlier ? { earlier } : {}),
       };
       return {

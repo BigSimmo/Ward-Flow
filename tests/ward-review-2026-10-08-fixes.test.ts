@@ -166,7 +166,9 @@ describe("S1-1: discharge is refused while an outbound journey is on the road", 
 });
 
 describe("S2-1: a seeded journey with no admission record can still release its bed", () => {
-  const SEEDED = "WF-006"; // hand-authored to `moving`, collected, no admissionId
+  // Hand-authored to `moving`, collected, no admissionId. Its ward has a free bed number behind the
+  // hold, so the refund is backed (D-332 / H10: a refund never promises a bed the numbers lack).
+  const SEEDED = "WF-014";
 
   it("releases a diverted seeded journey once, refunding the bed and closing it", () => {
     const h = harness();
@@ -205,6 +207,27 @@ describe("S2-1: a seeded journey with no admission record can still release its 
     expect(h.state.units.find((u) => u.id === unitId)!.allocatable.value).toBe(before + 1);
     expect(h.send({ type: "RELEASE_HELD_BED", role: "coordinator", movementId: SEEDED })).toMatch(/has no bed pulled/);
     expect(h.state.units.find((u) => u.id === unitId)!.allocatable.value).toBe(before + 1);
+  });
+
+  it("releases a seeded hold with no free bed number behind it without promising a bed (H10)", () => {
+    const h = harness();
+    const UNBACKED = "WF-006"; // its ward's Ready figure already counts the one free bed number
+    const unitId = h.state.movements.find((m) => m.id === UNBACKED)!.acceptedUnitId!;
+    const before = h.state.units.find((u) => u.id === unitId)!.allocatable.value;
+    h.ok({
+      type: "STOP_TRANSPORT",
+      role: "coordinator",
+      movementId: UNBACKED,
+      reason: "The referral was withdrawn",
+      whereabouts: TRANSPORT_WHEREABOUTS[1],
+    });
+    h.ok({ type: "RELEASE_HELD_BED", role: "coordinator", movementId: UNBACKED });
+    const unit = h.state.units.find((u) => u.id === unitId)!;
+    expect(unit.allocatable.value).toBe(before);
+    expect(unit.reservationReleaseCapacityConflicts?.map((entry) => entry.movementId)).toContain(UNBACKED);
+    expect(h.send({ type: "RELEASE_HELD_BED", role: "coordinator", movementId: UNBACKED })).toMatch(
+      /has no bed pulled/,
+    );
   });
 });
 
