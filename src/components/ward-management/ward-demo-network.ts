@@ -22,6 +22,7 @@ import type { Gender, Patient, PatientId } from "@/components/ward-management/wa
 import { mixSexOf } from "@/components/ward-management/ward-eligibility";
 import { NOW_ANCHOR, STANDARD_WARD_SITES } from "@/components/ward-management/ward-sites";
 import { GENERAL_OBSERVATION, observationAt } from "@/components/ward-management/ward-observation";
+import { DEMO_WARD_SPECS, OPEN, demoSites, demoWardDetails, type WardSpec } from "./ward-demo-topology";
 import { completeSyntheticReferralIntake } from "./ward-referral-intake-seed";
 import { withSampleLegalStatusFromForm } from "./ward-sample-legal-status";
 import { sampleReferralRaisedAt } from "./ward-sample-working-hours";
@@ -75,315 +76,6 @@ export type DemoNetwork = {
   bedReleases: BedRelease[];
   leaveBeds: LeaveBed[];
 };
-
-type WardSpec = {
-  id: string;
-  siteCode: string;
-  name: string;
-  cohort: Cohort;
-  beds: number;
-  lockedBeds: number;
-  sexDesignation: SexDesignation;
-  /**
-   * Beds with a person in them on the demo and surge variants. Beds held for a pulled patient come
-   * on top. The other variants derive theirs from these (`occupiedOn`).
-   */
-  occupied: Record<StatedVariant, number>;
-  specialling: number;
-  highAcuity: number;
-  authorised?: false;
-};
-
-const OPEN: SexDesignation = "Undesignated";
-
-/** East Metropolitan: the detailed part of the demonstration. 11 wards, 168 beds. */
-const EMHS_WARDS: readonly WardSpec[] = [
-  {
-    id: "dn-rph-acute",
-    siteCode: "RPH",
-    name: "Royal Perth Adult Acute",
-    cohort: "Adult",
-    beds: 24,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 22, surge: 23 },
-    specialling: 2,
-    highAcuity: 2,
-  },
-  {
-    id: "dn-rph-hdu",
-    siteCode: "RPH",
-    name: "Royal Perth High Dependency",
-    cohort: "Adult",
-    beds: 8,
-    lockedBeds: 8,
-    sexDesignation: OPEN,
-    occupied: { demo: 8, surge: 8 },
-    specialling: 2,
-    highAcuity: 4,
-  },
-  {
-    id: "dn-rph-older",
-    siteCode: "RPH",
-    name: "Royal Perth Older Adult",
-    cohort: "Older adult",
-    beds: 14,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 13, surge: 14 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-bty-secure",
-    siteCode: "BTY",
-    name: "Bentley Men's Secure",
-    cohort: "Adult",
-    beds: 16,
-    lockedBeds: 16,
-    sexDesignation: "Male only",
-    occupied: { demo: 15, surge: 16 },
-    specialling: 2,
-    highAcuity: 3,
-  },
-  {
-    id: "dn-bty-women",
-    siteCode: "BTY",
-    name: "Bentley Women's Acute",
-    cohort: "Adult",
-    beds: 14,
-    lockedBeds: 0,
-    sexDesignation: "Female only",
-    occupied: { demo: 13, surge: 14 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-bty-youth",
-    siteCode: "BTY",
-    name: "Bentley Youth",
-    cohort: "Youth",
-    beds: 12,
-    lockedBeds: 2,
-    sexDesignation: OPEN,
-    occupied: { demo: 10, surge: 11 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-bty-older",
-    siteCode: "BTY",
-    name: "Bentley Older Adult",
-    cohort: "Older adult",
-    beds: 12,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 11, surge: 12 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-arm-acute",
-    siteCode: "ARM",
-    name: "Armadale Adult Acute",
-    cohort: "Adult",
-    beds: 20,
-    lockedBeds: 4,
-    sexDesignation: OPEN,
-    occupied: { demo: 18, surge: 19 },
-    specialling: 2,
-    highAcuity: 2,
-  },
-  {
-    id: "dn-arm-older",
-    siteCode: "ARM",
-    name: "Armadale Older Adult",
-    cohort: "Older adult",
-    beds: 12,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 11, surge: 11 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-mid-acute",
-    siteCode: "SJGM",
-    name: "Midland Adult Acute",
-    cohort: "Adult",
-    beds: 20,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 19, surge: 19 },
-    specialling: 2,
-    highAcuity: 2,
-  },
-  {
-    id: "dn-mid-secure",
-    siteCode: "SJGM",
-    name: "Midland Adult Secure",
-    cohort: "Adult",
-    beds: 16,
-    lockedBeds: 16,
-    sexDesignation: OPEN,
-    occupied: { demo: 15, surge: 15 },
-    specialling: 2,
-    highAcuity: 3,
-  },
-];
-
-/** The other services: smaller, from the same generator, identical on both variants. */
-const OTHER_WARDS: readonly WardSpec[] = [
-  {
-    id: "dn-scgh-acute",
-    siteCode: "SCGH",
-    name: "Sir Charles Gairdner Adult Acute",
-    cohort: "Adult",
-    beds: 20,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 17, surge: 17 },
-    specialling: 2,
-    highAcuity: 2,
-  },
-  {
-    id: "dn-scgh-older",
-    siteCode: "SCGH",
-    name: "Sir Charles Gairdner Older Adult",
-    cohort: "Older adult",
-    beds: 10,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 9, surge: 9 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-fsh-secure",
-    siteCode: "FSH",
-    name: "Fiona Stanley Men's Secure",
-    cohort: "Adult",
-    beds: 14,
-    lockedBeds: 14,
-    sexDesignation: "Male only",
-    occupied: { demo: 12, surge: 12 },
-    specialling: 2,
-    highAcuity: 2,
-  },
-  {
-    id: "dn-fsh-older",
-    siteCode: "FSH",
-    name: "Fiona Stanley Older Adult",
-    cohort: "Older adult",
-    beds: 10,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 9, surge: 9 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-rgh-secure",
-    siteCode: "RGH",
-    name: "Rockingham Adult Secure",
-    cohort: "Adult",
-    beds: 12,
-    lockedBeds: 12,
-    sexDesignation: OPEN,
-    occupied: { demo: 10, surge: 10 },
-    specialling: 1,
-    highAcuity: 2,
-  },
-  {
-    id: "dn-fre-acute",
-    siteCode: "FRE",
-    name: "Fremantle Adult Acute",
-    cohort: "Adult",
-    beds: 16,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 14, surge: 14 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-gry-secure",
-    siteCode: "GRY",
-    name: "Graylands Secure Adult",
-    cohort: "Adult",
-    beds: 14,
-    lockedBeds: 14,
-    sexDesignation: OPEN,
-    occupied: { demo: 12, surge: 12 },
-    specialling: 1,
-    highAcuity: 2,
-  },
-  {
-    id: "dn-alb-adult",
-    siteCode: "ALB",
-    name: "Albany Adult",
-    cohort: "Adult",
-    beds: 8,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 7, surge: 7 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-bun-adult",
-    siteCode: "BUN",
-    name: "Bunbury Adult",
-    cohort: "Adult",
-    beds: 10,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 8, surge: 8 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-brm-secure",
-    siteCode: "BRM",
-    name: "Broome Adult Secure",
-    cohort: "Adult",
-    // Confirmed public fact (Josh, 26 Sept 2026): 13 beds, two of them a high-dependency area.
-    // Locked beds stay a sample figure.
-    beds: 13,
-    lockedBeds: 6,
-    sexDesignation: OPEN,
-    occupied: { demo: 5, surge: 5 },
-    specialling: 1,
-    highAcuity: 2,
-  },
-  {
-    id: "dn-ger-adult",
-    siteCode: "GER",
-    name: "Geraldton Adult",
-    cohort: "Adult",
-    beds: 8,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 6, surge: 6 },
-    specialling: 1,
-    highAcuity: 1,
-  },
-  {
-    id: "dn-sjgs-adult",
-    siteCode: "SJGS",
-    name: "Subiaco Private Adult",
-    cohort: "Adult",
-    beds: 10,
-    lockedBeds: 0,
-    sexDesignation: OPEN,
-    occupied: { demo: 8, surge: 8 },
-    specialling: 1,
-    highAcuity: 1,
-    authorised: false,
-  },
-];
-
-const DEMO_WARD_SPECS: readonly WardSpec[] = [...EMHS_WARDS, ...OTHER_WARDS];
 
 /**
  * People waiting in each emergency department: minutes since they arrived, longest first. Kept
@@ -1333,6 +1025,33 @@ const ON_LEAVE: Record<DemoNetworkVariant, readonly string[]> = {
   "ed-crisis": ["dn-arm-acute", "dn-mid-acute"],
 };
 
+// Sample occupancy is used only by the fixture builder. The network's ward identities are shared.
+const OCCUPIED_BY_WARD: Record<WardSpec["id"], readonly [demo: number, surge: number]> = {
+  "dn-rph-acute": [22, 23],
+  "dn-rph-hdu": [8, 8],
+  "dn-rph-older": [13, 14],
+  "dn-bty-secure": [15, 16],
+  "dn-bty-women": [13, 14],
+  "dn-bty-youth": [10, 11],
+  "dn-bty-older": [11, 12],
+  "dn-arm-acute": [18, 19],
+  "dn-arm-older": [11, 11],
+  "dn-mid-acute": [19, 19],
+  "dn-mid-secure": [15, 15],
+  "dn-scgh-acute": [17, 17],
+  "dn-scgh-older": [9, 9],
+  "dn-fsh-secure": [12, 12],
+  "dn-fsh-older": [9, 9],
+  "dn-rgh-secure": [10, 10],
+  "dn-fre-acute": [14, 14],
+  "dn-gry-secure": [12, 12],
+  "dn-alb-adult": [7, 7],
+  "dn-bun-adult": [8, 8],
+  "dn-brm-secure": [5, 5],
+  "dn-ger-adult": [6, 6],
+  "dn-sjgs-adult": [8, 8],
+};
+
 /**
  * Beds with a person in them on this ward for a variant. Demo and surge read the spec. The others
  * are derived from it, so no ward carries a standalone figure for them:
@@ -1342,20 +1061,22 @@ const ON_LEAVE: Record<DemoNetworkVariant, readonly string[]> = {
  *   - ed-crisis: the surge wards.
  */
 function occupiedOn(spec: WardSpec, variant: DemoNetworkVariant): number {
+  const [demo, surge] = OCCUPIED_BY_WARD[spec.id];
   switch (variant) {
     case "demo":
+      return demo;
     case "surge":
-      return spec.occupied[variant];
+      return surge;
     case "quiet": {
       const due = DUE_TODAY.quiet.filter((unitId) => unitId === spec.id).length;
       const leave = ON_LEAVE.quiet.filter((unitId) => unitId === spec.id).length;
       const away = OUT_OF_AREA.filter((entry) => entry.unitId === spec.id).length;
-      return Math.max(due + leave, away, Math.min(spec.occupied.demo, Math.floor(spec.beds * 0.75)));
+      return Math.max(due + leave, away, Math.min(demo, Math.floor(spec.beds * 0.75)));
     }
     case "winter":
-      return Math.max(spec.occupied.surge, spec.beds - 1);
+      return Math.max(surge, spec.beds - 1);
     case "ed-crisis":
-      return spec.occupied.surge;
+      return surge;
   }
 }
 
@@ -1430,13 +1151,7 @@ function deriveUnit(build: NetworkBuilder, spec: WardSpec): Unit {
   const allocatable = Math.max(0, empty - heldForPull.length);
   const lockedFree = Math.max(0, spec.lockedBeds - onWard.filter((admission) => admission.bedKind === "locked").length);
   return {
-    id: spec.id,
-    siteCode: spec.siteCode,
-    name: spec.name,
-    cohort: spec.cohort,
-    authorised: spec.authorised ?? true,
-    lockedBeds: spec.lockedBeds,
-    beds: spec.beds,
+    ...demoWardDetails(spec),
     empty: { value: empty, source: "feed", confirmedAt: NOW_ANCHOR - 3, staleAfterMinutes: 15 },
     allocatable: { value: allocatable, source: "ward", confirmedAt: NOW_ANCHOR - 20, staleAfterMinutes: 90 },
     allocatableLocked: Math.min(allocatable, lockedFree),
@@ -1447,10 +1162,6 @@ function deriveUnit(build: NetworkBuilder, spec: WardSpec): Unit {
       Female: here.filter((admission) => mixSexOf(admission.gender, admission.sex) === "Female").length,
       Male: here.filter((admission) => mixSexOf(admission.gender, admission.sex) === "Male").length,
     },
-    speciallingCapacity: spec.specialling,
-    highAcuityCapacity: spec.highAcuity,
-    sexDesignation: spec.sexDesignation,
-    forensic: false,
   };
 }
 
@@ -1480,13 +1191,8 @@ function buildNetwork(variant: DemoNetworkVariant): DemoNetwork {
     build.referrals.push(buildReferral(build, spec, index, patient));
   });
 
-  const sites = STANDARD_WARD_SITES.map((site) => ({
-    ...site,
-    units: DEMO_WARD_SPECS.filter((spec) => spec.siteCode === site.code).map((spec) => deriveUnit(build, spec)),
-  }));
-
   return {
-    sites,
+    sites: demoSites((spec) => deriveUnit(build, spec)),
     patients: build.patients,
     admissions: build.admissions,
     // D-170 item 4: a sample person on a Form 4A with no examination is referred for examination.

@@ -15,6 +15,8 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import type { DemoNetwork, DemoNetworkVariant } from "@/components/ward-management/ward-demo-network";
+import { demoSites, demoWardDetails } from "@/components/ward-management/ward-demo-topology";
 import type {
   CommunityTeamConfig,
   DemoCaseloadRow,
@@ -125,6 +127,28 @@ export function seededGovernanceAuditEntry(state: WardFlowState, id: unknown): A
 
 export function withSeededReviewIds<T extends WardFlowState>(state: T): T {
   return state;
+}
+
+/** Shared snapshots need the scenario's places for validation before the board can load. */
+export function demoNetwork(variant: DemoNetworkVariant): DemoNetwork {
+  void variant;
+  return {
+    sites: demoSites((spec) => ({
+      ...demoWardDetails(spec),
+      empty: { value: 0, source: "feed", confirmedAt: 0, staleAfterMinutes: 15 },
+      allocatable: { value: 0, source: "ward", confirmedAt: 0, staleAfterMinutes: 90 },
+      allocatableLocked: 0,
+      held: 0,
+      blocked: 0,
+      sexMix: { Female: 0, Male: 0 },
+    })),
+    patients: [],
+    admissions: [],
+    movements: [],
+    referrals: [],
+    bedReleases: [],
+    leaveBeds: [],
+  };
 }
 
 /** [H5] Community demo cohort: empty arrays and neutral team config with zero synthetic figures. */

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
+// The test project preloads reducer slices and registers the real networks. Reload them under the build substitutions.
+vi.resetModules();
+
 // What a live shared build bundles in place of the demo/seed data (`next.config.ts`).
 for (const name of [
   "ward-movements",
@@ -54,4 +57,21 @@ describe("the local world of a live shared build", () => {
     expect(SETTINGS_DEMO_PROFILE.email).toBe("");
     expect(resolveCommunityTeamConfig({ id: "midland", name: "Midland CMHT" }).caseload).toBe(0);
   });
+
+  it.each(["emhs-demo", "emhs-surge", "quiet-day", "winter-surge", "ed-crisis"] as const)(
+    "loads %s's locations through shared validation without running the demo generator",
+    async (scenario) => {
+      await import("@/components/ward-management/ward-scenario-networks");
+      const { seedWardFlowStateAt } = await import("@/components/ward-management/ward-flow-reducer");
+      const { scenarioEmergencyDepartments } = await import("@/components/ward-management/ward-scenarios");
+      const { isValidSharedWardFlowState } = await import("@/components/ward-management/ward-shared-state-validation");
+
+      const world = seedWardFlowStateAt(0, scenario);
+      expect(world.units.some((unit) => unit.id === "dn-rph-acute")).toBe(true);
+      expect(scenarioEmergencyDepartments(scenario).some((ed) => ed.id === "rph-ed")).toBe(true);
+      for (const field of ["patients", "admissions", "movements", "referrals", "bedReleases", "leaveBeds"] as const)
+        expect(world[field].length, field).toBe(0);
+      expect(isValidSharedWardFlowState(world)).toBe(true);
+    },
+  );
 });

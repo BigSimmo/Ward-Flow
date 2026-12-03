@@ -37,14 +37,13 @@ function wardRelease(): string {
 
 /**
  * The demo/seed data modules a live shared build replaces (`webpack` below).
- * `ward-demo-network` is deliberately not swapped: a shared workspace that switches the demonstration
- * controls on (WARD_SHARED_DEMO_EVENTS) can hold a demonstration scenario, whose wards its identity
- * check reads from that module. It loads on demand, so a normal live page never downloads it.
+ * Shared snapshots can carry a demonstration scenario. Its stand-in keeps ward and ED identities
+ * from `ward-demo-topology`, so validation can read those places without loading fixture records.
  * Matches both `@/` alias requests (`beforeResolve`) and resolved POSIX/Windows resource paths
  * (`afterResolve`) so relative imports are stripped alongside `@/` imports.
  */
 export const LIVE_BUILD_DEMO_DATA =
-  /(?:^@\/|[\\/]src[\\/])components[\\/]ward-management[\\/](?:ward-movements|ward-patients-seed|ward-admissions-seed|ward-rulings-demo|ward-demo-planned-moves|ward-demo-example-lists|ward-governance-seed|community[\\/]community-demo-cohort|ward-referral-dossier-seed|patients[\\/]patient-record-extras|ward-referral-intake-seed|ward-loop-checks-demo|ward-staff-names-seed|ward-demo-waitlist|community[\\/]team-2026[\\/]midland-demo|coordinator[\\/]since-last-look-seed|ward-demo-stage-times|ward-seed-clock)(?:\.tsx?)?$/;
+  /(?:^@\/|[\\/]src[\\/])components[\\/]ward-management[\\/](?:ward-movements|ward-patients-seed|ward-admissions-seed|ward-rulings-demo|ward-demo-planned-moves|ward-demo-example-lists|ward-governance-seed|ward-demo-network|community[\\/]community-demo-cohort|ward-referral-dossier-seed|patients[\\/]patient-record-extras|ward-referral-intake-seed|ward-loop-checks-demo|ward-staff-names-seed|ward-demo-waitlist|community[\\/]team-2026[\\/]midland-demo|coordinator[\\/]since-last-look-seed|ward-demo-stage-times|ward-seed-clock)(?:\.tsx?)?$/;
 
 const nextConfig: NextConfig = {
   distDir: requestedDistDir || ".next",

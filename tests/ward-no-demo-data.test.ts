@@ -6,6 +6,7 @@ import * as standIn from "@/components/ward-management/live-build/ward-no-demo-d
 import * as AdmissionsSeed from "@/components/ward-management/ward-admissions-seed";
 import * as CommunityDemoCohort from "@/components/ward-management/community/community-demo-cohort";
 import * as DemoExampleLists from "@/components/ward-management/ward-demo-example-lists";
+import * as DemoNetwork from "@/components/ward-management/ward-demo-network";
 import * as DemoPlannedMoves from "@/components/ward-management/ward-demo-planned-moves";
 import * as DemoStageTimes from "@/components/ward-management/ward-demo-stage-times";
 import * as DemoWaitlist from "@/components/ward-management/ward-demo-waitlist";
@@ -33,6 +34,7 @@ const DEMO_MODULES = [
   "ward-demo-planned-moves",
   "ward-demo-example-lists",
   "ward-governance-seed",
+  "ward-demo-network",
   "community/community-demo-cohort",
   "ward-referral-dossier-seed",
   "patients/patient-record-extras",
@@ -154,6 +156,7 @@ describe("a live shared build carries no demo records", () => {
     expectTypeOf(standIn.seededGovernanceAuditEntry).toEqualTypeOf(GovernanceSeed.seededGovernanceAuditEntry);
     expectTypeOf(standIn.withSeededReviewIds).toEqualTypeOf(GovernanceSeed.withSeededReviewIds);
     // [H5] Newly stripped demo/seed modules
+    expectTypeOf(standIn.demoNetwork).toEqualTypeOf(DemoNetwork.demoNetwork);
     expectTypeOf(standIn.DEMO_COMMUNITY_REFERRALS).toEqualTypeOf(CommunityDemoCohort.DEMO_COMMUNITY_REFERRALS);
     expectTypeOf(standIn.DEMO_COMMUNITY_INPATIENTS).toEqualTypeOf(CommunityDemoCohort.DEMO_COMMUNITY_INPATIENTS);
     expectTypeOf(standIn.DEMO_COMMUNITY_EGRESS).toEqualTypeOf(CommunityDemoCohort.DEMO_COMMUNITY_EGRESS);
@@ -189,6 +192,25 @@ describe("a live shared build carries no demo records", () => {
     expect(Object.keys(standIn.DEMO_FIGURES).sort()).toEqual(Object.keys(MidlandDemo.DEMO_FIGURES).sort());
   });
 
+  it.each(["demo", "surge", "quiet", "winter", "ed-crisis"] as const)(
+    "keeps the %s network's places without including its fixture records",
+    (variant) => {
+      const live = standIn.demoNetwork(variant);
+      const demo = DemoNetwork.demoNetwork(variant);
+      const places = ({ sites }: typeof demo) =>
+        sites.map((site) => ({
+          code: site.code,
+          ed: site.emergencyDepartment?.id,
+          units: site.units.map(({ id, name, cohort, beds, lockedBeds }) => ({ id, name, cohort, beds, lockedBeds })),
+        }));
+      expect(live.sites.some((site) => site.units.length > 0)).toBe(true);
+      expect(live.sites.some((site) => site.emergencyDepartment)).toBe(true);
+      expect(places(live)).toEqual(places(demo));
+      for (const field of ["patients", "admissions", "movements", "referrals", "bedReleases", "leaveBeds"] as const)
+        expect(live[field].length, field).toBe(0);
+    },
+  );
+
   it("swaps the modules in only when the build is a live shared one", async () => {
     const config = await loadNextConfig();
     class NormalModuleReplacementPlugin {
@@ -213,6 +235,8 @@ describe("a live shared build carries no demo records", () => {
     const [replacement] = plugins(true);
     expect(replacement.pattern).toBe(LIVE_BUILD_DEMO_DATA);
     expect(replacement.replacement).toBe(path.join(root, "components/ward-management/live-build/ward-no-demo-data.ts"));
+    expect(replacement.pattern.test("@/components/ward-management/ward-demo-network")).toBe(true);
+    expect(replacement.pattern.test("@/components/ward-management/ward-demo-topology")).toBe(false);
   });
 
   it("gates synthetic governance seed synchronously in live/shared mode while preserving prototype mode ([H4])", () => {
