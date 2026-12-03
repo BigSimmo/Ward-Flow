@@ -25,6 +25,7 @@ Not agreed. Each needs Josh's yes before anyone builds it.
 - Regional multi-leg transport (D-35, deferred). ([decisions.md](decisions.md))
 - Silent data loss gaps A and C: say how many waiting saves the session limit dropped, and a frozen hidden tab (audit M8). Gap B, sign-out inside an Undo window, is fixed by D-125. ([evidence](evidence/2026-11-10-silent-data-loss-paths.md#gaps-left-for-josh))
 - Merge the ED strip into the Home stage card as one chip row, option A (Q344, asked 3 November, not answered). ([design handover](../design/handover/README.md#q327-to-q349-design-system-and-home-flow-2-to-3-november-2026))
+- DEF-24a: archive completed episodes and preserve older History before multi-year snapshots reach the save limit. ([snapshot archival plan](plans/2026-12-03-snapshot-archival.md))
 
 ## Leads to verify
 
