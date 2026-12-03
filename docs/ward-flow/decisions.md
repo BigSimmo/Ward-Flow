@@ -3599,6 +3599,8 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audit found reports that reached nobody, training paper that looked real, a calm band hiding an unknown wait, workflow changes buried, a weekly report with no trend, and an audit list that could not answer "who, when".
 - **Boundary:** the full-ward referral fix is D-328 and is not part of this entry. D-311's view and print log is still not built (checked 2 December 2026); it stays owed. No layout change beyond the added lines, band, filters and card. Synthetic data only.
 
+D-332 is claimed by open PR #1762. D-333 is claimed by open PR #1763. D-334 is claimed by open PR #1765. D-335 is claimed by open PR #1767. D-336 is claimed by open PR #1767. D-337 is claimed by open PR #1767.
+
 ## D-338. Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock (2 December 2026)
 
 - **Date:** 1 December 2026, 14:07 UTC, resumed 2 December 2026. **Decided by:** Josh, chat ("Yes to all recommendations"), answering six questions from the reliability audit (project files `audits-1-dec/reliability/`), and "Complete the tasks there".

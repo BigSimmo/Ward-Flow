@@ -198,16 +198,23 @@ export function useReferralMatchState({
   );
   const senderRole = referralSenderRole(referral);
   const senderLabel = senderRole === "ed" ? "The referring emergency department" : "The referring community team";
-  function handleWholeWithdraw() {
+  // D-338 item 4: the coordinator's "Close as no longer needed" is this same withdrawal, recorded as the coordinator.
+  function handleWholeWithdraw(asCoordinatorClose = false) {
     priorRejectionCountRef.current = rejections.length;
     dispatch({
       type: "RECORD_REFERRER_WITHDRAWAL",
-      role: scopedRecorder ? routeRole : withdrawRecorder === "sender" ? senderRole : "coordinator",
+      role:
+        scopedRecorder && !asCoordinatorClose
+          ? routeRole
+          : withdrawRecorder === "sender" && !asCoordinatorClose
+            ? senderRole
+            : "coordinator",
       now,
       referralId: referral.id,
-      ...(scopedRecorder && routeRole === "ward" ? { actingUnitId: referral.originUnitId } : {}),
+      ...(scopedRecorder && !asCoordinatorClose && routeRole === "ward" ? { actingUnitId: referral.originUnitId } : {}),
     });
     setWithdrawConfirmOpen(false);
+    setCloseConfirmOpen(false);
     setCheckToken((token) => token + 1);
   }
   /*
@@ -243,15 +250,7 @@ export function useReferralMatchState({
               type="button"
               data-testid="ward-referral-match-confirm-close-no-longer-needed"
               onClick={() => {
-                priorRejectionCountRef.current = rejections.length;
-                dispatch({
-                  type: "RECORD_REFERRER_WITHDRAWAL",
-                  role: scopedRecorder ? routeRole : "coordinator",
-                  now,
-                  referralId: referral.id,
-                });
-                setCloseConfirmOpen(false);
-                setCheckToken((token) => token + 1);
+                handleWholeWithdraw(true);
               }}
             >
               Confirm: close as no longer needed
@@ -313,7 +312,7 @@ export function useReferralMatchState({
                   type="button"
                   className={styles.declineButton}
                   data-testid="ward-referral-match-confirm-withdraw"
-                  onClick={handleWholeWithdraw}
+                  onClick={() => handleWholeWithdraw()}
                 >
                   Confirm withdrawal
                 </button>
