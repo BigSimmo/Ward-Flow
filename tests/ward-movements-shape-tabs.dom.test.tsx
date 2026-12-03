@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { MovementsScreen } from "@/components/ward-management/movements/movements-screen";
+import { ShapeOfTheDay } from "@/components/ward-management/movements/movements-shape-of-day";
+import type { Movement } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -55,5 +57,40 @@ describe("Shape of the day tabs", () => {
     expectSelected(0, "Where they wait");
     fireEvent.keyDown(tabs[0], { key: "End" });
     expectSelected(2, "Outcomes today");
+  });
+});
+
+describe("Flow today", () => {
+  it("counts journeys closed between midnight and 07:00 although the working-day list has dropped them", () => {
+    const now = 5 * 1440 + 9 * 60; // 09:00; the working day began at 07:00.
+    const closedEarly = {
+      id: "WF-SYN-1",
+      openedAt: now - 8 * 60 - 30,
+      closure: { at: now - 8 * 60, outcome: "arrived" },
+    };
+    render(
+      <ShapeOfTheDay
+        arrivedMovements={[]}
+        closedMovements={[closedEarly as unknown as Movement]}
+        closedToday={[]}
+        didNotProceedMovements={[]}
+        isInServiceScope={null}
+        jumpToMovement={vi.fn()}
+        legs={[]}
+        noTransportRecord={[]}
+        now={now}
+        openDetail={vi.fn()}
+        openMovements={[]}
+        openStages={[]}
+        patients={[]}
+        referrals={[]}
+        setShapeTab={vi.fn()}
+        shapeTab="waiting"
+        unacceptedTransport={[]}
+        units={[]}
+        waitingMovements={[]}
+      />,
+    );
+    expect(screen.getByLabelText(/1 raised and 1 resolved today/)).toBeTruthy();
   });
 });

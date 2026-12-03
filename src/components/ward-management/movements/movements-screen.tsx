@@ -889,6 +889,7 @@ export function MovementsScreen() {
   const shapeOfDay = (
     <ShapeOfTheDay
       arrivedMovements={arrivedMovements}
+      closedMovements={closedMovements}
       closedToday={closedToday}
       didNotProceedMovements={didNotProceedMovements}
       isInServiceScope={isInServiceScope}

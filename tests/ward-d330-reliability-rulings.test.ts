@@ -19,13 +19,18 @@ import {
 import { isOverdue } from "../src/components/ward-management/referrals/referral-board-parts";
 import { NEEDS_DECISION_AFTER_MINUTES, referralNeedsDecision } from "../src/components/ward-management/ward-referrals";
 import { dayOf, MINUTES_PER_DAY, workingDayOf } from "../src/components/ward-management/ward-clock";
-import { leftSinceMidnight, leftToday } from "../src/components/ward-management/ward-leaving-today";
+import {
+  expectedToLeaveToday,
+  leftSinceMidnight,
+  leftToday,
+} from "../src/components/ward-management/ward-leaving-today";
+import { isFreeingToday } from "../src/components/ward-management/ward-releases-expected-to-free";
 import { handoverAt } from "../src/components/ward-management/handover/handover-model";
 import {
   endWardFlowBrowserSessionAndPass,
   keepDraftsThroughNextSessionEnd,
 } from "../src/components/ward-management/ward-browser-data";
-import type { Referral } from "../src/components/ward-management/ward-model";
+import type { BedRelease, Referral } from "../src/components/ward-management/ward-model";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
 const RAISED = 1000;
@@ -90,6 +95,17 @@ describe("D-330 item 3: the 07:00 to 07:00 working day", () => {
     expect(leftToday(stays, at(4, 7, 1))).toHaveLength(0);
     expect(leftSinceMidnight(stays, at(4, 1))).toHaveLength(0);
     expect(leftSinceMidnight(stays, at(3, 23))).toHaveLength(1);
+  });
+
+  it("keeps Statistics' Expected to leave today on the calendar day while the boards use the working day", () => {
+    const releases = [
+      { state: "planned", expectedAt: at(4, 0, 30) },
+      { state: "planned", expectedAt: at(4, 8) },
+    ] as unknown as BedRelease[];
+    // 22:00: the 00:30 release is tomorrow's calendar day, so Statistics leaves it out; the 07:00 working day includes it.
+    expect(expectedToLeaveToday(releases, at(3, 22))).toHaveLength(0);
+    expect(isFreeingToday(releases[0], at(3, 22))).toBe(true);
+    expect(expectedToLeaveToday(releases, at(4, 0, 15))).toHaveLength(2);
   });
 
   it("reads the 23:00 handover as the one just held after midnight, not tomorrow's", () => {

@@ -33,6 +33,7 @@ type ShapeTab = "stage" | "transport" | "waiting" | "resolved";
 
 export function ShapeOfTheDay({
   arrivedMovements,
+  closedMovements,
   closedToday,
   didNotProceedMovements,
   isInServiceScope,
@@ -49,6 +50,8 @@ export function ShapeOfTheDay({
   units,
 }: {
   arrivedMovements: Movement[];
+  /** Every closed movement: the Flow today chart counts the calendar day from these, not the working-day list. */
+  closedMovements: Movement[];
   closedToday: Movement[];
   didNotProceedMovements: Movement[];
   isInServiceScope: ((movement: Movement) => boolean) | null;
@@ -107,9 +110,12 @@ export function ShapeOfTheDay({
   // Flow today: opened and resolved in each hour since midnight.
   const today = dayOf(now);
   const hourNow = Math.floor(minuteOfDay(now) / 60);
-  // The closed list runs 07:00 to 07:00 (D-330 item 3); this chart stays on the calendar day it says.
-  const closedSinceMidnight = closedToday.filter((movement) => dayOf(movement.closure!.at) === today);
-  const raised = [...openMovements, ...closedToday].filter((movement) => dayOf(movement.openedAt) === today);
+  // The closed list runs 07:00 to 07:00 (D-330 item 3); this chart stays on the calendar day it says,
+  // so it reads every closed movement, not that list (journeys closed 00:00 to 07:00 stay in).
+  const closedSinceMidnight = closedMovements.filter(
+    (movement) => movement.closure !== undefined && dayOf(movement.closure.at) === today,
+  );
+  const raised = [...openMovements, ...closedMovements].filter((movement) => dayOf(movement.openedAt) === today);
   const hours = Array.from({ length: hourNow + 1 }, (_, hour) => ({
     hour,
     opened: raised.filter((movement) => Math.floor(minuteOfDay(movement.openedAt) / 60) === hour).length,

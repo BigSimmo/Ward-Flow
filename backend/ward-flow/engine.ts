@@ -1,5 +1,6 @@
 // Registers every reducer slice before the engine runs a command (see ward-flow-reducer-slice-registry.ts).
 import "../../src/components/ward-management/ward-flow-reducer-slices";
+export { dropDanglingArchived } from "../../src/components/ward-management/ward-archive-links";
 import { commandMetadata } from "../../src/components/ward-management/ward-command-metadata";
 import { projectWardPartialView } from "../../src/components/ward-management/ward-partial-view-projector";
 import { projectExecutiveReportingFoundation } from "../../src/components/ward-management/statistics/executive-statistics-projector";

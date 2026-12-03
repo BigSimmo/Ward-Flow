@@ -1,6 +1,6 @@
 import { dayOf, workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model";
-import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
+import { isFreeingCalendarDay } from "@/components/ward-management/ward-releases-expected-to-free";
 
 /*
  * R-FIGS-12 (D-216, Josh 14 Nov 2026): "Discharges today" was one word for two figures. A
@@ -29,9 +29,10 @@ export function leftSinceMidnight<T extends EndedStay>(stays: readonly T[], now:
 }
 
 /**
- * Planned discharges still to happen today: the one "freeing today" rule (`isFreeingToday`) that
- * Capacity, the meeting sheet and the TV read. A time already passed is overdue, not expected.
+ * Planned discharges still to happen today, for Statistics, which keeps calendar days (D-330 item 3):
+ * the "freeing today" rule on the midnight to midnight day (`isFreeingCalendarDay`), while the boards
+ * read `isFreeingToday` on the 07:00 working day. A time already passed is overdue, not expected.
  */
 export function expectedToLeaveToday(releases: readonly BedRelease[], now: Instant): BedRelease[] {
-  return releases.filter((release) => isFreeingToday(release, now));
+  return releases.filter((release) => isFreeingCalendarDay(release, now));
 }

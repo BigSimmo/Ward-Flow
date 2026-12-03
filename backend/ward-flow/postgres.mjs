@@ -338,13 +338,15 @@ export function createWorkspaceStore(
           throw unavailable();
         seen.add(identity);
       }
+      // A cut read can hold a stay without its older referral or movement: drop those, never fail the report.
+      const kept = row.archived > ARCHIVE_READ_LIMIT ? engine.dropDanglingArchived(state, rows) : rows;
       for (const collection of collections) {
         const live = state[collection];
         if (!Array.isArray(live)) throw unavailable();
         const liveIds = new Set(live.map((record) => record.id));
         state[collection] = [
           ...live,
-          ...rows
+          ...kept
             .filter((record) => record.collection === collection && !liveIds.has(record.record_id))
             .map((record) => record.body),
         ];

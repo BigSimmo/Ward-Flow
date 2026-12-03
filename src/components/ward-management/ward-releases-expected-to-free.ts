@@ -1,4 +1,4 @@
-import { workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
+import { dayOf, workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
 /*
@@ -40,4 +40,9 @@ export function isFreeingToday(release: BedRelease, now: Instant): boolean {
   return (
     isExpectedToFree(release, now, Number.POSITIVE_INFINITY) && workingDayOf(release.expectedAt) === workingDayOf(now)
   );
+}
+
+/** Statistics keeps calendar days (D-330 item 3): `isExpectedToFree` up to the end of today's midnight to midnight day. */
+export function isFreeingCalendarDay(release: BedRelease, now: Instant): boolean {
+  return isExpectedToFree(release, now, Number.POSITIVE_INFINITY) && dayOf(release.expectedAt) === dayOf(now);
 }

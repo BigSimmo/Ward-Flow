@@ -82,7 +82,7 @@ export const EXPECTED_TO_LEAVE_TODAY_FIGURE = defineFigure({
   scope: "desk",
   status: "built",
   compute: expectedToLeaveToday,
-  home: "`expectedToLeaveToday` (`ward-leaving-today.ts`, rule `isFreeingToday`)",
+  home: "`expectedToLeaveToday` (`ward-leaving-today.ts`, rule `isFreeingCalendarDay`)",
   how: [
     "A release planned for later today that has not happened.",
     "A planned time already passed is overdue, not expected.",
