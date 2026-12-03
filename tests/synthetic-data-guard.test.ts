@@ -3,6 +3,38 @@ import { checkSyntheticPayload } from "@/lib/synthetic-data-guard";
 import { redactCaptionIdentifiers } from "@/lib/privacy";
 
 describe("synthetic-data-guard", () => {
+  it.each([
+    ["Training example G0000000", "hospital record number"],
+    ["Training example 2000.00000.0", "Medicare"],
+    ["Training example DOB: 2 January 2099", "date of birth"],
+    ["Training example Date of birth: 2099-01-02", "date of birth"],
+    ["Training example synthetic-person@sample.au", "email address"],
+    ["Training example 99 Imaginary Street, Testville WA 6999", "WA street address"],
+    ["Training example zero four zero zero zero zero zero zero zero zero", "spoken telephone number"],
+  ])("refuses identifier-shaped notes in synthetic examples (%s)", (note, kind) => {
+    const result = checkSyntheticPayload({ history: note });
+    expect(result.safe).toBe(false);
+    if (!result.safe) {
+      expect(result.reason).toContain(kind);
+      expect(result.sample).not.toBe(note);
+    }
+  });
+
+  it("keeps bare counters, ordinary dates and reserved fixture addresses usable", () => {
+    expect(
+      checkSyntheticPayload({
+        tick: 1234567,
+        key: "0000000",
+        ratio: 2123.456781,
+        dateOfBirth: "2099-01-02",
+        report: "Checked on 2099-01-02 near Imaginary Street WA 6999.",
+        examples: ["guide@example.org", "fixture@ward.test", "fixture@ward.invalid"],
+      }),
+    ).toEqual({ safe: true });
+    expect(checkSyntheticPayload({ UMRN: 1234567 }).safe).toBe(false);
+    expect(checkSyntheticPayload({ note: "guide@example.org then synthetic-person@sample.au" }).safe).toBe(false);
+  });
+
   it("passes valid synthetic clinical demonstration data", () => {
     const demoPayload = {
       patients: [

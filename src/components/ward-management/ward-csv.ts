@@ -3,12 +3,15 @@ import { downloadBlob } from "@/components/ward-management/ward-download";
 type CsvText = string | number;
 
 /**
- * Quote one CSV cell. Text starting with = + - @ tab or CR is prefixed with an apostrophe so a
- * spreadsheet reads it as text, not a formula; numbers are written as they are.
+ * Quote one CSV cell. Protect spreadsheet markers after leading whitespace, including fullwidth
+ * forms, and preserve the original cell text. Numbers are written as they are.
  */
 export function csvTextCell(value: CsvText): string {
   const text = String(value);
-  const safe = typeof value === "string" && /^[=+\-@\t\r]/u.test(text) ? `'${text}` : text;
+  const marker = text.trimStart().charAt(0).normalize("NFKC");
+  const needsTextMarker =
+    typeof value === "string" && (/^[=+\-@]/u.test(marker) || /^[^\S\r\n\t]*[\r\n\t]/u.test(text));
+  const safe = needsTextMarker ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;
 }
 
