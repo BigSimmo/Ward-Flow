@@ -18,6 +18,7 @@ import * as z from "zod/mini";
 import { validCareJourney, validCareChange } from "./ward-care-journey";
 import type { WardFlowState } from "./ward-flow-reducer";
 import {
+  isDelayOwner,
   isDelayedDischargeReason,
   isDischargeBarrier,
   isLeavingDestination,
@@ -625,6 +626,9 @@ const admission = z
     // Item 5: a day's instant and a listed reason, or absent in older saves.
     clinicallyReadySince: z.optional(nullableFinite),
     delayedDischargeReason: z.optional(z.nullable(z.custom(isDelayedDischargeReason))),
+    // D-333 item 2: a listed owner and a day's instant, or absent in older saves.
+    delayedDischargeOwner: z.optional(z.nullable(z.custom(isDelayOwner))),
+    delayedDischargeChaseBy: z.optional(nullableFinite),
     // FD-10: the ward's own block, a listed block with a finite time, or absent in older saves.
     wardDiagnosis: z.optional(
       z.looseObject({
