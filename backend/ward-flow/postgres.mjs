@@ -17,8 +17,6 @@ import {
   hasOversizedRecord,
   isRecordSizeConstraintError,
   jsonbTextByteLength,
-  missingCommandRecords,
-  partKey,
   staleReason,
   markerKind,
   planSave,
@@ -43,6 +41,7 @@ import { createPushDelivery, pushStore } from "./workspace-push.mjs";
 import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
 import { createArchiveReader } from "./workspace-archive.mjs";
+import { createCommandAuthority } from "./workspace-command-authority.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
 
 // The store's areas live in workspace-*.mjs; these names stay exported from here.
@@ -985,67 +984,6 @@ export function createWorkspaceStore(
     if (bootstrapView(view) && !bootstrapCoordinatorIds?.(at.getTime()).includes(view.actorId))
       throw new Error("role-ended");
   };
-  /** Only committed removals after the caller's observed revision are evidence of a clash. */
-  async function removedCommandRecords(client, row, event, expectedRevision, seen) {
-    const priorRevision = Number(row.revision);
-    const references = missingCommandRecords({
-      core: row.core,
-      before: row.payload,
-      event,
-      expectedRevision,
-      priorRevision,
-      seen,
-    });
-    if (!references.length) return [];
-    const targetRows = "jsonb_to_recordset($2::jsonb) AS target(collection text, record_id text, since bigint)";
-    const args = [workspaceId, JSON.stringify(references), priorRevision];
-    // Use the existing workspace/sequence index to cap audit work. Unavailable evidence leaves
-    // the ordinary missing/denied result. The archive table keeps its own exact revision.
-    const { rows: removed } = await client.query(
-      `WITH recent AS MATERIALIZED (
-         SELECT sequence, revision, outcome, changes FROM ward_flow.audit
-         WHERE workspace_id=$1 AND data_mode='prototype' ORDER BY sequence DESC LIMIT 512
-       )
-       SELECT DISTINCT ON (target.collection, target.record_id) target.collection, target.record_id, old.body
-       FROM ${targetRows}
-       JOIN recent ON recent.outcome='accepted' AND recent.revision > target.since AND recent.revision <= $3
-       CROSS JOIN LATERAL jsonb_array_elements(CASE
-         WHEN jsonb_typeof(recent.changes->'facts'->target.collection->'before')='array'
-         THEN recent.changes->'facts'->target.collection->'before' ELSE '[]'::jsonb END) AS old(body)
-       WHERE old.body->>'id'=target.record_id
-         AND jsonb_typeof(recent.changes->'facts'->target.collection->'after')='array'
-         AND NOT recent.changes->'facts'->target.collection->'after' @> jsonb_build_array(jsonb_build_object('id', target.record_id))
-       ORDER BY target.collection, target.record_id, recent.sequence DESC`,
-      args,
-    );
-    if (known.version < ARCHIVE_MIGRATION || removed.length === references.length) return removed;
-    const { rows: archived } = await client.query(
-      `SELECT r.collection, r.record_id, r.body FROM ${targetRows}
-       JOIN ward_flow.archived_records r USING (collection, record_id)
-       WHERE r.workspace_id=$1 AND r.data_mode='prototype' AND r.world_generation=$4
-         AND r.archived_revision > target.since AND r.archived_revision <= $3`,
-      [...args, row.payload.state.worldGeneration],
-    );
-    const byKey = new Map(removed.map((record) => [partKey(record.collection, record.record_id), record]));
-    for (const record of archived) byKey.set(partKey(record.collection, record.record_id), record);
-    return [...byKey.values()];
-  }
-
-  /** Reapply the existing write-scope rules to the removed records' last committed bodies. */
-  function visibleRemoval(row, view, event, at, removals) {
-    if (!removals.length) return null;
-    if (!view) return removals[0].collection;
-    const state = { ...row.payload.state };
-    for (const record of removals) state[record.collection] = [...state[record.collection], record.body];
-    const restored = { ...row.payload, state };
-    if (
-      engine.commandRefusal(restored, view.access, event, at, view.grants, reviewIdsFor(row, restored, view, at)) ||
-      breakGlassReviewRefusal(row, view, event, at)
-    )
-      return null;
-    return removals[0].collection;
-  }
-
   async function lock(client, actorId, at, view) {
     let row = await lockedWorld(client, "UPDATE");
     if (!row) {
@@ -1201,6 +1139,13 @@ export function createWorkspaceStore(
     workspaceId,
     engine,
     readWorld,
+  });
+  const { commandScopeRefusal, removedRecordConflict } = createCommandAuthority({
+    workspaceId,
+    engine,
+    version: () => known.version,
+    reviewIdsFor,
+    breakGlassReviewRefusal,
   });
   const { evaluatePush, deliver, deliverOnce } = createPushDelivery({
     pool,
@@ -1605,18 +1550,7 @@ export function createWorkspaceStore(
             Object.hasOwn(receipt.result, "receiptAccessContext") &&
             receiptAccessContext === (accessContext(at, view).accessContext ?? null);
           const detailsAllowed =
-            view?.access?.role !== "executive" &&
-            sameAccess &&
-            (!view ||
-              (!engine.commandRefusal(
-                row.payload,
-                view.access,
-                event,
-                at,
-                view.grants,
-                reviewIdsFor(row, row.payload, view, at),
-              ) &&
-                !breakGlassReviewRefusal(row, view, event, at)));
+            view?.access?.role !== "executive" && sameAccess && !commandScopeRefusal(row, view, event, at);
           // A command can create related records whose ids were absent from the request. Those
           // records may later move outside this unchanged desk while the original request remains
           // permitted (for example, moving a new planned booking to another service). Checked
@@ -1672,23 +1606,15 @@ export function createWorkspaceStore(
         let archivedRows = 0;
         // Check the sender's own role and place before revision conflicts. A recently removed
         // target can be stale only when its committed body passes the same write-scope rules.
-        const scopeRefusal = view
-          ? (engine.commandRefusal(
-              row.payload,
-              view.access,
-              event,
-              at,
-              view.grants,
-              reviewIdsFor(row, row.payload, view, at),
-            ) ?? breakGlassReviewRefusal(row, view, event, at))
-          : null;
+        const scopeRefusal = commandScopeRefusal(row, view, event, at);
         if (privacyRefusal) {
           outcome = "denied";
           status = 422;
           reason = privacyRefusal;
         } else if (scopeRefusal) {
-          const removals = demoRefused ? [] : await removedCommandRecords(client, row, event, expectedRevision, seen);
-          const clash = visibleRemoval(row, view, event, at, removals);
+          const clash = demoRefused
+            ? null
+            : await removedRecordConflict(client, row, view, event, at, expectedRevision, seen);
           if (clash) {
             reason = staleReason(clash);
             recordType = conflictRecordType(clash);
@@ -1731,8 +1657,7 @@ export function createWorkspaceStore(
                   seen,
                 });
           if (clash === null && applied.outcome !== "accepted") {
-            const removals = await removedCommandRecords(client, row, event, expectedRevision, seen);
-            clash = visibleRemoval(row, view, event, at, removals);
+            clash = await removedRecordConflict(client, row, view, event, at, expectedRevision, seen);
           }
           const stale = clash !== null;
           // P058: the reply names the record type only, never a patient, bed or record id.

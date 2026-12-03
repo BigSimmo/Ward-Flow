@@ -704,10 +704,13 @@ test("a rotated token issued in the same second as an in-flight fetch can retry 
   const second = Math.floor(Date.now() / 1000);
   let at = second * 1000 + 100;
   let calls = 0;
-  let releaseFirst = (_response) => {};
-  const first = new Promise((resolve) => {
-    releaseFirst = resolve;
-  });
+  /** @type {(response: Response) => void} */
+  let releaseFirst = () => {};
+  const first = /** @type {Promise<Response>} */ (
+    new Promise((resolve) => {
+      releaseFirst = resolve;
+    })
+  );
   const verify = createSupabaseAuthenticator(config, {
     now: () => at,
     fetch: async (url) => {
