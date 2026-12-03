@@ -148,6 +148,7 @@ export function demoOnlyCommand(value: unknown): boolean {
  * (`boundAudit`, `ward-audit.ts`, D-222). The database audit table is the full record.
  */
 export { PERSISTED_AUDIT_EVENTS, boundAudit };
+export { commandRecordReferences } from "../../src/components/ward-management/ward-access-state";
 
 /**
  * Closed records older than this leave the live workspace for the archive table (Josh, 25 Oct

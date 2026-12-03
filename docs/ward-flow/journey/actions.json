@@ -816,7 +816,7 @@
     "nodes": ["seam", "placement", "edRaise"],
     "roles": ["ed", "community", "ward", "coordinator"],
     "does": "Creates the movement that tracks placement. An ED journey may link its addressed referral; an accepting ward or coordinator may continue an accepted direct ED, ambulance or community referral. pullBed requests an atomic raise-and-pull through both ordinary checks.",
-    "needs": "Valid draft facts and a real ED unless continuing an accepted direct community referral. A linked referral and destination must match, be live and fund no other open movement; direct continuation has its own accepting-ward checks. A community continuation needs its referring service and location on the referral (the drawer fills them from the sending desk and blocks Send without them) and is refused without either, never starting at an empty site. A supplied patientId, or one inherited from the linked referral, must still name a current patient; an omitted identity remains supported. Optional changedOnPull comes only with pullBed: a raise without the pull that carries it is refused, and with pullBed it must name legal status, legal form or observation level, each at most once (D-191). Item 2 (D-296): an ED may give the ED arrival time (edArrivedAt), never later than now.",
+    "needs": "Valid draft facts and a real ED unless continuing an accepted direct community referral. A linked referral and destination must match, be live and fund no other open movement; a new ED or ambulance journey requires the desk to cover the sending ED and accepting ward. Community referrals name no ED. A community continuation needs its referring service and location on the referral (the drawer fills them from the sending desk and blocks Send without them) and is refused without either, never starting at an empty site. A supplied patientId, or one inherited from the linked referral, must still name a current patient; an omitted identity remains supported. Optional changedOnPull comes only with pullBed: a raise without the pull that carries it is refused, and with pullBed it must name legal status, legal form or observation level, each at most once (D-191). Item 2 (D-296): an ED may give the ED arrival time (edArrivedAt), never later than now.",
     "changes": "Creates a placement_requested movement, or accepted_awaiting_bed for a valid direct continuation. Captures typed legal-paper facts; pullBed also reserves the bed only when both steps succeed (History gets one line for the tap; the raise and pull inside it write none, D-222), and keeps any non-empty changedOnPull list on that pull's own \"pulled\" stage change (its by and at name the desk and time); the record's legal status, form and observation level are not changed by it. A community continuation records \"no transport needed\" only when the referral did not ask for a vehicle and its transport was not left Not chosen. The ED wait starts at the recorded arrival (openedAt); the request time is kept separately (requestedAt), with the typed arrival as the first edArrivalHistory entry.",
     "reasons": ["REFERRAL_GENDERS"],
     "refuses": [
@@ -890,7 +890,7 @@
       "control": "Ask for a bed D-330 Q1: the pull form draws only for an accepted referral from which a journey can start; any other is listed with a link to the accepting ward's bed board. Pulling an accepted referral never pre-fills a form a person recorded as ended or a typed expiry that has passed, and names the ended form instead (D-210 ruling 7)."
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-03",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -904,8 +904,8 @@
         },
         {
           "path": "src/components/ward-management/ward/ward-accepted-referral-placement-form.tsx",
-          "line": 111,
-          "sha256": "4be8b82a509235bdd22e39bd62c57c44a6dd0516c29664b636f42431d2d75942"
+          "line": 112,
+          "sha256": "945c2d3a8d8a771c8ece9a3d3921098013239f97cc2476e74d23761166c12a64"
         },
         {
           "path": "src/components/ward-management/ed/ed-screen.tsx",
@@ -914,8 +914,8 @@
         },
         {
           "path": "src/components/ward-management/referrals/pull-accepted-referral.tsx",
-          "line": 406,
-          "sha256": "f60785e919c3dc4ed0af7bfd0f1fd0ec15dc70eb9961131209b79c01c9b45137"
+          "line": 427,
+          "sha256": "f48a528c8b686f2f4c9cbd3d53b4cd8839b5aa117fe0099b250f09d6807eaa0c"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -2070,8 +2070,8 @@
         },
         {
           "path": "src/components/ward-management/referrals/pull-accepted-referral.tsx",
-          "line": 440,
-          "sha256": "f60785e919c3dc4ed0af7bfd0f1fd0ec15dc70eb9961131209b79c01c9b45137"
+          "line": 461,
+          "sha256": "f48a528c8b686f2f4c9cbd3d53b4cd8839b5aa117fe0099b250f09d6807eaa0c"
         },
         {
           "path": "src/components/ward-management/release-pulled-bed-sheet.tsx",

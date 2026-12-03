@@ -54,30 +54,56 @@ function renderPlacement(
   source: Referral["source"] = "ed_medical",
 ) {
   scope.deskInScope = deskInScope;
-  render(
+  return render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <AcceptedReferral source={source} />
     </WardFlowProvider>,
   );
 }
 
-describe("accepted referral placement respects the desk's accepting-ward scope (H1)", () => {
-  it("sends a ward desk outside the accepting ward to the coordinator instead of offering Start placement", () => {
-    renderPlacement((deskId) => deskId === "fsh-adult-secure");
+describe("accepted referral placement respects the desk's ED scope", () => {
+  it("sends a ward-only desk outside the source ED to the coordinator instead of offering Start placement", () => {
+    renderPlacement((deskId) => deskId === "scgh-adult-open");
     expect(screen.queryByRole("button", { name: "Start placement" })).not.toBeInTheDocument();
     expect(screen.getByTestId("ward-accepted-placement-coordinator")).toHaveTextContent(
       /Ask the bed coordinator to start it/,
     );
   });
 
+  it.each(["fsh-adult-secure", "scgh-ed"])(
+    "sends a desk scoped to %s outside the accepting ward to the coordinator",
+    (only) => {
+      renderPlacement((deskId) => deskId === only);
+      expect(screen.queryByRole("button", { name: "Start placement" })).not.toBeInTheDocument();
+      expect(screen.getByTestId("ward-accepted-placement-coordinator")).toBeInTheDocument();
+    },
+  );
+
+  it.each(["scgh-ed", "scgh-adult-open"])(
+    "closes the placement form when the desk's coverage narrows to %s",
+    (only) => {
+      const view = renderPlacement((deskId) => deskId === "scgh-adult-open" || deskId === "scgh-ed");
+      fireEvent.click(screen.getByRole("button", { name: "Start placement" }));
+      expect(screen.getByRole("button", { name: "Confirm and start placement" })).toBeInTheDocument();
+
+      scope.deskInScope = (deskId) => deskId === only;
+      view.rerender(
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <AcceptedReferral source="ed_medical" />
+        </WardFlowProvider>,
+      );
+      expect(screen.getByTestId("ward-accepted-placement-coordinator")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Confirm and start placement" })).not.toBeInTheDocument();
+    },
+  );
+
   it.each([
-    ["the accepting ward-only desk outside the source ED (H1)", (deskId: string) => deskId === "scgh-adult-open"],
     [
-      "a desk whose scope includes both the accepting ward and the source ED",
+      "a desk whose scope includes the source ED",
       (deskId: string) => deskId === "scgh-adult-open" || deskId === "scgh-ed",
     ],
     ["a whole-network desk", undefined],
-  ])("offers Start placement to %s", (_label, deskInScope) => {
+  ])("still offers Start placement to %s", (_label, deskInScope) => {
     renderPlacement(deskInScope);
     fireEvent.click(screen.getByRole("button", { name: "Start placement" }));
     expect(screen.getByRole("button", { name: "Confirm and start placement" })).toBeInTheDocument();

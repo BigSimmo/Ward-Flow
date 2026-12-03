@@ -76,7 +76,8 @@ separate checks. The guide below is retained historical evidence rather than cur
 
 Source digests re-reviewed for the audit remediation PR (3 December 2026, 6 cited files). Baseline was `main` at `e75c8338b`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
-- `ward-permit-place-rules.ts`, `ward-accepted-referral-placement-form.tsx`: `RAISE_REFERRAL` continuing an accepted ED or ambulance referral may name the referral's recorded origin ED when the accepting ward desk, or a coordinator covering that ward, continues it. The event's own notes already say an accepting ward or coordinator may continue it; the place rule now matches. Every other desk is still refused outside its place.
+- Reviewed again on 3 December against the 19 October access ruling. A new journey for an accepted ED or ambulance referral requires coverage of both the sending ED and the accepting ward. The ward placement form and shared pull form explain who can start it when either place is outside the desk. Community journeys have no sending ED. Reopening a linked journey still uses its existing pull checks. The release action and ED arrival recording rule are unchanged.
+- Reviewed the source references for the shared command access check. The same record and meeting-subject checks now also identify stale-save candidates in the backend. The authorised targets and refusal order are unchanged.
 - `ward-flow-bed-events.ts`: `EVALUATE_LEAVE_BED_WARNINGS` returns the same state when it warns nobody. What it records and sends is unchanged.
 - `ward-flow-protected-record-events.ts`: a comment only (seeded governance entries are reviewable in demo mode only).
 - `ward-flow-reducer.ts`: the demo overlays moved to `ward-seed-demo-overlays.ts`, which skips them in a live shared build. No event, role or guard changed.

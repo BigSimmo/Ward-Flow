@@ -40,6 +40,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { NextBar as WardBar } from "@/components/ward-management/shell-next/next-bar";
+// CB-1 (Josh, 6 Nov 2026): two Service panel cases stay on the retired bar until Josh decides. The
+// live panel has no "Close Service" button and its options read "N waiting", not "N waiting in ED".
+import { WardBar as RetiredWardBar } from "@/components/ward-management/shell/ward-bar";
 import { WardLiveRegion, resetWardLiveRegionForTests } from "@/components/ward-management/shell/ward-live-region";
 import {
   SERVICE_SCOPE_STORAGE_KEY,
@@ -158,19 +161,28 @@ describe("WardBar's Service selector, wired to the store", () => {
     expect((panel.textContent ?? "").toLowerCase()).not.toContain("not wired");
   });
 
+  it("keeps the current waiting wording and the retired Close control out of the live panel (CB-1)", async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await user.click(screen.getByTestId("ward-bar-service-trigger"));
+    const panel = within(screen.getByTestId("ward-bar-service-panel"));
+    const total = waitingInEds(seedWardFlowState().movements, NOW_ANCHOR).total;
+    expect(panel.getByText(`${total} waiting`, { exact: true })).toBeVisible();
+    expect(panel.queryByRole("button", { name: "Close Service" })).toBeNull();
+  });
+
   // Owner request (9 Oct 2026): the painted footer note and the "scopes the lists" hint are gone.
   // The sentence stays for screen readers only, so what the choice narrows is still announced.
   it("shows the Service heading, with the scope note for screen readers only", async () => {
     const user = userEvent.setup();
-    renderBar("/bedchart");
+    renderBar("/bedchart", RetiredWardBar);
     await user.click(screen.getByTestId("ward-bar-service-trigger"));
     const panel = screen.getByTestId("ward-bar-service-panel");
     expect(within(panel).getByText("Service")).toBeInTheDocument();
     expect(within(panel).queryByText("scopes the lists")).not.toBeInTheDocument();
     // Pop-ups build (Service picker, round 2): the quiet line under the title, on desktop too.
     expect(within(panel).getByText("Narrows Capacity, Waiting and Movements")).toBeInTheDocument();
-    const closeButton = within(panel).getByRole("button", { name: "Close Service" });
-    expect(closeButton).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Close Service" })).toBeInTheDocument();
     expect(
       within(panel).getByText(
         "One service, or all of them. Capacity, Waiting and Movements narrow their lists to it. " +
@@ -179,8 +191,6 @@ describe("WardBar's Service selector, wired to the store", () => {
           "also shows people referred to its wards.",
       ),
     ).toHaveClass("sr-only");
-    await user.click(closeButton);
-    await waitFor(() => expect(screen.queryByTestId("ward-bar-service-panel")).toBeNull());
   });
 
   // L1 (site review, 12 Oct 2026): the picker counts people waiting in each service's EDs
@@ -189,7 +199,7 @@ describe("WardBar's Service selector, wired to the store", () => {
     const { movements } = seedWardFlowState();
     const waiting = waitingInEds(movements, NOW_ANCHOR);
     const user = userEvent.setup();
-    renderBar("/bedchart");
+    renderBar("/bedchart", RetiredWardBar);
     await user.click(screen.getByTestId("ward-bar-service-trigger"));
     const panel = screen.getByTestId("ward-bar-service-panel");
     const options = within(panel).getAllByRole("button");

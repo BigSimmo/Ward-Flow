@@ -48,11 +48,11 @@ export function WardAcceptedReferralPlacementForm({
   const inboxEntries = wardReferralInbox(unitId);
   const raise = useWardRaise("ward");
   const completeCommand = useWardCommandCompletion();
-  // H1: the accepting ward desk (and a coordinator covering that ward) may start an accepted ED
-  // placement from the referral's recorded origin ED (`ward-permit-place-rules.ts`). Desks outside
-  // the accepting ward are still directed to the bed coordinator.
+  // Starting an ED journey raises it for the source ED, so a desk scoped to its own ward(s) only is refused
+  // by the engine. Send that desk to the coordinator instead of offering a button that cannot succeed.
   // A community journey (D-76) names no ED, so the accepting ward may start it.
   const deskInScope = useDeskInScope();
+  const canStartFromEd = (edId: string) => !deskInScope || (deskInScope(edId) && deskInScope(unitId));
   const [placementDraft, setPlacementDraft] = useState<{
     referralId: string;
     legalStatus: string;
@@ -96,6 +96,7 @@ export function WardAcceptedReferralPlacementForm({
     const legalStatus = LEGAL_STATUS_OPTIONS.find((status) => status === placementDraft.legalStatus);
     const observationLevel = placementDraft.observation;
     if (!current || !legalStatus || !placementDraft.legalFormCode || observationLevel === "") return;
+    if (current.ed && !canStartFromEd(current.ed.id)) return;
     // D-187 item 19 (Q44): Intermittent needs an interval someone chose; none starts chosen.
     const intervalMinutes = placementDraft.intervalMinutes;
     if (observationLevel === "intermittent" && intervalMinutes === null) {
@@ -148,7 +149,11 @@ export function WardAcceptedReferralPlacementForm({
       {acceptedToStart.map(({ entry, ed }) => (
         <div key={entry.id}>
           <p>{resolvePatientIdentity(entry).displayName}</p>
-          {placementDraft?.referralId === entry.id ? (
+          {ed && !canStartFromEd(ed.id) ? (
+            <p className={styles.cardMeta} data-testid="ward-accepted-placement-coordinator">
+              This desk cannot start a placement from {ed.name}. Ask the bed coordinator to start it.
+            </p>
+          ) : placementDraft?.referralId === entry.id ? (
             <form onSubmit={startAcceptedPlacement} className={styles.placementForm}>
               {/* NB-04: the confirm carries the second identifier, as the departure confirm does. */}
               <p className={styles.cardMeta} data-testid="placement-identity">
@@ -264,10 +269,6 @@ export function WardAcceptedReferralPlacementForm({
                 </button>
               </div>
             </form>
-          ) : ed && deskInScope && !deskInScope(unitId) ? (
-            <p className={styles.cardMeta} data-testid="ward-accepted-placement-coordinator">
-              This desk cannot start a placement from {ed.name}. Ask the bed coordinator to start it.
-            </p>
           ) : (
             <button
               type="button"

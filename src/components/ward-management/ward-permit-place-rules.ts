@@ -48,7 +48,6 @@ import {
 } from "@/components/ward-management/ward-role-access";
 import { siteFeatureSwitchRefusal } from "@/components/ward-management/ward-site-feature-switches";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { startsAcceptedJourneyAtEd } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 
 /** The server's place refusal, word for word (`commandScopeRefusal`). About 14 test files pin it. */
 export const OUTSIDE_PLACE = "This change names a record outside your role's place.";
@@ -89,37 +88,6 @@ function actsFrom(context: PlaceRuleContext, id: string): boolean {
   const { access, places } = context;
   return (
     placeIn(context, id) || teamIsOwn(access, id, places) || (access.role === "coordinator" && id === "coordinator")
-  );
-}
-
-/**
- * H1: continuing an already-accepted ED/ambulance referral (`RAISE_REFERRAL` with `acceptedUnitId`)
- * names the referral's recorded origin ED so the journey starts there (`ward-flow-referral-send-events.ts`).
- * Permit `edId` outside the desk's own place ONLY when the accepting ward desk (`actingUnitId === acceptedUnitId`)
- * or a coordinator covering `acceptedUnitId` continues an unwithdrawn `state === "accepted"` ward arm
- * whose referral starts at an ED and whose `originSiteCode` matches `edId`.
- */
-function isAcceptedReferralOriginEd(context: PlaceRuleContext, edId: string): boolean {
-  const { access, command, places, state } = context;
-  if (command.type !== "RAISE_REFERRAL") return false;
-  if (access.role !== "ward" && access.role !== "coordinator") return false;
-  const referralId = command.referralId;
-  const acceptedUnitId = command.acceptedUnitId;
-  if (typeof referralId !== "string" || typeof acceptedUnitId !== "string") return false;
-  if (!unitInScope(access.scope, acceptedUnitId, places)) return false;
-  if (access.role === "ward" && command.actingUnitId !== acceptedUnitId) return false;
-  const referral = state.referrals.find((candidate) => candidate.id === referralId);
-  if (!referral || !startsAcceptedJourneyAtEd(referral.source)) return false;
-  if (typeof referral.originSiteCode !== "string" || referral.originSiteCode === "") return false;
-  if (places.edSiteCode(edId) !== referral.originSiteCode) return false;
-  const originEdId = siteByCode(referral.originSiteCode)?.emergencyDepartment?.id;
-  if (originEdId !== undefined && originEdId !== edId) return false;
-  return referral.destinations.some(
-    (candidate) =>
-      candidate.destination.kind === "psychiatric_ward" &&
-      (candidate.acceptedUnitId ?? candidate.destination.unitId) === acceptedUnitId &&
-      candidate.state === "accepted" &&
-      candidate.withdrawnAt === undefined,
   );
 }
 
@@ -541,14 +509,11 @@ export const PLACE_RULES: readonly PlaceRule[] = [
     fixed: false,
   },
   {
-    // The named ED is always in scope, except when the accepting ward or coordinator continues an
-    // already-accepted ED/ambulance referral from its recorded origin ED (H1).
+    // The named ED is always in scope, including on an accepted referral's continuation (owner, 19 Oct 2026).
     id: "acting-place",
     check: (context) => {
-      const { actingPlaceId, edId } = context.command;
-      if (typeof actingPlaceId === "string" && !actsFrom(context, actingPlaceId)) return OUTSIDE_PLACE;
-      if (typeof edId === "string" && !actsFrom(context, edId) && !isAcceptedReferralOriginEd(context, edId))
-        return OUTSIDE_PLACE;
+      for (const from of [context.command.actingPlaceId, context.command.edId])
+        if (typeof from === "string" && !actsFrom(context, from)) return OUTSIDE_PLACE;
       return null;
     },
     fixed: false,

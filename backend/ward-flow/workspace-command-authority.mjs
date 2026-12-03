@@ -3,12 +3,12 @@ import { ARCHIVE_MIGRATION } from "./migrations.mjs";
 import { missingCommandRecords, partKey } from "./records.mjs";
 
 /** Only committed removals after the caller's observed revision are evidence of a clash. */
-async function findRemovedRecords(client, workspaceId, version, row, event, expectedRevision, seen) {
+async function findRemovedRecords(client, workspaceId, version, row, commandReferences, expectedRevision, seen) {
   const priorRevision = Number(row.revision);
   const references = missingCommandRecords({
     core: row.core,
     before: row.payload,
-    event,
+    commandReferences,
     expectedRevision,
     priorRevision,
     seen,
@@ -59,7 +59,15 @@ export function createCommandAuthority({ workspaceId, engine, version, reviewIds
 
   /** Reapply the existing write-scope rules to the removed records' last committed bodies. */
   async function removedRecordConflict(client, row, view, event, at, expectedRevision, seen) {
-    const removals = await findRemovedRecords(client, workspaceId, version, row, event, expectedRevision, seen);
+    const removals = await findRemovedRecords(
+      client,
+      workspaceId,
+      version,
+      row,
+      () => engine.commandRecordReferences(event),
+      expectedRevision,
+      seen,
+    );
     if (!removals.length) return null;
     if (!view) return removals[0].collection;
     const state = { ...row.payload.state };

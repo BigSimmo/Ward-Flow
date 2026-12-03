@@ -242,7 +242,9 @@ test(
       assert.equal(undone.audit.length, 2);
       assert.equal(undone.audit[1].shiftMinutes, -480);
     } finally {
-      spawnSync("psql", ["-d", String(url), "-X", "-q", "-c", `DROP DATABASE IF EXISTS ${database}`], { encoding: "utf8" });
+      spawnSync("psql", ["-d", String(url), "-X", "-q", "-c", `DROP DATABASE IF EXISTS ${database}`], {
+        encoding: "utf8",
+      });
     }
   },
 );
