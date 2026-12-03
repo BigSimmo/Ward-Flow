@@ -621,7 +621,7 @@ const CensusTableRow = memo(function CensusTableRow({
             <span className={styles.truncate}>
               <Marked text={row.name} needle={needle} />
             </span>
-            {row.confidential ? <span className={styles.restricted}>Restricted</span> : null}
+            {/* D-339 item 2: no "Restricted" label. */}
           </b>
           <span>
             <span className={styles.mono}>
@@ -1436,7 +1436,6 @@ export function PhoneCensus(props: PhoneCensusProps) {
                               <span className={styles.wrap}>
                                 <Marked text={nameFor(row.name, row.umrn)} needle={props.needle} />
                               </span>
-                              {row.confidential ? <span className={styles.restricted}>Restricted</span> : null}
                             </b>
                             <span className={cx(styles.phoneMeta, styles.phoneMetaWrap)}>
                               <span className={styles.mono}>

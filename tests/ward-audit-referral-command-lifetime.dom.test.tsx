@@ -26,6 +26,7 @@ import type { WardFlowEvent } from "@/components/ward-management/ward-flow-event
 import type { ReferralIntakeDetails } from "@/components/ward-management/referrals/referral-submission";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import type { PatientRegistrationScope } from "@/components/ward-management/ward-patient-registration";
+import { NO_KNOWN_RISKS_KEY } from "@/components/ward-management/referral-risk-flags";
 
 const route = vi.hoisted(() => ({ pathname: "/bedchart/ed/rph", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -316,6 +317,8 @@ function ready(h: ReturnType<typeof hostHarness>) {
     s.setOriginSiteCode("RPH");
     s.setSourceKind("ed");
     s.setUrgency("2");
+    // D-332 item 4: a referral needs a risk answer before it can be sent.
+    s.toggleRisk(NO_KNOWN_RISKS_KEY);
     s.setSelectedUnitIds(["rph-adult-secure"]);
     s.setDocumentation({
       medical: "yes",

@@ -397,7 +397,7 @@ export function PatientNowScreen({
   }
 
   const record: PatientNowRecord = resolved.record;
-  const livePatient = resolved.livePatient as (Patient & { confidential?: boolean }) | undefined;
+  const livePatient = resolved.livePatient as Patient | undefined;
 
   // Helper values
   const waitedStr = liveMovement ? formatSince(liveMovement.openedAt, now) : "Not recorded";
@@ -768,77 +768,67 @@ export function PatientNowScreen({
     if (wardSave.pending) return;
     showWardForm(form);
   }
-  // Leave, gone to ED and the discharge date, from the change card. Each remembers where the
-  // rejection list stood, so the card can say when the engine refused.
-  function recordLeave(expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean) {
+  // One ward change on the live stay: gate, note where the rejection list stood, save, close the form.
+  type LiveStay = NonNullable<NonNullable<typeof resolved>["liveAdmission"]>;
+  function submitStayChange(
+    type: Parameters<typeof gate>[0],
+    send: (stay: LiveStay) => void,
+    done = () => showWardForm("none"),
+  ) {
     const stay = resolved?.liveAdmission;
-    if (!stay || !gate("RECORD_LEAVE_BED").allowed) return;
+    if (!stay || !gate(type).allowed) return;
     setWardAttemptFor({ admissionId: stay.id, start: rejections.length });
-    wardSave.submit(
-      () =>
-        dispatch({
-          type: "RECORD_LEAVE_BED",
-          role: routeRole,
-          now,
-          unitId: stay.unitId,
-          actingUnitId: stay.unitId,
-          admissionId: stay.id,
-          expectedReturn,
-          kind,
-          // #101 (Josh, 27 Oct 2026): the authority tick, asked only for a patient on an order.
-          ...(psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised }),
-        }),
-      () => showWardForm("none"),
+    wardSave.submit(() => send(stay), done);
+  }
+  // The fields every stay change carries: who, when, which admission and its own ward acting.
+  const onStay = (stay: LiveStay) => ({ role: routeRole, now, admissionId: stay.id, actingUnitId: stay.unitId });
+  function recordLeave(expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean) {
+    submitStayChange("RECORD_LEAVE_BED", (stay) =>
+      dispatch({
+        type: "RECORD_LEAVE_BED",
+        role: routeRole,
+        now,
+        unitId: stay.unitId,
+        actingUnitId: stay.unitId,
+        admissionId: stay.id,
+        expectedReturn,
+        kind,
+        // #101 (Josh, 27 Oct 2026): the authority tick, asked only for a patient on an order.
+        ...(psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised }),
+      }),
+    );
+  }
+  // D-332 item 12: the ward retypes the return time; the earlier one is kept on the leave bed.
+  function changeReturn(expectedReturn: number) {
+    const leaveBed = stayLeaveBed;
+    if (!leaveBed) return;
+    submitStayChange("CHANGE_LEAVE_RETURN_TIME", () =>
+      dispatch({
+        type: "CHANGE_LEAVE_RETURN_TIME",
+        role: routeRole,
+        now,
+        leaveBedId: leaveBed.id,
+        actingUnitId: leaveBed.unitId,
+        expectedReturn,
+      }),
     );
   }
   function goneToEd() {
-    const stay = resolved?.liveAdmission;
-    if (!stay || !gate("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT").allowed) return;
-    setWardAttemptFor({ admissionId: stay.id, start: rejections.length });
-    wardSave.submit(
-      () =>
-        dispatch({
-          type: "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT",
-          role: routeRole,
-          now,
-          admissionId: stay.id,
-          actingUnitId: stay.unitId,
-        }),
-      () => showWardForm("none"),
+    submitStayChange("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT", (stay) =>
+      dispatch({ type: "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT", ...onStay(stay) }),
     );
   }
   function returnFromEd() {
-    const stay = resolved?.liveAdmission;
-    if (!stay || !gate("RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT").allowed) return;
-    setWardAttemptFor({ admissionId: stay.id, start: rejections.length });
     // No form to close: the At ED card shows the save in flight and any failure on its Return cell.
-    wardSave.submit(
-      () =>
-        dispatch({
-          type: "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT",
-          role: routeRole,
-          now,
-          admissionId: stay.id,
-          actingUnitId: stay.unitId,
-        }),
+    submitStayChange(
+      "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT",
+      (stay) => dispatch({ type: "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT", ...onStay(stay) }),
       () => {},
     );
   }
   function saveDischarge(expectedDischargeAt: number) {
-    const stay = resolved?.liveAdmission;
-    if (!stay || !gate("UPDATE_EXPECTED_DISCHARGE").allowed) return;
-    setWardAttemptFor({ admissionId: stay.id, start: rejections.length });
-    wardSave.submit(
-      () =>
-        dispatch({
-          type: "UPDATE_EXPECTED_DISCHARGE",
-          role: routeRole,
-          now,
-          admissionId: stay.id,
-          expectedDischargeAt,
-          actingUnitId: stay.unitId,
-        }),
-      () => showWardForm("none"),
+    submitStayChange("UPDATE_EXPECTED_DISCHARGE", (stay) =>
+      dispatch({ type: "UPDATE_EXPECTED_DISCHARGE", ...onStay(stay), expectedDischargeAt }),
     );
   }
   const wardAttemptStart =
@@ -850,6 +840,7 @@ export function PatientNowScreen({
           .filter(
             (rejection) =>
               rejection.attempted === "RECORD_LEAVE_BED" ||
+              rejection.attempted === "CHANGE_LEAVE_RETURN_TIME" ||
               rejection.attempted === "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT" ||
               rejection.attempted === "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT" ||
               rejection.attempted === "UPDATE_EXPECTED_DISCHARGE",
@@ -997,11 +988,13 @@ export function PatientNowScreen({
       });
     },
     // Tier 1 item 6 (Josh, 4 Nov 2026): recording or ending an order offers Undo on its toast.
-    onRecordCto: () => {
+    // D-332 item 13: the Community tab passes the end time typed from the form; a button press, not.
+    onRecordCto: (typedEnd?: unknown) => {
       if (!livePatient || !gate("RECORD_COMMUNITY_TREATMENT_ORDER").allowed) return;
       const patientId = livePatient.id;
+      const dueAt = typeof typedEnd === "number" ? { dueAt: typedEnd } : {};
       runStep(
-        { type: "RECORD_COMMUNITY_TREATMENT_ORDER", role: routeRole, now, patientId },
+        { type: "RECORD_COMMUNITY_TREATMENT_ORDER", role: routeRole, now, patientId, ...dueAt },
         {
           success: "Community treatment order recorded",
           who: displayName,
@@ -1276,6 +1269,7 @@ export function PatientNowScreen({
       patientName={displayName}
       record={record}
       recordLeave={recordLeave}
+      changeReturn={changeReturn}
       recordReturn={recordReturn}
       resolved={resolved}
       saveDischarge={saveDischarge}
@@ -1425,14 +1419,7 @@ export function PatientNowScreen({
           onOpenForms={() => openTab("documents")}
           tabValue={activeTab}
         />
-        {/* Restricted record (27 Oct 2026): the notice sits under the hero, so the hero stays the first
-            thing under the header and keeps its band join (wf/band.ts). */}
-        {livePatient?.confidential && (
-          <div className={styles.v6Confidential} role="alert" data-testid="ward-patient-confidential-banner">
-            <strong>Restricted record</strong>
-            <span>This record has restricted access flags. Handle it under the clinical privacy protocol.</span>
-          </div>
-        )}
+        {/* D-339 item 2: the "Restricted record" banner is removed until the privacy officer defines it (D-311). */}
 
         {/* Phone (Josh, 12 Oct 2026): the record tabs pin under the phone header, as Home's queue
             switch does. They sit in the page column beside the record they pin over. */}

@@ -1,11 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
-import { formatSheetMoment, type Instant, isClockBreached } from "@/components/ward-management/ward-clock";
+import { formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
 import type { Unit } from "@/components/ward-management/ward-model";
-import { observationSummary } from "@/components/ward-management/ward-observation";
 
+import { bedListRow } from "@/components/ward-management/ward-bed-list-rows";
 import type { WardScreenBed } from "./ward-screen-derivations";
 import styles from "./ward-bed-list-print.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
@@ -72,75 +71,29 @@ export function WardBedListPrint({
           </tr>
         </thead>
         <tbody>
-          {beds.map((bed) => (
-            <tr key={String(bed.bedNumber)} data-testid={`ward-bed-list-print-${bed.bedNumber}`}>
-              <th scope="row">{String(bed.bedNumber).padStart(2, "0")}</th>
-              <td>
-                {bedPerson(bed)}
-                {bed.umrn && bedHasPerson(bed) ? <span className={styles.sub}>{bed.umrn}</span> : null}
-              </td>
-              <td>
-                {bedState(bed)}
-                {bedNote(bed) ? <span className={styles.sub}>{bedNote(bed)}</span> : null}
-              </td>
-              <td className={styles.num}>{typeof bed.stayDays === "number" ? bed.stayDays : ""}</td>
-              <td>{bedHasPerson(bed) ? (bed.legalStatusLabel ?? "Not recorded") : ""}</td>
-              <td>{formEnd(bed, now, dayZero)}</td>
-              <td>{bed.observation && bedHasPerson(bed) ? observationSummary(bed.observation) : ""}</td>
-              <td>{bedHasPerson(bed) && bed.status !== "incoming" ? expectedOut(bed, dayZero) : ""}</td>
-            </tr>
-          ))}
+          {beds.map((bed) => {
+            const row = bedListRow(bed, now, dayZero);
+            return (
+              <tr key={String(bed.bedNumber)} data-testid={`ward-bed-list-print-${bed.bedNumber}`}>
+                <th scope="row">{row.bed}</th>
+                <td>
+                  {row.person}
+                  {row.umrn ? <span className={styles.sub}>{row.umrn}</span> : null}
+                </td>
+                <td>
+                  {row.state}
+                  {row.note ? <span className={styles.sub}>{row.note}</span> : null}
+                </td>
+                <td className={styles.num}>{row.days}</td>
+                <td>{row.legalStatus}</td>
+                <td>{row.formEnd}</td>
+                <td>{row.observation}</td>
+                <td>{row.expectedOut}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </section>
   );
-}
-
-/** A bed with a person on it: in the bed, on leave or pulled for someone on their way. */
-function bedHasPerson(bed: WardScreenBed): boolean {
-  return bed.status === "occupied" || bed.status === "leave" || bed.status === "incoming";
-}
-
-function bedPerson(bed: WardScreenBed): string {
-  if (bedHasPerson(bed)) return bed.patientAlias ?? "Name not recorded";
-  // A free bed held for an accepted referral names who it is held for.
-  return bed.heldFor ? `Held for ${bed.heldFor}` : "";
-}
-
-/** The same state words as the Every bed card. */
-function bedState(bed: WardScreenBed): string {
-  if (bed.status === "ready") return bed.preparing ? BED_STATE_LABELS.beingMadeReady : "Ready";
-  if (bed.status === "leave") return bed.statusText === "Absent without leave" ? "Absent without leave" : "On leave";
-  if (bed.status === "incoming") return typeof bed.deliveredAt === "number" ? "Arrived at ward" : "Pulled";
-  if (bed.status === "closed") return "Closed";
-  return "Occupied";
-}
-
-/** The one thing to look at for this bed, in words. */
-function bedNote(bed: WardScreenBed): string | undefined {
-  if (bed.status === "incoming") return bed.bedHold?.label;
-  if (bed.awayAtEdHours != null) return `Away at an ED ${bed.awayAtEdHours}h`;
-  if (bed.blockReason) return `Held up, ${String(bed.blockReason)}`;
-  if (bed.dischargeBarrier) return String(bed.dischargeBarrier);
-  if (bed.pastDate) return "Past expected date";
-  if (bed.dischargeConfirmed === true) return "Discharge confirmed";
-  return undefined;
-}
-
-/** The expected discharge as a dated time, never "tomorrow": the paper copy may be read days later. */
-function expectedOut(bed: WardScreenBed, dayZero: Date): string {
-  if (typeof bed.expectedDischargeAt === "number") return formatSheetMoment(bed.expectedDischargeAt, dayZero);
-  return bed.expectedDischargeLabel ?? "Not recorded";
-}
-
-/** The current form's end time as typed. A form the stay has moved on from shows nothing here. */
-function formEnd(bed: WardScreenBed, now: Instant, dayZero: Date): string {
-  const form = bed.legalForm as { code?: string; dueAt?: Instant; endedBy?: unknown } | undefined;
-  if (!bedHasPerson(bed) || !form?.code || typeof form.dueAt !== "number") return "";
-  // An explicitly ended form keeps its due time as history, not a current end.
-  if (form.endedBy !== undefined) return "";
-  // The label names the form to record next when this one has ended, so its old time is history.
-  if (!bed.legalStatusLabel?.startsWith(`Form ${form.code}`)) return "";
-  // A dated time, never "tomorrow": the paper copy may be read days later.
-  return `${isClockBreached(form.dueAt, now) ? "Ended" : "Ends"} ${formatSheetMoment(form.dueAt, dayZero)}`;
 }

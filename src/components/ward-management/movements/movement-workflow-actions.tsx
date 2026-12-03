@@ -17,7 +17,7 @@ import { resolveSubjectPatient } from "../ward-patient-resolver";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
-import { legalRecordWarnings } from "@/components/ward-management/ward-legal-order-rules";
+import { earlierEndTimeDroppedNote, legalRecordWarnings } from "@/components/ward-management/ward-legal-order-rules";
 import { refusedAfter3E, type After3EReason } from "@/components/ward-management/ward-legal-after-3e";
 import { After3EReasonField } from "@/components/ward-management/after-3e-reason-field";
 import styles from "./movement-workspace-cockpit.module.css";
@@ -88,7 +88,14 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
     movement.transport && movement.transport.cancelledAt === undefined
       ? "Cancel the active transport booking before releasing the bed."
       : "Choose a release and reopen reason first.";
-  const continuationWarnings = form ? legalRecordWarnings(movement, { continuationFormCode: form }) : [];
+  // D-332 item 3: a continuation with no end time typed replaces the one in force; said, never blocked.
+  const earlierEndDropped = earlierEndTimeDroppedNote(movement, form || undefined, now, dayZero, expiry !== "", true);
+  const continuationWarnings = form
+    ? [
+        ...legalRecordWarnings(movement, { continuationFormCode: form }),
+        ...(earlierEndDropped ? [earlierEndDropped] : []),
+      ]
+    : [];
   const unsupportedContinuation = !!form && !isLegalClockFormCode(form);
   // D-226: a continuation after a Form 3E needs the coordinator's listed reason.
   const after3E = !!form && refusedAfter3E(movement, form);

@@ -6,6 +6,8 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 import {
   LONG_STAY_PROMPT_DAYS,
+  NO_EXPECTED_DATE_PROMPT_HOURS,
+  needsExpectedDatePrompt,
   STRANDED_WAITING_BLOCKERS,
   strandedFlags,
   strandedPromptText,
@@ -52,18 +54,29 @@ function release(admissionId: string, changes: Partial<BedRelease> = {}): BedRel
 describe("stranded-patient prompts", () => {
   it("prompts a long stay with no expected discharge date", () => {
     const [flag] = strandedFlags([stay(LONG_STAY_PROMPT_DAYS)], NOW);
-    expect(flag?.reasons).toEqual(["long-stay-no-plan"]);
+    expect(flag?.reasons).toEqual(["no-expected-date"]);
     expect(strandedPromptText(flag!)).toBe("No expected discharge date recorded yet");
   });
 
   it("does not prompt a long stay that already has a plan, or a short stay without one", () => {
     expect(strandedFlags([stay(30, { expectedDischargeAt: NOW + MINUTES_PER_DAY })], NOW)).toEqual([]);
-    expect(strandedFlags([stay(LONG_STAY_PROMPT_DAYS - 1)], NOW)).toEqual([]);
+    expect(strandedFlags([stay(0)], NOW)).toEqual([]);
+  });
+
+  it("D-339 item 4: prompts at 48 hours with no expected date, not before, and never blocks", () => {
+    const at = (hours: number) => (base().arrivedAt === null ? base() : { ...base(), arrivedAt: NOW - hours * 60 });
+    expect(NO_EXPECTED_DATE_PROMPT_HOURS).toBe(48);
+    expect(needsExpectedDatePrompt(at(47), NOW)).toBe(false);
+    expect(needsExpectedDatePrompt(at(48), NOW)).toBe(true);
+    expect(strandedFlags([at(48)], NOW)[0]?.reasons).toEqual(["no-expected-date"]);
+    expect(strandedFlags([at(47)], NOW)).toEqual([]);
+    expect(needsExpectedDatePrompt({ ...at(60), expectedDischargeAt: NOW + 60 }, NOW)).toBe(false);
+    expect(needsExpectedDatePrompt({ ...at(60), state: "pulled" }, NOW)).toBe(false);
   });
 
   it("treats an unusable expected date as no plan", () => {
     expect(strandedFlags([stay(20, { expectedDischargeAt: Number.NaN })], NOW)[0]?.reasons).toEqual([
-      "long-stay-no-plan",
+      "no-expected-date",
     ]);
   });
 
@@ -85,7 +98,7 @@ describe("stranded-patient prompts", () => {
 
   it("carries both reasons when both apply", () => {
     const [flag] = strandedFlags([stay(40, { blockReason: "Funding or plan decision pending" })], NOW);
-    expect(flag?.reasons).toEqual(["long-stay-no-plan", "ready-but-waiting"]);
+    expect(flag?.reasons).toEqual(["no-expected-date", "ready-but-waiting"]);
     expect(strandedPromptText(flag!)).toBe(
       "No expected discharge date recorded yet · Ready but waiting: funding or plan decision pending",
     );

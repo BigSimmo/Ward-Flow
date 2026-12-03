@@ -69,6 +69,8 @@ import {
   type TravelMode,
   type TransportProvider,
 } from "@/components/ward-management/ward-model";
+import { useMovementRiskFlags } from "@/components/ward-management/use-movement-risk-flags";
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import styles from "./transport-booking-form.module.css";
 
 /**
@@ -329,6 +331,11 @@ export function TransportBookingForm({
   onCancel,
   providerPickedBeside = false,
 }: TransportBookingFormProps) {
+  // D-332 item 7: the referral's ticked risks (the officer's copy carries them as `collectionRiskFlags`).
+  const referralFlags = useMovementRiskFlags(record);
+  const flagged =
+    referralFlags ?? (record as { collectionRiskFlags?: readonly string[] } | undefined)?.collectionRiskFlags;
+  const escortFlagged = flagged?.includes("securityEscort") === true;
   const tid = (part: TransportBookingPart, option?: string) => transportBookingTestId(testIds, part, option);
   // DOM ids follow the test ids, which are unique per movement on every screen.
   const did = (part: TransportBookingPart) => `${tid(part)}-field`;
@@ -594,6 +601,12 @@ export function TransportBookingForm({
         <legend className={styles.legend}>
           Escort needed?<span className="sr-only"> For {patientName}.</span>
         </legend>
+        {/* D-332 item 7: the referral's tick, in words only. Never selects an answer. */}
+        {escortFlagged ? (
+          <p className={styles.note} data-testid={tid("escort", "flag")}>
+            {riskFlagLabel("securityEscort")} (ticked on the referral)
+          </p>
+        ) : null}
         <span className={styles.choice}>
           {ESCORT_ANSWERS.map((answer) => (
             <label key={answer.label} className={styles.choiceItem}>

@@ -7,9 +7,8 @@ import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reduce
 import type { LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import {
-  isOnOrder,
+  awayStayCountsAsOnOrder,
   leaveReturnPassedApplies,
-  stayLegalStatus,
   type StayLegalSource,
 } from "@/components/ward-management/ward-stay-legal";
 import type { Patient } from "@/components/ward-management/ward-patients";
@@ -34,7 +33,7 @@ export type AbsenceTaskSource = {
   units?: readonly Pick<Unit, "id" | "name">[];
 };
 
-/** The absent stays whose person is on an order, newest absence first. */
+/** The absent stays whose person is on an order (or has no status recorded), newest absence first. */
 export function absentOnOrder(source: AbsenceTaskSource): {
   leaveBed: LeaveBed & { absentWithoutLeave: NonNullable<LeaveBed["absentWithoutLeave"]> };
   admission: Admission;
@@ -45,7 +44,8 @@ export function absentOnOrder(source: AbsenceTaskSource): {
     if (!absence) continue;
     const admission = source.admissions?.find((stay) => stay.id === leaveBed.admissionId);
     if (!admission || admission.state === "departed") continue;
-    if (!isOnOrder(stayLegalStatus(admission, source))) continue;
+    // D-332 item 2: fail-safe, as the return-passed row; only a recorded Voluntary is left out.
+    if (!awayStayCountsAsOnOrder(admission, source)) continue;
     rows.push({ leaveBed: { ...leaveBed, absentWithoutLeave: absence }, admission });
   }
   return rows.sort((a, b) => b.leaveBed.absentWithoutLeave.since - a.leaveBed.absentWithoutLeave.since);
@@ -101,4 +101,23 @@ export function leaveReturnPassedInboxItems(source: AbsenceTaskSource, now: Inst
     });
   }
   return rows.sort((a, b) => (a.since ?? 0) - (b.since ?? 0));
+}
+
+/**
+ * D-332 (Josh, 2 Dec 2026), item 12: a VOLUNTARY person whose typed leave return time has passed,
+ * with no return and no absence recorded. Amber on the ward desk, never act now: the person on an
+ * order gets the red row above. Read from the typed time alone (D-93). Oldest return time first.
+ */
+export function voluntaryLeaveReturnPassed(
+  source: AbsenceTaskSource,
+  now: Instant,
+): { leaveBed: LeaveBed; admission: Admission }[] {
+  const rows: { leaveBed: LeaveBed; admission: Admission }[] = [];
+  for (const leaveBed of source.leaveBeds ?? []) {
+    if (leaveBed.expectedReturn > now || leaveBed.absentWithoutLeave) continue;
+    const admission = source.admissions?.find((stay) => stay.id === leaveBed.admissionId);
+    if (!admission || admission.state === "departed" || awayStayCountsAsOnOrder(admission, source)) continue;
+    rows.push({ leaveBed, admission });
+  }
+  return rows.sort((a, b) => a.leaveBed.expectedReturn - b.leaveBed.expectedReturn);
 }

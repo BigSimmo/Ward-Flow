@@ -14,8 +14,8 @@ The bed meeting's agenda, built from fixed rules, and the actions agreed at earl
 6. TV or printed sheet. Open on TV shows the meeting room view. Bed meeting sheet has the printable sheet.
 7. Service. Statewide or one health service, so the meeting can go service by service.
 8. Actions from earlier meetings. Each open action with its owner and due time. Mark done closes one once it is.
-9. The lists. Longest ED waits, pulled beds soonest to expire, stranded stays, out of area and closed beds past review.
-10. Add an action. Action on a row records what was agreed for that person, with an owner and when it is due.
+9. The lists. Longest ED waits, pulled beds soonest to expire, stranded stays, discharges today and tomorrow (with any held-up reason), out of area and closed beds past review.
+10. Add an action. Action on a row records what was agreed for that person, with an owner and when it is due. Actions include Escalate to executive on call and Review bed closure.
 11. Referrals awaiting decision. Referrals still waiting for a decision. Copy puts the list on the clipboard.
 
 In BedChart, open Help and choose Show me around this screen to see each part lit in turn.

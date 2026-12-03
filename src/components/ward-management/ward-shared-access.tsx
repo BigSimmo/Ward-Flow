@@ -453,6 +453,7 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
   const retryLatest = useCallback(() => latest.current.retry(), []);
   // D-151: one string, so the context changes only when the beds waiting to save do.
   const waitingBeds = (connection.waitingBeds ?? []).join(" ");
+  const pendingCount = connection.pendingCount ?? 0;
   const saveRecovery = useMemo<WardSharedSave | null>(
     () =>
       connection.enabled && connection.signedIn
@@ -462,6 +463,7 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
             error: connection.error,
             retry: retryLatest,
             waitingBeds: waitingBeds ? waitingBeds.split(" ") : [],
+            pendingCount,
           }
         : null,
     [
@@ -472,6 +474,7 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
       retryLatest,
       unconfirmedSave,
       waitingBeds,
+      pendingCount,
     ],
   );
   return (

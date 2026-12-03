@@ -35,7 +35,7 @@ describe("walk-through C wording", () => {
       { ...input, risks: [], clearanceChecklist: "" },
       { referralId: "R-1", sentAt: "10:50" },
     );
-    expect(text).toContain("A: Risks: None selected. Medical clearance: Cleared.");
+    expect(text).toContain("A: Risks: None ticked on the referral. Medical clearance: Cleared.");
   });
 
   it("WT-37: both stages before acceptance read as no bed yet on the ED board and ED TV", () => {

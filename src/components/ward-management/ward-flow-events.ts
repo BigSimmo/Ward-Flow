@@ -3,6 +3,7 @@ import type { CareChange } from "./ward-care-journey";
 import type { ExtendPullEvent } from "./ward-bed-hold-extension";
 import type { OnBehalfReasonId } from "./ward-on-behalf-reason";
 import type {
+  DelayedDischargeReason,
   LeavingDestination,
   FollowUpState,
   PlannedAdmissionCancelReason,
@@ -174,6 +175,8 @@ export type WardFlowEvent =
       expectedRevision: number;
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
+      /** D-339 item 3: when they really left, typed after a recorded outage. `now` stays the entry time. */
+      happenedAt?: Instant;
       bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | {
@@ -183,6 +186,8 @@ export type WardFlowEvent =
       admissionId: string;
       expectedDischargeAt: Instant;
       actingUnitId?: string;
+      /** D-339 item 4: optional reason for moving the date, from `DELAYED_DISCHARGE_REASONS`. */
+      reason?: DelayedDischargeReason;
     }
   | {
       type: "OPEN_DISCHARGE_RECORD";
@@ -535,6 +540,11 @@ export type WardFlowEvent =
       actingUnitId?: string;
       /** Audit r1 item 4: arrived with no transport leg and fit to travel not recorded, and why. */
       exception?: TransportExceptionInput;
+      /**
+       * D-339 item 3: when they really arrived (an admission or a ward transfer), typed after a
+       * recorded outage. `now` stays the entry time. See `ward-entered-late.ts`.
+       */
+      happenedAt?: Instant;
     }
   | {
       /**
@@ -1434,6 +1444,21 @@ export type WardFlowEvent =
       psychiatristAuthorised?: boolean;
     }
   | {
+      /**
+       * D-332 (Josh, 2 Dec 2026), item 12: the ward retypes a leave's expected return time. The time
+       * it replaces is kept on the leave bed (`LeaveBed.earlierReturns`). Typed, never calculated
+       * (D-93). Not for an absence without leave, which has its own steps.
+       */
+      type: "CHANGE_LEAVE_RETURN_TIME";
+      role: WardFlowRole;
+      now: Instant;
+      leaveBedId: string;
+      /** Same claim-not-proof discipline as `END_LEAVE_BED`'s own field. */
+      actingUnitId: string;
+      /** The new expected return time, as typed. Must be later than now. */
+      expectedReturn: Instant;
+    }
+  | {
       type: "END_LEAVE_BED";
       role: WardFlowRole;
       now: Instant;
@@ -1471,6 +1496,11 @@ export type WardFlowEvent =
       role: WardFlowRole;
       now: Instant;
       patientId: PatientId;
+      /**
+       * D-332 (Josh, 2 Dec 2026), item 13: the end time typed from the Form 5A, when given. Typed,
+       * never calculated (D-70, D-93); it must be later than now. Left out, no end time is recorded.
+       */
+      dueAt?: Instant;
     }
   | {
       /** A person records that the community treatment order has ended. */

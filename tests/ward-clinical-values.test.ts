@@ -130,6 +130,7 @@ describe("clinical values file", () => {
       awolBedHoldWarning: 240,
       ctoFollowUpWindow: 7,
       longStayPrompt: 7,
+      noExpectedDatePrompt: 48,
       delayedDischargeEscalation: 72,
       readmissionWindow: 28,
       eddSlipFlag: 3,
@@ -280,6 +281,11 @@ function typedThresholdsIn(file: string, source: string): string[] {
  * in `ward-clinical-values.ts` instead.
  */
 const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> = [
+  {
+    file: "ward-entered-late.ts",
+    name: "ENTERED_LATE_OFFER_MINUTES",
+    why: "how long after a recorded outage ends the optional 'happened at' time is still offered (D-339 item 3); a data-entry window, never a clinical limit",
+  },
   {
     file: "reports/weekly-replayed-journeys.ts",
     name: "REPLAYED_JOURNEY_DAYS",

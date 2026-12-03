@@ -48,6 +48,13 @@ export type LeaveBed = {
    * asked only for a patient on an order. Absent when it was not asked. A record, never a gate.
    */
   psychiatristAuthorised?: boolean;
+  /**
+   * D-332 (Josh, 2 Dec 2026), item 12: each return time the ward replaced with "Change return time"
+   * (`CHANGE_LEAVE_RETURN_TIME`), oldest first: when it was changed, by which role, and the return
+   * time it replaced. Field names the demo clock re-anchors (`at`, `expectedReturn`). Absent until
+   * the first change.
+   */
+  earlierReturns?: { at: Instant; by: string; expectedReturn: Instant }[];
   /** When the 24-hour "consider opening" warning was raised. Absent until then. */
   openWarningAt?: Instant;
   /**

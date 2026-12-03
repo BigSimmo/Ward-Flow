@@ -633,14 +633,6 @@ html tr:has(+ .moreRow) > td {
   min-width: 0;
 }
 
-.restricted {
-  padding: 0 6px;
-  border: 1px solid var(--wf-line-3);
-  border-radius: var(--wf-r-tag);
-  color: var(--wf-ink-2);
-  font: 600 var(--wf-fs-12) / 16px var(--wf-font);
-}
-
 .next {
   display: flex;
   align-items: center;

@@ -228,6 +228,11 @@ export function openBedsNow(unit: Unit, releases: BedRelease[]): number {
  * the menu all count it this way; `ward-held-up.ts` carries the labels. Discharges keeps its own
  * "any date" group.
  */
+/** A stay is held up when a discharge hold reason is recorded on it (the ward's own hold, D-101). */
+export function stayIsHeldUp(stay: { blockReason: unknown }): boolean {
+  return stay.blockReason !== null;
+}
+
 export function isHeldUpDueByTomorrow(release: BedRelease, now: Instant): boolean {
   return release.state !== "discharged" && release.blocker !== null && releaseBand(release, now) !== "beyond-today";
 }
@@ -261,7 +266,9 @@ export function capacityBreakdownLists(
     expectedToday: [],
     blockedToday: [],
     confirmedHeldUpToday: [],
-    onLeave: leave.filter((bed) => bed.unitId === unit.id),
+    // D-332 (Josh, 2 Dec 2026), item 10: "On leave" leaves out people absent without leave, as
+    // Statistics already splits them (D-115 item 6). Their bed stays held (D-38); it is never leave.
+    onLeave: leave.filter((bed) => bed.unitId === unit.id && !bed.absentWithoutLeave),
     excludedBeyondToday: 0,
   };
   for (const release of releases) {
