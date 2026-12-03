@@ -346,6 +346,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-330](#d-330-mechanism-review-five-answers-and-the-top-ten-build-1-december-2026)                                                                                      | Mechanism review: five answers and top-ten build                                                              | Active                                           |
 | [D-331](#d-331-admin-and-features-audit-fixes-support-link-training-prints-ed-band-whats-new-weekly-audit-list-2-december-2026)                                          | Admin and features audit fixes                                                                                | Active                                           |
 | [D-332](#d-332-mental-health-safety-audit-ten-fixes-and-five-rulings-2-december-2026)                                                                                    | Mental health safety audit: ten fixes and five rulings                                                        | Active                                           |
+| [D-339](#d-339-outage-phone-alert-privacy-label-discharge-date-and-bed-meeting-rulings-1-december-2026)                                                                  | Outage, phone alert, privacy label, discharge date and bed meeting rulings                                    | Active                                           |
 
 ---
 
@@ -3606,4 +3607,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audit found that BedChart warned only after a legal form ended, that two rule slips could drop an absent or detained person off every list, and that risk ticks rarely reached whoever chooses the bed.
 - **Boundary:** D-70 and D-93 stand: times are typed from the form, never calculated or counted down. The WA Act time-limit table in the audit is not confirmed and needs Josh's clinical sign-off. Nothing blocks placement (D-209 item 9). Mock-up shots before the PR is marked ready. Synthetic data only.
 
-The next free number is D-333.
+## D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, chat ("Yes to all recommendations"), on the resilience and bed-flow practice audit (project files `audits-1-dec/resilience-practice/`).
+- **Decision:** (1) The idle sign-out keeps turning a phone's alerts off, and every sign-in on a phone asks "Turn phone alerts on for this desk?"; the Alerts screen shows one line when this phone will not buzz. (2) The "Restricted" and "Confidential" patient label is removed until the privacy officer defines it (D-311), because nothing can set it. (3) After a recorded outage, a person may type the real time of an admission, discharge or transfer done on paper, inside the recorded outage window; it is optional and shows as "Entered late, happened at 02:10". (4) A stay with no expected discharge date is prompted after 48 hours, never blocked. (5) The bed meeting agenda gains "Discharges today and tomorrow", and its actions gain "Escalate to executive on call" and "Review bed closure"; staffing waits for a clinical ruling. (6) The offline notice gives the pack's taken time and this desk's last print time ("never printed" when none), not "printed or saved at". (7) The downtime pack carries the bed-by-bed list for the desk's own wards.
+- **Why:** the audit found the offline notice naming paper that may not exist, a pack that could not say who is in each bed, phone alerts that went quiet without telling anyone, and gaps against common discharge and huddle practice.
+- **Boundary:** (3) keeps D-135's "nothing guessed": the time is typed by a person and the entry time is kept beside it. D-72 (pack in tab memory only) and D-129 (push a prompt only) stand. Mock-up shots before the PR is marked ready. Synthetic data only.
+
+The next free number is D-340. D-333 is claimed by open PR #1763. D-334 is claimed by open PR #1767. D-335 is claimed by open PR #1767. D-336 is claimed by open PR #1767. D-337 is claimed by open PR #1767. D-338 is claimed by open PR #1766.

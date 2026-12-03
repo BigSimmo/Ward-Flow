@@ -215,6 +215,27 @@ describe("SC06: stable source of an ordinary ward-referral transfer", () => {
     expect(send(undone, departure(source)).rejections.at(-1)?.reason).toContain(TRANSFER_REFUSAL);
   });
 
+  // D-339 item 3: a ward transfer done on paper during a recorded outage carries its real time.
+  it("an arrival entered late ends the source stay and starts the new one at the typed time", () => {
+    const { state, source, movement } = pulledTransfer();
+    const outage = { id: "OUT-1", from: NOW, to: NOW + 30, recordedAt: NOW + 40, by: "coordinator" as const };
+    const withOutage = { ...state, outageWindows: [outage] };
+    const arrived = accepted(withOutage, {
+      type: "PATIENT_ARRIVED",
+      role: "ward",
+      movementId: movement.id,
+      actingUnitId: DESTINATION,
+      now: NOW + 60,
+      happenedAt: NOW + 20,
+    });
+    expect(arrived.admissions.find((row) => row.id === source.id)).toMatchObject({
+      state: "departed",
+      leftAt: NOW + 20,
+      leavingDestination: "transferred-to-another-psychiatric-ward",
+    });
+    expect(arrived.admissions.find((row) => row.id === movement.admissionId)?.arrivedAt).toBe(NOW + 20);
+  });
+
   it("releases the destination hold before permitting independent source departure", () => {
     const { state, source, movement } = pulledTransfer();
     const beforeCapacity = state.units.find((row) => row.id === DESTINATION)!.allocatable.value;

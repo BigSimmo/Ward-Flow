@@ -56,6 +56,8 @@ import { isSyntheticReferralTimelineBase } from "@/components/ward-management/wa
  */
 export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   "flaggedAt",
+  // D-339 item 3 (3 Dec 2026): the typed real time of a step entered late after an outage.
+  "happenedAt",
   // Psychiatry review steps (`Movement.psychReview`) and a ward ready for its next patient
   // (`Unit.readyForNextAt`), 9 Nov 2026.
   "registrarSeenAt",

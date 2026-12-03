@@ -1,11 +1,12 @@
+import { stayIsHeldUp } from "@/components/ward-management/ward-bed-availability";
 import { durMinutes } from "@/components/wf";
 
 import type { Admission } from "../ward-admissions";
-import type { Instant } from "../ward-clock";
+import { dayOf, formatInstant, formatInstantWithDay, type Instant } from "../ward-clock";
 import type { BedRelease, Movement, Unit } from "../ward-model";
 import { edById } from "../ward-sites";
 import { outOfAreaLedger } from "../ward-referrals-out-of-area";
-import { strandedFlags, strandedPromptText } from "../ward-stranded";
+import { longStaySummaries, strandedFlags, strandedPromptText } from "../ward-stranded";
 import { isWaitingInEd } from "../ward-ed-presence";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, requestMadeAt } from "../ward-shared-figures";
 import { closedBedsPastReview } from "../ward-bed-closure-review";
@@ -114,6 +115,7 @@ export function bedMeetingAgenda(
     });
 
   const admissionById = new Map(admissions.map((admission) => [admission.id, admission]));
+  const summaryById = new Map(longStaySummaries(admissions, now, bedReleases).map((s) => [s.flag.admissionId, s]));
   const stranded = strandedFlags(admissions, now, bedReleases).flatMap((flag) => {
     const admission = admissionById.get(flag.admissionId);
     if (!admission) return [];
@@ -122,12 +124,25 @@ export function bedMeetingAgenda(
         subject: admissionSubject(admission),
         record: admission,
         unitId: admission.unitId,
-        detail: strandedPromptText(flag),
+        // D-339 item 3: a held-up stay also says how far past its expected date it is and when the
+        // escalation point falls, read from the summary the handover uses (D-329 wording).
+        detail: [strandedPromptText(flag), heldUpTimingText(summaryById.get(flag.admissionId), now)]
+          .filter((part) => part !== "")
+          .join(" · "),
         value: `${flag.days} d`,
         caption: "in hospital",
       },
     ];
   });
+
+  const discharges = dischargesTodayAndTomorrow(admissions, bedReleases, units, now).map((entry) => ({
+    subject: admissionSubject(entry.admission),
+    record: entry.admission,
+    unitId: entry.admission.unitId,
+    detail: entry.detail,
+    value: entry.value,
+    caption: entry.caption,
+  }));
 
   const outOfArea = outOfAreaLedger([...admissions], [...units], now)
     .entries.sort((a, b) => b.sinceArrival - a.sinceArrival || a.admission.id.localeCompare(b.admission.id))
@@ -144,6 +159,8 @@ export function bedMeetingAgenda(
     { id: "ed-waits", title: "Longest ED waits", items: edWaits },
     { id: "holds", title: "Pulled beds, soonest to expire", items: holds },
     { id: "stranded", title: "Stranded stays", items: stranded },
+    // D-339 item 5: after the first three lists, so the hero's three figures stay as they were.
+    { id: "discharges", title: "Discharges today and tomorrow", items: discharges },
     { id: "out-of-area", title: "Out of area", items: outOfArea },
   ].map((section) => ({
     ...section,
@@ -205,4 +222,75 @@ export function meetingActionSummary(
 /** The ED wait's sort key: the recorded ED arrival, or when the request was made (item 2c, D-296). */
 function edSortStart(movement: Movement): Instant {
   return edWaitStart(movement) ?? requestMadeAt(movement);
+}
+
+/**
+ * D-339 item 3: "Held up. Past expected date by 30 h · escalate from 2:00 pm". Empty when the stay has
+ * no recorded expected date, because nothing is read that was not recorded. On-screen times read
+ * am/pm (D-254); the escalation point is the ward's own expected date plus the registered hours.
+ */
+function heldUpTimingText(summary: ReturnType<typeof longStaySummaries>[number] | undefined, now: Instant): string {
+  if (!summary || summary.escalationAt === undefined) return "";
+  const parts: string[] = [];
+  if (summary.hoursPastExpected !== undefined) parts.push(`Past expected date by ${summary.hoursPastExpected} h`);
+  parts.push(
+    summary.escalationReached
+      ? `escalation point passed ${formatInstantWithDay(summary.escalationAt, now)}`
+      : `escalate from ${formatInstantWithDay(summary.escalationAt, now)}`,
+  );
+  const text = parts.join(" · ");
+  return stayIsHeldUp(summary) || summary.hoursPastExpected !== undefined ? `Held up. ${text}` : text;
+}
+
+export type DischargeAgendaEntry = { admission: Admission; detail: string; value: string; caption: string };
+
+/**
+ * D-339 item 5: stays whose expected discharge falls on today or tomorrow (the Perth day, `dayOf`, as
+ * the TV "Going out" panel counts it), grouped by ward in the units' own order and then by expected
+ * time. The expected time is the open release's, when one is recorded, else the stay's own date. A
+ * "Held up" reason is shown as recorded: the ward's hold, else the D-101 delay reason of a
+ * clinically ready person. Read only; nothing is inferred.
+ */
+export function dischargesTodayAndTomorrow(
+  admissions: readonly Admission[],
+  bedReleases: readonly BedRelease[],
+  units: readonly Unit[],
+  now: Instant,
+): DischargeAgendaEntry[] {
+  const today = dayOf(now);
+  const unitOrder = new Map(units.map((unit, index) => [unit.id, index]));
+  const unitName = new Map(units.map((unit) => [unit.id, unit.name]));
+  const rows: { admission: Admission; expected: Instant; entry: DischargeAgendaEntry }[] = [];
+  for (const admission of admissions) {
+    if (admission.state !== "occupied") continue;
+    const release = bedReleases.find((r) => r.admissionId === admission.id && r.state !== "discharged");
+    const expected = release?.expectedAt ?? admission.expectedDischargeAt;
+    if (expected === null || expected === undefined || !Number.isFinite(expected)) continue;
+    const dayDifference = dayOf(expected) - today;
+    if (dayDifference !== 0 && dayDifference !== 1) continue;
+    const reason =
+      release?.blocker ??
+      admission.blockReason ??
+      (admission.clinicallyReadySince != null ? (admission.delayedDischargeReason ?? null) : null);
+    const ward = unitName.get(admission.unitId);
+    rows.push({
+      admission,
+      expected,
+      entry: {
+        admission,
+        detail: [ward, reason ? `Held up: ${reason}` : null].filter((part) => part).join(" · "),
+        // Time and day apart, so the row fits a phone as the other agenda rows do.
+        value: formatInstant(expected),
+        caption: dayDifference === 0 ? "today" : "tomorrow",
+      },
+    });
+  }
+  rows.sort(
+    (a, b) =>
+      (unitOrder.get(a.admission.unitId) ?? Number.MAX_SAFE_INTEGER) -
+        (unitOrder.get(b.admission.unitId) ?? Number.MAX_SAFE_INTEGER) ||
+      a.expected - b.expected ||
+      a.admission.id.localeCompare(b.admission.id),
+  );
+  return rows.map((row) => row.entry);
 }

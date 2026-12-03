@@ -633,16 +633,16 @@ export function wardLiveFormAlerts({
       actionLabel: "Open discharges",
       actionTarget: "discharges" as const,
     })),
-    // R-HOME-11 and Demo-Rules-RV1b-7 (Josh, 14 Nov 2026): a quiet, words-only prompt at the signed
-    // long-stay line. It blocks nothing and clears when a discharge plan (expected date) is recorded.
+    // R-HOME-11 and Demo-Rules-RV1b-7 (Josh, 14 Nov 2026): a quiet, words-only prompt after the
+    // 48 hour line (D-339 item 4, was the seven-day line). It blocks nothing and clears when a discharge plan (expected date) is recorded.
     ...(longStayNoPlanCount > 0
       ? [
           {
-            key: "long-stay-no-plan",
+            key: "no-expected-date",
             tone: "info" as const,
-            title: "Discharge plan prompt",
+            title: "No expected discharge date",
             countdown: `${longStayNoPlanCount} ${longStayNoPlanCount === 1 ? "stay" : "stays"}`,
-            text: `${longStayNoPlanCount === 1 ? "One stay has" : `${longStayNoPlanCount} stays have`} reached ${formatClinicalFigure(CLINICAL_VALUES.longStayPrompt.value, CLINICAL_VALUES.longStayPrompt.unit)} with no discharge plan recorded. Clears when an expected discharge date is recorded.`,
+            text: `${longStayNoPlanCount === 1 ? "One stay has" : `${longStayNoPlanCount} stays have`} been here ${formatClinicalFigure(CLINICAL_VALUES.noExpectedDatePrompt.value, CLINICAL_VALUES.noExpectedDatePrompt.unit)} or more with no expected discharge date. A prompt only. Clears when an expected discharge date is recorded.`,
             actionLabel: "Open discharges",
             actionTarget: "discharges" as const,
           },

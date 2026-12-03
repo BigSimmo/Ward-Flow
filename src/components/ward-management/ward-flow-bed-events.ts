@@ -2,7 +2,12 @@ import { updateExpectedDischargeDate } from "./ward-expected-discharge-update";
 import { endPreparationForSeatedBed } from "./ward-bed-numbers";
 import { appendRefreshRequest } from "./ward/ward-buzz-keys";
 import { type CountedFigure, nextUnchangedShifts } from "./capacity/shift-confirmations";
-import { isDelayedDischargeReason, isDischargeBarrier, liveMovementForAdmission } from "./ward-admissions";
+import {
+  DELAYED_DISCHARGE_REASONS,
+  isDelayedDischargeReason,
+  isDischargeBarrier,
+  liveMovementForAdmission,
+} from "./ward-admissions";
 import { dayOf, MINUTES_PER_DAY } from "./ward-clock";
 import { finiteInstant, type AuditDecision } from "./ward-audit";
 import { nextStepUndoSeq, withUndoRecord } from "./ward-undo";
@@ -255,9 +260,19 @@ export function reduceBedEvent(
       if (typeof stayStart === "number" && event.expectedDischargeAt < stayStart) {
         return reject(state, event, "The expected discharge cannot be before the stay began");
       }
+      if (event.reason !== undefined && !DELAYED_DISCHARGE_REASONS.includes(event.reason)) {
+        return reject(state, event, `UPDATE_EXPECTED_DISCHARGE reason must be chosen from DELAYED_DISCHARGE_REASONS`);
+      }
       decision.outcome = "accepted";
       decision.reasonCode = "none";
-      return updateExpectedDischargeDate(state, admission, event.expectedDischargeAt, event.now, event.role);
+      return updateExpectedDischargeDate(
+        state,
+        admission,
+        event.expectedDischargeAt,
+        event.now,
+        event.role,
+        event.reason,
+      );
     }
 
     case "CLEAR_STAY_DISCHARGE_BLOCKER": {

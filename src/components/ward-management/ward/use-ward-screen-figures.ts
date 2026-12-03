@@ -98,7 +98,7 @@ export function useWardScreenFigures(
         longStayNoPlanCount: strandedFlags(
           admissions.filter((admission) => admission.unitId === unit.id),
           now,
-        ).filter((flag) => flag.reasons.includes("long-stay-no-plan")).length,
+        ).filter((flag) => flag.reasons.includes("no-expected-date")).length,
       }).liveFormAlerts,
     [
       resolvePatientIdentity,

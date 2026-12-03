@@ -2,7 +2,7 @@
 // Phone push for the workspace store (postgres.mjs): queueing act-now alerts inside a save,
 // delivering them after commit or from the sweep, and each device's subscription.
 import { ACCESS_COVER_MIGRATION } from "./migrations.mjs";
-import { errorFields, freshAlerts } from "./push.mjs";
+import { errorFields, freshAlerts, isActNowRow } from "./push.mjs";
 import { singleFlight } from "./workspace-shared.mjs";
 
 const SUBSCRIPTION_PAGE = 200;
@@ -17,7 +17,7 @@ const inUse = (param) => `(m.kind = 'cover' OR coalesce(m.last_used_at, m.grante
  * Phone push as createWorkspaceStore uses it: push.mjs `createPush`.
  * @typedef {{
  *   send: (subscription: any, payload: any) => Promise<any>,
- *   payload: (alerts: any) => any,
+ *   payload: (alerts: any, waiting?: number) => any,
  *   coordinatorIds: string[],
  *   maxPerAccount: number,
  * }} WorkspacePush
@@ -323,8 +323,14 @@ export function createPushDelivery({
         // would keep an expired cover's earlier scope while the base desk remains active.
         const sendingAccesses = await deskAccesses(pool, eligibleDesks, sendingAt);
         const sendingItems = new Map();
-        for (const [deskId, access] of sendingAccesses)
-          sendingItems.set(deskId, new Set(engine.scopedActNowAlerts(world, access, sendingAt).map((item) => item.id)));
+        // D-339 item 1: the desk's current total of act-now rows, for the push words.
+        const sendingWaiting = new Map();
+        for (const [deskId, access] of sendingAccesses) {
+          const own = engine.scopedActNowAlerts(world, access, sendingAt);
+          sendingItems.set(deskId, new Set(own.map((item) => item.id)));
+          sendingWaiting.set(deskId, own.filter(isActNowRow).length);
+        }
+        const redWaiting = [...red.values()].filter(isActNowRow).length;
         const noLongerAllowed = [];
         const list = pendingDevices.flatMap((device) => {
           if (!device.desk_id) return [device];
@@ -340,7 +346,14 @@ export function createPushDelivery({
         // claims first, or a mixed own/expired-cover batch would falsely mark the latter sent.
         await clearPushClaims(noLongerAllowed, at, true);
         const sender = /** @type {WorkspacePush} */ (push);
-        const results = await Promise.all(list.map((device) => sender.send(device, sender.payload(device.items))));
+        const results = await Promise.all(
+          list.map((device) =>
+            sender.send(
+              device,
+              sender.payload(device.items, device.desk_id ? sendingWaiting.get(device.desk_id) : redWaiting),
+            ),
+          ),
+        );
         /** @type {Record<"sent" | "expired" | "retry" | "rejected", string[]>} */
         const ids = { sent: [], expired: [], retry: [], rejected: [] };
         results.forEach((result, index) => {
