@@ -80,6 +80,8 @@ Source digests re-reviewed again for two D-332 review fixes (3 December 2026): `
 
 Source digests re-reviewed a third time for the D-332 CI fixes (3 December 2026): in `patients/patient-now-screen.tsx` each stay change now calls `dispatch` with its own literal event type inside the shared helper, so every cited line was re-pointed at its `type:` line; `ward/ward-pull-then-arrive.tsx` reads the risks from the ward's own inbox entry only. No event, payload, role or guard changed.
 
+Source digest re-reviewed for the ED deterioration bed fix (D-332, 3 December 2026): `ward-flow-reducer.ts`. Releasing a seeded stage-only hold (no reservation row) no longer raises the Ready figure past the empty bed numbers; it records the disagreement for re-confirmation instead. Cited lines were mapped by a line diff and none sat on a changed line.
+
 Source digests re-reviewed for the mental health safety audit (D-332, 3 December 2026, 5 cited files). Baseline was `main` at `e75c8338b`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 
 - `movement-workflow-actions.tsx`, `legal-forms-sheets.tsx`: a continuation or new form that replaces an end time in force now says so beside the form. It never blocks, and no dispatch, payload or role changed.

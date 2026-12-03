@@ -1,5 +1,5 @@
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
-import { withDerivedStayBeds } from "./ward-bed-numbers";
+import { bedKindFiguresAgree, withDerivedStayBeds } from "./ward-bed-numbers";
 import {
   findMovement,
   findUnit,
@@ -1092,8 +1092,18 @@ export function releasePulledBedAndAdmission(state: WardFlowState, movement: Mov
   // A newer ward observation may already report the building/designation ceiling while this
   // reservation still exists. Release the actual hold, but do not manufacture a bed above that
   // ceiling or rewrite physical empty. Record the disagreement for explicit re-confirmation.
+  // H10: a stage-only hold (a seeded movement with no reservation row) frees no bed number, so it
+  // must not raise the Ready figure past the empty bed numbers. Record the disagreement instead.
+  const stageOnlyHoldOverpromises =
+    heldAdmission === undefined &&
+    !bedKindFiguresAgree(
+      { ...unit, allocatable: { ...unit.allocatable, value: Math.min(unit.beds, unit.allocatable.value + 1) } },
+      state.admissions,
+    );
   const releaseCountDisagrees =
-    unit.allocatable.value === unit.beds || (lockedBedReleased && unit.allocatableLocked === unit.lockedBeds);
+    stageOnlyHoldOverpromises ||
+    unit.allocatable.value === unit.beds ||
+    (lockedBedReleased && unit.allocatableLocked === unit.lockedBeds);
   // Audit 24-1 B-02: a seeded pulled stay (`movementId: null`) sits outside the empty count
   // (`bedStates`), so its bed becomes physically empty again here. Without this the released bed
   // stayed in Occupied with nobody in it, and a Closed bed read as an unnamed Occupied one.
@@ -1102,7 +1112,7 @@ export function releasePulledBedAndAdmission(state: WardFlowState, movement: Mov
     ...unit,
     allocatable: {
       ...unit.allocatable,
-      value: Math.min(unit.beds, unit.allocatable.value + 1),
+      value: stageOnlyHoldOverpromises ? unit.allocatable.value : Math.min(unit.beds, unit.allocatable.value + 1),
     },
     ...(seededPullReleased ? { empty: { ...unit.empty, value: Math.min(unit.beds, unit.empty.value + 1) } } : {}),
     allocatableLocked: Math.min(unit.lockedBeds, unit.allocatableLocked + (lockedBedReleased ? 1 : 0)),
