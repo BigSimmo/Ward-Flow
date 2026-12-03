@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "playwright/test";
 
-import { unitById } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR, unitById } from "@/components/ward-management/ward-sites";
 import { bedReleases, wardMovements } from "@/components/ward-management/ward-movements";
 
 import {
@@ -270,12 +270,14 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   // WebKit on a hosted runner took 1.3 min on 11 Nov at 10:31Z and 2.1 min by 18:00Z with no step
   // hanging (each click 1.5 to 3 s, each check about 2 s), so it alone gets three minutes.
   test.setTimeout(180_000);
-  // WF-004 is seeded pulled into its accepted ward with a linked stay waiting for the patient, and
-  // no transport booked yet. A hand-authored transport job has no stay, so arrival could only move
-  // the ward's count; this one proves the patient's own stay becomes an occupied bed.
-  const movementId = "WF-004";
+  // Use a seeded voluntary transfer with an active pull, a linked ward stay and no transport yet.
+  // The linked stay lets the journey prove the patient's own bed is occupied after arrival.
+  const movementId = "WF-029";
+  const cadNumber = "CAD-GATE-0001";
   const movement = wardMovements.find((candidate) => candidate.id === movementId);
   expect(movement?.stage, `fixture assumption: ${movementId} is pulled`).toBe("pulled");
+  expect(movement?.pullExpiresAt, `fixture assumption: ${movementId} has an active pull`).toBeGreaterThan(NOW_ANCHOR);
+  expect(movement?.legalStatus, `fixture assumption: ${movementId} is voluntary`).toBe("Voluntary");
   expect(movement?.transport, `fixture assumption: ${movementId} has no transport booked`).toBeUndefined();
   const admissionId = movement!.admissionId;
   expect(admissionId, `fixture assumption: ${movementId} has a linked stay`).toBeTruthy();
@@ -304,8 +306,8 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   await expect(booking).toBeVisible();
   await page.getByTestId(`ward-ed-transport-provider-${movementId}`).selectOption("Patient transport service");
   await page.getByTestId(`ward-ed-transport-escort-no-${movementId}`).click();
-  await page.getByTestId(`ward-ed-transport-cad-number-${movementId}`).fill("CAD-GATE-0001");
-  await page.getByTestId(`ward-ed-transport-legal-status-involuntary-${movementId}`).click();
+  await page.getByTestId(`ward-ed-transport-cad-number-${movementId}`).fill(cadNumber);
+  await page.getByTestId(`ward-ed-transport-legal-status-voluntary-${movementId}`).click();
   await page.getByTestId(`ward-ed-transport-estimated-time-${movementId}`).fill("14:30");
   // Item 44 (30 Nov 2026 rulings): the day is asked only once the typed time has passed today.
   {
@@ -313,10 +315,11 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
     if (await day.isVisible()) await day.check();
   }
   await expectAccessible(page, testInfo, "ED transport booking, filled");
-  await page.getByTestId(`ward-ed-book-transport-confirm-${movementId}`).click();
+  const recordBooking = page.getByTestId(`ward-ed-book-transport-confirm-${movementId}`);
+  await expect(recordBooking).toBeEnabled();
+  await recordBooking.click();
   await expect(booking).toHaveCount(0);
-  // WF-004 has no examination yet, so once the booking is in the sheet pins "Record exam" as its next
-  // step and the handover stays in its Actions list, worded "Mark handover ready" (ed-screen-row-menu).
+  // The same person sheet can now record that the handover is ready.
   await personSheet.getByRole("button", { name: "Mark handover ready", exact: true }).click();
   await expectAccessible(page, testInfo, "ED person sheet after handover ready");
   await page.keyboard.press("Escape");
@@ -332,6 +335,7 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
     await expect(page.getByTestId("ward-officer-detail")).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   const detail = page.getByTestId("ward-officer-detail");
+  await expect(detail.getByTestId(`ward-officer-cad-number-${movementId}`)).toContainText(cadNumber);
   await expectAccessible(page, testInfo, "officer job detail");
   // Audit three #9 (r10): the transport-logged status shows on Details only when it clashes with the
   // legal status now ("…, Legal now …"); with no clash it sits on the Forms tab. So none here means no clash.
