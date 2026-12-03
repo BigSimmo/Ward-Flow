@@ -5,6 +5,7 @@ import { heldUntilExtendedLabel, pullExtensionChoices } from "@/components/ward-
 import { PULL_HOLD_MAX_TOTAL_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
+import { TRANSPORT_PROVIDERS } from "@/components/ward-management/ward-model";
 
 /** Feature 11 (Josh, 9 Nov 2026): Extend pull on a pulled bed. Synthetic journey only. */
 const now = 642;
@@ -80,6 +81,60 @@ describe("EXTEND_PULL", () => {
     expect(f.movement().pullExpiresAt).toBe(later + 60);
   });
 
+  it("refuses renewal at handover ready while transport is still booked", () => {
+    const f = pulledJourney();
+    f.send({
+      type: "BOOK_TRANSPORT",
+      role: "ed",
+      movementId: f.movementId,
+      provider: TRANSPORT_PROVIDERS[0],
+      transportLegalStatus: "voluntary",
+      escortRequired: false,
+    });
+    f.send({ type: "HANDOVER_READY", role: "ed", movementId: f.movementId });
+    const before = f.movement();
+    expect(before.stage).toBe("handover_ready");
+    expect(before.transport).toBeDefined();
+    const later = before.pullExpiresAt! + 30;
+    expect(pullExtensionChoices(before, later, f.state.configuration.pullHoldMinutes, f.state.admissions)).toEqual([]);
+    f.send({ type: "EXTEND_PULL", role: "coordinator", movementId: f.movementId, minutes: 60, now: later });
+    expect(f.state.rejections).toHaveLength(1);
+    expect(f.movement().pullExpiresAt).toBe(before.pullExpiresAt);
+    expect(f.movement().transport).toEqual(before.transport);
+    expect(f.movement().stage).toBe(before.stage);
+  });
+
+  it("offers handover-ready renewal only for an uncollected bed hold awaiting transport", () => {
+    const f = pulledJourney();
+    const handover = { ...f.movement(), stage: "handover_ready" as const };
+    const choices = (movement: typeof handover, admissions = f.state.admissions) =>
+      pullExtensionChoices(movement, now, f.state.configuration.pullHoldMinutes, admissions);
+    expect(choices(handover)).toContain(60);
+    expect(choices(handover, [])).toContain(60);
+    expect(
+      choices(
+        handover,
+        f.state.admissions.map((a) => (a.id === handover.admissionId ? { ...a, state: "occupied" } : a)),
+      ),
+    ).toEqual([]);
+    expect(choices({ ...handover, acceptedUnitId: undefined })).toEqual([]);
+    expect(choices({ ...handover, pullExpiresAt: undefined })).toEqual([]);
+    f.send({
+      type: "BOOK_TRANSPORT",
+      role: "ed",
+      movementId: f.movementId,
+      provider: TRANSPORT_PROVIDERS[0],
+      transportLegalStatus: "voluntary",
+      escortRequired: false,
+    });
+    const transport = f.movement().transport!;
+    expect(
+      pullExtensionChoices(f.movement(), now, f.state.configuration.pullHoldMinutes, f.state.admissions),
+    ).toContain(60);
+    expect(choices({ ...handover, transport: { ...transport, cancelledAt: now } })).toContain(60);
+    expect(choices({ ...handover, transport: { ...transport, cancelledAt: now, collectedAt: now } })).toEqual([]);
+  });
+
   it("refuses an extension past the operational maximum, and offers only the chips that fit", () => {
     const f = pulledJourney();
     // Default hold is 4 h; two 4 h extensions reach the 12 h maximum.
@@ -87,7 +142,9 @@ describe("EXTEND_PULL", () => {
     f.send({ type: "EXTEND_PULL", role: "coordinator", movementId: f.movementId, minutes: 240 });
     expect(f.state.rejections).toEqual([]);
     expect(f.movement().pullExpiresAt! - now).toBe(PULL_HOLD_MAX_TOTAL_MINUTES);
-    expect(pullExtensionChoices(f.movement(), now, f.state.configuration.pullHoldMinutes)).toEqual([]);
+    expect(pullExtensionChoices(f.movement(), now, f.state.configuration.pullHoldMinutes, f.state.admissions)).toEqual(
+      [],
+    );
     f.send({ type: "EXTEND_PULL", role: "coordinator", movementId: f.movementId, minutes: 60 });
     expect(f.state.rejections).toHaveLength(1);
     expect(f.movement().pullExtensions).toHaveLength(2);

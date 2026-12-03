@@ -274,6 +274,20 @@ describe("handoverBlockedReason", () => {
 });
 
 describe("bookTransportBlockedReason", () => {
+  it.each(["pulled", "handover_ready"] as const)("requires a current pull for a new booking at %s", (stage) => {
+    const hold = movement({ stage, pullExpiresAt: 640 });
+    expect(bookTransportBlockedReason(hold, undefined, 640)).toBeUndefined();
+    expect(bookTransportBlockedReason(hold, undefined, 641)).toMatch(/review the reservation/);
+    expect(bookTransportBlockedReason({ ...hold, pullExpiresAt: undefined }, undefined, 641)).toBeUndefined();
+    expect(bookTransportBlockedReason({ ...hold, transport: job() }, undefined, 641)).toMatch(/already has transport/);
+    expect(bookTransportBlockedReason({ ...hold, transport: { ...job(), cancelledAt: 639 } }, undefined, 641)).toMatch(
+      /review the reservation/,
+    );
+    expect(
+      bookTransportBlockedReason({ ...hold, transport: { ...job(), cancelledAt: 639 } }, undefined, 640),
+    ).toBeUndefined();
+  });
+
   it("blocks before a bed is pulled, and a second booking, with the exact text", () => {
     expect(bookTransportBlockedReason(movement(), "Alex Test")).toBe(
       "Alex Test has no bed pulled yet — transport can only be booked once a bed is pulled, or after handover is marked ready.",

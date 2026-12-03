@@ -30,7 +30,11 @@ import {
   PULL_HOLD_EXTENSION_MINUTES,
   PULL_HOLD_MAX_TOTAL_MINUTES,
 } from "@/components/ward-management/ward-operational-defaults";
-import { extendedPullExpiry, pullExtensionChoices } from "@/components/ward-management/ward-bed-hold-extension";
+import {
+  extendedPullExpiry,
+  canExtendPullAtStage,
+  pullExtensionChoices,
+} from "@/components/ward-management/ward-bed-hold-extension";
 import { movementBedReservation, pendingNumberedReservations } from "./ward-movement-bed-hold";
 import { chooseBedNumber, endPreparationForSeatedBed } from "./ward-bed-numbers";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
@@ -463,7 +467,7 @@ export function reducePlacementEvent(
       if (movement.closure) {
         return reject(state, event, `cannot extend a pull for a closed movement (${movement.closure.reason})`);
       }
-      if (movement.stage !== "pulled" || movement.pullExpiresAt === undefined) {
+      if (!canExtendPullAtStage(movement, state.admissions) || movement.pullExpiresAt === undefined) {
         return reject(state, event, "EXTEND_PULL needs a bed that is pulled now");
       }
       if (movement.transport?.collectedAt !== undefined) {
@@ -481,7 +485,11 @@ export function reducePlacementEvent(
       }
       // The same rule the "Extend hold" chips read (`ward-bed-hold-extension.ts`). A lapsed hold is extended
       // from now, so the added time is never already spent.
-      if (!pullExtensionChoices(movement, event.now, state.configuration.pullHoldMinutes).includes(event.minutes)) {
+      if (
+        !pullExtensionChoices(movement, event.now, state.configuration.pullHoldMinutes, state.admissions).includes(
+          event.minutes,
+        )
+      ) {
         return reject(
           state,
           event,

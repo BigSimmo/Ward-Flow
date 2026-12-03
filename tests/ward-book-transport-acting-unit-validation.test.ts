@@ -53,7 +53,13 @@ function sentByCommunityTeam(state: WardFlowState, movementId: string, teamName:
 
 function heldBedMovement() {
   const state = seedWardFlowState();
-  const movement = state.movements.find((candidate) => candidate.stage === "pulled");
+  const movement = state.movements.find(
+    (candidate) =>
+      candidate.stage === "pulled" &&
+      !candidate.transport &&
+      candidate.pullExpiresAt !== undefined &&
+      candidate.pullExpiresAt >= NOW,
+  );
   expect(movement, "the fixture must hold a movement with a bed held, or nothing here is exercised").toBeDefined();
   return { state, movementId: movement!.id };
 }
