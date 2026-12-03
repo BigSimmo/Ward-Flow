@@ -174,6 +174,14 @@ const nextConfig: NextConfig = {
           enforce: true,
           priority: 25,
         },
+        // The root error card and desk controls share the same class recipes on first load.
+        wfControlRecipes: {
+          test: /[\\/]src[\\/](components[\\/]primitive-recipes[\\/]recipes|lib[\\/](cn|tailwind-merge))\.ts$/,
+          name: "wf-control-recipes",
+          chunks: "all",
+          enforce: true,
+          priority: 25,
+        },
         wfOverlayRoot: {
           test: /[\\/]src[\\/]components[\\/]wf[\\/](sheet-focus|overlay-root)\.tsx?$/,
           name: "wf-overlay-root",
@@ -214,6 +222,15 @@ const nextConfig: NextConfig = {
           test: /[\\/]src[\\/]components[\\/]ward-management[\\/]statistics[\\/]statistics-share\.tsx$/,
           name: "statistics-shared",
           chunks: statisticsRouteChunk,
+          enforce: true,
+          priority: 25,
+        },
+        // These six icons recur in the shell and error controls. The compiler runtime also
+        // appears in the loading, error and layout chunks. Keep one copy with the shared client.
+        shellIconsAndCompiler: {
+          test: /[\\/]node_modules[\\/](lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/](check|chevron-down|chevron-right|lock|refresh-cw|triangle-exclamation-point)\.mjs|(?:next[\\/]dist[\\/]compiled[\\/])?react(?:-experimental)?[\\/](compiler-runtime|cjs[\\/]react-compiler-runtime\.production)\.js)$/,
+          name: "next-client-shared",
+          chunks: "all",
           enforce: true,
           priority: 25,
         },

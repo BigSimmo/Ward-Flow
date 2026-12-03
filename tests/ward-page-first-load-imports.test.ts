@@ -104,6 +104,22 @@ describe("first-load imports", () => {
     expect(browser.wfDeskShared.test.test(`/app/${WM}/shell/ward-prototype-footer.module.css`)).toBe(false);
     expect(browser.wfDeskShared.test.test(`/app/${WM}/ward-role-gate-extra.tsx`)).toBe(false);
 
+    for (const file of ["components/primitive-recipes/recipes", "lib/cn", "lib/tailwind-merge"]) {
+      expect(browser.wfControlRecipes.test.test("/app/src/" + file + ".ts")).toBe(true);
+    }
+    expect(browser.wfControlRecipes.test.test("/app/src/components/primitive-recipes/feedback.tsx")).toBe(false);
+
+    expect(browser.shellIconsAndCompiler.name).toBe("next-client-shared");
+    for (const file of [
+      "/app/node_modules/next/dist/compiled/react/compiler-runtime.js",
+      "/app/node_modules/next/dist/compiled/react/cjs/react-compiler-runtime.production.js",
+      "/app/node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs",
+      "/app/node_modules/lucide-react/dist/esm/icons/chevron-right.mjs",
+    ]) {
+      expect(browser.shellIconsAndCompiler.test.test(file), file).toBe(true);
+    }
+    expect(browser.shellIconsAndCompiler.test.test("/app/node_modules/lucide-react/dist/esm/icons/x.mjs")).toBe(false);
+
     expect(browser.nextClientShared.name).toBe("next-client-shared");
     expect(browser.nextClientShared.enforce).toBe(true);
     for (const file of [
@@ -114,7 +130,7 @@ describe("first-load imports", () => {
       "/app/node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs",
     ])
       expect(browser.nextClientShared.test.test(file), file).toBe(true);
-    // Never an icon or lucide's whole-library barrel.
+    // Other icons and the whole-library barrel keep their ordinary splitting.
     expect(browser.nextClientShared.test.test("/app/node_modules/lucide-react/dist/esm/icons/x.mjs")).toBe(false);
     expect(browser.nextClientShared.test.test("/app/node_modules/lucide-react/dist/esm/lucide-react.mjs")).toBe(false);
 
