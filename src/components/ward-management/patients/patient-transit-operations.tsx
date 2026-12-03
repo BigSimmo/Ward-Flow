@@ -92,7 +92,7 @@ import {
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
-import { calendarDateOf } from "@/components/ward-management/ward-clock";
+import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
 import {
   pullHoldStatusLine,
   pullHoldSummary,
@@ -252,6 +252,22 @@ export function PatientTransitOperations({
     });
   };
   const [arriveCheck, setArriveCheck] = useState(false);
+  // One raise for Confirm arrival: the fit to travel reason when one was asked, or the typed late
+  // time of an arrival done on paper during a recorded outage (D-339 item 3).
+  const recordArrival = (
+    destinationId: string,
+    extra: { exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason }; happenedAt?: Instant },
+  ) => {
+    noteAttempt();
+    dispatch({
+      type: "PATIENT_ARRIVED",
+      role: routeRole,
+      now,
+      movementId: movement.id,
+      ...(routeRole === "ward" ? { actingUnitId: destinationId } : {}),
+      ...extra,
+    });
+  };
   // A34: the one transport booking form's answers, kept until the save is accepted (audit 24-3 SV-5).
   const [bookingAnswers, setBookingAnswers] = useState<TransportBookingAnswers>(BLANK_TRANSPORT_BOOKING);
   const [bookingLegalReason, setBookingLegalReason] = useState<TransportExceptionReason | "">("");
@@ -1220,16 +1236,10 @@ export function PatientTransitOperations({
                   wardName={destination.name}
                   comingFrom={sourceWardName(movement, admissions, units) ?? originName(movement)}
                   onClose={() => setArriveConfirm(false)}
-                  onConfirm={() => {
+                  enteredLate
+                  onConfirm={(late) => {
                     setArriveConfirm(false);
-                    noteAttempt();
-                    dispatch({
-                      type: "PATIENT_ARRIVED",
-                      role: routeRole,
-                      now,
-                      movementId: movement.id,
-                      ...(routeRole === "ward" ? { actingUnitId: destination.id } : {}),
-                    });
+                    recordArrival(destination.id, late);
                   }}
                   testId="ward-patient-arrival-identity"
                 />
@@ -1241,15 +1251,7 @@ export function PatientTransitOperations({
                   onClose={() => setArriveCheck(false)}
                   onConfirm={(reason) => {
                     setArriveCheck(false);
-                    noteAttempt();
-                    dispatch({
-                      type: "PATIENT_ARRIVED",
-                      role: routeRole,
-                      now,
-                      movementId: movement.id,
-                      ...(routeRole === "ward" ? { actingUnitId: destination.id } : {}),
-                      exception: { gaps: arrivalGaps(movement), reason },
-                    });
+                    recordArrival(destination.id, { exception: { gaps: arrivalGaps(movement), reason } });
                   }}
                   testId="ward-patient-arrive-check"
                 />
