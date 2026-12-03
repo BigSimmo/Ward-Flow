@@ -106,7 +106,7 @@ const SIGNED_BY_JOSH_9_NOV = { status: "signed", signedBy: "Josh (product owner)
 /** Josh chose 24 hours for an old downtime pack on 10 Nov 2026 (decision card, Batch 4 item 24, D-135). */
 const SIGNED_BY_JOSH_10_NOV = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-11-10" } as const;
 
-/** Josh ruled the 48 hour no-expected-date prompt on 1 Dec 2026 (D-334 item 4). */
+/** Josh ruled the 48 hour no-expected-date prompt on 1 Dec 2026 (D-339 item 4). */
 const SIGNED_BY_JOSH_1_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-01" } as const;
 
 /**
@@ -566,7 +566,7 @@ export const CLINICAL_VALUES = {
     unit: "days",
   },
   noExpectedDatePrompt: {
-    // D-334 item 4 (Josh, 1 Dec 2026): a prompt only, never a hard stop, anywhere.
+    // D-339 item 4 (Josh, 1 Dec 2026): a prompt only, never a hard stop, anywhere.
     ...SIGNED_BY_JOSH_1_DEC,
     name: "Stay with no expected discharge date prompted to record one, from",
     group: "Discharge, leave and absence",

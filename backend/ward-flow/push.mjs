@@ -151,7 +151,7 @@ export const OFFICER_PATH = "/bedchart/transport/officer";
  * identifier can reach the payload even if a caller passes a fuller object. A desk hears one kind
  * (engine `scopedActNowAlerts`): act-now rows, an officer's jobs or a community team's updates.
  * `waiting` (optional, act-now only) is the desk's current total of act-now rows; the title then
- * says that total, not the batch size (D-334 item 1). A bare number only, no identifier.
+ * says that total, not the batch size (D-339 item 1). A bare number only, no identifier.
  */
 export function pushPayload(alerts, waiting) {
   const count = alerts.length;

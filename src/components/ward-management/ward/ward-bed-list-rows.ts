@@ -6,7 +6,7 @@ import type { WardScreenBed } from "./ward-screen-derivations";
 
 /**
  * One printed bed list row, in words (Tier 1 item 9). The ward's printed bed list and the downtime
- * pack's bed-by-bed list (D-334 item 7) both read these, so the two papers cannot disagree. Every
+ * pack's bed-by-bed list (D-339 item 7) both read these, so the two papers cannot disagree. Every
  * time is dated, never "tomorrow": a paper copy may be read days later. Legal times are only as
  * typed ("Ends 15:42"), never a running figure.
  */

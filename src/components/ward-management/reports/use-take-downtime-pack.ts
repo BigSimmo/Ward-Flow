@@ -33,7 +33,7 @@ export function primeBedListRows(rows: BedListRows): void {
  * The bed-by-bed list reads the ward roster, which every screen's shell does not otherwise need, so it
  * loads on its own after first paint (phone size limits). The downtime screen primes it, so a pack taken
  * there always has it. A background pack taken in the first moments elsewhere carries the bed counts
- * only, as before D-334 item 7, and the next hourly pack has the list.
+ * only, as before D-339 item 7, and the next hourly pack has the list.
  */
 function useBedListRows(): BedListRows | null {
   const [rows, setRows] = useState<BedListRows | null>(() => loadedBedListRows);
@@ -91,7 +91,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
     "plannedAdmissions",
     "dayZero",
   );
-  // D-334 item 7: the bed-by-bed list reads the ward screen's own roster inputs.
+  // D-339 item 7: the bed-by-bed list reads the ward screen's own roster inputs.
   const thresholds = useDueSoonThresholds();
   const criteriaLedOn = useWardFeatureFlag("top25-criteria-led-discharge");
   const bedListRows = useBedListRows();
@@ -140,7 +140,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
         now,
         // Surname first (D-83): "Family, Given · UMRN", the one identity line (bug list row 17).
         identify: (subject) => patientIdentityLine(patientOf(subject)),
-        // D-334 item 7: who is in each of the desk's own beds, as the ward's printed bed list shows.
+        // D-339 item 7: who is in each of the desk's own beds, as the ward's printed bed list shows.
         ...(bedListRows
           ? {
               bedList: (unit: Unit) =>

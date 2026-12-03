@@ -1425,7 +1425,7 @@ export function PatientNowScreen({
           onOpenForms={() => openTab("documents")}
           tabValue={activeTab}
         />
-        {/* D-334 item 2: the "Restricted record" banner is removed until the privacy officer defines it (D-311). */}
+        {/* D-339 item 2: the "Restricted record" banner is removed until the privacy officer defines it (D-311). */}
 
         {/* Phone (Josh, 12 Oct 2026): the record tabs pin under the phone header, as Home's queue
             switch does. They sit in the page column beside the record they pin over. */}

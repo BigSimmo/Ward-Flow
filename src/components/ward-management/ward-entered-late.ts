@@ -3,7 +3,7 @@ import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/w
 import type { OutageWindowRecord } from "@/components/ward-management/ward-outage-catch-up";
 
 /**
- * ENTERED LATE (D-334 item 3, Josh, 1 Dec 2026). After a recorded outage, a person may type the real
+ * ENTERED LATE (D-339 item 3, Josh, 1 Dec 2026). After a recorded outage, a person may type the real
  * time an admission, a discharge or a ward transfer happened on paper. The event keeps its own `now`
  * (when it was entered) and adds `happenedAt`; the patient's timeline facts (arrived, left) use
  * `happenedAt`. History shows "Entered late, happened at 2:10 am" beside the entry time.
@@ -12,7 +12,7 @@ import type { OutageWindowRecord } from "@/components/ward-management/ward-outag
  * inside a window the coordinator recorded ("We were down from __ to __") and never later than now.
  */
 
-/** The typed field shows only for an outage that ended this recently (D-334 item 3). */
+/** The typed field shows only for an outage that ended this recently (D-339 item 3). */
 export const ENTERED_LATE_OFFER_MINUTES = 24 * 60;
 
 /** The label on the optional time field in the arrival, discharge and transfer dialogs. */
@@ -108,7 +108,7 @@ export function enteredLateBlock(
   return undefined;
 }
 
-/** D-334 item 3: a "they have arrived" step, with the typed real time when one was given. */
+/** D-339 item 3: a "they have arrived" step, with the typed real time when one was given. */
 export function arrivedEvent(
   base: { role: WardFlowRole; now: Instant; movementId: string; actingUnitId: string },
   happenedAt?: Instant,

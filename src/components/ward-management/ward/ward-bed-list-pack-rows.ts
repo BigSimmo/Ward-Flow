@@ -12,7 +12,7 @@ type WardBedListInputs = Omit<Parameters<typeof wardBedRoster>[0], "unit" | "uni
 };
 
 /**
- * D-334 item 7: the bed-by-bed rows for one ward, from the same roster the ward's Every bed card
+ * D-339 item 7: the bed-by-bed rows for one ward, from the same roster the ward's Every bed card
  * and printed bed list read (`wardBedRoster`), with the ward's own lists picked as its screen picks
  * them (`useWardUnitQueues`, `useWardScreenFigures`). For the downtime pack, kept in tab memory only.
  */

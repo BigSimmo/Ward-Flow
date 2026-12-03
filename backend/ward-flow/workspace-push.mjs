@@ -323,7 +323,7 @@ export function createPushDelivery({
         // would keep an expired cover's earlier scope while the base desk remains active.
         const sendingAccesses = await deskAccesses(pool, eligibleDesks, sendingAt);
         const sendingItems = new Map();
-        // D-334 item 1: the desk's current total of act-now rows, for the push words.
+        // D-339 item 1: the desk's current total of act-now rows, for the push words.
         const sendingWaiting = new Map();
         for (const [deskId, access] of sendingAccesses) {
           const own = engine.scopedActNowAlerts(world, access, sendingAt);

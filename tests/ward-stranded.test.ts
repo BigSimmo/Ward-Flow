@@ -63,7 +63,7 @@ describe("stranded-patient prompts", () => {
     expect(strandedFlags([stay(0)], NOW)).toEqual([]);
   });
 
-  it("D-334 item 4: prompts at 48 hours with no expected date, not before, and never blocks", () => {
+  it("D-339 item 4: prompts at 48 hours with no expected date, not before, and never blocks", () => {
     const at = (hours: number) => (base().arrivedAt === null ? base() : { ...base(), arrivedAt: NOW - hours * 60 });
     expect(NO_EXPECTED_DATE_PROMPT_HOURS).toBe(48);
     expect(needsExpectedDatePrompt(at(47), NOW)).toBe(false);

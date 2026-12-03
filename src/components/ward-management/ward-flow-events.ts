@@ -175,7 +175,7 @@ export type WardFlowEvent =
       expectedRevision: number;
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
-      /** D-334 item 3: when they really left, typed after a recorded outage. `now` stays the entry time. */
+      /** D-339 item 3: when they really left, typed after a recorded outage. `now` stays the entry time. */
       happenedAt?: Instant;
       bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
@@ -186,7 +186,7 @@ export type WardFlowEvent =
       admissionId: string;
       expectedDischargeAt: Instant;
       actingUnitId?: string;
-      /** D-334 item 4: optional reason for moving the date, from `DELAYED_DISCHARGE_REASONS`. */
+      /** D-339 item 4: optional reason for moving the date, from `DELAYED_DISCHARGE_REASONS`. */
       reason?: DelayedDischargeReason;
     }
   | {
@@ -541,7 +541,7 @@ export type WardFlowEvent =
       /** Audit r1 item 4: arrived with no transport leg and fit to travel not recorded, and why. */
       exception?: TransportExceptionInput;
       /**
-       * D-334 item 3: when they really arrived (an admission or a ward transfer), typed after a
+       * D-339 item 3: when they really arrived (an admission or a ward transfer), typed after a
        * recorded outage. `now` stays the entry time. See `ward-entered-late.ts`.
        */
       happenedAt?: Instant;

@@ -571,7 +571,7 @@ export function wardLiveFormAlerts({
       actionTarget: "discharges" as const,
     })),
     // R-HOME-11 and Demo-Rules-RV1b-7 (Josh, 14 Nov 2026): a quiet, words-only prompt after the
-    // 48 hour line (D-334 item 4, was the seven-day line). It blocks nothing and clears when a discharge plan (expected date) is recorded.
+    // 48 hour line (D-339 item 4, was the seven-day line). It blocks nothing and clears when a discharge plan (expected date) is recorded.
     ...(longStayNoPlanCount > 0
       ? [
           {

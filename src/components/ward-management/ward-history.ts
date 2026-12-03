@@ -368,7 +368,7 @@ export function buildHistoryEntry(event: WardFlowEvent, now: Instant): WardHisto
   // H1 (D-210 (Josh, 14 Nov 2026), ruling 1): a step that waited shows the time it was done and when it was sent.
   const sentAt = Reflect.get(event, "sentAt");
   const offline = Number.isSafeInteger(sentAt) ? `${wording} (${enteredOfflineNote(sentAt as number, now)})` : wording;
-  // D-334 item 3: a step typed in after an outage shows when it really happened beside its entry time.
+  // D-339 item 3: a step typed in after an outage shows when it really happened beside its entry time.
   const happenedAt = readHappenedAt(event);
   const summary = happenedAt === null ? offline : `${offline}. ${enteredLateNote(happenedAt, now)}`;
 

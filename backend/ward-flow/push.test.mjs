@@ -129,7 +129,7 @@ test("the payload carries a count, a site and the Alerts path only", () => {
   );
 });
 
-test("act-now push says the desk's current total waiting, not the batch size (D-334 item 1)", () => {
+test("act-now push says the desk's current total waiting, not the batch size (D-339 item 1)", () => {
   const batch = [{ id: "x", site: "Royal Perth Hospital", kind: "act-now" }];
   const payload = pushPayload(batch, 4);
   assert.equal(payload.title, "BedChart: 4 act now items waiting");

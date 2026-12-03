@@ -11,7 +11,7 @@ export type WardSharedSave = {
   retry: () => void;
   /** D-151: `unitId:bedNumber` of each bed a save waiting on this page will change. */
   waitingBeds?: readonly string[];
-  /** D-334 item 6: how many saves wait on this page (the one going plus those queued behind it). */
+  /** D-339 item 6: how many saves wait on this page (the one going plus those queued behind it). */
   pendingCount?: number;
 };
 

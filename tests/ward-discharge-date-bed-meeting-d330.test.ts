@@ -35,7 +35,7 @@ function stay(overrides: Partial<Admission>): Admission {
   };
 }
 
-describe("D-334 item 5: discharges today and tomorrow", () => {
+describe("D-339 item 5: discharges today and tomorrow", () => {
   const seed = seedWardFlowState();
   const today = dayOf(NOW);
   const rows = (admissions: Admission[], releases: BedRelease[] = []) =>
@@ -106,7 +106,7 @@ describe("D-334 item 5: discharges today and tomorrow", () => {
   });
 });
 
-describe("D-334 item 3: held-up rows say how late and when to escalate", () => {
+describe("D-339 item 3: held-up rows say how late and when to escalate", () => {
   it("adds past-date hours and the escalation time to a held-up stay", () => {
     const state = seedWardFlowState();
     const admissions = [
@@ -122,7 +122,7 @@ describe("D-334 item 3: held-up rows say how late and when to escalate", () => {
   });
 });
 
-describe("D-334 item 4: an optional reason for moving the date", () => {
+describe("D-339 item 4: an optional reason for moving the date", () => {
   it("stores the reason in the trail and keeps older trails valid", () => {
     const trail = nextDischargeDateTrail(undefined, 1000, 2000, 1500, "NDIS");
     expect(trail?.revisions[0]).toMatchObject({ previousExpectedAt: 1000, expectedAt: 2000, reason: "NDIS" });

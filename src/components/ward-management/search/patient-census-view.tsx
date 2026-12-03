@@ -621,7 +621,7 @@ const CensusTableRow = memo(function CensusTableRow({
             <span className={styles.truncate}>
               <Marked text={row.name} needle={needle} />
             </span>
-            {/* D-334 item 2: no "Restricted" label. */}
+            {/* D-339 item 2: no "Restricted" label. */}
           </b>
           <span>
             <span className={styles.mono}>

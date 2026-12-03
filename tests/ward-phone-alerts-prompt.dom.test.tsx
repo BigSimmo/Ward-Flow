@@ -13,7 +13,7 @@ import {
 } from "@/components/ward-management/shell/ward-phone-push";
 import { ToastProvider } from "@/components/wf";
 
-/** D-334 item 1: the sign-in prompt and the Alerts line. D-334 item 2: the privacy label is gone. */
+/** D-339 item 1: the sign-in prompt and the Alerts line. D-339 item 2: the privacy label is gone. */
 
 const hook = vi.hoisted(() => ({ state: "off" as string, setPhone: vi.fn(async () => "on" as const) }));
 vi.mock("@/components/ward-management/shell/ward-phone-push-switch", () => ({
@@ -118,7 +118,7 @@ describe("the Alerts line", () => {
   });
 });
 
-describe("the privacy label (D-334 item 2)", () => {
+describe("the privacy label (D-339 item 2)", () => {
   const files = [
     "search/census-print.tsx",
     "search/patient-census.ts",

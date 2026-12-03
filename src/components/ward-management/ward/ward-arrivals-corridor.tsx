@@ -168,7 +168,7 @@ export function WardArrivalsCorridor({
   const confirmArrival = (
     movement: Movement,
     exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason },
-    /** D-334 item 3: the typed real time of an arrival done on paper during a recorded outage. */
+    /** D-339 item 3: the typed real time of an arrival done on paper during a recorded outage. */
     happenedAt?: number,
   ) => {
     priorRejectionCountRef.current = rejections.length;

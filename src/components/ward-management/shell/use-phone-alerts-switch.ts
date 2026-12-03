@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * D-334 item 1: the one "turn phone alerts on" action, for the sign-in prompt and the Alerts screen
+ * D-339 item 1: the one "turn phone alerts on" action, for the sign-in prompt and the Alerts screen
  * line. It runs the same flow as the Settings "Alerts on this device" switch (`changeDeviceAlerts`),
  * so the answer to the browser, the toast and the server record all match.
  */

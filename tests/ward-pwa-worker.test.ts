@@ -457,7 +457,7 @@ describe("what a push may show (PS-13)", () => {
   });
 
   it.each([
-    ["the desk's total waiting (D-334 item 1)", [{ id: "x", site: "Royal Perth Hospital", kind: "act-now" }], 4],
+    ["the desk's total waiting (D-339 item 1)", [{ id: "x", site: "Royal Perth Hospital", kind: "act-now" }], 4],
     ["a Pull now", [{ id: "p", site: "Royal Perth Hospital", kind: "pull-now" }], undefined],
     [
       "two Pull now requests",

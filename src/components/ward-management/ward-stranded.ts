@@ -10,7 +10,7 @@ import type { BedRelease } from "@/components/ward-management/ward-model";
  * A GENTLE PROMPT, NOT A JUDGEMENT. Two recorded facts are read and nothing is inferred:
  *
  *   - `no-expected-date` — somebody has been in the bed for at least 48 hours
- *     (`NO_EXPECTED_DATE_PROMPT_HOURS`, D-334 item 4; it was the seven-day long-stay line) and the
+ *     (`NO_EXPECTED_DATE_PROMPT_HOURS`, D-339 item 4; it was the seven-day long-stay line) and the
  *     ward has recorded no expected discharge date.
  *   - `ready-but-waiting` — the ward has recorded a hold whose cause sits outside the ward:
  *     accommodation, a placement, a receiving service, family or carer arrangements, or a funding
@@ -29,7 +29,7 @@ import type { BedRelease } from "@/components/ward-management/ward-model";
 export const LONG_STAY_PROMPT_DAYS = CLINICAL_VALUES.longStayPrompt.value;
 
 /**
- * D-334 item 4 (Josh, 1 Dec 2026): a stay with no expected discharge date is prompted once it is
+ * D-339 item 4 (Josh, 1 Dec 2026): a stay with no expected discharge date is prompted once it is
  * this many hours old. A prompt only: nothing is blocked. Instants are minutes.
  */
 export const NO_EXPECTED_DATE_PROMPT_HOURS = CLINICAL_VALUES.noExpectedDatePrompt.value;

@@ -486,7 +486,7 @@ export function reduceProtectedRecordEvent(
   if (!isLeavingDestination(event.leavingDestination)) return deny("invalid-payload");
   if (admission.state !== "occupied") return deny("transition");
   if (admission.arrivedAt !== null && event.now < admission.arrivedAt) return deny("invalid-payload");
-  // D-334 item 3: a discharge done on paper during a recorded outage may carry its real time.
+  // D-339 item 3: a discharge done on paper during a recorded outage may carry its real time.
   const lateRefusal = enteredLateRefusal(state, event.happenedAt, event.now, {
     at: admission.arrivedAt,
     message: "The time they left cannot be before they arrived",

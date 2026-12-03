@@ -808,7 +808,7 @@ function auditRows(
   return rows;
 }
 
-/** D-334 item 3: an arrival or discharge entered late names when it really happened. */
+/** D-339 item 3: an arrival or discharge entered late names when it really happened. */
 function auditLateNote(event: AuditEvent): string {
   const happenedAt = event.outcome === "accepted" ? readHappenedAt(event.details) : null;
   const at = finite(event.at);
@@ -937,7 +937,7 @@ export function patientChronology(input: ChronologyInput): PatientChronology {
     const action = !entry.accepted
       ? `${wording} (refused)`
       : `${sentAt !== null && at !== null ? `${wording} (${enteredOfflineNote(sentAt, at)})` : wording}${
-          // D-334 item 3: a step typed in after an outage names when it really happened.
+          // D-339 item 3: a step typed in after an outage names when it really happened.
           late !== null && at !== null ? `. ${enteredLateNote(late, at)}` : ""
         }`;
     drafts.push({

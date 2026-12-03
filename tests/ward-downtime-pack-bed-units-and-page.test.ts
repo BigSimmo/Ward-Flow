@@ -41,7 +41,7 @@ describe("downtime pack ward list", () => {
   });
 });
 
-/** D-334 item 7: the pack carries the bed-by-bed list of the desk's own wards, and none for an ED desk. */
+/** D-339 item 7: the pack carries the bed-by-bed list of the desk's own wards, and none for an ED desk. */
 describe("downtime pack bed-by-bed list", () => {
   const state = seedWardFlowState();
   const dayZero = demoDayZero(new Date("2026-10-19T00:00:00Z"));

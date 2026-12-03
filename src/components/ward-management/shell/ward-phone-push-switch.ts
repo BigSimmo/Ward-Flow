@@ -28,7 +28,7 @@ function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
 
 /**
  * Every mounted switch hears a change made through another (the sign-in prompt and the Alerts screen
- * line can be up together, D-334 item 1), so none keeps showing the old on or off.
+ * line can be up together, D-339 item 1), so none keeps showing the old on or off.
  */
 const settledListeners = new Set<(api: PhonePushApi, state: PhonePushState) => void>();
 
