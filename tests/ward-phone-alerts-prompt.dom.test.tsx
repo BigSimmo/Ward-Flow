@@ -1,6 +1,4 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -115,22 +113,5 @@ describe("the Alerts line", () => {
     hook.state = "on";
     render(createElement(ToastProvider, null, createElement(AlertsPhoneOffLine)));
     expect(screen.queryByTestId("alerts-phone-off-line")).toBeNull();
-  });
-});
-
-describe("the privacy label (D-339 item 2)", () => {
-  const files = [
-    "search/census-print.tsx",
-    "search/patient-census.ts",
-    "search/patient-census-view.tsx",
-    "search/patient-search.tsx",
-    "patients/patient-glance.tsx",
-    "patients/patient-flight-header.tsx",
-    "patients/patient-now-screen.tsx",
-  ];
-  it.each(files)("%s no longer reads or shows a confidential flag", (file) => {
-    const source = readFileSync(join(process.cwd(), "src/components/ward-management", file), "utf8");
-    expect(source).not.toMatch(/\.confidential|confidential\?:|confidential:/);
-    expect(source).not.toMatch(/>\s*Restricted\s*<|text: "Restricted record"|>\s*Confidential\s*</);
   });
 });

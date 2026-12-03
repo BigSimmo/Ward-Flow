@@ -45,6 +45,12 @@ const MAX_TODO = 9;
 /** Files Josh ruled on (rule 4 only), relative to WARD_DIR, and the ruling. */
 const RULED_ON: ReadonlyArray<{ file: string; name: RegExp; ruling: string }> = [
   {
+    file: "ward-entered-late.ts",
+    name: /^ENTERED_LATE_OFFER_MINUTES$/,
+    ruling:
+      "D-339 item 3 (1 Dec 2026): the optional happened-at time is offered for a day after a recorded outage; a data-entry window, not a clinical limit.",
+  },
+  {
     file: "use-ward-supabase-shared.ts",
     name: /^HIDDEN_TAB_ALERTS_POLL_MS$/,
     ruling: "D-300 item 15 (30 Nov 2026): desktop alerts keep checking about once a minute in a background tab.",

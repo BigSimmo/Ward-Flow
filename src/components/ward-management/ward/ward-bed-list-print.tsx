@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
 import type { Unit } from "@/components/ward-management/ward-model";
 
-import { bedListRow } from "./ward-bed-list-rows";
+import { bedListRow } from "@/components/ward-management/ward-bed-list-rows";
 import type { WardScreenBed } from "./ward-screen-derivations";
 import styles from "./ward-bed-list-print.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";

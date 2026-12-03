@@ -3,7 +3,7 @@ import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { LeaveBed, Unit } from "@/components/ward-management/ward-model";
 
 import { bedListRow, type BedListRow } from "./ward-bed-list-rows";
-import { wardBedRoster } from "./ward-screen-derivations";
+import { wardBedRoster } from "./ward/ward-screen-derivations";
 
 // Its own file so only the downtime pack loads it: the ward's printed bed list needs `bedListRow` alone.
 type WardBedListInputs = Omit<Parameters<typeof wardBedRoster>[0], "unit" | "unitLeaveBeds" | "states" | "accepted"> & {

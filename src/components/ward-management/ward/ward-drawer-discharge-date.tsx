@@ -10,7 +10,7 @@ import { useWardRaise } from "../ward-flow-raise";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { DISCHARGE_DAYS, dayOptionLabel, typedTimeToInstant } from "../patients/patient-ward-change-card";
-import { DischargeDateMoveReason } from "./discharge-date-move-reason";
+import { DischargeDateMoveReason } from "@/components/ward-management/discharge-date-move-reason";
 import type { DelayedDischargeReason } from "../ward-admissions";
 import styles from "./ward-drawer-discharge-date.module.css";
 

@@ -94,6 +94,8 @@ const LIST_FOR_TYPE: Readonly<Record<string, string>> = {
   // Stream A, 9 Oct 2026: SNOOZE_INBOX_ITEM's closed snooze-reason list.
   InboxSnoozeReason: "SNOOZE_REASON_IDS",
   DischargeDelayClearReason: "DISCHARGE_DELAY_CLEAR_REASONS",
+  // D-339 extra (3 Dec 2026): UPDATE_EXPECTED_DISCHARGE's optional reason for moving the date.
+  DelayedDischargeReason: "DELAYED_DISCHARGE_REASONS",
   // Smart features idea 7 (19 Oct 2026): CLOSE_WARD_TO_ADMISSIONS's fixed closure reasons.
   WardClosureReason: "WARD_CLOSURE_REASON_IDS",
   // RECORD_LEGAL_FORM_EXPIRY's optional `correction.reason` (23 Oct 2026): fixed paper-correction reasons.

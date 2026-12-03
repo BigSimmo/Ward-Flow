@@ -2,7 +2,7 @@ import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { formatSheetMoment, type Instant, isClockBreached } from "@/components/ward-management/ward-clock";
 import { observationSummary } from "@/components/ward-management/ward-observation";
 
-import type { WardScreenBed } from "./ward-screen-derivations";
+import type { WardScreenBed } from "./ward/ward-screen-derivations";
 
 /**
  * One printed bed list row, in words (Tier 1 item 9). The ward's printed bed list and the downtime

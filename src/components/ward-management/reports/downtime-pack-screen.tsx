@@ -71,7 +71,7 @@ import { DowntimeRecordOutage } from "./downtime-pack-record-outage";
 import { nextDowntimePackAt } from "./downtime-pack-schedule";
 import { useRecordDowntimePackPrint } from "./downtime-pack-print-hook";
 import { primeBedListRows, useTakeDowntimePack } from "./use-take-downtime-pack";
-import { wardBedListRows } from "@/components/ward-management/ward/ward-bed-list-pack-rows";
+import { wardBedListRows } from "@/components/ward-management/ward-bed-list-pack-rows";
 import { reportDay, reportMoment } from "./report-parts";
 import { FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-ended";
 import topTitle from "../shell/page-top-title.module.css";

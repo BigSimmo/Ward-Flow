@@ -345,6 +345,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-329](#d-329-six-wording-and-alert-rulings-from-the-1-december-audits-1-december-2026)                                                                                 | Six wording and alert rulings from the audits                                                                 | Active                                           |
 | [D-330](#d-330-mechanism-review-five-answers-and-the-top-ten-build-1-december-2026)                                                                                      | Mechanism review: five answers and top-ten build                                                              | Active                                           |
 | [D-331](#d-331-admin-and-features-audit-fixes-support-link-training-prints-ed-band-whats-new-weekly-audit-list-2-december-2026)                                          | Admin and features audit fixes                                                                                | Active                                           |
+| [D-339](#d-339-outage-phone-alert-privacy-label-discharge-date-and-bed-meeting-rulings-1-december-2026)                                                                  | Outage, phone alert, privacy label, discharge date and bed meeting rulings                                    | Active                                           |
 
 ---
 
@@ -3605,4 +3606,4 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audit found the offline notice naming paper that may not exist, a pack that could not say who is in each bed, phone alerts that went quiet without telling anyone, and gaps against common discharge and huddle practice.
 - **Boundary:** (3) keeps D-135's "nothing guessed": the time is typed by a person and the entry time is kept beside it. D-72 (pack in tab memory only) and D-129 (push a prompt only) stand. Mock-up shots before the PR is marked ready. Synthetic data only.
 
-The next free number is D-340. D-332 to D-338 are claimed by open PRs.
+The next free number is D-340. D-332 is claimed by open PR #1762. D-333 is claimed by open PR #1763. D-334 is claimed by open PR #1767. D-335 is claimed by open PR #1767. D-336 is claimed by open PR #1767. D-337 is claimed by open PR #1767. D-338 is claimed by open PR #1766.

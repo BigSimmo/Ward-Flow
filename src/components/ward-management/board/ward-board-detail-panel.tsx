@@ -27,7 +27,7 @@ import {
   type DischargeBarrier,
   type DelayedDischargeReason,
 } from "@/components/ward-management/ward-admissions";
-import { DischargeDateMoveReason } from "@/components/ward-management/ward/discharge-date-move-reason";
+import { DischargeDateMoveReason } from "@/components/ward-management/discharge-date-move-reason";
 import { calendarDateOf, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { resolveSubjectPatient, type ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";

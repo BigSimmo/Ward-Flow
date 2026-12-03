@@ -282,6 +282,11 @@ function typedThresholdsIn(file: string, source: string): string[] {
  */
 const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> = [
   {
+    file: "ward-entered-late.ts",
+    name: "ENTERED_LATE_OFFER_MINUTES",
+    why: "how long after a recorded outage ends the optional 'happened at' time is still offered (D-339 item 3); a data-entry window, never a clinical limit",
+  },
+  {
     file: "reports/weekly-replayed-journeys.ts",
     name: "REPLAYED_JOURNEY_DAYS",
     why: "how many days of example journeys Weekly replays through the reducer (D-273, 21 Nov 2026); an example-history size, never a clinical limit",

@@ -1,3 +1,4 @@
+import { stayIsHeldUp } from "@/components/ward-management/ward-bed-availability";
 import { durMinutes } from "@/components/wf";
 
 import type { Admission } from "../ward-admissions";
@@ -238,7 +239,7 @@ function heldUpTimingText(summary: ReturnType<typeof longStaySummaries>[number] 
       : `escalate from ${formatInstantWithDay(summary.escalationAt, now)}`,
   );
   const text = parts.join(" · ");
-  return summary.blockReason !== null || summary.hoursPastExpected !== undefined ? `Held up. ${text}` : text;
+  return stayIsHeldUp(summary) || summary.hoursPastExpected !== undefined ? `Held up. ${text}` : text;
 }
 
 export type DischargeAgendaEntry = { admission: Admission; detail: string; value: string; caption: string };

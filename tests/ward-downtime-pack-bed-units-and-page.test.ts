@@ -8,7 +8,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { createPatientResolver } from "@/components/ward-management/ward-patient-resolver";
 import { demoDayZero } from "@/components/ward-management/ward-clock";
 import type { Unit } from "@/components/ward-management/ward-model";
-import { wardBedListRows } from "@/components/ward-management/ward/ward-bed-list-pack-rows";
+import { wardBedListRows } from "@/components/ward-management/ward-bed-list-pack-rows";
 
 import { blankCssComments } from "./helpers/strip-source-comments";
 

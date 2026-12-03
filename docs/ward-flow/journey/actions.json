@@ -3544,7 +3544,7 @@
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 283,
-          "sha256": "b18e5dd1d3b892b6c7bcc38939a1f6ae194b4ab6613b62ecd035178a3a2b02aa"
+          "sha256": "2cfdbf43337b8c67d0b558a88cabfb5b61007f3fe36dfd4a4c7b279120d8167d"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -3623,7 +3623,7 @@
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 484,
-          "sha256": "b18e5dd1d3b892b6c7bcc38939a1f6ae194b4ab6613b62ecd035178a3a2b02aa"
+          "sha256": "2cfdbf43337b8c67d0b558a88cabfb5b61007f3fe36dfd4a4c7b279120d8167d"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -3702,7 +3702,7 @@
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 516,
-          "sha256": "b18e5dd1d3b892b6c7bcc38939a1f6ae194b4ab6613b62ecd035178a3a2b02aa"
+          "sha256": "2cfdbf43337b8c67d0b558a88cabfb5b61007f3fe36dfd4a4c7b279120d8167d"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -3835,7 +3835,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 650,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -3855,12 +3855,12 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 652,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 657,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -3917,17 +3917,17 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 362,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 369,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 418,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -3976,7 +3976,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 460,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -3986,12 +3986,12 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 469,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 475,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -4048,22 +4048,22 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 499,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 508,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 514,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 519,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -4120,7 +4120,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 538,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/board/ward-board-blocker-dialog.tsx",
@@ -4130,17 +4130,17 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 545,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 551,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 558,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -4189,7 +4189,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 578,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -4204,12 +4204,12 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 585,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 591,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -4258,7 +4258,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 615,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
@@ -4268,12 +4268,12 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 625,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 633,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -4322,7 +4322,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 288,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -4337,12 +4337,12 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 298,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 319,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -4442,7 +4442,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 678,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/hub/hub-screen.tsx",
@@ -4462,7 +4462,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 682,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -5819,22 +5819,22 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 698,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 518,
-          "sha256": "b18e5dd1d3b892b6c7bcc38939a1f6ae194b4ab6613b62ecd035178a3a2b02aa"
+          "sha256": "2cfdbf43337b8c67d0b558a88cabfb5b61007f3fe36dfd4a4c7b279120d8167d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 700,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 706,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -5883,7 +5883,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 721,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
@@ -5893,17 +5893,17 @@
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 596,
-          "sha256": "b18e5dd1d3b892b6c7bcc38939a1f6ae194b4ab6613b62ecd035178a3a2b02aa"
+          "sha256": "2cfdbf43337b8c67d0b558a88cabfb5b61007f3fe36dfd4a4c7b279120d8167d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 723,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 728,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -5976,7 +5976,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 753,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/board/ward-board-clinically-ready.tsx",
@@ -6054,17 +6054,17 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 208,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward/ward-drawer-discharge-date.tsx",
           "line": 85,
-          "sha256": "092b0619f71999e81090c9efea74011f6d9d8daa408babf5fc187e844461d9e6"
+          "sha256": "d3ee07fc5a3126c740b6675b72b2c331db66ed99e02726ea77728a8fb91efad1"
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 419,
-          "sha256": "b18e5dd1d3b892b6c7bcc38939a1f6ae194b4ab6613b62ecd035178a3a2b02aa"
+          "sha256": "2cfdbf43337b8c67d0b558a88cabfb5b61007f3fe36dfd4a4c7b279120d8167d"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -6079,22 +6079,22 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 211,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 214,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 220,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 224,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -6352,7 +6352,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 767,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/officer/officer-forms-pack.tsx",
@@ -6367,12 +6367,12 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 773,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 784,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         }
       ]
     }
@@ -7075,7 +7075,7 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 815,
-          "sha256": "20ac0295081045475d569a18f2391cfdb4e867bb5a664a47d1018eef5469f5b9"
+          "sha256": "df4ed704f0dbe6c576233cace96b9a16cb5c1b9b76d0bc0c22f816a4ef30b466"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",

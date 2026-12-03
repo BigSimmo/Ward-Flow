@@ -1,7 +1,7 @@
 "use client";
 
 import { ChipGroup, FilterChip } from "@/components/wf";
-import { DELAYED_DISCHARGE_REASONS, type DelayedDischargeReason } from "../ward-admissions";
+import { DELAYED_DISCHARGE_REASONS, type DelayedDischargeReason } from "./ward-admissions";
 
 /**
  * D-339 item 4 (Josh, 1 Dec 2026): moving an expected discharge date asks an optional reason, chosen

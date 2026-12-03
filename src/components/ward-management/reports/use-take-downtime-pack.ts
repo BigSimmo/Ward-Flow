@@ -9,7 +9,7 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import type { Unit } from "@/components/ward-management/ward-model";
-import type { wardBedListRows } from "@/components/ward-management/ward/ward-bed-list-pack-rows";
+import type { wardBedListRows } from "@/components/ward-management/ward-bed-list-pack-rows";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
@@ -40,7 +40,7 @@ function useBedListRows(): BedListRows | null {
   useEffect(() => {
     if (rows) return;
     let live = true;
-    void import("@/components/ward-management/ward/ward-bed-list-pack-rows").then(
+    void import("@/components/ward-management/ward-bed-list-pack-rows").then(
       (module) => {
         loadedBedListRows = module.wardBedListRows;
         if (live) setRows(() => module.wardBedListRows);

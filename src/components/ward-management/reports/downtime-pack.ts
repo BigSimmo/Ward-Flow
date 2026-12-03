@@ -14,7 +14,7 @@ import { currentLegalPosition } from "@/components/ward-management/ward-legal-fo
 import { legalFormOrdered } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { observationSummary } from "@/components/ward-management/ward-observation";
-import type { BedListRow } from "@/components/ward-management/ward/ward-bed-list-rows";
+import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 
 /**
  * DOWNTIME PACK — a frozen, printable snapshot of the network for when the system is unavailable:
