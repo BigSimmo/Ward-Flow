@@ -6,6 +6,8 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
+import type { Admission } from "./ward-admissions";
+import { movementHasBedHold } from "./ward-movement-bed-hold";
 
 // Split from `ward-bed-hold.ts` (9 Nov 2026) so the extension rule and its wording load only with
 // the screens and the engine slice that use them, never in every phone screen's shared first load.
@@ -13,20 +15,24 @@ import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles"
  * Feature 11 (Josh, 9 Nov 2026): extending a pulled bed's hold. The engine (`EXTEND_PULL`) and the
  * "Extend pull" buttons read these, so a chip is only offered when the engine would take it.
  */
-type ExtendableMovement = Pick<
-  Movement,
-  "stage" | "pullExpiresAt" | "pullExtensions" | "stageChanges" | "closure" | "transport"
->;
+type ExtendableMovement = Pick<Movement, "pullExpiresAt" | "pullExtensions" | "stageChanges">;
+
+/** At handover ready, renewal can make an unbooked or cancelled journey bookable again. */
+export function canExtendPullAtStage(movement: Movement, admissions: readonly Admission[]): boolean {
+  return (
+    movement.stage === "pulled" ||
+    (movement.stage === "handover_ready" &&
+      movementHasBedHold(movement, admissions) &&
+      (!movement.transport || movement.transport.cancelledAt !== undefined))
+  );
+}
 
 /**
  * When the current pull was made: the latest `to: "pulled"` stage change. A hand-authored record
  * with no stage change is read back from its limit as the configured Pull time limit
  * (`state.configuration.pullHoldMinutes`, passed in) plus any extensions, so the cap still applies.
  */
-function latestPulledAt(
-  movement: Omit<ExtendableMovement, "closure" | "transport" | "stage">,
-  pullHoldMinutes: number,
-): Instant | undefined {
+function latestPulledAt(movement: ExtendableMovement, pullHoldMinutes: number): Instant | undefined {
   for (let index = movement.stageChanges.length - 1; index >= 0; index -= 1) {
     const change = movement.stageChanges[index];
     if (change?.to === "pulled") return change.at;
@@ -46,11 +52,13 @@ export function extendedPullExpiry(pullExpiresAt: Instant, minutes: number, now:
  * `pullHoldMinutes` is the configured Pull time limit (`state.configuration.pullHoldMinutes`).
  */
 export function pullExtensionChoices(
-  movement: ExtendableMovement,
+  movement: Movement,
   now: Instant,
   pullHoldMinutes: number,
+  admissions: readonly Admission[],
 ): PullHoldExtensionMinutes[] {
-  if (movement.closure || movement.stage !== "pulled" || movement.pullExpiresAt === undefined) return [];
+  if (movement.closure || !canExtendPullAtStage(movement, admissions) || movement.pullExpiresAt === undefined)
+    return [];
   if (movement.transport?.collectedAt !== undefined) return [];
   const pulledAt = latestPulledAt(movement, pullHoldMinutes);
   if (pulledAt === undefined) return [];
@@ -65,7 +73,8 @@ export function heldUntilExtendedLabel(
   movement: Pick<Movement, "stage" | "pullExpiresAt" | "pullExtensions">,
   now: Instant,
 ): string | null {
-  if (movement.stage !== "pulled" || movement.pullExpiresAt === undefined) return null;
+  if ((movement.stage !== "pulled" && movement.stage !== "handover_ready") || movement.pullExpiresAt === undefined)
+    return null;
   if (!movement.pullExtensions?.length) return null;
   return `Pulled until ${formatInstantWithDay(movement.pullExpiresAt, now)} · extended`;
 }

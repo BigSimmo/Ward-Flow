@@ -14,6 +14,7 @@ import {
   transportLegalFormNotice,
 } from "@/components/ward-management/ed/ed-blocked-reasons";
 import { formatSince, type Instant } from "@/components/ward-management/ward-clock";
+import { transportBookingHoldRefusal } from "@/components/ward-management/ward-bed-hold";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { legalNowText, TRANSPORT_EXCEPTION_GAP_LABELS } from "@/components/ward-management/ward-transport-checks";
 import {
@@ -117,7 +118,11 @@ export function scrollToNeedsTransport() {
   document
     .getElementById("ward-officer-need-heading")
     ?.scrollIntoView({ block: "start", behavior: wardScrollBehavior() });
-  document.querySelector<HTMLElement>('[data-testid^="ward-officer-log-booking-"]')?.focus({ preventScroll: true });
+  document
+    .querySelector<HTMLElement>(
+      '[data-testid^="ward-officer-log-booking-"]:not([disabled]):not([aria-disabled="true"])',
+    )
+    ?.focus({ preventScroll: true });
 }
 
 /** Pulled beds with no transport logged, most urgent tier first, then longest wait. */
@@ -200,6 +205,7 @@ export function NeedsTransportCard({
             const umrn = umrnFor(movement);
             const current = movement.id === bookingId;
             const clock = heldClock(movement, now);
+            const holdRefusal = transportBookingHoldRefusal(movement, now);
             // WLQ-5: the record's own fact, as a warning beside the row. Never a block. The words come
             // from the one paperwork rule (D-186 item 6, D-170 item 5: no form number).
             const formGap = transportLegalFormNotice(movement, units)
@@ -253,6 +259,11 @@ export function NeedsTransportCard({
                       {formGap}
                     </span>
                   ) : null}
+                  {holdRefusal ? (
+                    <span className={styles.needGap} id={`ward-officer-booking-hold-${movement.id}`}>
+                      {holdRefusal}
+                    </span>
+                  ) : null}
                 </span>
                 {isPhone ? null : (
                   <span className={styles.needWait}>
@@ -264,8 +275,12 @@ export function NeedsTransportCard({
                   variant={next ? "pri" : "sec"}
                   size={isPhone ? undefined : "sm"}
                   aria-pressed={current}
+                  aria-disabled={holdRefusal !== undefined}
+                  aria-describedby={holdRefusal ? `ward-officer-booking-hold-${movement.id}` : undefined}
                   data-testid={`ward-officer-log-booking-${movement.id}`}
-                  onClick={() => onLog(movement.id)}
+                  onClick={() => {
+                    if (!holdRefusal) onLog(movement.id);
+                  }}
                 >
                   Record booking
                 </Button>
@@ -338,6 +353,7 @@ export function OfficerBookingPanel({
   const [answers, setAnswers] = useState<TransportBookingAnswers>(() => returnPlanBooking(plan, now));
   const [legalReason, setLegalReason] = useState<TransportExceptionReason | "">("");
   const save = useWardFormSave(movement.id);
+  const holdRefusal = transportBookingHoldRefusal(movement, now);
   useDirtyStateGuard({
     isDirty:
       save.pending || legalReason !== "" || Object.values(answers).some((value) => value !== undefined && value !== ""),
@@ -366,14 +382,17 @@ export function OfficerBookingPanel({
       now={now}
       testIds={{ prefix: "ward-officer", suffix: movement.id }}
       providerPickedBeside
+      blockedReason={holdRefusal}
+      note={holdRefusal && <p role="status">{holdRefusal}</p>}
       pending={save.pending}
       error={save.error}
-      onSubmit={(booking) =>
+      onSubmit={(booking) => {
+        if (holdRefusal) return;
         save.submit(
           () => raise("BOOK_TRANSPORT", { movementId: movement.id, ...acting, ...booking }),
           () => onSaved(name),
-        )
-      }
+        );
+      }}
       onCancel={onClose}
     />
   );

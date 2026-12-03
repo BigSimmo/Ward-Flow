@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { CurrentBookingPull } from "./helpers/ward-current-pull";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useContext } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -27,13 +28,14 @@ afterEach(() => {
   cleanup();
 });
 
-function Harness() {
+function Harness({ renewPull }: { renewPull: boolean }) {
   const raise = useWardRaise("coordinator");
   const { movements, worldGeneration, shared } = useWardFlow();
   const session = useContext(SharedSessionContext);
   const transport = movements.find((movement) => movement.id === MOVEMENT)?.transport;
   return (
     <>
+      {renewPull && !shared?.enabled ? <CurrentBookingPull movementId={MOVEMENT} /> : null}
       <button
         type="button"
         data-testid="book"
@@ -93,10 +95,10 @@ function sharedConnection() {
   return { connection, dispatch, logRecordView, signOut };
 }
 
-function renderWith(connection: WardSharedConnection) {
+function renderWith(connection: WardSharedConnection, renewPull = false) {
   return render(
     <WardFlowProvider initialNow={NOW_ANCHOR} sharedConnection={connection}>
-      <Harness />
+      <Harness renewPull={renewPull} />
     </WardFlowProvider>,
   );
 }
@@ -113,7 +115,7 @@ describe("training sandbox (feature 47)", () => {
   it("with training on, seeds the synthetic demo world and keeps every change local", async () => {
     const { connection, dispatch, logRecordView, signOut } = sharedConnection();
     act(() => startTraining());
-    renderWith(connection);
+    renderWith(connection, true);
     // Seeded from the standard demo, not copied from the shared snapshot.
     expect(screen.getByTestId("generation")).not.toHaveTextContent(String(SHARED_GENERATION));
     expect(screen.getByTestId("shared")).toHaveTextContent("local");
@@ -132,7 +134,7 @@ describe("training sandbox (feature 47)", () => {
   it("stopping discards the training world and returns to the shared one untouched", async () => {
     const { connection, dispatch } = sharedConnection();
     act(() => startTraining());
-    renderWith(connection);
+    renderWith(connection, true);
     fireEvent.click(screen.getByTestId("book"));
     await waitFor(() => expect(screen.getByTestId("job")).not.toHaveTextContent("none"));
     act(() => stopTraining());

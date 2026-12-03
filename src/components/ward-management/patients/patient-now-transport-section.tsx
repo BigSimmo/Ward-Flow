@@ -3,6 +3,7 @@
 // The patient page's transport dispatch section: the booking summary and the booking form, shown in
 // the Transport sheet. Split out of `patient-now-screen.tsx`, which calls it during render.
 import type { TransportExceptionReason } from "@/components/ward-management/ward-model";
+import { transportBookingHoldRefusal } from "@/components/ward-management/ward-bed-hold";
 import {
   holdEndsBeforeEta,
   legalNowText,
@@ -18,7 +19,7 @@ import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/w
 import { clockOn } from "./patient-now-records";
 import styles from "./patient-now.module.css";
 import { Ambulance } from "lucide-react";
-import { StatusGlyph } from "@/components/wf";
+import { Button, StatusGlyph } from "@/components/wf";
 import type { Dispatch, SetStateAction } from "react";
 import type { Movement, Rejection, TransportProvider } from "@/components/ward-management/ward-model";
 import type { PatientMode } from "./patient-mode";
@@ -112,6 +113,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
   // Desks-R3-10: a ward books only as the sending ward; for a person sent from ED the server
   // always refuses it, so the ward is not offered the form.
   const canBook = !(routeRole === "ward" && transportActingUnitId === undefined);
+  const holdRefusal = liveMovement && !isTransportBooked ? transportBookingHoldRefusal(liveMovement, now) : undefined;
   return (mode === "held" || mode === "transit") && liveMovement ? (
     <section
       className={`${styles.sec} ${styles.transportSec}`}
@@ -143,18 +145,29 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
               )}
             </span>
             {canBook && !showTransportForm && !isTransportBooked && (
-              <button
+              <Button
                 type="button"
+                variant="pri"
                 className={styles.transportActionBtn}
-                onClick={openTransportForm}
+                aria-disabled={holdRefusal !== undefined}
+                aria-describedby={holdRefusal ? "pnTransportHoldRefusal" : undefined}
+                onClick={() => {
+                  if (!holdRefusal) openTransportForm();
+                }}
                 data-testid="ward-patient-book-transport-btn"
               >
                 Mark as Booked
-              </button>
+              </Button>
             )}
           </div>
         )}
       </div>
+
+      {holdRefusal && !showTransportForm ? (
+        <p className={styles.transportEmptyText} id="pnTransportHoldRefusal">
+          {holdRefusal}
+        </p>
+      ) : null}
 
       {isTransportBooked && (
         <p className={styles.transportEmptyText}>
@@ -178,7 +191,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
             patientName={displayName}
             now={now}
             testIds={{ prefix: "ward-patient", names: PATIENT_PART_NAMES }}
-            blockedReason={bookGate.allowed ? undefined : (bookGate.reason ?? "You cannot book transport here.")}
+            blockedReason={bookGate.allowed ? holdRefusal : (bookGate.reason ?? "You cannot book transport here.")}
             pending={transportPending}
             // A save error is shown as written, as the other screens show it: it may say the save is
             // uncertain. Only the engine's own refusal is a definite "not recorded".
@@ -187,7 +200,9 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
               (bookingRejection ? `Booking was not recorded: ${bookingRejection.reason}` : undefined)
             }
             note={bookGate.note}
-            onSubmit={saveTransportBooking}
+            onSubmit={(booking) => {
+              if (!holdRefusal) saveTransportBooking(booking);
+            }}
             onCancel={() => setShowTransportForm(false)}
           />
         </div>
