@@ -48,7 +48,7 @@ export function clearReferralDraftMemory(): void {
 }
 
 // The kept draft and last referrer belong to the account that typed them (Codex review on PR #487).
-// D-332 item 5: an idle lock keeps the typed referral for the same account signing back in.
+// D-338 item 5: an idle lock keeps the typed referral for the same account signing back in.
 onWardSessionEnd(() => {
   if (!wardSessionEndKeepsDrafts()) clearReferralDraftSession();
 });

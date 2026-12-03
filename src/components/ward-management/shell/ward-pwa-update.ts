@@ -153,7 +153,7 @@ export function watchWardPwaWorker(container: ServiceWorkerContainer, notices: (
         },
         { signal: lifecycle.signal },
       );
-      // D-332 item 4: a screen that stays on view all day (a ward TV, a desk) never fires the visibility
+      // D-338 item 4: a screen that stays on view all day (a ward TV, a desk) never fires the visibility
       // event, so it also asks every 30 minutes while it is visible. Holding the notice while someone
       // is editing is unchanged: this only fetches the worker; `offer` decides when it shows.
       const timer = setInterval(() => {

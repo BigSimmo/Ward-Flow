@@ -1,4 +1,4 @@
--- Discharged stays leave the live board (D-332 item 2, 2 December 2026). An admission that departed
+-- Discharged stays leave the live board (D-338 item 2, 2 December 2026). An admission that departed
 -- more than 30 days ago (7 days when the board is near its size limit) moves into the archive table,
 -- with the referral and movements only it kept alive, so the live workspace cannot fill with
 -- finished stays and refuse every save. History still shows them: the browser reads them from here.

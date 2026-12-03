@@ -238,7 +238,7 @@ and remaining acceptance. This document does not activate monitoring or authoris
 
 ## Phone alert secret
 
-`WARD_FLOW_ALERT_PUSH_URL` (repository secret, D-332) is an ntfy.sh topic URL or any webhook that reaches Josh's phone only. The uptime check and the 6 am release notice POST one short, patient-free message to it when an outage, a stalled overnight sweep or a blocked release opens an issue; unset, the step skips quietly. A named backup person is added before any pilot.
+`WARD_FLOW_ALERT_PUSH_URL` (repository secret, D-338) is an ntfy.sh topic URL or any webhook that reaches Josh's phone only. The uptime check and the 6 am release notice POST one short, patient-free message to it when an outage, a stalled overnight sweep or a blocked release opens an issue; unset, the step skips quietly. A named backup person is added before any pilot.
 
 ## Backup and restore
 

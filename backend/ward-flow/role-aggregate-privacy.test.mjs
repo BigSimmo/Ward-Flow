@@ -236,7 +236,7 @@ test("executive archive hydration precedes service scope, prefers live ids and r
   }
 });
 
-// D-332: past 5,000 archived rows the report is drawn from the newest 5,000 and says so, instead of
+// D-338: past 5,000 archived rows the report is drawn from the newest 5,000 and says so, instead of
 // staying "unavailable" for good.
 test("an executive report past 5,000 archived rows is drawn from the newest and flagged", async () => {
   const alert = (/** @type {number} */ index) => ({

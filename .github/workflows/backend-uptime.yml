@@ -104,7 +104,7 @@ jobs:
           done
           echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "Backend state: $state"
-          # D-332: the overnight sweep's last run, judged in its own step below.
+          # D-338: the overnight sweep's last run, judged in its own step below.
           last=""
           if [ "$state" = "up" ]; then last=$(printf '%s' "$body" | jq -r '.sweep.lastSweepAt // empty' 2>/dev/null) || last=""; fi
           echo "last_sweep=$last" >> "$GITHUB_OUTPUT"
@@ -175,7 +175,7 @@ jobs:
             --header "authorization: Bearer $token" --data '' "$SUPABASE_URL/auth/v1/logout?scope=local" || true
           finish "$state" "$detail"
       - name: Warn when the overnight sweep has gone quiet
-        # D-332: the five-minute sweep raises late notices and re-checks phone alerts. It reports
+        # D-338: the five-minute sweep raises late notices and re-checks phone alerts. It reports
         # when it last ran on /healthz; older than 15 minutes raises (or keeps) one issue.
         if: ${{ !inputs.test_alert }}
         id: sweepcheck
@@ -202,7 +202,7 @@ jobs:
             gh issue close "$open"
           fi
       - name: Check the signed-in site (06:00 to 22:00 Perth only)
-        # D-332: the signed-in site sleeps when idle, so it is only asked in staffed hours.
+        # D-338: the signed-in site sleeps when idle, so it is only asked in staffed hours.
         if: ${{ !inputs.test_alert }}
         id: site
         env:
@@ -329,7 +329,7 @@ jobs:
           fi
           if [ -n "$hidden" ]; then echo "$hidden"; fi
           exit 1
-      # D-332 item 1: while BedChart is a demo, a new outage sends one short phone message to Josh
+      # D-338 item 1: while BedChart is a demo, a new outage sends one short phone message to Josh
       # only, with no patient detail. WARD_FLOW_ALERT_PUSH_URL is an ntfy.sh topic URL or any
       # webhook; unset, this step is skipped cleanly. A named backup person is added before any pilot.
       - name: Send a phone alert to the owner

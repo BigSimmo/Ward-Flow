@@ -1023,7 +1023,7 @@ test("the byte count matches the native JSON's UTF-8 length for accented, emoji 
 
 test("PS-12 and PS-02: one size measurement per save; past the threshold the short window and a limited alert", async () => {
   const world = engine.seedWorld(start);
-  // D-332: the seed's departed stays would now archive at once; this test is about nothing to archive.
+  // D-338: the seed's departed stays would now archive at once; this test is about nothing to archive.
   world.state.admissions = world.state.admissions.map((row) =>
     row.state === "departed" ? { ...row, leftAt: null } : row,
   );
@@ -1086,7 +1086,7 @@ test("PS-02: the shorter window archives closed records the 30 day window keeps,
     stoodDownAt: now - 10 * 24 * 60,
   };
   const state = { ...world.state, broadcastAlerts: [alert] };
-  // D-332: departed stays follow the same windows (archive-admissions.test.mjs); this test is about alerts.
+  // D-338: departed stays follow the same windows (archive-admissions.test.mjs); this test is about alerts.
   assert.deepEqual(engine.archiveClosedState(state, now, undefined, false).archived, [], "30 days: kept live");
   const short = engine.archiveClosedState(state, now, 7 * 24 * 60, false).archived;
   assert.deepEqual(

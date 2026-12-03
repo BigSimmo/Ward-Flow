@@ -26,7 +26,7 @@ const world = engine.seedWorld(at);
 const split = engine.archiveClosedState(world.state, 10_000_000 + engine.ARCHIVE_AFTER_MINUTES);
 const liveWorld = { ...world, state: JSON.parse(JSON.stringify(split.state)) as WardFlowState };
 const generation = liveWorld.state.worldGeneration;
-// This test reads the board's movements; stays and bed releases archive beside them (D-332).
+// This test reads the board's movements; stays and bed releases archive beside them (D-338).
 const archivedMovements = split.archived.filter((record) => record.collection === "movements");
 
 const hashOf = (collection: string, body: { id: string }) =>

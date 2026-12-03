@@ -13,7 +13,7 @@ export type ReferralPriority = "needs_decision" | "overdue" | "urgent" | "routin
 
 export function getReferralPriority(referral: Referral, now: Instant): ReferralPriority {
   // Josh's own defaults, not legal limits (D-22, D-24), shared with Home through ward-referrals.
-  // D-332 item 4: 72 hours unanswered reads "Needs a decision"; nothing closes by itself.
+  // D-338 item 4: 72 hours unanswered reads "Needs a decision"; nothing closes by itself.
   if (referralNeedsDecision(referral, now)) return "needs_decision";
   const isOverdue = isReferralOverdue(referral, now);
   if (isOverdue) return "overdue";

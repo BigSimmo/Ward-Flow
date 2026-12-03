@@ -345,7 +345,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-329](#d-329-six-wording-and-alert-rulings-from-the-1-december-audits-1-december-2026)                                                                                 | Six wording and alert rulings from the audits                                                                 | Active                                           |
 | [D-330](#d-330-mechanism-review-five-answers-and-the-top-ten-build-1-december-2026)                                                                                      | Mechanism review: five answers and top-ten build                                                              | Active                                           |
 | [D-331](#d-331-admin-and-features-audit-fixes-support-link-training-prints-ed-band-whats-new-weekly-audit-list-2-december-2026)                                          | Admin and features audit fixes                                                                                | Active                                           |
-| [D-332](#d-332-reliability-audit-rulings-overnight-alerts-board-clean-up-night-shift-day-stale-referrals-idle-lock-2-december-2026)                                      | Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock      | Active                                           |
+| [D-338](#d-338-reliability-audit-rulings-overnight-alerts-board-clean-up-night-shift-day-stale-referrals-idle-lock-2-december-2026)                                      | Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock      | Active                                           |
 
 ---
 
@@ -3599,11 +3599,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** the audit found reports that reached nobody, training paper that looked real, a calm band hiding an unknown wait, workflow changes buried, a weekly report with no trend, and an audit list that could not answer "who, when".
 - **Boundary:** the full-ward referral fix is D-328 and is not part of this entry. D-311's view and print log is still not built (checked 2 December 2026); it stays owed. No layout change beyond the added lines, band, filters and card. Synthetic data only.
 
-## D-332. Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock (2 December 2026)
+## D-338. Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock (2 December 2026)
 
 - **Date:** 1 December 2026, 14:07 UTC, resumed 2 December 2026. **Decided by:** Josh, chat ("Yes to all recommendations"), answering six questions from the reliability audit (project files `audits-1-dec/reliability/`), and "Complete the tasks there".
 - **Decision:** (1) While BedChart is a demo, an overnight outage sends a phone alert to Josh only; a named backup person is added before any pilot. (2) Discharged stays leave the live board for History 30 days after departure (7 days under size pressure, as for journeys), so the live board cannot fill and refuse saves. (3) The working day for the review list, handover lists, "left today" and "expected today" runs 07:00 to 07:00; Statistics stay calendar days and say "since midnight". (4) Unanswered referrals never close by themselves: after 72 hours they read "Needs a decision", and the coordinator gets a one-tap close as no longer needed. (5) Typed work survives the idle lock when the same account signs back in within the session; a full sign-out or a different person still clears it. (6) A read-only check of whether error reporting is on for the live site is approved (done 2 December: it is set on the backend and the signed-in site).
 - **Why:** the audit found a live board that fills until it refuses every save, lists that empty at midnight in the middle of a night shift, a silent overnight check and outage alerts that reach no phone.
 - **Boundary:** the shared-PC clearing rule (D-300 item 13) stands for sign-out and a different user. No auto-close of referrals. Synthetic data only.
 
-The next free number is D-333.
+The next free number is D-339.

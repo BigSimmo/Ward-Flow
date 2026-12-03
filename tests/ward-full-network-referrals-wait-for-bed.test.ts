@@ -1,4 +1,4 @@
-// D-332 item 6 (reliability audit D-O2/T2): wards run near 100% occupancy, so most referrals go to a
+// D-338 item 6 (reliability audit D-O2/T2): wards run near 100% occupancy, so most referrals go to a
 // ward with no bed free. With every ward full and 20 community referrals queued, each ward can be
 // asked and can accept "wait for a bed" (D-328) with no refusal, and no answer creates a bed.
 import { describe, expect, it } from "vitest";

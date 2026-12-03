@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// D-332 (2 Dec 2026): stale referrals read "Needs a decision", the working day runs 07:00 to 07:00,
+// D-338 (2 Dec 2026): stale referrals read "Needs a decision", the working day runs 07:00 to 07:00,
 // and an idle lock keeps typed work for the same account.
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -60,7 +60,7 @@ const referral = (urgency: 1 | 2 | 3): Referral => ({
   ...FIXTURE_HISTORY,
 });
 
-describe("D-332 item 4: Needs a decision", () => {
+describe("D-338 item 4: Needs a decision", () => {
   it("is 72 hours on the running referral clock, and ranks above Overdue", () => {
     expect(NEEDS_DECISION_AFTER_MINUTES).toBe(72 * 60);
     const r = referral(3);
@@ -78,7 +78,7 @@ describe("D-332 item 4: Needs a decision", () => {
   });
 });
 
-describe("D-332 item 3: the 07:00 to 07:00 working day", () => {
+describe("D-338 item 3: the 07:00 to 07:00 working day", () => {
   const at = (day: number, hour: number, minute = 0) => day * MINUTES_PER_DAY + hour * 60 + minute;
 
   it("changes at 07:00, not midnight", () => {
@@ -115,7 +115,7 @@ describe("D-332 item 3: the 07:00 to 07:00 working day", () => {
   });
 });
 
-describe("D-332 item 5: an idle lock keeps typed work", () => {
+describe("D-338 item 5: an idle lock keeps typed work", () => {
   const write = () => {
     const key = sessionDraftKey("standard", "note", "subject");
     expect(writeSessionDraft(key, "typed words", draftSessionVersion())).toBe(true);

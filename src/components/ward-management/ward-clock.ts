@@ -385,12 +385,12 @@ export function dayOf(instant: Instant): number {
   return Math.floor(instant / MINUTES_PER_DAY);
 }
 
-/** Where the working day starts, in minutes after midnight (D-332 item 3). */
+/** Where the working day starts, in minutes after midnight (D-338 item 3). */
 export const WORKING_DAY_STARTS_MINUTE = 7 * 60;
 
 /**
  * The night-shift working day an instant falls in: 07:00 to 07:00, numbered by the calendar day it
- * starts on (D-332 item 3). Lists a night shift hands over (review, closed journeys, left today)
+ * starts on (D-338 item 3). Lists a night shift hands over (review, closed journeys, left today)
  * use this so they do not empty at midnight. Statistics stay on calendar days (`dayOf`).
  */
 export function workingDayOf(instant: Instant): number {

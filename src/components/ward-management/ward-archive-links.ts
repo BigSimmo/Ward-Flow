@@ -1,5 +1,5 @@
 /**
- * A cut-short History read (the newest rows only, D-332) can hold a departed stay but not the older
+ * A cut-short History read (the newest rows only, D-338) can hold a departed stay but not the older
  * referral or movement it names, so the merged workspace fails the shared-state check. This drops each
  * loaded archived record whose linked record is held neither live nor in what was loaded, until none
  * is left dangling. A whole read never drops anything. Leaf module: the server and the browser share it.

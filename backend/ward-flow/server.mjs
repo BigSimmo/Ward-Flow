@@ -189,7 +189,7 @@ export function createHandler({
           ? {
               service: "ward-flow-backend",
               database: await database(),
-              // D-332: when the overnight sweep last ran and whether it succeeded, so the uptime
+              // D-338: when the overnight sweep last ran and whether it succeeded, so the uptime
               // workflow can warn when it goes quiet. Null until the first run after a start.
               sweep: { lastSweepAt: sweepHeartbeat.lastSweepAt, lastSweepOk: sweepHeartbeat.lastSweepOk },
               ...(buildId ? { build: buildId } : {}),
@@ -383,7 +383,7 @@ export function processCacheNotice(env = process.env, log = (event) => console.i
   return true;
 }
 
-/** D-332: the last sweep's time and outcome, in memory only; reported on the token-protected /healthz. */
+/** D-338: the last sweep's time and outcome, in memory only; reported on the token-protected /healthz. */
 export const sweepHeartbeat = {
   lastSweepAt: /** @type {string | null} */ (null),
   lastSweepOk: /** @type {boolean | null} */ (null),

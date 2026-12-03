@@ -130,7 +130,7 @@ export function setDraftAccessContext(context: string): boolean {
   return true;
 }
 
-/** Whether the drafts held belong to another account than this one (D-332 item 5): the demo's own placeholder owns none. */
+/** Whether the drafts held belong to another account than this one (D-338 item 5): the demo's own placeholder owns none. */
 export function draftAccountDiffers(actorId: string): boolean {
   return account !== "synthetic-demo" && account !== actorId;
 }

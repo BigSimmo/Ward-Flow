@@ -338,7 +338,7 @@ const ALLOWED: readonly Allowed[] = [
     file: "ward-clock.ts",
     expr: "7 * 60",
     n: 1,
-    why: "the night-shift working day starts at 07:00 (D-332 item 3), the same hour as the morning handover",
+    why: "the night-shift working day starts at 07:00 (D-338 item 3), the same hour as the morning handover",
   },
   {
     file: "ward-clock.ts",

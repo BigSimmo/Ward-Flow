@@ -44,7 +44,7 @@ test("P177: /healthz shows the database answer to the right uptime token", async
   });
 });
 
-test("D-332: the sweep heartbeat records the last run and its outcome, for the token holder only", async () => {
+test("D-338: the sweep heartbeat records the last run and its outcome, for the token holder only", async () => {
   const fixed = Date.UTC(2026, 11, 2, 1, 0, 0);
   await sweep(
     { sweepLateNotices: async () => {}, pushEnabled: false },

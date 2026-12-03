@@ -35,14 +35,14 @@ export function releasesExpectedToFree(
   );
 }
 
-/** Freeing later today: `isExpectedToFree` up to the end of today's 07:00 to 07:00 working day (`workingDayOf`, D-332 item 3). */
+/** Freeing later today: `isExpectedToFree` up to the end of today's 07:00 to 07:00 working day (`workingDayOf`, D-338 item 3). */
 export function isFreeingToday(release: BedRelease, now: Instant): boolean {
   return (
     isExpectedToFree(release, now, Number.POSITIVE_INFINITY) && workingDayOf(release.expectedAt) === workingDayOf(now)
   );
 }
 
-/** Statistics keeps calendar days (D-332 item 3): `isExpectedToFree` up to the end of today's midnight to midnight day. */
+/** Statistics keeps calendar days (D-338 item 3): `isExpectedToFree` up to the end of today's midnight to midnight day. */
 export function isFreeingCalendarDay(release: BedRelease, now: Instant): boolean {
   return isExpectedToFree(release, now, Number.POSITIVE_INFINITY) && dayOf(release.expectedAt) === dayOf(now);
 }
