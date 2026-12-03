@@ -156,7 +156,13 @@ describe("bed meeting agenda and action summary", () => {
   it("builds its sections from fixed rules over the seed", () => {
     const { state } = setup();
     const sections = bedMeetingAgenda(state, NOW);
-    expect(sections.map((section) => section.id)).toEqual(["ed-waits", "holds", "stranded", "out-of-area"]);
+    expect(sections.map((section) => section.id)).toEqual([
+      "ed-waits",
+      "holds",
+      "stranded",
+      "discharges",
+      "out-of-area",
+    ]);
     const waits = sections[0]!.items;
     expect(waits.length).toBeGreaterThan(0);
     expect(waits.length).toBeLessThanOrEqual(5);

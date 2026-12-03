@@ -87,6 +87,7 @@ import homeStyles from "@/components/ward-management/coordinator/home-list.modul
 import { alertChecks } from "./alerts-checks";
 import { useAlertsHistory } from "./alerts-history";
 import { AlertsHero, AlertsToolsMenu, topFilters } from "./alerts-hero";
+import { AlertsPhoneOffLine } from "./alerts-phone-off-line";
 import { AcceptedPullRows, useAcceptedPull } from "@/components/ward-management/coordinator/accepted-pull-rows";
 import { AlertPullPhoneRows } from "./alerts-pull-phone-rows";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
@@ -1315,6 +1316,7 @@ function AlertsWorkspace() {
           onToday={() => setPhoneToday(true)}
           todayBand={todayBand}
         />
+        <AlertsPhoneOffLine />
         <AlertsViewTabs
           isPhone={isPhone}
           tabs={tabs}

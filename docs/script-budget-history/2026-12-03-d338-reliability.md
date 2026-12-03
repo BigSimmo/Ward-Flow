@@ -15,3 +15,7 @@ shared helpers both screens load.
 **Trim.** Dropped an unused export from `ward-clock.ts` and checked the new helpers for duplicate
 imports and dead branches; splitting the shared day helpers would risk the screens disagreeing on
 which day a stay belongs to, so nothing larger was worth it.
+
+**After merging PR #1765 from main (3 Dec).** #1765 raised the same three screens from the same base, so
+this PR keeps its own small raise on top: ED 577.5 → 577.8, Ward 670.4 → 670.6 and Statistics
+677.4 → 678.6 KB.

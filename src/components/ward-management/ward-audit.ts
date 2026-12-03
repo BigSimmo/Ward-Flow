@@ -26,6 +26,7 @@ import {
   type OverrideReason,
 } from "./ward-change-reasons";
 import type { Instant } from "./ward-clock";
+import { readHappenedAt } from "./ward-entered-late";
 import {
   BED_RELEASE_STATES,
   BED_RELEASE_WAITING_ON,
@@ -238,6 +239,8 @@ type DischargeDetails =
       after: Admission["state"] | null;
       requestedDestination: LeavingDestination | null;
       recordedDestination: LeavingDestination | null;
+      /** D-339 item 3: the typed real time, when entered late after an outage. */
+      happenedAt?: Instant;
     }
   | {
       kind: "bed-release";
@@ -370,7 +373,8 @@ type TypedAuditEvent = AuditBase &
         // M35 (Josh, 10 Nov 2026): a patient reaching the ward (or the officer's Delivered step).
         category: "arrival";
         action: "PATIENT_ARRIVED";
-        details: { step: "delivered" | "arrived"; unitId: string | null };
+        /** `happenedAt`: D-339 item 3, the typed real time when entered late after an outage. */
+        details: { step: "delivered" | "arrived"; unitId: string | null; happenedAt?: Instant };
       }
     | {
         category: "configuration";
@@ -457,6 +461,12 @@ const declineAnswerReasons: readonly string[] = [
     ...COMMUNITY_DECLINE_REASONS,
   ]),
 ];
+/** D-339 item 3: the typed real time of an arrival or discharge entered late, kept beside `at`. */
+function lateDetail(event: WardFlowEvent): { happenedAt?: Instant } {
+  const happenedAt = readHappenedAt(event);
+  return happenedAt === null ? {} : { happenedAt };
+}
+
 function declineAnswerReason(value: unknown): string | null {
   const current =
     typeof value === "string" && Object.hasOwn(LEGACY_DECLINE_REASONS, value) ? LEGACY_DECLINE_REASONS[value] : value;
@@ -1217,6 +1227,7 @@ export function captureAuditEvent(
         details: {
           step: event.role === "officer" ? "delivered" : "arrived",
           unitId: uniqueRecord(before.units, movement?.acceptedUnitId)?.id ?? null,
+          ...lateDetail(event),
         },
       };
       break;
@@ -1236,6 +1247,7 @@ export function captureAuditEvent(
           after: enumValue(ADMISSION_STATES, next?.state),
           requestedDestination: enumValue(destinations, event.leavingDestination),
           recordedDestination: enumValue(destinations, next?.leavingDestination),
+          ...lateDetail(event),
         },
       };
       break;

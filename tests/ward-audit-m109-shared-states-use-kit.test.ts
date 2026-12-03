@@ -93,7 +93,7 @@ const RAW_DISABLED = 71;
  * Raw role="alert" outside the kit, 10 Nov 2026, across 80 files. Exact: lower it when one moves onto
  * StateLine, FieldError or ErrorSummary; never raise it.
  */
-const RAW_ALERTS = 115;
+const RAW_ALERTS = 114;
 
 describe("M109: the five shared states use the kit's parts", () => {
   it("reads the screens' source (control)", () => {

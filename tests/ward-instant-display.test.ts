@@ -26,6 +26,10 @@ const WARD_DIR = "src/components/ward-management";
  */
 const MAY_ASSERT_TODAY = new Map([
   [
+    "expected",
+    'Bed meeting agenda, discharges today and tomorrow (D-339 item 5, 3 Dec 2026): the row only holds a stay expected out today or tomorrow, and its caption beside the time says which ("today" or "tomorrow").',
+  ],
+  [
     "hours * 60 + minutes",
     "Community team sample times (D-269, 19 Nov 2026): team-home, team-clinicians and community-screen-panels format fixed clock times of day (clinic hours, a sample call time) through the shared clock, so they read am/pm. The value is a minute of the day, never an instant on another day.",
   ],

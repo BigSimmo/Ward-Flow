@@ -19,6 +19,7 @@ vi.mock("@/components/ward-management/reports/downtime-pack-context", () => ({
 }));
 vi.mock("@/components/ward-management/reports/use-take-downtime-pack", () => ({
   useTakeDowntimePack: () => () => undefined,
+  primeBedListRows: () => undefined,
 }));
 vi.mock("@/components/ward-management/reports/downtime-pack", async (original) => ({
   ...(await original<typeof import("@/components/ward-management/reports/downtime-pack")>()),

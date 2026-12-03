@@ -1,8 +1,8 @@
 # Desk guide: Executive (read only)
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-03 -->
 
-_Updated 2026-10-30 — role wording checked against source at `b6aa5cde`; browser coverage above is unchanged._
+_Updated 2026-12-03 — checked against source at `30be6d0`; not re-checked in a browser._
 
 You see how the network or your health service is going, as numbers. You do not see patients.
 
@@ -17,7 +17,7 @@ health service. Both screens are read only. On a phone, your own **Settings** is
 2. **Check counts.** Open **Capacity** for bed counts across your network or health service.
 3. **Compare.** Use the ward and ED comparisons to set two wards or departments side by side.
 4. **Look for pressure.** Check ED waits, blocked discharges and expected discharges.
-5. **Export.** Use **CSV** to save a table of figures.
+5. **Export.** Use **Export the figures** to save the figures as a spreadsheet file, on a computer.
 
 ## How the numbers work
 
@@ -37,7 +37,7 @@ health service. Both screens are read only. On a phone, your own **Settings** is
 You do not save anything, so there is nothing to confirm.
 
 - On a shared board the status line shows your desk name.
-- If it reads "Connection unavailable — changes are disabled." and shows **Retry**: press
+- If it reads "Connection unavailable, so changes are switched off." and shows **Retry**: press
   **Retry** to get the latest figures. Until then the numbers may be out of date.
 
 _Prototype on synthetic data. Not for real patients._

@@ -397,7 +397,7 @@ export function PatientNowScreen({
   }
 
   const record: PatientNowRecord = resolved.record;
-  const livePatient = resolved.livePatient as (Patient & { confidential?: boolean }) | undefined;
+  const livePatient = resolved.livePatient as Patient | undefined;
 
   // Helper values
   const waitedStr = liveMovement ? formatSince(liveMovement.openedAt, now) : "Not recorded";
@@ -1425,14 +1425,7 @@ export function PatientNowScreen({
           onOpenForms={() => openTab("documents")}
           tabValue={activeTab}
         />
-        {/* Restricted record (27 Oct 2026): the notice sits under the hero, so the hero stays the first
-            thing under the header and keeps its band join (wf/band.ts). */}
-        {livePatient?.confidential && (
-          <div className={styles.v6Confidential} role="alert" data-testid="ward-patient-confidential-banner">
-            <strong>Restricted record</strong>
-            <span>This record has restricted access flags. Handle it under the clinical privacy protocol.</span>
-          </div>
-        )}
+        {/* D-339 item 2: the "Restricted record" banner is removed until the privacy officer defines it (D-311). */}
 
         {/* Phone (Josh, 12 Oct 2026): the record tabs pin under the phone header, as Home's queue
             switch does. They sit in the page column beside the record they pin over. */}
