@@ -78,6 +78,7 @@ export const outcomeLabels = {
 } as const;
 export const reasonLabels: Record<AuditEvent["reasonCode"], string> = {
   none: "None",
+  "late-post-downtime": "Late post-downtime entry",
   role: "Role not permitted",
   scope: "Outside permitted scope",
   "missing-or-inaccessible": "Missing or inaccessible record",
