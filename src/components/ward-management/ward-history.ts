@@ -4,6 +4,7 @@ import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import { enteredOfflineNote } from "@/components/ward-management/ward-event-log";
+import { enteredLateNote, readHappenedAt } from "@/components/ward-management/ward-entered-late";
 
 /**
  * "both": the event changes a bed (held, occupied or freed) AND the patient's stay or movement, so
@@ -367,7 +368,10 @@ export function buildHistoryEntry(event: WardFlowEvent, now: Instant): WardHisto
   const wording = eventHistoryWording(event.type, event.role) ?? event.type;
   // H1 (D-210 (Josh, 14 Nov 2026), ruling 1): a step that waited shows the time it was done and when it was sent.
   const sentAt = Reflect.get(event, "sentAt");
-  const summary = Number.isSafeInteger(sentAt) ? `${wording} (${enteredOfflineNote(sentAt as number, now)})` : wording;
+  const offline = Number.isSafeInteger(sentAt) ? `${wording} (${enteredOfflineNote(sentAt as number, now)})` : wording;
+  // D-339 item 3: a step typed in after an outage shows when it really happened beside its entry time.
+  const happenedAt = readHappenedAt(event);
+  const summary = happenedAt === null ? offline : `${offline}. ${enteredLateNote(happenedAt, now)}`;
 
   const time =
     event.now !== undefined && typeof event.now === "number" && Number.isFinite(event.now)

@@ -106,7 +106,6 @@ export type CensusRow = {
   dob: string | null;
   patientRecordId: string | null;
   communityTeam: string | null;
-  confidential: boolean;
   /** The origin's health service for a movement or referral ("North Metro"), else `null`. */
   service: string | null;
   /** The transport job's own status on a movement, else `null`. */
@@ -283,7 +282,6 @@ export function buildCensus(state: {
       dob: patient?.dateOfBirth ?? null,
       patientRecordId: patient?.id ?? null,
       communityTeam: patient?.catchmentCommunityTeam ?? null,
-      confidential: Boolean((patient as { confidential?: boolean } | undefined)?.confidential),
       searchText: foldPatientSearchHaystack(`${info.displayName} ${info.formalName} ${info.umrn}`),
     };
   };
@@ -633,7 +631,6 @@ export function buildCensus(state: {
       dob: patient.dateOfBirth ?? null,
       patientRecordId: patient.id,
       communityTeam: patient.catchmentCommunityTeam ?? null,
-      confidential: Boolean((patient as { confidential?: boolean }).confidential),
       service: null,
       transport: null,
       escort: false,

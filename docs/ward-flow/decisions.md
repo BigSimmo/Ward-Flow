@@ -349,6 +349,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-335](#d-335-a-transfer-closes-when-the-sending-ward-discharges-the-patient-1-december-2026)                                                                           | Transfer closes when the sending ward discharges                                                              | Active                                           |
 | [D-336](#d-336-a-pulled-bed-whose-time-has-run-out-stays-pulled-until-a-person-releases-it-1-december-2026)                                                              | Lapsed pull stays manual                                                                                      | Active                                           |
 | [D-337](#d-337-statistics-drops-the-open-for-placement-figure-1-december-2026)                                                                                           | Statistics drops "Open for placement"                                                                         | Active                                           |
+| [D-339](#d-339-outage-phone-alert-privacy-label-discharge-date-and-bed-meeting-rulings-1-december-2026)                                                                  | Outage, phone alert, privacy label, discharge date and bed meeting rulings                                    | Active                                           |
 
 ---
 
@@ -3630,4 +3631,11 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** two near-identical bed numbers side by side invite quoting the wrong one.
 - **Boundary:** the executive data still carries the figure; only the screens stop showing it. The audit's two top-strip findings were void (that strip is no longer shown), so its "Out today" question was dropped. Synthetic data only.
 
-D-332 is claimed by open PR #1762. D-333 is claimed by open PR #1763. The next free number is D-338.
+## D-339. Outage, phone alert, privacy label, discharge date and bed meeting rulings (1 December 2026)
+
+- **Date:** 1 December 2026, 14:07 UTC. **Decided by:** Josh, chat ("Yes to all recommendations"), on the resilience and bed-flow practice audit (project files `audits-1-dec/resilience-practice/`).
+- **Decision:** (1) The idle sign-out keeps turning a phone's alerts off, and every sign-in on a phone asks "Turn phone alerts on for this desk?"; the Alerts screen shows one line when this phone will not buzz. (2) The "Restricted" and "Confidential" patient label is removed until the privacy officer defines it (D-311), because nothing can set it. (3) After a recorded outage, a person may type the real time of an admission, discharge or transfer done on paper, inside the recorded outage window; it is optional and shows as "Entered late, happened at 02:10". (4) A stay with no expected discharge date is prompted after 48 hours, never blocked. (5) The bed meeting agenda gains "Discharges today and tomorrow", and its actions gain "Escalate to executive on call" and "Review bed closure"; staffing waits for a clinical ruling. (6) The offline notice gives the pack's taken time and this desk's last print time ("never printed" when none), not "printed or saved at". (7) The downtime pack carries the bed-by-bed list for the desk's own wards.
+- **Why:** the audit found the offline notice naming paper that may not exist, a pack that could not say who is in each bed, phone alerts that went quiet without telling anyone, and gaps against common discharge and huddle practice.
+- **Boundary:** (3) keeps D-135's "nothing guessed": the time is typed by a person and the entry time is kept beside it. D-72 (pack in tab memory only) and D-129 (push a prompt only) stand. Mock-up shots before the PR is marked ready. Synthetic data only.
+
+The next free number is D-340. D-332 is claimed by open PR #1762. D-333 is claimed by open PR #1763. D-338 is claimed by open PR #1766.

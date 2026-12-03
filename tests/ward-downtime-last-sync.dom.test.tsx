@@ -17,6 +17,7 @@ const world = vi.hoisted(() => ({
 }));
 vi.mock("@/components/ward-management/ward-flow-provider", () => ({
   useWardFlowClock: () => world.now,
+  useDueSoonThresholds: () => ({}),
   useWardFlowSelect: () => ({
     units: [],
     admissions: [],

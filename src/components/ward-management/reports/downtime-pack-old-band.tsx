@@ -7,13 +7,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 
 import styles from "./downtime-pack-outage.module.css";
-import {
-  PACK_OLD_AFTER_MINUTES,
-  oldPackCounts,
-  oldPackWords,
-  wardsWithOldPack,
-  type DowntimePackPrintRecord,
-} from "../ward-downtime-pack-prints";
+import { PACK_OLD_AFTER_MINUTES, oldPackCounts, oldPackWords, wardsWithOldPack } from "../ward-downtime-pack-prints";
 
 /** Old packs the band shows before "Show more". */
 const OLD_PACKS_FIRST = 6;
@@ -21,21 +15,8 @@ const OLD_PACKS_FIRST = 6;
 /** The words for a ward that has never printed or saved a pack (approved, D-142). */
 export const NEVER_PRINTED = "Never printed";
 
-/**
- * When a print by `role` last covered any of these wards, or `null`: the "Last printed" line under
- * the pack's Print button (Batch 4 item 24, D-142). Ids and times only.
- */
-export function lastPrintedByRole(
-  records: readonly DowntimePackPrintRecord[] | undefined,
-  unitIds: readonly string[],
-  role: string,
-): Instant | null {
-  let latest: Instant | null = null;
-  for (const record of records ?? [])
-    if (record.by === role && unitIds.includes(record.unitId) && (latest === null || record.at > latest))
-      latest = record.at;
-  return latest;
-}
+// Moved to the print records module (D-339 item 6) so the offline notice reads it without this band.
+export { lastPrintedByRole } from "../ward-downtime-pack-prints";
 
 /**
  * OUTAGE PACKS OLDER THAN 24 HOURS (Batch 4 item 24, Josh approved the drawing 11 Nov 2026, D-142).

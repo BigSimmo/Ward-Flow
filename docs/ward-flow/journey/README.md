@@ -83,7 +83,7 @@ Source digests re-reviewed for the audit remediation PR (3 December 2026, 6 cite
 - `ward-flow-reducer.ts`: the demo overlays moved to `ward-seed-demo-overlays.ts`, which skips them in a live shared build. No event, role or guard changed.
 - `community-screen.tsx`: a shared workspace shows no demo UMRN and no Midland demo count. No dispatch, payload or role changed.
 
-Source digests re-reviewed for D-334 to D-337 (3 December 2026, data engine audit fixes, 5 cited files, 328 citations). Baseline was `main` at `ed6e7d5f`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was). Re-run after merging `main` at `30be6d0d` (338 citations, none flagged).
+Source digests re-reviewed for D-334 to D-337 (3 December 2026, data engine audit fixes, 5 cited files, 328 citations). Baseline was `main` at `ed6e7d5f`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was). Re-run after merging `main` at `30be6d0d` and again at `dd3f149a` (338 citations each time, none flagged).
 
 - `ward-flow-events.ts`, `ward-flow-event-roles.ts`, `ward-flow-referral-answer-events.ts`: a new coordinator-only `WITHDRAW_REFERRAL_ACCEPTANCE` (D-334) is added beside the existing cases; no cited event's handler, payload or roles changed.
 - `ward-flow-record-stay-events.ts`: `RECORD_LEAVING` now also closes an open ward-to-ward transfer referral for the departing stay (D-335); its note above says so. No other cited event changed.

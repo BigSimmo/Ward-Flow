@@ -129,6 +129,19 @@ test("the payload carries a count, a site and the Alerts path only", () => {
   );
 });
 
+test("act-now push says the desk's current total waiting, not the batch size (D-339 item 1)", () => {
+  const batch = [{ id: "x", site: "Royal Perth Hospital", kind: "act-now" }];
+  const payload = pushPayload(batch, 4);
+  assert.equal(payload.title, "BedChart: 4 act now items waiting");
+  assert.equal(payload.body, "Royal Perth Hospital. Open Alerts to review. Synthetic demo data.");
+  assert.equal(pushPayload(batch, 1).title, "BedChart: 1 act now item waiting");
+  // No usable total: the batch words stand.
+  assert.equal(pushPayload(batch, undefined).title, "BedChart: 1 new act now item");
+  assert.equal(pushPayload(batch, 0).title, "BedChart: 1 new act now item");
+  // A job batch keeps its own words.
+  assert.match(pushPayload([{ kind: "job", site: "A" }], 4).title, /transport job/);
+});
+
 test("an officer's jobs and a team's updates get their own words, with no record id (D-80)", () => {
   const jobs = pushPayload([
     { id: "job:WF-005:abc", site: "Peel Health Campus", kind: "job" },

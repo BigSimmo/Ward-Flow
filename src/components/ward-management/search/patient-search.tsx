@@ -209,7 +209,6 @@ interface UnifiedCaseloadPatient {
   /** The recorded community team; `null` when none is recorded. */
   communityTeam: string | null;
   indigenous: boolean;
-  confidential?: boolean;
   origin: string;
   setting: string;
   service: string;
@@ -579,7 +578,6 @@ export function PatientSearchPage({
           indigenous:
             aboriginalOrTorresStraitIslanderIdentityLabel(info.patient?.aboriginalOrTorresStraitIslanderStatus) !==
             undefined,
-          confidential: Boolean((info.patient as { confidential?: boolean } | undefined)?.confidential),
           origin: originText,
           setting: operational.setting,
           service: svc,
@@ -630,7 +628,6 @@ export function PatientSearchPage({
           indigenous:
             aboriginalOrTorresStraitIslanderIdentityLabel(info.patient?.aboriginalOrTorresStraitIslanderStatus) !==
             undefined,
-          confidential: Boolean((info.patient as { confidential?: boolean } | undefined)?.confidential),
           origin:
             ref.originSiteCode === undefined
               ? ORIGIN_NOT_RECORDED
