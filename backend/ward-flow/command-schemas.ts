@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { commandFieldSchemas } from "./command-field-schemas";
 import { EVENT_ROLE, type WardFlowEvent } from "../../src/components/ward-management/ward-flow-events";
 import { CHART_MAX_BYTES } from "../../src/components/ward-management/referrals/referral-submission";
 import {
@@ -14,8 +15,8 @@ import { ON_BEHALF_REASON_IDS } from "../../src/components/ward-management/ward-
  * Shape checks for commands sent to the shared workspace, before the reducer sees them.
  *
  * Every command passes a general bound: a known type, an explicit role allowed for that type, and
- * plain JSON within size limits (depth, keys, list length and text length). The core bed-flow
- * commands then have a schema naming each field's type. Fields a schema does not name pass through
+ * plain JSON within size limits (depth, keys, list length and text length). Command schemas then
+ * check the known field shapes. Fields a schema does not name pass through
  * unchanged (the general bound still applies), so a field added to an event later is never
  * silently dropped; the reducer still owns every workflow rule.
  */
@@ -67,6 +68,7 @@ const ids = z.array(id).max(MAX_ITEMS);
 const record = z.record(z.string(), z.unknown());
 
 const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
+  ...commandFieldSchemas,
   MARK_REFERRAL_INFORMATION_MET: z
     .looseObject({
       referralId: id,
@@ -214,13 +216,13 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
   SET_SCENARIO: z.looseObject({ scenario: label }),
 };
 
-/** The event types that have a field-level schema (the rest pass the general bound only). */
+/** The event types that have a field-level schema. */
 export const SCHEMA_TYPES = Object.freeze(Object.keys(SCHEMAS) as WardFlowEvent["type"][]);
 
 /**
  * True when `value` is a command the shared workspace may hand to the reducer: a known type, an
- * explicit role allowed for it (never a default), bounded plain JSON, and, for the core commands,
- * fields of the right type.
+ * explicit role allowed for it (never a default), bounded plain JSON and known fields of the
+ * right type.
  */
 export function validSharedCommand(value: unknown): value is Record<string, unknown> & { type: WardFlowEvent["type"] } {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
