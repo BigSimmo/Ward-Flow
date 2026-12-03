@@ -45,7 +45,7 @@ function openBookingForm() {
   fireEvent.change(screen.getByLabelText("Ward placement reason"), { target: { value: GENDER_PLACEMENT_REASONS[0] } });
   fireEvent.click(screen.getByLabelText("Placement checked with the ward"));
   fireEvent.click(screen.getByRole("button", { name: "Ask 1 ward" }));
-  fireEvent.click(screen.getByRole("button", { name: /^Accept bed at / }));
+  fireEvent.click(screen.getByRole("button", { name: /^Accept at / }));
   // The step's wording is moving from "Hold" to "Pull" (UX audit item 5); either opens the form.
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^(Hold|Pull) the bed$/ }));
   fireEvent.click(screen.getByRole("button", { name: "Record transport booking" }));

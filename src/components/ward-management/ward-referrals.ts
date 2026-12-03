@@ -1059,10 +1059,10 @@ export function isReferralOverdue(
   );
 }
 
-/** D-330 item 4: an unanswered referral never closes by itself; after this long (72 hours, the any-tier ceiling) it reads "Needs a decision". */
+/** D-332 item 4: an unanswered referral never closes by itself; after this long (72 hours, the any-tier ceiling) it reads "Needs a decision". */
 export const NEEDS_DECISION_AFTER_MINUTES = OVERDUE_AFTER_ANY_TIER_MINUTES;
 
-/** The running referral clock has reached 72 hours (D-330 item 4). A triaged referral's clock has stopped. */
+/** The running referral clock has reached 72 hours (D-332 item 4). A triaged referral's clock has stopped. */
 export function referralNeedsDecision(referral: Pick<Referral, "raisedAt" | "triagedAt">, now: Instant): boolean {
   const clocks = referralClocks(referral, now);
   return clocks.sinceReferralRunning && clocks.sinceReferral >= NEEDS_DECISION_AFTER_MINUTES;

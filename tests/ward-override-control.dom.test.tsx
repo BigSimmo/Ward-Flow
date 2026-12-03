@@ -92,11 +92,11 @@ function ReferWF009ToBrmAdultSecureWithReason() {
 // made-up forensic Broome for this file only.
 markBroomeForensicForThisFile();
 
-/** Q93: Accept in principle opens the named dialog; choose the standard pull time limit and confirm. */
+/** Q93: Accept opens the named dialog; choose the standard pull time limit and confirm. */
 function confirmNamedAccept() {
   const dialog = screen.getByTestId("ward-accept-dialog");
   fireEvent.click(within(dialog).getAllByRole("radio")[0]!);
-  fireEvent.click(within(dialog).getByRole("button", { name: "Confirm acceptance" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
 }
 
 describe("ward screen's override reason control", () => {
@@ -164,7 +164,7 @@ describe("ward screen's override reason control", () => {
 
     const incomingRow = screen.getByTestId("ward-incoming-WF-009");
     const alert = within(incomingRow).getByRole("alert");
-    expect(alert).toHaveTextContent(/Accept in principle not recorded/i);
+    expect(alert).toHaveTextContent(/Accept not recorded/i);
     expect(alert).toHaveTextContent(/needs a recorded reason for this placement/); // R-BEDS-14: no gate name
 
     const form = within(incomingRow).getByTestId("ward-override-form-WF-009");

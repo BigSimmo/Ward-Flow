@@ -25,7 +25,7 @@ describe("a handover page left open across midnight (audit TC2-02)", () => {
     expect(held).toEqual({ id: "ev", at: midnight + 23 * 60 });
   });
 
-  it("D-330 item 3: read against the new day, the 23:00 handover is last night's, so new since is in the past", () => {
+  it("D-332 item 3: read against the new day, the 23:00 handover is last night's, so new since is in the past", () => {
     expect(handoverNewSince(held.id, afterMidnight)).toBeLessThan(afterMidnight);
   });
 

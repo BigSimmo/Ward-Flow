@@ -60,7 +60,7 @@ export const HELD_UP_ANY_DATE_FIGURE = defineFigure({
 export const LEFT_TODAY_FIGURE = defineFigure({
   id: "left-today",
   name: LEFT_TODAY_LABEL,
-  rule: "Stays recorded as ended in the working day, from 7:00 am to now (D-330).",
+  rule: "Stays recorded as ended in the working day, from 7:00 am to now (D-332).",
   window: "today",
   windowId: "today",
   population: "Stays that ended",

@@ -125,7 +125,7 @@ describe("ward answer view: the accept dialog belongs to one request (CS-08, WP-
     );
     expect(shownId()).toBe(id);
     fireEvent.click(within(dialog).getByRole("radio", { name: /standard$/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm acceptance" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
     const accepts = dispatch.mock.calls.map(([event]) => event).filter((event) => event.type === "ACCEPT_IN_PRINCIPLE");
     expect(accepts).toHaveLength(1);
     expect(accepts[0]).toMatchObject({ movementId: id });
@@ -139,7 +139,7 @@ describe("ward answer view: the accept dialog belongs to one request (CS-08, WP-
     const hold = within(dialog).getByRole("group", { name: "Pull time limit" });
     expect(within(hold).getByRole("radio", { name: /extra travel$/ })).not.toBeChecked();
     fireEvent.click(within(hold).getByRole("radio", { name: /extra travel$/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm acceptance" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
     const accepts = dispatch.mock.calls.map(([event]) => event).filter((event) => event.type === "ACCEPT_IN_PRINCIPLE");
     expect(accepts.at(-1)).toMatchObject({ extendedHold: true });
   });
@@ -154,7 +154,7 @@ describe("ward answer view: the accept dialog belongs to one request (CS-08, WP-
     expect(within(hold).getAllByRole("radio")).toHaveLength(2);
     expect(within(hold).getByRole("radio", { name: /standard$/ })).toBeChecked();
     expect(within(hold).getByRole("radio", { name: /extra travel$/ })).not.toBeChecked();
-    const ready = within(dialog).getByRole("button", { name: "Confirm acceptance" });
+    const ready = within(dialog).getByRole("button", { name: "Accept" });
     expect(ready).not.toHaveAttribute("aria-disabled");
     fireEvent.click(ready);
     const accepts = dispatch.mock.calls.map(([event]) => event).filter((event) => event.type === "ACCEPT_IN_PRINCIPLE");
@@ -162,7 +162,7 @@ describe("ward answer view: the accept dialog belongs to one request (CS-08, WP-
     expect(accepts[0]).not.toHaveProperty("extendedHold");
   });
 
-  it("offers the bed hold choice beside the desk's one-step Accept in principle", () => {
+  it("offers the bed hold choice beside the desk's one-step Accept", () => {
     const dispatch = renderAnswer("gry-adult-secure");
     const id = shownId();
     const hold = screen.getByRole("combobox", { name: "Pull time limit" });

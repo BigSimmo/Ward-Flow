@@ -174,7 +174,7 @@ function textsIn(value: unknown, into: Set<string>): Set<string> {
 /**
  * Splits off the closed records whose closing is older than `ARCHIVE_AFTER_MINUTES`: movements
  * that arrived or did not proceed, the referrals only those movements carry, alerts stood down
- * or expired, and (D-330) admissions that departed (closed at `leftAt`). Admissions are left alone
+ * or expired, and (D-332) admissions that departed (closed at `leftAt`). Admissions are left alone
  * and their finished bed releases, until the database has migration 20 (`withAdmissions` false), as its archive table refuses them. A record any live record still names by id (an open movement, an admission, an undo
  * step, a recent audit entry) stays live, so the workspace never points at something it lacks;
  * it is archived on a later save once nothing names it. The result is checked as a whole: if the

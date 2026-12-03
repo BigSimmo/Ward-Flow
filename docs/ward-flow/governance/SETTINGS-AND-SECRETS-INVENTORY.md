@@ -96,7 +96,7 @@ that is not in a table below, so the list cannot fall behind the code.
 | Setting                              | Secret | Purpose                                                     | Used by workflow                          | Checked on service |
 | ------------------------------------ | ------ | ----------------------------------------------------------- | ----------------------------------------- | ------------------ |
 | `WARD_FLOW_UPTIME_TOKEN`             | Yes    | Must equal the backend's value                              | `backend-uptime.yml`                      |                    |
-| `WARD_FLOW_ALERT_PUSH_URL`           | No     | Optional phone alert to Josh only; skipped if unset (D-330) | `backend-uptime.yml`, `daily-release.yml` |                    |
+| `WARD_FLOW_ALERT_PUSH_URL`           | No     | Optional phone alert to Josh only; skipped if unset (D-332) | `backend-uptime.yml`, `daily-release.yml` |                    |
 | `WARD_FLOW_MONITOR_EMAIL`            | Yes    | Synthetic monitor account sign-in                           | `backend-uptime.yml`                      |                    |
 | `WARD_FLOW_MONITOR_PASSWORD`         | Yes    | Synthetic monitor account sign-in                           | `backend-uptime.yml`                      |                    |
 | `WARD_FLOW_SUPABASE_PUBLISHABLE_KEY` | No     | Publishable key for the monitor's sign-in                   | `backend-uptime.yml`                      |                    |

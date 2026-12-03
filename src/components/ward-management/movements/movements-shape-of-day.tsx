@@ -110,7 +110,7 @@ export function ShapeOfTheDay({
   // Flow today: opened and resolved in each hour since midnight.
   const today = dayOf(now);
   const hourNow = Math.floor(minuteOfDay(now) / 60);
-  // The closed list runs 07:00 to 07:00 (D-330 item 3); this chart stays on the calendar day it says,
+  // The closed list runs 07:00 to 07:00 (D-332 item 3); this chart stays on the calendar day it says,
   // so it reads every closed movement, not that list (journeys closed 00:00 to 07:00 stay in).
   const closedSinceMidnight = closedMovements.filter(
     (movement) => movement.closure !== undefined && dayOf(movement.closure.at) === today,

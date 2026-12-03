@@ -10,7 +10,8 @@ import type { WardChromeRole } from "../ward-chrome-role";
  */
 import { durMinutes } from "@/components/wf";
 import { deliveredAwaitingWard, movementStatusLabel, stageCopy } from "@/components/ward-management/ward-stage-copy";
-import { bedHold, bedHoldLapsed, PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
+import { bedHold, bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
+import { pulledBedText } from "@/components/ward-management/ward-pulled-bed-text";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import {
   type DueSoonThresholds,
@@ -85,7 +86,7 @@ const LAST_HANDOVER_MINUTE = HANDOVER_SHIFTS[HANDOVER_SHIFTS.length - 1]!.minute
  */
 export function handoverAt(id: HandoverShiftId, now: Instant): Instant {
   const today = now - minuteOfDay(now) + handoverShift(id).minute;
-  // D-330 item 3: between midnight and the morning handover, the 23:00 one is the one that was just
+  // D-332 item 3: between midnight and the morning handover, the 23:00 one is the one that was just
   // held (yesterday's), not tomorrow's, so a night shift's page reads the right sign-off status.
   if (id === "ev" && minuteOfDay(now) < HANDOVER_SHIFTS[0]!.minute) return today - MINUTES_PER_DAY;
   return id === "am" && minuteOfDay(now) >= LAST_HANDOVER_MINUTE ? today + MINUTES_PER_DAY : today;
@@ -675,13 +676,7 @@ export function situationState(row: HandoverRow, now: Instant): string {
   const to = row.to?.name ?? "the ward";
   if (isStoppedAwaitingRelease(row)) return `Transport stopped, bed pulled at ${to} awaiting release`;
   if (deliveredAwaitingWard(row.movement)) return movementStatusLabel(row.movement);
-  if (row.stage === "pulled") {
-    // D-187 (F-46): a pull with no limit recorded says so.
-    if (row.pullExpiresAt === undefined) return `Bed pulled at ${to} · ${PULL_NO_LIMIT_RECORDED}`;
-    return isTimePassed(row.pullExpiresAt, now)
-      ? `Bed pull at ${to} expired ${durMinutes(now - row.pullExpiresAt)} ago`
-      : `Bed pulled at ${to} until ${formatInstantWithDay(row.pullExpiresAt, now)}`;
-  }
+  if (row.stage === "pulled") return pulledBedText(to, row.pullExpiresAt, now);
   if (row.stage === "placement_requested" || row.stage === "destination_review") return destinationText(row);
   if (row.stage === "accepted_awaiting_bed") return `Accepted by ${to}, awaiting a bed`;
   if (row.stage === "moving")

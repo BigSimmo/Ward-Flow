@@ -38,6 +38,12 @@
   line-height: 1.45;
 }
 
+/* D-331: a change to how people work is named in the ink of the title, never a new colour. */
+.workflow {
+  color: var(--wf-ink-1);
+  font-weight: 600;
+}
+
 .list li + li {
   margin-top: 0.25rem;
 }

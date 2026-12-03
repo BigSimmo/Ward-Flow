@@ -150,7 +150,7 @@ describe("the site bed manager's Referrals desk", () => {
     await settled("decided");
     const hero = screen.getByTestId("ward-referral-kpis");
     expect(hero).toHaveTextContent("Nothing awaiting a decision");
-    expect(hero).not.toHaveTextContent(/Oldest/);
+    expect(hero).not.toHaveTextContent(/Oldest|Longest referral wait/);
     // No zero figure or highlight sits over an empty queue; the Bed meeting chip stays.
     expect(within(hero).queryByTestId("ward-referral-figure-overdue")).not.toBeInTheDocument();
     expect(within(hero).getByTestId("ward-referral-meeting")).toBeInTheDocument();
@@ -198,7 +198,7 @@ describe("the site bed manager's Referrals desk", () => {
     expect(within(hero).queryByTestId("ward-referral-figure-overdue")).not.toBeInTheDocument();
     expect(within(hero).queryAllByTestId(/^ward-referral-highlight-/)).toEqual([]);
     // The second line stays only for the median of decided referrals; nothing is "Oldest".
-    expect(hero).not.toHaveTextContent(/Oldest/);
+    expect(hero).not.toHaveTextContent(/Oldest|Longest referral wait/);
   });
 });
 

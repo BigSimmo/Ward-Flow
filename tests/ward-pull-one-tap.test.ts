@@ -17,7 +17,9 @@ import { openEdJourneys } from "@/components/ward-management/ward-shared-figures
  * the journey and pulls its bed, and a refused pull starts nothing. Synthetic seed only.
  */
 function onePull(state: WardFlowState): { event: WardFlowEvent; referralId: string; unitId: string } {
-  const [item] = acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements);
+  const item = acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements).find(
+    (entry) => entry.startsJourney,
+  );
   expect(item).toBeDefined();
   const { referral, unitId } = item!;
   const accepted = acceptedAddressing(referral)!;

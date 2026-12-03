@@ -370,7 +370,7 @@ export type RefusedCorridorCount = {
 };
 
 /**
- * Refusals in the last 24 hours (a rolling window, D-330 item 3) grouped by the origin and the ward that declined. These rows deliberately do
+ * Refusals in the last 24 hours (a rolling window, D-332 item 3) grouped by the origin and the ward that declined. These rows deliberately do
  * not carry a journey stage: a decline records no stage of its own, and borrowing the movement's
  * later stage would make a historical refusal look current. The timestamp and controlled reason
  * come directly from each `Decline` record.

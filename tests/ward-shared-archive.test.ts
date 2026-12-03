@@ -74,7 +74,7 @@ describe("archiving closed records", () => {
   });
 
   it("archives nothing younger than 30 days", () => {
-    // Departed stays (D-330) follow their own clock; the busy seed's are old, so only the rest are checked.
+    // Departed stays (D-332) follow their own clock; the busy seed's are old, so only the rest are checked.
     expect(
       archiveClosedState(busy.state, busy.now).archived.filter(
         (record) => record.collection !== "admissions" && record.collection !== "bedReleases",

@@ -324,7 +324,7 @@ jobs:
           else
             gh issue create --label "$LABEL" --title "Daily release did not run: $day" --body "$body"
           fi
-          # D-330: one short phone message to the owner, no detail; skipped when the secret is unset.
+          # D-332: one short phone message to the owner, no detail; skipped when the secret is unset.
           if [ -n "${PUSH_URL:-}" ]; then
             echo "::add-mask::$PUSH_URL"
             curl --silent --max-time 15 --output /dev/null --header "Title: Ward Flow alert" --data "The 6 am Ward Flow release did not run ($day)." "$PUSH_URL" || true

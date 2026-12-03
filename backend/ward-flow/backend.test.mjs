@@ -95,7 +95,11 @@ test("liveness needs no sign-in and unknown paths are not found", async () => {
   const { handler, calls } = setup();
   const health = await handler(healthRequest());
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { service: "ward-flow-backend", database: "not_configured" });
+  assert.deepEqual(await health.json(), {
+    service: "ward-flow-backend",
+    database: "not_configured",
+    sweep: { lastSweepAt: null, lastSweepOk: null },
+  });
   // The retired Azure Blob session vault route is gone.
   assert.equal((await handler(new Request(`http://localhost/v1/sessions/${coordinator}`))).status, 404);
   assert.equal(calls.length, 0);
@@ -113,7 +117,11 @@ test("liveness reports the database without sign-in or detail, and stays 200 whe
   const { handler, calls } = setup({ sharedStore });
   const health = await handler(healthRequest());
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { service: "ward-flow-backend", database: "ok" });
+  assert.deepEqual(await health.json(), {
+    service: "ward-flow-backend",
+    database: "ok",
+    sweep: { lastSweepAt: null, lastSweepOk: null },
+  });
   up = false;
   const down = databaseHealth(sharedStore);
   assert.equal(await down(), "unavailable");

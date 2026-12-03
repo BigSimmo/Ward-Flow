@@ -19,7 +19,9 @@ type RaiseReferral = Extract<WardFlowEvent, { type: "RAISE_REFERRAL" }>;
  * Synthetic seed only.
  */
 function onePull(state: WardFlowState): { event: RaiseReferral; referralId: string } {
-  const [item] = acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements);
+  const item = acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements).find(
+    (entry) => entry.startsJourney,
+  );
   expect(item).toBeDefined();
   const { referral, unitId } = item!;
   const destination = acceptedAddressing(referral)!.destination;

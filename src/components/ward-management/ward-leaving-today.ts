@@ -10,7 +10,7 @@ import { isFreeingCalendarDay } from "@/components/ward-management/ward-releases
 
 /** What happened: stays recorded as ended since 7:00 am today. */
 export const LEFT_TODAY_LABEL = "Left today";
-/** Statistics keep calendar days (D-330 item 3), so their figure says "since midnight", not "today". */
+/** Statistics keep calendar days (D-332 item 3), so their figure says "since midnight", not "today". */
 export const LEFT_SINCE_MIDNIGHT_LABEL = "Left since midnight";
 /** What is expected: a planned discharge still to happen later today. */
 export const EXPECTED_TO_LEAVE_TODAY_LABEL = "Expected to leave today";
@@ -18,18 +18,18 @@ export const EXPECTED_TO_LEAVE_TODAY_LABEL = "Expected to leave today";
 /** The fields `leftToday` reads, so a count-only row can be counted too. */
 type EndedStay = { readonly leftAt: Instant | null };
 
-/** Stays recorded as ended on the board's day, from 7:00 am to now (`workingDayOf`, D-330 item 3). */
+/** Stays recorded as ended on the board's day, from 7:00 am to now (`workingDayOf`, D-332 item 3). */
 export function leftToday<T extends EndedStay>(stays: readonly T[], now: Instant): T[] {
   return stays.filter((stay) => stay.leftAt !== null && workingDayOf(stay.leftAt) === workingDayOf(now));
 }
 
-/** Stays recorded as ended since midnight, for Statistics, which keep calendar days (D-330 item 3). */
+/** Stays recorded as ended since midnight, for Statistics, which keep calendar days (D-332 item 3). */
 export function leftSinceMidnight<T extends EndedStay>(stays: readonly T[], now: Instant): T[] {
   return stays.filter((stay) => stay.leftAt !== null && dayOf(stay.leftAt) === dayOf(now));
 }
 
 /**
- * Planned discharges still to happen today, for Statistics, which keeps calendar days (D-330 item 3):
+ * Planned discharges still to happen today, for Statistics, which keeps calendar days (D-332 item 3):
  * the "freeing today" rule on the midnight to midnight day (`isFreeingCalendarDay`), while the boards
  * read `isFreeingToday` on the 07:00 working day. A time already passed is overdue, not expected.
  */

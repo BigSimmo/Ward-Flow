@@ -48,7 +48,9 @@ function Capture() {
 
 function FormFirst() {
   const value = useWardFlow();
-  const [[item]] = useState(() => acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements));
+  const [item] = useState(() =>
+    acceptedReferralsAwaitingPull(value.referrals, value.units, value.movements).find((entry) => entry.startsJourney),
+  );
   return item ? <PullAcceptedReferral item={item} onDone={() => {}} /> : <p>Nothing to pull</p>;
 }
 
@@ -67,7 +69,9 @@ describe("Pull the bed: an edit on the form leaves the record unchanged (D-188, 
         </WardFlowProvider>
       </ToastProvider>,
     );
-    const [first] = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
+    const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
+      (entry) => entry.startsJourney,
+    );
     expect(first, "the seed has no accepted referral awaiting a pull").toBeDefined();
     const referralBefore = structuredClone(current!.referrals.find((r) => r.id === first!.referral.id));
     const patientsBefore = structuredClone(current!.patients);

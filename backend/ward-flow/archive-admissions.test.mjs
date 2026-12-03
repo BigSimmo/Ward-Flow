@@ -1,5 +1,5 @@
 // @ts-check
-// D-330 item 2: discharged stays leave the live board for the archive 30 days after departure
+// D-332 item 2: discharged stays leave the live board for the archive 30 days after departure
 // (7 days under size pressure), with the referral, movement and finished bed release only they kept
 // alive. Synthetic data only.
 import assert from "node:assert/strict";
@@ -78,7 +78,7 @@ async function year(afterMinutes, withAdmissions = true) {
   };
 }
 
-test("D-330: a year of departures keeps the live board bounded (30 days)", async () => {
+test("D-332: a year of departures keeps the live board bounded (30 days)", async () => {
   const r = await year(30 * DAY);
   console.log(
     `archive-admissions: ~${r.perAdmission} bytes per departed stay (admission + referral + movement + release); ` +
@@ -95,18 +95,18 @@ test("D-330: a year of departures keeps the live board bounded (30 days)", async
   assert.ok(r.liveBytes < r.seedBytes + r.perAdmission * PER_DAY * 31);
 });
 
-test("D-330: under size pressure (7 days) the live board is smaller still", async () => {
+test("D-332: under size pressure (7 days) the live board is smaller still", async () => {
   const r = await year(7 * DAY);
   assert.ok(r.current.admissions.length <= r.seedAdmissions + PER_DAY * 8);
 });
 
-test("D-330: with admissions off (database before migration 20) none are archived", async () => {
+test("D-332: with admissions off (database before migration 20) none are archived", async () => {
   const r = await year(30 * DAY, false);
   assert.equal(r.archivedAdmissions, 0);
   assert.ok(r.current.admissions.some((row) => row.id.startsWith("SYN-AD-")));
 });
 
-test("D-330: a departed stay a live record still names stays live; a present stay is never archived", async () => {
+test("D-332: a departed stay a live record still names stays live; a present stay is never archived", async () => {
   const engine = await import("./dist/engine.mjs");
   const world = engine.seedWorld(start);
   const now = engine.worldNow(world, start) + 400 * DAY;
@@ -121,7 +121,7 @@ test("D-330: a departed stay a live record still names stays live; a present sta
   assert.ok(archived.every((row) => row.collection !== "admissions" || typeof row.closedAt === "number"));
 });
 
-test("D-330: a departed stay named only by an object key (as carerCallbacks does) stays live", async () => {
+test("D-332: a departed stay named only by an object key (as carerCallbacks does) stays live", async () => {
   const engine = await import("./dist/engine.mjs");
   const world = engine.seedWorld(start);
   const now = engine.worldNow(world, start) + 400 * DAY;

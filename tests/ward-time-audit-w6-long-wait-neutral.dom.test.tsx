@@ -70,6 +70,7 @@ describe("waits past 24 hours read neutral (T5)", () => {
       </WardFlowProvider>,
     );
     const tile = screen.getByTestId("ed-tv-longest");
+    expect(tile).toHaveTextContent("Longest in ED");
     expect(tile).toHaveAttribute("data-tone", "neutral");
     expect(tile).not.toHaveTextContent("Act now");
     const long = screen.getByTestId("bed-meeting-tv").querySelectorAll("li[data-long]");

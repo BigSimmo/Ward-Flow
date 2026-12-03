@@ -286,7 +286,7 @@ describe("withdrawing a whole referral from the match view", () => {
     expect(screen.getByTestId("ward-referral-match-withdraw")).toBeInTheDocument();
   });
 
-  // D-330 item 4: nothing closes by itself; after 72 hours the coordinator may close it, after a confirm.
+  // D-332 item 4: nothing closes by itself; after 72 hours the coordinator may close it, after a confirm.
   it("offers Close as no longer needed only after 72 hours, and only on a confirm", () => {
     renderReferral("RF-009");
     expect(screen.queryByTestId("ward-referral-match-close-no-longer-needed")).not.toBeInTheDocument();

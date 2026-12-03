@@ -146,7 +146,7 @@ const ACCEPTED = Object.fromEntries([
     "015-list-and-tv-views.sql#2",
     // Items 38 and 39 (30 Nov 2026 rulings): the same widened screen check as 015.
     "019-list-revision-and-exports.sql#3",
-    // D-330 item 2: the archive table's collection check, widened by one value.
+    // D-332 item 2: the archive table's collection check, widened by one value.
     "020-archive-admissions.sql#2",
   ].map((step) => [`${step} constraint-validates-under-lock`, SMALL]),
   ...["005-retention-and-indexes.sql#1", "005-retention-and-indexes.sql#2"].map((step) => [

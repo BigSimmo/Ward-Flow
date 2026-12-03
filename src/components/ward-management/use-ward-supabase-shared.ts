@@ -305,7 +305,7 @@ export function useWardSupabaseShared(
     const fail = (error: unknown) => {
       if (closed || (error instanceof WardAuthError && error.kind === "cancelled")) return;
       const expired = error instanceof WardAuthError && error.kind === "session";
-      // A lapsed session keeps typed work for the same account signing back in (D-330 item 5).
+      // A lapsed session keeps typed work for the same account signing back in (D-332 item 5).
       if (expired) disconnect(false);
       const message = error instanceof WardAuthError ? error.message : "Shared sign-in is unavailable. Try again.";
       const messageKind: WardCredentialMessageKind =
@@ -328,7 +328,7 @@ export function useWardSupabaseShared(
       // Item 13 (30 Nov 2026 rulings): a different person at this device starts with empty pins and reminders.
       beginWardDeviceAccount(actorId);
       keepDraftsThroughNextSessionEnd(false);
-      // D-330 item 5: typed work is kept for the same account after an idle lock, cleared for a different one.
+      // D-332 item 5: typed work is kept for the same account after an idle lock, cleared for a different one.
       disconnect((connectedActorId !== null && connectedActorId !== actorId) || draftAccountDiffers(actorId));
       setDraftAccount(actorId);
       connectedActorId = actorId;
@@ -600,7 +600,7 @@ export function useWardSupabaseShared(
           // `reason` is shown on the sign-in screen; a deliberate sign-out (no reason) ends every tab.
           signOut: async (reason, everyTab = reason === undefined, askOtherTabs = false) => {
             const returnPath = window.location.pathname;
-            // D-330 item 5: an idle lock (it carries a reason and asks the other tabs) keeps typed work
+            // D-332 item 5: an idle lock (it carries a reason and asks the other tabs) keeps typed work
             // for the same account signing back in; a deliberate sign-out clears it (D-300 item 13).
             keepDraftsThroughNextSessionEnd(askOtherTabs);
             if (askOtherTabs) {

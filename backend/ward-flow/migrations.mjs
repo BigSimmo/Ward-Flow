@@ -110,7 +110,7 @@ export const MIGRATIONS = Object.freeze([
   {
     version: 20,
     file: "020-archive-admissions.sql",
-    sha256: "97c4b58d65c25c135ee1c63644de418f9885a77016fadc2cc6151b82352cd1dd",
+    sha256: "35e55059471784132872f1fcb9e15860d679046289d7e6e1715e38cb1b1b3adc",
   },
 ]);
 
@@ -169,7 +169,7 @@ export const PREFERENCES_MIGRATION = 17;
  */
 export const EXPORT_LOG_MIGRATION = 19;
 
-/** D-330 item 2: the first schema whose archive table takes departed admissions (migration 20). */
+/** D-332 item 2: the first schema whose archive table takes departed admissions (migration 20). */
 export const ADMISSION_ARCHIVE_MIGRATION = 20;
 
 /** Reads one migration's SQL and refuses it when the file no longer matches its recorded checksum. */

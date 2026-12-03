@@ -76,6 +76,11 @@ describe("buildHandoverDigest", () => {
     }
   });
 
+  it("names the longest line Longest in ED (mechanism review 1 Dec 2026, item 9)", () => {
+    const line = buildHandoverDigest(input()).pending.find((entry) => entry.id === "longest");
+    expect(line?.text).toMatch(/^Longest in ED /);
+  });
+
   it("lists promises due by handover, at most five, with the rest counted", () => {
     const due = commitmentsDueBy(seed.referrals, cutoff).length;
     expect(due).toBeGreaterThan(0);

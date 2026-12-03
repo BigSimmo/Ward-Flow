@@ -317,7 +317,7 @@ export function createWorkspaceStore(
         : null;
     let report = key ? executiveReplies.get(key) : undefined;
     if (!report) {
-      // History's newest ARCHIVE_READ_LIMIT rows (D-330); a short read is unavailable, never zero.
+      // History's newest ARCHIVE_READ_LIMIT rows (D-332); a short read is unavailable, never zero.
       const { rows } = await connection.query(
         `SELECT collection, record_id, closed_at, body FROM ward_flow.archived_records WHERE workspace_id=$1 AND world_generation=$2 ORDER BY closed_at DESC, collection, record_id LIMIT ${ARCHIVE_READ_LIMIT}`,
         [workspaceId, row.payload.state.worldGeneration],
@@ -1393,7 +1393,7 @@ export function createWorkspaceStore(
           (current?.access?.role === "ward" || current?.access?.role === "bed_manager");
         return {
           archived: held.total,
-          ...(held.total > ARCHIVE_READ_LIMIT ? { cutShort: true } : {}), // D-330: newest rows only
+          ...(held.total > ARCHIVE_READ_LIMIT ? { cutShort: true } : {}), // D-332: newest rows only
           through: held.through,
           sum: sum.toString(16).padStart(12, "0"),
           ...(partial ? { since } : {}),

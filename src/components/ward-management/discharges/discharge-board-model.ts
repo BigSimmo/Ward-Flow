@@ -341,7 +341,7 @@ export function matchesHighlight(
   if (highlight === null || highlight.kind === "status") return false;
   if (highlight.kind === "barrier") return blocker !== null && barrierCategory(blocker) === highlight.id;
   if (expectedAt === null || !Number.isFinite(expectedAt)) return false;
-  // Whole working days (07:00 to 07:00, D-330 item 3): an earlier time today stays in Today, Passed is an earlier date.
+  // Whole working days (07:00 to 07:00, D-332 item 3): an earlier time today stays in Today, Passed is an earlier date.
   if (highlight.day === "past") return workingDayOf(expectedAt) < workingDayOf(now);
   return workingDayOf(expectedAt) - workingDayOf(now) === highlight.day;
 }

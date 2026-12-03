@@ -218,7 +218,7 @@ export function useReferralMatchState({
   const canWithdrawWhole =
     presentation.kind !== "unavailable" && presentation.canWithdraw && (!scopedRecorder || senderCanWithdraw);
   /*
-   * D-330 item 4: after 72 hours unanswered the coordinator may close the referral as no longer
+   * D-332 item 4: after 72 hours unanswered the coordinator may close the referral as no longer
    * needed. The same whole-referral withdrawal as "Record referrer cancellation", recorded as the
    * coordinator, behind the same confirm step. Nothing closes by itself.
    */

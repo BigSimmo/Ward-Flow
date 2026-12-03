@@ -192,7 +192,7 @@ export function onWardSessionEnd(reset: (scope: WardSessionEndScope) => void): v
 }
 
 /**
- * D-330 item 5: an idle lock or a lapsed session keeps what the person typed, for the same account
+ * D-332 item 5: an idle lock or a lapsed session keeps what the person typed, for the same account
  * signing back in. The caller says so just before the session ends and sets it again at the next
  * sign-in or sign-out. An explicit sign-out never sets it, and a different account signing in clears the drafts
  * (`setDraftAccount`, and `draftAccountDiffers` for the in-memory ones). D-300 item 13 stands.
