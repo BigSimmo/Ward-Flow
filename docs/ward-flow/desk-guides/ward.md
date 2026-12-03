@@ -1,8 +1,8 @@
 # Desk guide: Ward (nurse in charge)
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-03 -->
 
-_Updated 2026-10-30 — role wording checked against source at `b6aa5cde`; browser coverage above is unchanged._
+_Updated 2026-12-03 — menu, phone bar, Accept and arrival wording checked against source at `30be6d0`; not re-checked in a browser._
 
 You run your own ward's beds and answer the referrals sent to it. This desk is **Nurse in charge**,
 and new records name it **Nurse in charge** (31 Oct 2026). Records saved before then say **Ward
@@ -11,23 +11,27 @@ manager** and are kept as they are.
 ## What you see first
 
 **My ward**: your bed board, what needs doing this shift, and **Awaiting your answer** for
-referrals. Your main menu: **My ward, Coming and going, Referrals to answer, Handover**.
+referrals. Your main menu: **My ward, Movements, Referrals to answer, Find, Handover**. On
+**My ward**, the card for who is arriving and leaving is still called **Coming and going**.
 
-On a phone, the bar at the bottom has **My ward, Referrals, Create, Alerts, Coming and going**.
+On a phone, the bar at the bottom has **My ward, Referrals, Create, Alerts, Movements**.
 **Handover** is under **Menu**.
 
 ## Jobs you do most
 
 1. **Confirm your beds.** Each morning, fill in **Confirm your beds** and press **Confirm** by the
    roll-up time. The time is your service's default, not a legal limit.
-2. **Read the referral.** Tap the patient's name on the incoming card, or **View referral**. You
+2. **Read the referral.** Tap the patient's name on the incoming card, or **Open referral**. You
    see the full referral, with name, UMRN and attached documents, before you answer.
-3. **Answer it.** Choose the pull time limit (standard or extra travel), then press **Accept in
-   principle**. It saves in one tap, and the message that appears has **Undo** if you pressed it by
-   mistake. Or press **Decline**, pick a reason and **Confirm decline**.
-4. **Arrivals.** When the patient reaches the ward, press **Confirm arrival**.
+3. **Answer it.** Press **Accept**. The dialog shows the standard pull time limit already chosen;
+   pick the extra travel limit if needed, then press **Accept**. When a ready bed fits,
+   **Accept and pull bed** does both steps. A full ward can still accept and wait for a bed. The
+   message that appears has **Undo** if you pressed it by mistake. Or press **Decline**, pick a
+   reason and **Confirm decline**; a decline has **Undo** too.
+4. **Arrivals.** When the patient reaches the ward, press **Record arrival**.
 5. **Away and discharge.** On a bed, use **Mark at an ED** when your patient goes to an ED, and
-   **Mark them back** when they return. Record a discharge with **They have left**.
+   **Mark them back** when they return. Record a discharge with **They have left**; tick
+   **Bed ready now** only if the bed is ready, otherwise it shows as being made ready.
 6. **Hand over.** Open **Handover**, check the sheet, then **Sign off**.
 
 The card shows the patient's checks on one line and your ward's own state on another, so a stale
@@ -47,8 +51,8 @@ bed count is not read as a problem with the patient.
   device only."
 - On a shared board a small "Saving…" note shows while a save goes through. If it takes longer
   than 8 seconds, or you are offline, the status line warns you not to reload.
-- If it reads "Connection unavailable — changes are disabled." and shows **Retry**: stay on the
-  page and press **Retry**. Do not reload. Reloading loses the unconfirmed action.
+- If it reads "Connection unavailable, so changes are switched off." and shows **Retry**: stay on
+  the page and press **Retry**. Do not reload. Reloading loses the unconfirmed action.
 - A message saying an action was not recorded means nothing changed. Read the reason and try again.
 - If Retry keeps failing, use the ward whiteboard, and phone the coordinator.
 

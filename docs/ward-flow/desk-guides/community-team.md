@@ -1,8 +1,8 @@
 # Desk guide: Community team
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-03 -->
 
-_Updated 2026-10-30 — role wording checked against source at `b6aa5cde`; browser coverage above is unchanged._
+_Updated 2026-12-03 — menu checked against source at `30be6d0`; not re-checked in a browser._
 
 You work for one community mental health team. You send referrals and answer the ones sent to
 your team.
@@ -13,7 +13,7 @@ saved before then say **Community service** and are kept as they are.
 ## What you see first
 
 **My team**: referrals waiting for your team's answer, people in a bed, and your caseload. Your
-main menu: **My team, Referrals**. **New referral** is the button in the header. **Movements**,
+main menu: **My team, Referrals, Find**. **New referral** is the button in the header. **Movements**,
 under **More**, shows your own journeys.
 
 On a phone, the bar at the bottom has **My team, Referrals, Create, Alerts, Movements**. **Create**
@@ -45,8 +45,8 @@ holds **New referral**, and **Activity** is under **Menu**.
 - A contact is shown as saved only once the save is confirmed.
 - On a shared board a small "Saving…" note shows while a save goes through. If it takes longer
   than 8 seconds, or you are offline, the status line warns you not to reload.
-- If it reads "Connection unavailable — changes are disabled." and shows **Retry**: stay on the
-  page and press **Retry**. Do not reload. Reloading loses the unconfirmed action.
+- If it reads "Connection unavailable, so changes are switched off." and shows **Retry**: stay on
+  the page and press **Retry**. Do not reload. Reloading loses the unconfirmed action.
 - A message saying an action was not recorded means nothing changed. Read the reason and try again.
 - If Retry keeps failing, phone the coordinator and keep paper notes.
 
