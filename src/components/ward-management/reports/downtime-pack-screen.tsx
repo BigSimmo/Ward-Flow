@@ -72,6 +72,7 @@ import { nextDowntimePackAt } from "./downtime-pack-schedule";
 import { useRecordDowntimePackPrint } from "./downtime-pack-print-hook";
 import { primeBedListRows, useTakeDowntimePack } from "./use-take-downtime-pack";
 import { wardBedListRows } from "@/components/ward-management/ward-bed-list-pack-rows";
+import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 import { reportDay, reportMoment } from "./report-parts";
 import { FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-ended";
 import topTitle from "../shell/page-top-title.module.css";
@@ -174,7 +175,12 @@ function wardLine(ward: DowntimeWard): string {
   return parts.join(" · ");
 }
 
-type SheetRow = { title: string; facts: Array<{ id: string; label: string; value: string }> };
+type SheetRow = {
+  title: string;
+  facts: Array<{ id: string; label: string; value: string }>;
+  /** D-339 item 7: a ward's sheet lists who is in each bed, as the printed pack does. */
+  beds?: readonly BedListRow[];
+};
 
 /**
  * DOWNTIME PACK — a frozen snapshot of beds, the ED queue, moves under way and legal forms, for
@@ -987,6 +993,7 @@ export function DowntimePackScreen() {
                         onSelect={() =>
                           setSheet({
                             title: ward.name,
+                            ...(ward.bedList && ward.bedList.length > 0 ? { beds: ward.bedList } : {}),
                             facts: [
                               { id: "beds", label: "Beds", value: String(ward.beds) },
                               { id: "ready", label: BED_STATE_LABELS.ready, value: String(ward.counts.ready) },
@@ -1042,6 +1049,11 @@ export function DowntimePackScreen() {
                   />
                 ))}
               </PhoneSection>
+            ) : null}
+            {shownSection === "beds" && bedRows.length > 0 ? (
+              <p className={styles.phoneNote} data-testid="ward-downtime-phone-bed-hint">
+                Tap a ward to see who is in each bed.
+              </p>
             ) : null}
             {shownSection === "ed" && edPopulation ? <p className={styles.phoneNote}>{edPopulation}</p> : null}
             {shownSection === "beds" || shownSection === "ed" ? null : shownSection === "moves" ? (
@@ -1104,6 +1116,7 @@ export function DowntimePackScreen() {
             )}
             <PhoneSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet?.title ?? ""}>
               {sheet ? <FactGrid facts={sheet.facts} /> : null}
+              {sheet?.beds ? <PhoneBedByBed rows={sheet.beds} /> : null}
             </PhoneSheet>
           </div>
           <div className={styles.printOnly} data-testid="ward-downtime-print-pack">
@@ -1153,6 +1166,37 @@ export function DowntimePackScreen() {
         <WardPrototypeFooter testId="ward-downtime-footer" note="Synthetic data" />
       </main>
     </div>
+  );
+}
+
+/**
+ * D-339 item 7 on a phone: a ward's sheet lists its beds in bed order, the same rows as the printed
+ * bed-by-bed table (`ward-bed-list-rows.ts`), so screen and paper cannot disagree.
+ */
+function PhoneBedByBed({ rows }: { rows: readonly BedListRow[] }) {
+  return (
+    <section className={styles.phoneBeds} aria-label="Bed by bed">
+      <GroupHead title="Bed by bed" variant="letter" className={styles.phoneGroupHead} />
+      <ul className={styles.phoneList} data-testid="ward-downtime-phone-bed-list">
+        {rows.map((row) => (
+          <PhoneListRow
+            key={row.bedNumber}
+            as="li"
+            leading={<b className={styles.phoneBedNumber}>{row.bed}</b>}
+            name={row.person || row.state}
+            meta={
+              <span className={styles.phoneMetaWrap}>
+                {[row.person ? row.state : "", row.note ?? "", row.legalStatus, row.formEnd, row.observation]
+                  .filter((part) => part !== "")
+                  .join(" · ")}
+              </span>
+            }
+            value={row.expectedOut ? <span className={styles.phoneBedOut}>Out {row.expectedOut}</span> : undefined}
+            data-testid={`ward-downtime-phone-bed-${row.bedNumber}`}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }
 

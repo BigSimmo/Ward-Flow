@@ -1044,6 +1044,26 @@
   gap: 5px;
   white-space: nowrap;
 }
+/* D-339 item 7: the ward sheet's bed-by-bed list, under its facts. */
+.phoneBeds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wf-s-1);
+  margin-top: var(--wf-s-3);
+}
+
+.phoneBedNumber {
+  min-width: 2ch;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / 1 var(--wf-mono);
+}
+
+.phoneBedOut {
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-12) / 1.2 var(--wf-mono);
+  white-space: nowrap;
+}
+
 .phoneReadyUnit {
   font: 400 var(--wf-fs-14) / 1 var(--wf-font);
   color: var(--wf-ink-2);
