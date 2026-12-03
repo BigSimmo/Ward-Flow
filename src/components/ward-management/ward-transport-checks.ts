@@ -127,6 +127,11 @@ export function holdEndsBeforeEta(
   return etaAt > holdEnd ? holdEnd : undefined;
 }
 
+/** A long quoted ETA needs a check with the provider, without refusing the booking. */
+export function quotedEtaNeedsReview(etaAt: Instant | undefined, now: Instant): boolean {
+  return etaAt !== undefined && Number.isFinite(etaAt) && Number.isFinite(now) && etaAt - now > 90;
+}
+
 /* ------------------------------------------------------------------ collection */
 
 /** The fields the paperwork rule reads from a movement: status, booking, forms and both sites. */

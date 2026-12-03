@@ -19,6 +19,45 @@ import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 const units = allUnits();
 
+describe("reference search recovery", () => {
+  const search = (query: string, patients: Patient[] = wardPatients) =>
+    searchWardFlow({ query, patients, units, movements: wardMovements });
+
+  it("forgives a legal form title typo without guessing a form code", () => {
+    expect(search("form exmination").legalForms.map((row) => row.form.code)).toContain("1A");
+    expect(search("form 3Z").legalForms).toEqual([]);
+  });
+
+  it.each([
+    ["June   dollop", "jhc-ed"],
+    ["rpj", "rph-ed"],
+  ])("recovers the dictated place %s without record hits", (query, edId) => {
+    const result = search(query);
+    expect(result.intent).toBe("place");
+    expect(result.emergencyDepartments.map((row) => row.ed.id)).toContain(edId);
+    expect(result.people).toHaveLength(0);
+    expect(result.movements).toHaveLength(0);
+    expect(result.referrals).toHaveLength(0);
+  });
+
+  it("keeps the existing near-spelling returns for Fremantle", () => {
+    expect(search("Free   mantle").wards.map((row) => row.unit.siteCode)).toContain("FRE");
+  });
+
+  it("recovers a dictated form code and keeps the reference link", () => {
+    const result = search("Form three hey");
+    expect(result.legalForms.map((row) => [row.form.code, row.href])).toEqual([["3A", "/bedchart/legal-forms"]]);
+  });
+
+  it("keeps an exact person search result ahead of an unrelated dictated reference", () => {
+    const person = { ...wardPatients[0]!, givenName: "Free", familyName: "Mantle" };
+    const result = search("Free Mantle", [person]);
+    expect(result.people).toEqual([person]);
+    expect(result.wards).toHaveLength(0);
+    expect(result.suburbs).toHaveLength(0);
+  });
+});
+
 describe("detectSearchIntent", () => {
   it.each([
     ["Jamie Lee", "person"],
