@@ -29,3 +29,7 @@ limits: Referrals 622.4 → 622.8, ED 577.9 → 578.2, Ward 671.8 → 672.0 and 
 
 **Combined audit build (4 Dec).** PR #1773 retains all nine phone budgets from main at
 `72bb37eed`. The earlier measurements above describe the individual feature branch.
+
+**After merging main again (3 Dec, evening).** CI measured `/bedchart` (Home) at 626.7 KB against main alone at
+624.9 KB, so this PR's shared working-day and "Needs a decision" helpers add about 1.8 KB there. Raised
+625.3 → 626.8 KB. The other screens now fit under main's limits.
