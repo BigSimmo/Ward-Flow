@@ -78,6 +78,7 @@ Source digests re-reviewed for D-334 to D-337 (3 December 2026, data engine audi
 
 - `ward-flow-events.ts`, `ward-flow-event-roles.ts`, `ward-flow-referral-answer-events.ts`: a new coordinator-only `WITHDRAW_REFERRAL_ACCEPTANCE` (D-334) is added beside the existing cases; no cited event's handler, payload or roles changed.
 - `ward-flow-record-stay-events.ts`: `RECORD_LEAVING` now also closes an open ward-to-ward transfer referral for the departing stay (D-335); its note above says so. No other cited event changed.
+- `ward-flow-protected-record-events.ts` (and a second pass on `ward-flow-record-stay-events.ts`, 41 citations, baseline `20d5eb3a`): `RECORD_PATIENT_DISCHARGE` closes the same open transfer, and only ward arms close; a community follow-up arm stays (review finding, 3 December 2026). Its note above says so.
 - `ward-flow-reducer.ts`: the shared bed release gives a seeded hold on a ward of one bed kind back as that kind (an all-locked ward no longer gains a free open bed). No route, role or place rule changed.
 
 Source digests re-reviewed for D-328 (2 December 2026, full wards accept and wait for a bed, 8 cited files). Baseline was `main` at `ce5452fb6`; every cited line was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).

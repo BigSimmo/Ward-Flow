@@ -156,4 +156,42 @@ describe("D-335: discharge from the sending ward closes its open transfer", () =
     expect(refused(left, pull)).toBe(true);
     expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify({ ...left, rejections: [] })))).toBe(true);
   });
+
+  it("closes it on the patient-linked discharge too, and leaves a community follow-up alone", () => {
+    const { state: accepted, referralId, unitId, source } = acceptedTransfer();
+    // A community follow-up asked on the same referral: the service the patient needs after leaving.
+    const state: WardFlowState = {
+      ...accepted,
+      referrals: accepted.referrals.map((item) =>
+        item.id === referralId
+          ? {
+              ...item,
+              destinations: [
+                ...item.destinations,
+                { destination: { kind: "community_team", teamName: "Inner City Clinic" }, state: "queued" },
+              ] as typeof item.destinations,
+            }
+          : item,
+      ),
+    };
+    const left = send(state, {
+      type: "RECORD_PATIENT_DISCHARGE",
+      role: "ward",
+      actingUnitId: source.unitId,
+      admissionId: source.id,
+      patientId: source.patientId,
+      expectedGeneration: state.worldGeneration,
+      expectedRevision: state.dischargeRevisions[source.id] ?? 0,
+      leavingDestination: "discharged-to-the-community",
+    });
+    expect(left.admissions.find((stay) => stay.id === source.id)?.state).toBe("departed");
+    const referral = left.referrals.find((item) => item.id === referralId)!;
+    const ward = referral.destinations.find((arm) => arm.destination.kind === "psychiatric_ward")!;
+    const community = referral.destinations.find((arm) => arm.destination.kind === "community_team")!;
+    expect(ward.withdrawnAt).toBe(NOW);
+    expect(ward.state).toBe("queued");
+    expect(community.withdrawnAt).toBeUndefined();
+    expect(community.state).toBe("queued");
+    expect(left.notices.some((item) => item.kind === "referral_revoked_ward" && item.to.placeId === unitId)).toBe(true);
+  });
 });

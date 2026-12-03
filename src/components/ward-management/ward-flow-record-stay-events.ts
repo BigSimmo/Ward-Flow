@@ -904,7 +904,8 @@ function sendingStayReferrals(state: WardFlowState, admission: Admission): Refer
       referral.destinations.some(
         (arm) =>
           arm.withdrawnAt === undefined &&
-          (arm.state === "queued" || (arm.state === "accepted" && arm.destination.kind === "psychiatric_ward")),
+          arm.destination.kind === "psychiatric_ward" &&
+          (arm.state === "queued" || arm.state === "accepted"),
       ) &&
       !state.movements.some((movement) => movement.referralId === referral.id && movement.closure === undefined) &&
       !state.admissions.some(
@@ -916,7 +917,7 @@ function sendingStayReferrals(state: WardFlowState, admission: Admission): Refer
   );
 }
 
-function closeSendingStayReferrals(
+export function closeSendingStayReferrals(
   state: WardFlowState,
   admission: Admission,
   now: Instant,
@@ -945,20 +946,20 @@ function closeSendingStayReferrals(
         );
         return { ...reopenedWardArm(arm, now), withdrawnAt: now, withdrawalRecordedBy: recordedBy };
       }
-      if (arm.state === "queued") {
-        if (arm.destination.kind === "psychiatric_ward") {
-          const unitId = arm.destination.unitId;
-          notices.push(
-            makeNotice(
-              now,
-              count++,
-              "ward_request_withdrawn",
-              { role: "ward", placeId: unitId },
-              { referralId: referral.id, unitId },
-              `This transfer request is closed: ${SENDING_WARD_LEFT_REASON}.`,
-            ),
-          );
-        }
+      // Only the ward-to-ward transfer closes: a community follow-up arm is the service the patient
+      // needs after leaving, so it is left as it is.
+      if (arm.state === "queued" && arm.destination.kind === "psychiatric_ward") {
+        const unitId = arm.destination.unitId;
+        notices.push(
+          makeNotice(
+            now,
+            count++,
+            "ward_request_withdrawn",
+            { role: "ward", placeId: unitId },
+            { referralId: referral.id, unitId },
+            `This transfer request is closed: ${SENDING_WARD_LEFT_REASON}.`,
+          ),
+        );
         return { ...arm, withdrawnAt: now, withdrawalRecordedBy: recordedBy };
       }
       return arm;
