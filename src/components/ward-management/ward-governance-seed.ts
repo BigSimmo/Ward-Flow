@@ -27,7 +27,30 @@ import type { WardFlowState } from "./ward-flow-reducer";
  * Subjects are the first seeded records of each kind, so the same world always yields the same six
  * entries; an entry whose subject the scenario lacks is left out rather than invented.
  */
+/**
+ * Whether synthetic seeded governance entries (`audit-seed-*`) are enabled.
+ * Disabled in live/shared mode (`NEXT_PUBLIC_WARD_SHARED_ENABLED === "true"`,
+ * `WARD_SHARED_ENABLED === "true"`, or `WARD_DATA_MODE` set to anything other than `"prototype"`),
+ * keeping client and backend (`backend/ward-flow/engine.ts`) synchronously aligned while
+ * preserving prototype/demo tests.
+ */
+export function governanceSeedEnabled(env?: Record<string, string | undefined>): boolean {
+  // Each name is read as a literal so the client build still inlines NEXT_PUBLIC_WARD_SHARED_ENABLED.
+  const read = env ?? {
+    NEXT_PUBLIC_WARD_SHARED_ENABLED: process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED,
+    WARD_SHARED_ENABLED: process.env.WARD_SHARED_ENABLED,
+    WARD_DATA_MODE: process.env.WARD_DATA_MODE,
+  };
+  const dataMode = read.WARD_DATA_MODE?.trim();
+  return (
+    read.NEXT_PUBLIC_WARD_SHARED_ENABLED !== "true" &&
+    read.WARD_SHARED_ENABLED !== "true" &&
+    (!dataMode || dataMode === "prototype")
+  );
+}
+
 export function syntheticGovernanceAuditEvents(state: WardFlowState): AuditEvent[] {
+  if (!governanceSeedEnabled()) return [];
   const start = state.auditCaptureStartedAt;
   if (typeof start !== "number" || !Number.isFinite(start)) return [];
   const [unitA, unitB] = state.units;
@@ -176,6 +199,7 @@ function placements<T extends { readonly id: string }>(records: readonly T[], id
  * finds every entry a desk's screens show.
  */
 export function seededGovernanceAuditEntry(state: WardFlowState, id: unknown): AuditEvent | undefined {
+  if (!governanceSeedEnabled()) return undefined;
   if (typeof id !== "string" || !id.startsWith("audit-seed-") || !id.includes(":")) return undefined;
   const subjectId = id.slice(id.indexOf(":") + 1);
   const worlds: WardFlowState[] = [
@@ -197,6 +221,7 @@ export function seededGovernanceAuditEntry(state: WardFlowState, id: unknown): A
  * then stays shown as reviewed, with its review history.
  */
 export function withSeededReviewIds<T extends WardFlowState>(state: T): T {
+  if (!governanceSeedEnabled()) return state;
   const legacy = (eventId: string) => /^audit-seed-[a-z-]+$/.test(eventId);
   if (
     !state.auditReviews.some((review) => legacy(review.eventId)) &&

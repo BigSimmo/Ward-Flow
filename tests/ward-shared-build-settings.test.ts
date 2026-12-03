@@ -6,7 +6,7 @@ import { assertSharedBuildSettings, sharedBuildSettingProblems } from "@/lib/war
 const READY = {
   NEXT_PUBLIC_WARD_SHARED_ENABLED: "true",
   NEXT_PUBLIC_WARD_API_BASE_URL: "https://api.example.invalid",
-  NEXT_PUBLIC_WARD_SUPABASE_URL: "https://auth.example.invalid",
+  NEXT_PUBLIC_WARD_SUPABASE_URL: "https://zakzoemeedfepxcstsou.supabase.co",
   NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_synthetic",
 };
 
@@ -17,21 +17,44 @@ describe("shared build settings (CB-5)", () => {
     expect(() => assertSharedBuildSettings({})).not.toThrow();
   });
 
-  it("accepts a complete shared build, and plain http to this computer only in development", () => {
+  it("accepts a complete shared build, and plain http API loopback only in development", () => {
     expect(sharedBuildSettingProblems(READY)).toEqual([]);
-    const loopback = {
+    expect(
+      sharedBuildSettingProblems({
+        ...READY,
+        NEXT_PUBLIC_WARD_SUPABASE_URL: "https://zakzoemeedfepxcstsou.supabase.co/",
+      }),
+    ).toEqual([]);
+    const loopbackApi = {
       ...READY,
       NEXT_PUBLIC_WARD_API_BASE_URL: "http://127.0.0.1:8787",
-      NEXT_PUBLIC_WARD_SUPABASE_URL: "http://localhost:54321",
     };
-    expect(sharedBuildSettingProblems({ ...loopback, NODE_ENV: "development" })).toEqual([]);
+    expect(sharedBuildSettingProblems({ ...loopbackApi, NODE_ENV: "development" })).toEqual([]);
     // `next build` runs with NODE_ENV=production, where the CSP blocks plain http (security-headers.ts).
     for (const NODE_ENV of ["production", undefined]) {
-      expect(sharedBuildSettingProblems({ ...loopback, NODE_ENV })).toEqual([
+      expect(sharedBuildSettingProblems({ ...loopbackApi, NODE_ENV })).toEqual([
         "NEXT_PUBLIC_WARD_API_BASE_URL must start with https:// (plain http to this computer is allowed only in development).",
-        "NEXT_PUBLIC_WARD_SUPABASE_URL must start with https:// (plain http to this computer is allowed only in development).",
       ]);
     }
+    // [M2-gap]: Supabase URL is pinned to the Ward Flow synthetic project origin even in development.
+    for (const badSupabaseUrl of [
+      "https://other.supabase.co",
+      "https://auth.example.invalid",
+      "https://zakzoemeedfepxcstsou.supabase.co/extra",
+    ]) {
+      expect(sharedBuildSettingProblems({ ...READY, NEXT_PUBLIC_WARD_SUPABASE_URL: badSupabaseUrl })).toEqual([
+        "NEXT_PUBLIC_WARD_SUPABASE_URL must match the pinned Supabase project address.",
+      ]);
+    }
+    expect(
+      sharedBuildSettingProblems({
+        ...READY,
+        NODE_ENV: "development",
+        NEXT_PUBLIC_WARD_SUPABASE_URL: "http://localhost:54321",
+      }),
+    ).toEqual([
+      "NEXT_PUBLIC_WARD_SUPABASE_URL must start with https:// (plain http to this computer is allowed only in development).",
+    ]);
   });
 
   it("names every missing or unusable setting, never its value", () => {

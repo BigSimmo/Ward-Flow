@@ -132,9 +132,9 @@ run individually per file; nothing here was executed. Back to [the code map inde
   breach.
 - **`scripts/ward-flow/check-doc-links.mjs`** (100 lines) — the parser behind `docs:check-links`. Fails if a relative markdown link under `docs/ward-flow/**` points at a file
   that is not there. Does not check absolute URLs, in-file anchors, or links inside fenced code
-  blocks. ⚠️ Similarly named to, and a **different file from**, the repo-wide
-  `scripts/check-docs-links.mjs` (`npm run docs:check-links`) — see Pitfalls.
-- **`scripts/ward-flow/check-drawing-rules.mjs`** (223 lines) — Usage:
+  blocks. (The former similarly named repo-wide `scripts/check-docs-links.mjs` has been removed;
+  `npm run docs:check-links` now runs `scripts/check-maintained-doc-links.mjs` — see Pitfalls.)
+- **`scripts/ward-flow/check-drawing-rules.mjs`** (retired; was 223 lines) — Usage:
   `node scripts/ward-flow/check-drawing-rules.mjs <drawing.html> [...]`. Static, read-only check of
   a drawing's rendered copy (text, title/aria-label/placeholder/alt/value attributes, and string
   literals inside its own `<script>`) against the owner's written rules (legal-form codes, banned
@@ -146,7 +146,7 @@ run individually per file; nothing here was executed. Back to [the code map inde
   against the current tree and reports STILL TRUE / EXPIRED per claim, using the command each claim
   names. Written after that errata sheet itself went stale within an hour and would have damaged a
   working guard if followed blindly.
-- **`scripts/ward-flow/check-live-state.mjs`** (223 lines) — Historical audit tool: reads
+- **`scripts/ward-flow/check-live-state.mjs`** (retired; was 223 lines) — Historical audit tool: reads
   `docs/ward-flow/live-state.json` and compares its recorded git assertions from the 31 August 2026
   Database worktree untangling against the current machine. Refuses any arguments (`process.argv.length !== 2`, exit 2).
   Never fetches, writes, stages, commits or contacts a provider. Preserved as a historical audit snapshot; not npm-wired.
@@ -169,11 +169,11 @@ run individually per file; nothing here was executed. Back to [the code map inde
   Regenerates `ward-reference-registry.ts` and `ward-reference-distances.ts` into memory (importing
   `build-reference-registry.mjs`/`build-reference-distances.mjs`'s `generate` exports) and compares
   against the committed files. Never writes; reports the regenerate command instead.
-- **`scripts/ward-flow/audit-lessons.mjs`** (425 lines) — Usage:
+- **`scripts/ward-flow/audit-lessons.mjs`** (retired; was 425 lines) — Usage:
   `node scripts/ward-flow/audit-lessons.mjs [--check|--json]`. Mechanical audit of the lesson store
   across four failure modes — decay (broken paths/retired scripts cited as active), duplicates,
-  contradictions, and frontmatter/encoding integrity. Writes
-  `docs/ward-flow/LESSON-AUDIT-REPORT.md` in default mode; `--check` exits 1 on unclassified decay
+  contradictions, and frontmatter/encoding integrity. Previously wrote
+  `docs/ward-flow/LESSON-AUDIT-REPORT.md` (removed) in default mode; `--check` exited 1 on unclassified decay
   or unannotated contradictions; `--json` for machine-readable output.
 - **`scripts/ward-flow/design-test-sync.mjs`** (238 lines) — npm: `ward:test:sync` /
   `ward:test:sync:check`. Tracks alignment between `docs/ward-flow/design-test-registry.json` and
@@ -186,18 +186,18 @@ run individually per file; nothing here was executed. Back to [the code map inde
 
 - `chat-control.mjs`, `whois.mjs` and `folded.sh` were removed on 15 Oct 2026 with the other
   scripts that only served the old Database checkout (fix list 10.11). Git history keeps them.
-- **`scripts/ward-flow/role-map.py`** (103 lines, Python) — Prints the second-edition →
+- **`scripts/ward-flow/role-map.py`** (retired; was 103 lines, Python) — Prints the second-edition →
   ward-tokens colour-role mapping with WCAG contrast ratios, authored by ROLE rather than by VALUE
   (six of seven neutral roles differ by only a hex digit, so value-matching cannot discover the
   pairing). Reads `design/prototypes/design-language.html`, `ckb-v2-tokens.css` and
   `ward-tokens.module.css`. Read-only reference tool; not npm-wired.
-- **`scripts/ward-flow/mutate.mjs`** (116 lines) — Exports `withMutation({file, find, replace},
+- **`scripts/ward-flow/mutate.mjs`** (retired; was 116 lines) — Exports `withMutation({file, find, replace},
 body)` and `blobHash` (git's own blob-hash algorithm). A single mutation with two guarantees: the
   file is always restored in a `finally`, and the restore is verified by hash rather than assumed.
   Deliberately does not use `git checkout --` (blocked by this machine's protection hook on some
   paths, and silently a no-op for an untracked file). Written after a hand-typed `node -e` mutation
   probe silently did nothing three times and reported the unmutated code as a pass.
-- **`scripts/ward-flow/mutation-run.mjs`** (1,279 lines) — npm: `mutate` /
+- **`scripts/ward-flow/mutation-run.mjs`** (retired; was 1,279 lines) — former npm: `mutate` /
   `mutate:self-test`. The CLI mutation-testing harness: refuses an untracked target, refuses a
   find-string that does not match exactly once, proves the mutant applied by content, restores from
   bytes captured before the edit (not from `HEAD`) in a `finally`, verifies the restore by content,
@@ -231,7 +231,7 @@ None of the files in this group are npm-wired or referenced by the pre-commit/pr
 are run directly with `node` by whoever is doing a one-off visual pass, and none of them are part
 of "Fold gates in order" below.
 
-- **`scripts/ward-flow/adversarial-visual-audit.mjs`** (482 lines) — Hardcoded to
+- **`scripts/ward-flow/adversarial-visual-audit.mjs`** (retired; was 482 lines) — Hardcoded to
   `http://localhost:3605`. Screenshots a fixed screen list at 3 viewports × 2 themes and writes
   `.audit-reports/adversarial-audit-report.json` plus `.audit-reports/screenshots/`.
 - **`scripts/ward-flow/audit-all-screens-visual.mjs`** (231 lines) — The one visual auditor that
@@ -239,29 +239,29 @@ of "Fold gates in order" below.
   overflow), FF6 (zero console errors), FF8 (disclaimer present) across all 34 screens, 3
   viewports, 2 themes; writes a JSON report under `.audit-reports/`. Optional `process.argv[2]`
   filters to one screen.
-- **`scripts/ward-flow/audit-on-call-elevation.mjs`** (269 lines) and
-  **`scripts/ward-flow/audit-out-of-area-elevation.mjs`** (310 lines) — One-off Playwright audits
+- **`scripts/ward-flow/audit-on-call-elevation.mjs`** (retired; was 269 lines) and
+  **`scripts/ward-flow/audit-out-of-area-elevation.mjs`** (retired; was 310 lines) — One-off Playwright audits
   hardcoded (or `BASE_URL` env-overridable, for the out-of-area one) to `localhost:3605`, each
   writing screenshots under its own `.audit-reports/<name>/` subfolder for a specific elevated-flag
   screen.
-- **`scripts/ward-flow/audit-statistics-screens.mjs`** (193 lines) — Hardcoded to
+- **`scripts/ward-flow/audit-statistics-screens.mjs`** (retired; was 193 lines) — Hardcoded to
   `localhost:3605`; walks a fixed list of 7 statistics-screen URLs plus 3 "known-good" comparison
   URLs. No file output found (console only).
-- **`scripts/ward-flow/inspect-targets.mjs`** (49 lines) and **`scripts/ward-flow/test-drawer.mjs`**
-  (52 lines) — Small, hardcoded-URL (`localhost:3605`) Playwright probes: the first checks
+- **`scripts/ward-flow/inspect-targets.mjs`** (retired; was 49 lines) and **`scripts/ward-flow/test-drawer.mjs`**
+  (retired; was 52 lines) — Small, hardcoded-URL (`localhost:3605`) Playwright probes: the first checks
   interactive-element tap-target sizes on the statistics screens; the second clicks the Tools
   drawer trigger and Escape-key close on the statistics hub. Console output only.
-- **`scripts/ward-flow/verify-movement-horizon.mjs`** (128 lines) — Checks the 48-hour movement
+- **`scripts/ward-flow/verify-movement-horizon.mjs`** (retired; was 128 lines) — Checks the 48-hour movement
   Gantt chart: design-token discipline, WCAG contrast on 6 event-swatch colours in dark mode,
   scrubber zoom-math invariants, label-clipping, and lane structure across the four WA health
   services.
-- **`scripts/ward-flow/table-sweep.mjs`** (125 lines) — Walks the import graph transitively (not
+- **`scripts/ward-flow/table-sweep.mjs`** (retired; was 125 lines) — Walks the import graph transitively (not
   just one level — an earlier, shallower version missed two table-rendering files reached only
   through `ward-management-modes` → the since-retired `ward-management-network`) from each screen's `page.tsx` to
   report which screens render a table and which implementation. Uses `<th[ >]`, not `<th[^>]*>`,
   because the latter also matches `<thead>` and once produced a false accessibility finding across
   ten files.
-- **`scripts/ward-flow/token-collision-scan.mjs`** (228 lines) — Finds two different design-token
+- **`scripts/ward-flow/token-collision-scan.mjs`** (retired; was 228 lines) — Finds two different design-token
   names resolving to the identical colour on a fill property, in **both** light and dark palettes
   (light-only reports 30 groups, 21 of them false). `--self-test` runs three planted cases (real
   collision, clean pair, dark-only collision) before trusting its own report; `--light-only` skips
@@ -271,24 +271,24 @@ of "Fold gates in order" below.
   baseline `check-text-size-floor.mjs` reads and (`--update-baseline`) writes. Current recorded
   count: 379 occurrences across 37 files, measured 2026-09-12, tied to owner ruling D-3.
 
-## `scripts/ward-flow/audit/` — restored measurement aside (explicitly not fold gates)
+## `scripts/ward-flow/audit/` — retired measurement aside (explicitly not fold gates)
 
-Per its own `README.md`: "Restored from the 2026-09-22 Temp aside
+Retired on 18 October 2026 (kept in Git history at `0a469c6`). Per its former `README.md`: "Restored from the 2026-09-22 Temp aside
 (`ward-lead-aside-20260922-wave4/.audit-reports/`). These are local measurement and
 browser-stabilisation helpers from the adversarial audit — not part of the fold gates."
 
-- **`scripts/ward-flow/audit/README.md`** (14 lines) — The table above, plus the note that the
-  large suite JSON lives at `docs/ward-flow/audit-artefacts/stabilisation-suite-report.json`.
-- **`scripts/ward-flow/audit/count-ward-population.mjs`** (28 lines) — Walks `tests/` and prints
+- **`scripts/ward-flow/audit/README.md`** (retired; was 14 lines) — The table above, plus the note that the
+  large suite JSON lived at `docs/ward-flow/audit-artefacts/stabilisation-suite-report.json` (removed).
+- **`scripts/ward-flow/audit/count-ward-population.mjs`** (retired; was 28 lines) — Walks `tests/` and prints
   `population_files=<N>`: the same "which test files count as the ward suite" logic duplicated in
   `measure-ward-suite.mjs` and (independently again) in `scripts/check-ward-expected-reds.mjs`.
-- **`scripts/ward-flow/audit/measure-ward-suite.mjs`** (114 lines) — Imports
+- **`scripts/ward-flow/audit/measure-ward-suite.mjs`** (retired; was 114 lines) — Imports
   `compareFailingSet` from `../../check-ward-expected-reds.mjs`. Runs the same ward-suite
   comparison but always prints file/test/failing counts even when the manifest comparison itself
-  fails, and writes the kept report to
-  `docs/ward-flow/audit-artefacts/stabilisation-suite-report.json`.
-- **`scripts/ward-flow/audit/stabilisation-browser-check.mjs`** (210 lines) and
-  **`scripts/ward-flow/audit/stabilisation-browser-check-2.mjs`** (186 lines) — One-shot Playwright
+  fails, and wrote the kept report to
+  `docs/ward-flow/audit-artefacts/stabilisation-suite-report.json` (removed).
+- **`scripts/ward-flow/audit/stabilisation-browser-check.mjs`** (retired; was 210 lines) and
+  **`scripts/ward-flow/audit/stabilisation-browser-check-2.mjs`** (retired; was 186 lines) — One-shot Playwright
   smoke checks against `WARD_URL` (default `localhost:3605`): live clock, handover countdown, bed
   alerts panel totals, community transport, task filters, ED waits. Console output only; the
   second file is explicitly a follow-up pass, not a rerun of the first.
@@ -328,7 +328,7 @@ and audit scripts this list once named were retired on 15 and 18 October 2026.)
   the manifest-equality comparison is the easy half. Exit-code / direct-invocation detection
   (`isDirectInvocation`) is deliberately careful about Windows path comparison after a prior
   silent-pass bug on raw string comparison.
-- **`scripts/check-ward-citations.mjs`** (274 lines) — `--selftest` injects one impossible short
+- **`scripts/check-ward-citations.mjs`** (retired; was 274 lines) — `--selftest` injects one impossible short
   SHA, one impossible full-length SHA and one absent path and must exit 1 naming all three; a
   healthy tree exits 0; run from outside a git repo exits 2 (REFUSED). Resolves a cited SHA as
   commit, then blob, then tree — checking only `^{commit}` once reported 24 false "unresolved SHA"
@@ -353,32 +353,32 @@ and audit scripts this list once named were retired on 15 and 18 October 2026.)
   remote identity and blocks a push while a required CI run is active on the branch (bypass per push
   with `SKIP_IN_FLIGHT_CI_GUARD=1`; the installed `.githooks/pre-push` keeps the check on by default;
   only an explicit `SKIP_IN_FLIGHT_CI_GUARD=1` or `GUARD_PUSH_DISABLE=1` skips it).
-- **`scripts/ci-change-scope.mjs`** (1,543 lines total) — Repo-wide CI scope classifier
-  (`check:ci-scope`), not Ward-owned, but its advisory-mockup arm has a dedicated, commented Ward
-  section: `wardAdvisorySpecs` (~lines 111–156) derives the `ui-ward-*.spec.ts` alternation from
+- **`scripts/ci-change-scope.mjs`** (retired; was 1,543 lines total) — former repo-wide CI scope classifier
+  (`check:ci-scope`), not Ward-owned, but its advisory-mockup arm had a dedicated, commented Ward
+  section: `wardAdvisorySpecs` (~lines 111–156) derived the `ui-ward-*.spec.ts` alternation from
   `mockupSpecPattern` in `playwright.config.ts` rather than restating it — restating it drifted
   three separate times (`morning`, `forced-colors`, then three specs at once in a merge that
-  silently unioned instead of conflicting). The `mockupPatterns` array separately notes (~line 180)
+  silently unioned instead of conflicting). The `mockupPatterns` array separately noted (~line 180)
   that Ward Flow's implementation tree and its journeys carry no literal "mockup" in their paths,
-  so every name-based rule needs this explicit ward arm to see them at all.
-- **`scripts/production-readiness.ts`** (538 lines) — One-line mention (~line 277): the
+  so every name-based rule needed this explicit ward arm to see them at all.
+- **`scripts/production-readiness.ts`** (retired; was 538 lines) — One-line mention (~line 277): the
   `DeveloperAreaGate` production-gating comment listed `/mockups/ward-flow/**` alongside the other
-  three gated mockup surfaces (Ward Flow left `/mockups` on 19 October 2026), and states the exact double-flag pairing that is allowed to bypass
+  three gated mockup surfaces (Ward Flow left `/mockups` on 19 October 2026), and stated the exact double-flag pairing that was allowed to bypass
   it for the isolated Playwright production build.
 - **`scripts/generate-site-map.ts`** (786 lines) — Generates `docs/site-map.md`. Two Ward Flow
   entries: redirect-map rows for `/bedchart/constellation` and `/bedchart/network` → `/bedchart`, and a
   known-caveats line describing the developer-gated `/mockups` subtrees that survive in production
   (none since Ward Flow moved to `/bedchart` on 19 October 2026).
-- **`scripts/issues-report.mjs`** (403 lines) — `/issues` ledger reporting tool. `--ward` filters
-  the outstanding-issues report to rows `isWardFlowRow` recognises (matching `/^ward flow\b/i` in
-  the summary, or explicit flags); `--core` is the complement. The two flags are mutually exclusive
+- **`scripts/issues-report.mjs`** (retired; was 403 lines) — former `/issues` ledger reporting tool. `--ward` filtered
+  the outstanding-issues report to rows `isWardFlowRow` recognised (matching `/^ward flow\b/i` in
+  the summary, or explicit flags); `--core` was the complement. The two flags were mutually exclusive
   (throws if both given).
-- **`scripts/playwright-pr-shards.mjs`** (350 lines) — PR-required Playwright shard assignment.
-  One-line comment (~line 132) records that `ui-ward-{management,coordinator,roles}.spec.ts` moved
+- **`scripts/playwright-pr-shards.mjs`** (retired; was 350 lines) — former PR-required Playwright shard assignment.
+  One-line comment (~line 132) recorded that `ui-ward-{management,coordinator,roles}.spec.ts` moved
   OUT of the required PR shards once Ward Flow moved behind the `/bedchart` developer
   gate; it now runs only under the advisory `chromium-mockups` project.
-- **`scripts/list-database-skills.mjs`** (507 lines) — One-line reference to
-  `docs/archive/ward-management-mode-map.md` in a list of catalogued skill docs; not Ward-Flow-specific
+- **`scripts/list-database-skills.mjs`** (retired; was 507 lines) — One-line reference to
+  `docs/archive/ward-management-mode-map.md` (removed) in a list of catalogued skill docs; not Ward-Flow-specific
   tooling itself.
 - **`scripts/check-codebase-index-coverage.mjs`** (173 lines) and
   **`scripts/check-docs-script-refs.mjs`** (126 lines) — Both are general repo-hygiene gates
@@ -397,16 +397,16 @@ and audit scripts this list once named were retired on 15 and 18 October 2026.)
 - **`scripts/check-docs-links.mjs`** (removed) — the former repository-wide doc-link checker.
   `npm run docs:check-links` now runs `scripts/check-maintained-doc-links.mjs`, which uses the
   parser in `scripts/ward-flow/check-doc-links.mjs`; see the first pitfall below.
-- **`scripts/design-system-contract-baseline.json`** (225 lines) — A whole-repo design-token
-  contract-violation baseline; several `src/components/ward-management/**` files appear in it
+- **`scripts/design-system-contract-baseline.json`** (removed; was 225 lines) — A former whole-repo design-token
+  contract-violation baseline; several `src/components/ward-management/**` files appeared in it
   alongside every other component directory. Not Ward-owned tooling — a data file for
   `design-system-contract-utils.mjs`'s repo-wide ratchet.
 
-### False-positive matches (matched the grep, are not about Ward Flow)
+### False-positive matches (historical 25 September 2026 grep; not about Ward Flow)
 
-`grep -il ward scripts/` (excluding `scripts/ward-flow/`) matches substrings, so most hits were
+`grep -il ward scripts/` (excluding `scripts/ward-flow/`) on the 25 September 2026 pre-split tree matched substrings, so most hits were
 `forward`, `toward`, `backward`, `outward`, `award`, `afterward(s)` or `awareness` inside an
-unrelated word. Checked individually and confirmed to have **zero** genuine Ward Flow content:
+unrelated word (most of these pre-split repo scripts have since been retired/removed). Checked individually and confirmed to have **zero** genuine Ward Flow content:
 `scripts/audit-merge-loss.mjs`, `scripts/build-medication-lexicon-report.ts`,
 `scripts/check-bundle-budget.mjs`, `scripts/check-dependency-drift.mjs`,
 `scripts/check-design-drift-ratchet.mjs`, `scripts/check-diff-integrity.mjs`,
@@ -426,12 +426,12 @@ for the unrelated PsychSift RAG product, never the Ward Flow product: `scripts/s
 `scripts/fixtures/rag-adversarial-cases.v1.json` ("SYNTHETIC Ward Handover Extract" as an
 adversarial RAG fixture title). None of the three are Ward Flow tooling.
 
-Also outside scope by name but not by content: **`scripts/audit-officer-200.mjs`** (154 lines) and
-**`scripts/audit-third-edition-200.mjs`** (240 lines) _are_ genuine, undocumented Ward Flow
+Also outside scope by name but not by content: **`scripts/audit-officer-200.mjs`** (removed; was 154 lines) and
+**`scripts/audit-third-edition-200.mjs`** (removed; was 240 lines) _were_ genuine, undocumented Ward Flow
 Playwright audits (200-point checklists against `/bedchart/transport/officer` and the 16
 third-edition screens respectively, using `stableProjectPort`/`WARD_FLOW_URL`) — they did not
-surface from the `ward` grep because their filenames and most of their content name screens and
-test IDs rather than the word "ward" itself. ⚠️ Both hardcode `ARTIFACT_DIR` to a path outside this
+surface from the `ward` grep because their filenames and most of their content named screens and
+test IDs rather than the word "ward" itself. ⚠️ Both hardcoded `ARTIFACT_DIR` to a path outside this
 repository, on another AI tool's local data folder on this specific machine
 (`C:\Users\joshs\.gemini\antigravity\brain\<uuid>`) — see Pitfalls.
 
@@ -597,7 +597,7 @@ file in the repository against (`schemaVersion: 1`, `product: "ward-flow"`). Top
 | `docs/ward-flow/SCREEN-MAP.md`                                         | `screen-map.mjs`                              | `node scripts/ward-flow/screen-map.mjs --check`                                                                                 |
 | `docs/ward-flow/SCREEN-VERIFICATION.md`                                | `screen-verification.mjs`                     | `node scripts/ward-flow/screen-verification.mjs --check`                                                                        |
 | `design/third-edition-mockups/CONTACT-SHEET.html`                      | (retired; static)                             | none (visual reference page, not a gate)                                                                                        |
-| `docs/ward-flow/LESSON-AUDIT-REPORT.md`                                | `audit-lessons.mjs`                           | `node scripts/ward-flow/audit-lessons.mjs --check`                                                                              |
+| `docs/ward-flow/LESSON-AUDIT-REPORT.md` (removed)                      | `audit-lessons.mjs` (retired)                 | none (retired on 18 Oct 2026)                                                                                                   |
 | `docs/ward-flow/journey/ward-journey-explorer.html`                    | `build-explorer.mjs` (via `ward:journey`)     | `npm run ward:journey` (build refuses rather than emitting a wrong page)                                                        |
 | `docs/ward-flow/journey/ward-patient-journey.bpmn`                     | `build-bpmn.mjs` (via `ward:journey`)         | part of `npm run ward:journey`                                                                                                  |
 | `docs/ward-flow/journey/MAP-INVENTORY.md`                              | `make-inventory.mjs` (via `ward:journey`)     | part of `npm run ward:journey`                                                                                                  |
@@ -659,10 +659,10 @@ generator `--check`s only when their own source changed.
    `audit-out-of-area-elevation.mjs` via `BASE_URL`, and the `scripts/audit-*-200.mjs` pair via
    `WARD_FLOW_URL` do). Running one of the hardcoded scripts against a dev server on a different
    port will silently connect to nothing or to a different project.
-5. **`scripts/audit-officer-200.mjs` and `scripts/audit-third-edition-200.mjs` write their
+5. **`scripts/audit-officer-200.mjs` and `scripts/audit-third-edition-200.mjs` (removed) wrote their
    artefacts outside this repository**, to `C:\Users\joshs\.gemini\antigravity\brain\<uuid>` — a
-   different AI tool's local data directory on this specific machine. They will not work, and
-   should not be trusted to work, on any other machine or worktree.
+   different AI tool's local data directory on this specific machine. Both scripts have since been
+   removed.
 6. **`scripts/ward-flow/organisation.mjs`'s report is not a tracked file.** `ward:organise` writes
    into `<gitdir>/ward-organisation`, not anywhere under `docs/`. Looking for its output under
    `docs/ward-flow/` will not find it; use `--show-report`.

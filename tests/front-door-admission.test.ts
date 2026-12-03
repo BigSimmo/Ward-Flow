@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFrontDoorVerifier } from "@/lib/front-door-admission";
 
-const origin = "https://synthetic.supabase.co";
+const origin = "https://zakzoemeedfepxcstsou.supabase.co";
 const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const token = (alg = "HS256") =>
   `${part({ alg, typ: "JWT" })}.${part({ sub: "synthetic-account", amr: [] })}.${Buffer.from("synthetic-signature").toString("base64url")}`;
@@ -49,11 +49,17 @@ describe("front-door token shape", () => {
     });
   });
 
-  it("keeps configuration failures local", async () => {
-    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://unapproved.example.invalid");
-    const send = vi.fn(async () => Response.json({ id: "synthetic" }));
-    expect(await createFrontDoorVerifier({ fetch: send })(token())).toBe("unavailable");
-    expect(send).not.toHaveBeenCalled();
+  it("keeps configuration failures local and refuses arbitrary supabase.co origins ([M2-gap])", async () => {
+    for (const badUrl of [
+      "https://unapproved.example.invalid",
+      "https://other.supabase.co",
+      "https://zakzoemeedfepxcstsou.supabase.co/extra",
+    ]) {
+      vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", badUrl);
+      const send = vi.fn(async () => Response.json({ id: "synthetic" }));
+      expect(await createFrontDoorVerifier({ fetch: send })(token()), badUrl).toBe("unavailable");
+      expect(send).not.toHaveBeenCalled();
+    }
   });
 });
 

@@ -263,7 +263,7 @@ describe("POST /api/session", () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_synthetic");
-    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://synthetic.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://zakzoemeedfepxcstsou.supabase.co");
     const fetcher = vi.fn(async () => new Response(null, { status: 401 }));
     vi.stubGlobal("fetch", fetcher);
     for (const malformed of ["garbage", "", "e30.e30.", "e30.W10.c2ln", "a".repeat(8193)]) {
@@ -280,7 +280,7 @@ describe("POST /api/session", () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_synthetic");
-    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://synthetic.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://zakzoemeedfepxcstsou.supabase.co");
     const fetcher = vi.fn(async () => new Response(null, { status: 401 }));
     vi.stubGlobal("fetch", fetcher);
     const plausible = token(Math.floor(NOW / 1000));
@@ -298,13 +298,13 @@ describe("POST /api/session", () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_synthetic");
-    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://synthetic.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://zakzoemeedfepxcstsou.supabase.co");
     const fetcher = vi.fn(async () => Response.json({ id: "synthetic-account" }));
     vi.stubGlobal("fetch", fetcher);
     const signedInSecondsAgo = 2 * 3600;
     const response = await POST(post({ token: token(Math.floor(Date.now() / 1000) - signedInSecondsAgo) }));
     expect(response.status).toBe(204);
-    expect(fetcher).toHaveBeenCalledWith("https://synthetic.supabase.co/auth/v1/user", expect.anything());
+    expect(fetcher).toHaveBeenCalledWith("https://zakzoemeedfepxcstsou.supabase.co/auth/v1/user", expect.anything());
     const cookies = response.headers.getSetCookie();
     const pass = cookies.find((line) => line.startsWith(`${FRONT_DOOR_PASS_COOKIE}=`))!;
     expect(pass).toContain("HttpOnly");
@@ -322,7 +322,7 @@ describe("POST /api/session", () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_synthetic");
-    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://synthetic.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://zakzoemeedfepxcstsou.supabase.co");
     let start!: () => void;
     const started = new Promise<void>((resolve) => {
       start = resolve;
@@ -352,7 +352,7 @@ describe("POST /api/session", () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_synthetic");
-    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://synthetic.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://zakzoemeedfepxcstsou.supabase.co");
     let start!: () => void;
     const started = new Promise<void>((resolve) => {
       start = resolve;
@@ -385,7 +385,7 @@ describe("POST /api/session", () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_synthetic");
-    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://synthetic.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://zakzoemeedfepxcstsou.supabase.co");
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => Response.json({ id: "synthetic-account" })),
@@ -404,7 +404,7 @@ describe("POST /api/session", () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_synthetic");
-    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://synthetic.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://zakzoemeedfepxcstsou.supabase.co");
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => Response.json({ id: "synthetic-account" })),
@@ -446,7 +446,7 @@ describe("POST /api/session", () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_synthetic");
-    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://synthetic.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_WARD_SUPABASE_URL", "https://zakzoemeedfepxcstsou.supabase.co");
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(null, { status: 401 })),

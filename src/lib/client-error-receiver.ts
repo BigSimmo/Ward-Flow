@@ -145,17 +145,57 @@ export function resetClientErrorLimit() {
 const HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const answer = (status: number) => new Response(null, { status, headers: HEADERS });
 
+async function readBoundedText(
+  request: Request,
+): Promise<{ ok: true; text: string } | { ok: false; status: 400 | 413 }> {
+  const length = request.headers.get("content-length");
+  if (length !== null) {
+    if (!/^\d+$/.test(length.trim())) return { ok: false, status: 400 };
+    if (Number(length) > BODY_BYTES) return { ok: false, status: 413 };
+  }
+  const body = request.body;
+  if (!body) return { ok: false, status: 400 };
+  let reader: ReadableStreamDefaultReader<Uint8Array>;
+  try {
+    reader = body.getReader();
+  } catch {
+    return { ok: false, status: 400 };
+  }
+  try {
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > BODY_BYTES) {
+        void reader.cancel().catch(() => {});
+        return { ok: false, status: 413 };
+      }
+      if (value.byteLength) chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return { ok: true, text: new TextDecoder().decode(bytes) };
+  } catch {
+    return { ok: false, status: 400 };
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 /** 204 when taken (or quietly dropped as a repeat), 400 or 413 when refused, 429 over the cap. */
 export async function receiveClientError(request: Request): Promise<Response> {
   if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) return answer(400);
-  const length = request.headers.get("content-length");
-  if (length === null || !/^\d+$/.test(length.trim())) return answer(400);
-  if (Number(length) > BODY_BYTES) return answer(413);
+  const body = await readBoundedText(request);
+  if (!body.ok) return answer(body.status);
   let fields: ClientErrorFields | null;
   try {
-    const text = await request.text();
-    if (text.length > BODY_BYTES) return answer(413);
-    fields = parseClientErrorReport(JSON.parse(text));
+    fields = parseClientErrorReport(JSON.parse(body.text));
   } catch {
     return answer(400);
   }

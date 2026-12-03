@@ -13,6 +13,13 @@ the repository; treat them as history: `ward-flow-chat-control.test.ts`, `ward-o
 `ward-selector-default-base.test.ts`. Before relying on any entry, confirm the file exists with
 `ls tests/<name>`.
 
+> **Current-tree check — 2 December 2026:** Also removed from the repository since 24 October 2026
+> (tagged `(removed)` inline below alongside the 24 October removals): `ward-contention.test.ts`,
+> `ward-referral-referrer.test.ts`, `ward-statistics-community-people.test.ts`,
+> `ward-hub-reconciliation-line.test.ts`, `ward-statistics-primitives.dom.test.tsx`,
+> `ward-freshness-count-wording.test.ts`, `ward-controls.dom.test.tsx`,
+> `ward-reconciliation-empty-checks.test.ts` and `ward-registers-drawer.dom.test.tsx`.
+
 ## Audit repair coverage — 20 October 2026
 
 - `tests/ward-audit-command-permissions.test.ts` checks statewide settings, complete broadcast
@@ -226,7 +233,7 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-configuration-reducer.test.ts`** (287 lines) — SET_CONFIGURATION
 - **`tests/ward-configuration.test.ts`** (142 lines) — defaultWardConfiguration
 - **`tests/ward-console-controls.dom.test.tsx`** (1413 lines) — the movement workspace's urgent-flag control
-- **`tests/ward-contention.test.ts`** (417 lines) — contention
+- **`tests/ward-contention.test.ts`** (removed; was 417 lines) — contention
 - **`tests/ward-coordinator-refusal-marker.dom.test.tsx`** (143 lines) — the persistent refusal marker
 - **`tests/ward-coordinator-service-scope.dom.test.tsx`** (235 lines) — fixture sanity: South Metro actually splits the Command populations both ways
 - **`tests/ward-data-checker.test.ts`** (593 lines) — the ward data checker is a check that can fail
@@ -245,7 +252,7 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-engine-defects.test.ts`** (542 lines) — PULL_PATIENT checks high-acuity places that are LEFT, not merely authored
 - **`tests/ward-event-permissions.test.ts`** (501 lines) — who may raise which event
 - **`tests/ward-facade-agrees-with-screens.test.ts`** (802 lines) — the shell facade agrees with the screens that own its figures
-- **`tests/ward-flow-chat-control.test.ts`** (2089 lines) — a Ward Verifier is given a criterion, not just a commit
+- **`tests/ward-flow-chat-control.test.ts`** (removed; was 2089 lines) — a Ward Verifier is given a criterion, not just a commit
 - **`tests/ward-flow-contracts.test.ts`** (732 lines) — invariants across every reachable state
 - **`tests/ward-flow-core-engine-fixes.test.ts`** (255 lines) — Ward Flow Core Engine & Reducer Fixes
 - **`tests/ward-flow-data-boundary.test.ts`** (181 lines) — ward flow keeps its changeable data in one place
@@ -282,7 +289,7 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-officer-blocked-reason-parity.test.ts`** (271 lines) — every officer action the screen enables is one the reducer will accept
 - **`tests/ward-origin-department-absence.test.ts`** (141 lines) — what a ward surface says when an origin department will not resolve
 - **`tests/ward-out-of-area-live-state.dom.test.tsx`** (154 lines) — the out-of-area board reads live admissions, not the frozen seed
-- **`tests/ward-output.test.ts`** (810 lines) — ward output helpers
+- **`tests/ward-output.test.ts`** (removed; was 810 lines) — ward output helpers
 - **`tests/ward-override-control.dom.test.tsx`** (201 lines) — ward screen's override reason control
 - **`tests/ward-override-register-render.dom.test.tsx`** (682 lines) — the coordinator's override register
 - **`tests/ward-override-register.test.ts`** (169 lines) — the override register is scoped to the ward it was made against
@@ -339,7 +346,7 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 
 ### Eligibility (bed suitability) (19 files)
 
-- **`tests/ward-console-record-gender.dom.test.tsx`** (109 lines) — coordinator console: recording gender clears the gender_designation refusal
+- **`tests/ward-console-record-gender.dom.test.tsx`** (removed; was 109 lines) — coordinator console: recording gender clears the gender_designation refusal
 - **`tests/ward-ed-raise-from-referral-gender-prefill.dom.test.tsx`** (157 lines) — ED screen: raising into a movement prefills gender from the linked referral
 - **`tests/ward-eligibility.test.ts`** (482 lines) — authorisation
 - **`tests/ward-gender-at-referral.test.ts`** (250 lines) — engine: gender decides the incoming bed check, never sex (property 1)
@@ -406,7 +413,7 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-referral-producers.test.ts`** (212 lines) — every Referral field has something that can write it
 - **`tests/ward-referral-query-prefill.dom.test.tsx`** (139 lines) — the referral slide-out reads the query contract (`referral-sheet-link.ts`)
 - **`tests/ward-referral-reducer.test.ts`** (1751 lines) — RECEIVE_REFERRAL
-- **`tests/ward-referral-referrer.test.ts`** (105 lines) — referralReferrerName (D-12 — the referrer is the recorded source, never a source type)
+- **`tests/ward-referral-referrer.test.ts`** (removed; was 105 lines) — referralReferrerName (D-12 — the referrer is the recorded source, never a source type)
 - **`tests/ward-referral-screen-boundary.test.ts`** (886 lines) — FD-23 at the screen boundary
 - **`tests/ward-referral-screens.dom.test.tsx`** (2611 lines) — `ReferralBoard` DOM behaviour end to end (the `ReferralIntakeForm` suite left with the form on 8 Oct 2026), including the recently-decided cap, refusal-then-acceptance ordering, and cancelled-destination wording (first `describe` is a helper, `clickExpectingNoError`)
 - **`tests/ward-referral-sending-team-display.test.ts`** (122 lines) — the sending team as a display fragment
@@ -517,7 +524,7 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-community-vocabulary.test.ts`** (241 lines) — the community team vocabulary and the options inside it that collide
 - **`tests/ward-leave-is-not-a-community-order.test.ts`** (133 lines) — leave is an inpatient act, never a community treatment order
 - **`tests/ward-statistics-community-figures.test.ts`** (85 lines) — the community figures table, when the join cannot run
-- **`tests/ward-statistics-community-people.test.ts`** (107 lines) — the per-person hospital-bed list
+- **`tests/ward-statistics-community-people.test.ts`** (removed; was 107 lines) — the per-person hospital-bed list
 - **`tests/ward-statistics-community-provenance.dom.test.tsx`** (104 lines) — the community screen's provenance section
 - **`tests/ward-statistics-community-scope-note.dom.test.tsx`** (94 lines) — the community screen's scope note
 
@@ -650,7 +657,7 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 
 #### Search hub (3 files)
 
-- **`tests/ward-hub-reconciliation-line.test.ts`** (96 lines) — the Search hub's reconciliation line
+- **`tests/ward-hub-reconciliation-line.test.ts`** (removed; was 96 lines) — the Search hub's reconciliation line
 - **`tests/ward-hub-route.test.ts`** (283 lines) — Ward Flow hub route (/bedchart/hub)
 - **`tests/ward-hub-screen.dom.test.tsx`** (841 lines) — Ward Flow Master Search Hub — fixture assumptions (floors the discriminating population)
 
@@ -695,7 +702,7 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-statistics-incoherent-gap.test.ts`** (93 lines) — an impossible pull-to-arrival gap is excluded, never clamped to zero
 - **`tests/ward-statistics-number-agreement.dom.test.tsx`** (283 lines) — every ward statistic reads correctly when its count is one
 - **`tests/ward-statistics-overview-parked.dom.test.tsx`** (291 lines) — the statistics overview now carries real figures, honestly
-- **`tests/ward-statistics-primitives.dom.test.tsx`** (138 lines) — StatFootnote
+- **`tests/ward-statistics-primitives.dom.test.tsx`** (removed; was 138 lines) — StatFootnote
 - **`tests/ward-statistics-published-precision.test.ts`** (124 lines) — a published average carries only the precision it claims
 - **`tests/ward-statistics-ready-not-yet-gone.test.ts`** (173 lines) — clinically ready, not yet gone
 - **`tests/ward-statistics-ready-section.dom.test.tsx`** (200 lines) — clinically ready, not yet gone — the section
@@ -762,7 +769,7 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-announced-figures-carry-their-marker.test.ts`** (1037 lines) — the population this guard walks
 - **`tests/ward-bed-designation-fixture.test.ts`** (70 lines) — invented bed designations
 - **`tests/ward-empty-bed-exclusion-is-visible.dom.test.tsx`** (139 lines) — an impossible empty-bed record is excluded AND said out loud
-- **`tests/ward-freshness-count-wording.test.ts`** (113 lines) — the wards-confirmed count states coverage, never recency
+- **`tests/ward-freshness-count-wording.test.ts`** (removed; was 113 lines) — the wards-confirmed count states coverage, never recency
 - **`tests/ward-handover-destination-truthfulness.test.ts`** (138 lines) — the handover page's Destination column
 - **`tests/ward-invented-figures.test.ts`** (131 lines) — an invented figure has to say so in its own sentence
 - **`tests/ward-length-of-stay-population.dom.test.tsx`** (124 lines) — the average-stay sentence names the population the figure measures
@@ -778,20 +785,20 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 ### Docs and generator guards (15 files)
 
 - **`tests/ward-design-test-sync.test.ts`** (47 lines) — Ward Flow Design-to-Test Synchronization System
-- **`tests/ward-drawing-rules.test.ts`** (78 lines) — check-drawing-rules
+- **`tests/ward-drawing-rules.test.ts`** (removed; was 78 lines) — check-drawing-rules
 - **`tests/ward-errata-freshness-gate.test.ts`** (78 lines) — the ward errata-freshness gate is reachable and still measures something
 - **`tests/ward-expected-reds-comparison.test.ts`** (138 lines) — the expected-red comparison, in both directions
 - **`tests/ward-expected-reds-manifest.test.ts`** (260 lines) — the expected-red manifest
 - **`tests/ward-expected-reds-summary.test.ts`** (173 lines) — the expected-reds gate's own summary line
 - **`tests/ward-expected-reds.json`** (28 lines) — no `describe`/`test`/`it` title found; open the file to see what it covers.
-- **`tests/ward-ledger-stale-row-guard.test.ts`** (90 lines) — the ledger's stale-row guard actually refuses
+- **`tests/ward-ledger-stale-row-guard.test.ts`** (removed; was 90 lines) — the ledger's stale-row guard actually refuses
 - **`tests/ward-organisation-core.test.ts`** (652 lines) — C1: admission is separate from reviewed ownership
 - **`tests/ward-owner-decisions-2026-09-16.test.ts`** (204 lines) — 2026-09-16 Product Owner Rulings Verification
 - **`tests/ward-prototype-disclosure.test.ts`** (295 lines) — every ward route a reader can open says its data is synthetic
 - **`tests/ward-reference-registry.test.ts`** (95 lines) — the WA reference registry
 - **`tests/ward-screen-verification-lib.test.ts`** (182 lines) — drawingStatus — the word CURRENT is retired
 - **`tests/ward-sites-reference-alignment.test.ts`** (103 lines) — demo wards borrow real WA names
-- **`tests/ward-whois-register.test.ts`** (107 lines) — a marker only holds a role when git corroborates it
+- **`tests/ward-whois-register.test.ts`** (removed; was 107 lines) — a marker only holds a role when git corroborates it
 
 ### Test-suite integrity (meta guards on the suite itself) (15 files)
 
@@ -799,8 +806,8 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-coverage-pointer-integrity.test.ts`** (214 lines) — a WARD-COVERAGE-POINTER comment names a file that actually still covers the gap
 - **`tests/ward-guard-comment-blindness.test.ts`** (181 lines) — blankCssComments — the instrument the ward text-scanning guards need
 - **`tests/ward-journeys-lane-runs-without-blocking.test.ts`** (105 lines) — the Ward Flow browser journeys lane
-- **`tests/ward-mutation-harness-reachable.test.ts`** (156 lines) — the mutation harness is reachable, and its own guards still fire
-- **`tests/ward-mutation-tooling.test.ts`** (166 lines) — withMutation — the refusals, each exercised rather than described
+- **`tests/ward-mutation-harness-reachable.test.ts`** (removed; was 156 lines) — the mutation harness is reachable, and its own guards still fire
+- **`tests/ward-mutation-tooling.test.ts`** (removed; was 166 lines) — withMutation — the refusals, each exercised rather than described
 - **`tests/ward-no-self-appended-file.test.ts`** (119 lines) — no file in this repository contains its own opening twice
 - **`tests/ward-no-tautological-cases.test.ts`** (429 lines) — built-in sentinels — the scan can actually fail, in both directions
 - **`tests/ward-reason-checks-use-their-own-list.test.ts`** (200 lines) — reason membership checks
@@ -825,11 +832,11 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-browser-build-css.test.ts`** (55 lines) — Ward browser-build CSS
 - **`tests/ward-checks-publication.dom.test.tsx`** (91 lines) — a ward screen publishes its checks upward to the shell
 - **`tests/ward-chip.dom.test.tsx`** (172 lines) — WardChip
-- **`tests/ward-chrome-header-actions.dom.test.tsx`** (169 lines) — Ward Flow chrome header — Handover link
+- **`tests/ward-chrome-header-actions.dom.test.tsx`** (removed; was 169 lines) — Ward Flow chrome header — Handover link
 - **`tests/ward-command-third-edition.dom.test.tsx`** (294 lines) — Command third-edition restyle — panel order and heading pins
 - **`tests/ward-community-az-rail-accessible-disabled.dom.test.tsx`** (94 lines) — Community gateway — the A-Z rail marks an empty letter accessibly-disabled, not natively
 - **`tests/ward-composes-targets.test.ts`** (370 lines) — ward-management composes: targets resolve to real files and real classes
-- **`tests/ward-controls.dom.test.tsx`** (70 lines) — WardFilters
+- **`tests/ward-controls.dom.test.tsx`** (removed; was 70 lines) — WardFilters
 - **`tests/ward-delays-mark-controls.dom.test.tsx`** (282 lines) — the Delays screen's three mark sources never leave a stale one pressed
 - **`tests/ward-dialog-accessibility.dom.test.tsx`** (102 lines) — Ward Flow Dialog & Modal Accessibility Semantics
 - **`tests/ward-document-metadata.dom.test.tsx`** (74 lines) — document metadata and modal lifecycle
@@ -851,9 +858,9 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-printable-disclosures.dom.test.tsx`** (51 lines) — Ward printable disclosures
 - **`tests/ward-provider-initial-now.dom.test.tsx`** (110 lines) — WardFlowProvider honours the instant it is pinned to
 - **`tests/ward-rail-service-word.dom.test.tsx`** (182 lines) — the rail's chosen-service word (item 52)
-- **`tests/ward-reconciliation-empty-checks.test.ts`** (183 lines) — D-40: an empty check array never claims reconciliation
+- **`tests/ward-reconciliation-empty-checks.test.ts`** (removed; was 183 lines) — D-40: an empty check array never claims reconciliation
 - **`tests/ward-record-row.dom.test.tsx`** (96 lines) — WardRecordRow
-- **`tests/ward-registers-drawer.dom.test.tsx`** (297 lines) — the coordinator's registers drawer
+- **`tests/ward-registers-drawer.dom.test.tsx`** (removed; was 297 lines) — the coordinator's registers drawer
 - **`tests/ward-role-switcher-signpost.dom.test.tsx`** (201 lines) — ward role switcher — other wards are named to coordinators only (owner answer 38)
 - **`tests/ward-service-panel-note.dom.test.tsx`** (76 lines) — Service panel note names exactly SERVICE_SCOPED_SCREENS (D-e, TEST 6)
 - **`tests/ward-service-store.dom.test.tsx`** (352 lines) — ward-service-store.ts — storage contract
@@ -862,7 +869,7 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-shell-mounted.dom.test.tsx`** (189 lines) — Task 6 — the shell is actually reached on a real route, not merely importable
 - **`tests/ward-shell-third-edition.dom.test.tsx`** (1040 lines) — assertion 1 — owner-selected rail destinations
 - **`tests/ward-shell.dom.test.tsx`** (163 lines) — Task 1 — the shell owns the ground
-- **`tests/ward-sidebar.dom.test.tsx`** (526 lines) — Ward Flow phone drawer
+- **`tests/ward-sidebar.dom.test.tsx`** (removed; was 526 lines) — Ward Flow phone drawer
 - **`tests/ward-sign-in-shell.dom.test.tsx`** (40 lines) — Ward Flow standalone layout boundary
 - **`tests/ward-standing-strip.dom.test.tsx`** (406 lines) — the standing strip never exceeds WardFigureStrip's two-flag ceiling
 - **`tests/ward-suburb-team-panel.dom.test.tsx`** (213 lines) — the suburb-to-team panel — its fixtures are what they claim to be

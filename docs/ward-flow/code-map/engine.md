@@ -101,7 +101,8 @@ source comparison establishes no fresh runtime, hosted CI or deployment verdict.
 
 `ward-access-state.ts` authorises global configuration, full broadcast audiences, ED origins and
 stored sender ownership at the shared command boundary. `backend/ward-flow/postgres.mjs` serialises
-record-opening checks and inserts per workspace/account. New shared worlds use the Perth calendar
+record-opening checks and inserts per workspace/account. Its workspace-command-authority.mjs helper
+uses committed removal evidence and the desk's command scope to classify stale saves. New shared worlds use the Perth calendar
 helper; existing stored origins retain their meaning. Draft recovery follows the confirmed effective
 access context, and the provider remounts forms only after adopting that context's world. Browser
 sign-out handles storage failures and independently stops confirmed-owned phone subscriptions.

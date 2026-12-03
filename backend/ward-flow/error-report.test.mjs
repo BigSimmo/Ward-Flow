@@ -93,3 +93,28 @@ test("handled 503 and 413 event names stay closed and drop request bodies", () =
     assert.doesNotMatch(JSON.stringify(event), /Synthetic|UMRN|typed text/);
   }
 });
+
+test("L14: deadline_exceeded and late_notice_sweep_failure keep distinct event names and throttle buckets", async () => {
+  for (const name of ["ward_backend_deadline_exceeded", "ward_backend_late_notice_sweep_failure"]) {
+    const event = failureEvent({ event: name, errorName: "Error" }, { environment: "production", now: 1_000_000 });
+    assert.equal(event.message.formatted, name);
+  }
+  const sent = [];
+  const report = createErrorReporter(
+    { SENTRY_DSN: DSN, SENTRY_ENVIRONMENT: "production" },
+    {
+      now: () => 1_000_000,
+      send: async (_url, init) => {
+        sent.push(String(init?.body ?? ""));
+        return new Response(null, { status: 200 });
+      },
+    },
+  );
+  assert.ok(report);
+  report({ event: "ward_backend_deadline_exceeded" });
+  report({ event: "ward_backend_late_notice_sweep_failure", errorName: "Error" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(sent.length, 2);
+  assert.match(sent[0], /ward_backend_deadline_exceeded/);
+  assert.match(sent[1], /ward_backend_late_notice_sweep_failure/);
+});

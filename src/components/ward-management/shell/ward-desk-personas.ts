@@ -26,16 +26,18 @@ export const DEMO_DESK_ROLE = "Demo desk";
 /** The same desk's role line on the shared signed-in site, where a real account works as the desk. */
 export const SIGNED_IN_DESK_ROLE = "Signed in";
 
+const COORDINATOR_PERSONA_NAME = SIGNED_IN_COORDINATOR_NAME || CHROME_ROLE_LABELS.coordinator;
+
 export const DESK_PERSONAS: Record<WardChromeRole, DeskPersona> = {
   // A15-06 (Audit 15, Josh 13 Nov 2026): an invented name from the one staff list, not a title, an
   // initial and a common surname that a clinician in the room could carry. The id stays "chen" so a
   // saved desk choice still finds this persona.
   coordinator: {
     id: "chen",
-    name: SIGNED_IN_COORDINATOR_NAME,
+    name: COORDINATOR_PERSONA_NAME,
     initials: "SO",
     role: "Bed coordinator",
-    greeting: SIGNED_IN_COORDINATOR_NAME,
+    greeting: COORDINATOR_PERSONA_NAME,
   },
   ed: {
     id: "gallagher",

@@ -68,6 +68,13 @@ pieces are the root `governance-*.tsx` files with `governance-third-edition.modu
 `handover/handover-page.tsx` is now 1,428 lines, split across `handover-*.tsx` files, so the line
 outline in the handover section is history. List the folder before trusting a file entry.
 
+> **Current-tree check — 2 December 2026:** The following CSS modules listed in the September
+> snapshot below have also been removed from the repository (tagged `(removed)` inline below):
+> `capacity/capacity.module.css`, `capacity/bed-map.module.css`, `governance/governance.module.css`,
+> `handover/handover-third-edition.module.css`, `handover/handover.module.css`,
+> `out-of-area/out-of-area-third-edition.module.css`, `out-of-area/out-of-area.module.css` and
+> `wards/ward-overview.module.css`.
+
 ## Confirmed usability fixes — 19 October 2026
 
 Patient transport records a fresh booking with explicit provider and escort answers. Active
@@ -226,7 +233,7 @@ repo-wide guards.
   `NetworkRow` (864), `NetworkServiceGroupRows` (1213), `CapacityTabs` (1324),
   `CapacityWardSidebar` (1369), `DischargeRecordFacts` (1635, renders discharge-record facts inline
   on the ward sidebar rather than linking to `discharges/`).
-- **`src/components/ward-management/capacity/capacity.module.css`** (1896 lines) — styles for
+- **`src/components/ward-management/capacity/capacity.module.css`** (removed; was 1896 lines) — former styles for
   `capacity-screen.tsx`.
 - **`src/components/ward-management/capacity/capacity-road-time.tsx`** — `ReadyByRoadTime`, the
   rail's "Ready beds by road time" list: the five nearest wards with a ready bed, measured from a
@@ -237,7 +244,7 @@ repo-wide guards.
   `groupBedMapWardsByService`, `BedMap`. Header comment: every count is read from an existing
   derivation, never recounted. Imports `WardBoard`'s home folder (`board/`) only for types, not
   components.
-- **`src/components/ward-management/capacity/bed-map.module.css`** (374 lines) — styles for
+- **`src/components/ward-management/capacity/bed-map.module.css`** (removed; was 374 lines) — former styles for
   `bed-map.tsx`.
 - **`src/components/ward-management/capacity/capacity-derivations.ts`** (599 lines) — the pure
   supply-vs-demand logic behind the screen: `bedKindGaps`, `bedKindTotals`, `networkWardRows`,
@@ -367,7 +374,7 @@ not this file). **Dispatches:** none. **Reads:** none live. **Tests:** only
 `ward-browser-build-css.test.ts`, and that test only compiles `governance.module.css` through the
 build pipeline. The folder's `governance-screen.tsx` was removed by PR #306 on 15 Oct 2026.
 
-- **`src/components/ward-management/governance/governance.module.css`** (1115 lines) — styles for
+- **`src/components/ward-management/governance/governance.module.css`** (removed; was 1115 lines) — former styles for
   the removed `governance-screen.tsx`.
 
 ## `handover/`
@@ -395,10 +402,10 @@ build pipeline. The folder's `governance-screen.tsx` was removed by PR #306 on 1
   `OriginDepartmentCell` (3405), `OpenBeforeShiftEndSection` (3422), `SignOffSection` (3472) —
   are broken out as separately exported components, unlike most other 1,500+-line screens in this
   map which keep everything inline in one function.
-- **`src/components/ward-management/handover/handover-third-edition.module.css`** (2287 lines) —
-  third-edition styles.
-- **`src/components/ward-management/handover/handover.module.css`** (412 lines) — base styles;
-  both CSS modules are imported together by `handover-page.tsx`.
+- **`src/components/ward-management/handover/handover-third-edition.module.css`** (removed; was 2287 lines) —
+  former third-edition styles.
+- **`src/components/ward-management/handover/handover.module.css`** (removed; was 412 lines) — former base styles;
+  both CSS modules were previously imported together by `handover-page.tsx`.
 
 ## `hub/`
 
@@ -565,7 +572,7 @@ tabs, a peek sheet and a full-screen plan sheet.
 - **`src/components/ward-management/out-of-area/out-of-area-board.module.css`** — styles for all of
   the above.
 - **`src/components/ward-management/out-of-area/out-of-area-third-edition.module.css`** and
-  **`out-of-area.module.css`** — older styles still read by repo-wide guards.
+  **`out-of-area.module.css`** (removed) — older styles from the September snapshot, since removed.
 
 ## `patients/`
 
@@ -772,9 +779,8 @@ from the separate `ward/` folder — the two are easy to conflate by name), plus
 - **`src/components/ward-management/wards/ward-index.tsx`** (1031 lines) — the statewide ward
   directory: filter ribbons, capacity KPI strip, one card per ward with a profile modal. Single
   exported component `WardIndex` (291); no sub-components split out.
-- **`src/components/ward-management/wards/ward-overview.module.css`** (203 lines) — ⚠️ **ORPHAN.**
-  No `ward-overview.tsx` (or any file of that name) exists anywhere in `src/`, and a repo-wide grep
-  for `ward-overview.module.css` finds only this file's own path. Nothing imports it.
+- **`src/components/ward-management/wards/ward-overview.module.css`** (removed; was 203 lines) — former orphan CSS
+  module with no `ward-overview.tsx` companion; since removed.
 
 ## Pitfalls in this area
 
@@ -787,9 +793,8 @@ from the separate `ward/` folder — the two are easy to conflate by name), plus
 3. **`board/ward-bed-board.tsx` was a two-line re-export shim that nothing imported and has been
    removed.** The live route (`board/[unitId]/page.tsx`) imports `WardBoard` from `ward-board.tsx`
    directly.
-4. **`wards/ward-overview.module.css` has no companion component and no importer anywhere in
-   `src/`.** It is the only fully orphaned CSS module found in this pass — worth checking before
-   assuming every `.module.css` here is load-bearing.
+4. **`wards/ward-overview.module.css` (removed)** had no companion component and no importer anywhere in
+   `src/`; it was removed after the September snapshot.
 5. **A passing test is not the same as a screen a coordinator can open.** The standalone
    `movements/traffic-diagram.tsx` was an example (tested directly, reached by no route) and was
    deleted on 1 Nov 2026; check the reachability declarations in `ward-component-reachability.test.ts`

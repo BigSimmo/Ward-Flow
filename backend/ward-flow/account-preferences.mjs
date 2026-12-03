@@ -132,8 +132,8 @@ export function accountPreferencesStore({ pool, workspaceId, schemaVersion, forg
          VALUES ($1, $2, $3::text[], $4::text[], $5::text[], $6)
          ON CONFLICT (workspace_id, actor_id) DO UPDATE SET
            tours_seen = ARRAY(SELECT DISTINCT unnest(held.tours_seen || EXCLUDED.tours_seen) ORDER BY 1),
-           tips_seen = ARRAY(SELECT mark FROM (SELECT mark, min(at) AS at FROM unnest(held.tips_seen || EXCLUDED.tips_seen) WITH ORDINALITY AS joined(mark, at) GROUP BY mark ORDER BY min(at) DESC LIMIT ${LIMITS.tips}) AS kept ORDER BY at),
-           whats_new_seen = ARRAY(SELECT id FROM (SELECT id, min(at) AS at FROM unnest(held.whats_new_seen || EXCLUDED.whats_new_seen) WITH ORDINALITY AS joined(id, at) GROUP BY id ORDER BY min(at) DESC LIMIT ${LIMITS.whatsNew}) AS kept ORDER BY at),
+           tips_seen = ARRAY(SELECT mark FROM (SELECT mark, max(at) AS at FROM unnest(held.tips_seen || EXCLUDED.tips_seen) WITH ORDINALITY AS joined(mark, at) GROUP BY mark ORDER BY max(at) DESC LIMIT ${LIMITS.tips}) AS kept ORDER BY at),
+           whats_new_seen = ARRAY(SELECT id FROM (SELECT id, max(at) AS at FROM unnest(held.whats_new_seen || EXCLUDED.whats_new_seen) WITH ORDINALITY AS joined(id, at) GROUP BY id ORDER BY max(at) DESC LIMIT ${LIMITS.whatsNew}) AS kept ORDER BY at),
            tips_off = coalesce(EXCLUDED.tips_off, held.tips_off),
            updated_at = now()
          RETURNING tours_seen, tips_seen, tips_off, whats_new_seen`,

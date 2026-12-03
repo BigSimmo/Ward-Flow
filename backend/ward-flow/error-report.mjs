@@ -14,6 +14,8 @@ const EVENTS = new Set([
   "ward_backend_unhandled_rejection",
   "ward_backend_uncaught_exception",
   "ward_backend_push_sweep_failure",
+  "ward_backend_late_notice_sweep_failure",
+  "ward_backend_deadline_exceeded",
   // The live workspace has passed its size alert threshold (audit PS-02, config.mjs).
   "ward_backend_workspace_size_alert",
   // A request the shared API answered with a 500, 503 or 413 (shared-http.mjs, audit M74 / A7-05).
