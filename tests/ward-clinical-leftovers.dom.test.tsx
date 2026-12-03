@@ -77,7 +77,7 @@ describe("Needs transport names the paperwork gap in the one rule's words", () =
     const button = () => screen.getByTestId(`ward-officer-log-booking-${movement.id}`);
     expect(button()).toBeEnabled();
     view.rerender(card(NOW_ANCHOR + 1, movement));
-    expect(button()).toBeDisabled();
+    expect(button()).toHaveAttribute("aria-disabled", "true");
     expect(button()).toHaveAccessibleDescription(/receiving ward or bed coordinator to review the reservation/);
     fireEvent.click(button());
     expect(onLog).not.toHaveBeenCalled();
