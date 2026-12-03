@@ -62,6 +62,23 @@ describe("shared command wire fields", () => {
     expect(validSharedCommand({ ...command, lateEntryReason: null })).toBe(false);
   });
 
+  it("accepts an omitted or numeric discharge time and rejects a malformed time", () => {
+    const command = {
+      type: "RECORD_PATIENT_DISCHARGE",
+      role: "ward",
+      actingUnitId: "synthetic-ward",
+      admissionId: "AD-01",
+      patientId: "PT-01",
+      expectedGeneration: 1,
+      expectedRevision: 1,
+      leavingDestination: "home",
+    };
+    expect(validSharedCommand(command)).toBe(true);
+    expect(validSharedCommand({ ...command, happenedAt: 720 })).toBe(true);
+    expect(validSharedCommand({ ...command, happenedAt: "yesterday" })).toBe(false);
+    expect(validSharedCommand({ ...command, happenedAt: null })).toBe(false);
+  });
+
   it("preserves explicit clears and refuses malformed bounded lists", () => {
     expect(
       validSharedCommand({ type: "SET_CLINICALLY_READY", role: "coordinator", admissionId: "AD-01", ready: null }),

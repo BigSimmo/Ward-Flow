@@ -557,6 +557,7 @@ export const commandFieldSchemas = {
     leavingDestination: text,
     awaitingTransport: flag.optional(),
     bedReadyNow: flag.optional(),
+    happenedAt: number.optional(),
   }),
   RECORD_PSYCH_REVIEW_SEEN: z.looseObject({
     movementId: text,
