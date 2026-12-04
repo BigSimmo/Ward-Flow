@@ -359,6 +359,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-343](#d-343-count-people-in-transit-separately-from-people-waiting-in-ed-3-december-2026)                                                                             | Count people in transit separately from people waiting in ED                                                  | Active                                           |
 | [D-344](#d-344-move-the-privacy-navigation-entry-to-about-or-settings-3-december-2026)                                                                                   | Move the Privacy navigation entry to About or Settings                                                        | Active, design approval pending                  |
 | [D-345](#d-345-require-a-reason-for-late-post-downtime-seclusion-and-restraint-entries-3-december-2026)                                                                  | Require a reason for late post-downtime seclusion and restraint entries                                       | Active                                           |
+| [D-346](#d-346-approve-the-phone-downtime-pack-and-raise-the-test-discovery-minimum-4-december-2026)                                                                     | Approve the phone downtime pack and raise the test discovery minimum                                          | Active                                           |
 
 ---
 
@@ -3697,4 +3698,8 @@ Reading of A7 in the 3 December audit execution plan, under Josh's instruction q
 
 Reading of A8 in the 3 December audit execution plan, under Josh's instruction quoted in D-341. Staff recording a seclusion or restraint start or end more than 24 hours after the event must select “Late post-downtime entry”. Retain that reason on the audit record alongside the event and entry times. The existing rules apply at exactly 24 hours.
 
-The next free number is D-346.
+## D-346. Approve the phone downtime pack and raise the test discovery minimum (4 December 2026)
+
+Josh answered “Yes to both” when asked to approve the D-339 phone “Bed by bed” layout in PR #1776 and raise the minimum number of discovered unit test files from 1,400 to 1,500. Tapping a ward in the phone downtime pack opens its bed list. The suite had reached 2,802 files. The PR may merge after its checks pass.
+
+The next free number is D-347.
