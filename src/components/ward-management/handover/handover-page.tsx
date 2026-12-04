@@ -18,6 +18,7 @@ import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import { activeActNowItems } from "@/components/ward-management/ward-act-now-items";
+import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
@@ -340,6 +341,16 @@ export function HandoverPage() {
     [movements, units, configuration, inboxSnoozes, now],
   );
   const actNowMovementIds = useMemo(() => new Set(actNowItems.map((item) => item.movementId)), [actNowItems]);
+  // L11-6: the people Home lists as "No eligible bed", so Handover never tells the next shift to ask a ward.
+  const noEligibleMovementIds = useMemo(
+    () =>
+      new Set(
+        actNowItems
+          .filter((item) => item.id.startsWith(INBOX_CATEGORIES.no_eligible_bed.idPrefix))
+          .map((item) => item.movementId),
+      ),
+    [actNowItems],
+  );
   const allRows = useMemo(
     () =>
       movements
@@ -356,9 +367,20 @@ export function HandoverPage() {
               sender?.kind === "sender" ? sender : partialHost.senderRequired ? null : undefined,
             ),
             actNow: actNowMovementIds.has(movement.id),
+            noEligibleWard: noEligibleMovementIds.has(movement.id),
           };
         }),
-    [movements, units, patients, referrals, admissions, partialDisplay, partialHost.senderRequired, actNowMovementIds],
+    [
+      movements,
+      units,
+      patients,
+      referrals,
+      admissions,
+      partialDisplay,
+      partialHost.senderRequired,
+      actNowMovementIds,
+      noEligibleMovementIds,
+    ],
   );
   const rows = useMemo(
     () => allRows.filter((row) => movementInHandoverScope(row.movement, scope, units, referrals, admissions)),
