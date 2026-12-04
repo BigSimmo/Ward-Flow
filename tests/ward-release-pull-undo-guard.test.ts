@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { applyCommand, seedWorld } from "../backend/ward-flow/engine";
+import { localCommandOutcome } from "../src/components/ward-management/use-local-command-completion";
 
 import {
   seedWardFlowState,
@@ -78,6 +80,71 @@ describe("RELEASE_PULL from an Undo releases only the pull it was offered for (C
     expect(after.rejections.at(-1)?.reason).toMatch(/since been released or replaced/);
     expect(movementOf(after).stage).toBe("pulled");
     expect(movementOf(after).admissionId).toBe(newPull);
+  });
+
+  it("binds the command completion to the server-recorded pull even when the first reply is stale", () => {
+    const sentAt = new Date("2026-12-04T02:00:00Z");
+    const referred = applyCommand(
+      seedWorld(sentAt),
+      { type: "REFER_TO_UNITS", role: "coordinator", now: 600, movementId: MOVEMENT_ID, unitIds: [UNIT_ID] },
+      sentAt,
+    );
+    if (referred.outcome !== "accepted") throw new Error("Referral refused");
+    const accepted = applyCommand(
+      referred.world,
+      {
+        type: "ACCEPT_IN_PRINCIPLE",
+        role: "ward",
+        now: 600,
+        movementId: MOVEMENT_ID,
+        unitId: UNIT_ID,
+        actingUnitId: UNIT_ID,
+      },
+      sentAt,
+    );
+    if (accepted.outcome !== "accepted") throw new Error("Acceptance refused");
+    const world = accepted.world;
+    const event = {
+      type: "PULL_PATIENT",
+      role: "ward",
+      now: 600,
+      movementId: MOVEMENT_ID,
+      unitId: UNIT_ID,
+      actingUnitId: UNIT_ID,
+      overrideReason: "The bed information is known to be out of date",
+    } as const;
+    const first = applyCommand(world, event, new Date("2026-12-04T02:01:00Z"));
+    if (first.outcome !== "accepted") throw new Error("Initial pull refused");
+    const expectedPull = { unitId: UNIT_ID, stageIndex: movementOf(world.state).stageChanges.length };
+    expect(first.completion.bedPull).toEqual({ ...expectedPull, movementId: MOVEMENT_ID, at: 601 });
+    expect(localCommandOutcome(world.state, first.world.state).bedPull).toEqual(first.completion.bedPull);
+
+    const release = {
+      type: "RELEASE_PULL",
+      role: "ward",
+      now: 600,
+      movementId: MOVEMENT_ID,
+      actingUnitId: UNIT_ID,
+      reason: "bed_needed_for_another_patient",
+    } as const;
+    const released = applyCommand(first.world, release, new Date("2026-12-04T02:02:00Z"));
+    if (released.outcome !== "accepted") throw new Error("Release refused");
+    const later = applyCommand(released.world, event, new Date("2026-12-04T02:03:00Z"));
+    if (later.outcome !== "accepted") throw new Error("Later pull refused");
+    expect(later.completion.bedPull).toEqual({
+      ...expectedPull,
+      stageIndex: expectedPull.stageIndex + 2,
+      movementId: MOVEMENT_ID,
+      at: 603,
+    });
+
+    const stale = applyCommand(
+      later.world,
+      { ...release, reason: "pull_made_in_error", expectedPull },
+      new Date("2026-12-04T02:04:00Z"),
+    );
+    expect(stale.outcome).toBe("denied");
+    expect(movementOf(stale.world.state).admissionId).toBe(movementOf(later.world.state).admissionId);
   });
 
   it("keeps the existing behaviour for a release that names no expected pull", () => {

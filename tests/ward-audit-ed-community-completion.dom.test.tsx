@@ -38,6 +38,7 @@ function setup(dispatch: WardCommandDispatch) {
   );
   fireEvent.click(screen.getByTestId(`ed-refer-cmht-${movement.id}`));
   const team = screen.getByTestId(`ward-ed-cmht-select-${movement.id}`);
+  expect(team).toHaveFocus();
   const offered = edChoiceOptions(`ward-ed-cmht-select-${movement.id}`);
   expect(offered.length).toBeGreaterThan(0);
   const chosenTeam = offered[0]!.value;

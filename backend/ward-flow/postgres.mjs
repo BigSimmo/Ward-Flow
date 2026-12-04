@@ -38,7 +38,7 @@ import { forecastHistoryStore } from "./forecast-history.mjs";
 import { accountPreferencesStore } from "./account-preferences.mjs";
 import { deskAuditPage } from "./desk-audit.mjs";
 import { ownCommandReceipt } from "./own-command-receipt.mjs";
-import { canonical } from "./workspace-shared.mjs";
+import { canonical, createReadValidator } from "./workspace-shared.mjs";
 import { createPushDelivery, pushStore } from "./workspace-push.mjs";
 import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
@@ -509,6 +509,7 @@ export function createWorkspaceStore(
   let confirmed = null;
   /** @type {{ revision: number, updatedAt: number, rows: Map<string, any> } | null} */
   let pending = null;
+  const validateRead = createReadValidator(engine.validWorld);
   const rowKey = (collection, recordId) => `${collection}\u0000${recordId}`;
   /** The cached state the workspace row names, promoting a committed save; null when none does. */
   function cachedState(revision, updatedAt) {
@@ -666,8 +667,8 @@ export function createWorkspaceStore(
         const row = rows[0];
         if (!row) return null;
         if (records) {
-          const { cache_revision: revision, cache_updated_at: updatedAt, records: read, ...fields } = row;
-          const cached = cachedState(revision, updatedAt);
+          const { cache_revision: revision, cache_updated_at: at, records: read, payload: core, ...fields } = row;
+          const cached = cachedState(revision, at);
           let stored;
           if (read === null && cached) stored = copy ? copies([...cached.rows.values()]) : [...cached.rows.values()];
           else {
@@ -679,11 +680,11 @@ export function createWorkspaceStore(
               if (attempt === 0) continue;
               throw new Error("Stored workspace records are incomplete");
             }
-            stored = remember(revision, updatedAt, whole, true, copy);
+            stored = remember(revision, at, whole, true, copy);
           }
-          const payload = assembleWorld(row.payload, stored);
-          if (copy || !(updatedAt instanceof Date)) return { ...fields, payload };
-          return { ...fields, payload, stamp: `${Number(revision)}:${updatedAt.getTime()}` };
+          const payload = assembleWorld(core, stored);
+          if (copy || !(at instanceof Date)) return { ...fields, payload };
+          return { ...fields, payload, core, cache: confirmed, stamp: `${Number(revision)}:${at.getTime()}` };
         }
         if (attempt === 0 && hasMarkers(row.payload)) {
           known = { version: 0, until: 0 };
@@ -1038,7 +1039,7 @@ export function createWorkspaceStore(
     assertBootstrapActive(view, at);
     // Read only: the cached record bodies are shared, not copied (audit PS-05).
     const stored = await readWorld(pool, undefined, { copy: false });
-    if (stored && engine.validWorld(stored.payload)) {
+    if (stored && validateRead(stored)) {
       stored.archived = await archivedCount(pool, stored.payload, stored.revision);
       await prepareReviewAuthority(pool, stored, view);
       if (bootstrapView(view)) assertBootstrapActive(view, clock());
@@ -1064,7 +1065,7 @@ export function createWorkspaceStore(
     const version = await schemaVersion();
     const ready = await transaction(async (client, at) => {
       const row = await lockedWorld(client, "SHARE", true, { copy: false });
-      if (!row || !engine.validWorld(row.payload)) return null;
+      if (!row || !validateRead(row)) return null;
       at.setTime(clock().getTime());
       const current = await resolveViewer(actorId, { workingAs: view.membershipId }, client, at, version);
       if (current.status !== "ok") throw new Error("role-ended");
@@ -1549,11 +1550,16 @@ export function createWorkspaceStore(
           // permitted (for example, moving a new planned booking to another service). Checked
           // record tokens must therefore name only records still in the desk's current projection.
           let replaySnapshot;
-          if (detailsAllowed && Array.isArray(recordedResult.covered)) {
+          if (detailsAllowed && (Array.isArray(recordedResult.covered) || recordedResult.bedPull)) {
             replaySnapshot = await snapshot(row, at, view, undefined, client);
             if (!("payload" in replaySnapshot)) throw new Error("Executive reporting is unavailable");
-            const visible = new Set([...splitWorld(replaySnapshot.payload).parts.keys()].map(recordToken));
-            recordedResult.covered = recordedResult.covered.filter((token) => visible.has(token));
+            if (Array.isArray(recordedResult.covered)) {
+              const visible = new Set([...splitWorld(replaySnapshot.payload).parts.keys()].map(recordToken));
+              recordedResult.covered = recordedResult.covered.filter((token) => visible.has(token));
+            }
+            const pull = recordedResult.bedPull;
+            if (pull && !replaySnapshot.payload.state.movements.some(({ id }) => id === pull.movementId))
+              delete recordedResult.bedPull;
           }
           const replayResult = detailsAllowed
             ? recordedResult

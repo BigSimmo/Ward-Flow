@@ -445,6 +445,63 @@ test("the poll names its revision; an unchanged workspace answers with the clock
     );
   }
 });
+
+test("scoped deltas are opt-in and a cursor cannot cross a role, session or scope", async () => {
+  const oldContext = "a".repeat(64);
+  const currentContext = "b".repeat(64);
+  let context = oldContext;
+  let revision = 1;
+  let membershipId = coordinator;
+  const kept = { id: "PT-kept", note: "unchanged synthetic record" };
+  const changed = { id: "PT-new", note: "new synthetic record" };
+  const moved = { id: "PT-moved", note: "was visible, now outside scope" };
+  const full = () => ({
+    dataMode: "prototype",
+    revision,
+    accessContext: context,
+    payload: { state: { worldGeneration: 1, patients: revision === 1 ? [moved, kept] : [kept, changed] } },
+  });
+  const handler = createHandler({
+    config: { coordinatorIds: [coordinator] },
+    sharedStore: {
+      viewer: async () => ({ ...STATEWIDE_VIEW, actorId: coordinator, membershipId }),
+      read: async () => full(),
+      poll: async () => ({ notModified: false, snapshot: full() }),
+    },
+    /** @param {string} token @param {{ session?: { sessionId?: string } }} [context] */
+    authenticate: async (token, { session } = {}) => {
+      if (session) session.sessionId = token;
+      return coordinator;
+    },
+    log: () => {},
+  });
+  const read = async (path, token = "Bearer first-session") => {
+    const reply = await handler(request(path, undefined, token));
+    assert.equal(reply.status, 200);
+    return reply.json();
+  };
+  const previous = await read("?delta=1");
+  assert.match(previous.basis, /^[a-f0-9]{32}\.[a-f0-9]{64}$/);
+  revision = 2;
+  const oldClient = await read("?since=1");
+  assert.deepEqual(oldClient.snapshot, full());
+  assert.equal(oldClient.delta, undefined);
+  const path = `?since=1&context=${oldContext}&delta=1&basis=${previous.basis}`;
+  const patched = await read(path);
+  assert.equal(patched.snapshot.payload, undefined);
+  assert.deepEqual(patched.delta.state.records.patients, { removed: [moved.id], upsert: [[1, changed]] });
+  assert.doesNotMatch(JSON.stringify(patched), /was visible|unchanged synthetic/);
+
+  assert.deepEqual((await read(path, "Bearer other-session")).snapshot, full());
+  membershipId = other;
+  assert.deepEqual((await read(path)).snapshot, full());
+  membershipId = coordinator;
+  context = currentContext;
+  assert.deepEqual((await read(path)).snapshot, full());
+  context = oldContext;
+  revision = 34;
+  assert.deepEqual((await read(path)).snapshot, full());
+});
 test("a command may ask for a revision-only reply, and nothing else", async () => {
   const { calls, handler } = setup();
   await handler(request("/commands", { ...body, reply: "revision" }));

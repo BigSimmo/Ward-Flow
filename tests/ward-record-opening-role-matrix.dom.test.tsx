@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 const nav = vi.hoisted(() => ({ pathname: "/bedchart" }));
@@ -250,6 +250,23 @@ describe("record opening across operational roles", () => {
         expect(logRecordView).not.toHaveBeenCalled();
       });
     }
+  it("Audit 7: a site bed manager is offered read-only break glass for an out-of-site record", () => {
+    const fixture = fixtures.find((row) => row.access.role === "bed_manager")!;
+    const scoped = scopeWorkspace(seed, fixture.access, { now: NOW_ANCHOR, places });
+    const outside = seed.patients.find((patient) => !scoped.patients.some((person) => person.id === patient.id));
+    expect(outside).toBeDefined();
+    activate(fixture.access);
+    nav.pathname = patientHref(outside!.id);
+    const logRecordView = vi.fn();
+    render(tree(connection(fixture.access, logRecordView)));
+    expect(screen.queryByText("Role record content")).not.toBeInTheDocument();
+    expect(logRecordView).not.toHaveBeenCalled();
+    const open = screen.getByTestId("ward-break-glass-open");
+    expect(open).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: "Clinical handover" }));
+    expect(open).toBeEnabled();
+  });
+
   it("a new authoritative access context reopens the same person's page while an ordinary poll does not", () => {
     const fixture = fixtures.find((row) => row.access.role === "ward")!;
     activate(fixture.access);

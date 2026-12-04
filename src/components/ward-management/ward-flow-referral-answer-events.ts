@@ -1,4 +1,4 @@
-import { numberedBedKindRefusal } from "./ward-bed-designation";
+import { numberedBedPlacementRefusal } from "./ward-bed-numbers";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
 import { RISK_ANSWER_NEEDED } from "./referral-risk-flags";
 import { referralIntakeError, referrerPhoneError } from "./referrals/referral-submission";
@@ -179,7 +179,9 @@ export function reduceReferralAnswerEvent(
         const bedRefusal =
           bedNumberRefusal(state, acceptedUnit, event.bedNumber, undefined) ??
           heldBedRefusal(state, acceptedUnit, event.bedNumber, movement.id) ??
-          numberedBedKindRefusal(acceptedUnit, event.bedNumber, movement.security === "Secure");
+          numberedBedPlacementRefusal(state, acceptedUnit, event.bedNumber, movement.security === "Secure", {
+            movementId: movement.id,
+          });
         if (bedRefusal) return reject(state, event, bedRefusal);
       }
       // An override is filed only when it is new: a gate genuinely fails for this unit and no
@@ -763,7 +765,9 @@ export function reduceReferralAnswerEvent(
       const refusal =
         bedNumberRefusal(state, unit, event.bedNumber, undefined) ??
         heldBedRefusal(state, unit, event.bedNumber, undefined, referral.id) ??
-        numberedBedKindRefusal(unit, event.bedNumber, arm.destination.secureBedNeeded === true);
+        numberedBedPlacementRefusal(state, unit, event.bedNumber, arm.destination.secureBedNeeded === true, {
+          referralId: referral.id,
+        });
       if (refusal) return reject(state, event, refusal);
       // Recheck current suitability using only the override already recorded at acceptance.
       const suitability = referralAcceptanceRefusal(
@@ -1087,7 +1091,9 @@ export function reduceReferralAnswerEvent(
           const bedRefusal =
             bedNumberRefusal(state, unit, event.bedNumber, undefined) ??
             heldBedRefusal(state, unit, event.bedNumber, undefined, referral.id) ??
-            numberedBedKindRefusal(unit, event.bedNumber, addressing.destination.secureBedNeeded === true);
+            numberedBedPlacementRefusal(state, unit, event.bedNumber, addressing.destination.secureBedNeeded === true, {
+              referralId: referral.id,
+            });
           if (bedRefusal) return reject(state, event, bedRefusal);
         }
         // D-328: a ward can say yes before a bed is ready. A bed given with the yes (`bedNumber`)

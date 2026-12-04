@@ -59,7 +59,7 @@ const OUTCOME_CONSEQUENCE =
  * the keyboard would rise over the form. A stable function, so React calls it once as the form
  * opens, not every render.
  */
-function focusFirstField(form: HTMLFormElement | null) {
+function focusFirstField(form: HTMLElement | null) {
   if (!form || isPhoneWidth()) return;
   // #1418: a list picker's trigger is a `button role="combobox"`; it counts as a field, in document order.
   form
@@ -651,7 +651,7 @@ function EdCommunityReferralForm({ row, ctx }: { row: EdBoardRowModel; ctx: EdSc
       ? "Choose a community team first."
       : "Choose what the referral is for first.";
   return (
-    <div className={styles.declineForm} data-testid={`ward-ed-cmht-panel-${movement.id}`}>
+    <div ref={focusFirstField} className={styles.declineForm} data-testid={`ward-ed-cmht-panel-${movement.id}`}>
       <p className={styles.cardMeta}>Community team referral. No bed is requested.</p>
       <p className={styles.cardMeta} data-testid={`ward-ed-cmht-legal-status-${movement.id}`}>
         Legal status: {/* Never defaults to Voluntary (owner rule, 19 Oct 2026): nothing recorded says so. */}

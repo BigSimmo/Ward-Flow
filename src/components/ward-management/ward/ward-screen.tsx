@@ -1235,6 +1235,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       kind: "stay",
       admissionId: stayId,
       fromBed,
+      umrn: bed.umrn,
       name: bed.patientAlias ?? `the person in bed ${bedNumberLabel(fromBed)}`,
     });
   }

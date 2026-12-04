@@ -29,7 +29,7 @@ describe("permission matrix (Audit 7)", () => {
   });
 
   it("covers every action and the five named desks", () => {
-    expect(matrix.actions).toEqual(Object.keys(EVENT_ROLE).sort());
+    expect(matrix.actions).toEqual([...Object.keys(EVENT_ROLE), "BREAK_GLASS"].sort());
     const ids = matrix.desks.map((desk) => desk.id);
     for (const id of ["coordinator", "officer", "ward", "bed_manager", "none"]) expect(ids).toContain(id);
     // Every role a membership can hold has a desk in the matrix.
@@ -61,6 +61,20 @@ describe("permission matrix (Audit 7)", () => {
     for (const action of matrix.actions) {
       expect(matrix.cells[action].none.screen).toBe("deny");
       expect(matrix.cells[action].none.backend).toBe("deny");
+    }
+  });
+
+  it("agrees across the direct-role break glass screen and endpoint gate", () => {
+    const cells = matrix.cells.BREAK_GLASS;
+    expect(
+      Object.keys(cells)
+        .filter((desk) => cells[desk].screen === "allow")
+        .sort(),
+    ).toEqual(["bed_manager", "community", "ed", "ward"]);
+    for (const desk of matrix.desks) {
+      expect(cells[desk.id].backend, desk.label).toBe(cells[desk.id].screen);
+      expect(cells[desk.id].engine, desk.label).toBe("defer");
+      expect(cells[desk.id].database, desk.label).toBe("defer");
     }
   });
 

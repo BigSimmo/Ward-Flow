@@ -27,7 +27,13 @@ import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen"
 import { CoordinatorScreen } from "@/components/ward-management/coordinator/coordinator-screen";
 import { PullAcceptedReferral } from "@/components/ward-management/referrals/pull-accepted-referral";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
-import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
+import {
+  WardFlowClockContext,
+  WardFlowOverride,
+  WardFlowProvider,
+  useWardFlow,
+} from "@/components/ward-management/ward-flow-provider";
+import { formatInstant } from "@/components/ward-management/ward-clock";
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { ToastProvider } from "@/components/wf";
@@ -203,6 +209,74 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     const confirm = within(screen.getByTestId("home-pull-accepted-foot")).getByTestId("ward-pull-accepted-confirm");
     expect(confirm).toHaveAttribute("data-placement-action");
     expect(confirm).toHaveAttribute("form", sheet.id);
+  });
+
+  it("shows the recorded pull's Undo deadline when the save clock leads the form", async () => {
+    let setClock: (now: number) => void = () => {};
+    function PullClockHarness() {
+      const flow = useWardFlow();
+      const [clock, setShownClock] = useState(NOW_ANCHOR);
+      useEffect(() => {
+        setClock = setShownClock;
+      }, []);
+      return (
+        <WardFlowClockContext.Provider value={clock}>
+          <WardFlowOverride
+            value={{
+              ...flow,
+              dispatch: (event) =>
+                flow.dispatch(
+                  event.type === "RAISE_REFERRAL" && event.pullBed ? { ...event, now: event.now + 1 } : event,
+                ),
+            }}
+          >
+            <Capture />
+            <CoordinatorScreen />
+          </WardFlowOverride>
+        </WardFlowClockContext.Provider>
+      );
+    }
+    render(
+      <ToastProvider>
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <PullClockHarness />
+        </WardFlowProvider>
+      </ToastProvider>,
+    );
+    const entry = readAccepted(current!.referrals, current!.units, current!.movements).find(
+      (candidate) => candidate.startsJourney,
+    )!;
+    const list = screen.getByTestId("home-accepted-to-pull");
+    const row = list.querySelector<HTMLElement>(`[data-referral-id="${entry.referral.id}"]`)!;
+    fireEvent.click(
+      within(row)
+        .getAllByRole("button", { name: /^Pull the bed for / })
+        .at(-1)!,
+    );
+    await screen.findByTestId(`ward-pull-accepted-${entry.referral.id}`);
+    const status = screen.getByTestId("ward-pull-accepted-legal-status");
+    const form = screen.getByTestId("ward-pull-accepted-legal-form") as HTMLSelectElement;
+    const observation = screen.getByTestId("ward-pull-accepted-observation");
+    if (!within(status).queryByRole("radio", { checked: true }))
+      fireEvent.click(within(status).getByRole("radio", { name: "Voluntary" }));
+    if (form.value === "") fireEvent.change(form, { target: { value: "none" } });
+    if (!within(observation).queryByRole("radio", { checked: true }))
+      fireEvent.click(within(observation).getByRole("radio", { name: "General" }));
+    await act(async () => fireEvent.click(screen.getByTestId("ward-pull-accepted-confirm")));
+    expect(
+      current!.movements.find((movement) => movement.referralId === entry.referral.id)?.stageChanges.at(-1),
+    ).toMatchObject({
+      at: NOW_ANCHOR + 1,
+      to: "pulled",
+    });
+
+    const deadline = NOW_ANCHOR + 6;
+    const kept = () => list.querySelector(`[data-pulled-referral-id="${entry.referral.id}"]`);
+    expect(kept()).toHaveTextContent(formatInstant(deadline));
+    act(() => setClock(deadline));
+    expect(kept()).toBeInTheDocument();
+    act(() => setClock(deadline + 1));
+    expect(kept()).not.toBeInTheDocument();
   });
 
   it("opens the pull sheet from the hero for both a fresh acceptance and a released pull", async () => {

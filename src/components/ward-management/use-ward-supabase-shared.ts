@@ -13,7 +13,7 @@ import {
 } from "./ward-browser-data";
 import { draftAccountDiffers, setDraftAccount } from "./ward-session-drafts";
 import { clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
-import { startWardPolling } from "./ward-shared-polling";
+import type { startWardTabPolling } from "./ward-shared-tab-polling";
 import { setWardExportReporter } from "./ward-export-log";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
 
@@ -248,7 +248,7 @@ export function useWardSupabaseShared(
     // P191: set once Try again is pressed, so the quiet startup retries stop and cannot restore (and
     // reconnect) a second time over a connection the manual retry has already opened.
     let manualRetryTook = false;
-    let polling: ReturnType<typeof startWardPolling> | undefined;
+    let polling: ReturnType<typeof startWardTabPolling> | undefined;
     let lastRead = 0;
     let onVisibilityChange: (() => void) | undefined;
     let auth: WardBrowserAuthAdapter | null = null;
@@ -321,7 +321,10 @@ export function useWardSupabaseShared(
     };
     const connect = async () => {
       // The client loads only once someone signs in, so the local demo never carries it.
-      const { SharedWorkspaceClient } = await import("./ward-shared-client");
+      const [{ SharedWorkspaceClient }, { startWardTabPolling }] = await Promise.all([
+        import("./ward-shared-client"),
+        import("./ward-shared-tab-polling"),
+      ]);
       loadedClient = SharedWorkspaceClient;
       if (closed || !auth?.userId || auth.isRecovery) return;
       const actorId = auth.userId;
@@ -348,6 +351,8 @@ export function useWardSupabaseShared(
         workingAs,
         recoveryStorage: tabStorage,
         authenticatedActorId: () => instance.userId,
+        incremental: true,
+        publishPoll: (value) => polling?.publish(value),
         changed: (published) => {
           if (closed || connection.current !== client) return;
           let next = published;
@@ -380,6 +385,7 @@ export function useWardSupabaseShared(
           // An effect that clears the previous account after rendering would be one frame too late.
           setOwnership({ auth: instance, view: next, client, actorId });
           setView(next);
+          polling?.bind(client.tabPollingScope());
           if (next.receivedAt > lastRead) {
             lastRead = next.receivedAt;
             polling?.refreshed();
@@ -480,14 +486,28 @@ export function useWardSupabaseShared(
       onVisibilityChange = () => {
         if (!closed && connection.current === client && document.visibilityState === "visible") {
           if (sessionEnded()) return;
-          void client.refresh();
+          polling?.foreground();
         }
       };
       if (typeof document !== "undefined") {
         document.addEventListener("visibilitychange", onVisibilityChange);
       }
-      polling = startWardPolling({
+      polling = startWardTabPolling({
         visible: () => typeof document === "undefined" || document.visibilityState !== "hidden",
+        onVisibility: (listener) => {
+          document.addEventListener("visibilitychange", listener);
+          return () => document.removeEventListener("visibilitychange", listener);
+        },
+        abortRead: () => client.abortPoll(),
+        receive: (value) => {
+          if (closed || connection.current !== client || sessionEnded()) return;
+          const scope = client.tabPollingScope();
+          if (scope) client.receivePeerPoll(value);
+          else {
+            polling?.bind(null);
+            polling?.foreground();
+          }
+        },
         // Item 15 (30 Nov 2026 rulings, R10): with desktop alerts on, a background tab reads once a minute.
         hiddenDelay: () => (getActNowNotificationPreference() ? HIDDEN_TAB_ALERTS_POLL_MS : undefined),
         refresh: async () => {
@@ -497,6 +517,7 @@ export function useWardSupabaseShared(
           return lastRead > before;
         },
       });
+      polling.bind(client.tabPollingScope());
     };
     const run = async (action: () => Promise<void>) => {
       if (closed || !auth) return;

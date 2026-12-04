@@ -382,6 +382,63 @@ function refused(result) {
   assert.equal(Object.hasOwn(result.body, "partialView"), false, "no scoped archive projection accompanies refusal");
 }
 
+integration("Audit 7: the site bed manager opens own-site detail and records read-only break glass", async (f) => {
+  const engine = await import("./dist/engine.mjs");
+  const world = engine.seedWorld(f.clock());
+  const unit = world.state.units.find((candidate) => candidate.id === f.unitA);
+  assert.ok(unit);
+  const access = { role: "bed_manager", scope: { kind: "site", siteCode: unit.siteCode } };
+  const scoped = engine.scopeWorld(world, access, f.clock()).state;
+  const direct = scoped.patients.find((patient) => f.details.has(patient.id));
+  const outside = world.state.patients.find(
+    (patient) => f.details.has(patient.id) && !scoped.patients.some((person) => person.id === patient.id),
+  );
+  assert.ok(direct && outside, "the synthetic seed includes people in both access cases");
+  assert.notEqual(engine.breakGlassRefusal(world, access, direct.id, f.clock()), null);
+  assert.equal(engine.breakGlassRefusal(world, access, outside.id, f.clock()), null);
+
+  const actor = 2;
+  const grant = await f.call(0, "/access/grant", { actorId: f.actors[actor], ...access, expiresInMinutes: 120 });
+  assert.equal(grant.status, 200);
+  const membership = grant.body.membership.id;
+  const open = (patientId) => f.call(actor, "/record-access", { patientId, surface: "patient" }, membership);
+  const opening = await open(direct.id);
+  assert.equal(opening.status, 200);
+  assert.equal(opening.body.opened, direct.id);
+  assert.equal(opening.body.logged, true);
+  assert.ok(opening.body.detail.address || opening.body.detail.interpreterLanguage);
+
+  const reason = "handover";
+  const emergency = await f.call(actor, "/break-glass", { patientId: outside.id, reason }, membership);
+  assert.equal(emergency.status, 200);
+  const emergencyOpening = await open(outside.id);
+  assert.equal(emergencyOpening.status, 200);
+  assert.equal(emergencyOpening.body.opened, outside.id);
+  assert.equal(emergencyOpening.body.logged, true);
+  assert.ok(emergencyOpening.body.detail.address || emergencyOpening.body.detail.interpreterLanguage);
+
+  const views = await f.control.query(
+    "SELECT patient_id, actor_role, membership_id, surface FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 ORDER BY id",
+    [f.workspaceId, f.actors[actor]],
+  );
+  assert.deepEqual(
+    views.rows,
+    [direct.id, outside.id].map((patient_id) => ({
+      patient_id,
+      actor_role: "bed_manager",
+      membership_id: membership,
+      surface: "patient",
+    })),
+  );
+  const breaks = await f.control.query(
+    "SELECT membership_id, patient_id, reason, until FROM ward_flow.break_glass WHERE workspace_id=$1 AND actor_id=$2",
+    [f.workspaceId, f.actors[actor]],
+  );
+  assert.deepEqual(breaks.rows, [
+    { membership_id: membership, patient_id: outside.id, reason, until: new Date(emergency.body.until) },
+  ]);
+});
+
 integration("A05 detail refuses after committed revocation", async (f) => {
   const gate = f.gate("detail");
   const pending = f.open();

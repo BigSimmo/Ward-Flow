@@ -293,11 +293,6 @@ const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> =
     why: "how many days of example journeys Weekly replays through the reducer (D-273, 21 Nov 2026); an example-history size, never a clinical limit",
   },
   {
-    file: "pull-bed-facts.ts",
-    name: "PULL_RECORDED_TIME_SLACK_MINUTES",
-    why: "how far a shared save's recorded pull minute may sit from the screen's clock when the kept row's Undo looks for its pull (PR F, 14 Nov 2026); clock slack for matching, never a clinical limit",
-  },
-  {
     file: "ward-offline-entry.ts",
     name: "OFFLINE_ENTRY_SLACK_MINUTES",
     why: "how many minutes a signed-in save may take to reach the server and still count as an ordinary save rather than one that waited (H1, D-210 ruling 1, 14 Nov 2026); clock slack for save timing, never a clinical limit",

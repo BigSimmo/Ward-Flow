@@ -3,6 +3,10 @@ import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 const route = vi.hoisted(() => ({ pathname: "/bedchart/search" }));
 vi.mock("next/navigation", () => ({ usePathname: () => route.pathname }));
+import { useTourFacts } from "@/components/ward-management/help/ward-tour-facts";
+import type { WardAccess } from "@/components/ward-management/ward-role-access";
+import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
+import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { useTourHome } from "@/components/ward-management/help/ward-tour-home";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { dispatchPersonaSyncForRole } from "@/components/ward-management/settings/persona-sync";
@@ -63,4 +67,36 @@ it("keeps missing-flow and executive-control early returns", () => {
     home: "/bedchart/statistics",
     deskHome: "/bedchart/statistics",
   });
+});
+
+const team = COMMUNITY_TEAM_PAGES[0]!;
+const ed = allEmergencyDepartments()[0]!;
+it.each([
+  [{ role: "coordinator", scope: { kind: "statewide" } }, "/bedchart"],
+  [{ role: "bed_manager", scope: { kind: "site", siteCode: "RPH" } }, "/bedchart/capacity"],
+  [{ role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } }, "/bedchart/ward/rph-adult-secure"],
+  [{ role: "ed", scope: { kind: "ed", edId: ed.id } }, "/bedchart/ed/" + ed.id],
+  [{ role: "community", scope: { kind: "team", teamName: team.name } }, "/bedchart/community/" + team.id],
+  [{ role: "officer", scope: { kind: "jobs" } }, "/bedchart/transport/officer"],
+  [{ role: "executive", scope: { kind: "statewide" } }, "/bedchart/statistics"],
+  [{ role: "admin", scope: { kind: "statewide" } }, "/bedchart/governance"],
+  [{ role: "admin", scope: { kind: "service", service: "East Metro" } }, "/bedchart/governance"],
+] satisfies [WardAccess, string][])("uses the signed-in $role desk for the tour and its hints", (access, expected) => {
+  act(() => {
+    setWardFeatureFlagOnDevice("role-access", true);
+    setWardAccess(access);
+  });
+  const view = renderHook(() => useTourFacts(access.role), { wrapper });
+  expect(view.result.current).toMatchObject({ home: expected, deskHome: expected });
+});
+it.each(["ward", "ed", "community"] as const)("has no guessed %s tour destination without flow", (role) => {
+  const view = renderHook(() => useTourFacts(role));
+  expect(view.result.current).toEqual({ facts: {}, home: undefined, deskHome: undefined });
+});
+
+it.each(["ward", "ed", "community"] as const)("requires a chosen place for the local %s tour", (role) => {
+  act(() => dispatchPersonaSyncForRole(role));
+  const view = renderHook(() => useTourFacts(role), { wrapper });
+  expect(view.result.current.home).toBeUndefined();
+  expect(view.result.current.deskHome).toBeUndefined();
 });

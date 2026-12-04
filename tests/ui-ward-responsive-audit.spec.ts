@@ -280,6 +280,17 @@ test("@mockup movement status stays inside phone, tablet and desktop viewports",
 });
 
 test.describe("@mockup Ward scroll geometry", () => {
+  async function expectFindPeople(page: Page) {
+    await expect(page).toHaveURL(/\/bedchart\/hub$/u);
+    await expect(page.getByTestId("ward-patient-search")).toBeVisible();
+  }
+
+  async function openFindPeople(page: Page) {
+    // Start at the canonical People tab. The old Search address replaces itself after hydration.
+    await page.goto("/bedchart/hub", { waitUntil: "domcontentloaded" });
+    await expectFindPeople(page);
+  }
+
   test.use({ colorScheme: "light", contextOptions: { reducedMotion: "no-preference" } });
 
   // Movements redesign (1 Nov 2026): on a wide screen the worklist and Transport now stack at full
@@ -360,36 +371,42 @@ test.describe("@mockup Ward scroll geometry", () => {
 
   test("the shared header stays pinned with stable height on phone, tablet and desktop", async ({ page }) => {
     test.setTimeout(120_000);
-    await page.goto("/bedchart/search", { waitUntil: "domcontentloaded" });
-    // The route's loading boundary streams the page into a hidden `S:` copy first; wait for the swap.
-    await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.getByTestId("ward-patient-search")).toBeVisible();
+    await openFindPeople(page);
     await page.waitForLoadState("networkidle");
     const bar = page.getByTestId("ward-bar");
-    await expect(bar).toHaveAttribute("data-band", /ink|light/);
+    const column = page.locator("[data-wf-scroller]");
     for (const width of [390, 820, 1000, 1440]) {
+      const phone = width <= 743;
+      const tablet = !phone && width <= 1000;
       await page.setViewportSize({ width, height: 844 });
+      // Tablet and desktop share a header height. Wait for the scroll owner to switch as well.
+      await expect(column).toHaveCSS("overflow-y", tablet ? "visible" : "auto");
       await page.evaluate(() => {
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: "instant" });
         document.querySelector<HTMLElement>("[data-wf-scroller]")!.scrollTop = 0;
       });
-      await expect
-        .poll(() => bar.evaluate((element) => element.getBoundingClientRect().height))
-        .toBe(width <= 743 ? 56 : 60);
+      if (phone) await expect(bar).not.toHaveAttribute("data-scrolled", "true");
+      else await expect(bar).toHaveAttribute("data-band", "ink");
+      await expect.poll(() => bar.evaluate((element) => element.getBoundingClientRect().height)).toBe(phone ? 56 : 60);
+      // Let the reset paint before testing the first small scroll at this width.
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      );
+
       for (const offset of [9, 12, 300, 600]) {
-        await page.evaluate(
-          ({ width, offset }) => {
-            // Phone and desktop scroll the work column; tablet (48rem to 1000px) the window.
-            if (width > 743 && width <= 1000) window.scrollTo(0, offset);
-            else document.querySelector<HTMLElement>("[data-wf-scroller]")!.scrollTop = offset;
-          },
-          { width, offset },
-        );
-        if (width <= 743) await expect(bar).toHaveAttribute("data-scrolled", "true");
-        else await expect(bar).toHaveAttribute("data-band", "light");
+        if (tablet) await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), offset);
+        else await scrollColumn(page, offset);
+        await expect
+          .poll(() => (tablet ? page.evaluate(() => window.scrollY) : columnScrollTop(page)), {
+            message: `Scroll owner at ${width}px must reach ${offset}px`,
+          })
+          .toBe(offset);
+        const at = `Header at ${width}px after scrolling ${offset}px`;
+        if (phone) await expect(bar, at).toHaveAttribute("data-scrolled", "true");
+        else await expect(bar, at).toHaveAttribute("data-band", "light");
         await expect
           .poll(() => bar.evaluate((element) => element.getBoundingClientRect().height))
-          .toBe(width <= 743 ? 56 : 60);
+          .toBe(phone ? 56 : 60);
       }
       const geometry = await bar.evaluate((element) => {
         const shell = element.closest<HTMLElement>("[data-wf-scroller]")!;
@@ -404,9 +421,8 @@ test.describe("@mockup Ward scroll geometry", () => {
   test("keyboard search reveals the last result without moving the page", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     // The Patients page keeps only its own search box, so the header search is tested on All wards.
-    await page.goto("/bedchart/wards", { waitUntil: "domcontentloaded" });
-    // The route's loading boundary streams the page into a hidden `S:` copy first; wait for the swap.
-    await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0, { timeout: 15_000 });
+    await page.goto("/bedchart/hub?tab=wards", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/bedchart\/hub\?tab=wards$/u);
     await expect(page.getByTestId("ward-index")).toBeVisible();
     await page.waitForLoadState("networkidle");
     await scrollColumn(page, 500);
@@ -415,16 +431,22 @@ test.describe("@mockup Ward scroll geometry", () => {
     await input.fill("a");
     const popup = page.getByTestId("ward-global-search-popup");
     await expect(popup).toBeVisible();
+    await expect(popup).not.toHaveAttribute("aria-busy", "true");
+    await expect(popup.getByRole("listbox", { name: /People/ })).toBeVisible();
+    const last = popup.getByRole("option").last();
+    await expect(last).toBeAttached();
+    const lastId = await last.getAttribute("id");
+    expect(lastId).toMatch(/-opt-\d+$/u);
     const before = await columnScrollTop(page);
-    // Nothing is chosen until the arrow keys move (Smart Search, 28 Oct 2026), so End needs a
-    // first ArrowDown to enter the list.
+    expect(before).toBeGreaterThan(0);
+    // An automatically suggested Go to row leaves End as a text-editing key. Wait for ArrowDown
+    // to activate a new row explicitly before asking End to navigate to the last result.
+    const suggested = await input.getAttribute("aria-activedescendant");
     await input.press("ArrowDown");
-    // End only jumps once some row is active, and the page learns that on its next draw. A slow
-    // runner (the tablet Safari engine in the nightly run of 15 Nov 2026) pressed End before that draw
-    // and the key was ignored, so wait for a row to be active, as a person would see it. Which row
-    // comes first is not this test's business (CI showed row 1 here), so any row will do.
-    await expect(input).toHaveAttribute("aria-activedescendant", /-opt-\d+$/);
+    if (suggested) await expect(input).not.toHaveAttribute("aria-activedescendant", suggested);
+    await expect(input).toHaveAttribute("aria-activedescendant", /-opt-\d+$/u);
     await input.press("End");
+    await expect(input).toHaveAttribute("aria-activedescendant", lastId!);
     await expect
       .poll(() =>
         page.evaluate(() => {
@@ -443,14 +465,11 @@ test.describe("@mockup Ward scroll geometry", () => {
 
   test("a sheet follows responsive scroll owners and restores the desktop position", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/bedchart/search", { waitUntil: "domcontentloaded" });
-    // The route's loading boundary streams the page into a hidden `S:` copy first; wait for the swap.
-    await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.getByTestId("ward-patient-search")).toBeVisible();
+    await openFindPeople(page);
     await page.waitForLoadState("networkidle");
     const column = page.locator("[data-wf-scroller]");
     await expect(page.getByTestId("ward-bar")).toHaveAttribute("data-band", /ink|light/);
-    // The census now owns a bounded row scroller. Exercise each owner within its real range.
+    // Set the desktop column to a position inside its real scroll range.
     const outerTop = await column.evaluate((element) => Math.min(420, element.scrollHeight - element.clientHeight));
     expect(outerTop).toBeGreaterThan(0);
     await column.evaluate((element, top) => {
@@ -493,14 +512,11 @@ test.describe("@mockup Ward scroll geometry", () => {
 
   test("desktop Back returns to the previous position in the patient list", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/bedchart/search", { waitUntil: "domcontentloaded" });
-    // The route's loading boundary streams the page into a hidden `S:` copy first; wait for the swap.
-    await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.getByTestId("ward-patient-search")).toBeVisible();
+    await openFindPeople(page);
     await page.waitForLoadState("networkidle");
     const column = page.locator("[data-wf-scroller]");
     await expect(page.getByTestId("ward-bar")).toHaveAttribute("data-band", /ink|light/);
-    // The census now owns a bounded row scroller. Exercise each owner within its real range.
+    // Set the desktop column to a position inside its real scroll range.
     const outerTop = await column.evaluate((element) => Math.min(420, element.scrollHeight - element.clientHeight));
     expect(outerTop).toBeGreaterThan(0);
     await column.evaluate((element, top) => {
@@ -522,9 +538,7 @@ test.describe("@mockup Ward scroll geometry", () => {
     await expect(page).toHaveURL(/\/capacity$/);
     await expect.poll(() => column.evaluate((element) => element.scrollTop)).toBe(0);
     await page.goBack();
-    // The route's loading boundary streams the page into a hidden `S:` copy first; wait for the swap.
-    await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.getByTestId("ward-patient-search")).toBeVisible();
+    await expectFindPeople(page);
     await page.waitForLoadState("networkidle");
     await expect.poll(() => column.evaluate((element) => element.scrollTop)).toBe(outerTop);
     await expect.poll(() => census.evaluate((element) => element.scrollLeft)).toBe(innerLeft);
@@ -532,7 +546,7 @@ test.describe("@mockup Ward scroll geometry", () => {
 
   test("phone query changes retire the hidden desktop census position", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/bedchart/search", { waitUntil: "domcontentloaded" });
+    await openFindPeople(page);
     const census = page.getByRole("region", { name: "Patient census rows" });
     await expect(census).toBeVisible();
     await page.waitForLoadState("networkidle");
@@ -554,6 +568,7 @@ test.describe("@mockup Ward scroll geometry", () => {
     await expect(page.getByText(/^No patient matches/u)).toHaveCount(0);
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(census).toBeVisible();
+    await expect.poll(() => columnScrollTop(page)).toBe(0);
     await expect.poll(() => census.evaluate((element) => element.scrollTop)).toBe(0);
     expect(await census.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   });

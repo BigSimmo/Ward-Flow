@@ -81,9 +81,11 @@ export function useReferralPatientSelection({
           !shown.has(patient.umrn) &&
           fieldsMatchEveryWord(query, [`${patient.givenName} ${patient.familyName}`, patient.umrn]),
       )
+      .map((patient) => ({ patient, name: `${patient.familyName}, ${patient.givenName}`, umrn: patient.umrn }));
+    const extra = rankByNameStart(more, query, { exactFirst: true })
       .slice(0, 8)
-      .map((patient) => sampleProfile(patientKeyFor(patient.id, records) ?? "custom", records, now));
-    return rankByNameStart([...matches, ...more], query);
+      .map(({ patient }) => sampleProfile(patientKeyFor(patient.id, records) ?? "custom", records, now));
+    return rankByNameStart([...matches, ...extra], query, { exactFirst: true });
   }, [searchQuery, profiles, movements, patients, referrals, dayZero, admissions, units, now]);
 
   function handleSelectPatient(key: string, addedInForm = false) {

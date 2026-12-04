@@ -114,12 +114,17 @@ these source contracts; they do not establish the deployed token, database or al
 - Traffic: the 3 second poll sends `?since=<revision>`, and an unchanged workspace answers with its
   revision and clock only. A command queued behind others asks for `reply: "revision"`, so its
   accepted reply has no snapshot. The saved workspace keeps the newest 1,000 audit entries (plus
-  any an audit review names); the `audit` table keeps every one. A changed workspace is still sent
-  whole to each desk on its next poll; only saving is per record (migration 10). A member desk
-  also sends `&context=<hash>`, its last full read's access context: while its role, place, cover
-  and openings are unchanged it gets the same cheap answer, without the records being read or
-  locked. It leaves the context out once a minute and reads in full, because what a desk may see
-  also changes with time. JSON replies of 1 KB or more are gzipped when the browser accepts it.
+  any an audit review names). The `audit` table keeps every one. New clients opt in with
+  `Accept: application/json; ward-workspace-delta=1`. A changed poll with a valid basis sends
+  scoped field changes, changed records and removed IDs. The basis belongs to the workspace,
+  account, working role, sign-in and access context. A cache miss or a change of access returns a
+  full scoped snapshot. Earlier clients keep receiving full snapshots on changed polls.
+  A member desk also sends `&context=<hash>`. While its role, place, cover and openings are
+  unchanged it gets the clock-only answer without the records being read or locked. It reads in
+  full once a minute because what a desk may see also changes with time. Tabs in the same browser
+  session and working scope share one foreground poller when Web Locks and BroadcastChannel are
+  available. The TV board keeps its own audited reads. JSON replies of 1 KB or more are gzipped
+  when the browser accepts it.
   Measured on the seed data (19 October 2026): a statewide full read is 363 KB (29 KB gzipped), a
   one-ward desk's 35 KB (5 KB gzipped), and an unchanged poll about 360 bytes. A ward desk open for
   an 8-hour shift reads in full at most 480 times instead of 9,600 (audit F-04).
