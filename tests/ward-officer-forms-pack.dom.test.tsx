@@ -91,7 +91,7 @@ describe("transport forms pack", () => {
     fireEvent.click(legal);
     const dialog = screen.getByRole("dialog", { name: /Upload referral or order/ });
     const radios = within(dialog).getAllByRole("radio");
-    expect(radios.map((radio) => radio.textContent)).toEqual(["Form 1A", "Form 1B", "Form 3D"]);
+    expect(radios.map((radio) => radio.textContent)).toEqual(["Form 1A", "Form 1B", "Form 3B", "Form 3D", "Form 6A"]);
     fireEvent.keyDown(within(dialog).getByRole("radiogroup"), { key: "ArrowRight" });
     expect(radios.filter((radio) => radio.getAttribute("aria-checked") === "true")).toHaveLength(1);
   });

@@ -99,7 +99,8 @@ export function transportStatusClashes(
 export type PackSlotKey = "legal" | "order" | "risk";
 
 export const PACK_SLOT_PATTERN: Record<PackSlotKey, RegExp> = {
-  legal: /\bForm\s*(1A|1B|3D)\b/i,
+  // Josh, 4 Dec 2026: Form 3B and 6A also fill "Referral or order"; 4C does not (it is a transport order).
+  legal: /\bForm\s*(1A|1B|3B|3D|6A)\b/i,
   // The one order matcher (D-186 item 6): Form 4A or 4C, from the paperwork rule.
   order: TRANSPORT_ORDER_PATTERN,
   risk: /\brisk assessment\b/i,

@@ -27,7 +27,7 @@ import styles from "./officer.module.css";
 
 /**
  * THE TRANSPORT FORMS PACK (Josh, 9 Oct 2026, Transport page A). A transfer needs one of Form 1A,
- * 1B or 3D, plus a transport order (Form 4A; the paperwork rule also accepts 4C), plus a risk assessment. Each slot is read from the movement's own
+ * 1B, 3B, 3D or 6A, plus a transport order (Form 4A; the paperwork rule also accepts 4C), plus a risk assessment. Each slot is read from the movement's own
  * `uploadedForms`, matched on the recorded form name, so the pack shows only what the record holds.
  * Uploading reuses `UPLOAD_PATIENT_FORM`: the file name and size are recorded, never its contents.
  * Sending the pack to a transport officer has no event yet, so it is a Preview control.
@@ -37,7 +37,12 @@ export type { PackSlotKey };
 type PackSlot = { key: PackSlotKey; label: string; codes: string[]; hint: string };
 
 export const PACK_SLOTS: PackSlot[] = [
-  { key: "legal", label: "Referral or order", codes: ["1A", "1B", "3D"], hint: "Form 1A, 1B or 3D" },
+  {
+    key: "legal",
+    label: "Referral or order",
+    codes: ["1A", "1B", "3B", "3D", "6A"],
+    hint: "Form 1A, 1B, 3B, 3D or 6A",
+  },
   // D-187 item 7: the slot itself stays open (it uploads a Form 4A), but the check that reads it is the
   // one paperwork rule, which also accepts a Form 4C and is not signed (D-189 item 8(b)).
   { key: "order", label: "Transport order", codes: ["4A"], hint: `Form 4A · ${TRANSPORT_PAPERWORK_STATUS_WORDS}` },
@@ -95,7 +100,7 @@ function bookedLegalCode(movement: Movement): string | undefined {
 
 /**
  * Finding 232 (27 Oct 2026): with no code in the booking, the legal slot opens on the movement's
- * recorded form when it is a 1A, 1B or 3D. The officer still confirms it by choosing the file.
+ * recorded form when it is a 1A, 1B, 3B, 3D or 6A. The officer still confirms it by choosing the file.
  */
 function recordedLegalCode(movement: Movement): string | undefined {
   // Audit H4: a form recorded as ended does not open the slot.

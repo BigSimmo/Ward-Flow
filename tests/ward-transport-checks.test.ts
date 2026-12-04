@@ -20,7 +20,12 @@ import {
   transportExceptionText,
   transportStatusClashes,
 } from "@/components/ward-management/ward-transport-checks";
-import { packNeedsForms, packRequired } from "@/components/ward-management/officer/officer-forms-pack";
+import {
+  PACK_SLOTS,
+  packForm,
+  packNeedsForms,
+  packRequired,
+} from "@/components/ward-management/officer/officer-forms-pack";
 import { instantFromDateAndTimeInputs } from "@/components/ward-management/legal-forms/legal-forms-view";
 
 /** Audit fixes, 13 Oct 2026 (transport group): the shared transport checks and what the engine records. */
@@ -66,6 +71,26 @@ describe("forms pack requirement (A4-12)", () => {
     expect(packRequirement(unknown)).toBe("unknown");
     expect(packRequired(unknown)).toBe(true);
     expect(packNeedsForms(unknown)).toBe(false);
+  });
+});
+
+describe("forms pack Referral or order slot (Josh, 4 Dec 2026)", () => {
+  const upload = (formName: string) =>
+    ({ id: formName, formName, fileName: "f.pdf", sizeBytes: 1, uploadedAt: 1 }) as never;
+  const withForm = (formName: string) => job({ uploadedForms: [upload(formName)] });
+
+  it.each(["1A", "1B", "3B", "3D", "6A"])("fills the slot with Form %s", (code) => {
+    expect(packForm(withForm(`Form ${code}`), "legal")?.formName).toBe(`Form ${code}`);
+    expect(packForm(withForm(`Form ${code}`), "order")).toBeUndefined();
+  });
+
+  it("does not fill the slot with Form 4C, which belongs to the Transport order slot", () => {
+    expect(packForm(withForm("Form 4C"), "legal")).toBeUndefined();
+    expect(packForm(withForm("Form 4C"), "order")?.formName).toBe("Form 4C");
+  });
+
+  it("offers 3B and 6A when uploading to the slot", () => {
+    expect(PACK_SLOTS.find((slot) => slot.key === "legal")?.codes).toEqual(["1A", "1B", "3B", "3D", "6A"]);
   });
 });
 
