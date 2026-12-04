@@ -122,7 +122,7 @@ export function reduceTransportEvent(
         );
       }
       /**
-       * Handover ready requires a booked transport (or a recorded "no transport needed"); nothing
+       * Ready to move requires a booked transport (or a recorded "no transport needed"); nothing
        * here invents a job, provider or escort answer. Escort is a fact the sending team knows and
        * books (TR-D1).
        */
@@ -136,7 +136,7 @@ export function reduceTransportEvent(
       // Audit 2 E-03: the same re-check for a legal status change since the bed was held.
       const handoverLegalRefusal = heldBedAuthorisationRefusal(state, movement);
       if (handoverLegalRefusal) return reject(state, event, handoverLegalRefusal);
-      // D-187 item 10 (Q31): handover ready with fit to travel not recorded is never refused. The
+      // D-187 item 10 (Q31): ready to move with fit to travel not recorded is never refused. The
       // screen asks for a reason; when one is given it is kept on the job (D-189 item 9(e)).
       const handoverException =
         event.exception === undefined

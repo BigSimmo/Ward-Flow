@@ -2,7 +2,7 @@ import { focusIsLost } from "@/components/wf";
 
 /**
  * F-57 (Audit 5 A5-18, Audit 9 A9-28): an action that removes the control that had focus (Save
- * transport booking, Mark handover ready) dropped keyboard focus to the start of the page, about 31
+ * transport booking, Mark ready to move) dropped keyboard focus to the start of the page, about 31
  * Tab presses from where the person was. Next frame, once the page has redrawn, focus goes to the
  * first target that takes it. Focus is only moved when it has fallen to the page (or to the open
  * panel's own frame); a control that kept focus is never pulled away from.

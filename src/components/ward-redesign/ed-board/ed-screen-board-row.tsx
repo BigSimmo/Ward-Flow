@@ -244,7 +244,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
               }
             : primaryAction === "handover"
               ? {
-                  label: "Handover ready",
+                  label: "Ready to move",
                   blocked: handoverBlocked,
                   describedBy: `ward-ed-handover-unavailable-${movement.id}`,
                   // D-187 item 10: the same press as the live board, so it asks for the fit to
@@ -402,7 +402,7 @@ export function renderEdBoardRow(
         controls,
       })
     : null;
-  // D-187 item 10: the row's Mark handover ready reason dialog, as on the live board. It renders
+  // D-187 item 10: the row's Mark ready to move reason dialog, as on the live board. It renders
   // nothing until asked, and then into the page's overlay layer.
   const handoverCheck = <EdHandoverCheck row={row} ctx={ctx} />;
   if (boardTable) {

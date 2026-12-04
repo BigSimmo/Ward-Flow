@@ -79,7 +79,7 @@ export function EdConfirmedStep({
 }
 
 /**
- * D-187 item 10 (Q31): Mark handover ready with no medical clearance recorded asks for a reason
+ * D-187 item 10 (Q31): Mark ready to move with no medical clearance recorded asks for a reason
  * first, every time, from the same choices as at collection. It is never blocked: the person may
  * continue without a reason, and the engine takes the press without one (D-189 item 9(e)). The board's primary action and the row menu
  * both press it; one dialog per row (`EdHandoverCheck`) asks, so the question survives the menu
@@ -97,7 +97,7 @@ function subscribeEdHandoverCheck(listener: () => void) {
   return () => edHandoverCheckListeners.delete(listener);
 }
 
-/** Press Mark handover ready: record it, or ask for the reason first when fit to travel is open. */
+/** Press Mark ready to move: record it, or ask for the reason first when fit to travel is open. */
 export function pressEdHandoverReady(
   row: { movement: Movement; medicalClearance: FitToTravelClearance },
   ctx: Pick<EdScreenContext, "now" | "recordEdStep">,
@@ -109,7 +109,7 @@ export function pressEdHandoverReady(
   ctx.recordEdStep({ type: "HANDOVER_READY", role: "ed", now: ctx.now, movementId: row.movement.id });
 }
 
-/** The reason dialog for one row's Mark handover ready. Renders nothing until that row asks. */
+/** The reason dialog for one row's Mark ready to move. Renders nothing until that row asks. */
 export function EdHandoverCheck({
   row,
   ctx,
@@ -127,7 +127,7 @@ export function EdHandoverCheck({
     <TransportExceptionDialog
       open={openFor === row.movement.id && gaps.length > 0}
       who={row.patientInfo.formalName}
-      action="Mark handover ready"
+      action="Mark ready to move"
       gaps={gaps}
       onClose={() => setEdHandoverCheckFor(undefined)}
       onConfirm={(reason) => {
@@ -465,7 +465,7 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
         className={`${styles.acceptButton}${primaryAction === "handover" ? ` ${styles.primaryActionButton}` : ""}`}
         onClick={handoverBlocked ? ignoreUnavailableActivation : () => pressEdHandoverReady(row, ctx)}
       >
-        Mark handover ready
+        Mark ready to move
       </button>
       {note("handover", unavailable.handover)}
       <button

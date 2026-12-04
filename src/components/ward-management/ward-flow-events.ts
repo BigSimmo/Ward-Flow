@@ -526,7 +526,7 @@ export type WardFlowEvent =
        * in `docs/ward-flow/fields-with-no-producer-2026-09-01.md`.
        */
       provider?: TransportProvider;
-      /** D-187 item 10: handover ready with fit to travel not recorded, and why. Never required. */
+      /** D-187 item 10: ready to move with fit to travel not recorded, and why. Never required. */
       exception?: TransportExceptionInput;
     }
   | { type: "TRANSPORT_ACCEPTED"; role: WardFlowRole; now: Instant; movementId: string }
@@ -2864,7 +2864,7 @@ export type WardFlowEvent =
   | {
       /**
        * Takes back the newest ED board step on this movement or referral: arrived in the
-       * department, examination, medical clearance, transport need or handover ready.
+       * department, examination, medical clearance, transport need or ready to move.
        */
       type: "UNDO_ED_STEP";
       role: WardFlowRole;

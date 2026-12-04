@@ -159,7 +159,7 @@ export const STAGES = [
   { id: "destination_review", label: "Destination review" },
   { id: "accepted_awaiting_bed", label: "Accepted, awaiting bed" },
   { id: "pulled", label: "Bed pulled" },
-  { id: "handover_ready", label: "Handover ready" },
+  { id: "handover_ready", label: "Ready to move" },
   { id: "moving", label: "Moving" },
   { id: "arrived", label: "Arrived" },
 ] as const;

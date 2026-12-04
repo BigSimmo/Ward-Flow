@@ -100,11 +100,11 @@ describe("unified Patient Now clinical flight deck", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Reason" }), { target: { value: "urgent_to_follow" } });
     fireEvent.click(screen.getByTestId("ward-transit-book-transport-confirm-WF-012"));
     expect(screen.getByTestId("live-cad")).toHaveTextContent("CAD-SYNTHETIC-42");
-    fireEvent.click(screen.getByRole("button", { name: "Mark handover ready · sending team" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready to move · sending team" }));
     fireEvent.change(screen.getByTestId("ward-patient-handover-check-reason"), {
       target: { value: "urgent_to_follow" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Mark handover ready, record reason" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready to move, record reason" }));
     expect(screen.getByRole("button", { name: "Mark moving · patient collected" })).toHaveAttribute(
       "aria-disabled",
       "true",

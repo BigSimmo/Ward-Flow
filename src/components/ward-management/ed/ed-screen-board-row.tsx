@@ -234,7 +234,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
               }
             : primaryAction === "handover"
               ? {
-                  label: "Handover ready",
+                  label: "Ready to move",
                   blocked: handoverBlocked,
                   describedBy: `ward-ed-handover-unavailable-${movement.id}`,
                   // D-187 item 10: asks for a reason first when fit to travel is not recorded.
@@ -398,7 +398,7 @@ export function renderEdBoardRow(
         controls,
       })
     : null;
-  // D-187 item 10: the row's Mark handover ready reason dialog. It renders nothing until asked, and
+  // D-187 item 10: the row's Mark ready to move reason dialog. It renders nothing until asked, and
   // then into the page's overlay layer, so it may sit beside a table row.
   // Item 2 (D-296): the row's "Change ED arrival time" dialog sits beside it the same way.
   const handoverCheck = (

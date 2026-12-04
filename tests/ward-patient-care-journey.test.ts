@@ -56,7 +56,7 @@ describe("patient care journey", () => {
         stayCurrent: false,
         day,
       })[2],
-    ).toMatchObject({ state: "now", detail: "Handover ready" });
+    ).toMatchObject({ state: "now", detail: "Ready to move" });
   });
 
   it("shows the ward day and the expected date as recorded, never a countdown", () => {

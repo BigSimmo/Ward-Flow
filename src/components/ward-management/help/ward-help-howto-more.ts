@@ -395,29 +395,29 @@ export const CRAWL_JOBS: readonly HowTo[] = [
   {
     id: "handover-ready",
     topic: "Transport",
-    title: "Mark a patient's handover ready",
-    keywords: "handover ready transport officer accept job sending team ready to go",
+    title: "Mark a patient ready to move",
+    keywords: "ready to move handover ready transport officer accept job sending team ready to go",
     answer:
-      "On the ED board, press Handover ready as the row's next step, or Mark handover ready in its actions. A sending community team uses Mark handover ready on the patient's transit panel. The transport officer can then accept the job.",
+      "On the ED board, press Ready to move as the row's next step, or Mark ready to move in its actions. A sending community team uses Mark ready to move on the patient's transit panel. The transport officer can then accept the job.",
     desks: ["ed", "community", "coordinator"],
     acts: ["HANDOVER_READY"],
     go: ["ed", "home"],
     showMe: [
       {
-        target: [{ sel: '[data-testid^="ward-ed-handover-"]' }, button("Handover ready"), ...ED_ACTIONS],
-        title: "Handover ready",
+        target: [{ sel: '[data-testid^="ward-ed-handover-"]' }, button("Ready to move"), ...ED_ACTIONS],
+        title: "Ready to move",
         body: "Tells the transport officer the patient is ready to be handed over. It is also in the row's actions.",
       },
       {
         target: { sel: '[data-testid^="ward-ed-next-"]' },
         device: "desk",
         title: "The row's next step",
-        body: "Reads Handover ready once every earlier step is done. Greyed, it says what is still needed.",
+        body: "Reads Ready to move once every earlier step is done. Greyed, it says what is still needed.",
       },
       {
         target: ED_ACTIONS,
         title: "The row's actions",
-        body: "Mark handover ready is also here. On a phone, open the person to see their actions.",
+        body: "Mark ready to move is also here. On a phone, open the person to see their actions.",
       },
       {
         target: [{ sel: '[data-testid^="ward-ed-referral-"]' }, ED_SHEET],

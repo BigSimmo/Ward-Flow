@@ -228,7 +228,7 @@ describe("the actions block: recording a first expiry and an extension", () => {
 });
 
 describe("a past expiry only ever warns — it never blocks a clinical control", () => {
-  it("Book transport and Mark handover ready are exactly as available on a breached-expiry movement as on one with no legal form at all", () => {
+  it("Book transport and Mark ready to move are exactly as available on a breached-expiry movement as on one with no legal form at all", () => {
     renderEdScreen();
 
     // Movement A: a legal form whose expiry is already well past NOW_ANCHOR (10:42 today).

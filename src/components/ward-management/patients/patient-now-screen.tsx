@@ -648,7 +648,7 @@ export function PatientNowScreen({
         ? `${originEdCode} ED`
         : originName
       : mode === "transit"
-        ? // Handover ready is still in the ED, awaiting collection: only Moving is on the way.
+        ? // Ready to move is still in the ED, awaiting collection: only Moving is on the way.
           // Together-X1b-3: a diverted journey is not on its way; its pulled bed waits to be released.
           liveMovement && divertedAwaitingRelease(liveMovement)
           ? `Diverted, bed pulled at ${acceptingUnit?.name ?? "the receiving ward"} to be released`
@@ -1039,7 +1039,7 @@ export function PatientNowScreen({
       runStep(
         { type: "HANDOVER_READY", role: routeRole, now, movementId: liveMovement.id },
         {
-          success: `Handover ready for ${displayName}`,
+          success: `Ready to move for ${displayName}`,
           who: displayName,
           undo: (at) => ({ type: "UNDO_ED_STEP", role: routeRole, now: at, movementId: liveMovement.id }),
           undone: "Undone: Back as it was",

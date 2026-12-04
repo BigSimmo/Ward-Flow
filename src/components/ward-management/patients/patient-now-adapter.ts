@@ -282,8 +282,8 @@ function movementNextSteps(
     if (booked || movement.transportNeed?.needed === false) {
       return [
         {
-          w: "Mark handover ready",
-          d: `${booked ? "Transport is booked" : "No transport needed"}. Mark the handover ready for collection from ${collectionPoint(originKind)}.`,
+          w: "Mark ready to move",
+          d: `${booked ? "Transport is booked" : "No transport needed"}. Mark ready to move for collection from ${collectionPoint(originKind)}.`,
           tone: "good" as const,
         },
       ];

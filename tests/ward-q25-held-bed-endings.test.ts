@@ -109,7 +109,7 @@ describe("Q25: every ending gives back a stepped-back patient's held bed, or is 
 });
 
 describe("Q25: a bed held by its stage alone cannot be stepped back before the pull", () => {
-  // WF-005 is a seeded journey at handover ready with no admission: its stage is the only record
+  // WF-005 is a seeded journey at ready to move with no admission: its stage is the only record
   // of the hold (review finding S2-1). Before this fix, stepping it back to accepted and then
   // withdrawing the referral closed it with the bed still out of the count.
   const MOVEMENT = "WF-005";

@@ -643,7 +643,7 @@ test.describe("@mockup Movements — transport panel", () => {
     const dayMetric = (label: RegExp) =>
       page.getByTestId("movements-day-metric").filter({ hasText: label }).locator("b");
     // Audit round 2, A4-18 (13 Oct 2026): "No transport leg" now counts only movements that need a
-    // vehicle (pulled, handover ready or moving) and have none, so 57 became 8. Re-derived from the
+    // vehicle (pulled, ready to move or moving) and have none, so 57 became 8. Re-derived from the
     // seed with the screen's own `withoutTransport` filter, not adjusted by guesswork.
     await expect(tile(/No transport leg$/)).toHaveText("8");
     // The default seed (worked examples off), counted with the screen's own `isOpen`.
@@ -864,7 +864,7 @@ test.describe("@mockup Emergency department screen", () => {
    * `accepted_awaiting_bed`) proves the control never advertises an action the reducer would
    * refuse — `aria-disabled`, never native `disabled`, naming the movement's real stage.
    */
-  test("marks handover ready only once a bed is pulled and transport is booked, mirroring the reducer's own precondition", async ({
+  test("marks ready to move only once a bed is pulled and transport is booked, mirroring the reducer's own precondition", async ({
     page,
   }) => {
     await page.goto("/bedchart/ed/peel-ed", { waitUntil: "domcontentloaded" });
@@ -924,12 +924,12 @@ test.describe("@mockup Emergency department screen", () => {
     await expect(readyHandover).not.toHaveAttribute("aria-disabled", "true");
     if ((await unfoldEd16.getAttribute("aria-expanded")) !== "true") await unfoldEd16.click();
     await readyHandover.click();
-    // D-187 item 10: with no medical clearance recorded, Mark handover ready asks for the reason
+    // D-187 item 10: with no medical clearance recorded, Mark ready to move asks for the reason
     // first (never a block).
     const handoverCheck016 = page.getByTestId("ward-ed-handover-check-WF-016");
     await expect(handoverCheck016).toBeVisible();
     await page.getByTestId("ward-ed-handover-check-WF-016-reason").selectOption("treating_team_confirmed");
-    await handoverCheck016.getByRole("button", { name: "Mark handover ready, record reason", exact: true }).click();
+    await handoverCheck016.getByRole("button", { name: "Mark ready to move, record reason", exact: true }).click();
     await expect(handoverCheck016).toHaveCount(0);
 
     // `HANDOVER_READY` writes a brand-new `transport` object with no timestamps at all
@@ -1442,7 +1442,7 @@ test.describe("@mockup Role switcher — the loop", () => {
       await expect(page.getByRole("complementary", { name: "Placement", exact: true })).toHaveCount(0);
     });
 
-    // --- Step 6: ED — book transport, then mark handover ready. Without a booked transport job,
+    // --- Step 6: ED — book transport, then mark ready to move. Without a booked transport job,
     // every officer action below would be refused (addendum R42).
     //
     // Since commit 5cc23173a (2026-08-31), `HANDOVER_READY` REQUIRES a pre-booked transport job
@@ -1486,12 +1486,12 @@ test.describe("@mockup Role switcher — the loop", () => {
 
     if ((await unfoldEd315.getAttribute("aria-expanded")) !== "true") await unfoldEd315.click();
     await handoverButton.click();
-    // D-187 item 10: with no medical clearance recorded, Mark handover ready asks for the reason
+    // D-187 item 10: with no medical clearance recorded, Mark ready to move asks for the reason
     // first (never a block).
     const handoverCheck315 = page.getByTestId("ward-ed-handover-check-WF-315");
     await expect(handoverCheck315).toBeVisible();
     await page.getByTestId("ward-ed-handover-check-WF-315-reason").selectOption("treating_team_confirmed");
-    await handoverCheck315.getByRole("button", { name: "Mark handover ready, record reason", exact: true }).click();
+    await handoverCheck315.getByRole("button", { name: "Mark ready to move, record reason", exact: true }).click();
     await expect(handoverCheck315).toHaveCount(0);
     const sheetAfterHandover = await openEdPatientSheet(page, "WF-315");
     await expect(sheetAfterHandover.getByTestId("ward-ed-outstanding-WF-315")).toHaveAttribute(

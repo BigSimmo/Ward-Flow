@@ -240,7 +240,7 @@ export function PatientTransitOperations({
   const [booking, setBooking] = useState(false);
   const [collectCheck, setCollectCheck] = useState(false);
   const [handoverCheck, setHandoverCheck] = useState(false);
-  // One raise for Mark handover ready, with the fit to travel reason when one was asked (D-187 item 10).
+  // One raise for Mark ready to move, with the fit to travel reason when one was asked (D-187 item 10).
   const readyHandover = (exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason }) => {
     noteAttempt();
     dispatch({
@@ -1087,13 +1087,13 @@ export function PatientTransitOperations({
                 readyHandover();
               }}
             >
-              Mark handover ready · sending team
+              Mark ready to move · sending team
             </button>
           )}
           <TransportExceptionDialog
             open={handoverCheck}
             who={identity}
-            action="Mark handover ready"
+            action="Mark ready to move"
             gaps={handoverReadyGaps(movement)}
             onClose={() => setHandoverCheck(false)}
             onConfirm={(reason) => {

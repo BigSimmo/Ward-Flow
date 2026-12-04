@@ -189,7 +189,7 @@ export type TransportExceptionReason = (typeof TRANSPORT_EXCEPTION_REASONS)[numb
 export type TransportException = {
   at: Instant;
   by: WardFlowRole;
-  /** D-187 item 10: "handover_ready" records fit to travel open at Mark handover ready. */
+  /** D-187 item 10: "handover_ready" records fit to travel open at Mark ready to move. */
   step: "booked" | "handover_ready" | "collected" | "arrived";
   gaps: TransportExceptionGap[];
   reason: TransportExceptionReason;

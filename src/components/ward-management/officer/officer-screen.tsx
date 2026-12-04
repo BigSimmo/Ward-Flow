@@ -616,7 +616,7 @@ export function OfficerScreen() {
       !revokedHoldingBedReason(movement, "accepted for transport")
     ) {
       const sender = edShortName(edById(movement.originEdId)) || "the sending team";
-      return `Waiting for ${sender} to mark handover ready.`;
+      return `Waiting for ${sender} to mark ready to move.`;
     }
     return step.blocked;
   };

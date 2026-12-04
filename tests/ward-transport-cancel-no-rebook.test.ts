@@ -93,7 +93,7 @@ function pulledAndBookedMovement(movementId = CAPACITY_MOVEMENT, unitId = CAPACI
 function handoverReadyAndBookedMovement(movementId = CAPACITY_MOVEMENT, unitId = CAPACITY_UNIT) {
   const { state: booked } = pulledAndBookedMovement(movementId, unitId);
   const ready = wardFlowReducer(booked, { type: "HANDOVER_READY", role: "ed", now: NOW + 1, movementId });
-  expect(ready.rejections, "the fixture's own walk to handover ready was refused").toEqual([]);
+  expect(ready.rejections, "the fixture's own walk to ready to move was refused").toEqual([]);
   expect(movement(ready, movementId).stage).toBe("handover_ready");
   return { state: ready, movementId, unitId };
 }

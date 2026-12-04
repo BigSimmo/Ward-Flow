@@ -40,7 +40,7 @@ describe("patient page design fixes", () => {
   const movement = movementById("WF-030")!;
   const ward = unitById(movement.acceptedUnitId!)!.name;
 
-  it("says a Handover ready patient is ready to go, not already on the way", () => {
+  it("says a Ready to move patient is ready to go, not already on the way", () => {
     expect(movement.stage).toBe("handover_ready");
     expect(movement.stageChanges).toEqual([]);
     renderAt();

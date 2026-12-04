@@ -43,7 +43,7 @@ describe("a greyed item in the ED actions menu", () => {
         onEditPlan={() => undefined}
       >
         <button type="button" data-testid="ward-ed-handover-m1" aria-disabled="true" title="Full sentence.">
-          Mark handover ready
+          Mark ready to move
         </button>
         <EdUnavailableNote
           testId="ward-ed-unavailable-handover-m1"
@@ -59,7 +59,7 @@ describe("a greyed item in the ED actions menu", () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const group = within(menu).getByRole("group", { name: "Not available yet", hidden: true });
-    expect(within(group).getByRole("menuitem", { name: "Mark handover ready", hidden: true })).toHaveAttribute(
+    expect(within(group).getByRole("menuitem", { name: "Mark ready to move", hidden: true })).toHaveAttribute(
       "aria-disabled",
       "true",
     );

@@ -102,7 +102,7 @@ export function edReferralStatus(
     : stage === "moving"
       ? "On the way"
       : stage === "handover_ready"
-        ? "Handover ready"
+        ? "Ready to move"
         : stage === "arrived"
           ? "Arrived"
           : movement.transport !== undefined
@@ -140,7 +140,7 @@ export function edReferralStatus(
       : stage === "pulled"
         ? "bed pulled"
         : stage === "handover_ready"
-          ? "handover ready"
+          ? "ready to move"
           : diverted
             ? "diverted, pulled bed to be released"
             : stage === "moving"
