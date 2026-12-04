@@ -289,7 +289,7 @@ export const DISCHARGE_BARRIERS = [
   "Social / Family",
   "Supported accommodation vacancy",
   "MH step-up / step-down place",
-  "Forensic / secure bed elsewhere",
+  "Forensic / locked bed elsewhere",
   "Interstate / regional transfer",
   "Several",
 ] as const;
@@ -317,7 +317,7 @@ export const DELAYED_DISCHARGE_REASONS = [
   "Social / Family",
   "Supported accommodation vacancy",
   "MH step-up / step-down place",
-  "Forensic / secure bed elsewhere",
+  "Forensic / locked bed elsewhere",
   "Interstate / regional transfer",
   "Several",
 ] as const satisfies readonly Exclude<DischargeBarrier, "Clinical / Treatment">[];
@@ -336,7 +336,7 @@ export const DELAYED_DISCHARGE_REASON_SHORT: Record<DelayedDischargeReason, stri
   "Social / Family": "Social / family",
   "Supported accommodation vacancy": "Supported accommodation",
   "MH step-up / step-down place": "Step-up / step-down",
-  "Forensic / secure bed elsewhere": "Forensic / secure bed",
+  "Forensic / locked bed elsewhere": "Forensic / locked bed",
   "Interstate / regional transfer": "Interstate / regional",
   Several: "Several",
 };
@@ -365,7 +365,7 @@ export const DEFAULT_DELAY_OWNER: Record<DelayedDischargeReason, DelayOwner> = {
   "Social / Family": "social_work",
   "Supported accommodation vacancy": "social_work",
   "MH step-up / step-down place": "community_team",
-  "Forensic / secure bed elsewhere": "coordinator",
+  "Forensic / locked bed elsewhere": "coordinator",
   "Interstate / regional transfer": "coordinator",
   Several: "ward",
 };
