@@ -22,13 +22,7 @@ import {
 } from "@/components/wf";
 
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
-import {
-  formatInstantWithDay,
-  MINUTES_PER_DAY,
-  pastInstantFromClockText,
-  splitDuration,
-  type Instant,
-} from "../ward-clock";
+import { formatInstantWithDay, MINUTES_PER_DAY, splitDuration, type Instant } from "../ward-clock";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
 import type { Unit } from "../ward-model";
@@ -44,11 +38,12 @@ import {
   wardIncidentLabel,
 } from "./restrictive-practice-view";
 import {
-  typedTimeRefusal,
   type RestrictivePractice,
+  type RestrictivePracticeLateEntryReason,
   type SeclusionRoomStatus,
   type WardIncidentCategory,
 } from "./ward-restrictive-practice";
+import { RestrictivePracticeDateFields, useRestrictivePracticeTime } from "./restrictive-practice-time-fields";
 import styles from "./seclusion-forms-view.module.css";
 import { useSeclusionSummary, type SeclusionLiveRow, type SeclusionRoomState } from "./seclusion-summary";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
@@ -79,22 +74,6 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 /** The patient search shows this many matches; more asks for more of the name. */
 const MATCHES_SHOWN = 6;
 
-function useTypedTime(now: Instant, after?: Instant) {
-  const [text, setText] = useState("");
-  const at = pastInstantFromClockText(text, now);
-  // A time a few minutes ahead of the clock reads as yesterday, so it lands before the start.
-  const aheadOfNow = after !== undefined && at !== undefined && at < after && at + MINUTES_PER_DAY - now < now - at;
-  const refusal =
-    text.trim() === ""
-      ? "Type the time first."
-      : at === undefined
-        ? "Type the time, like 2:30 pm or 14:30."
-        : aheadOfNow
-          ? "The time cannot be later than now"
-          : typedTimeRefusal(at, now, after);
-  return { text, setText, at, refusal };
-}
-
 function TimeBox({
   label,
   time,
@@ -102,7 +81,7 @@ function TimeBox({
   testId,
 }: {
   label: string;
-  time: ReturnType<typeof useTypedTime>;
+  time: ReturnType<typeof useRestrictivePracticeTime>;
   now: Instant;
   testId: string;
 }) {
@@ -372,8 +351,14 @@ export function SeclusionFormsView({
           now={now}
           initialStay={startable?.id}
           onClose={() => setStartOpen(false)}
-          onStart={(unit, admissionId, practice, startedAt) =>
-            raise("RECORD_RESTRICTIVE_PRACTICE_START", { ...acting(unit), admissionId, practice, startedAt })
+          onStart={(unit, admissionId, practice, startedAt, lateEntryReason) =>
+            raise("RECORD_RESTRICTIVE_PRACTICE_START", {
+              ...acting(unit),
+              admissionId,
+              practice,
+              startedAt,
+              lateEntryReason,
+            })
           }
         />
       ) : null}
@@ -382,8 +367,13 @@ export function SeclusionFormsView({
           row={ending}
           now={now}
           onClose={() => setEnding(null)}
-          onEnd={(endedAt) =>
-            raise("RECORD_RESTRICTIVE_PRACTICE_END", { ...acting(ending.unit), episodeId: ending.episode.id, endedAt })
+          onEnd={(endedAt, lateEntryReason) =>
+            raise("RECORD_RESTRICTIVE_PRACTICE_END", {
+              ...acting(ending.unit),
+              episodeId: ending.episode.id,
+              endedAt,
+              lateEntryReason,
+            })
           }
         />
       ) : null}
@@ -419,14 +409,20 @@ function StartDialog({
   now: Instant;
   initialStay?: string;
   onClose: () => void;
-  onStart: (unit: Unit, admissionId: string, practice: RestrictivePractice, startedAt: Instant) => Raised;
+  onStart: (
+    unit: Unit,
+    admissionId: string,
+    practice: RestrictivePractice,
+    startedAt: Instant,
+    lateEntryReason?: RestrictivePracticeLateEntryReason,
+  ) => Raised;
 }) {
   const { admissions } = useWardFlowSelect("admissions");
   const patientOf = usePatientOf();
   const [query, setQuery] = useState("");
   const [admissionId, setAdmissionId] = useState(initialStay ?? "");
   const [practice, setPractice] = useState<RestrictivePractice | "">("");
-  const time = useTypedTime(now);
+  const time = useRestrictivePracticeTime(now, undefined, true);
   const save = useWardFormSave("seclusion-start");
   const unitIds = new Set(units.map((unit) => unit.id));
   const stays = admissions
@@ -459,7 +455,7 @@ function StartDialog({
         onAction: () => {
           if (!chosen || practice === "" || time.at === undefined || refusal) return;
           const startedAt = time.at;
-          save.submit(() => onStart(chosen.unit, chosen.stay.id, practice, startedAt), onClose);
+          save.submit(() => onStart(chosen.unit, chosen.stay.id, practice, startedAt, time.lateEntryReason), onClose);
         },
       }}
       data-testid="seclusion-start-dialog"
@@ -519,6 +515,7 @@ function StartDialog({
           testId="seclusion-start-practice"
         />
         <TimeBox label="Started at" time={time} now={now} testId="seclusion-start-time" />
+        <RestrictivePracticeDateFields label="Started at" time={time} />
         <SaveLine save={save} testId="seclusion-start-failure" />
       </fieldset>
     </Dialog>
@@ -534,9 +531,9 @@ function EndDialog({
   row: SeclusionLiveRow;
   now: Instant;
   onClose: () => void;
-  onEnd: (endedAt: Instant) => Raised;
+  onEnd: (endedAt: Instant, lateEntryReason?: RestrictivePracticeLateEntryReason) => Raised;
 }) {
-  const time = useTypedTime(now, row.episode.startedAt);
+  const time = useRestrictivePracticeTime(now, row.episode.startedAt, true);
   const save = useWardFormSave(row.episode.id);
   return (
     <Dialog
@@ -553,7 +550,7 @@ function EndDialog({
         onAction: () => {
           const endedAt = time.at;
           if (time.refusal || endedAt === undefined) return;
-          save.submit(() => onEnd(endedAt), onClose);
+          save.submit(() => onEnd(endedAt, time.lateEntryReason), onClose);
         },
       }}
       data-testid="seclusion-end-dialog"
@@ -564,6 +561,7 @@ function EndDialog({
         style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
       >
         <TimeBox label="Ended at" time={time} now={now} testId="seclusion-end-time" />
+        <RestrictivePracticeDateFields label="Ended at" time={time} />
         <p className={styles.note}>Once ended, it moves to Governance, Registers.</p>
         <SaveLine save={save} testId="seclusion-end-failure" />
       </fieldset>
@@ -640,7 +638,7 @@ function IncidentDialog({
 }) {
   const [unitId, setUnitId] = useState(units.length === 1 ? units[0]!.id : "");
   const [category, setCategory] = useState<WardIncidentCategory | "">("");
-  const time = useTypedTime(now);
+  const time = useRestrictivePracticeTime(now);
   const save = useWardFormSave("incident");
   const unit = units.find((entry) => entry.id === unitId);
   const refusal = !unit

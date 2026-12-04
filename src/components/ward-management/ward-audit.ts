@@ -98,6 +98,7 @@ export const AUDITABLE_FORM_CODES: readonly string[] = [
 
 type AuditReason =
   | "none"
+  | "late-post-downtime"
   | "role"
   | "scope"
   | "missing-or-inaccessible"

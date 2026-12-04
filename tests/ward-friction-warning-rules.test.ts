@@ -67,6 +67,7 @@ const INTAKE: ReferralIntakeDetails = {
   reasonForReferral: "Synthetic referral for assessment",
   legalStatus: "Voluntary",
   riskFlags: [],
+  noKnownRisks: true,
   medicalClearance: { cleared: true },
   triageAndRampCompleted: true,
   additionalDocuments: false,

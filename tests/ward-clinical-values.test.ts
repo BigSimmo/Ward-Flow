@@ -95,6 +95,7 @@ describe("clinical values file", () => {
       // Batch 4 item 24 (Josh, 10 Nov 2026, decision card): a ward's printed pack is old after 24 hours.
       downtimePackOld: 1440,
       preparingBedStale: 61,
+      quotedEtaReview: 90,
       bookingEstimatePassed: 10,
       // Discharge and capacity features: signed by Josh on 9 Nov 2026.
       pullHoldMaxTotal: 720,

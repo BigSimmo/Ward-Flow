@@ -69,6 +69,7 @@ const INTAKE = {
   reasonForReferral: "Synthetic reason",
   legalStatus: "Voluntary",
   riskFlags: [],
+  noKnownRisks: true,
   medicalClearance: {
     cleared: false,
     expectedAt: "2026-10-23T05:37+08:00",

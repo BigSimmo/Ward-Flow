@@ -53,7 +53,11 @@ import {
   redesignStyles as redesign,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
 import styles from "./statistics-v6.module.css";
-import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
+import {
+  EXECUTIVE_ARCHIVE_COVERAGE_NOTICE,
+  useExecutiveStatistics,
+  useExecutiveStatisticsControl,
+} from "./executive-statistics-context";
 import type { ExecutiveReportingFoundation } from "./executive-statistics-contract";
 import {
   countInSentence,
@@ -363,7 +367,7 @@ function ComparePresentation({
       id: "over-sd",
       value: wardsOverSpread ?? "none",
       word: wardsOverSpread === null,
-      label: wardsOverSpread === 1 ? "ward over 1 SD" : "wards over 1 SD",
+      label: `${wardsOverSpread === 1 ? "ward" : "wards"} more than one standard deviation above mean occupancy`,
     },
     { id: "ready", value: readyBeds, label: `ready, ${readyPct}% of ${totalBeds} beds` },
     {
@@ -530,7 +534,7 @@ function ComparePhone({ wardRows, edRows }: { wardRows: WardRow[]; edRows: EdCom
                   <StatusGlyph tone="neutral" size={9} />
                   {wardReferenceProtected
                     ? "Some counts are hidden, so bars, order and network reference are not shown."
-                    : "Ring: over 1 SD above the mean. Wards differ in case mix."}
+                    : "Ring: more than one standard deviation above the mean. Wards differ in case mix."}
                 </span>
               </p>
             </>
@@ -687,6 +691,7 @@ const wardMetricFormat = (metric: WardMetric): ((value: number) => string) | und
   metric === "stay" ? (value) => value.toFixed(1) : metric === "occupancy" ? (value) => `${value}%` : undefined;
 
 function WardComparison({ rows, asAt }: { rows: WardRow[]; asAt: string }) {
+  const { archiveCutShort } = useExecutiveStatisticsControl();
   const words = useStatisticsCounts();
   const [view, setView] = useState<View>("chart");
   const [metric, setMetric] = useState<WardMetric>("occupancy");
@@ -738,7 +743,11 @@ function WardComparison({ rows, asAt }: { rows: WardRow[]; asAt: string }) {
           ...WARD_COLUMNS.map((column) => column.cell({ ...row.statistics, occupancy: row.occupancy }, words).text),
         ]),
       ],
-      { asAt, scope: "Ward comparison; wards shown" },
+      {
+        asAt,
+        scope: "Ward comparison; wards shown",
+        ...(archiveCutShort ? { coverage: EXECUTIVE_ARCHIVE_COVERAGE_NOTICE } : {}),
+      },
     );
   }
 
@@ -842,7 +851,7 @@ function WardComparison({ rows, asAt }: { rows: WardRow[]; asAt: string }) {
           "Some counts are hidden, so bars, order and network reference are not shown · wards differ in case mix"
         ) : (
           <>
-            <Glyph tone="neutral" /> Over 1 SD above the mean · wards differ in case mix
+            <Glyph tone="neutral" /> More than one standard deviation above the mean · wards differ in case mix
           </>
         )}
       </Foot>
@@ -997,7 +1006,7 @@ function EdComparison({ rows, asAt }: { rows: EdCompareRow[]; asAt: string }) {
           "Some counts are hidden, so bars, order and network reference are not shown."
         ) : (
           <>
-            <Glyph tone="neutral" /> Over 1 SD above the mean
+            <Glyph tone="neutral" /> More than one standard deviation above the mean
           </>
         )}
       </Foot>

@@ -7,6 +7,8 @@ import { referralInboxName, wardReferralInboxEntries } from "@/components/ward-m
 import { referralState, edReferralsFor } from "@/components/ward-management/ward-referrals";
 import { communityScopedReferral } from "@/components/ward-management/ward-referral-visibility";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { RISK_ANSWER_NEEDED, riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
+import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 
 const intake: ReferralIntakeDetails = {
   catchment: { teamName: "Inner City Clinic", service: "East Metro", confirmed: true },
@@ -58,6 +60,51 @@ function event(): Extract<WardFlowEvent, { type: "RECEIVE_REFERRAL" }> {
 }
 
 describe("confirmed drawer submissions use the shared referral engine", () => {
+  it("refuses a new full intake with no risk answer", () => {
+    const original = seedWardFlowState();
+    const untouched = { ...intake, riskFlags: [] };
+    const refused = wardFlowReducer(original, { ...event(), intake: untouched });
+
+    expect(refused.rejections.at(-1)).toMatchObject({
+      attempted: "RECEIVE_REFERRAL",
+      reason: `RECEIVE_REFERRAL: ${RISK_ANSWER_NEEDED}`,
+    });
+    expect(refused.referrals).toBe(original.referrals);
+    expect(refused.frontDoorReferralSequence).toBe(original.frontDoorReferralSequence);
+  });
+
+  it("restores and displays a historical full intake with an untouched risk section", () => {
+    const untouched = { ...intake, riskFlags: [] };
+    const recorded = wardFlowReducer(seedWardFlowState(), event());
+    expect(recorded.referrals.at(-1)?.intake).toEqual(intake);
+    const savedId = recorded.referrals.at(-1)!.id;
+    const historic = {
+      ...recorded,
+      referrals: recorded.referrals.map((entry) => (entry.id === savedId ? { ...entry, intake: untouched } : entry)),
+    };
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(historic)))).toBe(true);
+    expect(riskFlagsWords(untouched.riskFlags, untouched.noKnownRisks)).toBe("None ticked on the referral");
+  });
+
+  it("accepts a risk tick or explicit No known risks and preserves older commands without intake", () => {
+    const original = seedWardFlowState();
+    const withTick = wardFlowReducer(original, event());
+    expect(withTick.rejections).toEqual(original.rejections);
+    expect(withTick.referrals.at(-1)?.intake).toEqual(intake);
+
+    const noKnownRisks = { ...intake, riskFlags: [], noKnownRisks: true as const };
+    const explicitlyNone = wardFlowReducer(original, { ...event(), intake: noKnownRisks });
+    expect(explicitlyNone.rejections).toEqual(original.rejections);
+    expect(explicitlyNone.referrals.at(-1)?.intake).toEqual(noKnownRisks);
+
+    const legacyEvent = event();
+    delete legacyEvent.intake;
+    const withoutIntake = wardFlowReducer(original, legacyEvent);
+    expect(withoutIntake.rejections).toEqual(original.rejections);
+    expect(withoutIntake.frontDoorReferralSequence).toBe(original.frontDoorReferralSequence + 1);
+    expect(withoutIntake.referrals.at(-1)?.intake).toBeUndefined();
+  });
+
   it("records an optional ATS category without changing urgency", () => {
     const withAts = wardFlowReducer(seedWardFlowState(), { ...event(), atsCategory: 5 });
     expect(withAts.rejections).toHaveLength(0);

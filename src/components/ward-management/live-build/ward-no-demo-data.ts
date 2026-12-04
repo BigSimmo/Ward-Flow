@@ -133,6 +133,7 @@ export function withSeededReviewIds<T extends WardFlowState>(state: T): T {
 export function demoNetwork(variant: DemoNetworkVariant): DemoNetwork {
   void variant;
   return {
+    topologyOnly: true,
     sites: demoSites((spec) =>
       demoWard(spec, {
         empty: { value: 0, source: "feed", confirmedAt: 0, staleAfterMinutes: 15 },

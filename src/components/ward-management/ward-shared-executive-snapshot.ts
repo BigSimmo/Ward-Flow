@@ -14,6 +14,7 @@ export type ExecutiveAggregateSnapshot = {
   accessUntil: number;
   now: number;
   report: ExecutiveReportingFoundation;
+  archiveCutShort?: true;
   demoControls: false;
 };
 

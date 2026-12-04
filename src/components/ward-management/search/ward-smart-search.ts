@@ -343,10 +343,7 @@ function searchCommunityTeams(
 /**
  * Matches legal forms by code (e.g. "1A", "3A", "Form 1A") or official register title.
  */
-function searchLegalForms(
-  query: string,
-  forms: readonly LegalForm[] = SELECTABLE_LEGAL_FORMS,
-): LegalFormSearchResult[] {
+function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
 
@@ -358,30 +355,40 @@ function searchLegalForms(
     needle === "legal form" ||
     needle === "legal forms";
 
-  return forms
-    .filter((form) => {
-      if (isFormKeyword) return true;
-      const code = form.code.toLowerCase();
-      const formTitle = legalFormName(form).toLowerCase();
-      const bareFormCode = `form ${code}`;
-      const compactFormCode = `form${code}`;
+  const exact = SELECTABLE_LEGAL_FORMS.filter((form) => {
+    if (isFormKeyword) return true;
+    const code = form.code.toLowerCase();
+    const formTitle = legalFormName(form).toLowerCase();
+    const bareFormCode = `form ${code}`;
+    const compactFormCode = `form${code}`;
 
-      return (
-        code === needle ||
-        code === strippedCode ||
-        code.includes(needle) ||
-        bareFormCode.includes(needle) ||
-        compactFormCode.includes(needle) ||
-        formTitle.includes(needle) ||
-        matchesSearchWords(query, [code, formTitle], ["form", "forms"])
-      );
-    })
-    .map((form) => ({
-      form,
-      title: legalFormName(form),
-      href: "/bedchart/legal-forms",
-    }));
+    return (
+      code === needle ||
+      code === strippedCode ||
+      code.includes(needle) ||
+      bareFormCode.includes(needle) ||
+      compactFormCode.includes(needle) ||
+      formTitle.includes(needle) ||
+      matchesSearchWords(query, [code, formTitle], ["form", "forms"])
+    );
+  });
+  return withNearSpellings(nearly, SELECTABLE_LEGAL_FORMS, exact, query, (form) => [legalFormName(form)], [
+    "form",
+    "forms",
+  ]).map((form) => ({
+    form,
+    title: legalFormName(form),
+    href: "/bedchart/legal-forms",
+  }));
 }
+
+/** Observed dictated phrases. Recovery searches places or form references only. */
+const DICTATED_SEARCH_ALIASES = new Map<string, { kind: "place" | "form"; query: string }>([
+  ["free mantle", { kind: "place", query: "Fremantle" }],
+  ["june dollop", { kind: "place", query: "Joondalup" }],
+  ["rpj", { kind: "place", query: "RPH" }],
+  ["form three hey", { kind: "form", query: "Form 3A" }],
+]);
 
 /**
  * Matches core views and navigation pages by title, key, keywords, or description.
@@ -981,34 +988,36 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
   const allBeds = searchBeds(typed, input.units);
   if (allBeds.length > limit) truncatedGroups.push("beds");
   const beds = allBeds.slice(0, limit);
-  const wards = rankGroup(
-    "wards",
-    searchWards(
-      typed,
-      input.units,
-      nearly,
-      input.admissions,
-      [...(input.referrals ?? []), ...input.movements],
-      input.bedReleases,
-    ),
-    typed,
-    (ward) => [ward.unit.name, ward.unit.siteCode, ward.unit.id, ward.siteName],
-  );
-  const emergencyDepartments = rankGroup(
-    "eds",
-    searchEmergencyDepartments(typed, undefined, nearly),
-    typed,
-    (department) => [department.ed.name, department.ed.siteCode, department.ed.id],
-  );
+  const wardsFor = (query: string, similar: boolean) =>
+    rankGroup(
+      "wards",
+      searchWards(
+        query,
+        input.units,
+        similar,
+        input.admissions,
+        [...(input.referrals ?? []), ...input.movements],
+        input.bedReleases,
+      ),
+      query,
+      (ward) => [ward.unit.name, ward.unit.siteCode, ward.unit.id, ward.siteName],
+    );
+  const edsFor = (query: string, similar: boolean) =>
+    rankGroup("eds", searchEmergencyDepartments(query, undefined, similar), query, (department) => [
+      department.ed.name,
+      department.ed.siteCode,
+      department.ed.id,
+    ]);
   const communityTeams = rankGroup("teams", searchCommunityTeams(typed, undefined, nearly), typed, (team) => [
     team.team.name,
     team.team.id,
   ]);
-  const legalForms = rankGroup("forms", searchLegalForms(typed), typed, (form) => [
-    form.form.code,
-    form.title,
-    `Form ${form.form.code}`,
-  ]);
+  const formsFor = (query: string, similar: boolean) =>
+    rankGroup("forms", searchLegalForms(query, similar), query, (form) => [
+      form.form.code,
+      form.title,
+      `Form ${form.form.code}`,
+    ]);
   const views = rankGroup("views", searchCoreViews(typed, undefined, nearly), typed, (view) => [
     view.view.title,
     view.view.key,
@@ -1021,7 +1030,10 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
     contact.entry.place,
     contact.entry.groupTitle,
   ]);
-  const suburbs = searchSuburbs(typed).slice(0, limit);
+  let wards = wardsFor(typed, nearly);
+  let emergencyDepartments = edsFor(typed, nearly);
+  let legalForms = formsFor(typed, nearly);
+  let suburbs = searchSuburbs(typed).slice(0, limit);
 
   const shouldDeriveTasks = shouldDeriveSearchTasks(input.query);
 
@@ -1041,7 +1053,7 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
       ])
     : [];
 
-  const totalCount =
+  let totalCount =
     people.length +
     movements.length +
     referrals.length +
@@ -1054,6 +1066,17 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
     tasks.length +
     contacts.length +
     suburbs.length;
+
+  const alias = totalCount === 0 ? DICTATED_SEARCH_ALIASES.get(typed.toLowerCase().replace(/\s+/g, " ")) : undefined;
+  if (alias?.kind === "place") {
+    wards = wardsFor(alias.query, false);
+    emergencyDepartments = edsFor(alias.query, false);
+    suburbs = searchSuburbs(alias.query).slice(0, limit);
+    totalCount = wards.length + emergencyDepartments.length + suburbs.length;
+  } else if (alias?.kind === "form") {
+    legalForms = formsFor(alias.query, false);
+    totalCount = legalForms.length;
+  }
 
   return {
     people,
@@ -1072,6 +1095,6 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
     hasAny: totalCount > 0,
     totalCount,
     truncatedGroups,
-    intent,
+    intent: totalCount > 0 && alias ? alias.kind : intent,
   };
 }

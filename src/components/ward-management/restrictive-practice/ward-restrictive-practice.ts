@@ -23,6 +23,14 @@ export const RESTRICTIVE_PRACTICE_IDS = [
 ] as const;
 export type RestrictivePractice = (typeof RESTRICTIVE_PRACTICE_IDS)[number];
 
+export const LATE_POST_DOWNTIME_ENTRY = "late-post-downtime";
+export const LATE_POST_DOWNTIME_LABEL = "Late post-downtime entry";
+export type RestrictivePracticeLateEntryReason = typeof LATE_POST_DOWNTIME_ENTRY;
+
+export function isLateRestrictivePracticeEntry(at: Instant, now: Instant): boolean {
+  return at < now - MINUTES_PER_DAY;
+}
+
 export const WARD_INCIDENT_CATEGORY_IDS = [
   "aggression_to_staff",
   "aggression_to_patient",
@@ -50,6 +58,8 @@ export type RestrictivePracticeEpisode = {
   recordedAt: Instant;
   /** The role label of whoever recorded the start. */
   recordedBy: string;
+  lateStartReason?: RestrictivePracticeLateEntryReason;
+  lateEndEntry?: { reason: RestrictivePracticeLateEntryReason; recordedAt: Instant };
   /** Gap list item 9: the finished episode's follow-up tasks marked done. Absent means not yet. */
   followUp?: Partial<Record<RestrictivePracticeFollowUpTask, true>>;
 };
@@ -94,14 +104,25 @@ export type WardRestrictivePractice = {
 export const EMPTY_WARD_RESTRICTIVE_PRACTICE: WardRestrictivePractice = { episodes: [], incidents: [] };
 
 /**
- * Why a typed time cannot be recorded, or `null` when it can. A typed time is read off a clock, never
- * a date, so it reaches back one day at most.
+ * Older restrictive-practice entries need a fixed post-downtime reason. Incidents keep their
+ * existing one-day window.
  */
-export function typedTimeRefusal(at: Instant, now: Instant, after?: Instant): string | null {
-  if (!Number.isFinite(at)) return "The time could not be read";
+export function typedTimeRefusal(
+  at: Instant,
+  now: Instant,
+  after?: Instant,
+  lateEntry?: { reason?: RestrictivePracticeLateEntryReason },
+): string | null {
+  if (!Number.isFinite(at) || !Number.isFinite(now)) return "The time could not be read";
   if (at > now) return "The time cannot be later than now";
-  if (at < now - MINUTES_PER_DAY) return "The time must be within the last 24 hours";
   if (after !== undefined && at < after) return "The end time cannot be before the start time";
+  if (isLateRestrictivePracticeEntry(at, now)) {
+    if (!lateEntry) return "The time must be within the last 24 hours";
+    if (lateEntry.reason !== LATE_POST_DOWNTIME_ENTRY)
+      return `Choose ${LATE_POST_DOWNTIME_LABEL} for a time more than ${MINUTES_PER_DAY / 60} hours ago`;
+  } else if (lateEntry?.reason !== undefined) {
+    return `${LATE_POST_DOWNTIME_LABEL} applies only to times more than ${MINUTES_PER_DAY / 60} hours ago`;
+  }
   return null;
 }
 
@@ -130,7 +151,7 @@ export type RestrictivePracticeWardFlowEvent =
       /**
        * D-72, operational view only (21 Oct 2026): seclusion or bodily restraint has started for a
        * stay on this ward. `practice` from `RESTRICTIVE_PRACTICES`, `startedAt` a time a person typed
-       * within the last day. Nothing is computed from it: no order length, review or legal limit.
+       * for the episode. Older entries require a fixed post-downtime reason. No legal limit is computed.
        * The ward for itself (`actingUnitId`), its site bed manager or the coordinator.
        */
       type: "RECORD_RESTRICTIVE_PRACTICE_START";
@@ -141,6 +162,7 @@ export type RestrictivePracticeWardFlowEvent =
       admissionId: string;
       practice: RestrictivePractice;
       startedAt: Instant;
+      lateEntryReason?: RestrictivePracticeLateEntryReason;
     }
   | {
       /** D-72: the open episode has ended, at a typed time no earlier than its start. */
@@ -151,6 +173,7 @@ export type RestrictivePracticeWardFlowEvent =
       actingUnitId?: string;
       episodeId: string;
       endedAt: Instant;
+      lateEntryReason?: RestrictivePracticeLateEntryReason;
     }
   | {
       /**

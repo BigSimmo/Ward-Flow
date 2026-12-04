@@ -12,7 +12,7 @@ import { isActiveRailEntry, type RailEntry } from "@/components/ward-management/
 let current: string | null = null;
 const listeners = new Set<() => void>();
 
-export function useReportFindTab(tab: string) {
+export function useReportFindTab(tab: string | null) {
   useEffect(() => {
     current = tab;
     listeners.forEach((listener) => listener());

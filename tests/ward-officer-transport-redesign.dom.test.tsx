@@ -6,7 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { OfficerScreen, isOfficerJob } from "@/components/ward-management/officer/officer-screen";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
-import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { legalNowText } from "@/components/ward-management/ward-transport-checks";
@@ -94,6 +94,41 @@ describe("Transport desk redesign", () => {
     expect(text).toMatch(/Form 4A needed|\d to upload|All forms/);
     expect(text).not.toMatch(/forms? missing/);
     expect(text).not.toMatch(/\d of 3(?! forms recorded)/);
+  });
+
+  it.each([false, true])("explains why an accepted job cannot go en route before handover (phone=%s)", (phone) => {
+    installMatchMediaStub(phone);
+    const job = jobs.find(
+      (item) => item.transport?.acceptedAt !== undefined && item.transport.enRouteAt === undefined,
+    )!;
+    function AwaitingHandover() {
+      const world = useWardFlow();
+      return (
+        <WardFlowOverride value={{ ...world, movements: [{ ...job, stage: "placement_requested" }] }}>
+          <OfficerScreen />
+        </WardFlowOverride>
+      );
+    }
+    if (phone) window.history.replaceState(null, "", `/bedchart/transport/officer?job=${job.id}`);
+    try {
+      render(
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <AwaitingHandover />
+        </WardFlowProvider>,
+      );
+      const next = screen.getByTestId(`${phone ? "ward-officer-enroute" : "ward-officer-next"}-${job.id}`);
+      const reason = next.getAttribute("title");
+      expect(reason).toContain("cannot go en route");
+      expect(next).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(next);
+      const close = screen.getByTestId("ward-officer-toast-close");
+      expect(close.parentElement).toHaveTextContent(reason!);
+      expect(next).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(close);
+      expect(screen.queryByTestId("ward-officer-toast-close")).toBeNull();
+    } finally {
+      if (phone) window.history.replaceState(null, "", "/");
+    }
   });
 
   it("names Legal now in the job panel header when the booking has no legal status", () => {

@@ -426,6 +426,13 @@
   flex-shrink: 0;
 }
 
+.executiveArchiveNotice {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: var(--wf-surface-2);
+  border-block-end: 1px solid var(--wf-line);
+}
+
 .bannerHolder {
   --wf-notes-rest: calc(0.75rem + var(--wf-foot-bar-lift, 0px));
   position: fixed;

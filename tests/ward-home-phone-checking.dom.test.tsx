@@ -21,7 +21,7 @@ vi.mock("next/navigation", () => ({
  * Checking line now sits under the step, and the hero foot is not drawn on a phone.
  */
 describe("phone Home Checking line", () => {
-  it("shows both stale counts under the next step, once", () => {
+  it("counts recorded stale confirmations without calling those wards non-reporting", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <ToastProvider>
@@ -33,7 +33,7 @@ describe("phone Home Checking line", () => {
     // Root-cause fix 3.3: packs never printed are counted and worded apart from packs over 24h old.
     const line = screen.getByTestId("home-next-checking");
     expect(line.textContent).toMatch(
-      /^Checking: \d+ stale bed counts?, \d+ wards? not reporting(, \d+ downtime packs? never printed)?(, \d+ over 24h old)?$/,
+      /^Checking: [1-9]\d* stale bed counts?, 0 wards not reporting(, \d+ downtime packs? never printed)?(, \d+ over 24h old)?$/,
     );
     expect(screen.getByTestId("home-next-old-packs")).toHaveTextContent(/^\d+ downtime packs? never printed$/);
     expect(screen.getAllByTestId("home-next-checking")).toHaveLength(1);

@@ -6,11 +6,19 @@
 // files; a two-number split invites each of them to do its own subtraction, and a subtraction
 // repeated eight times is eight chances to get it the wrong way round. Every screen calls these.
 //
-// ⚠️ EVERY FUNCTION CLAMPS AT ZERO. A fixture can disagree with itself — more locked free beds
-// than free beds — and the honest response to that is "none of the other kind", never a negative
-// count rendered to a coordinator as though it meant something.
+// Free counts retain their conservative floor when separate ward observations disagree. The ward
+// summary and numbered allocation refusal explain the discrepancy without changing either count.
 import type { Unit } from "@/components/ward-management/ward-model";
 import { activeClosedBeds } from "@/components/ward-management/ward-ready-beds";
+
+function bedCountDiscrepancy(unit: Unit): string | undefined {
+  if (unit.lockedBeds > unit.beds) return "The locked bed count exceeds the ward's total beds. Review the bed numbers.";
+  if (unit.allocatableLocked > unit.lockedBeds)
+    return "The ready locked bed count exceeds the ward's locked beds. Confirm the bed counts with the ward.";
+  if (unit.allocatableLocked > unit.allocatable.value)
+    return "The ready locked bed count exceeds the total ready count. Confirm the bed counts with the ward.";
+  return undefined;
+}
 
 /** Numbered bed sections use the same locked-first ordering as the ward board. */
 export function numberedBedKind(unit: Unit, bedNumber: number): "locked" | "open" | undefined {
@@ -27,7 +35,7 @@ export function numberedBedKindRefusal(unit: Unit, bedNumber: number, secureBedN
   if (secureBedNeeded && lockedBedsFree(unit) > 0 && kind === "open")
     return "Choose a locked bed first while locked capacity remains.";
   if ((kind === "locked" ? lockedBedsFree(unit) : openBedsFree(unit)) <= 0)
-    return `No ${kind} capacity remains for that numbered bed.`;
+    return bedCountDiscrepancy(unit) ?? `No ${kind} capacity remains for that numbered bed.`;
   return null;
 }
 
@@ -75,9 +83,13 @@ export function unitHasOpenBeds(unit: Unit): boolean {
  * it does not have, not zero of them.
  */
 export function designationSummary(unit: Unit): string {
-  if (!unitHasLockedBeds(unit)) return "All open";
-  if (!unitHasOpenBeds(unit)) return "All locked";
-  return `${unit.lockedBeds} locked, ${openBeds(unit)} open`;
+  const summary = !unitHasLockedBeds(unit)
+    ? "All open"
+    : !unitHasOpenBeds(unit)
+      ? "All locked"
+      : `${unit.lockedBeds} locked, ${openBeds(unit)} open`;
+  const discrepancy = bedCountDiscrepancy(unit);
+  return discrepancy ? `${summary}. ${discrepancy}` : summary;
 }
 
 /**

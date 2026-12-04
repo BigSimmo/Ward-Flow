@@ -467,11 +467,7 @@ describe("claim 9 — the page says what it can establish, and says who is missi
 describe("claim 10 — the community index route is registered, in the mockups page and in the claims register", () => {
   const routePagePath = "src/app/bedchart/community/page.tsx";
   const routePageSource = readFileSync(join(process.cwd(), routePagePath), "utf8");
-  // This route page is much shorter than the screens `sourceOf` was calibrated for, so its own
-  // floor (rather than `sourceOf`'s 2000-char one) is what stops a renamed or emptied file
-  // reporting every absence assertion below as a false green.
-  // PL1 (3 Nov 2026): the route is now a short redirect to Places' Catchments tab, so the floor is lower.
-  expect(routePageSource.length, `${routePagePath} is too short to be the real file`).toBeGreaterThan(300);
+  expect(routePageSource).toContain("export default function CommunityIndexPage()");
 
   it("the mockups route page no longer says the route is unregistered or held by a tripwire", () => {
     for (const phrase of [
@@ -487,10 +483,8 @@ describe("claim 10 — the community index route is registered, in the mockups p
     }
   });
 
-  it("the route page now sends the index to Places' Catchments tab (PL1, 3 Nov 2026)", () => {
-    expect(routePageSource).toContain('redirect("/bedchart/hub/catchments")');
-    expect(routePageSource).toContain("Catchments tab");
-    expect(routePageSource).toContain("community/[teamId]");
+  it("the legacy index opens the community teams directory in Find", () => {
+    expect(routePageSource).toContain('redirect("/bedchart/hub?tab=teams")');
   });
 
   it("the claims register no longer carries the retired id as an unevidenced absence", () => {

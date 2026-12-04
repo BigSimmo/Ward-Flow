@@ -271,6 +271,8 @@ describe("errors mark and move to the field at fault (DA-12)", () => {
     fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });
     // Gender (WS-01) now sits on the Referral step, with urgency; answer both so the legal status is the one thing left.
     next("Next");
+    const source = within(screen.getByRole("group", { name: "Source" }));
+    fireEvent.click(source.getByRole("button", { name: "Community" }));
     // A person whose gender is on the record is not asked again (the question sits behind "Change").
     const gender = screen.queryByTestId("ward-referral-gender");
     if (gender) fireEvent.change(gender, { target: { value: "not_recorded" } });

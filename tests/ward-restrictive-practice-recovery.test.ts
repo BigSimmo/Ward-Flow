@@ -7,6 +7,7 @@ import {
   WARD_FLOW_STORED_STATE_VERSION,
 } from "@/components/ward-management/ward-flow-storage-validation";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { LATE_POST_DOWNTIME_ENTRY } from "@/components/ward-management/restrictive-practice/ward-restrictive-practice";
 
 function fixture() {
   // Recovery reads JSON: optional undefined seed fields are absent on disk.
@@ -40,6 +41,29 @@ function fixture() {
 }
 
 describe("restrictive-practice recovery integrity", () => {
+  it("validates and preserves the fixed late-start and late-end evidence", () => {
+    const { state, unit } = fixture();
+    const episode = unit.restrictivePractice!.episodes[0]!;
+    episode.startedAt = episode.recordedAt - 1500;
+    expect(isValidStoredWardFlowState(state)).toBe(false);
+    episode.lateStartReason = LATE_POST_DOWNTIME_ENTRY;
+    expect(isValidStoredWardFlowState(state)).toBe(true);
+    episode.lateEndEntry = { reason: LATE_POST_DOWNTIME_ENTRY, recordedAt: episode.recordedAt };
+    expect(isValidStoredWardFlowState(state)).toBe(false);
+    episode.endedAt = episode.recordedAt - 1440;
+    expect(isValidStoredWardFlowState(state)).toBe(false);
+    episode.endedAt -= 2;
+    // A corrected device clock can move backwards after the start was recorded.
+    episode.lateEndEntry.recordedAt -= 1;
+    expect(isValidStoredWardFlowState(state)).toBe(true);
+    const file = buildScenarioFile(state, NOW_ANCHOR, WARD_FLOW_STORED_STATE_VERSION, new Date("2026-10-23T00:00:00Z"));
+    if (!file.ok) throw new Error(file.reason);
+    const restored = readScenarioFile(file.json, WARD_FLOW_STORED_STATE_VERSION);
+    if (!restored.ok) throw new Error(restored.reason);
+    expect(
+      restored.state.units.find((candidate) => candidate.id === unit.id)?.restrictivePractice?.episodes[0],
+    ).toEqual(episode);
+  });
   it("refuses duplicate episode IDs, including an ended and open episode sharing an ID", () => {
     const { state, unit, record } = fixture();
     unit.restrictivePractice!.episodes = [{ ...record.episodes[0], endedAt: NOW_ANCHOR - 5 }, record.episodes[0]];

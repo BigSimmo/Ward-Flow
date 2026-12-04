@@ -92,7 +92,7 @@ export const BED_FINDER_AUTHORISATION_HINT = "Authorisation does not narrow this
  * checked while it is not stated; the referral's own gates (`ward-eligibility.ts`) still run.
  */
 export const BED_FINDER_NOTE =
-  "A to Z, not ranked. Forensic wards are left out. This quick filter does not check security, bay mix or a gender-diverse designation. The referral still runs the other bed checks before a bed is offered.";
+  "A to Z, not ranked. Forensic wards are left out. Locked and Open show ready bed counts by type. This quick filter does not assess the security a person needs, bay mix or a gender-diverse designation. The referral still runs the other bed checks before a bed is offered.";
 
 /**
  * Tools, Find a bed (Tools review item 19, 15 Oct 2026; rewritten for audit 24-1 decision 1,

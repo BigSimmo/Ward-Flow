@@ -19,7 +19,10 @@ import { accessIsWholeNetwork, edInScope } from "@/components/ward-management/wa
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { edHref } from "@/components/ward-management/shell/ward-facade";
-import type { ActivityPanelTab } from "@/components/ward-management/shell/ward-activity-panel-store";
+import type {
+  ActivityPanelRequest,
+  ActivityPanelTab,
+} from "@/components/ward-management/shell/ward-activity-panel-store";
 import type { WardReconciliationCheck } from "@/components/ward-management/shell/ward-shell-types";
 import { noticeIsForWardChrome } from "@/components/ward-management/ward-chrome-role";
 import {
@@ -82,7 +85,7 @@ type ActivityPanelProps = {
   id?: string;
   testId?: string;
   /** The tab it opens on; by default Changes when any wait for review, otherwise Recent activity. */
-  initialTab?: ActivityTab;
+  initialTab?: ActivityPanelRequest["tab"];
   initialCommandId?: string;
   /** Home's paused clock; elsewhere the live demo clock. */
   now?: Instant;
@@ -124,13 +127,6 @@ function OpenActivityPanel({
   // Each opening fixes the lines it shows and picks its tab; closing marks nothing.
   const wasOpen = useRef(false);
   const { capture, live } = review;
-  useEffect(() => {
-    if (open && !wasOpen.current) {
-      setTab(initialTab ?? (live.length > 0 ? "changes" : "recent"));
-      capture();
-    }
-    wasOpen.current = open;
-  }, [open, initialTab, live.length, capture]);
   const network = useWardNetwork();
   const access = useEffectiveWardAccess();
   const thresholds = useDueSoonThresholds();
@@ -222,6 +218,14 @@ function OpenActivityPanel({
     };
   });
   const unreadCount = noticeViews.filter((notice) => !notice.read).length;
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      const openingTab = initialTab === "notices-if-unread" ? (unreadCount > 0 ? "notices" : "changes") : initialTab;
+      setTab(openingTab ?? (live.length > 0 ? "changes" : "recent"));
+      capture();
+    }
+    wasOpen.current = open;
+  }, [open, initialTab, live.length, capture, unreadCount]);
   const markRead = (noticeId: string) => {
     // The bar's own notice action: only a person's click marks a notice read.
     wardRaise(dispatch, role, now)("MARK_NOTICE_READ", { noticeId, actingPlaceId: placeId });

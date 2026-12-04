@@ -97,7 +97,7 @@ import {
 import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
 import { filtersFromSearch, filtersKey, filtersKeyOf, filtersToParams } from "./delays-url-state";
 import { DelaysBoardGraphs } from "./delays-board-graphs";
-import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
+import { isEdInTransit, notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import { WAITING_VIEWS } from "./waiting-href";
 import { inWaitingView, queuedReferralCount } from "./waiting-views";
 import styles from "./delays-board.module.css";
@@ -681,7 +681,9 @@ export function DelaysBoard({
   // person is not repeated in their wait band below. The ward desk has no follow-up, so no pin.
   const { pinned, banded } = useMemo(() => {
     const attentionIds = new Set(attention.map(({ movement }) => movement.id));
-    const pinnedRows = wardDesk ? [] : shown.filter((row) => attentionIds.has(row.movement.id)).sort(byWait);
+    const pinnedRows = wardDesk
+      ? []
+      : shown.filter((row) => !isEdInTransit(row.movement) && attentionIds.has(row.movement.id)).sort(byWait);
     const pinnedIds = new Set(pinnedRows.map((row) => row.movement.id));
     return { pinned: pinnedRows, banded: shown.filter((row) => !pinnedIds.has(row.movement.id)) };
   }, [attention, shown, wardDesk]);
@@ -774,7 +776,7 @@ export function DelaysBoard({
     // Role view (nurse in charge): a short ward list opens every band in full rather than folding it.
     const open = bandOpen[band.id] ?? (wardShort || band.limit > 0);
     const limit = bandMore[band.id] || wardShort ? list.length : band.limit;
-    const includes = bandIncludes(list); // "includes 3 in transit" (Josh, 30 Oct 2026)
+    const includes = band.id === "transit" ? undefined : bandIncludes(list);
     // Audit two #51 (P14): the head's aside no longer repeats "longest first"; an aside that says
     // something else (folded, or the phone's in-transit count) stays.
     const bandAside = open ? (isPhone && includes) || band.note : "folded";
@@ -793,7 +795,7 @@ export function DelaysBoard({
             aria-expanded={open}
             // CB-3 (axe 4.14 label-content-name-mismatch): the band's visible words first, in order,
             // then how many people that is and whether all are in an ED.
-            aria-label={`${band.title}, ${list.length}${includes && !isPhone ? `, ${includes}` : ""}${bandAside ? `, ${bandAside}` : ""}. ${list.length} ${list.length === 1 ? "person" : "people"}${includes ? "" : ", all in an ED"}`}
+            aria-label={`${band.title}, ${list.length}${includes && !isPhone ? `, ${includes}` : ""}${bandAside ? `, ${bandAside}` : ""}. ${list.length} ${list.length === 1 ? "person" : "people"}${includes || band.id === "transit" ? "" : ", all in an ED"}`}
             onClick={() => setBandOpen((current) => ({ ...current, [band.id]: !open }))}
             data-testid={`delays-band-${band.id}`}
           >
@@ -919,7 +921,7 @@ export function DelaysBoard({
         id: band.id,
         title: band.title,
         tone: band.tone,
-        note: [bandIncludes(list), band.note].filter(Boolean).join(" · "),
+        note: [band.id === "transit" ? undefined : bandIncludes(list), band.note].filter(Boolean).join(" · "),
         // As on the desktop table and the phone: a band with no first-load rows ("Under 8 hours") starts folded.
         folded: !wardShort && band.limit === 0,
         rows: list.map(portraitRow),

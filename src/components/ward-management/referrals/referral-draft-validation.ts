@@ -90,7 +90,7 @@ export function isRecoverableReferralDraft(value: unknown): value is KeptDraft {
     !oneOf(value.ageBand, ["", ...COHORTS]) ||
     !oneOf(value.catchmentService, ["", ...HEALTH_SERVICES]) ||
     !oneOf(value.homeRegion, ["", ...HOME_REGIONS]) ||
-    !oneOf(value.sourceKind, ["ed", "community"]) ||
+    !oneOf(value.sourceKind, ["", "ed", "community"]) ||
     !oneOf(value.referralSex, RECORDED_SEXES) ||
     !oneOf(value.referralGender, ["", REFERRAL_GENDER_NOT_RECORDED, ...REFERRAL_GENDERS]) ||
     !optional(value.atsCategory, (item) => oneOf(item, ATS_CATEGORIES)) ||

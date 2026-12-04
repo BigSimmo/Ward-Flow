@@ -64,9 +64,14 @@ export function selectExecutiveReportingSnapshot(
 }
 
 const ExecutiveStatisticsContext = createContext<ExecutiveReportingFoundation | null>(null);
+
+export const EXECUTIVE_ARCHIVE_COVERAGE_NOTICE =
+  "This report includes only the newest archived records. Historical figures may be incomplete.";
 export type ExecutiveStatisticsControl = {
   /** Supplied by the host's current authenticated/preview role, including before data arrives. */
   executive: boolean;
+  /** The authorised report omits part of the archive. */
+  archiveCutShort?: boolean;
   paused: boolean;
   /** Null means pause is unavailable; a screen must not offer an inert control. */
   togglePause: (() => void) | null;

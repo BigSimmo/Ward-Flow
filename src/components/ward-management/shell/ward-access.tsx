@@ -1238,10 +1238,14 @@ export function WardPrintAttribution({
 }
 
 /** Every print names who printed it, from where, and when (feature 11). */
-export function WardPrintFooter({ clock24 = false }: { clock24?: boolean } = {}) {
+export function WardPrintFooter({
+  clock24 = false,
+  reportCoverage,
+}: { clock24?: boolean; reportCoverage?: string } = {}) {
   return (
     <p className={styles.printFooter} data-testid="ward-print-footer">
       <WardPrintAttribution clock24={clock24} /> <LocalSettingsNote as="span" testId="ward-print-local-settings" />
+      {reportCoverage ? <> {reportCoverage}</> : null}
     </p>
   );
 }

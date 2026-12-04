@@ -3,6 +3,7 @@
 // The governance workbench's phone tree (v10), split out of `governance-registers.tsx`
 // (18 October 2026) to keep that file under the line cap.
 
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { ChevronRight, ClipboardList, Clock, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
@@ -394,7 +395,7 @@ export function GovernancePhone({
       {phoneTab === "gaps" ? (
         <Card aria-label="Gaps by site">
           <p className={thirdEdition.phoneCardNote}>
-            A gap is a form step, examination or carer, PSP or MHAS notice not yet recorded.
+            <SpelledCodes text="A gap is a form step, examination or carer, PSP or MHAS notice not yet recorded." />
           </p>
           {sites.length === 0 ? (
             <p className={thirdEdition.emptyCell}>No open form or recent move to check.</p>
