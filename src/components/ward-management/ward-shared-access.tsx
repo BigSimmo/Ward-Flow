@@ -43,6 +43,7 @@ import styles from "./ward-shared-access.module.css";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
 import { DowntimePackBoundary } from "./reports/downtime-pack-context";
 import { SHARED_REFRESH_MS } from "./ward-operational-defaults";
+import { observedCycleMs, staleAfterMsFor } from "./ward-shared-stale-limit";
 import { publishLiveRefresh, Spinner } from "@/components/wf";
 import { subscribeDemoMenu } from "./tools/ward-demo-menu-open";
 import { announceToWardShell } from "./shell/ward-live-region";
@@ -305,10 +306,22 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
   // its last good refresh is more than two refreshes old. The one publisher; nothing in local mode.
   const refreshUnavailable = connection.enabled && connection.status === "unavailable";
   const receivedAt = connection.enabled && connection.receivedAt > 0 ? connection.receivedAt : undefined;
+  // Engine audit item 9: two missed checks in a row, where one check is the cycle just observed, so a
+  // slow but healthy link does not flicker the cue (`ward-shared-stale-limit.ts`).
+  const readCycle = useRef<{ receivedAt: number | undefined; cycleMs: number }>({
+    receivedAt: undefined,
+    cycleMs: SHARED_REFRESH_MS,
+  });
   useEffect(() => {
+    if (receivedAt !== undefined && receivedAt !== readCycle.current.receivedAt) {
+      readCycle.current = {
+        receivedAt,
+        cycleMs: observedCycleMs(readCycle.current.receivedAt, receivedAt),
+      };
+    }
     publishLiveRefresh(
       connection.enabled
-        ? { unavailable: refreshUnavailable, receivedAt, staleAfterMs: 2 * SHARED_REFRESH_MS }
+        ? { unavailable: refreshUnavailable, receivedAt, staleAfterMs: staleAfterMsFor(readCycle.current.cycleMs) }
         : undefined,
     );
   }, [connection.enabled, refreshUnavailable, receivedAt]);
