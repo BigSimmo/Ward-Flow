@@ -233,14 +233,14 @@ describe("L11-5: the ED sees when wards were asked and who has not answered", ()
     expect(line).toMatch(/; not answered yet: Alpha Adult; on wait list: Bravo Adult$/u);
   });
 
-  it("says all declined, says a missing time, and is silent before asking or once accepted", () => {
+  it("says all declined, leaves out a missing time, and is silent before asking or once accepted", () => {
     const declines = [{ unitId: "a", at: 1, reason: "no_suitable_bed" }] as Movement["declines"];
     expect(
       edWardsAskedLine(movement("destination_review", { declines, referredAt: undefined }), {
         now: NOW_ANCHOR,
         unitName,
       }),
-    ).toBe("Asked 1 ward, time not recorded; all declined");
+    ).toBe("Asked 1 ward; all declined");
     expect(edWardsAskedLine(movement("placement_requested"), { now: NOW_ANCHOR, unitName })).toBeUndefined();
     expect(
       edWardsAskedLine(movement("accepted_awaiting_bed", { acceptedUnitId: "a", referredUnitIds: ["b"] }), {

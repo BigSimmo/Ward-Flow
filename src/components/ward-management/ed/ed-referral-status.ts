@@ -193,7 +193,7 @@ export function edWardsAskedLine(
   const asked = new Set([...movement.referredUnitIds, ...declined]).size;
   if (asked === 0) return undefined;
   const at = movement.referralDecisionOpenedAt ?? movement.referredAt;
-  const when = at === undefined ? ", time not recorded" : ` at ${formatInstantWithDay(at, now)}`;
+  const when = at === undefined ? "" : ` at ${formatInstantWithDay(at, now)}`;
   const name = (unitId: string) => (unitName(unitId) ?? unitId).split(" — ")[0];
   // A ward that put the person on its wait list has answered, though its referral stays live.
   const listed = movement.referredUnitIds.filter((unitId) => waitlistStands(movement, unitId));
