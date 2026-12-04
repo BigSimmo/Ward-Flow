@@ -1,9 +1,12 @@
 import { act, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
-  default: ({ children, ...props }: { children: ReactNode; href: string }) => <a {...props}>{children}</a>,
+  default: ({ replace, ...props }: ComponentProps<"a"> & { replace?: boolean }) => {
+    void replace;
+    return <a {...props} />;
+  },
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/bedchart",
@@ -11,13 +14,17 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+import { BedMeetingTvScreen } from "@/components/ward-management/bed-meeting/bed-meeting-tv";
+import { WardBoard } from "@/components/ward-management/board/ward-board";
+import { BedMeetingSheetPrintCopy } from "@/components/ward-management/capacity/bed-meeting-sheet";
 import { bedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
+import { edOpenSummaries, isUnderAForm } from "@/components/ward-management/ed/ed-home-derivations";
 import { CoordinatorScreen } from "@/components/ward-management/coordinator/coordinator-screen";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { openEdJourneys } from "@/components/ward-management/ward-shared-figures";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -29,6 +36,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  * page and compared with the printed bed meeting sheet built from the same seed.
  */
 afterEach(() => {
+  act(() => setWardFeatureFlagOnDevice("bed-meeting-tv", null));
   window.sessionStorage.clear();
 });
 
@@ -95,6 +103,117 @@ describe("Home and Statistics print the same figures as the bed meeting sheet (A
       openEdJourneys(state.movements, NOW_ANCHOR).total,
     );
   });
+});
+
+const auditEd = edOpenSummaries(state.movements, NOW_ANCHOR).find(({ open }) => open.some(isUnderAForm))!.ed;
+const auditWardIds = new Set(["rph-adult-secure", "rph-older-adult", "scgh-older-adult"]);
+const auditUnits = state.units.filter((unit) => auditWardIds.has(unit.id));
+const auditAdmissions = state.admissions.filter((row) => auditWardIds.has(row.unitId));
+const auditReleases = state.bedReleases.filter((row) => auditWardIds.has(row.unitId));
+const auditLeave = state.leaveBeds.filter((row) => auditWardIds.has(row.unitId));
+const auditScope = {
+  units: auditUnits,
+  admissions: auditAdmissions,
+  bedReleases: auditReleases,
+  leaveBeds: auditLeave,
+};
+
+function SharedFigureFixture() {
+  const flow = useWardFlow();
+  const auditSheet = bedMeetingSheet({
+    ...state,
+    ...auditScope,
+    now: flow.now,
+    thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
+    service: null,
+    nameOf: (movement) => movement.id,
+    referralLimitMinutes: state.configuration.referralDecisionTargetMinutes,
+  });
+  return (
+    <WardFlowOverride value={{ ...flow, ...auditScope }}>
+      <CoordinatorScreen />
+      {auditUnits.map((unit) => (
+        <section key={unit.id} data-testid={`audit-board-${unit.id}`}>
+          <WardBoard unitId={unit.id} />
+        </section>
+      ))}
+      <BedMeetingTvScreen />
+      <BedMeetingTvScreen ed={auditEd.id} />
+      <StatisticsScreen />
+      <BedMeetingSheetPrintCopy sheet={auditSheet} now={flow.now} screenHidden="" />
+    </WardFlowOverride>
+  );
+}
+
+it("compares Home, ward boards, TV, Statistics and the print copy at one instant", () => {
+  act(() => setWardFeatureFlagOnDevice("bed-meeting-tv", true));
+  render(
+    <WardFlowProvider initialNow={NOW_ANCHOR}>
+      <SharedFigureFixture />
+    </WardFlowProvider>,
+  );
+
+  const print = within(screen.getByTestId("bed-meeting-sheet-print-copy"));
+  const capacity = within(print.getByTestId("bed-meeting-capacity"));
+  const printed = (label: string) =>
+    leadingNumber(capacity.getByText(label, { selector: "dt" }).nextElementSibling as HTMLElement);
+  const statistics = within(screen.getByTestId("ward-statistics-screen"));
+  const chips = within(statistics.getByRole("group", { name: "Network at a glance" }));
+  const statistic = (label: RegExp) =>
+    leadingNumber(chips.getByText(label).closest<HTMLElement>("[data-wf-hero-figure]")!);
+  const boardReady = auditUnits.reduce(
+    (total, unit) =>
+      total + leadingNumber(within(screen.getByTestId(`audit-board-${unit.id}`)).getByTestId("ward-board-headline")),
+    0,
+  );
+  const sumOfBoardCounts = (label: RegExp) =>
+    screen.getAllByTestId("ward-board-band-stats").reduce((total, board) => {
+      const figure = within(board).getByText(label).closest<HTMLElement>("[data-wf-hero-figure]")!;
+      return total + leadingNumber(figure);
+    }, 0);
+
+  expect(printed("Beds ready now")).toBeGreaterThan(0);
+  expect({
+    home: leadingNumber(screen.getByTestId("home-figure-beds")),
+    boards: boardReady,
+    tv: leadingNumber(screen.getByTestId("bed-meeting-tv-ready")),
+    statistics: statistic(/^beds? ready$/u),
+  }).toEqual({
+    home: printed("Beds ready now"),
+    boards: printed("Beds ready now"),
+    tv: printed("Beds ready now"),
+    statistics: printed("Beds ready now"),
+  });
+  expect(sumOfBoardCounts(/^Occupied$/u), "occupied beds across the boards").toBe(printed("Occupied"));
+  expect(sumOfBoardCounts(/^Pulled$/u), "pulled beds across the boards").toBe(printed("Pulled"));
+  const inUse = printed("Occupied") + printed("Pulled");
+  expect(statistic(/^in use,/u), "beds in use").toBe(inUse);
+  const beds = auditUnits.reduce((total, unit) => total + unit.beds, 0);
+  expect(leadingNumber(screen.getByTestId("home-figure-occupancy")), "occupancy").toBe(
+    Math.round((inUse / beds) * 100),
+  );
+  expect(statistic(/^Open ED movements$/u)).toBe(leadingNumber(screen.getByTestId("home-figure-ed")));
+  const waiting = print.getByTestId("bed-meeting-ed").textContent?.match(/(\d+) waiting ·/u);
+  expect(waiting).not.toBeNull();
+  expect(leadingNumber(screen.getByTestId("bed-meeting-tv-ed")), "waiting in ED").toBe(Number(waiting?.[1]));
+  const homeEd = screen.getByTestId("ward-ed-" + auditEd.id);
+  const edTv = within(screen.getByTestId("ed-tv-waiting"));
+  const edPrintRow = within(print.getByTestId("bed-meeting-ed"))
+    .getByText(auditEd.name.replace(/ Emergency Department$/u, " ED"))
+    .closest("li")!;
+  const printedEdWait = leadingNumber(edPrintRow.children[1] as HTMLElement);
+  expect(printedEdWait).toBeGreaterThan(0);
+  expect(Number(homeEd.getAttribute("data-waiting")), "department waiting on Home").toBe(printedEdWait);
+  expect(leadingNumber(edTv.getAllByRole("definition")[0]), "department waiting on TV").toBe(printedEdWait);
+  const homeForms = homeEd.getAttribute("aria-label")?.match(/\b(\d+) on forms?\b/u);
+  const tvForms = leadingNumber(edTv.getByText(/^[0-9]+ under a form$/u));
+  expect(tvForms).toBeGreaterThan(0);
+  expect(Number(homeForms?.[1]), "department patients under a form").toBe(tvForms);
+  const discharged = print.getByTestId("bed-meeting-discharges").textContent?.match(/(\d+) discharged\s+today/u);
+  expect(discharged).not.toBeNull();
+  expect(leadingNumber(chips.getByTestId("ward-statistics-discharges-today-count")), "discharged today").toBe(
+    Number(discharged?.[1]),
+  );
 });
 
 /**

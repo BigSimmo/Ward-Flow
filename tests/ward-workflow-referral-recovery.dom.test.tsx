@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRef, type ReactNode } from "react";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
+import { LOOKALIKES } from "./fixtures/patient-search-lookalikes";
 import { WardReferralDrawer } from "@/components/ward-management/referrals/ward-referral-drawer";
 import { useWardReferralDrawerState } from "@/components/ward-management/referrals/use-ward-referral-drawer-state";
 import {
@@ -54,6 +55,42 @@ function enterUnregisteredIdentity() {
 }
 
 describe("referral work survives patient selection and interrupted registration", () => {
+  it("puts exact look-alikes first in the referral picker and selects the matching UMRN", () => {
+    const onSelect = vi.fn();
+    function ReferralWithLookalikes() {
+      const flow = useWardFlow();
+      return (
+        <WardFlowOverride value={{ ...flow, patients: [...LOOKALIKES] }}>
+          <WardReferralDrawer onClose={vi.fn()} onSelectPatient={onSelect} />
+        </WardFlowOverride>
+      );
+    }
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ReferralWithLookalikes />
+      </WardFlowProvider>,
+    );
+    const search = screen.getByRole("combobox", { name: "Find a patient" });
+    const results = (query: string) => {
+      fireEvent.change(search, { target: { value: query } });
+      return within(screen.getByRole("listbox", { name: "Matching patients" })).getAllByRole("option");
+    };
+
+    fireEvent.change(search, { target: { value: "AM" } });
+    const initials = screen.queryByRole("listbox", { name: "Matching patients" });
+    expect(initials?.textContent ?? "").not.toMatch(/UM900012|UM900013/u);
+    for (const query of ["Alex Morgan", "Morgan, Alex"]) {
+      const [first, second] = results(query);
+      expect(first).toHaveTextContent("UM900012");
+      expect(second).toHaveTextContent("UM900013");
+    }
+
+    const [record] = results("UM900013");
+    expect(record).toHaveTextContent("UM900013");
+    fireEvent.click(record!);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("patient:PT-LA-13");
+  });
+
   it.each([false, true])("preserves the current patient's entered story when reselected (keyboard=%s)", (keyboard) => {
     const onSelect = vi.fn();
     render(

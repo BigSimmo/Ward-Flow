@@ -162,7 +162,7 @@ export function usePullBedStep(): PullBedStep {
             movementId: movement.id,
             reason: "pull_made_in_error",
             ...(pulled.actingUnitId ? { actingUnitId: pulled.actingUnitId } : {}),
-            expectedPull: { unitId: pulled.entry.unitId, stageIndex },
+            expectedPull: { unitId: pulled.unitId, stageIndex },
             ...(pulled.startedJourney ? { endsStartedJourney: true as const } : {}),
           }),
         (outcome) => {
@@ -219,14 +219,11 @@ export function usePullBedStep(): PullBedStep {
       // Re-walk 20 Nov 2026 (fault 1): it also closes once the board clock passes the time it names.
       noteUndoToastEnds(toastId, pullUndoUntil(pulled));
       // Item 4 (19 Nov 2026): the toast closes itself once this journey records a later step.
-      const movement = pulledMovement(latest.current.movements, pulled);
-      const stageIndex = movement ? pullStageIndex(movement, pulled) : undefined;
-      if (movement && stageIndex !== undefined)
-        noteJourneyUndoToast(toastId, {
-          type: "RELEASE_PULL",
-          movementId: movement.id,
-          expectedPull: { unitId: pulled.entry.unitId, stageIndex },
-        });
+      noteJourneyUndoToast(toastId, {
+        type: "RELEASE_PULL",
+        movementId: pulled.movementId,
+        expectedPull: { unitId: pulled.unitId, stageIndex: pulled.stageIndex },
+      });
     },
     [toast, undo],
   );

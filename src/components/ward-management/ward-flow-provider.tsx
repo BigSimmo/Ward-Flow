@@ -815,6 +815,7 @@ function WardFlowWorld({
           before,
           next,
           () => commandsRef.current.active && commandsRef.current.world.worldGeneration === next.worldGeneration,
+          event,
         ),
       };
     },

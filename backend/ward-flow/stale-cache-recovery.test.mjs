@@ -59,7 +59,18 @@ test(
       await handEdit({ id: part.recordId });
 
       const actor = randomUUID();
-      const store = createWorkspaceStore(pool, { workspaceId, engine, clock: () => at });
+      let validations = 0;
+      const store = createWorkspaceStore(pool, {
+        workspaceId,
+        engine: {
+          ...engine,
+          validWorld(value) {
+            validations++;
+            return engine.validWorld(value);
+          },
+        },
+        clock: () => at,
+      });
       await assert.rejects(store.read(actor), /Stored workspace is incompatible/);
       // Still broken: the store keeps refusing rather than inventing a world.
       await assert.rejects(store.read(actor), /Stored workspace is incompatible/);
@@ -68,8 +79,24 @@ test(
       const recovered = await store.read(actor);
       assert.equal(recovered.revision, revision);
       assert.ok(recovered.payload.state.movements.some((row) => row.id === part.recordId));
-      const unchanged = await pool.query("SELECT revision FROM ward_flow.workspaces WHERE id=$1", [workspaceId]);
+      const afterRecovery = validations;
+      assert.deepEqual((await store.read(actor)).payload, recovered.payload);
+      assert.equal(validations, afterRecovery, "an identical committed world is validated once");
+
+      const coreDate = (dayZero) =>
+        pool.query(
+          "UPDATE ward_flow.workspaces SET payload=jsonb_set(payload,'{dayZero}',to_jsonb($2::text)) WHERE id=$1",
+          [workspaceId, dayZero],
+        );
+      await coreDate("invalid-date");
+      await assert.rejects(store.read(actor), /Stored workspace is incompatible/);
+      await coreDate(recovered.payload.dayZero);
+      assert.equal((await store.read(actor)).payload.dayZero, recovered.payload.dayZero);
+      const unchanged = await pool.query("SELECT revision, updated_at FROM ward_flow.workspaces WHERE id=$1", [
+        workspaceId,
+      ]);
       assert.equal(Number(unchanged.rows[0].revision), revision, "recovery is a read, not a save");
+      assert.equal(unchanged.rows[0].updated_at.getTime(), at.getTime(), "the core changes retained the stored stamp");
     } finally {
       await pool.end();
       await dropTestDatabase(admin, database);

@@ -1,6 +1,6 @@
 # Ward Flow documentation index
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-04 -->
 
 _Updated 2026-12-04 - added the statistics capacity explorer design record to this index (F-58). Earlier (9 November): working rules audit (D-107): claims wording, design links point to DESIGN-SYSTEM.md, moved history paths; Documentation owns._
 

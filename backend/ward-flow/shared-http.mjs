@@ -8,6 +8,7 @@ import { accountPreferencesInput } from "./account-preferences.mjs";
 import { COMMAND_LIMIT, PUSH_SUBSCRIBE_LIMIT, createWindowLimiter } from "./request-limits.mjs";
 import { reportFailure } from "./error-report.mjs";
 import { isRecordSizeConstraintError } from "./records.mjs";
+import { createWorkspaceDelta } from "./workspace-delta.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Each shared path and the closed route name it is logged under. */
@@ -188,6 +189,7 @@ export function createSharedHandler({
   // Audit M74 / A7-05: handled 500, 503 and 413 are sent to Sentry too (off unless SENTRY_DSN is set).
   report = reportFailure,
 }) {
+  const workspaceDelta = createWorkspaceDelta();
   return async (request, meta = {}) => {
     const requestId = randomUUID();
     const startedAt = performance.now();
@@ -540,6 +542,15 @@ export function createSharedHandler({
         // `?since=<revision>`: the poll. An unchanged workspace answers with its revision and clock only.
         const params = new URL(request.url).searchParams;
         const since = Number(params.get("since"));
+        // Opt-in so an app left open across a release keeps the original snapshot contract.
+        const deltas =
+          params.get("delta") === "1" || request.headers.get("accept") === "application/json; ward-workspace-delta=1";
+        const board = (snapshot) => {
+          const metadata = workspace();
+          const scope = JSON.stringify([actorId, metadata.workingAs, receiptIdentity ?? null, metadata.restoreMarker]);
+          const body = deltas ? workspaceDelta(snapshot, scope, since, params.get("basis")) : { snapshot };
+          return reply(200, { ...metadata, data, ...body });
+        };
         // `&context=<hash>`: the access context of the member desk's last full read (audit F-04).
         const context = params.get("context");
         if (Number.isSafeInteger(since) && since >= 1 && store.poll) {
@@ -556,12 +567,12 @@ export function createSharedHandler({
           }
           if (polled.snapshot.dataMode !== "prototype") throw new Error("Workspace data mode mismatch");
           await logListRead(polled.snapshot.revision);
-          return reply(200, { ...workspace(), data, snapshot: polled.snapshot });
+          return board(polled.snapshot);
         }
         const snapshot = await store.read(actorId, view);
         if (snapshot.dataMode !== "prototype") throw new Error("Workspace data mode mismatch");
         await logListRead(snapshot.revision);
-        return reply(200, { ...workspace(), data, snapshot });
+        return board(snapshot);
       }
       if (path === "/v1/workspace/receipt" && request.method === "GET") {
         const commandId = new URL(request.url).searchParams.get("commandId");

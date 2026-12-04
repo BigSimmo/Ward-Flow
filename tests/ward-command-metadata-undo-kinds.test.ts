@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { commandMetadata } from "@/components/ward-management/ward-command-metadata";
-import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { wardCommandUndoSeq } from "@/components/ward-management/ward/use-ward-command-completion";
 import type { UndoRecord } from "@/components/ward-management/ward-undo";
 
@@ -11,7 +11,8 @@ import type { UndoRecord } from "@/components/ward-management/ward-undo";
 const decision = { kind: "referral-decision", referralId: "RF-990", seq: 7 } as unknown as UndoRecord;
 const placement = { kind: "bed-placement", admissionId: "AD-990", seq: 9 } as unknown as UndoRecord;
 const legacy = { kind: "bed-placement", admissionId: "AD-991" } as unknown as UndoRecord;
-const state = (undoRecords: UndoRecord[]) => ({ undoRecords }) as unknown as WardFlowState;
+const board = seedWardFlowState();
+const state = (undoRecords: UndoRecord[]): WardFlowState => ({ ...board, undoRecords });
 
 describe("command metadata for decision and bed move records", () => {
   it("names a new referral decision record", () => {

@@ -1,6 +1,6 @@
 # Ward Flow — start here
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-04 -->
 
 **This is the product and design overview.** Use the [documentation portal](../README.md) to find the
 page for your task; [`AGENTS.md`](../../AGENTS.md) remains the repository instruction root.
@@ -21,7 +21,7 @@ _Updated 2026-11-08 - added the shadow pilot pack to the reader table. Earlier (
 
 ## What Ward Flow is
 
-A prototype of a bed-coordination tool for Western Australian mental health services: wards, beds,
+BedChart is a prototype bed-coordination tool for Western Australian mental health services: wards, beds,
 referrals, patient movements, transport, delays and capacity. It runs on **synthetic data only**.
 Its current repository is **`BigSimmo/Ward-Flow`**. Before working, verify that the checkout's
 `origin` points there. The old `D:/Worktrees/Database/ward-lead` checkout and `BigSimmo/Database`

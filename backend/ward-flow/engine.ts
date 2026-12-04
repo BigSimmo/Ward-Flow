@@ -1135,7 +1135,7 @@ export function applyCommand(
     world: { ...world, state: saved },
     outcome: "accepted" as const,
     completion: {
-      ...commandMetadata(world.state, next),
+      ...commandMetadata(world.state, next, event),
       ...(enteredOffline ? { enteredOffline } : {}),
     },
     changes: {

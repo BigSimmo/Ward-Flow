@@ -17,6 +17,7 @@ import {
   helpTipsOffByDefault,
   setHelpTipsOff,
 } from "@/components/ward-management/help-content/ward-help-tips-off";
+import { clearWardFlowBrowserData } from "@/components/ward-management/ward-browser-data";
 import {
   SharedAccessContext,
   type SharedAccessApi,
@@ -48,6 +49,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -125,12 +127,15 @@ describe("Help remembered by account", () => {
       );
     const failing = vi.fn(async (body?: Record<string, unknown>) => {
       if (body) throw new Error("Saved history could not be saved");
-      return account();
+      return account({ tipsOff: true });
     });
     const first = render(tree("synthetic-account-a", failing));
     await waitFor(() => expect(failing).toHaveBeenCalledTimes(1));
     vi.useFakeTimers();
-    act(() => markTourSeen("ed"));
+    act(() => {
+      markTourSeen("ed");
+      setHelpTipsOff(false);
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_000);
     });
@@ -138,16 +143,18 @@ describe("Help remembered by account", () => {
     first.unmount();
     vi.useRealTimers();
     // Another account on this device never receives the unsaved mark.
-    const other = vi.fn(async () => account());
+    const other = vi.fn(async () => account({ tipsOff: true }));
     const second = render(tree("synthetic-account-b", other));
     await waitFor(() => expect(other).toHaveBeenCalledTimes(1));
     second.unmount();
     expect(other).toHaveBeenCalledTimes(1);
     // The same account, reconnected, sends it.
-    const working = vi.fn(async (body?: Record<string, unknown>) => account(body));
+    const working = vi.fn(async (body?: Record<string, unknown>) => account(body ?? { tipsOff: true }));
     render(tree("synthetic-account-a", working));
     await waitFor(() => expect(working).toHaveBeenCalledTimes(2));
-    expect(working.mock.calls[1]?.[0]).toEqual({ tours: ["ed"] });
+    expect(working.mock.calls[1]?.[0]).toEqual({ tours: ["ed"], tipsOff: false });
+    expect(helpTipsOff()).toBe(false);
+    expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
   });
 
   it("#1426: retries a tips choice whose save failed with the next mark", async () => {
@@ -171,6 +178,167 @@ describe("Help remembered by account", () => {
     });
     expect(call).toHaveBeenCalledTimes(3);
     expect(call.mock.calls[2]?.[0]).toEqual({ tours: ["ed"], tipsOff: true });
+  });
+
+  it("keeps the latest tips choice when an earlier save is still in flight", async () => {
+    let acknowledge!: (value: ReturnType<typeof account>) => void;
+    const call = vi.fn(async (body?: Record<string, unknown>) => {
+      if (body?.tipsOff === true)
+        return new Promise<ReturnType<typeof account>>((done) => {
+          acknowledge = done;
+        });
+      return account(body ?? { tipsOff: false });
+    });
+    mount(call);
+    await waitFor(() => expect(call).toHaveBeenCalledTimes(1));
+    vi.useFakeTimers();
+    act(() => setHelpTipsOff(true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    act(() => setHelpTipsOff(false));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(call).toHaveBeenCalledTimes(2);
+    await act(async () => acknowledge(account({ tipsOff: true })));
+    expect(call.mock.calls[2]?.[0]).toEqual({ tipsOff: false });
+    expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+    [true, true],
+  ])("keeps a new tips intent for %s → %s when another tab acknowledges the older one", async (older, newer) => {
+    const queued = "ward_flow_help_unsent";
+    let acknowledge!: (value: ReturnType<typeof account>) => void;
+    const oldTab = vi.fn(async (body?: Record<string, unknown>) => {
+      if (!body) return account({ tipsOff: !older });
+      return new Promise<ReturnType<typeof account>>((done) => {
+        acknowledge = done;
+      });
+    });
+    const original = mount(oldTab);
+    await waitFor(() => expect(oldTab).toHaveBeenCalledTimes(1));
+    vi.useFakeTimers();
+    act(() => setHelpTipsOff(older));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(oldTab.mock.calls[1]?.[0]).toEqual({ tipsOff: older });
+
+    // Another tab’s setting and pending write arrive through shared storage, without a local Help event.
+    localStorage.setItem(HELP_TIPS_OFF_KEY, older ? "no" : "yes");
+    localStorage.setItem(HELP_TIPS_OFF_KEY, newer ? "yes" : "no");
+    localStorage.setItem(
+      queued,
+      JSON.stringify({
+        "synthetic-actor": { tipsOff: newer, tipsIntentId: "synthetic-newer-tab" },
+        "synthetic-other-account": { tipsOff: older, tipsIntentId: "synthetic-distinct-account" },
+      }),
+    );
+    await act(async () => acknowledge(account({ tipsOff: older })));
+    original.unmount();
+    vi.useRealTimers();
+
+    const reloaded = vi.fn(async (body?: Record<string, unknown>) => account(body ?? { tipsOff: older }));
+    mount(reloaded);
+    await waitFor(() => expect(reloaded).toHaveBeenCalledTimes(2));
+    expect(reloaded.mock.calls[1]?.[0]).toEqual({ tipsOff: newer });
+    expect(helpTipsOff()).toBe(newer);
+    expect(JSON.parse(localStorage.getItem(queued) ?? "{}")).toEqual({
+      "synthetic-other-account": { tipsOff: older, tipsIntentId: "synthetic-distinct-account" },
+    });
+  });
+
+  it("finishes an in-flight tips save before sending the latest choice once from waiting tabs", async () => {
+    const queues = new Map<string, Promise<void>>();
+    vi.stubGlobal("navigator", {
+      locks: {
+        request(name: string, run: () => Promise<void>) {
+          const next = (queues.get(name) ?? Promise.resolve()).then(run);
+          queues.set(name, next);
+          return next;
+        },
+      },
+    });
+
+    let finishOlder!: () => void;
+    const olderInFlight = new Promise<void>((resolve) => {
+      finishOlder = resolve;
+    });
+    let saved = false;
+    const writes: boolean[] = [];
+    const preferences = vi.fn(async (body?: Record<string, unknown>) => {
+      if (typeof body?.tipsOff === "boolean") {
+        if (body.tipsOff) await olderInFlight;
+        saved = body.tipsOff;
+        writes.push(saved);
+      }
+      return account({ tipsOff: saved });
+    });
+
+    mount(preferences);
+    await waitFor(() => expect(preferences).toHaveBeenCalledTimes(1));
+    vi.useFakeTimers();
+    act(() => setHelpTipsOff(true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(preferences.mock.calls[1]?.[0]).toEqual({ tipsOff: true });
+
+    // A second tab switches tips back on, then two tabs try to flush that shared pending choice.
+    localStorage.setItem(HELP_TIPS_OFF_KEY, "no");
+    localStorage.setItem(
+      "ward_flow_help_unsent",
+      JSON.stringify({ "synthetic-actor": { tipsOff: false, tipsIntentId: "newer-intent" } }),
+    );
+    await act(async () => {
+      mount(preferences);
+      mount(preferences);
+    });
+    expect(preferences.mock.calls.filter(([body]) => body === undefined)).toHaveLength(3);
+
+    await act(async () => finishOlder());
+    expect(writes).toEqual([true, false]);
+    expect(helpTipsOff()).toBe(false);
+    expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
+  });
+
+  it("saves an explicit tips choice when browser policy refuses Web Locks", async () => {
+    vi.stubGlobal("navigator", {
+      locks: { request: () => Promise.reject(new DOMException("Unavailable in this context", "SecurityError")) },
+    });
+    const preferences = vi.fn(async (body?: Record<string, unknown>) => account(body ?? { tipsOff: true }));
+    mount(preferences);
+    await waitFor(() => expect(helpTipsOff()).toBe(true));
+    vi.useFakeTimers();
+    act(() => setHelpTipsOff(false));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(preferences.mock.calls.map(([body]) => body)).toEqual([undefined, { tipsOff: false }]);
+    expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
+  });
+
+  it("scrubs the account-linked pending preference at explicit sign-out and keeps the device setting", async () => {
+    const call = vi.fn(async (body?: Record<string, unknown>) => {
+      if (body) throw new Error("Preference save failed");
+      return account({ tipsOff: false });
+    });
+    const original = mount(call);
+    await waitFor(() => expect(call).toHaveBeenCalledTimes(1));
+    vi.useFakeTimers();
+    act(() => setHelpTipsOff(true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(call.mock.calls[1]?.[0]).toEqual({ tipsOff: true });
+    original.unmount();
+    expect(clearWardFlowBrowserData([localStorage])).toContain("ward_flow_help_unsent");
+    expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
+    expect(helpTipsOff()).toBe(true);
   });
 
   it("does not upload a device tips choice made before sign-in", async () => {

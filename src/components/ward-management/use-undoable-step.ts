@@ -308,6 +308,9 @@ export function useUndoableStep({
         setTimeout(() => watchersRef.current.delete(watch), pending.undoToastMs ?? UNDO_WINDOW_TOAST_MS);
       }
       const limit = roleLimitReason(routeRole, undoType);
+      const pull = pending.outcome?.bedPull;
+      const undoAt =
+        offered.type === "RELEASE_PULL" && pull?.movementId === offered.movementId ? pull.at : nowRef.current;
       const toastId = sink.push({
         tone: "success",
         ...(limit
@@ -319,7 +322,7 @@ export function useUndoableStep({
               // Audit four #10: every Undo toast names its person, "<Act> for <person>".
               title: stepToastTitle(pending.success, pending.who),
               undo: {
-                until: undoWindowUntil(nowRef.current),
+                until: undoWindowUntil(undoAt),
                 durationMs: pending.undoToastMs ?? UNDO_WINDOW_TOAST_MS,
                 onUndo: () =>
                   takeBack(pending, build, watch, {
@@ -330,7 +333,7 @@ export function useUndoableStep({
             }),
       });
       // Re-walk 20 Nov 2026 (fault 1): and once the board clock passes the time it names.
-      if (!limit) noteUndoToastEnds(toastId, undoWindowEnds(nowRef.current));
+      if (!limit) noteUndoToastEnds(toastId, undoWindowEnds(undoAt));
       if (!limit) pending.onToastShown?.(toastId);
       // Item 4 (19 Nov 2026): this Undo closes itself once its journey records a later step.
       if (!limit)

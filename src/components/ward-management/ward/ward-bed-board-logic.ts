@@ -5,13 +5,15 @@ import type { BedItem } from "./ward-beds-matrix";
  * person fits, why a bed does not, and the sentence the board says. The engine still decides:
  * `PLACE_IN_BED` and `ACCEPT_REFERRAL` refuse anything these rules let through by mistake.
  */
-export type BoardPick =
+export type BoardPick = { name: string; umrn?: string } &
   /** A referral waiting for this ward's answer, placed with `ACCEPT_REFERRAL` and a bed number. */
-  | { kind: "referral"; referralId: string; name: string; secureBedNeeded: boolean; accepted?: boolean }
-  /** A person the coordinator referred to this ward, placed with `ACCEPT_IN_PRINCIPLE` and a bed number. */
-  | { kind: "movement"; movementId: string; name: string; secureBedNeeded: boolean }
-  /** A current stay moved to another bed with `PLACE_IN_BED`. */
-  | { kind: "stay"; admissionId: string; fromBed: number; name: string };
+  (
+    | { kind: "referral"; referralId: string; secureBedNeeded: boolean; accepted?: boolean }
+    /** A person the coordinator referred to this ward, placed with `ACCEPT_IN_PRINCIPLE` and a bed number. */
+    | { kind: "movement"; movementId: string; secureBedNeeded: boolean }
+    /** A current stay moved to another bed with `PLACE_IN_BED`. */
+    | { kind: "stay"; admissionId: string; fromBed: number }
+  );
 
 export type BoardBed = Pick<BedItem, "bedNumber" | "status" | "designation" | "heldFor" | "preparing">;
 

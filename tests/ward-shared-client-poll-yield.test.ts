@@ -20,6 +20,46 @@ const snapshot = (revision: number): SharedSnapshot => ({
 });
 const event = { type: "REQUEST_CAPACITY_REFRESH", role: "coordinator", now: 642, unitId: "ward-test" } as WardFlowEvent;
 
+it("keeps an explicit Retry pending until the in-flight refresh settles", async () => {
+  let finish: ((response: Response) => void) | undefined;
+  let view: SharedView | undefined;
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(Response.json({ snapshot: snapshot(1) }))
+    .mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+    );
+  const client = new SharedWorkspaceClient({
+    baseUrl: "https://example.test",
+    token: async () => "test",
+    changed: (next) => {
+      view = next;
+    },
+    fetch,
+  });
+  try {
+    await client.refresh();
+    const poll = client.refresh();
+    await vi.waitFor(() => expect(finish).toBeDefined());
+    let finished = false;
+    const retry = client.retry().then(() => {
+      finished = true;
+    });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(finished).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    finish!(Response.json({ snapshot: snapshot(2) }));
+    await Promise.all([poll, retry]);
+    expect(view?.snapshot?.revision).toBe(2);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  } finally {
+    client.dispose();
+  }
+});
+
 describe("a save does not wait behind a poll (#817)", () => {
   it("stops the poll in flight and sends the save at once", async () => {
     let view: SharedView | undefined;

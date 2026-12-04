@@ -105,3 +105,20 @@ export function checkSharedSnapshot(
     throw new Error("Access verification expired");
   return unchanged;
 }
+
+export function trackWorkspaceReads() {
+  let active: Promise<void> | null = null;
+  return {
+    get active() {
+      return active;
+    },
+    async track(read: Promise<void>) {
+      active = read;
+      try {
+        await read;
+      } finally {
+        if (active === read) active = null;
+      }
+    },
+  };
+}
