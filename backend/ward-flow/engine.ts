@@ -963,7 +963,7 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
       };
     }
   }
-  const alerts = actNowAlerts(alertWorld, at);
+  const alerts = actNowAlerts(alertWorld, at).filter((alert) => access.role !== "officer" || !alert.ended);
   // L17-1: an accepted bed waiting to be pulled is the coordinator's, or the accepting ward's own, as
   // the Alerts screen lists it (Q111, D-197 item 7). Other desks never hear it.
   const pullUnits =
@@ -981,18 +981,16 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
         alerts.splice(index, 1);
   }
   if (access.role === "officer") {
-    // L17-3: the officer's own copy drops closed journeys, so a cancelled or stopped job is read from
-    // the whole record, limited to the officer's service exactly as its open jobs are. Ids only.
+    // L17-3: the officer's copy follows the current job, so derive ended jobs from the whole
+    // record using each cancellation's own destination.
     const inService = officerJobInService(world.state, access.scope, getWardPlaceLookup(world.state.units));
     const movements = new Map<string, (typeof world.state.movements)[number]>(
       world.state.movements.map((movement) => [movement.id, movement]),
     );
-    const seen = new Set(alerts.map((alert) => alert.id));
     for (const alert of jobAlerts(world.state, worldNow(world, at))) {
       const movement = alert.movementId === undefined ? undefined : movements.get(alert.movementId);
-      // A cancelled job whose movement stays open is already in the scoped list: never add it twice.
-      if (alert.id.includes(":ended:") && movement !== undefined && inService(movement) && !seen.has(alert.id))
-        alerts.push({ id: alert.id, site: null, kind: alert.kind });
+      if (alert.ended && movement !== undefined && inService(movement, alert))
+        alerts.push({ id: alert.id, site: null, kind: alert.kind, ended: alert.ended });
     }
   }
   // A ward desk also hears a Pull now that asks it (D-329 item 3); no other desk does.
@@ -1231,7 +1229,7 @@ function refusalReason(reason: unknown): string {
 /** Must match the bell's row id (`acceptedPullTaskRows`, `ward-alerts-figures.ts`). */
 const ACCEPTED_PULL_ID_PREFIX = "accepted-pull-";
 
-export type PushAlert = { id: string; site: string | null; kind: "act-now" | RoleAlertKind };
+export type PushAlert = { id: string; site: string | null; kind: "act-now" | RoleAlertKind; ended?: true };
 
 export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
   if (!validWorld(world)) return [];
@@ -1268,7 +1266,12 @@ export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
       site: (referral.originSiteCode ? siteByOrigin.get(referral.originSiteCode) : undefined) ?? null,
       kind: "act-now" as const,
     })),
-    ...jobAlerts(state, now).map((alert) => ({ id: alert.id, site: siteOf(alert.movementId), kind: alert.kind })),
+    ...jobAlerts(state, now).map((alert) => ({
+      id: alert.id,
+      site: siteOf(alert.movementId),
+      kind: alert.kind,
+      ...(alert.ended && { ended: alert.ended }),
+    })),
     ...communityAlerts(state, now).map((alert) => ({ id: alert.id, site: null, kind: alert.kind })),
     // D-329 item 3: a Pull now is on the asked ward's phone as soon as it is sent. Push only.
     ...pullNowSentAlerts(state, now).map((alert) => ({

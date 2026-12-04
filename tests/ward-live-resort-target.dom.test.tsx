@@ -117,6 +117,34 @@ it.each([
   expect(open).toHaveBeenCalledTimes(opens ? 1 : 0);
 });
 
+it.each([
+  { name: "retains a press when the focused button moves and blurs", blurWindow: false, opens: 1 },
+  { name: "cancels a press when the browser window loses focus", blurWindow: true, opens: 0 },
+])("$name", ({ blurWindow, opens }) => {
+  const open = vi.fn();
+  render(
+    <div>
+      <button type="button" onPointerDown={holdLiveRowPress} onClick={open}>
+        Intended record
+      </button>
+      <button type="button">Other record</button>
+    </div>,
+  );
+  const intended = screen.getByRole("button", { name: "Intended record" });
+  const other = screen.getByRole("button", { name: "Other record" });
+  let rowTop = 0;
+  vi.spyOn(intended, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, rowTop, 100, 20));
+  const pointer = { pointerId: 1, isPrimary: true, button: 0, clientX: 10, clientY: 10 };
+  fireEvent.pointerDown(intended, pointer);
+  intended.focus();
+  // A browser blurs a focused node when a keyed move temporarily removes it.
+  intended.parentElement!.append(intended);
+  fireEvent.blur(blurWindow ? window : intended);
+  rowTop = 40;
+  fireEvent.pointerUp(other, pointer);
+  expect(open).toHaveBeenCalledTimes(opens);
+});
+
 describe("ED board: a live re-sort under the finger", () => {
   const TARGET = "WF-029";
   const INSERTED = "WF-SYN-LIVE-ED" as const;

@@ -156,7 +156,10 @@ describe("RECORD_ED_OUTCOME — P1-4 (Ward Lead audit, 2026-09-17): tells the wa
     const officerNotice = after.notices.find((n) => n.kind === "transport_cancelled_officer");
     expect(officerNotice, "the transport officer must be told the booked job is cancelled").toBeDefined();
     expect(officerNotice?.to).toEqual({ role: "officer" });
-    expect(officerNotice?.about).toEqual({ movementId: "WF-009" });
+    expect(officerNotice?.about).toEqual({
+      movementId: "WF-009",
+      transportCancellation: { originEdId: "peel-ed", destinationUnitId: "rph-adult-secure" },
+    });
   });
 
   it("tells a ward still holding a live, unaccepted request that it has been dropped", () => {

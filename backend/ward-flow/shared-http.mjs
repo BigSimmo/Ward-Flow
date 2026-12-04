@@ -879,7 +879,15 @@ export function createSharedHandler({
         Array.isArray(body.event) ||
         typeof body.event.type !== "string" ||
         body.event.type.length > 100 ||
-        (body.reply !== undefined && body.reply !== "revision") ||
+        (body.reply !== undefined &&
+          body.reply !== "revision" &&
+          // Older servers refuse this selector before a write. They would otherwise accept the
+          // command and ignore clearUrgentFlag, which can leave the movement flagged.
+          !(
+            body.reply === "atomic-urgency" &&
+            body.event.type === "CHANGE_URGENCY" &&
+            body.event.clearUrgentFlag === true
+          )) ||
         (body.seen !== undefined && !validSeen(body.seen)) ||
         // H1: the board minute the person acted at, sent beside the command by newer apps.
         (body.actedAt !== undefined && !Number.isSafeInteger(body.actedAt))

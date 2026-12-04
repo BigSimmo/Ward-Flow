@@ -1,5 +1,6 @@
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
+import { LEGACY_ATOMIC_URGENCY_REFUSAL } from "@/components/ward-management/ward-shared-pending-command";
 import { wardCommandFailure } from "@/components/ward-management/ward/use-ward-command-completion";
 
 /**
@@ -28,13 +29,39 @@ export function sendStepsInOrder(
   done: (failed: { index: number; failure: string } | undefined) => void,
   index = 0,
   release?: () => void,
-) {
+): void {
   const step = steps[index];
   if (step === undefined) {
     release?.();
     return done(undefined);
   }
   const next = (outcome: WardCommandOutcome | void) => {
+    if (
+      steps.length === 1 &&
+      step.type === "CHANGE_URGENCY" &&
+      step.clearUrgentFlag === true &&
+      outcome?.status === "refused" &&
+      outcome.message === LEGACY_ATOMIC_URGENCY_REFUSAL &&
+      outcome.isCurrent?.() !== false
+    ) {
+      // The previous server rejected the envelope before saving. Send the legacy sequence,
+      // keeping the urgent flag in place until the tier change is confirmed.
+      const changeTier = { ...step };
+      delete changeTier.clearUrgentFlag;
+      const clearFlag = {
+        type: "CLEAR_MOVEMENT_URGENT_FLAG" as const,
+        role: step.role,
+        now: step.now,
+        movementId: step.movementId,
+      };
+      return sendStepsInOrder(dispatch, [changeTier, clearFlag], (failed) =>
+        done(
+          failed?.index === 1
+            ? { index, failure: `Urgency tier recorded. Clearing the urgent flag was not confirmed. ${failed.failure}` }
+            : failed,
+        ),
+      );
+    }
     const failure = wardCommandFailure(outcome ?? undefined);
     if (failure) {
       release?.();

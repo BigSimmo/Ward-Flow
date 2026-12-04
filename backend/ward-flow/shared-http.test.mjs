@@ -502,11 +502,24 @@ test("scoped deltas are opt-in and a cursor cannot cross a role, session or scop
   revision = 34;
   assert.deepEqual((await read(path)).snapshot, full());
 });
-test("a command may ask for a revision-only reply, and nothing else", async () => {
+test("a command may ask for a revision-only reply", async () => {
   const { calls, handler } = setup();
   await handler(request("/commands", { ...body, reply: "revision" }));
   assert.deepEqual(calls.at(-1).at(-1), { revisionOnly: true, view: { ...STATEWIDE_VIEW, actorId: coordinator } });
   assert.equal((await handler(request("/commands", { ...body, reply: "everything" }))).status, 400);
+});
+test("the atomic urgency selector admits only the combined change and sends a full reply", async () => {
+  const { calls, handler } = setup();
+  const event = { type: "CHANGE_URGENCY", role: "coordinator", movementId: "MV-test", urgency: 2 };
+  const command = { ...body, reply: "atomic-urgency" };
+  assert.equal((await handler(request("/commands", command))).status, 400);
+  assert.equal((await handler(request("/commands", { ...command, event }))).status, 400);
+  assert.equal(calls.length, 0);
+
+  const combined = { ...event, clearUrgentFlag: true };
+  assert.equal((await handler(request("/commands", { ...command, event: combined }))).status, 409);
+  assert.deepEqual(calls[0][3], combined);
+  assert.equal(calls[0][4].revisionOnly, false);
 });
 test("a command may say which records its popups saw at a later revision (CS-19 follow-up)", async () => {
   const { calls, handler } = setup();

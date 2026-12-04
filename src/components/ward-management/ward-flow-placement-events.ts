@@ -1,4 +1,5 @@
 import { type AuditDecision } from "./ward-audit";
+import { cancelRetainedTransport } from "./ward-transport-cancellation";
 import { emptyCareJourney } from "./ward-care-journey";
 import {
   lacksObservationStaff,
@@ -688,12 +689,9 @@ export function reducePlacementEvent(
           ? {
               acceptedUnitId: undefined,
               referredUnitIds: [],
-              ...(movement.transport && movement.transport.cancelledAt === undefined
+              ...(movement.transport
                 ? {
-                    transport: {
-                      ...movement.transport,
-                      cancelledAt: event.now,
-                    },
+                    transport: cancelRetainedTransport(movement.transport, event.now, movement.acceptedUnitId),
                   }
                 : {}),
             }
@@ -746,10 +744,7 @@ export function reducePlacementEvent(
         ...movement,
         admissionId: undefined,
         heldBedNumber: undefined,
-        transport: {
-          ...movement.transport,
-          cancelledAt: event.now,
-        },
+        transport: cancelRetainedTransport(movement.transport, event.now, movement.acceptedUnitId),
         closure: {
           at: event.now,
           outcome: "did_not_proceed",

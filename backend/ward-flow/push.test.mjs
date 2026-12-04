@@ -147,7 +147,8 @@ test("an officer's jobs and a team's updates get their own words, with no record
     { id: "job:WF-005:abc", site: "Peel Health Campus", kind: "job" },
     { id: "job:WF-006:def", site: "Peel Health Campus", kind: "job" },
   ]);
-  assert.equal(jobs.title, "BedChart: 2 new, changed or cancelled transport jobs");
+  assert.equal(jobs.title, "BedChart: 2 new or changed transport jobs");
+  assert.equal(jobs.endedJobs, undefined);
   assert.equal(jobs.url, OFFICER_PATH);
   const updates = pushPayload([{ id: "admitted:AD-01", site: null, kind: "community" }]);
   assert.equal(updates.title, "BedChart: 1 update for your team");
@@ -155,6 +156,28 @@ test("an officer's jobs and a team's updates get their own words, with no record
   for (const payload of [jobs, updates])
     for (const value of ["WF-005", "WF-006", "AD-01", "job:", "admitted:"])
       assert.equal(JSON.stringify(payload).includes(value), false, `payload must not contain ${value}`);
+});
+
+test("an ended job sends only a count alongside the title understood by older workers (L17-3)", () => {
+  assert.deepEqual(
+    pushPayload([
+      {
+        id: "job:synthetic-record:ended:hash",
+        site: null,
+        kind: "job",
+        ended: true,
+        reason: "provider_unavailable",
+        cadNumber: "SYNTHETIC-CAD",
+      },
+    ]),
+    {
+      title: "BedChart: 1 new or changed transport job",
+      body: "BedChart network. Open Transport jobs to review. Synthetic demo data.",
+      url: OFFICER_PATH,
+      tag: "ward-flow-jobs",
+      endedJobs: 1,
+    },
+  );
 });
 
 test("M158: a red alert, a transport job and a team update each use their own slot and topic, name-free", async () => {

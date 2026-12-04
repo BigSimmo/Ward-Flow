@@ -37,6 +37,23 @@ export type EventLogEntry = {
   happenedAt?: Instant;
 };
 
+/** Matches the provider: keep the newest entries and advance sequence past dropped ones. */
+const MAX_SHARED_EVENT_LOG_ENTRIES = 1000;
+
+export function appendSharedCommandLog(
+  previous: readonly EventLogEntry[] = [],
+  event: WardFlowEvent,
+  accepted: boolean,
+  offlineNote: unknown,
+): EventLogEntry[] {
+  const logged = {
+    ...eventLogEntryFor(event, accepted),
+    ...enteredOfflineLog(accepted ? offlineNote : undefined),
+    sequence: (previous.at(-1)?.sequence ?? -1) + 1,
+  };
+  return [...previous.slice(-(MAX_SHARED_EVENT_LOG_ENTRIES - 1)), logged];
+}
+
 /** History's note on a step that waited: "entered offline, sent 10:45". */
 export function enteredOfflineNote(sentAt: Instant, now: Instant): string {
   return `entered offline, sent ${formatInstantWithDay(sentAt, now)}`;

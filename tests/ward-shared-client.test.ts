@@ -5,9 +5,11 @@ import {
   type SharedView,
 } from "../src/components/ward-management/ward-shared-client";
 import type { WardFlowEvent } from "../src/components/ward-management/ward-flow-events";
-import { seedWardFlowStateAt } from "../src/components/ward-management/ward-flow-reducer";
+import { seedWardFlowStateAt, wardFlowReducer } from "../src/components/ward-management/ward-flow-reducer";
 import { eventLogEntryFor } from "../src/components/ward-management/ward-event-log";
 import { WardAuthError } from "../src/components/ward-management/ward-supabase-auth";
+import { sendStepsInOrder } from "../src/components/ward-management/coordinator/send-steps-in-order";
+import { readCommandRecovery } from "../src/components/ward-management/ward-command-recovery";
 
 const state = JSON.parse(JSON.stringify(seedWardFlowStateAt(0))) as SharedSnapshot["payload"]["state"];
 const snapshot = (revision: number): SharedSnapshot => ({
@@ -17,6 +19,205 @@ const snapshot = (revision: number): SharedSnapshot => ({
   payload: { version: 1, state, dayZero: "2026-10-07T00:00:00Z", startedAt: "2026-10-07T10:00:00Z" },
 });
 const event = { type: "REQUEST_CAPACITY_REFRESH", role: "coordinator", now: 642, unitId: "ward-test" } as WardFlowEvent;
+
+it.each(["current", "previous", "refusal"] as const)(
+  "saves a tier and clears its flag only with a verified write path (%s server)",
+  async (server) => {
+    const movement = state.movements.find(({ closure }) => !closure)!;
+    let board: SharedSnapshot["payload"]["state"] = {
+      ...state,
+      movements: state.movements.map((row) => (row.id === movement.id ? { ...row, flaggedUrgent: true } : row)),
+    };
+    let revision = 1;
+    const writes: { reply?: string; event: WardFlowEvent }[] = [];
+    const observed: { tier: number; flagged: boolean | undefined }[] = [];
+    const authority = { actorId: "synthetic-actor", access: { role: "coordinator", scope: { kind: "statewide" } } };
+    const currentSnapshot = () => ({
+      ...snapshot(revision),
+      accessContext: "a".repeat(64),
+      payload: { ...snapshot(revision).payload, state: board },
+    });
+    const client = new SharedWorkspaceClient({
+      baseUrl: "https://example.test",
+      token: async () => "synthetic-token",
+      authenticatedActorId: () => authority.actorId,
+      changed: () => undefined,
+      fetch: async (_url, options) => {
+        if (!options?.body) return Response.json({ ...authority, snapshot: currentSnapshot() });
+        const command = JSON.parse(options.body as string) as (typeof writes)[number];
+        writes.push(command);
+        // The previous server rejects an unknown reply selector before calling its command store.
+        if (server === "previous" && command.reply === "atomic-urgency")
+          return Response.json(
+            { error: "A synthetic command, command ID and valid revision are required" },
+            { status: 400 },
+          );
+        if (server === "refusal") return Response.json({ error: "Synthetic change refused" }, { status: 422 });
+        board = wardFlowReducer(board, command.event);
+        const row = board.movements.find(({ id }) => id === movement.id)!;
+        observed.push({ tier: row.urgency, flagged: row.flaggedUrgent });
+        revision++;
+        return Response.json({ ...authority, snapshot: currentSnapshot() });
+      },
+    });
+    const tier = movement.urgency === 3 ? 2 : 3;
+    try {
+      await client.refresh();
+      const result = await new Promise((done) =>
+        sendStepsInOrder(
+          client.dispatch,
+          [
+            {
+              type: "CHANGE_URGENCY",
+              role: "coordinator",
+              now: event.now,
+              movementId: movement.id,
+              urgency: tier,
+              clearUrgentFlag: true,
+            },
+          ],
+          done,
+        ),
+      );
+      expect(writes[0]).toMatchObject({ reply: "atomic-urgency", event: { clearUrgentFlag: true } });
+      if (server === "refusal") {
+        expect(result).toMatchObject({ index: 0 });
+        expect(writes).toHaveLength(1);
+        expect(observed).toEqual([]);
+      } else if (server === "previous") {
+        expect(result).toBeUndefined();
+        expect(writes.map((write) => write.event.type)).toEqual([
+          "CHANGE_URGENCY",
+          "CHANGE_URGENCY",
+          "CLEAR_MOVEMENT_URGENT_FLAG",
+        ]);
+        expect(writes[1]?.event).not.toHaveProperty("clearUrgentFlag");
+        expect(observed).toEqual([
+          { tier, flagged: true },
+          { tier, flagged: false },
+        ]);
+      } else {
+        expect(result).toBeUndefined();
+        expect(writes).toHaveLength(1);
+        expect(observed).toEqual([{ tier, flagged: false }]);
+      }
+    } finally {
+      client.dispose();
+    }
+  },
+);
+
+it.each(["saved", "not saved"] as const)(
+  "settles the original urgency command when a resumed request reaches a previous server (%s)",
+  async (outcome) => {
+    const movement = state.movements.find(({ closure }) => !closure)!;
+    const tier = movement.urgency === 3 ? 2 : 3;
+    const change: WardFlowEvent = {
+      type: "CHANGE_URGENCY",
+      role: "coordinator",
+      now: event.now,
+      movementId: movement.id,
+      urgency: tier,
+      clearUrgentFlag: true,
+    };
+    let board: SharedSnapshot["payload"]["state"] = {
+      ...state,
+      movements: state.movements.map((row) => (row.id === movement.id ? { ...row, flaggedUrgent: true } : row)),
+    };
+    const access = { role: "coordinator", scope: { kind: "statewide" } };
+    const recovery = new Map<string, string>();
+    const recoveryStorage = {
+      getItem: (key: string) => recovery.get(key) ?? null,
+      setItem: (key: string, value: string) => void recovery.set(key, value),
+      removeItem: (key: string) => void recovery.delete(key),
+    };
+    const requests: { commandId: string; reply?: string; event: WardFlowEvent }[] = [];
+    const receipts: string[] = [];
+    let view: SharedView | undefined;
+    let revision = 1;
+    const client = new SharedWorkspaceClient({
+      baseUrl: "https://example.test",
+      token: async () => "synthetic-token",
+      authenticatedActorId: () => "synthetic-actor",
+      recoveryStorage,
+      changed: (next) => {
+        view = next;
+      },
+      fetch: async (url, init) => {
+        const path = new URL(String(url));
+        if (path.pathname === "/v1/workspace/receipt") {
+          receipts.push(path.search);
+          return Response.json({
+            receipt:
+              outcome === "saved"
+                ? { outcome: "accepted", commandRevision: revision }
+                : receipts.length === 1
+                  ? null
+                  : { outcome: "refused", commandRevision: 0 },
+          });
+        }
+        if (!init?.body)
+          return Response.json({
+            actorId: "synthetic-actor",
+            access,
+            accessUntil: Date.now() + 60_000,
+            receiptScope: "synthetic-scope",
+            snapshot: {
+              ...snapshot(revision),
+              accessContext: "a".repeat(64),
+              payload: { ...snapshot(revision).payload, state: board },
+            },
+          });
+        const command = JSON.parse(String(init.body)) as (typeof requests)[number];
+        requests.push(command);
+        if (requests.length === 1) {
+          if (outcome === "saved") {
+            board = wardFlowReducer(board, command.event);
+            revision++;
+          }
+          throw new Error("Synthetic lost acknowledgement before the backend switched");
+        }
+        return Response.json(
+          { error: "A synthetic command, command ID and valid revision are required" },
+          { status: 400 },
+        );
+      },
+    });
+    try {
+      await client.refresh();
+      const completion = await client.dispatch(change);
+      expect(completion.status).toBe("failed");
+      await vi.waitFor(() => expect(view?.status).toBe("unavailable"));
+      expect(readCommandRecovery(recoveryStorage).entries).toMatchObject([
+        { commandId: completion.commandId, phase: "sent" },
+      ]);
+
+      await client.retry();
+      if (outcome === "not saved") {
+        expect(view).toMatchObject({
+          status: "unavailable",
+          unconfirmedSave: true,
+          error: expect.stringContaining("Press Retry"),
+        });
+        expect(readCommandRecovery(recoveryStorage).entries).toHaveLength(1);
+        await client.retry();
+      }
+      expect(await completion.confirmation).toMatchObject({ status: outcome === "saved" ? "accepted" : "refused" });
+      await vi.waitFor(() => expect(view?.status).toBe("ready"));
+      expect(view?.recovery).toContain(`The urgency change was ${outcome}.`);
+      expect(readCommandRecovery(recoveryStorage).entries).toEqual([]);
+      expect(requests).toHaveLength(outcome === "saved" ? 2 : 3);
+      expect(requests).toEqual(Array(requests.length).fill(requests[0]));
+      expect(receipts).toEqual(Array(requests.length - 1).fill(`?commandId=${completion.commandId}&settle=1`));
+      expect(view?.snapshot?.payload.state.movements.find(({ id }) => id === movement.id)).toMatchObject({
+        urgency: outcome === "saved" ? tier : movement.urgency,
+        flaggedUrgent: outcome !== "saved",
+      });
+    } finally {
+      client.dispose();
+    }
+  },
+);
 
 it("adopts a delta on its raw board, removes old rows and falls back on an invalid delta", async () => {
   const context = "a".repeat(64);

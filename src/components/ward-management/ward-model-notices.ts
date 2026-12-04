@@ -188,6 +188,8 @@ export type Notice = {
     referralId?: string;
     patientId?: PatientId;
     unitId?: string;
+    /** Scope of an officer's historical cancellation, independent of the current job. */
+    transportCancellation?: { originEdId?: string; sourceUnitId?: string; destinationUnitId?: string };
   };
   kind: NoticeKind;
   /** The words a person reads — TRUE READ ALONE, and never re-derived; see this type's own header

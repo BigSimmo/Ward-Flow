@@ -1,4 +1,5 @@
 import { INBOX_CATEGORIES } from "./ward-inbox-reducer";
+import { cancelRetainedTransport, officerTransportCancellationAbout } from "./ward-transport-cancellation";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import { lockedBedsFree, numberedBedKind, openBedsFree } from "./ward-bed-designation";
 import { chooseBedNumber, endPreparationForSeatedBed } from "./ward-bed-numbers";
@@ -1157,6 +1158,7 @@ export function reduceTransportEvent(
             reason: event.reason,
             transportId: cancelledTransport.id,
             cadNumber: cancelledTransport.cadNumber,
+            unitId: movement.acceptedUnitId,
           },
         ],
         // No entry appended: `stage` never moves here, so a transition would misstate this
@@ -1205,7 +1207,7 @@ export function reduceTransportEvent(
           state.notices.length,
           "transport_cancelled_officer",
           { role: "officer" },
-          { movementId: movement.id },
+          officerTransportCancellationAbout(movement, state.admissions, movement.acceptedUnitId),
           `Transport for ${movement.id} was cancelled (${event.reason.replace(/_/g, " ")}); ${cancelledNote}`,
         ),
       ];
@@ -1276,11 +1278,7 @@ export function reduceTransportEvent(
       const stopped: Movement = {
         ...movement,
         transport: {
-          ...stoppedTransport,
-          // `cancelledAt` is the general "this job is over" signal other readers understand; the
-          // `stopped*` fields record who stopped it, why and where the patient is. See
-          // `TransportJob`.
-          cancelledAt: event.now,
+          ...cancelRetainedTransport(stoppedTransport, event.now, movement.acceptedUnitId),
           stoppedAt: event.now,
           stoppedBy: event.role,
           stopReason: event.reason,
@@ -1306,7 +1304,7 @@ export function reduceTransportEvent(
           state.notices.length,
           "transport_stopped_officer",
           { role: "officer" },
-          { movementId: movement.id },
+          officerTransportCancellationAbout(movement, state.admissions, movement.acceptedUnitId),
           `Transport for ${movement.id} was stopped (${event.reason}). Where the patient is now: ${event.whereabouts}.`,
         ),
       ];
