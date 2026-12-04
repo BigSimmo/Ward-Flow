@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**903 rulings/items extracted, across 43 of 44 files.**
+**904 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 653 distinct IDs
+## ID index — 654 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -512,6 +512,7 @@ safe global key across 30 files.
 | `D-348` | `decisions.md`:3665 | D-348. Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary (4 December 2026) |
 | `D-349` | `decisions.md`:3673 | D-349. Release guard and shared-device Help decisions (4 December 2026) |
 | `D-350` | `decisions.md`:3681 | D-350. Wording fixes approved, and the rollback check fix (4 December 2026) |
+| `D-351` | `decisions.md`:3690 | D-351. Triage form suggestions removed for the TGA exclusions (5 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -820,7 +821,7 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-341 item(s):
+342 item(s):
 
 - `D-1` — line 370, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
 - `D-2` — line 374, heading: "D-2. Railway is disconnected"
@@ -1163,6 +1164,7 @@ safe global key across 30 files.
 - `D-348` — line 3665, heading: "D-348. Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary (4 December 2026)"
 - `D-349` — line 3673, heading: "D-349. Release guard and shared-device Help decisions (4 December 2026)"
 - `D-350` — line 3681, heading: "D-350. Wording fixes approved, and the rollback check fix (4 December 2026)"
+- `D-351` — line 3690, heading: "D-351. Triage form suggestions removed for the TGA exclusions (5 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 

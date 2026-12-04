@@ -3686,3 +3686,12 @@ The next free number is D-350.
 - **Also recorded:** the regulatory page now names exclusion items 14G and 14J, the rule that every feature must meet them, the TGA guidance of 16 March 2026, and the triage form's suggestion chips as the adviser's first question (D-347). Synthetic data only.
 
 The next free number is D-351.
+
+## D-351. Triage form suggestions removed for the TGA exclusions (5 December 2026)
+
+- **Date:** 5 December 2026, about 6:19 am AWST (22:19 UTC, 4 December). **Decided by:** Josh, on two decision cards in the thread "Run the four remaining audits".
+- **Removed ("Remove them"):** the triage form's "Suggested from mental state" buttons (risk factors offered from mental state phrases) and "Suggested from risk flags" buttons (problems offered from marked risk), and the follow-up line "Consider a follow-up contact within 72 hours. You choose."
+- **Also removed ("Remove them too"):** the urgency hint "Hint: flags include … Consider A or B. You choose." and the review hint "Urgency A/B: consider the earliest risk review. You choose."
+- **Why:** audit 15 (TGA status, 4 December) found that the TGA excludes software for hospital bed management (item 14G) and clinical workflow (item 14J), but every feature must meet the exclusion, and the TGA's own "not excluded" example is admissions software that gives "recommendations and suggestions". The clinician still picks every risk, problem, urgency and follow-up from the same lists. `tests/ward-never-build-drift-guard.test.ts` keeps the wording from coming back. Synthetic data only.
+
+The next free number is D-352.

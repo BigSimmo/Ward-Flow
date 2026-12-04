@@ -8,13 +8,13 @@ import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-valu
  *   adds a line that is already there, so adding again is safe.
  * - Means safety: shown when Plan or intent, or Access to means, is marked present. An unanswered
  *   row reads "Not asked yet"; unmarked never means No.
- * - Follow-up: for an outcome other than Accepted. The hint suggests; it never chooses.
+ * - Follow-up: for an outcome other than Accepted. No hint suggests a window (D-351: removed for
+ *   the TGA "every feature" test); the clinician chooses.
  *
  * Every answer stays in React state; nothing here is recorded on signing. Synthetic data only.
  */
-import { recordExtrasFor } from "@/components/ward-management/patients/patient-record-extras";
 
-import { allFactors, type TextKey, type TriageState } from "./triage-risk-state";
+import { type TextKey, type TriageState } from "./triage-risk-state";
 import { isHeadingLine } from "./triage-risk-text";
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -293,18 +293,17 @@ export function meansPrefill(state: Pick<TriageState, "f" | "means" | "text">): 
 
 /**
  * The follow-up windows, read from the values register (D-186 item 16): synthetic until Josh signs
- * them. `hintHours` is the window the hint suggests; `soonHours` and `weekDays` name the other
- * choices; `recentDischargeDays` is how recent a hospital discharge brings the hint.
+ * them. `soonHours`, `hintHours` and `weekDays` name the three choices (the hint that once suggested
+ * `hintHours` was removed, D-351).
  */
-export const FOLLOW_UP_WINDOWS = {
+const FOLLOW_UP_WINDOWS = {
   soonHours: CLINICAL_VALUES.triageFollowUpSoon.value,
   hintHours: CLINICAL_VALUES.triageFollowUpHint.value,
   weekDays: CLINICAL_VALUES.triageFollowUpWeek.value,
-  recentDischargeDays: CLINICAL_VALUES.triageRecentDischarge.value,
 } as const;
 
 /**
- * Review question 6 (labelling only): true while any follow-up window the choices and the hint offer
+ * Review question 6 (labelling only): true while any follow-up window the choices offer
  * is unsigned in the values register, so the form marks them "Window not signed." as the see-by
  * window is marked. No value changes.
  */
@@ -328,57 +327,6 @@ const ACCEPTED = "Accepted";
 
 /** Follow-up shows for any chosen outcome other than Accepted. */
 export const followUpShown = (outcome: string | null) => outcome !== null && outcome !== ACCEPTED;
-
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const DAY = 86_400_000;
-
-/** "17 Aug 2026" as a calendar date, or null for anything less than a whole day, month and year. */
-function parseDay(text: string): Date | null {
-  const match = text.trim().match(/^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})$/);
-  if (!match) return null;
-  const month = MONTHS.indexOf(match[2].toLowerCase());
-  if (month === -1) return null;
-  const date = new Date(Number(match[3]), month, Number(match[1]));
-  return date.getDate() === Number(match[1]) ? date : null;
-}
-
-type EpisodeLike = { kind: string; end?: string };
-
-/**
- * Whole days since the most recent hospital discharge (an admission's end) within the window, or
- * null when there is none. A date in the future, or one typed without a day, is ignored.
- */
-export function daysSinceDischarge(episodes: readonly EpisodeLike[], today: Date): number | null {
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-  const days = episodes
-    .filter((e) => e.kind === "admission" && e.end)
-    .map((e) => parseDay(e.end ?? ""))
-    .filter((d): d is Date => d !== null)
-    .map((d) => Math.round((start - d.getTime()) / DAY))
-    .filter((n) => n >= 0 && n <= FOLLOW_UP_WINDOWS.recentDischargeDays);
-  return days.length ? Math.min(...days) : null;
-}
-
-/** The record's recent hospital discharge for a person, read from the synthetic record extras. */
-export const recentDischargeFor = (patientId: string, today: Date) =>
-  daysSinceDischarge(recordExtrasFor(patientId)?.episodes ?? [], today);
-
-/** Any current risk factor marked present. */
-const currentRiskMarked = (state: TriageState) => allFactors(state).some((f) => f.kind === "now" && f.mark === "y");
-
-/**
- * The follow-up hint, or null. It shows for a recent discharge or marked current risk, and stays
- * away once a choice at or inside the suggested window is made. It never chooses.
- */
-export function followUpHint(state: TriageState, dischargedDaysAgo: number | null): string | null {
-  if (!followUpShown(state.outcome)) return null;
-  if (state.followUp === "24h" || state.followUp === "72h") return null;
-  const consider = `Consider a follow-up contact within ${FOLLOW_UP_WINDOWS.hintHours} hours. You choose.`;
-  if (dischargedDaysAgo !== null)
-    return `Discharged from hospital ${dischargedDaysAgo === 1 ? "1 day" : `${dischargedDaysAgo} days`} ago. ${consider}`;
-  if (currentRiskMarked(state)) return `Current risk is marked. ${consider}`;
-  return null;
-}
 
 const FOLLOW_UP_NAME: Readonly<Record<string, string>> = Object.fromEntries(FOLLOW_UP_CHOICES);
 
