@@ -95,25 +95,44 @@ export function createPushDelivery({
         ? stored.rows[0].item_ids
         : engine.actNowAlerts(before, at).map((alert) => alert.id);
     const fresh = freshAlerts(previous, current);
-    if (!fresh.length) return false;
     const byRole = (await schemaVersion()) >= ACCESS_COVER_MIGRATION;
+    // L17-5: a desk's place can grow with no new red row network-wide (a movement moves into its
+    // ward), so a role-held desk is still checked. A reset world starts a new baseline, and a sweep
+    // (the same world as `before`) cannot change any place, so neither needs the desk pass.
+    const placeMayChange = byRole && !reset && before !== world;
+    if (!fresh.length && !placeMayChange) return false;
     // An item that left and came back red is announced again, as the open-tab notifier does.
-    const queued = await client.query(
-      `INSERT INTO ward_flow.push_deliveries(subscription_id, item_id) SELECT s.id, item FROM ward_flow.push_subscriptions s CROSS JOIN unnest($4::text[]) AS item WHERE s.workspace_id=$1 AND s.data_mode='prototype' AND s.revoked_at IS NULL${byRole ? " AND s.membership_id IS NULL" : ""} AND s.actor_id = ANY($2::uuid[]) AND ($3::uuid IS NULL OR s.actor_id <> $3::uuid) ON CONFLICT (subscription_id, item_id) DO UPDATE SET status='pending', attempts=0, last_attempt_at=NULL`,
-      // A bootstrap coordinator hears act-now rows only, never an officer's or a team's updates.
-      [
-        workspaceId,
-        push.coordinatorIds,
-        excludeActorId,
-        fresh.filter((alert) => alert.kind === "act-now").map((alert) => alert.id),
-      ],
-    );
+    const queued = !fresh.length
+      ? { rowCount: 0 }
+      : await client.query(
+          `INSERT INTO ward_flow.push_deliveries(subscription_id, item_id) SELECT s.id, item FROM ward_flow.push_subscriptions s CROSS JOIN unnest($4::text[]) AS item WHERE s.workspace_id=$1 AND s.data_mode='prototype' AND s.revoked_at IS NULL${byRole ? " AND s.membership_id IS NULL" : ""} AND s.actor_id = ANY($2::uuid[]) AND ($3::uuid IS NULL OR s.actor_id <> $3::uuid) ON CONFLICT (subscription_id, item_id) DO UPDATE SET status='pending', attempts=0, last_attempt_at=NULL`,
+          // A bootstrap coordinator hears act-now rows only, never an officer's or a team's updates.
+          [
+            workspaceId,
+            push.coordinatorIds,
+            excludeActorId,
+            fresh.filter((alert) => alert.kind === "act-now").map((alert) => alert.id),
+          ],
+        );
     let count = queued.rowCount;
     if (byRole) {
       // From 9, a device turned on from a desk held by membership hears that desk's own act-now
       // rows only: the fresh items its scoped workspace still shows. Desks are read a page at a
       // time, so none is ever left out, and each page's rows are queued in one statement.
       const freshIds = new Set(fresh.map((alert) => alert.id));
+      // L17-5: also the rows this desk's place did not hold at the last evaluation (scoped now minus
+      // scoped before, for the same access), so a row already red elsewhere that a movement carries
+      // into this ward, or that cover now reaches, is announced to the desk it newly belongs to.
+      const placeBefore = new Map();
+      const heldBefore = (access) => {
+        const key = JSON.stringify([access.role, access.scope]);
+        let held = placeBefore.get(key);
+        if (!held) {
+          held = new Set(engine.scopedActNowAlerts(before, access, at).map((alert) => alert.id));
+          placeBefore.set(key, held);
+        }
+        return held;
+      };
       let last = null;
       for (;;) {
         const { rows: desks } = await client.query(
@@ -127,8 +146,10 @@ export function createPushDelivery({
         for (const desk of desks) {
           const access = accesses.get(desk.id);
           if (!access) continue;
-          for (const alert of engine.scopedActNowAlerts(world, access, at))
-            if (freshIds.has(alert.id)) {
+          const scopedNow = engine.scopedActNowAlerts(world, access, at);
+          const held = placeMayChange && scopedNow.length ? heldBefore(access) : null;
+          for (const alert of scopedNow)
+            if (freshIds.has(alert.id) || (held && !held.has(alert.id))) {
               pairs.desks.push(desk.id);
               pairs.items.push(alert.id);
             }
