@@ -1,5 +1,6 @@
 "use client";
 
+import { holdLiveRowPress } from "../ward-live-row-press";
 import { WardPeekButton } from "@/components/ward-management/board/ward-peek";
 import { useState } from "react";
 import { useWardRecordActors } from "@/components/ward-management/shell/ward-access";
@@ -1296,6 +1297,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                         type="button"
                                         className={pageStyles.recordButton}
                                         aria-pressed={releaseId === release.id}
+                                        onPointerDown={holdLiveRowPress}
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           openReleaseOn(release.id, e.currentTarget, "milestones");
@@ -1374,6 +1376,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                         type="button"
                                         className={pageStyles.recordButton}
                                         aria-pressed={releaseId === release.id}
+                                        onPointerDown={holdLiveRowPress}
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           openReleaseOn(release.id, e.currentTarget, "milestones");

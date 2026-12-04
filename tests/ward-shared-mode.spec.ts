@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "playwright/test";
+import type { SharedSnapshot } from "@/components/ward-management/ward-shared-client-types";
+import { expect, test, type Locator, type Page } from "playwright/test";
 import {
   accounts,
   openDesk,
@@ -267,4 +268,133 @@ test("a desk that loses its network says it is not connected, then catches up wi
   await expect(queueRow(one.page)).toContainText(chosen, POLL);
   expect(await placementInert(one.page)).toBe(false);
   await expectNoReloadSince(one.page, "the network dropping and returning");
+});
+
+/** Audit 2 (#1565): intercept the synthetic workspace poll, not the gesture, to control its timing. */
+async function pressThroughSharedUpdate(
+  page: Page,
+  control: Locator,
+  rowSelector: string,
+  reorder: (state: SharedSnapshot["payload"]["state"]) => void,
+) {
+  await control.scrollIntoViewIfNeeded();
+  const box = await control.boundingBox();
+  expect(box).not.toBeNull();
+  const point = { x: box!.x + Math.min(6, box!.width / 2), y: box!.y + box!.height / 2 };
+  const original = await control.evaluate((node, selector) => {
+    const row = node.closest(selector);
+    return row?.id || row?.getAttribute("data-release-id") || row?.getAttribute("data-testid");
+  }, rowSelector);
+  expect(original).toBeDefined();
+  const atPointer = () =>
+    page.evaluate(
+      ({ x, y, selector }) => {
+        const row = document.elementFromPoint(x, y)?.closest(selector);
+        return row?.id || row?.getAttribute("data-release-id") || row?.getAttribute("data-testid") || null;
+      },
+      { ...point, selector: rowSelector },
+    );
+  expect(await atPointer()).toBe(original);
+  expect(await control.evaluate((node, { x, y }) => node.contains(document.elementFromPoint(x, y)), point)).toBe(true);
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  const workspace = (url: URL) => url.pathname === "/v1/workspace";
+  try {
+    await page.route(workspace, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const url = new URL(route.request().url());
+      const latest = Number(url.searchParams.get("since"));
+      url.searchParams.delete("since");
+      url.searchParams.delete("context");
+      const response = await route.fetch({ url: url.href });
+      expect(response.ok()).toBe(true);
+      const body = (await response.json()) as { snapshot: SharedSnapshot };
+      expect(body.snapshot).toBeDefined();
+      reorder(body.snapshot.payload.state);
+      body.snapshot.revision = Math.max(latest, body.snapshot.revision + 1);
+      await route.fulfill({ response, json: body });
+    });
+    // The old coordinates now hit another real row, while the intended control still exists.
+    await expect
+      .poll(async () => {
+        const hit = await atPointer();
+        return hit !== null && hit !== original;
+      }, POLL)
+      .toBe(true);
+    await expect(control).toBeVisible();
+  } finally {
+    await page.mouse.up();
+    await page.unroute(workspace);
+  }
+}
+
+test("live re-sort keeps a real pointer press on its intended person across four boards", async () => {
+  const { page } = one;
+  await test.step("ED", async () => {
+    await page.goto("/bedchart/ed/fsh-ed");
+    const target = "WF-029";
+    await pressThroughSharedUpdate(
+      page,
+      page.getByTestId(`ward-ed-row-name-${target}`),
+      "tr[data-origin-ed]",
+      (state) => {
+        const template = state.movements.find((item) => item.id === "WF-306")!;
+        const oldest = Math.min(...state.movements.map((item) => item.openedAt));
+        state.movements = [{ ...template, id: "WF-SYN-LIVE-ED", openedAt: oldest - 30 }, ...state.movements];
+      },
+    );
+    await expect(page.locator("tr[data-origin-ed][data-selected=true]")).toHaveAttribute(
+      "data-testid",
+      `ward-ed-patient-${target}`,
+    );
+  });
+  await test.step("Referrals", async () => {
+    await page.goto("/bedchart/referrals");
+    const target = "RF-005";
+    await pressThroughSharedUpdate(
+      page,
+      page.getByTestId(`ward-referral-board-select-${target}`),
+      "tr[data-referral-id]",
+      (state) => {
+        const template = state.referrals.find((item) => item.id === "RF-015")!;
+        const oldest = Math.min(...state.referrals.map((item) => item.raisedAt));
+        state.referrals = [{ ...template, id: "RF-SYN-LIVE", urgency: 1, raisedAt: oldest - 30 }, ...state.referrals];
+      },
+    );
+    await expect(
+      page.getByTestId("ward-referral-detail").getByTestId(`ward-referral-inspector-priority-${target}`),
+    ).toBeVisible();
+  });
+  await test.step("Ward", async () => {
+    await page.goto("/bedchart/board/rph-adult-secure");
+    const target = page.locator("#ward-board-tile-AD-RPHS-11");
+    await pressThroughSharedUpdate(page, target, "[data-testid=ward-board-beds] button[id]", (state) => {
+      const template = state.admissions.find((item) => item.id === "AD-RPHS-15")!;
+      const oldest = Math.min(
+        ...state.admissions.filter((item) => item.unitId === template.unitId).map((item) => item.arrivedAt ?? Infinity),
+      );
+      state.admissions = [{ ...template, id: "AD-SYN-LIVE", arrivedAt: oldest - 43200 }, ...state.admissions];
+    });
+    await expect(page.getByTestId("ward-board-beds").locator("button[aria-pressed=true]")).toHaveAttribute(
+      "id",
+      (await target.getAttribute("id")) ?? "",
+    );
+    await expect(page.getByTestId("ward-board-detail")).toBeVisible();
+  });
+  await test.step("Discharges", async () => {
+    await page.goto("/bedchart/discharges");
+    const target = page.getByTestId("ward-discharge-group-expected").locator("tr[data-release-id]").nth(1);
+    await expect(target).toBeVisible();
+    const id = await target.getAttribute("data-release-id");
+    const original = page.locator(`tr[data-release-id="${id}"]`);
+    await pressThroughSharedUpdate(page, original.getByRole("button").first(), "tr[data-release-id]", (state) => {
+      const expected = state.bedReleases.filter((item) => item.state === "expected");
+      const oldest = Math.min(...expected.map((item) => item.expectedAt));
+      state.bedReleases = [
+        { ...expected[0]!, id: "derived-expected-SYN-LIVE", expectedAt: oldest - 60 },
+        ...state.bedReleases,
+      ];
+    });
+    await expect(page.locator("tr[data-release-id][data-selected=true]")).toHaveAttribute("data-release-id", id!);
+  });
 });

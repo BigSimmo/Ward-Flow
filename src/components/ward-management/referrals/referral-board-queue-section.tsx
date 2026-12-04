@@ -1,5 +1,6 @@
 "use client";
 
+import { holdLiveRowPress } from "../ward-live-row-press";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { type Instant } from "@/components/ward-management/ward-clock";
@@ -214,6 +215,7 @@ export function QueuedSection({
                           className={a.rowSelect}
                           data-testid={`ward-referral-board-select-${referral.id}`}
                           aria-pressed={selected}
+                          onPointerDown={holdLiveRowPress}
                           onClick={(event) => {
                             event.stopPropagation();
                             onSelect(referral.id);
@@ -383,6 +385,7 @@ export function QueuedSection({
                     className={a.cardButton}
                     data-testid={`ward-referral-board-card-select-${referral.id}`}
                     aria-pressed={selected}
+                    onPointerDown={holdLiveRowPress}
                     onClick={() => onSelect(referral.id)}
                   >
                     <span

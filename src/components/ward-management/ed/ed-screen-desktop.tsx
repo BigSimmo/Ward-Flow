@@ -3,6 +3,7 @@
 // The ED screen's wider-screen board row: one row of the full board table, read-only, with one Next
 // button and every edit in the person sheet. Split out of `ed-screen.tsx` unchanged (fix list 2.5
 // and 9.6, 15 Oct 2026).
+import { holdLiveRowPress } from "../ward-live-row-press";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
@@ -259,6 +260,7 @@ export function renderEdBoardTableRow(
           <button
             type="button"
             className={styles.a2Name}
+            onPointerDown={holdLiveRowPress}
             onClick={openSheet}
             title={`View patient details for ${patientInfo.formalName}`}
             data-testid={`ward-ed-row-name-${movement.id}`}
