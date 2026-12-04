@@ -31,7 +31,7 @@ function fixture(
         localHooksPath?: string;
         chainGlobal?: boolean;
         chainLocal?: boolean;
-        env?: NodeJS.ProcessEnv;
+        env?: Record<string, string | undefined>;
         repoHooksMode?: number;
       },
 ) {
@@ -66,7 +66,7 @@ function fixture(
     HOME: home,
     XDG_CONFIG_HOME: join(home, ".config"),
     GIT_CONFIG_NOSYSTEM: "1",
-    ...options.env,
+    ...(options.env ?? {}),
   };
   delete env.GIT_CONFIG_GLOBAL;
   if (!options.env || options.env.WARDFLOW_KEEP_HOOKSPATH === undefined) {
@@ -135,6 +135,24 @@ describe("install-git-hooks and a machine-wide hooks folder", () => {
     expect(result.stdout).toContain(
       `leaving local core.hooksPath (${localDir}) in place because it already runs .githooks`,
     );
+  });
+
+  it("still installs .githooks when hooks only mention .githooks in a comment", () => {
+    const root = mkdtempSync(join(tmpdir(), "ward-install-hooks-"));
+    created.push(root);
+    const hooksDir = join(root, "comment-hooks");
+    mkdirSync(hooksDir);
+    const commentOnly = `#!/bin/sh
+# TODO: invoke .githooks/pre-commit and .githooks/pre-push
+exit 0
+`;
+    writeFileSync(join(hooksDir, "pre-commit"), commentOnly, { mode: 0o755 });
+    writeFileSync(join(hooksDir, "pre-push"), commentOnly, { mode: 0o755 });
+    const { run, config } = fixture({ globalHooksPath: hooksDir });
+    const result = run();
+    expect(result.status).toBe(0);
+    expect(config("--local")).toBe(".githooks");
+    expect(result.stderr).toContain(`global core.hooksPath (${hooksDir})`);
   });
 
   it("still installs .githooks when a global hooks path does not chain both required hooks", () => {

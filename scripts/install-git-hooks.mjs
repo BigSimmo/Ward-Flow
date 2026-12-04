@@ -53,7 +53,15 @@ function resolveHooksPath(hooksPath, toplevel, gitCommonDir) {
 }
 
 function hookChainsToGithooks(text) {
-  return /(?:^|[^\w.-])\.githooks(?:\/|["'`\s]|$)/m.test(text);
+  // A comment or stray mention of ".githooks" is not enough: require a
+  // non-comment line that would actually invoke .githooks/<hook>.
+  const invocation = /\.githooks\/(?:pre-commit|pre-push|\$n\b|\$\{n\}|\$\(basename)/;
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    if (invocation.test(line)) return true;
+  }
+  return false;
 }
 
 function dirChainsToGithooks(resolvedDir) {
