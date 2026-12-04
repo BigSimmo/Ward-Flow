@@ -13,14 +13,18 @@ vi.mock("next/link", () => ({
 }));
 
 import { WardBoard, boardArrivalAllowed } from "@/components/ward-management/board/ward-board";
+import { PatientNowScreen } from "@/components/ward-management/patients/patient-now-screen";
 import { WardBedDossierDrawer } from "@/components/ward-management/ward/ward-bed-dossier-drawer";
 import type { BedItem } from "@/components/ward-management/ward/ward-bed-tone";
+import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { WARD_ADMISSIONS_ANCHOR, wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import { ENTERED_LATE_FIELD_LABEL, readHappenedAt } from "@/components/ward-management/ward-entered-late";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /*
  * D-339 item 3 (Josh, 1 Dec 2026), the desks #1765 left out: the ward board's "Patient arrived" now
@@ -106,6 +110,96 @@ function ProviderProbe() {
   });
   return null;
 }
+
+it.each([
+  { surface: "ward Decisions", dialogId: "ward-arrive-check" },
+  { surface: "patient page", dialogId: "ward-patient-arrive-check" },
+  { surface: "ward board", dialogId: "ward-board-arrive-check" },
+])("records the outage time alongside the fit-to-travel exception from the $surface", async ({ surface, dialogId }) => {
+  const entrant = seedWardFlowState().movements.find(
+    (movement) =>
+      movement.stage === "pulled" &&
+      movement.acceptedUnitId !== undefined &&
+      !movement.closure &&
+      !movement.transport &&
+      !movement.medicalClearance,
+  )!;
+  expect(entrant, "the seed has a pulled arrival awaiting fit-to-travel clearance").toBeDefined();
+  const unitId = entrant.acceptedUnitId!;
+  const entryAt = NOW_ANCHOR + 120;
+  const happenedAt = NOW_ANCHOR + 30;
+  probe.current = null;
+  render(
+    <WardFlowProvider initialNow={entryAt}>
+      <ProviderProbe />
+      {surface === "ward Decisions" && <WardScreen unitId={unitId} />}
+      {surface === "patient page" && <PatientNowScreen movementId={entrant.id} />}
+      {surface === "ward board" && <WardBoard unitId={unitId} requireConfirmation />}
+    </WardFlowProvider>,
+  );
+  act(() => {
+    void probe.current!.dispatch({
+      type: "RECORD_TRANSPORT_NEED",
+      role: "coordinator",
+      now: entryAt,
+      movementId: entrant.id,
+      needed: false,
+    });
+    void probe.current!.dispatch({
+      type: "RECORD_OUTAGE_WINDOW",
+      role: "coordinator",
+      now: entryAt,
+      from: NOW_ANCHOR + 10,
+      to: NOW_ANCHOR + 60,
+    });
+  });
+  if (surface === "ward Decisions") {
+    fireEvent.click(await screen.findByTestId(`ward-confirm-arrival-${entrant.id}`));
+  } else if (surface === "patient page") {
+    fireEvent.click(within(screen.getByTestId("ward-patient-gate-bed")).getByRole("button"));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm arrival · receiving ward" }));
+  } else {
+    fireEvent.click(screen.getAllByRole("button", { name: "Patient arrived" })[0]!);
+  }
+
+  const dialog = within(screen.getByTestId(dialogId));
+  expect(dialog.getByText("Fit to travel not recorded")).toBeInTheDocument();
+  const confirm = () => dialog.getByRole("button", { name: "Record arrival, record reason" });
+  expect(confirm()).toHaveAttribute("aria-disabled", "true");
+  fireEvent.change(dialog.getByRole("combobox", { name: "Reason" }), {
+    target: { value: "treating_team_confirmed" },
+  });
+  expect(dialog.getByText(ENTERED_LATE_FIELD_LABEL)).toBeInTheDocument();
+  const time = dialog.getByTestId(`${dialogId}-happened-at`);
+  fireEvent.change(time, { target: { value: formatInstant(NOW_ANCHOR + 70) } });
+  expect(confirm()).toHaveAttribute("aria-disabled", "true");
+  expect(probe.current!.movements.find(({ id }) => id === entrant.id)?.stage).toBe("pulled");
+  fireEvent.change(time, { target: { value: formatInstant(happenedAt) } });
+  expect(confirm()).not.toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(confirm());
+
+  expect(probe.current!.rejections).toEqual([]);
+  const movement = probe.current!.movements.find(({ id }) => id === entrant.id)!;
+  expect(movement.closure).toMatchObject({ outcome: "arrived", at: happenedAt });
+  expect(movement.arrivalException).toMatchObject({
+    at: entryAt,
+    step: "arrived",
+    gaps: ["fit_to_travel_missing"],
+    reason: "treating_team_confirmed",
+  });
+  expect(probe.current!.admissions.find(({ id }) => id === movement.admissionId)?.arrivedAt).toBe(happenedAt);
+  const audit = probe.current!.readAuditEvents({ role: "coordinator" });
+  expect(audit.status).toBe("allowed");
+  if (audit.status === "allowed")
+    expect(audit.value).toContainEqual(
+      expect.objectContaining({
+        action: "PATIENT_ARRIVED",
+        at: entryAt,
+        outcome: "accepted",
+        details: expect.objectContaining({ happenedAt }),
+      }),
+    );
+});
 
 it("records a board discharge at the typed time of a paper discharge during a recorded outage", () => {
   const due = wardAdmissions.find(

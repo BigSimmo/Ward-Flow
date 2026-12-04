@@ -1555,10 +1555,11 @@ export function WardBoard({
           return movement ? arrivalGaps(movement) : [];
         })()}
         onClose={() => setArriveCheck(null)}
-        onConfirm={(reason) => {
+        enteredLate
+        onConfirm={(reason, happenedAt) => {
           const pending = arriveCheck;
           setArriveCheck(null);
-          if (pending) confirmBoardArrival(pending.movementId, pending.who, reason);
+          if (pending) confirmBoardArrival(pending.movementId, pending.who, reason, happenedAt);
         }}
         testId="ward-board-arrive-check"
       />

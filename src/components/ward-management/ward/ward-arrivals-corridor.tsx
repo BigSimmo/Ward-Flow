@@ -665,10 +665,11 @@ export function WardArrivalsCorridor({
         action="Record arrival"
         gaps={arriveCheckMovement ? arrivalGaps(arriveCheckMovement) : []}
         onClose={() => setArriveCheckId(null)}
-        onConfirm={(reason) => {
+        enteredLate
+        onConfirm={(reason, happenedAt) => {
           setArriveCheckId(null);
           if (arriveCheckMovement)
-            confirmArrival(arriveCheckMovement, { gaps: arrivalGaps(arriveCheckMovement), reason });
+            confirmArrival(arriveCheckMovement, { gaps: arrivalGaps(arriveCheckMovement), reason }, happenedAt);
         }}
         testId="ward-arrive-check"
       />

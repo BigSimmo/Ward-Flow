@@ -252,7 +252,7 @@ export function PatientTransitOperations({
     });
   };
   const [arriveCheck, setArriveCheck] = useState(false);
-  // One raise for Confirm arrival: the fit to travel reason when one was asked, or the typed late
+  // One raise for Confirm arrival: the fit to travel reason when one was asked and the optional late
   // time of an arrival done on paper during a recorded outage (D-339 item 3).
   const recordArrival = (
     destinationId: string,
@@ -1249,9 +1249,13 @@ export function PatientTransitOperations({
                   action="Record arrival"
                   gaps={arrivalGaps(movement)}
                   onClose={() => setArriveCheck(false)}
-                  onConfirm={(reason) => {
+                  enteredLate
+                  onConfirm={(reason, happenedAt) => {
                     setArriveCheck(false);
-                    recordArrival(destination.id, { exception: { gaps: arrivalGaps(movement), reason } });
+                    recordArrival(destination.id, {
+                      exception: { gaps: arrivalGaps(movement), reason },
+                      ...(happenedAt === undefined ? {} : { happenedAt }),
+                    });
                   }}
                   testId="ward-patient-arrive-check"
                 />
