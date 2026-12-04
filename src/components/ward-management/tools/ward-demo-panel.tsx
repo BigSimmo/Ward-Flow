@@ -141,6 +141,7 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
     captureCommandLifetime,
     workedExamples,
     boardClockPause,
+    clearDemoDeviceState,
   } = useWardFlowSelect(
     "scenario",
     "saveScenarioFile",
@@ -151,6 +152,7 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
     "captureCommandLifetime",
     "workedExamples",
     "boardClockPause",
+    "clearDemoDeviceState",
   );
   // M12: the world's own flag. A scoped desk is not sent every example record, so reading them
   // here showed the examples as off and Load offered to switch them on again.
@@ -258,6 +260,9 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
       setMessage(pending.kind === "reset" ? `${label} reset to its start ${reach}.` : `${label} loaded ${reach}.`);
     };
     setMessage(null);
+    // K8 (Josh, 4 Dec 2026): on this device's own demo, Reset also runs the provider's clear-down
+    // (cancels a save still waiting, clears the saved demo day), as Settings' Clear session data does.
+    if (pending.kind === "reset" && shared?.enabled !== true) clearDemoDeviceState?.();
     const outcome =
       pending.kind === "reset"
         ? raise("RESET_SCENARIO")
