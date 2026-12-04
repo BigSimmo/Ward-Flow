@@ -364,6 +364,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-348](#d-348-mental-health-delay-reasons-the-mental-health-act-rows-and-the-release-guards-held-for-a-summary-4-december-2026)                                         | Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary            | Active                                           |
 | [D-349](#d-349-release-guard-and-shared-device-help-decisions-4-december-2026)                                                                                           | Release guard and shared-device Help decisions                                                                | Active                                           |
 | [D-350](#d-350-wording-fixes-approved-and-the-rollback-check-fix-4-december-2026)                                                                                        | Wording fixes approved, and the rollback check fix                                                            | Active                                           |
+| [D-351](#d-351-triage-form-suggestions-removed-for-the-tga-exclusions-5-december-2026)                                                                                   | Triage form suggestions removed for the TGA exclusions                                                        | Active                                           |
 
 ---
 
