@@ -364,7 +364,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-348](#d-348-mental-health-delay-reasons-the-mental-health-act-rows-and-the-release-guards-held-for-a-summary-4-december-2026)                                         | Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary            | Active                                           |
 | [D-349](#d-349-release-guard-and-shared-device-help-decisions-4-december-2026)                                                                                           | Release guard and shared-device Help decisions                                                                | Active                                           |
 | [D-350](#d-350-wording-fixes-approved-and-the-rollback-check-fix-4-december-2026)                                                                                        | Wording fixes approved, and the rollback check fix                                                            | Active                                           |
-| [D-351](#d-351-twelve-screen-changes-approved-and-handover-ready-renamed-ready-to-move-4-december-2026)                                                                  | Twelve screen changes approved, and "Handover ready" renamed "Ready to move"                                  | Active                                           |
+| [D-352](#d-352-twelve-screen-changes-approved-and-handover-ready-renamed-ready-to-move-4-december-2026)                                                                  | Twelve screen changes approved, and "Handover ready" renamed "Ready to move"                                  | Active                                           |
 
 ---
 
@@ -3688,10 +3688,10 @@ The next free number is D-350.
 
 The next free number is D-351.
 
-## D-351. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026)
+## D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026)
 
 - **Date:** 4 December 2026, about 5:10 am AWST on 5 December (21:10 UTC). **Decided by:** Josh, on two decision cards in the project chat, after a before-and-after review of each change at 390, 820, 1280 and 1440 wide in light and dark.
 - **Twelve screen changes ("Approve all"):** an ED row that every ward has declined says "Coordinator deciding" once and moves Refer to a ward into the row menu (item 5, L11-4); the coordinator shortlist names a bed stuck being made ready past the ward's cleaning reminder, in plain text (item 12); the referral card's To check list shows one-to-one nursing against staffed, as a fact that never blocks (item 13); a full ward's wait list shows the person's place, "next in line" or "N ahead" (item 16); the ED drawer says who was asked and who has not answered, and leaves out an unknown asked time (L11-5); the ED row menu is full width and left-aligned at 1280 wide (L11-10); Find a bed opened for a patient sets age group and gender from that patient and never carries legal status over (L11-2, D-309); transport asks which escort is needed rather than yes or no (item 14); recording leave asks whether the carer was told (item 15); leave can start from the bed drawer (L11-3); a browser too old to run BedChart says so plainly; and the offline banner in the local demo leaves out other people's changes (MECH-14).
 - **Rename ("Yes, rename everywhere"):** the stage "Handover ready" is now "Ready to move" in every label, button, message, help page and glossary entry. Stored values and event names (`handover_ready`, `HANDOVER_READY`) are unchanged, so saved records still read. Synthetic data only.
 
-The next free number is D-352.
+The next free number is D-353.

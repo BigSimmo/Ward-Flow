@@ -1,4 +1,4 @@
-# 4 Dec 2026: twelve approved screen changes and the Ready to move rename (D-351)
+# 4 Dec 2026: twelve approved screen changes and the Ready to move rename (D-352)
 
 - `/bedchart`: 625.2 → 626.5 KB (measured 626.0 KB).
 - `/bedchart/ed`: 578.4 → 579.0 KB (measured 578.7 KB).
