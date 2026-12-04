@@ -592,9 +592,8 @@ export function PatientTransitOperations({
             type="button"
             className={styles.secondary}
             // L11-2: the finder starts at this patient's age group and gender, never legal status (D-309).
-            onClick={(event) =>
-              requestToolsTool("bed-finder", event.currentTarget, { cohort: movement.cohort, gender: movement.gender })
-            }
+            // The finder reads only the age group and gender from the movement (L11-2, D-309).
+            onClick={(event) => requestToolsTool("bed-finder", event.currentTarget, movement)}
             data-testid="ward-ask-find-elsewhere"
           >
             Find a bed elsewhere
