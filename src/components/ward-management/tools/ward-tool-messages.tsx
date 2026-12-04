@@ -80,7 +80,7 @@ function summaryMessage(text: string): Message {
   const headingFor = (line: string) =>
     /^Ready/.test(line)
       ? "Beds"
-      : /^(Open ED|Still in ED)/.test(line)
+      : /^(Open ED|Still in ED|Waiting in ED)/.test(line)
         ? "ED"
         : /^Discharges/.test(line)
           ? "Discharges"

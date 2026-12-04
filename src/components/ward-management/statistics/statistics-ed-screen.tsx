@@ -486,10 +486,10 @@ function EdPresentation({
         edCountsDesk ? (
           <span data-testid="ward-statistics-ed-population">
             <span aria-hidden="true">
-              {stillInEdShown} still in ED · {inTransitShown} in transit
+              {stillInEdShown} waiting in ED · {inTransitShown} in transit
             </span>
             <SrOnly>
-              {stillInEdShown} still in ED, {inTransitShown} in transit or recorded departure
+              {stillInEdShown} waiting in ED, {inTransitShown} in transit or recorded departure
             </SrOnly>
           </span>
         ) : (
@@ -687,7 +687,7 @@ function EdPresentation({
         scope: department.name,
         figures: () => [
           ["Open ED movements", small(onTheList)],
-          ["Still in ED", stillInEdShown],
+          ["Waiting in ED", stillInEdShown],
           ["In transit or recorded departure", inTransitShown],
           ["Longest wait", longestWaitMinutes !== null ? splitDuration(longestWaitMinutes) : "none"],
           ["Median wait", median === null ? "none" : splitDuration(Math.round(median))],
@@ -714,7 +714,7 @@ function EdPresentation({
       {/* Role view (as ED clinician): the split is Time since opening's aside, so no loose line here. */}
       {edCountsDesk ? null : (
         <p className={styles.muted} data-testid="ward-statistics-ed-population">
-          {stillInEdShown} still in ED · {inTransitShown} in transit
+          {stillInEdShown} waiting in ED · {inTransitShown} in transit
           <span className="sr-only"> or with a recorded departure</span>. Times run from movement opening.
         </p>
       )}
