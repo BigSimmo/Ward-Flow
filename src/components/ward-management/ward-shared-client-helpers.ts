@@ -106,6 +106,17 @@ export function checkSharedSnapshot(
   return unchanged;
 }
 
+/** HTTP success is no receipt: a reply names its committed revision or carries a valid full board. */
+export function checkCommandReceipt(
+  value: { commandRevision?: number; snapshot: SharedSnapshot },
+  previous: SharedSnapshot["payload"] | null,
+  validateState: ((value: unknown) => boolean) | undefined,
+) {
+  const { commandRevision, snapshot } = value;
+  if (commandRevision === undefined || !Number.isSafeInteger(commandRevision) || commandRevision < 1)
+    checkSharedSnapshot(snapshot, previous, validateState);
+}
+
 export function trackWorkspaceReads() {
   let active: Promise<void> | null = null;
   return {

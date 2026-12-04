@@ -12,6 +12,7 @@ import type { SharedActivityAuditEvent } from "./ward-shared-activity-audit";
 import { forecastHistoryFailure } from "./forecast/forecast-history-response";
 import {
   anySignal,
+  checkCommandReceipt,
   checkSharedSnapshot,
   notModifiedUpdate,
   onDeviceClock,
@@ -19,7 +20,6 @@ import {
   serverClockLead,
   trackWorkspaceReads,
   untilAborted,
-  withoutChartContent,
 } from "./ward-shared-client-helpers";
 import { forgetDowntimePack } from "./reports/downtime-pack";
 import { commandSheetHandles, openSheetHandles, subscribeToSheetStack } from "@/components/wf/sheet-focus";
@@ -60,6 +60,8 @@ import type { SharedAsk } from "./ward-shared-push-api";
 export type { SharedBreakGlassOpening, SharedCoverGiven, SharedRecordView } from "./ward-shared-record-access-types";
 import type { SharedAccessRequest, SharedMembership } from "./ward-shared-access-types";
 import {
+  LEGACY_ATOMIC_URGENCY_REFUSAL,
+  makePendingCommand,
   markOwnSave,
   noteOwnSeen,
   ownSeenSince,
@@ -847,14 +849,8 @@ export class SharedWorkspaceClient {
       throw gate({ status: "choose-role", choices });
     }
     if (value === null) throw new Error("Workspace unavailable");
-    // HTTP success is no receipt: a reply names its committed revision or carries a valid full board.
-    if (
-      path === "/v1/workspace/commands" &&
-      body &&
-      response.ok &&
-      (!Number.isSafeInteger(value.commandRevision) || value.commandRevision < 1)
-    )
-      checkSharedSnapshot(value.snapshot, this.rawPayload, isValidSharedState);
+    if (path === "/v1/workspace/commands" && body && response.ok)
+      checkCommandReceipt(value, this.rawPayload, isValidSharedState);
     if (this.options.authenticatedActorId && (workspaceRead || value.snapshot || path === "/v1/workspace/commands")) {
       const rebound = await verifyResponseBinding(
         {
@@ -1179,16 +1175,7 @@ export class SharedWorkspaceClient {
           this.pendingOffline = !!queued.offline;
           const expectedRevision = basis?.revision ?? Math.max(snapshot.revision, this.headRevision);
           const seen = basis ? basis.records : ownSeenSince(this.ownSeen, expectedRevision);
-          this.pending = {
-            classification: "synthetic",
-            dataMode: "prototype",
-            commandId: queued.commandId,
-            expectedRevision,
-            ...(Object.keys(seen).length ? { seen } : {}),
-            event: withoutChartContent(queued.event),
-            ...(this.queue.length && !queued.confirmed ? { reply: "revision" as const } : {}),
-            ...(queued.actedAt !== undefined ? { actedAt: queued.actedAt } : {}),
-          };
+          this.pending = makePendingCommand(queued, expectedRevision, seen, this.queue.length > 0);
         }
         this.publish({ status: "saving", error: refusal });
         const command = this.pending;
@@ -1198,6 +1185,17 @@ export class SharedWorkspaceClient {
         const { response, value } = await this.request("/v1/workspace/commands", command);
         // An ended role is this command's own definitive answer, though it also bumps the generation.
         if (generation !== this.viewGeneration && value?.code !== "role-ended") return;
+        if (
+          command.reply === "atomic-urgency" &&
+          response.status === 400 &&
+          value?.error === LEGACY_ATOMIC_URGENCY_REFUSAL
+        ) {
+          this.sentCommandId = null;
+          this.pending = null;
+          this.settle(command.commandId, "refused", LEGACY_ATOMIC_URGENCY_REFUSAL);
+          this.publish({ status: "ready", error: refusal });
+          continue;
+        }
         if (response.status >= 500) throw new Error("Save not confirmed");
         if (response.status === 429) {
           // M53: refused before any work, so every save is kept and sent again after Retry-After.
