@@ -112,5 +112,12 @@ describe("a create sent twice is one record", () => {
     expect(second.broadcastSequence).toBe(first.broadcastSequence);
     // A different message is a different alert.
     expect(send(second, dispatch(NOW + 1, "Another alert")).broadcastAlerts).toHaveLength(2);
+    // A changed expiry or Critical reason is a new submission, not a retry.
+    expect(send(second, { ...dispatch(NOW + 1), durationMinutes: 60 } as WardFlowEvent).broadcastAlerts).toHaveLength(
+      2,
+    );
+    expect(
+      send(second, { ...dispatch(NOW + 1), criticalReason: "Other synthetic reason" } as WardFlowEvent).broadcastAlerts,
+    ).toHaveLength(2);
   });
 });

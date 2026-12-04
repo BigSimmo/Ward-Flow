@@ -987,9 +987,11 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
     const movements = new Map<string, (typeof world.state.movements)[number]>(
       world.state.movements.map((movement) => [movement.id, movement]),
     );
+    const seen = new Set(alerts.map((alert) => alert.id));
     for (const alert of jobAlerts(world.state, worldNow(world, at))) {
       const movement = alert.movementId === undefined ? undefined : movements.get(alert.movementId);
-      if (alert.id.includes(":ended:") && movement !== undefined && inService(movement))
+      // A cancelled job whose movement stays open is already in the scoped list: never add it twice.
+      if (alert.id.includes(":ended:") && movement !== undefined && inService(movement) && !seen.has(alert.id))
         alerts.push({ id: alert.id, site: null, kind: alert.kind });
     }
   }

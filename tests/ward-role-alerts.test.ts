@@ -203,6 +203,23 @@ describe("a cancelled or stopped transport job reaches the officer (L17-3)", () 
     );
   });
 
+  it("lists a cancelled job only once when its movement stays open", () => {
+    const open: SharedWorld = {
+      ...world,
+      state: {
+        ...world.state,
+        movements: world.state.movements.map((movement) =>
+          movement.id === job.id
+            ? { ...movement, transport: { ...movement.transport!, cancelledAt: now - 5 } }
+            : movement,
+        ),
+      } as SharedWorld["state"],
+    };
+    const list = ids(scopedActNowAlerts(open, officer, at));
+    expect(list.filter((id) => id.startsWith(`job:${job.id}:ended:`))).toHaveLength(1);
+    expect(new Set(list).size).toBe(list.length);
+  });
+
   it("lets the cancel alert lapse after the role alert window", () => {
     const stale = ids(scopedActNowAlerts(ended(world, now - ROLE_ALERT_WINDOW_MINUTES, false), officer, at));
     expect(stale.some((id) => id.startsWith(`job:${job.id}:`))).toBe(false);

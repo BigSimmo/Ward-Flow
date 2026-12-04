@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 211 CURRENT ENGINE EVENTS
-Source-contract SHA256: ff874eff4e44728c5f2a53b67259be9aa0be0fd23a12e4dc73398a0faee5c308
+Source-contract SHA256: 415df5ac807640a1bff3312ccdc4596fcd45158cde1bddb155d033f8399908ec
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -1965,17 +1965,17 @@ Source-contract SHA256: ff874eff4e44728c5f2a53b67259be9aa0be0fd23a12e4dc73398a0f
 - ACKNOWLEDGE_BROADCAST_ALERT — diagram-reviewed; event roles: coordinator, ward, ed, officer, community, bed_manager
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:638
-  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:180
+  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:185
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2306
 - STAND_DOWN_BROADCAST_ALERT — diagram-reviewed; event roles: coordinator, bed_manager
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:639
-  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:227
+  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:232
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2307
 - EXTEND_BROADCAST_ALERT — modelled; event roles: coordinator, bed_manager
   Reviewed command model: Same active alert with expiry and duration each extended by the fixed default.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:640
-  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:257
+  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:262
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2308
   Subject: An active broadcast alert
   Before: Active alert with current expiry/duration
@@ -1985,14 +1985,14 @@ Source-contract SHA256: ff874eff4e44728c5f2a53b67259be9aa0be0fd23a12e4dc73398a0f
   guards: Alert exists and is active at now; stood-down or expired alerts cannot be revived by extension.
   effects: Adds 30 minutes (current default) to stored durationMinutes and to existing expiresAt; preserves recipients, replies and acknowledgements.
   tests: tests/ward-top25-broadcast-extend.dom.test.tsx
-  Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:257; SHA256 ff771d21eceb0bdb209cbbfa46697e2ac9827c112b7f14afbf93e62c498c2455
-  Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:490; SHA256 ff771d21eceb0bdb209cbbfa46697e2ac9827c112b7f14afbf93e62c498c2455
+  Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:262; SHA256 62643bed4c9ed6ae5f7c0e255fce45ad0f79eca1d4fb5b311aa8aa65a1fbab9a
+  Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:495; SHA256 62643bed4c9ed6ae5f7c0e255fce45ad0f79eca1d4fb5b311aa8aa65a1fbab9a
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2512; SHA256 2469b34bc86e836d69ac69609ab548ae099b1fef9c3be90235bb84806bce1f6d
   Reviewed source: src/components/ward-management/ward-access-state.ts:777; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - ADD_BROADCAST_ALERT_UNITS — modelled; event roles: coordinator, bed_manager
   Reviewed command model: Existing recipients plus new unique named desks.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:641
-  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:272
+  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:277
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2309
   Subject: An active directive or bed call's recipients
   Before: Existing recipient scope/list
@@ -2005,13 +2005,13 @@ Source-contract SHA256: ff874eff4e44728c5f2a53b67259be9aa0be0fd23a12e4dc73398a0f
   effects: Resolves previous scope into an explicit targetUnitIds list, appends only new ids and recomputes targetScopeLabel.
   effects: Does not reset expiry or clear previous replies/acknowledgements.
   tests: tests/ward-broadcast-add-units.test.ts
-  Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:272; SHA256 ff771d21eceb0bdb209cbbfa46697e2ac9827c112b7f14afbf93e62c498c2455
+  Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:277; SHA256 62643bed4c9ed6ae5f7c0e255fce45ad0f79eca1d4fb5b311aa8aa65a1fbab9a
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2511; SHA256 2469b34bc86e836d69ac69609ab548ae099b1fef9c3be90235bb84806bce1f6d
   Reviewed source: src/components/ward-management/ward-access-state.ts:777; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - RAISE_PULL_NOW — modelled; event roles: coordinator
   Reviewed command model: Same movement plus active Pull now addressed to the relevant wards.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:645
-  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:322
+  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:327
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2310
   Subject: A waiting movement and a new patient-specific broadcast
   Before: Waiting open movement with wards considering/accepting it, no live Pull now
@@ -2025,14 +2025,14 @@ Source-contract SHA256: ff874eff4e44728c5f2a53b67259be9aa0be0fd23a12e4dc73398a0f
   effects: Recipients are accepting ward, else real referred wards. Does not itself pull a bed, move the patient or change movement stage.
   effects: The alert reads overdue only once the clock is strictly past answerBy with no asked ward answered (the one clock rule, audit L2); it then raises a pull_now_overdue Act now row until a ward answers, the bed is pulled or the alert is stood down (M2, D-210).
   tests: tests/ward-global-alerts.test.ts
-  Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:322; SHA256 ff771d21eceb0bdb209cbbfa46697e2ac9827c112b7f14afbf93e62c498c2455
+  Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:327; SHA256 62643bed4c9ed6ae5f7c0e255fce45ad0f79eca1d4fb5b311aa8aa65a1fbab9a
   Reviewed source: src/components/ward-management/alerts/ward-broadcast-model.ts:319; SHA256 20ba27fe9eaea47d8c874b8e29d1c0308dcceecf48f467c712f9beaaca591bbe
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2533; SHA256 2469b34bc86e836d69ac69609ab548ae099b1fef9c3be90235bb84806bce1f6d
   Reviewed source: src/components/ward-management/ward-access-state.ts:777; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - REPLY_BROADCAST_ALERT — modelled; event roles: ward, bed_manager, coordinator
   Reviewed command model: Reply appended; desk also acknowledged.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:647
-  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:377
+  Event/dispatch reference: src/components/ward-management/alerts/ward-broadcast-reducer.ts:382
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2311
   Subject: One desk's answer to a bed call or Pull now
   Before: Active applicable alert with no answer or a different latest answer for this desk
@@ -2047,7 +2047,7 @@ Source-contract SHA256: ff874eff4e44728c5f2a53b67259be9aa0be0fd23a12e4dc73398a0f
   effects: Answers are reported capacity statements, not bed allocation or automatic movement transitions.
   tests: tests/ward-global-alerts.test.ts
   tests: tests/ward-broadcast-audience-bed-call-wards.test.ts
-  Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:377; SHA256 ff771d21eceb0bdb209cbbfa46697e2ac9827c112b7f14afbf93e62c498c2455
+  Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:382; SHA256 62643bed4c9ed6ae5f7c0e255fce45ad0f79eca1d4fb5b311aa8aa65a1fbab9a
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2468; SHA256 2469b34bc86e836d69ac69609ab548ae099b1fef9c3be90235bb84806bce1f6d
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - BOOK_PLANNED_ADMISSION — modelled; event roles: coordinator, bed_manager, ward

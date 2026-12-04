@@ -135,6 +135,11 @@ export function reduceBroadcastAlertEvent(
           prior.severity === severity &&
           prior.category === category &&
           prior.targetScope === targetScope &&
+          prior.durationMinutes === event.durationMinutes &&
+          (prior.criticalReason ?? "") ===
+            (severity === "critical" && typeof event.criticalReason === "string"
+              ? event.criticalReason.trim().slice(0, CRITICAL_REASON_MAX)
+              : "") &&
           (prior.kind ?? "directive") === kind &&
           sameTargets(prior.targetUnitIds, kind === "bed_call" ? bedCallWards : chosen),
       );
