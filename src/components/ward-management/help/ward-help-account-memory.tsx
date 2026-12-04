@@ -39,6 +39,24 @@ function pendingTips(value: UnsentHelp | undefined): PendingTips | null {
   return typeof value?.tipsOff === "boolean" ? { tipsOff: value.tipsOff, tipsIntentId: value.tipsIntentId } : null;
 }
 
+async function withAccountHelpLock(actorId: string, save: () => Promise<void>): Promise<void> {
+  let started = false;
+  try {
+    const locks = navigator.locks;
+    if (locks) {
+      await locks.request(`ward-flow-help:${actorId}`, () => {
+        started = true;
+        return save();
+      });
+      return;
+    }
+  } catch (error) {
+    if (started) throw error;
+    // Some browser contexts expose Web Locks but disallow acquiring them.
+  }
+  await save();
+}
+
 function read(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
@@ -174,6 +192,24 @@ export function WardHelpAccountMemory() {
       unpersistedTips = saved ? null : tips;
       return { body: tips ? { ...missing, tipsOff: tips.tipsOff } : missing, tips };
     };
+    const savePending = async () => {
+      if (!live) return;
+      // Another tab may have saved or replaced the pending choice while this tab waited.
+      const { body, tips: sentTips } = recordUnsent();
+      if (!body) return;
+      const held = accountHelpReply(await call(body));
+      if (!live || !held) return;
+      account = held;
+      recordUnsent((current) =>
+        current &&
+        sentTips &&
+        current.tipsIntentId === sentTips.tipsIntentId &&
+        current.tipsOff === sentTips.tipsOff &&
+        held.tipsOff === sentTips.tipsOff
+          ? null
+          : current,
+      );
+    };
     const send = () => {
       timer = undefined;
       if (!live || !account) return;
@@ -181,30 +217,11 @@ export function WardHelpAccountMemory() {
         queued = true;
         return;
       }
-      const { body, tips: sentTips } = recordUnsent();
-      if (!body) return;
       saving = true;
-      call(body)
-        .then(
-          (reply) => {
-            const held = accountHelpReply(reply);
-            if (!live || !held) return;
-            account = held;
-            // Another tab can replace a pending choice before this request is acknowledged.
-            recordUnsent((current) =>
-              current &&
-              sentTips &&
-              current.tipsIntentId === sentTips.tipsIntentId &&
-              current.tipsOff === sentTips.tipsOff &&
-              held.tipsOff === sentTips.tipsOff
-                ? null
-                : current,
-            );
-          },
-          () => {
-            // The next Help change or remount retries the account's unacknowledged changes.
-          },
-        )
+      void withAccountHelpLock(actorId, savePending)
+        .catch(() => {
+          // The next Help change or remount retries the account's unacknowledged changes.
+        })
         .finally(() => {
           saving = false;
           if (queued && live) {

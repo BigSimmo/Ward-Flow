@@ -49,6 +49,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -249,6 +250,76 @@ describe("Help remembered by account", () => {
     expect(JSON.parse(localStorage.getItem(queued) ?? "{}")).toEqual({
       "synthetic-other-account": { tipsOff: older, tipsIntentId: "synthetic-distinct-account" },
     });
+  });
+
+  it("finishes an in-flight tips save before sending the latest choice once from waiting tabs", async () => {
+    const queues = new Map<string, Promise<void>>();
+    vi.stubGlobal("navigator", {
+      locks: {
+        request(name: string, run: () => Promise<void>) {
+          const next = (queues.get(name) ?? Promise.resolve()).then(run);
+          queues.set(name, next);
+          return next;
+        },
+      },
+    });
+
+    let finishOlder!: () => void;
+    const olderInFlight = new Promise<void>((resolve) => {
+      finishOlder = resolve;
+    });
+    let saved = false;
+    const writes: boolean[] = [];
+    const preferences = vi.fn(async (body?: Record<string, unknown>) => {
+      if (typeof body?.tipsOff === "boolean") {
+        if (body.tipsOff) await olderInFlight;
+        saved = body.tipsOff;
+        writes.push(saved);
+      }
+      return account({ tipsOff: saved });
+    });
+
+    mount(preferences);
+    await waitFor(() => expect(preferences).toHaveBeenCalledTimes(1));
+    vi.useFakeTimers();
+    act(() => setHelpTipsOff(true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(preferences.mock.calls[1]?.[0]).toEqual({ tipsOff: true });
+
+    // A second tab switches tips back on, then two tabs try to flush that shared pending choice.
+    localStorage.setItem(HELP_TIPS_OFF_KEY, "no");
+    localStorage.setItem(
+      "ward_flow_help_unsent",
+      JSON.stringify({ "synthetic-actor": { tipsOff: false, tipsIntentId: "newer-intent" } }),
+    );
+    await act(async () => {
+      mount(preferences);
+      mount(preferences);
+    });
+    expect(preferences.mock.calls.filter(([body]) => body === undefined)).toHaveLength(3);
+
+    await act(async () => finishOlder());
+    expect(writes).toEqual([true, false]);
+    expect(helpTipsOff()).toBe(false);
+    expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
+  });
+
+  it("saves an explicit tips choice when browser policy refuses Web Locks", async () => {
+    vi.stubGlobal("navigator", {
+      locks: { request: () => Promise.reject(new DOMException("Unavailable in this context", "SecurityError")) },
+    });
+    const preferences = vi.fn(async (body?: Record<string, unknown>) => account(body ?? { tipsOff: true }));
+    mount(preferences);
+    await waitFor(() => expect(helpTipsOff()).toBe(true));
+    vi.useFakeTimers();
+    act(() => setHelpTipsOff(false));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(preferences.mock.calls.map(([body]) => body)).toEqual([undefined, { tipsOff: false }]);
+    expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
   });
 
   it("scrubs the account-linked pending preference at explicit sign-out and keeps the device setting", async () => {
