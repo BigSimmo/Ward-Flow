@@ -1,6 +1,6 @@
 import { numberedBedPlacementRefusal } from "./ward-bed-numbers";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
-import { RISK_ANSWER_NEEDED } from "./referral-risk-flags";
+import { RISK_ANSWER_REFUSED } from "./referral-risk-flags";
 import { referralIntakeError, referrerPhoneError } from "./referrals/referral-submission";
 import { alternativeListPosition, alternativesConsideredError } from "./referrals/referral-alternatives";
 import { type AuditDecision } from "./ward-audit";
@@ -687,7 +687,7 @@ export function reduceReferralAnswerEvent(
           return reject(state, event, "RECEIVE_REFERRAL alternatives to admission belong to a ward bed request");
       }
       if (event.intake !== undefined && event.intake.riskFlags.length === 0 && event.intake.noKnownRisks !== true) {
-        return reject(state, event, `RECEIVE_REFERRAL: ${RISK_ANSWER_NEEDED}`);
+        return reject(state, event, `RECEIVE_REFERRAL: ${RISK_ANSWER_REFUSED}`);
       }
       const sequence = state.frontDoorReferralSequence + 1;
       const created: Referral = {

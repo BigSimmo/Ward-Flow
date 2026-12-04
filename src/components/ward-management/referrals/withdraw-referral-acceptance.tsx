@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CircleX } from "lucide-react";
 import { Button } from "@/components/wf";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
+import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { StepBackReason } from "@/components/ward-management/ward-model";
 
 // Phone script budget (3 Dec 2026): the reason dialog loads only once the button is pressed.
@@ -27,7 +28,7 @@ export function WithdrawReferralAcceptance({
 }: {
   wardName: string;
   heldBedNumber: number | undefined;
-  onWithdraw: (reason: StepBackReason) => void;
+  onWithdraw: (reason: StepBackReason) => ReturnType<WardCommandDispatch> | undefined;
   testId: string;
 }) {
   const [open, setOpen] = useState(false);

@@ -558,8 +558,8 @@ function DecidedRowActions({
           heldBedNumber={withdrawable.heldBedNumber}
           testId={`ward-referral-board-withdraw-acceptance-${referral.id}${suffix}`}
           onWithdraw={(reason) => {
-            if (!flow || !undoRole) return;
-            wardRaise(
+            if (!flow || !undoRole) return undefined;
+            return wardRaise(
               flow.dispatch,
               undoRole,
               nowRef.current,
