@@ -579,6 +579,14 @@ export function reduceRecordedStayEvent(
       if (admission.state === "departed" || admission.leftAt !== null) {
         return reject(state, event, `cannot initiate repatriation for discharged admission ${admission.id}`);
       }
+      // MECH-5 (30 Nov 2026 audit): a return home opens only for a patient who is in the bed, not one still on the way.
+      if (admission.state !== "occupied") {
+        return reject(
+          state,
+          event,
+          `cannot initiate repatriation for admission ${admission.id} until the patient has arrived`,
+        );
+      }
       // An ordinary admission keeps its source movement, which PATIENT_ARRIVED closes as "arrived";
       // only a journey that ended any other way blocks repatriation.
       const movement = state.movements.find((m) => m.id === admission.movementId);
