@@ -3702,4 +3702,14 @@ Reading of A8 in the 3 December audit execution plan, under Josh's instruction q
 
 Josh answered “Yes to both” when asked to approve the D-339 phone “Bed by bed” layout in PR #1776 and raise the minimum number of discovered unit test files from 1,400 to 1,500. Tapping a ward in the phone downtime pack opens its bed list. The suite had reached 2,802 files. The PR may merge after its checks pass.
 
-The next free number is D-347.
+## D-347. Build the approved audit findings, and Josh's 4 December card answers on the rest (4 December 2026)
+
+- **Date:** 4 December 2026, from 5:05 pm AWST (09:05 UTC). **Decided by:** Josh. He asked to "continue with outstanding tasks", which lifts the 3 December hold for the 23 findings he had already approved on 1 December (the "You said yes" group of the 3 December unstarted-findings report). He then answered decision cards from 5:13 pm to 5:20 pm AWST in the thread "Compile report of unstarted audit findings".
+- **Build now (approved):** the 23 findings. Also the eight clinical practice extras: 17d, a passed expected date stops counting as a plan; 22a, a 21-day long-stay band; 22d, a one-tap 72-hour escalation; 22e, mental-health delay reasons, with the list Josh picks; 27b, carer "none" or "not asked"; 27c, an Aboriginal liaison prompt; 24d, the age shown against its band; 42a, bed turnaround totals in the weekly figures. Also the resilience small items, all the admin small items, all seven 30 November reliability lows, and all eight 30 November mechanics lows. Also the "browser too old" message and the browser floor, the developer-tool warnings, minor package upgrades, a waiting synthetic request seeded on the demo ward, the regulatory page update and the dependency security page correction. Anything on screen gets a mock-up first.
+- **Mock-ups only:** the later product items, for Josh's ticks before any build.
+- **Deferred:** database role hardening and the security block, until before real data. The pilot gaps and the rollback rehearsal wait until before a pilot. Australian hosting waits until before quoting. The GitHub settings and paid items stay deferred, and so do major package upgrades, until after the demo.
+- **Josh's own actions:** the one-off backup copy, when he chooses; booking the staff test, which also asks about sex versus gender, the 85% Beds nearly full level and the exam-outcome workshop; and a real-phone session. Josh holds the builder-side clinical role and the hazard log for now. The health service names its own safety officer at pilot.
+- **Correction to D-331:** D-311's view and print log is built. Commit fb6f38c (30 November 2026) logs the list on screen by board revision, and each print, copy and download, under migration 019. D-331's "still not built" line was wrong.
+- **Boundary:** L17-5 (a red row not pushed to a desk that newly covers it) did not reproduce, so it is not built. It needs Josh's ruling first. The TGA triage-chip removal stays Josh's clinical call. The release guard changes (audit L3-3, L3-4 and L3-6) change guard files and need Josh's own yes before they merge. Synthetic data only.
+
+The next free number is D-348.
