@@ -3,7 +3,10 @@ import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
-  default: ({ replace: _replace, ...props }: ComponentProps<"a"> & { replace?: boolean }) => <a {...props} />,
+  default: ({ replace, ...props }: ComponentProps<"a"> & { replace?: boolean }) => {
+    void replace;
+    return <a {...props} />;
+  },
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/bedchart",

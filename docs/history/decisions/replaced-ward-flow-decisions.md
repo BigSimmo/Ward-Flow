@@ -2,6 +2,8 @@
 
 The [decision register](../../ward-flow/decisions.md) records the current status and replacement for each entry. The following text is retained as historical evidence.
 
+<!-- docs-script-refs:historical-start -->
+
 ## D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)
 
 - **Date:** 25 September 2026. **Decided by:** Josh.
@@ -81,3 +83,5 @@ The [decision register](../../ward-flow/decisions.md) records the current status
 - **Decision:** Today's marks stay for the demo, as D-185 planned. The four options (A Arrival, recommended; B Level; C Bed board; D Stepping stones) are kept for the choice after the demo, in `/mnt/project-files/ward-flow-logo/` and the review page https://claude.ai/artifact/HV5gg3RNUQBnQY5yMTEKw4.
 - **Why:** a logo change touches the tab, home-screen icons, rail and front door just before the demo.
 - **Boundary:** no logo, icon or brand file changes now.
+
+<!-- docs-script-refs:historical-end -->
