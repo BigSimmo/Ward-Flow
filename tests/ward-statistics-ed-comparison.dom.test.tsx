@@ -131,7 +131,7 @@ describe("comparison across departments", () => {
     expect(screen.getByTestId("ward-stat-ed-on-the-list")).toHaveTextContent("not shown");
     expect(screen.getByTestId("ward-stat-ed-on-the-list")).not.toHaveTextContent("10");
     expect(screen.getByTestId("ward-statistics-ed-population")).toHaveTextContent(
-      "not shown still in ED · fewer than 5 in transit",
+      "not shown waiting in ED · fewer than 5 in transit",
     );
     let exported: Blob | undefined;
     vi.stubGlobal("URL", {
@@ -151,7 +151,7 @@ describe("comparison across departments", () => {
       });
       expect(csv).toContain('"Open ED movements","not shown"');
       expect(csv).not.toContain('"Open ED movements","10"');
-      expect(csv).toContain('"Still in ED","not shown"');
+      expect(csv).toContain('"Waiting in ED","not shown"');
       expect(csv).toContain('"In transit or recorded departure","fewer than 5"');
     } finally {
       click.mockRestore();
@@ -177,7 +177,7 @@ describe("comparison across departments", () => {
       ),
     );
     expect(screen.getByTestId("ward-statistics-eds-population")).toHaveTextContent(
-      "not shown still in ED · fewer than 5 in transit",
+      "not shown waiting in ED · fewer than 5 in transit",
     );
     const bands = screen.getByTestId("ward-statistics-eds-bands");
     expect(within(bands).getByRole("heading", { name: "Time since opening" })).toBeInTheDocument();
@@ -207,7 +207,7 @@ describe("comparison across departments", () => {
       }),
     ]);
     expect(screen.getByTestId("ward-stat-ed-on-the-list").textContent).toBe("2");
-    expect(screen.getByTestId("ward-statistics-ed-population")).toHaveTextContent("1 still in ED · 1 in transit");
+    expect(screen.getByTestId("ward-statistics-ed-population")).toHaveTextContent("1 waiting in ED · 1 in transit");
     expect(screen.getByRole("heading", { name: "Waiting in ED" })).toBeInTheDocument();
     const bands = screen.getByTestId("ward-statistics-ed-bands");
     expect(within(bands).getByRole("heading", { name: "Time since opening" })).toBeInTheDocument();

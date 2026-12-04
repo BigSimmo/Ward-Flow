@@ -259,6 +259,12 @@ export type HandoverRow = {
    * state; a row built without it falls back to its own recorded times (`isActNow`).
    */
   actNow?: boolean;
+  /**
+   * L11-6 (approved 1 Dec 2026): Home lists this person as "No eligible bed" (no ward in the network
+   * suits them). Set by the page from the same act-now list; the next step then reads "Record
+   * escalation", as the placement drawer does, never "Ask a ward".
+   */
+  noEligibleWard?: boolean;
 };
 
 /**
@@ -634,6 +640,8 @@ export function nextStep(
         : `Chase ${row.asked.length} wards for a decision`;
   } else if (row.declines.length) {
     text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalated" : ""}`;
+  } else if (row.noEligibleWard) {
+    text = row.escalated ? "No ward suits, escalated to state desk" : "Record escalation";
   } else {
     text = row.escalated ? "Ask a ward, escalated to state desk" : "Ask a ward";
   }

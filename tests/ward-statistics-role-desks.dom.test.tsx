@@ -54,7 +54,7 @@ describe("an ED desk's own Statistics page leads with its counts", () => {
     expect(screen.queryByTestId("ward-statistics-ed-phone-not-listed")).toBeNull();
     const bands = screen.getByTestId("ward-statistics-ed-bands");
     expect(within(bands).getByTestId("ward-statistics-ed-population").textContent).toMatch(
-      /^\d+ still in ED · \d+ in transit/u,
+      /^\d+ waiting in ED · \d+ in transit/u,
     );
     const declines = screen.getByTestId("ward-statistics-ed-declines");
     expect(declines.textContent).toMatch(/No suitable bed/u);

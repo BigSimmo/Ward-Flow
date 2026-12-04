@@ -1,4 +1,4 @@
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { bedCountAgeWords, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
   checkedGates,
   wardFacingGateDetail,
@@ -51,11 +51,6 @@ export type ReferralFit = {
   authorisationToCheck?: string;
 };
 
-function ageWords(minutes: number): string {
-  if (minutes < 60) return `${Math.max(0, minutes)} min`;
-  return `${Math.round(minutes / 60)} h`;
-}
-
 /** Splits a ward's eligibility verdict into the patient's fit and the ward's own state. */
 export function referralFit(gates: readonly GateResult[], unit: Unit, now: Instant): ReferralFit {
   const checked = checkedGates(gates);
@@ -74,7 +69,7 @@ export function referralFit(gates: readonly GateResult[], unit: Unit, now: Insta
       gate: gate.gate,
       text:
         gate.gate === "capacity_freshness"
-          ? `Bed count last confirmed ${ageWords(now - unit.allocatable.confirmedAt)} ago.`
+          ? `Bed count last confirmed ${bedCountAgeWords(Math.max(0, now - unit.allocatable.confirmedAt))} ago.`
           : unit.isClosed
             ? CLOSED_TO_ADMISSIONS_LINE
             : gate.gate === "locked_bed_free"
@@ -159,8 +154,8 @@ export function wardStateLine(fit: ReferralFit, now: Instant, unit: Unit): strin
   const stale = fit.wardIssues.some((issue) => issue.gate === "capacity_freshness");
   const noBed = fit.wardIssues.some((issue) => issue.gate === "allocatable_bed");
   if (stale && noBed)
-    return `Your bed count is ${ageWords(now - unit.allocatable.confirmedAt)} old and shows no free bed.`;
-  if (stale) return `Your bed count is ${ageWords(now - unit.allocatable.confirmedAt)} old.`;
+    return `Your bed count is ${bedCountAgeWords(Math.max(0, now - unit.allocatable.confirmedAt))} old and shows no free bed.`;
+  if (stale) return `Your bed count is ${bedCountAgeWords(Math.max(0, now - unit.allocatable.confirmedAt))} old.`;
   if (noBed) return "No free bed now. You can still accept in principle.";
   return undefined;
 }

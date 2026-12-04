@@ -1084,6 +1084,9 @@ export function DelaysBoard({
   const ownPressed = filters.owner === ownOwner;
   const longestOwn = ownTile ? [...ownTile.rows].sort(byWait)[0] : undefined;
   const moveWords = siteDesk ? "waiting on your site's wards" : "waiting on your move";
+  // L11-1 (approved 1 Dec 2026): this is the longest of the desk's own move, not of the whole ED, so
+  // it says so; the cards below can show a longer wait that is someone else's move.
+  const longestWords = siteDesk ? "Longest on your wards" : "Longest on your move";
   // A chosen service is named, so the sentence never reads as the statewide figure.
   const inService = service === null || wardDesk || edDesk || siteDesk ? "" : ` in ${service}`;
   // Page tops (Josh, 9 Nov 2026): the act row says it short ("41 on your move"); the tile's own sub
@@ -1159,7 +1162,8 @@ export function DelaysBoard({
                       {
                         id: "over8",
                         value: over8,
-                        label: `over ${H8}`,
+                        // L11-1: the count leaves out people in transit, so it says where it counts.
+                        label: `over ${H8} in ED`,
                         // Audit three #21: when the next person crosses 8 hours is a fact of this figure.
                         sub: next8
                           ? `next ${formatInstantWithDay(now + (OVER_8H - next8.waited), now)}${
@@ -1192,8 +1196,8 @@ export function DelaysBoard({
                 title={
                   longestOwn
                     ? isPhone
-                      ? `Longest wait ${splitDuration(longestOwn.waited)}`
-                      : `Longest wait ${splitDuration(longestOwn.waited)} · ${longestOwnName}`
+                      ? `${longestWords} ${splitDuration(longestOwn.waited)}`
+                      : `${longestWords} ${splitDuration(longestOwn.waited)} · ${longestOwnName}`
                     : `${ownCount} ${moveShort}${inService}`
                 }
                 sub={ownSub}
