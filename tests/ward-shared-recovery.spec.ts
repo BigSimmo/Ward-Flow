@@ -145,6 +145,7 @@ test("stale board: five minutes without a successful refresh shows its time and 
     expect(await sharedStatus(page).evaluate((status) => status === document.activeElement)).toBe(true);
     await expect.poll(() => attempts).toBe(before + 1);
     release();
+    await page.clock.resume();
     await ready(page);
     await expect(sharedStatus(page)).not.toContainText("Stale");
     await expectAccessible(page, info, "keyboard retry refreshed the existing board");
