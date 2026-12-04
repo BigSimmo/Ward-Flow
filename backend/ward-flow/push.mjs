@@ -158,9 +158,10 @@ export function pushPayload(alerts, waiting) {
   const sites = [...new Set(alerts.map((alert) => alert?.site).filter((site) => typeof site === "string" && site))];
   const where = sites.length === 1 ? sites[0] : sites.length > 1 ? `${sites.length} sites` : "BedChart network";
   const kinds = new Set(alerts.map((alert) => alert?.kind));
+  // L17-3: a cancelled or stopped job is announced too, so the title names all three.
   if (kinds.size === 1 && kinds.has("job"))
     return {
-      title: `BedChart: ${count} new or changed transport ${count === 1 ? "job" : "jobs"}`,
+      title: `BedChart: ${count} new, changed or cancelled transport ${count === 1 ? "job" : "jobs"}`,
       body: `${where}. Open Transport jobs to review. Synthetic demo data.`,
       url: OFFICER_PATH,
       tag: "ward-flow-jobs",

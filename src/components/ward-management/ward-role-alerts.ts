@@ -30,11 +30,27 @@ function fingerprint(parts: readonly (string | number | boolean | undefined)[]):
   return hash.toString(36);
 }
 
-/** One id per open transport job, new whenever what the crew must know changes. */
-export function jobAlerts(state: Pick<WardFlowState, "movements">): RoleAlert[] {
+const recent = (at: Instant | null | undefined, now: Instant) =>
+  at !== null && at !== undefined && at <= now && now - at < ROLE_ALERT_WINDOW_MINUTES;
+
+/**
+ * One id per open transport job, new whenever what the crew must know changes. L17-3 (4 Dec 2026,
+ * approved 1 Dec): a job that is cancelled or stopped before the person arrives gets its own id for
+ * `ROLE_ALERT_WINDOW_MINUTES` after the cancel, so the officer's phone is told and a crew does not
+ * drive out for a journey that no longer exists. A rebooking (`CANCEL_TRANSPORT`) already gives the
+ * replacement job a new id and so needs nothing here. `now` is optional so older callers keep the
+ * open-jobs-only list.
+ */
+export function jobAlerts(state: Pick<WardFlowState, "movements">, now?: Instant): RoleAlert[] {
   return state.movements.flatMap((movement) => {
     const job = movement.transport;
-    if (job === undefined || job.arrivedAt !== undefined || movement.closure !== undefined) return [];
+    if (job === undefined || job.arrivedAt !== undefined) return [];
+    if (job.cancelledAt !== undefined) {
+      if (now === undefined || !recent(job.cancelledAt, now)) return [];
+      const ended = fingerprint([job.id, job.cancelledAt, job.stoppedAt]);
+      return [{ id: `job:${movement.id}:ended:${ended}`, kind: "job" as const, movementId: movement.id }];
+    }
+    if (movement.closure !== undefined) return [];
     const booking = fingerprint([
       job.id,
       job.provider,
@@ -58,9 +74,6 @@ function destinationKey(destination: WardFlowState["referrals"][number]["destina
       return fingerprint([destination.kind, destination.teamName]);
   }
 }
-
-const recent = (at: Instant | null | undefined, now: Instant) =>
-  at !== null && at !== undefined && at <= now && now - at < ROLE_ALERT_WINDOW_MINUTES;
 
 /** A community team's referral answered, and stays admitted or left, in the last window. */
 export function communityAlerts(state: Pick<WardFlowState, "referrals" | "admissions">, now: Instant): RoleAlert[] {

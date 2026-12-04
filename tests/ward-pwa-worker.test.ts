@@ -348,13 +348,14 @@ describe("what a push may show (PS-13)", () => {
     return notes[0];
   }
 
-  it("re-buzzes only for act-now; a job or team update replaces its slot quietly (A8-07)", async () => {
+  it("re-buzzes for act-now and jobs; a team update replaces its slot quietly (A8-07, L17-3)", async () => {
     const renotify: Record<string, boolean> = {};
     for (const kind of ["act-now", "job", "community"]) {
       const payload = pushPayload([{ id: `synthetic-${kind}`, site: "Royal Perth Hospital", kind }]);
       renotify[kind] = (await notified(payload)).options.renotify;
     }
-    expect(renotify).toEqual({ "act-now": true, job: false, community: false });
+    // L17-3: a job buzzes again too, so a cancel is not silent under an earlier "new job".
+    expect(renotify).toEqual({ "act-now": true, job: true, community: false });
     // An unknown tag falls back to the act-now slot, so it re-buzzes as act-now does.
     const good = pushPayload([{ id: "x", site: "Royal Perth Hospital", kind: "job" }]);
     expect((await notified({ ...good, tag: "ward-flow-other" })).options.renotify).toBe(true);

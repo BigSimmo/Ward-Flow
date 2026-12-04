@@ -156,3 +156,55 @@ describe("phone alerts for officers and community teams (D-80)", () => {
     expect(scopedActNowAlerts(updated, ward, at).every((alert) => alert.kind === "act-now")).toBe(true);
   });
 });
+
+describe("a cancelled or stopped transport job reaches the officer (L17-3)", () => {
+  const job = world.state.movements.find(
+    (movement) =>
+      movement.transport !== undefined && movement.transport.arrivedAt === undefined && movement.closure === undefined,
+  )!;
+  const closure = world.state.movements.find((movement) => movement.closure !== undefined)!.closure;
+
+  function ended(base: SharedWorld, cancelledAt: number, stopped: boolean): SharedWorld {
+    return {
+      ...base,
+      state: {
+        ...base.state,
+        movements: base.state.movements.map((movement) =>
+          movement.id === job.id
+            ? {
+                ...movement,
+                closure,
+                transport: {
+                  ...movement.transport!,
+                  cancelledAt,
+                  ...(stopped ? { collectedAt: cancelledAt - 10, stoppedAt: cancelledAt } : {}),
+                },
+              }
+            : movement,
+        ),
+      } as SharedWorld["state"],
+    };
+  }
+
+  it.each([
+    ["cancelled", false],
+    ["stopped", true],
+  ])("announces a %s job as a new id the officer hears", (_label, stopped) => {
+    const before = ids(scopedActNowAlerts(world, officer, at));
+    const after = ids(scopedActNowAlerts(ended(world, now - 5, stopped), officer, at));
+    const fresh = after.filter((id) => !before.includes(id));
+    expect(fresh).toHaveLength(1);
+    expect(fresh[0].startsWith(`job:${job.id}:ended:`)).toBe(true);
+    // The old open-job id is gone, so the job no longer counts as open.
+    expect(after.some((id) => id.startsWith(`job:${job.id}:`) && !id.includes(":ended:"))).toBe(false);
+    // Only the officer hears it: the coordinator's act-now list does not change.
+    expect(ids(scopedActNowAlerts(ended(world, now - 5, stopped), coordinator, at))).toEqual(
+      ids(scopedActNowAlerts(world, coordinator, at)),
+    );
+  });
+
+  it("lets the cancel alert lapse after the role alert window", () => {
+    const stale = ids(scopedActNowAlerts(ended(world, now - ROLE_ALERT_WINDOW_MINUTES, false), officer, at));
+    expect(stale.some((id) => id.startsWith(`job:${job.id}:`))).toBe(false);
+  });
+});

@@ -769,8 +769,10 @@ export function communityTeamKey(name: string | undefined): string {
 /**
  * Whether a job belongs to the officer's own health service (D-80 item 7): it leaves from an ED or
  * ward of the service, or goes to one. An officer with no service (the local demo desk) has every job.
+ * Exported for the phone alert that tells an officer a job was cancelled or stopped (L17-3), which
+ * reads the whole record because the officer's own copy drops closed journeys.
  */
-function officerJobInService(
+export function officerJobInService(
   workspace: ScopableWorkspace,
   scope: WardAccessScope,
   places: PlaceLookup,

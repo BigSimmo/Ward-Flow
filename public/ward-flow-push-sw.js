@@ -29,7 +29,8 @@ const PUSH_TITLES = [
   // D-329 item 3: a Pull now just sent.
   /^BedChart: Pull now\. A bed is needed\.$/,
   /^BedChart: \d{1,5} Pull now requests$/,
-  /^(?:BedChart|Ward Flow): \d{1,5} new or changed transport jobs?$/,
+  // L17-3: cancelled jobs are announced too. The old title stays accepted until every server sends the new one.
+  /^(?:BedChart|Ward Flow): \d{1,5} (?:new or changed|new, changed or cancelled) transport jobs?$/,
   /^(?:BedChart|Ward Flow): \d{1,5} updates? for your team$/,
 ];
 const PUSH_BODIES = [
@@ -42,8 +43,9 @@ const PUSH_BODIES = [
 const PUSH_TAGS = ["ward-flow-act-now", "ward-flow-jobs", "ward-flow-team"];
 // Must match WARD_PWA_OPEN_MESSAGE in shell/ward-pwa-registration.tsx.
 const OPEN_MESSAGE = "ward-flow-open";
-// Audit A8-07: only act-now buzzes again while an earlier one of its kind is still showing.
-const RENOTIFY_TAGS = ["ward-flow-act-now"];
+// Audit A8-07: act-now buzzes again while an earlier one of its kind is still showing. L17-3: so does
+// a transport job, so a cancel that arrives while "new job" is still on screen is not silent.
+const RENOTIFY_TAGS = ["ward-flow-act-now", "ward-flow-jobs"];
 // Audit A8-07: when this device last received a push, for Settings > Alerts. Holds only the time and
 // the kind (act-now, jobs or team), never the payload words. Its own cache, without CACHE_PREFIX, so
 // activate never deletes it. Must match settings/settings-last-push.ts.

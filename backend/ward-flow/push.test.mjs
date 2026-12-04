@@ -147,7 +147,7 @@ test("an officer's jobs and a team's updates get their own words, with no record
     { id: "job:WF-005:abc", site: "Peel Health Campus", kind: "job" },
     { id: "job:WF-006:def", site: "Peel Health Campus", kind: "job" },
   ]);
-  assert.equal(jobs.title, "BedChart: 2 new or changed transport jobs");
+  assert.equal(jobs.title, "BedChart: 2 new, changed or cancelled transport jobs");
   assert.equal(jobs.url, OFFICER_PATH);
   const updates = pushPayload([{ id: "admitted:AD-01", site: null, kind: "community" }]);
   assert.equal(updates.title, "BedChart: 1 update for your team");

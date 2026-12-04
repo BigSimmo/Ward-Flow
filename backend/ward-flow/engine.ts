@@ -30,7 +30,7 @@ import {
   type AccessPlaces,
 } from "../../src/components/ward-management/ward-access-admin";
 import { commandScopeRefusal, scopeWardFlowState } from "../../src/components/ward-management/ward-access-state";
-import { hasFullPatientAccess } from "../../src/components/ward-management/ward-access-scope";
+import { hasFullPatientAccess, officerJobInService } from "../../src/components/ward-management/ward-access-scope";
 import { HEALTH_SERVICES, type HealthService } from "../../src/components/ward-management/ward-model";
 import { uploadedFileTypeOf } from "../../src/components/ward-management/ward-uploaded-file";
 import { CLINICAL_VALUES } from "../../src/components/ward-management/ward-clinical-values";
@@ -963,6 +963,19 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
     }
   }
   const alerts = actNowAlerts(alertWorld, at);
+  if (access.role === "officer") {
+    // L17-3: the officer's own copy drops closed journeys, so a cancelled or stopped job is read from
+    // the whole record, limited to the officer's service exactly as its open jobs are. Ids only.
+    const inService = officerJobInService(world.state, access.scope, getWardPlaceLookup(world.state.units));
+    const movements = new Map<string, (typeof world.state.movements)[number]>(
+      world.state.movements.map((movement) => [movement.id, movement]),
+    );
+    for (const alert of jobAlerts(world.state, worldNow(world, at))) {
+      const movement = alert.movementId === undefined ? undefined : movements.get(alert.movementId);
+      if (alert.id.includes(":ended:") && movement !== undefined && inService(movement))
+        alerts.push({ id: alert.id, site: null, kind: alert.kind });
+    }
+  }
   // A ward desk also hears a Pull now that asks it (D-329 item 3); no other desk does.
   return alerts.filter((alert) => alert.kind === heard || (access.role === "ward" && alert.kind === "pull-now"));
 }
@@ -1226,7 +1239,7 @@ export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
       site: siteOf(item.movementId),
       kind: "act-now" as const,
     })),
-    ...jobAlerts(state).map((alert) => ({ id: alert.id, site: siteOf(alert.movementId), kind: alert.kind })),
+    ...jobAlerts(state, now).map((alert) => ({ id: alert.id, site: siteOf(alert.movementId), kind: alert.kind })),
     ...communityAlerts(state, now).map((alert) => ({ id: alert.id, site: null, kind: alert.kind })),
     // D-329 item 3: a Pull now is on the asked ward's phone as soon as it is sent. Push only.
     ...pullNowSentAlerts(state, now).map((alert) => ({
