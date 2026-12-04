@@ -23,7 +23,7 @@ export const WAIT_BANDS: readonly {
   note: string;
   tone: "danger" | "warning" | undefined;
   limit: number;
-  test: (row: BoardRow) => boolean;
+  test: (row: Pick<BoardRow, "movement" | "waited">) => boolean;
 }[] = [
   {
     id: "over24",

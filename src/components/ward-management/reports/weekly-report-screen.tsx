@@ -5,7 +5,12 @@ import { CalendarDays, Printer } from "lucide-react";
 
 import { Button, HeroFigures, Menu, SrOnly, buttonClass, useIsPhone } from "@/components/wf";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import { formatInstant, formatSheetMoment, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  formatDatedMoment,
+  formatSheetMoment,
+  splitDuration,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
@@ -619,7 +624,7 @@ function WeeklyReportView({
               ed: edLabel(row.movement) ?? "Emergency department",
               opened: printing
                 ? formatSheetMoment(row.movement.openedAt, dayZero)
-                : `${dateOf(row.movement.openedAt, dayZero)}, ${formatInstant(row.movement.openedAt)}`,
+                : formatDatedMoment(row.movement.openedAt, dayZero),
               waited: splitDuration(row.waitedMinutes),
               veryLong: row.waitedMinutes >= VERY_LONG_WAIT_MINUTES,
               stillWaiting: row.stillWaiting,

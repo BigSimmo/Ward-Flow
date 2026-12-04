@@ -278,6 +278,12 @@ export function formatSheetMoment(
   return `${day}, ${formatClock24(instant)}${options.includeYearAndZone ? ` ${options.zone ?? clockZoneLabel(false)}` : ""}`;
 }
 
+/** A calendar date with the board's 12-hour clock, for dated history on screen. */
+export function formatDatedMoment(instant: Instant, dayZero: Date): string {
+  const day = perthDateLabel(instant, dayZero, { weekday: "short", day: "numeric", month: "short" });
+  return `${day}, ${formatInstant(instant)}`;
+}
+
 /**
  * RC 2.6 (F-113, D-190, 13 Nov 2026): the words written after a clock face to say which clock it is.
  *
