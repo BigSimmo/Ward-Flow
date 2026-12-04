@@ -1062,10 +1062,19 @@ export function isReferralOverdue(
 /** D-338 item 4: an unanswered referral never closes by itself; after this long (72 hours, the any-tier ceiling) it reads "Needs a decision". */
 export const NEEDS_DECISION_AFTER_MINUTES = OVERDUE_AFTER_ANY_TIER_MINUTES;
 
-/** The running referral clock has reached 72 hours (D-338 item 4). A triaged referral's clock has stopped. */
-export function referralNeedsDecision(referral: Pick<Referral, "raisedAt" | "triagedAt">, now: Instant): boolean {
-  const clocks = referralClocks(referral, now);
-  return clocks.sinceReferralRunning && clocks.sinceReferral >= NEEDS_DECISION_AFTER_MINUTES;
+/**
+ * D-338 item 4, as Josh clarified on 5 Dec 2026: the 72 hours count from the referral time until ANY
+ * ward answers (accepts or declines). Triage does not stop this clock, unlike the referral clock
+ * `referralClocks` keeps for the overdue tier.
+ */
+export function referralNeedsDecision(
+  referral: Pick<Referral, "raisedAt" | "destinations">,
+  now: Instant,
+): boolean {
+  const answered = (referral.destinations ?? []).some(
+    (destination) => destination.state === "accepted" || destination.state === "declined",
+  );
+  return !answered && Math.max(0, minutesUntil(now, referral.raisedAt)) >= NEEDS_DECISION_AFTER_MINUTES;
 }
 
 /**
