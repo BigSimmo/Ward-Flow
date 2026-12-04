@@ -6,6 +6,7 @@
  * so devices that lost the backend together (an outage at shift change) do not all retry in the same
  * second. The three-second cadence of a healthy board is not spread.
  */
+export const WARD_FOREGROUND_POLL_MS = 3_000;
 const BACKOFF_SPREAD = 0.25;
 export function startWardPolling(options: {
   refresh: () => Promise<boolean | "skipped">;
@@ -24,7 +25,7 @@ export function startWardPolling(options: {
    */
   hiddenDelay?: () => number | undefined;
 }) {
-  const delays = [3_000, 15_000, 60_000];
+  const delays = [WARD_FOREGROUND_POLL_MS, 15_000, 60_000];
   const random = options.random ?? Math.random;
   const delay = () => {
     const base = delays[Math.min(failures, 2)];

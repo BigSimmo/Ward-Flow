@@ -1,4 +1,4 @@
-import { startWardPolling } from "./ward-shared-polling";
+import { startWardPolling, WARD_FOREGROUND_POLL_MS } from "./ward-shared-polling";
 import type { SharedSnapshot, SharedView } from "./ward-shared-client-types";
 
 /** The server's receipt scope binds the actor, workspace, role and sign-in. */
@@ -148,7 +148,8 @@ export function startWardTabPolling(options: Options) {
       refresh: async () => {
         if (closed || options.visible()) return "skipped";
         return locks.request(name, { ifAvailable: true }, async (lock) => {
-          if (!lock || closed || options.visible() || Date.now() - foregroundRequestedAt < 3000) return "skipped";
+          if (!lock || closed || options.visible() || Date.now() - foregroundRequestedAt < WARD_FOREGROUND_POLL_MS)
+            return "skipped";
           let release!: () => void;
           const relinquished = new Promise<"skipped">((resolve) => {
             release = () => resolve("skipped");
