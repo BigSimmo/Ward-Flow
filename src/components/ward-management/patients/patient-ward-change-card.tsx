@@ -293,20 +293,6 @@ export function PatientWardChangeCard({
           )}
         </>
       ) : null}
-      {form === "leave" ? (
-        <label className={styles.authorised}>
-          <input
-            type="checkbox"
-            checked={carerTold}
-            disabled={pending}
-            onChange={(event) => {
-              if (!pending) setCarerTold(event.target.checked);
-            }}
-            data-testid="ward-patient-leave-carer-told"
-          />
-          Carer or nominated person told
-        </label>
-      ) : null}
       {form === "leave" && isPhone ? <span className={styles.phFieldLabel}>Kind of leave</span> : null}
       {form === "leave" ? (
         <div className={styles.kindRow} role="group" aria-label="Kind of leave">
@@ -410,6 +396,20 @@ export function PatientWardChangeCard({
           </p>
         </>
       )}
+      {form === "leave" ? (
+        <label className={styles.authorised}>
+          <input
+            type="checkbox"
+            checked={carerTold}
+            disabled={pending}
+            onChange={(event) => {
+              if (!pending) setCarerTold(event.target.checked);
+            }}
+            data-testid="ward-patient-leave-carer-told"
+          />
+          Carer or nominated person told
+        </label>
+      ) : null}
       {isPhone ? null : (
         <Button className={styles.tap} type="submit" size="sm" variant="pri" disabled={pending || !canSave}>
           {saveLabel}
