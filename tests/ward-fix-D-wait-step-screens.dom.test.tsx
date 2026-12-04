@@ -85,6 +85,12 @@ describe("3.1 the ED board hides the prompt and the call only behind a recorded 
     expect(screen.getByTestId("ward-ed-refer-ward-WF-009")).toHaveTextContent("Refer to a ward");
   });
 
+  it("L11-5: the row sheet says when wards were asked and that all declined", () => {
+    renderEd("peel-ed");
+    fireEvent.click(screen.getByTestId("ward-ed-row-name-WF-009"));
+    expect(screen.getByTestId("ward-ed-wards-asked-WF-009")).toHaveTextContent(/^Asked 6 wards.*; all declined$/u);
+  });
+
   it("on every ED board, a row shows either the journey's words or the next step with its call, never both", () => {
     const eds = [...new Set(seedWardFlowState().movements.flatMap((movement) => movement.originEdId ?? []))];
     let done = 0;

@@ -5116,6 +5116,13 @@
   font-size: var(--wf-fs-12);
 }
 
+/* L11-5: the one read-only line under the steps: when wards were asked and who has not answered. */
+.referralAsked {
+  margin: var(--wf-s-2) 0 0;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+}
+
 /* The row's own facts (form expiry, transit, readmission): one quiet line each, never wrapping. */
 .a2Facts {
   display: block;

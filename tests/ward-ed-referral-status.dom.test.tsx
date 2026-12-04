@@ -10,7 +10,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { edReferralStatus, edStageLabel } from "@/components/ward-management/ed/ed-referral-status";
+import { edReferralStatus, edStageLabel, edWardsAskedLine } from "@/components/ward-management/ed/ed-referral-status";
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -200,5 +200,40 @@ describe("the ED board shows where each referral stands", () => {
     // Blocker mock-up (Josh approved 26 Oct 2026): no transport is logged, so the line says so.
     expect(sheet).toHaveTextContent("Bed pulled. Transport not logged yet.");
     expect(within(sheet).queryByText("Destination")).toBeNull();
+  });
+});
+
+describe("L11-5: the ED sees when wards were asked and who has not answered", () => {
+  const names: Record<string, string> = { a: "Alpha Adult — Site A", b: "Bravo Adult — Site B" };
+  const unitName = (unitId: string) => names[unitId];
+  const at = NOW_ANCHOR - 60 * 60 * 1000;
+
+  it("names the wards still to answer, with the time they were asked", () => {
+    const declines = [{ unitId: "a", at: 1, reason: "no_suitable_bed" }] as Movement["declines"];
+    const line = edWardsAskedLine(
+      movement("destination_review", { declines, referredUnitIds: ["b"], referredAt: at }),
+      {
+        now: NOW_ANCHOR,
+        unitName,
+      },
+    );
+    expect(line).toMatch(/^Asked 2 wards at .+; not answered yet: Bravo Adult$/u);
+  });
+
+  it("says all declined, says a missing time, and is silent before asking or once accepted", () => {
+    const declines = [{ unitId: "a", at: 1, reason: "no_suitable_bed" }] as Movement["declines"];
+    expect(
+      edWardsAskedLine(movement("destination_review", { declines, referredAt: undefined }), {
+        now: NOW_ANCHOR,
+        unitName,
+      }),
+    ).toBe("Asked 1 ward, time not recorded; all declined");
+    expect(edWardsAskedLine(movement("placement_requested"), { now: NOW_ANCHOR, unitName })).toBeUndefined();
+    expect(
+      edWardsAskedLine(movement("accepted_awaiting_bed", { acceptedUnitId: "a", referredUnitIds: ["b"] }), {
+        now: NOW_ANCHOR,
+        unitName,
+      }),
+    ).toBeUndefined();
   });
 });

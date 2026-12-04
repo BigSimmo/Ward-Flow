@@ -1,5 +1,5 @@
 import { bedHold, PULL_NO_LIMIT_RECORDED, type BedHold } from "@/components/ward-management/ward-bed-hold";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
 import type { Movement, MovementStage } from "@/components/ward-management/ward-model";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
@@ -162,6 +162,37 @@ export function edReferralStatus(
     phone: `${ward ? `${ward} accepted` : "Accepted"}, ${accepted}${hold?.state === "lapsed" ? `, ${hold.short.toLowerCase()}` : ""}`,
     steps,
   };
+}
+
+/**
+ * L11-5 (approved 1 Dec 2026): one read-only line under "Where the referral is", saying when the
+ * coordinator asked wards and which have not answered yet: the same records the coordinator's drawer
+ * counts ("Wards asked"). Nothing once a ward accepts or the stay ends, and nothing before any ward
+ * was asked. A movement with no referral time recorded says so rather than guessing one.
+ */
+export function edWardsAskedLine(
+  movement: Pick<
+    Movement,
+    | "closure"
+    | "edOutcome"
+    | "acceptedUnitId"
+    | "referredUnitIds"
+    | "declines"
+    | "referredAt"
+    | "referralDecisionOpenedAt"
+  >,
+  { now, unitName }: { now: Instant; unitName: (unitId: string) => string | undefined },
+): string | undefined {
+  if (movement.closure !== undefined || movement.edOutcome !== undefined || movement.acceptedUnitId !== undefined)
+    return undefined;
+  const declined = new Set(movement.declines.map((decline) => decline.unitId));
+  const asked = new Set([...movement.referredUnitIds, ...declined]).size;
+  if (asked === 0) return undefined;
+  const at = movement.referralDecisionOpenedAt ?? movement.referredAt;
+  const when = at === undefined ? ", time not recorded" : ` at ${formatInstantWithDay(at, now)}`;
+  const waiting = movement.referredUnitIds.map((unitId) => (unitName(unitId) ?? unitId).split(" — ")[0]);
+  const answer = waiting.length === 0 ? "all declined" : `not answered yet: ${waiting.join(", ")}`;
+  return `Asked ${asked} ${asked === 1 ? "ward" : "wards"}${when}; ${answer}`;
 }
 
 /** One board row's status, from what the row model already resolved. */

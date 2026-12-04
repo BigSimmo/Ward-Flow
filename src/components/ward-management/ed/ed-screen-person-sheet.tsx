@@ -13,7 +13,7 @@ import { currentLegalPosition } from "@/components/ward-management/ward-legal-fo
 import { Button, JourneyStrip, PhoneSheet } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
 import { edJourneyStages } from "./ed-journey";
-import { edRowReferralStatus, edStageLabel } from "./ed-referral-status";
+import { edRowReferralStatus, edStageLabel, edWardsAskedLine } from "./ed-referral-status";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
 import { movementMedicalClearance } from "./ed-screen-model";
@@ -63,6 +63,10 @@ export function renderEdPersonSheet(
   const { patientExtras, formControl, clearedControl, reviewControl, destinationContent, referralLink } = controls;
   // Change 2 (D-77): where the referral stands replaces the Destination line while one is under way.
   const referral = edRowReferralStatus(row, ctx);
+  const wardsAsked = edWardsAskedLine(movement, {
+    now,
+    unitName: (unitId) => ctx.units.find((unit) => unit.id === unitId)?.name,
+  });
   return (
     <PhoneSheet
       open
@@ -164,6 +168,11 @@ export function renderEdPersonSheet(
               </li>
             ))}
           </ol>
+          {wardsAsked ? (
+            <p className={styles.referralAsked} data-testid={`ward-ed-wards-asked-${movement.id}`}>
+              {wardsAsked}
+            </p>
+          ) : null}
           {referralLink}
         </section>
       ) : null}
