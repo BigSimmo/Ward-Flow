@@ -667,8 +667,8 @@ export function createWorkspaceStore(
         const row = rows[0];
         if (!row) return null;
         if (records) {
-          const { cache_revision: revision, cache_updated_at: updatedAt, records: read, ...fields } = row;
-          const cached = cachedState(revision, updatedAt);
+          const { cache_revision: revision, cache_updated_at: at, records: read, payload: core, ...fields } = row;
+          const cached = cachedState(revision, at);
           let stored;
           if (read === null && cached) stored = copy ? copies([...cached.rows.values()]) : [...cached.rows.values()];
           else {
@@ -680,12 +680,11 @@ export function createWorkspaceStore(
               if (attempt === 0) continue;
               throw new Error("Stored workspace records are incomplete");
             }
-            stored = remember(revision, updatedAt, whole, true, copy);
+            stored = remember(revision, at, whole, true, copy);
           }
-          const payload = assembleWorld(row.payload, stored);
-          if (copy || !(updatedAt instanceof Date)) return { ...fields, payload };
-          const stamp = `${Number(revision)}:${updatedAt.getTime()}`;
-          return { ...fields, payload, core: row.payload, cache: confirmed, stamp };
+          const payload = assembleWorld(core, stored);
+          if (copy || !(at instanceof Date)) return { ...fields, payload };
+          return { ...fields, payload, core, cache: confirmed, stamp: `${Number(revision)}:${at.getTime()}` };
         }
         if (attempt === 0 && hasMarkers(row.payload)) {
           known = { version: 0, until: 0 };
