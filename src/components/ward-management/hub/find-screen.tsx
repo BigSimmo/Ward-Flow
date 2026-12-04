@@ -26,7 +26,8 @@ export function FindScreen({ tab: requested }: { tab: FindTab }) {
   useReportFindTab(tab);
   // The tabs, then Places' pinned and recently opened strip (hidden until used), on every tab.
   const memoryUsed = useFindMemoryUsed();
-  if (tab === null) return <p>Your desk cannot open any Find tabs.</p>;
+  if (tab === null)
+    return <p>Your desk cannot open any Find tabs. Ask your access administrator if you need access.</p>;
   const pageSwitch = <FindMemoryStrip />;
   const heroTabs = <FindHeroTabs value={tab} />;
   // Keyed by tab, so each page mounts fresh and reads the carried words once, as it opens.

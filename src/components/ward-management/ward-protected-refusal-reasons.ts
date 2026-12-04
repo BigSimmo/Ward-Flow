@@ -9,7 +9,7 @@ import type { AuditDecision } from "./ward-audit";
  */
 export const PROTECTED_REFUSAL_REASONS: Record<AuditDecision["reasonCode"], string> = {
   none: "This change was not made. Check the board, then try again. Nothing was changed.",
-  "late-post-downtime": "Late post-downtime entry",
+  "late-post-downtime": "Choose Late post-downtime entry, then try again. Nothing was changed.",
   role: "Your role cannot make this change. Nothing was changed.",
   scope: "This record is not open to your desk, or no longer exists. Nothing was changed.",
   "missing-or-inaccessible": "This record is not open to your desk, or no longer exists. Nothing was changed.",
