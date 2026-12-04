@@ -412,6 +412,7 @@ export function reducePlannedAdmissionEvent(
             planned.unitId === event.unitId &&
             planned.expectedArrivalAt === event.expectedArrivalAt &&
             planned.sex === event.sex &&
+            planned.gender === gender &&
             planned.ageBand === event.ageBand &&
             planned.reason === event.reason &&
             planned.expectedStayDays === event.expectedStayDays &&
