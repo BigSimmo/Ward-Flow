@@ -55,7 +55,7 @@ describe("the fit check's To check group", () => {
     const rows = fitToCheck(subject, undefined, { riskFlags: ["aggression", "absconding"] }, NOW, riskFlagLabel);
     expect(rows.map((row) => `${row.label}: ${row.value}`)).toEqual([
       "Recorded risk: Aggression, Absent without leave",
-      "Escort need: Yes",
+      "Escort need: Required",
       "Observation level: Not recorded",
       "Medical clearance: Not recorded",
     ]);
