@@ -1,5 +1,10 @@
 # What changed on the ward journey map
 
-Nothing changed since the last run.
+**2 change(s) since the last run.**
 
-_Written 2026-12-03T12:00:50.190Z by `npm run ward:journey`._
+## Refusals named, by action (2)
+
+- Book the transport: 6 → 7
+- Record clinically ready and why not gone: 5 → 7
+
+_Written 2026-12-04T22:58:09.894Z by `npm run ward:journey`._
