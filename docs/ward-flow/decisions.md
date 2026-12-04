@@ -362,6 +362,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-346](#d-346-approve-the-phone-downtime-pack-and-raise-the-test-discovery-minimum-4-december-2026)                                                                     | Approve the phone downtime pack and raise the test discovery minimum                                          | Active                                           |
 | [D-347](#d-347-build-the-approved-audit-findings-and-joshs-4-december-card-answers-on-the-rest-4-december-2026)                                                          | Build the approved audit findings, and Josh's 4 December card answers on the rest                             | Active                                           |
 | [D-348](#d-348-mental-health-delay-reasons-the-mental-health-act-rows-and-the-release-guards-held-for-a-summary-4-december-2026)                                         | Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary            | Active                                           |
+| [D-349](#d-349-release-guard-and-shared-device-help-decisions-4-december-2026)                                                                                           | Release guard and shared-device Help decisions                                                                | Active                                           |
 
 ---
 
@@ -3668,4 +3669,10 @@ The next free number is D-348.
 - **Lows (5:20 pm AWST):** fix all seven 30 November reliability lows and all eight 30 November mechanics lows. This repeats D-347.
 - **Release guards, PR 1779 ("Show me first"):** not approved yet. Josh asked for a plain-English summary of each guard change first. The PR stays a draft with the hold label and auto-merge off until his yes.
 
-The next free number is D-349.
+## D-349. Release guard and shared-device Help decisions (4 December 2026)
+
+Josh approved clearing an unsaved Help preference when someone explicitly signs out of a shared device. A failed save remains pending across refresh while the account is signed in. This closes [#1426](https://github.com/BigSimmo/Ward-Flow/issues/1426).
+
+After the closeout identified the held release-guard PR, Josh asked to proceed with both remaining PRs. This lifts the D-348 hold on [#1779](https://github.com/BigSimmo/Ward-Flow/pull/1779). Paused scheduled releases remind the owner in one issue. A rollback checks the build reported by each service against its target, using the verifier from the workflow revision. Release and rollback dispatches check for the main branch, and a rollback target must resolve as a release tag. The separate approval for a manual live release or rollback still applies.
+
+The next free number is D-350.
