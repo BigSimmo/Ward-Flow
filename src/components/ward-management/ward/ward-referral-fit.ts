@@ -7,6 +7,7 @@ import {
 } from "@/components/ward-management/ward-eligibility";
 import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
+import { escortValue } from "@/components/ward-management/ward-model-movement-parts";
 import { observationSummary } from "@/components/ward-management/ward-observation";
 
 /**
@@ -119,7 +120,12 @@ export function fitToCheck(
 ): FitToCheckRow[] {
   const flags = intake?.riskFlags ?? dossier?.riskFlags;
   const risk = flags === undefined ? "Not recorded" : riskFlagsWords(flags, intake?.noKnownRisks, riskLabel);
-  const escort = movement.transport === undefined ? "Not recorded" : movement.transport.escortRequired ? "Yes" : "No";
+  const escort =
+    movement.transport === undefined
+      ? "Not recorded"
+      : movement.transport.escortRequired
+        ? escortValue(movement.transport)
+        : "No";
   const clearance = movement.medicalClearance
     ? movement.medicalClearance.cleared
       ? `Cleared at ${formatInstantWithDay(movement.medicalClearance.at, now)}`

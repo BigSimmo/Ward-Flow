@@ -82,7 +82,7 @@ describe("the one transport booking form", () => {
     for (const preset of within(screen.getByTestId(id("presets"))).getAllByRole("button")) {
       expect(preset).toHaveAttribute("aria-pressed", "false");
     }
-    expect(screen.getByTestId(id("escort", "yes"))).not.toBeChecked();
+    expect(screen.getByTestId(id("escort", "nurse"))).not.toBeChecked();
     expect(screen.getByTestId(id("escort", "no"))).not.toBeChecked();
     expect(screen.getByTestId(id("provider"))).toHaveValue("");
     expect(screen.getByTestId(id("cad"))).toHaveValue("");
@@ -157,7 +157,7 @@ describe("the one transport booking form", () => {
     expect(screen.getByTestId(id("day", "today"))).toHaveFocus();
   });
 
-  it("names the person once around it, says Escort needed, and puts Cancel before Save", () => {
+  it("names the person once around it, says Escort, and puts Cancel before Save", () => {
     const onCancel = vi.fn();
     render(
       <TransportBookingForm
@@ -174,8 +174,8 @@ describe("the one transport booking form", () => {
       />,
     );
     expect(screen.getByLabelText("Who is collecting")).toBe(screen.getByTestId(id("provider")));
-    const escort = within(screen.getByTestId(id("escort"))).getByText("Escort needed?", { exact: false });
-    expect(escort.textContent).toBe("Escort needed? For PERSON, Synthetic.");
+    const escort = within(screen.getByTestId(id("escort"))).getByText("Escort", { exact: false });
+    expect(escort.textContent).toBe("Escort For PERSON, Synthetic.");
     const cancel = screen.getByTestId(id("cancel"));
     const save = screen.getByTestId(id("confirm"));
     expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -313,7 +313,7 @@ describe("the one transport booking form", () => {
     render(<Harness record={INVOLUNTARY} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByTestId(id("provider")), { target: { value: "Ward escort" } });
     expect(screen.getByTestId(id("cad"))).toHaveValue("");
-    fireEvent.click(screen.getByTestId(id("escort", "yes")));
+    fireEvent.click(screen.getByTestId(id("escort", "nurse")));
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
     fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
     expect(screen.getByTestId(id("left"))).toHaveTextContent("Every required answer given. Check them, then save.");
@@ -326,7 +326,7 @@ describe("the one transport booking form", () => {
     const onSubmit = vi.fn();
     render(<Harness record={INVOLUNTARY} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByTestId(id("provider")), { target: { value: "Ambulance (St John)" } });
-    fireEvent.click(screen.getByTestId(id("escort", "yes")));
+    fireEvent.click(screen.getByTestId(id("escort", "nurse")));
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
     fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
     expect(screen.getByTestId(id("cad"))).toHaveValue("");

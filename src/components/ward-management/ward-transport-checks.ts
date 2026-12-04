@@ -28,6 +28,7 @@ import {
 import {
   TRANSPORT_EXCEPTION_GAPS,
   TRANSPORT_EXCEPTION_REASONS,
+  type EscortType,
   type Movement,
   type MovementUploadedForm,
   type TransportException,
@@ -334,6 +335,8 @@ export function instantFromEtaText(value: string, now: Instant): number | undefi
 export type TransportBookingAnswers = {
   provider: TransportProvider | undefined;
   escortRequired: boolean | undefined;
+  /** Item 14: who escorts when `escortRequired` is true. The picker sets both together. */
+  escortType?: EscortType;
   cadNumber: string;
   transportLegalStatus: TransportLegalStatus | undefined;
   estimatedTime: string;
