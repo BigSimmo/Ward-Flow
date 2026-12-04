@@ -57,7 +57,8 @@ export function holdLiveRowPress(event: ReactPointerEvent<HTMLButtonElement>) {
     },
     options,
   );
-  window.addEventListener("blur", cancel, options);
+  // Cancel when the window loses focus. Reordering a focused row can blur its button too.
+  window.addEventListener("blur", cancel, { signal: lifetime.signal });
   document.addEventListener(
     "pointerup",
     (up) => {
