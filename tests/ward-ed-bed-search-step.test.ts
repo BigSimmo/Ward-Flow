@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   edBedSearchStep,
+  edJourneyState,
+  edJourneyWords,
   openWardReferralFor,
   referralBoardHref,
   referredToLabel,
@@ -23,6 +25,7 @@ const examined = {
   acceptedUnitId: undefined,
   referredUnitIds: [] as string[],
   stage: "placement_requested" as const,
+  declines: [] as Movement["declines"],
 };
 
 describe("edBedSearchStep", () => {
@@ -39,6 +42,25 @@ describe("edBedSearchStep", () => {
   it("leaves every other examination outcome to the usual order", () => {
     expect(edBedSearchStep({ ...examined, examination: { at: 0, outcome: "community_order" } }, false)).toBe(undefined);
     expect(edBedSearchStep({ ...examined, examination: undefined }, false)).toBe(undefined);
+  });
+});
+
+describe("L11-4: every ward asked declined", () => {
+  const declined = {
+    ...examined,
+    stage: "destination_review" as const,
+    declines: [{ unitId: "a", at: 1, reason: "no_suitable_bed" }] as unknown as Movement["declines"],
+  };
+
+  it("reads as the coordinator deciding, not Ask wards or Refer to a ward", () => {
+    expect(edJourneyState(declined, false)).toBe("declined");
+    expect(edJourneyWords("declined")).toBe("Coordinator deciding");
+    expect(edBedSearchStep(declined, false)).toBe("underway");
+  });
+
+  it("stays asked while a ward is still answering or a new referral is open", () => {
+    expect(edJourneyState({ ...declined, referredUnitIds: ["b"] }, false)).toBe("asked");
+    expect(edJourneyState(declined, true)).toBe("asked");
   });
 });
 

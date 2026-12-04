@@ -39,7 +39,8 @@ export type EdWaitStep = {
  * Where the person's ED journey stands, as `edJourneyState` (`ed/ed-bed-search-step.ts`) reads it:
  * the same facts the row's "Waiting on a ward" comes from, so the step and the row cannot disagree.
  */
-export type EdJourneyState = "closed" | "left" | "transport_booked" | "pulled" | "accepted" | "asked" | "not_asked";
+export type EdJourneyState =
+  "closed" | "left" | "transport_booked" | "pulled" | "accepted" | "declined" | "asked" | "not_asked";
 
 /** Whether this journey state already records the step's own action (the thresholds are untouched). */
 function stepActionDone(step: EdWaitStep["step"], journey: EdJourneyState | undefined): boolean {

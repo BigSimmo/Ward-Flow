@@ -56,14 +56,14 @@ describe("edReferralStatus", () => {
     expect(status.steps?.map((step) => step.done)).toEqual([true, false, false, false]);
   });
 
-  it("counts each declining ward once while the coordinator reviews", () => {
+  it("counts each declining ward once while the coordinator decides", () => {
     const declines = [
       { unitId: "a", at: 1, reason: "no_suitable_bed" },
       { unitId: "a", at: 2, reason: "no_suitable_bed" },
       { unitId: "b", at: 3, reason: "no_suitable_bed" },
     ] as Movement["declines"];
     const status = edReferralStatus(movement("destination_review", { declines }), options);
-    expect([status.title, status.line, status.tone]).toEqual(["Declined by 2 wards", "Coordinator reviewing", "warn"]);
+    expect([status.title, status.line, status.tone]).toEqual(["Declined by 2 wards", "Coordinator deciding", "warn"]);
   });
 
   it("keeps a referral wards are still answering as being placed, not with the coordinator", () => {

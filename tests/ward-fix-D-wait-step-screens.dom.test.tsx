@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
@@ -72,6 +72,17 @@ describe("3.1 the ED board hides the prompt and the call only behind a recorded 
     expect(row).not.toHaveTextContent("Waiting on a ward");
     // The wait step and the row's last column both say the journey's own words.
     expect(within(row).getAllByText("Accepted, awaiting bed").length).toBeGreaterThan(0);
+  });
+
+  it("L11-4: once every ward asked declined, the row says Coordinator deciding and Refer to a ward is in the menu", () => {
+    // WF-009 (synthetic, Peel ED): six wards declined, none still answering.
+    renderEd("peel-ed");
+    const row = screen.getByTestId("ward-ed-patient-WF-009");
+    expect(row).not.toHaveTextContent("Ask wards");
+    expect(screen.getByTestId("ward-ed-referral-WF-009")).toHaveTextContent("Coordinator deciding");
+    expect(screen.queryByTestId("ward-ed-next-WF-009")?.textContent ?? "").not.toContain("Refer to a ward");
+    fireEvent.click(screen.getByTestId("ward-ed-unfold-WF-009"));
+    expect(screen.getByTestId("ward-ed-refer-ward-WF-009")).toHaveTextContent("Refer to a ward");
   });
 
   it("on every ED board, a row shows either the journey's words or the next step with its call, never both", () => {

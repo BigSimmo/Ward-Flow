@@ -89,7 +89,7 @@ export function edReferralStatus(
   const sentDetail = beingPlaced
     ? (referredTo ?? "Coordinator finding a ward")
     : stage === "destination_review"
-      ? `Declined by ${declinedBy} ${declinedBy === 1 ? "ward" : "wards"}, coordinator reviewing`
+      ? `Declined by ${declinedBy} ${declinedBy === 1 ? "ward" : "wards"}, coordinator deciding`
       : "Coordinator asked wards";
   const heldDetail =
     // D-187 (F-46): a pull with no limit recorded says so, not the configured default.
@@ -129,7 +129,8 @@ export function edReferralStatus(
   if (stage === "destination_review") {
     const title =
       declinedBy > 0 ? `Declined by ${declinedBy} ${declinedBy === 1 ? "ward" : "wards"}` : stageCopy[stage].label;
-    return { title, line: "Coordinator reviewing", tone: "warn", phone: "Coordinator reviewing", steps };
+    // L11-4 (approved 1 Dec 2026): "Coordinator deciding", the same words as the row's wait step.
+    return { title, line: "Coordinator deciding", tone: "warn", phone: "Coordinator deciding", steps };
   }
 
   const accepted =
