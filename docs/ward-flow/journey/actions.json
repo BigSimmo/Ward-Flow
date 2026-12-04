@@ -2856,7 +2856,7 @@
     "roles": ["coordinator", "ed", "ward", "community"],
     "does": "Cancels an uncollected live booking, recording its identity and CAD in unwind history. The coordinator may act; ward/community must match their booked sender and a supplied ED place must match booking provenance. Nothing is rebooked.",
     "needs": "An open movement with a live uncollected, undelivered job, an authorised booking desk/place and a listed cancellation reason.",
-    "changes": "Deletes the job entirely. The stage does not move and the bed stays held. The job's awaiting-departure and booking-estimate-passed inbox rows get a returned snooze entry and a released ownership entry appended, keeping their earlier history. Rebooking is a separate action. An unbooked handover-ready movement can have its still-held pull extended if the reservation meets the extension rules. An expired limit blocks a new booking while the reservation needs review.",
+    "changes": "Deletes the job entirely. The stage does not move and the bed stays held. A recent cancellation alerts officers in the matching service even after the job leaves the board. The job's awaiting-departure and booking-estimate-passed inbox rows get a returned snooze entry and a released ownership entry appended, keeping their earlier history. Rebooking is a separate action. An unbooked handover-ready movement can have its still-held pull extended if the reservation meets the extension rules. An expired limit blocks a new booking while the reservation needs review.",
     "reasons": ["CANCEL_TRANSPORT_REASONS"],
     "refuses": [
       {
@@ -4589,7 +4589,7 @@
     "roles": ["coordinator", "ed", "ward", "community"],
     "does": "Changes the urgency, recording who changed it and why. It triggers no re-sorting or re-referral on its own.",
     "needs": "An open movement, sender-kind permission and a listed urgency level. A supplied reason must be listed; omission is recorded as not_given. Signed/shared scope further binds the actual sender.",
-    "changes": "Sets the urgency and logs the change. With clearUrgentFlag it also clears the urgent flag in the same step.",
+    "changes": "Sets the urgency and logs the change. With clearUrgentFlag it also clears the urgent flag in the same step. If an older shared server refuses the combined command before saving, the client saves the tier first and then clears the flag.",
     "reasons": ["URGENCY_CHANGE_REASONS", "URGENCY_LEVELS"],
     "refuses": [
       {
