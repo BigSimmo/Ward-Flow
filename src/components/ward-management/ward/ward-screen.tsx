@@ -1708,7 +1708,9 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     return `${resolved.umrn} · born ${formatDateOfBirth(resolved.patient?.dateOfBirth)}`;
   }
 
-  function handleDrawerRecordLeft(admissionId: string, who: string, awaitingTransport = false) {
+  // D-339 item 3: `happenedAt` is the typed real time of a discharge done on paper during an outage.
+  function handleDrawerRecordLeft(admissionId: string, who: string, awaitingTransport = false, happenedAt?: number) {
+    const late = happenedAt === undefined ? {} : { happenedAt };
     if (!drawerLeavingDestination) return;
     const visit = drawerVisit.current;
     const resolved = resolvePatientIdentity(admissions.find((admission) => admission.id === admissionId));
@@ -1728,12 +1730,13 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       wardCommandKey("departure", admissionId),
       () =>
         recordWardDeparture
-          ? recordWardDeparture(admissionId, unitId, drawerLeavingDestination, "ward", { awaitingTransport })
+          ? recordWardDeparture(admissionId, unitId, drawerLeavingDestination, "ward", { awaitingTransport, ...late })
           : raise("RECORD_LEAVING", {
               admissionId,
               actingUnitId: unitId,
               leavingDestination: drawerLeavingDestination,
               ...(awaitingTransport ? { awaitingTransport: true as const } : {}),
+              ...late,
             }),
       (outcome) => {
         dischargeCheckRef.current = { ...check, outcome };

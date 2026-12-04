@@ -36,6 +36,7 @@ import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { edById } from "@/components/ward-management/ward-sites";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { transportRouteLabels } from "./movements-screen-helpers";
 import s from "./movement-check-in-drawer.module.css";
 
@@ -82,6 +83,9 @@ export function MovementCheckInDrawer({
     movementId: movementId ?? "",
   } as Change);
   const arrivalHidden = access.role === "coordinator" && arrivalPermit.kind === "never";
+  // D-339 item 3: after a recorded outage, the arrival step offers "It happened earlier (during the
+  // outage)" for an arrival done on paper. Nothing shows otherwise. A new leg clears the box.
+  const late = useEnteredLateField("movement-check-in-happened-at", movementId);
 
   const movement = movementId ? movements.find((candidate) => candidate.id === movementId) : undefined;
   if (!movement) return null;
@@ -143,7 +147,7 @@ export function MovementCheckInDrawer({
           ? {
               verb: "Record arrival",
               heading: `Record arrival at ${destinationLabel}`,
-              blocked: arrivedBlockedReason(movement, unit, who),
+              blocked: arrivedBlockedReason(movement, unit, who) ?? late.block,
               // Arrival keeps its confirm (Josh, 26 Nov 2026), then the app's Undo toast.
               run: async () => {
                 const confirmed = await requestConfirm({
@@ -153,8 +157,15 @@ export function MovementCheckInDrawer({
                   cancelLabel: "Not yet",
                 });
                 if (!confirmed) return;
+                const happenedAt = late.happenedAt;
                 await runStep(
-                  { type: "PATIENT_ARRIVED", role: actingRole, now, movementId: movement.id } as WardFlowEvent,
+                  {
+                    type: "PATIENT_ARRIVED",
+                    role: actingRole,
+                    now,
+                    movementId: movement.id,
+                    ...(happenedAt === undefined ? {} : { happenedAt }),
+                  } as WardFlowEvent,
                   {
                     success: `Arrival recorded for ${name}`,
                     who: name,
@@ -244,7 +255,10 @@ export function MovementCheckInDrawer({
               {leg === "En route" ? <span className={s.label}>Next step</span> : null}
               <h3 className={s.heading}>{next.heading}</h3>
               {next.verb === "Record arrival" ? (
-                <p className={s.note}>Check the wristband matches before you record it.</p>
+                <>
+                  <p className={s.note}>Check the wristband matches before you record it.</p>
+                  {late.field}
+                </>
               ) : null}
               {leg === "En route" ? (
                 <label className={s.check}>

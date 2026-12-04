@@ -45,6 +45,9 @@ import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-pro
 import styles from "./board.module.css";
 import { useActionToast, useTaggedToast } from "@/components/ward-management/use-action-toast";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
+import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
+import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { arrivalGaps } from "@/components/ward-management/ward-transport-checks";
 import type { TransportExceptionReason } from "@/components/ward-management/ward-model";
 import {
@@ -207,6 +210,9 @@ export function WardBoard({
   const [selectedBlocker, setSelectedBlocker] = useState<BedReleaseBlocker>(BED_RELEASE_BLOCKERS[0]);
   // Audit r1 item 4: an arrival with no transport leg and fit to travel open, waiting on a reason.
   const [arriveCheck, setArriveCheck] = useState<{ movementId: string; who: string } | null>(null);
+  // Audit four #45 (one arrival confirm on every desk) and D-339 item 3: "Patient arrived" opens the
+  // wristband check, which offers the optional "It happened earlier" time after a recorded outage.
+  const [arriveConfirm, setArriveConfirm] = useState<{ movementId: string; who: string } | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<{
     kind: "leaving" | "away_at_ed";
     who: string;
@@ -218,6 +224,14 @@ export function WardBoard({
     awaitingTransport?: boolean; // Item 18: left the ward, waiting for transport. Unset until chosen.
     bedReadyNow?: boolean; // Q5 (D-330): "Bed ready now", unticked until the ward ticks it.
   } | null>(null);
+  // D-339 item 3: the leave confirm offers "It happened earlier (during the outage)" for a discharge
+  // done on paper. Keyed on the stay, so ticking "Bed ready now" keeps a typed time.
+  const late = useEnteredLateField(
+    "ward-board-confirm-happened-at",
+    pendingConfirm
+      ? `${pendingConfirm.kind}:${pendingConfirm.admissionId || pendingConfirm.item?.selectableKey || ""}`
+      : null,
+  );
   const dialogTriggerRef = useRef<HTMLElement | null>(null);
   const blockerDialogRef = useRef<HTMLDivElement | null>(null);
   const blockerCloseBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -376,7 +390,13 @@ export function WardBoard({
       undone: "Undone: Discharge · This patient is back on the ward",
     });
   };
-  const confirmBoardArrival = (movementId: string, who: string, reason?: TransportExceptionReason) => {
+  const confirmBoardArrival = (
+    movementId: string,
+    who: string,
+    reason?: TransportExceptionReason,
+    /** D-339 item 3: the typed real time of an arrival done on paper during a recorded outage. */
+    happenedAt?: number,
+  ) => {
     const movement = movements.find((candidate) => candidate.id === movementId);
     dispatchAndReport(
       () =>
@@ -384,6 +404,7 @@ export function WardBoard({
           movementId,
           actingUnitId: unit.id,
           ...(reason && movement ? { exception: { gaps: arrivalGaps(movement), reason } } : {}),
+          ...(happenedAt === undefined ? {} : { happenedAt }),
         }),
       `Patient arrived: ${who} confirmed on the ward.`,
       who,
@@ -946,6 +967,7 @@ export function WardBoard({
     (destination) => destination.id === destinationFor(confirmAdmissionId),
   )?.label;
   const ask = transportConfirm(pendingConfirm, destinationFor(confirmAdmissionId), transportPendingForStay);
+  const leavingLate = pendingConfirm?.kind === "leaving" ? late : undefined;
 
   const handleConfirmAction = () => {
     if (!pendingConfirm) return;
@@ -957,16 +979,23 @@ export function WardBoard({
       const awaitingTransport = ask.awaiting === true;
       // Q5 (D-330): the tick only matters when the bed would otherwise go to Being made ready.
       const bedReadyNow = !awaitingTransport && pendingConfirm.bedReadyNow === true;
+      if (leavingLate?.block) return;
+      const happenedAt = leavingLate?.happenedAt;
       recordDepartureAndReport(
         () =>
           recordWardDeparture
-            ? recordWardDeparture(admissionId, unit.id, leavingDestination, "ward", { awaitingTransport, bedReadyNow })
+            ? recordWardDeparture(admissionId, unit.id, leavingDestination, "ward", {
+                awaitingTransport,
+                bedReadyNow,
+                ...(happenedAt === undefined ? {} : { happenedAt }),
+              })
             : raise("RECORD_LEAVING", {
                 admissionId: admissionId,
                 actingUnitId: unit.id,
                 leavingDestination,
                 ...(awaitingTransport ? { awaitingTransport: true as const } : {}),
                 ...(bedReadyNow ? { bedReadyNow: true as const } : {}),
+                ...(happenedAt === undefined ? {} : { happenedAt }),
               }),
         awaitingTransport
           ? `Recorded: ${pendingConfirm.who} has left the ward and is waiting for transport. The bed is ready.`
@@ -1052,7 +1081,7 @@ export function WardBoard({
         setArriveCheck({ movementId: matchingMovement.id, who: item.who || nameFor(item.selectableKey) });
         return;
       }
-      confirmBoardArrival(matchingMovement.id, item.who || nameFor(item.selectableKey));
+      setArriveConfirm({ movementId: matchingMovement.id, who: item.who || nameFor(item.selectableKey) });
       return;
     }
     if (word === "Mark them back") {
@@ -1449,7 +1478,7 @@ export function WardBoard({
                   ? "Choose where they went first."
                   : ask.unanswered
                     ? "Say whether their transport has come first."
-                    : undefined,
+                    : leavingLate?.block,
             }}
             data-testid="ward-board-confirm-dialog"
           >
@@ -1513,6 +1542,7 @@ export function WardBoard({
                 </p>
               </div>
             ) : null}
+            {leavingLate?.field ?? null}
           </Dialog>
         ) : null}
       </BoardMain>
@@ -1525,13 +1555,37 @@ export function WardBoard({
           return movement ? arrivalGaps(movement) : [];
         })()}
         onClose={() => setArriveCheck(null)}
-        onConfirm={(reason) => {
+        enteredLate
+        onConfirm={(reason, happenedAt) => {
           const pending = arriveCheck;
           setArriveCheck(null);
-          if (pending) confirmBoardArrival(pending.movementId, pending.who, reason);
+          if (pending) confirmBoardArrival(pending.movementId, pending.who, reason, happenedAt);
         }}
         testId="ward-board-arrive-check"
       />
+      {(() => {
+        const movement = arriveConfirm && movements.find((candidate) => candidate.id === arriveConfirm.movementId);
+        if (!arriveConfirm || !movement) return null;
+        const identity = resolvePatientIdentity
+          ? resolvePatientIdentity(movement)
+          : resolveSubjectPatient(movement, { patients, movements });
+        return (
+          <ArrivalIdentityDialog
+            open
+            person={identity.patient}
+            identity={patientIdentityLine(identity)}
+            wardName={unit.name}
+            comingFrom={originPlaceLabel(movement)}
+            onClose={() => setArriveConfirm(null)}
+            enteredLate
+            onConfirm={(lateArrival) => {
+              setArriveConfirm(null);
+              confirmBoardArrival(movement.id, arriveConfirm.who, undefined, lateArrival.happenedAt);
+            }}
+            testId="ward-board-arrival-identity"
+          />
+        );
+      })()}
       {embedded ? null : <WardPrototypeFooter />}
     </div>
   );

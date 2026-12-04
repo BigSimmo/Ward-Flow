@@ -75,7 +75,8 @@ const MIN_FILE_SECONDS = 0.1;
 // floors scale by its share of files, and shards differ in tests per file.
 // 4 Nov 2026: raised from 1000 when the population passed 2,000 files and 1000 fell below half of it.
 // 11 Nov 2026: raised from 1200 when the population passed 2,400 files with Batches 1 to 5, as on 4 Nov.
-const FLOOR_FILES = 1400;
+// 4 Dec 2026: the suite reached 2,802 files, putting 1,400 below half its population.
+const FLOOR_FILES = 1500;
 const FLOOR_TESTS = 6000;
 
 /**

@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { Dialog, Field, Select, StatusGlyph } from "@/components/wf";
+import type { Instant } from "@/components/ward-management/ward-clock";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import {
   TRANSPORT_EXCEPTION_REASONS,
   type TransportExceptionGap,
@@ -36,6 +38,7 @@ export function TransportExceptionDialog({
   identity,
   action,
   gaps,
+  enteredLate = false,
   onConfirm,
   onContinueWithoutReason,
   onClose,
@@ -48,7 +51,9 @@ export function TransportExceptionDialog({
   /** The step's verb, as on its button ("Collected"). */
   action: string;
   gaps: TransportExceptionGap[];
-  onConfirm: (reason: TransportExceptionReason) => void | boolean | Promise<boolean>;
+  /** D-339 item 3: the arrival may have happened on paper during a recorded outage. */
+  enteredLate?: boolean;
+  onConfirm: (reason: TransportExceptionReason, happenedAt?: Instant) => void | boolean | Promise<boolean>;
   /** Only where a ruling lets the step go on with no reason (fit to travel, D-189 item 9(e)). */
   onContinueWithoutReason?: () => void | boolean | Promise<boolean>;
   onClose: () => void;
@@ -56,6 +61,8 @@ export function TransportExceptionDialog({
 }) {
   const [reason, setReason] = useState<TransportExceptionReason | "">("");
   const [pending, setPending] = useState(false);
+  const late = useEnteredLateField(`${testId}-happened-at`, open);
+  const lateBlock = enteredLate ? late.block : undefined;
   const close = () => {
     if (pending) return;
     setReason("");
@@ -110,10 +117,11 @@ export function TransportExceptionDialog({
       data-testid={testId}
       primary={{
         label: `${action}, record reason`,
-        disabledReason: waiting ?? (reason === "" ? "Choose a reason first" : undefined),
+        disabledReason: waiting ?? (reason === "" ? "Choose a reason first" : lateBlock),
         onAction: async () => {
-          if (reason === "" || pending) return;
-          await run(() => onConfirm(reason));
+          if (reason === "" || pending || lateBlock) return;
+          const happenedAt = enteredLate ? late.happenedAt : undefined;
+          await run(() => (happenedAt === undefined ? onConfirm(reason) : onConfirm(reason, happenedAt)));
         },
       }}
       secondary={[
@@ -156,6 +164,7 @@ export function TransportExceptionDialog({
           ))}
         </Select>
       </Field>
+      {enteredLate ? late.field : null}
     </Dialog>
   );
 }

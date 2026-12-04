@@ -13,6 +13,11 @@ vi.mock("next/link", () => ({
   ),
 }));
 const route = vi.hoisted(() => ({ pathname: "/bedchart" }));
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock("@/components/wf", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/wf")>()),
+  useIsPhone: () => phone.value,
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => route.pathname,
   useRouter: () => ({ push: vi.fn() }),
@@ -94,6 +99,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  phone.value = false;
   vi.unstubAllGlobals();
   cleanup();
   forgetDowntimePack();
@@ -243,6 +249,24 @@ describe("WardDowntimePackLine (fix plan item 9)", () => {
     expect(tables.length).toBeGreaterThan(0);
     expect(tables[0].textContent).toContain(`${ward.name} bed by bed`);
     expect(screen.getAllByTestId(`ward-downtime-bed-${ward.unitId}-1`).length).toBeGreaterThan(0);
+  });
+
+  // D-339 item 7 on a phone: a ward's sheet lists the same bed-by-bed rows as the paper.
+  it("lists who is in each bed in a ward's sheet on a phone", () => {
+    phone.value = true;
+    renderShellWithScreen();
+    const pack = lastDowntimePack()!;
+    const ward = pack.wards.find((row) => (row.bedList ?? []).length > 0)!;
+    expect(screen.getByTestId("ward-downtime-phone-bed-hint").textContent).toBe(
+      "Tap a ward to see who is in each bed.",
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`^${ward.name}`, "u") })[0]);
+    const list = screen.getByTestId("ward-downtime-phone-bed-list");
+    expect(list.querySelectorAll("li")).toHaveLength(ward.bedList!.length);
+    const first = ward.bedList![0];
+    expect(screen.getByTestId(`ward-downtime-phone-bed-${first.bedNumber}`).textContent).toContain(
+      first.person || first.state,
+    );
   });
 
   it("stays off the pack's own screen, which still follows the schedule", () => {

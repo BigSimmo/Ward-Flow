@@ -46,7 +46,8 @@ import {
   type CriteriaEligibility,
 } from "@/components/ward-management/ward-discharge-criteria";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { dayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { dayOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
 import {
@@ -124,6 +125,8 @@ interface WardBedDossierDrawerProps {
     destination: LeavingDestination | "",
     /** One bed record (batch 3, A): left the ward, still waiting for transport (the board's item 18). */
     awaitingTransport?: boolean,
+    /** D-339 item 3: the typed real time of a discharge done on paper during a recorded outage. */
+    happenedAt?: Instant,
   ) => void;
   /** Records or clears the stay's discharge blocker. Absent where this desk may not: the blocker
    *  controls are then not offered, rather than a Save that does nothing. */
@@ -265,6 +268,9 @@ export function WardBedDossierDrawer({
   const [shownBed, setShownBed] = useState(selectedBed);
   // Audit 1, Josh 20 Oct (CS-07): leaving and going to an ED each ask once before they are recorded.
   const [confirmStep, setConfirmStep] = useState<"leave" | "ed" | null>(null);
+  // D-339 item 3: the discharge confirm offers "It happened earlier (during the outage)" after a
+  // recorded outage; a new confirm or another bed clears the box.
+  const late = useEnteredLateField("ward-drawer-confirm-happened-at", `${confirmStep ?? ""}:${selectedBed}`);
   const tabRefs = useRef<TabButtons>(new Map());
   const isPhone = useIsPhone();
   const blockerSelectRef = useRef<HTMLDivElement | null>(null);
@@ -725,14 +731,20 @@ export function WardBedDossierDrawer({
                 ? "Say whether their transport has come"
                 : leavePaper
                   ? "Record the paper authority first, under Leaving."
-                  : undefined,
+                  : late.block,
         onAction: () => {
           const step = confirmStep;
           setConfirmStep(null);
           if (step === "ed") onMarkAtEd?.(selectedBed);
           else if (bedItem?.admissionId) {
             setDepartedHere(personKey ?? null);
-            onRecordLeft(bedItem.admissionId, occupantAlias, drawerLeavingDestination, awaitingTransport === true);
+            onRecordLeft(
+              bedItem.admissionId,
+              occupantAlias,
+              drawerLeavingDestination,
+              awaitingTransport === true,
+              late.happenedAt,
+            );
           }
         },
       }}
@@ -751,6 +763,7 @@ export function WardBedDossierDrawer({
           {transportQuestion}
         </div>
       ) : null}
+      {confirmStep === "leave" ? late.field : null}
       {confirmStep === "leave" && outstandingChecks.length > 0 ? (
         <p className={styles.meta} role="note" data-testid="ward-drawer-confirm-checklist">
           Still outstanding: {outstandingChecks.join(", ")}. You can still record the discharge.
