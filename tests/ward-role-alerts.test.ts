@@ -208,3 +208,22 @@ describe("a cancelled or stopped transport job reaches the officer (L17-3)", () 
     expect(stale.some((id) => id.startsWith(`job:${job.id}:`))).toBe(false);
   });
 });
+
+describe("an accepted bed still to pull reaches a phone (L17-1)", () => {
+  it("is heard by the coordinator and the accepting ward, and by no other desk", async () => {
+    const { acceptedReferralsAwaitingPull } =
+      await import("../src/components/ward-management/referrals/accepted-awaiting-pull");
+    const toPull = acceptedReferralsAwaitingPull(world.state.referrals, world.state.units, world.state.movements);
+    expect(toPull.length).toBeGreaterThan(0);
+    const [first] = toPull;
+    const id = `accepted-pull-${first.referral.id}`;
+    expect(ids(actNowAlerts(world, at))).toContain(id);
+    expect(ids(scopedActNowAlerts(world, coordinator, at))).toContain(id);
+    expect(ids(scopedActNowAlerts(world, officer, at))).not.toContain(id);
+    const ownWard: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [first.unitId] } };
+    const otherUnit = world.state.units.find((unit) => !toPull.some((entry) => entry.unitId === unit.id))!;
+    const otherWard: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [otherUnit.id] } };
+    expect(ids(scopedActNowAlerts(world, ownWard, at))).toContain(id);
+    expect(ids(scopedActNowAlerts(world, otherWard, at))).not.toContain(id);
+  });
+});

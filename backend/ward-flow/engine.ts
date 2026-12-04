@@ -5,6 +5,7 @@ import { commandMetadata } from "../../src/components/ward-management/ward-comma
 import { projectWardPartialView } from "../../src/components/ward-management/ward-partial-view-projector";
 import { projectExecutiveReportingFoundation } from "../../src/components/ward-management/statistics/executive-statistics-projector";
 import { activeActNowItems } from "../../src/components/ward-management/ward-act-now-items";
+import { acceptedReferralsAwaitingPull } from "../../src/components/ward-management/referrals/accepted-awaiting-pull";
 import {
   communityAlerts,
   jobAlerts,
@@ -963,6 +964,22 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
     }
   }
   const alerts = actNowAlerts(alertWorld, at);
+  // L17-1: an accepted bed waiting to be pulled is the coordinator's, or the accepting ward's own, as
+  // the Alerts screen lists it (Q111, D-197 item 7). Other desks never hear it.
+  const pullUnits =
+    access.role === "ward" && access.scope.kind === "ward" ? new Set<string>(access.scope.unitIds) : undefined;
+  if (access.role !== "coordinator") {
+    const ownPulls = new Set(
+      pullUnits === undefined
+        ? []
+        : acceptedReferralsAwaitingPull(alertWorld.state.referrals, alertWorld.state.units, alertWorld.state.movements)
+            .filter((entry) => pullUnits.has(entry.unitId))
+            .map(({ referral }) => `${ACCEPTED_PULL_ID_PREFIX}${referral.id}`),
+    );
+    for (let index = alerts.length - 1; index >= 0; index -= 1)
+      if (alerts[index].id.startsWith(ACCEPTED_PULL_ID_PREFIX) && !ownPulls.has(alerts[index].id))
+        alerts.splice(index, 1);
+  }
   if (access.role === "officer") {
     // L17-3: the officer's own copy drops closed journeys, so a cancelled or stopped job is read from
     // the whole record, limited to the officer's service exactly as its open jobs are. Ids only.
@@ -1209,6 +1226,9 @@ function refusalReason(reason: unknown): string {
  * place desks, and the officer and community updates (`ward-role-alerts.ts`). The push service keeps
  * one baseline of these ids and gives each desk the kind it hears.
  */
+/** Must match the bell's row id (`acceptedPullTaskRows`, `ward-alerts-figures.ts`). */
+const ACCEPTED_PULL_ID_PREFIX = "accepted-pull-";
+
 export type PushAlert = { id: string; site: string | null; kind: "act-now" | RoleAlertKind };
 
 export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
@@ -1237,6 +1257,13 @@ export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
     ...activeActNowItems(state, now).map((item) => ({
       id: item.id,
       site: siteOf(item.movementId),
+      kind: "act-now" as const,
+    })),
+    // L17-1 (approved 1 Dec 2026): a ward's acceptance with no bed pulled is red on Home, Alerts and
+    // the bell, so it reaches a locked phone too, under the same id the bell uses (Q260).
+    ...acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements).map(({ referral }) => ({
+      id: `${ACCEPTED_PULL_ID_PREFIX}${referral.id}`,
+      site: (referral.originSiteCode ? siteByOrigin.get(referral.originSiteCode) : undefined) ?? null,
       kind: "act-now" as const,
     })),
     ...jobAlerts(state, now).map((alert) => ({ id: alert.id, site: siteOf(alert.movementId), kind: alert.kind })),
