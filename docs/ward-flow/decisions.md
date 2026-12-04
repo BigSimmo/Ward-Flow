@@ -363,6 +363,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-347](#d-347-build-the-approved-audit-findings-and-joshs-4-december-card-answers-on-the-rest-4-december-2026)                                                          | Build the approved audit findings, and Josh's 4 December card answers on the rest                             | Active                                           |
 | [D-348](#d-348-mental-health-delay-reasons-the-mental-health-act-rows-and-the-release-guards-held-for-a-summary-4-december-2026)                                         | Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary            | Active                                           |
 | [D-349](#d-349-release-guard-and-shared-device-help-decisions-4-december-2026)                                                                                           | Release guard and shared-device Help decisions                                                                | Active                                           |
+| [D-350](#d-350-wording-fixes-approved-and-the-rollback-check-fix-4-december-2026)                                                                                        | Wording fixes approved, and the rollback check fix                                                            | Active                                           |
 
 ---
 
@@ -3676,3 +3677,12 @@ Josh approved clearing an unsaved Help preference when someone explicitly signs 
 After the closeout identified the held release-guard PR, Josh asked to proceed with both remaining PRs. This lifts the D-348 hold on [#1779](https://github.com/BigSimmo/Ward-Flow/pull/1779). Paused scheduled releases remind the owner in one issue. A rollback checks the build reported by each service against its target, using the verifier from the workflow revision. Release and rollback dispatches check for the main branch, and a rollback target must resolve as a release tag. The separate approval for a manual live release or rollback still applies.
 
 The next free number is D-350.
+
+## D-350. Wording fixes approved, and the rollback check fix (4 December 2026)
+
+- **Date:** 4 December 2026, about 11:49 pm AWST (15:49 UTC). **Decided by:** Josh, on decision cards in the project chat.
+- **Wording fixes ("Approve all four"):** after a before-and-after review, Josh approved four wording fixes: Handover says "Record escalation" when no ward suits the person (L11-6); the Waiting page headline says "Longest on your move" and counts "over 8 h in ED" (L11-1); the sign-in ending warning shows Perth time with am or pm, and a downtime pack older than 48 hours reads in days (L2-2, L2-3); the statistics screens say "Waiting in ED", not "Still in ED" (engine item 10).
+- **Rollback check ("Hold, fix the bug, then merge"):** Josh asked that the false "rollback failed" alert be fixed before the guards merge. PR 1779 had already merged with that fix in it: the rollback's health check checks out the verifier from the workflow's own revision (`ref: github.sha` in `rollback-live.yml`), not from the older release being restored. No further guard change is needed.
+- **Also recorded:** the regulatory page now names exclusion items 14G and 14J, the rule that every feature must meet them, the TGA guidance of 16 March 2026, and the triage form's suggestion chips as the adviser's first question (D-347). Synthetic data only.
+
+The next free number is D-351.
