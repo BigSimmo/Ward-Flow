@@ -569,7 +569,8 @@ export function useWardSupabaseShared(
             }),
           signIn: (email, password) =>
             run(async () => {
-              disconnect();
+              // connect checks draft ownership once sign-in establishes the new account.
+              disconnect(false);
               prefetchSharedClient();
               await auth!.signIn(email, password);
               // A site behind the front door renews its pass, which an idle sign-out ended.
