@@ -251,13 +251,15 @@ export function PatientTransitOperations({
       ...(exception ? { exception } : {}),
     });
   };
-  const [arriveCheck, setArriveCheck] = useState(false);
+  // Walk-through WT-11: an arrival with nothing open still checks the name and UMRN first.
+  const [arrivalDialog, setArrivalDialog] = useState<"exception" | "identity" | null>(null);
   // One raise for Confirm arrival: the fit to travel reason when one was asked and the optional late
   // time of an arrival done on paper during a recorded outage (D-339 item 3).
   const recordArrival = (
     destinationId: string,
     extra: { exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason }; happenedAt?: Instant },
   ) => {
+    setArrivalDialog(null);
     noteAttempt();
     dispatch({
       type: "PATIENT_ARRIVED",
@@ -276,8 +278,6 @@ export function PatientTransitOperations({
   // confirmed, the same as the booking form above.
   const askSave = useWardFormSave(`${movement.id}:ask-wards`);
   const overrideSave = useWardFormSave(`${movement.id}:override`);
-  // Walk-through WT-11: an arrival with nothing open still checks the name and UMRN first.
-  const [arriveConfirm, setArriveConfirm] = useState(false);
   // Item 5 (30 Nov 2026 rulings): collection asks the arrival identity check first.
   const [collectIdentity, setCollectIdentity] = useState(false);
   const [releaseReason, setReleaseReason] = useState<ReleasePullReason | "">("");
@@ -1223,35 +1223,30 @@ export function PatientTransitOperations({
                   onClick={() => {
                     if (!arrivedGate.allowed) return;
                     // Audit r1 item 4: no transport leg and fit to travel open warns, never blocks.
-                    if (arrivalGaps(movement).length > 0) setArriveCheck(true);
-                    else setArriveConfirm(true);
+                    setArrivalDialog(arrivalGaps(movement).length > 0 ? "exception" : "identity");
                   }}
                 >
                   Confirm arrival · receiving ward
                 </button>
                 <ArrivalIdentityDialog
-                  open={arriveConfirm}
+                  open={arrivalDialog === "identity"}
                   person={subjectPatient.patient}
                   identity={identity}
                   wardName={destination.name}
                   comingFrom={sourceWardName(movement, admissions, units) ?? originName(movement)}
-                  onClose={() => setArriveConfirm(false)}
+                  onClose={() => setArrivalDialog(null)}
                   enteredLate
-                  onConfirm={(late) => {
-                    setArriveConfirm(false);
-                    recordArrival(destination.id, late);
-                  }}
+                  onConfirm={(late) => recordArrival(destination.id, late)}
                   testId="ward-patient-arrival-identity"
                 />
                 <TransportExceptionDialog
-                  open={arriveCheck}
+                  open={arrivalDialog === "exception"}
                   who={identity}
                   action="Record arrival"
                   gaps={arrivalGaps(movement)}
-                  onClose={() => setArriveCheck(false)}
+                  onClose={() => setArrivalDialog(null)}
                   enteredLate
                   onConfirm={(reason, happenedAt) => {
-                    setArriveCheck(false);
                     recordArrival(destination.id, {
                       exception: { gaps: arrivalGaps(movement), reason },
                       ...(happenedAt === undefined ? {} : { happenedAt }),
