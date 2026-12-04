@@ -17,6 +17,7 @@ import {
   onDeviceClock,
   sentence,
   serverClockLead,
+  trackWorkspaceReads,
   untilAborted,
   withoutChartContent,
 } from "./ward-shared-client-helpers";
@@ -311,6 +312,7 @@ export class SharedWorkspaceClient {
   private worldEpoch = 0;
   /** When this desk last read the whole workspace (its own part of it), for `FULL_READ_EVERY_MS`. */
   private fullReadAt = 0;
+  private readonly reads = trackWorkspaceReads();
   private deltaBasis: { key: string; revision: number; raw: SharedSnapshot["payload"] } | null = null;
   private readonly lifetime = new AbortController();
   private readonly pacing = new SharedPacing(() => (this.options.random ?? Math.random)());
@@ -888,17 +890,18 @@ export class SharedWorkspaceClient {
       if (!this.busy && this.view.status === "ready")
         this.publish({ status: "unavailable", error: saveProblem("notRefreshed") });
     } else if (reply === "refresh") void this.refresh();
-    else if (reply) void this.readWorkspace(reply);
+    else if (reply) void this.trackRead(reply);
   }
 
-  refresh(): Promise<"skipped" | void> {
-    return this.readWorkspace();
+  refresh = () => this.trackRead();
+
+  private trackRead(peer?: Record<string, unknown>): Promise<"skipped" | void> {
+    return this.busy ? Promise.resolve("skipped") : this.reads.track(this.readWorkspace(peer));
   }
 
-  private async readWorkspace(peer?: Record<string, unknown>): Promise<"skipped" | void> {
+  private async readWorkspace(peer?: Record<string, unknown>): Promise<void> {
     // Audit 4 A4-03: a save waiting on Retry does not stop the board being read: reads change
     // nothing. Held saves go once a read succeeds; the server still refuses a stale one (CS-19).
-    if (this.busy) return "skipped" as const; // SD-04: a save or read in flight is not a failed read
     if (this.disposed || this.gated()) return;
     this.busy = true;
     let resend = false;
@@ -1638,7 +1641,8 @@ export class SharedWorkspaceClient {
     if (this.view.status === "no-role" || this.view.status === "choose-role")
       this.publish({ status: "loading", error: null });
     if (this.pending) await this.drain();
-    else await this.refresh();
+    // An explicit Retry waits for the workspace read already serving this tab.
+    else await (this.reads.active ?? this.refresh());
   };
   /** P172: dismiss a read outcome, keeping an unresolved receipt's warning until it settles. */
   dismissRecovery = (shown?: string) => {

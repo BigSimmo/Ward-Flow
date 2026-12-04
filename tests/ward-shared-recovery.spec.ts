@@ -115,8 +115,11 @@ test("stale board: five minutes without a successful refresh shows its time and 
     release = resolve;
   });
   let attempts = 0;
-  await page.route("**/v1/workspace?*", async (route) => {
+  let fullReads = 0;
+  const workspace = (url: URL) => url.pathname === "/v1/workspace";
+  await page.route(workspace, async (route) => {
     attempts++;
+    if (!new URL(route.request().url()).search) fullReads++;
     if (mode === "fail") return route.abort("connectionfailed");
     await hold;
     await route.continue().catch(() => {});
@@ -127,12 +130,15 @@ test("stale board: five minutes without a successful refresh shows its time and 
     await expect(sharedStatus(page)).toContainText("Connection unavailable", POLL);
     await page.clock.fastForward(300_001);
     expect((await page.evaluate(() => Date.now())) - beforeJump).toBeGreaterThanOrEqual(304_001);
+    await expect.poll(() => fullReads).toBeGreaterThan(0);
     await expect(sharedStatus(page)).toContainText(/Stale\. Last updated at \d{1,2}:\d{2} [ap]m/u);
     await expectAccessible(page, info, "five-minute stale board with last good refresh time");
-    mode = "hold";
-    const before = attempts;
     const retry = sharedStatus(page).getByRole("button", { name: "Retry", exact: true });
     await retry.focus();
+    // Park the periodic timer so the held request below is the actual keyboard retry.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+    mode = "hold";
+    const before = attempts;
     await page.keyboard.press("Enter");
     await expect(sharedStatus(page)).toContainText("Retrying");
     await expect(sharedStatus(page).getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
@@ -144,7 +150,7 @@ test("stale board: five minutes without a successful refresh shows its time and 
     await expectAccessible(page, info, "keyboard retry refreshed the existing board");
   } finally {
     release();
-    await page.unroute("**/v1/workspace?*");
+    await page.unroute(workspace);
     await page.clock.resume();
   }
 });
