@@ -13,6 +13,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { applyCommand, commandRefusal, scopeWorld, seedWorld, type SharedWorld } from "../../backend/ward-flow/engine";
+import { calendarDateOf, perthMidnight } from "@/components/ward-management/ward-clock";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -33,7 +34,8 @@ const { conflictRecordType, staleReason } = (await import(/* @vite-ignore */ REC
   staleReason: (collection: string) => string;
 };
 
-export const DESK_AT = new Date("2026-11-04T02:00:00Z");
+// The engine and both desks read the same instant as the synthetic board.
+export const DESK_AT = calendarDateOf(NOW_ANCHOR, perthMidnight(2026, 10, 4));
 const ACTOR = "synthetic-desk-actor";
 const NAMED = [
   ["admissionId", "admissions"],
