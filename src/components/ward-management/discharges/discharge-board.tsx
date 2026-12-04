@@ -1268,6 +1268,20 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                               linked && release.state !== "discharged" ? (
                                 <DischargeChecklistTag record={linked} dependencies={release.dependencies} />
                               ) : null;
+                            const recordButton = (
+                              <button
+                                type="button"
+                                className={pageStyles.recordButton}
+                                aria-pressed={releaseId === release.id}
+                                onPointerDown={holdLiveRowPress}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openReleaseOn(release.id, e.currentTarget, "milestones");
+                                }}
+                              >
+                                {linked ? recordName(linked) : "Name not recorded"}
+                              </button>
+                            );
                             return (
                               <tr
                                 key={release.id}
@@ -1293,18 +1307,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                 {isPhone ? null : (
                                   <>
                                     <td className={pageStyles.colPerson}>
-                                      <button
-                                        type="button"
-                                        className={pageStyles.recordButton}
-                                        aria-pressed={releaseId === release.id}
-                                        onPointerDown={holdLiveRowPress}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          openReleaseOn(release.id, e.currentTarget, "milestones");
-                                        }}
-                                      >
-                                        {linked ? recordName(linked) : "Name not recorded"}
-                                      </button>
+                                      {recordButton}
                                       <span className={pageStyles.personMeta}>
                                         {linked?.identity.kind === "linked" ? (
                                           <span className={pageStyles.mono}>{linked.identity.patient.umrn}</span>
@@ -1372,19 +1375,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                 {isPhone ? (
                                   <>
                                     <td data-label={ownWard ? "Patient" : "Patient / ward"}>
-                                      <button
-                                        type="button"
-                                        className={pageStyles.recordButton}
-                                        aria-pressed={releaseId === release.id}
-                                        onPointerDown={holdLiveRowPress}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          openReleaseOn(release.id, e.currentTarget, "milestones");
-                                        }}
-                                      >
-                                        {/* Redesign: the person first, then the ward and service. */}
-                                        {linked ? recordName(linked) : "Name not recorded"}
-                                      </button>
+                                      {recordButton}
                                       {ownWard ? null : (
                                         <span className={pageStyles.secondary}>{placeLine(unit, release.unitId)}</span>
                                       )}
