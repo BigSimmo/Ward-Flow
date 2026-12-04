@@ -12,7 +12,9 @@ test("@mockup global alert title remains readable on small and large phones", as
   await composer.getByRole("button", { name: "HDU full", exact: true }).click();
   // n6 (30 Nov 2026): a Critical broadcast says in one line why it is Critical.
   await composer.getByRole("textbox", { name: "Why it is Critical" }).fill("Synthetic demo: HDU full");
-  await composer.getByRole("checkbox", { name: /^I'm authorised to send this to/u }).check();
+  const authorisationLabel = /^I'm authorised to send this to/u;
+  await composer.getByText(authorisationLabel).click();
+  await expect(composer.getByRole("checkbox", { name: authorisationLabel })).toBeChecked();
   await composer.getByTestId("ward-alerts-broadcast-confirm").click();
   const strip = page.getByTestId("ward-broadcast-banner");
   await expect(strip).toBeVisible();
