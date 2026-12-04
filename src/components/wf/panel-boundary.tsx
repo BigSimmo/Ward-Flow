@@ -36,6 +36,8 @@ export class PanelBoundary extends Component<PanelBoundaryProps, PanelBoundarySt
   componentDidCatch(error: unknown) {
     const type = error instanceof Error ? error.name : typeof error;
     console.error(`BedChart panel failed: ${this.props.label ?? "section"} (${type})`);
+    // R8 (30 Nov 2026 audit): the same name-free count the uncaught-error listener sends.
+    void import("@/lib/browser-error-report").then((report) => report.reportCaughtError(error)).catch(() => {});
   }
 
   private retry = () => this.setState({ failed: false });
