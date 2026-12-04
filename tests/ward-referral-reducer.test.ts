@@ -16,6 +16,7 @@ import {
 } from "../src/components/ward-management/ward-flow-reducer";
 import { OVERRIDE_REASONS } from "../src/components/ward-management/ward-change-reasons";
 import {
+  ED_DECLINE_REASONS,
   PARALLEL_REFERRAL_CAP,
   REFERRAL_DECLINE_REASONS,
   type Referral,
@@ -853,6 +854,34 @@ describe("DECLINE_REFERRAL", () => {
     expect(after.rejections[0].reason).toContain("has already answered");
   });
 
+  // L15-1 (audit 1 Dec 2026): the "already answered" decline guard had one test. A second,
+  // independent case, built through the live path rather than the seed.
+  it("refuses a second decline of the same referral and keeps the first reason and time", () => {
+    const received = receiveReferral(seeded());
+    const created = received.referrals.at(-1)!;
+    const decline = (state: WardFlowState, now: number, reason: (typeof REFERRAL_DECLINE_REASONS)[number]) =>
+      wardFlowReducer(state, {
+        type: "DECLINE_REFERRAL",
+        destinationKind: "psychiatric_ward",
+        role: "coordinator",
+        now,
+        referralId: created.id,
+        reason,
+      });
+    const once = decline(received, NOW + 1, "no_suitable_bed");
+    expect(once.rejections).toEqual([]);
+    const twice = decline(
+      once,
+      NOW + 9,
+      REFERRAL_DECLINE_REASONS.find((reason) => reason !== "no_suitable_bed")!,
+    );
+    expect(twice.rejections).toHaveLength(1);
+    expect(twice.rejections[0].reason).toContain("has already answered");
+    expect(referral(twice, created.id)).toEqual(referral(once, created.id));
+    expect(ward(twice, created.id).decidedAt).toBe(NOW + 1);
+    expect(ward(twice, created.id).declineReason).toBe("no_suitable_bed");
+  });
+
   it("refuses an unknown referral id", () => {
     const after = wardFlowReducer(seeded(), {
       type: "DECLINE_REFERRAL",
@@ -1281,6 +1310,32 @@ describe("a referral addressed to several destinations", () => {
     expect(byKind.get("emergency_department")!.decidedBy, "nobody decided a cancellation").toBeUndefined();
     // The community arm was not decided at all, so it carries neither.
     expect(byKind.get("community_team")!.decidedAt).toBeUndefined();
+  });
+
+  // L15-1 (audit 1 Dec 2026): the "accepted elsewhere" decline guard had one test, on a seeded record.
+  it("refuses a decline once another place has accepted the referral, and changes nothing", () => {
+    const received = receiveMulti(seeded(), [WARD, ED]);
+    const created = received.referrals.at(-1)!;
+    const accepted = wardFlowReducer(received, {
+      type: "ACCEPT_REFERRAL",
+      role: "ward",
+      now: NOW + 5,
+      referralId: created.id,
+      destinationKind: "psychiatric_ward",
+      unitId: "scgh-adult-open",
+      actingUnitId: "scgh-adult-open",
+    });
+    expect(accepted.rejections).toEqual([]);
+    const declined = wardFlowReducer(accepted, {
+      type: "DECLINE_REFERRAL",
+      destinationKind: "emergency_department",
+      role: "coordinator",
+      now: NOW + 9,
+      referralId: created.id,
+      reason: ED_DECLINE_REASONS[0],
+    });
+    expect(declined.rejections.at(-1)?.reason).toContain("already been accepted elsewhere");
+    expect(referral(declined, created.id)).toEqual(referral(accepted, created.id));
   });
 
   it("refuses a second acceptance rather than letting two places both believe they took the person", () => {
