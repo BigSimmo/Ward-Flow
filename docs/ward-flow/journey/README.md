@@ -79,7 +79,7 @@ Source digests re-reviewed for the twelve approved screen changes and the Ready 
 - `ward-flow-transport-events.ts`, `ward-flow-events.ts`: `BOOK_TRANSPORT` may carry an escort type (nurse, security, nurse and security, or police), only with an escort; any other type is refused. Its notes say so.
 - `ward-flow-record-stay-events.ts`, `ward-flow-storage-validation.ts`, `ward-model-leave.ts`: `RECORD_LEAVE_BED` may carry an advisory carer-told tick, stored on the leave bed and never refusing. Its notes say so.
 - `ward-flow-referral-answer-events.ts`: a repeated submission id on `RECEIVE_REFERRAL` is still refused, now in staff words. `ward-flow-placement-events.ts`: the no Ready bed refusal names the Ready count only. No guard changed.
-- The other eleven files (ED row menu and blocked reasons, shortlist, movement drawer and cockpit, officer screen, patient pages, transit panel, transport exception dialog, bed hold extension) change wording for the Ready to move rename, the Find a bed preset, or screen layout. No dispatch, payload, role or guard changed.
+- The other eleven files (ED row menu and blocked reasons, shortlist, movement drawer and cockpit, officer screen, patient pages, transit panel, transport exception dialog, bed hold extension) change wording for the Ready to move rename (including the movement drawer's stepper label), the Find a bed preset, or screen layout. No dispatch, payload, role or guard changed.
 
 Source digests re-reviewed for the clinical practice fixes (D-333, 3 December 2026, 5 cited files). Baseline was `main` at `fcd29629e`; every cited line, and every refusal's source line, was mapped through a line diff of each file, and a citation on a changed line would have been flagged (none was).
 

@@ -4693,7 +4693,7 @@
         {
           "path": "src/components/ward-management/movements/movement-drawer.tsx",
           "line": 88,
-          "sha256": "f5a14a701f7957055e6ca878a244b6d412381db6a973d1aee5a93874506cd36b"
+          "sha256": "c9cd7d61fed6004c0a5a769d2bdf59aca1e1cb1ad54a3e3bd2a616a3442cf0ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
@@ -4762,7 +4762,7 @@
         {
           "path": "src/components/ward-management/movements/movement-drawer.tsx",
           "line": 92,
-          "sha256": "f5a14a701f7957055e6ca878a244b6d412381db6a973d1aee5a93874506cd36b"
+          "sha256": "c9cd7d61fed6004c0a5a769d2bdf59aca1e1cb1ad54a3e3bd2a616a3442cf0ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",

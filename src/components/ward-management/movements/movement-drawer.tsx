@@ -184,7 +184,7 @@ const STEPS: { stage: Movement["stage"]; label: string }[] = [
   { stage: "destination_review", label: "Review" },
   { stage: "accepted_awaiting_bed", label: "Accepted" },
   { stage: "pulled", label: "Pulled" },
-  { stage: "handover_ready", label: "Handover" },
+  { stage: "handover_ready", label: "Ready to move" },
   { stage: "moving", label: "Moving" },
 ];
 
