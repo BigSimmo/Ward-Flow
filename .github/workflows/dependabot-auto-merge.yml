@@ -6,18 +6,17 @@
 # - synchronize is omitted so a later push cannot re-arm a disarmed PR.
 # - reopened is omitted because a human may have closed the PR (or disarmed
 #   it before closing); reopening must not re-arm.
-# The job also requires github.event.action == 'opened' so a later expansion
-# of the trigger list cannot silently start re-arming.
+# The job also rejects reruns and checks for earlier disarms on the PR.
 #
-# pull_request_target is required because a Dependabot pull_request token is
-# read-only and cannot enable auto-merge. This workflow does not check out
-# or run pull-request code. Majors are never armed. Auto-merge still waits
+# pull_request_target uses the trusted workflow from the default branch.
+# This workflow does not check out or run pull-request code. Auto-merge waits
 # for every required check to pass, and uses a merge commit only.
 name: Dependabot auto-merge
 
 on:
   pull_request_target:
     types: [opened]
+    branches: [main]
 
 permissions:
   contents: write
@@ -30,15 +29,17 @@ jobs:
     timeout-minutes: 5
     if: >
       github.event.action == 'opened' &&
+      github.run_attempt == '1' &&
       github.actor == 'dependabot[bot]' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.repository == 'BigSimmo/Ward-Flow'
+      github.repository == 'BigSimmo/Ward-Flow' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Dependabot metadata
         id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ github.token }}
       - name: Enable auto-merge for patch and minor updates
         # Grouped PRs report the highest semver bump in the group, so a group
         # that includes a major is not armed.
@@ -46,6 +47,53 @@ jobs:
           steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor'
         env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh pr merge --auto --merge "$PR_URL"
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          OPENED_HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # The opened payload can be stale by the time metadata is available.
+          snapshot=$(gh api graphql -F number="$PR_NUMBER" -f query='
+            query($number: Int!) {
+              repository(owner: "BigSimmo", name: "Ward-Flow") {
+                pullRequest(number: $number) {
+                  id state isDraft baseRefName headRefOid
+                  headRepository { nameWithOwner }
+                  author { __typename login }
+                  autoMergeRequest { enabledAt }
+                  viewerCanEnableAutoMerge
+                  labels(first: 100) {
+                    pageInfo { hasNextPage }
+                    nodes { name }
+                  }
+                  timelineItems(first: 1, itemTypes: [AUTO_MERGE_DISABLED_EVENT, CLOSED_EVENT]) {
+                    nodes { __typename }
+                  }
+                }
+              }
+            }')
+          pr_id=$(jq -er --arg head "$OPENED_HEAD" '
+            .data.repository.pullRequest | objects |
+            if .state == "OPEN" and .isDraft == false and .baseRefName == "main"
+              and .headRepository.nameWithOwner == "BigSimmo/Ward-Flow"
+              and .author.__typename == "Bot" and .author.login == "dependabot"
+              and .headRefOid == $head
+              and .viewerCanEnableAutoMerge == true and .autoMergeRequest == null
+              and .labels.pageInfo.hasNextPage == false and (.labels.nodes | type) == "array"
+              and all(.labels.nodes[]; (.name | ascii_downcase) != "hold")
+              and .timelineItems.nodes == []
+            then .id | strings | select(length > 0)
+            else "" end
+          ' <<< "$snapshot")
+          if [[ -z "$pr_id" ]]; then
+            echo "::notice::The current PR is ineligible for automatic arming."
+            exit 0
+          fi
+
+          # Request native auto-merge only. The API atomically checks the head SHA again.
+          gh api graphql -f id="$pr_id" -f head="$OPENED_HEAD" -f query='
+            mutation($id: ID!, $head: GitObjectID!) {
+              enablePullRequestAutoMerge(input: {
+                pullRequestId: $id, expectedHeadOid: $head, mergeMethod: MERGE
+              }) { pullRequest { number } }
+            }'

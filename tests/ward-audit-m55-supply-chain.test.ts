@@ -63,6 +63,20 @@ describe("M55 workflows pin actions and declare permissions", () => {
     expect(found).toEqual(REVIEWED_WRITE_SCOPES);
   });
 
+  it("Dependabot auto-merge uses a first-open event, fresh hold check and head-matched enable request", () => {
+    const config = workflow("dependabot-auto-merge.yml");
+    expect(config).toMatch(/^  pull_request_target:\s+types: \[opened\]\s+branches: \[main\]/m);
+    expect(config).toContain("github.run_attempt == '1'");
+    expect(config).not.toMatch(/actions\/checkout|gh pr merge/);
+    const liveRead = config.indexOf("snapshot=$(gh api graphql");
+    const holdCheck = config.indexOf('all(.labels.nodes[]; (.name | ascii_downcase) != "hold")');
+    const enable = config.indexOf("enablePullRequestAutoMerge(input:");
+    expect(liveRead).toBeGreaterThanOrEqual(0);
+    expect(holdCheck).toBeGreaterThan(liveRead);
+    expect(enable).toBeGreaterThan(holdCheck);
+    expect(config.slice(enable)).toContain("expectedHeadOid: $head, mergeMethod: MERGE");
+  });
+
   it("Dependabot watches both npm projects and the actions", () => {
     const config = readFileSync(path.join(ROOT, ".github/dependabot.yml"), "utf8");
     expect(config).toMatch(/package-ecosystem: npm\s+directory: \/\n/);
@@ -79,6 +93,8 @@ const REVIEWED_WRITE_SCOPES: Record<string, string[]> = {
   "codeql.yml": ["security-events"],
   // `issues` is held by the notify job alone: one issue when the 6 am release does not happen.
   "daily-release.yml": ["contents", "issues"],
+  // Audit M27 (4 Dec 2026): native auto-merge on new, eligible Dependabot PRs into main.
+  "dependabot-auto-merge.yml": ["contents", "pull-requests"],
   "docs-freshness.yml": ["issues"],
   "release-tag.yml": ["contents"],
   // Operator-only guarded rollback moving `live` backward when WARD_RELEASE_PAUSED == 'true'.
