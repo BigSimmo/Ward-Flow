@@ -252,6 +252,12 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     name: /^TAKING_MS$/,
   },
   {
+    id: "stale-cycle-cap",
+    why: "Engine item 9 (1 Dec 2026): the longest read cycle the Not updating cue waits two of, so a slow healthy link does not flicker and a long outage cannot hide the next; never shown, not a clinical limit.",
+    file: /^ward-shared-stale-limit\.ts$/,
+    name: /^MAX_OBSERVED_CYCLE_MS$/,
+  },
+  {
     id: "connecting-stall-pause",
     why: 'How long "Opening Ward Flow" waits before it offers Reconnect (#805, 27 Oct 2026), matching the shared client\'s 15-second request timeout; a UI pause, not a limit.',
     file: /^ward-shared-access\.tsx$/,
