@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   PUSH_ROLES,
   actNowAlerts,
+  applyCommand,
+  scopeWorld,
   scopedActNowAlerts,
   seedWorld,
   worldNow,
@@ -164,6 +166,67 @@ describe("a cancelled or stopped transport job reaches the officer (L17-3)", () 
   )!;
   const closure = world.state.movements.find((movement) => movement.closure !== undefined)!.closure;
 
+  it("sends the ordinary cancellation to the job's service and keeps its identity through rebooking", () => {
+    const movementId = "WF-005"; // Peel ED to Fremantle, both South Metro.
+    const own: WardAccess = { role: "officer", scope: { kind: "jobs", service: "South Metro" } };
+    const outside: WardAccess = { role: "officer", scope: { kind: "jobs", service: "North Metro" } };
+    const forJob = (alerts: ReturnType<typeof actNowAlerts>) =>
+      alerts.filter((alert) => alert.id.startsWith(`job:${movementId}:`));
+    const before = forJob(scopedActNowAlerts(world, own, at));
+    expect(before).toHaveLength(1);
+    expect(forJob(scopedActNowAlerts(world, outside, at))).toEqual([]);
+
+    const beforeJob = world.state.movements.find((movement) => movement.id === movementId)!.transport!;
+    const command = { type: "CANCEL_TRANSPORT", role: "coordinator", movementId, reason: "provider_unavailable" };
+    const cancelled = applyCommand(world, command, at);
+    expect(cancelled.outcome).toBe("accepted");
+    const after = cancelled.world.state.movements.find((movement) => movement.id === movementId)!;
+    expect(after.transport).toBeUndefined();
+    expect(after.unwinds.at(-1)).toMatchObject({ kind: "transport_cancelled", transportId: beforeJob.id, at: now });
+
+    const scope = scopeWorld(cancelled.world, own, at);
+    expect(scope.state.movements.some((movement) => movement.id === movementId)).toBe(false);
+    expect(scope.state.notices).toContainEqual(
+      expect.objectContaining({ kind: "transport_cancelled_officer", about: { movementId } }),
+    );
+    const whole = forJob(actNowAlerts(cancelled.world, at));
+    const scoped = forJob(scopedActNowAlerts(cancelled.world, own, at));
+    expect(whole).toHaveLength(1);
+    expect(scoped).toEqual([{ id: whole[0].id, kind: "job", site: null, ended: true }]);
+    expect(before[0].id).not.toBe(scoped[0].id);
+    expect(forJob(scopedActNowAlerts(cancelled.world, outside, at))).toEqual([]);
+    expect(forJob(scopedActNowAlerts(cancelled.world, coordinator, at))).toEqual([]);
+
+    const retry = applyCommand(cancelled.world, command, at);
+    expect(retry.outcome).toBe("denied");
+    expect(forJob(actNowAlerts(retry.world, at))).toEqual(whole);
+    const rebooked = applyCommand(
+      cancelled.world,
+      {
+        type: "BOOK_TRANSPORT",
+        role: "ed",
+        movementId,
+        provider: beforeJob.provider,
+        escortRequired: beforeJob.escortRequired,
+        transportLegalStatus: "voluntary",
+      },
+      at,
+    );
+    expect(rebooked.outcome).toBe("accepted");
+    const replacement = rebooked.world.state.movements.find((movement) => movement.id === movementId)?.transport;
+    expect(replacement?.id).toBeDefined();
+    expect(replacement?.id).not.toBe(beforeJob.id);
+    const rebookedAlerts = forJob(scopedActNowAlerts(rebooked.world, own, at));
+    expect(rebookedAlerts).toHaveLength(2);
+    expect(ids(rebookedAlerts.filter((alert) => alert.ended))).toEqual(ids(scoped));
+    expect(ids(rebookedAlerts)).not.toContain(before[0].id);
+
+    const expiry = new Date(at.getTime() + ROLE_ALERT_WINDOW_MINUTES * 60_000);
+    expect(forJob(actNowAlerts(rebooked.world, new Date(expiry.getTime() - 60_000)))).toHaveLength(2);
+    expect(forJob(actNowAlerts(rebooked.world, expiry)).map((alert) => alert.ended)).toEqual([undefined]);
+    expect(forJob(scopedActNowAlerts(rebooked.world, own, expiry)).map((alert) => alert.ended)).toEqual([undefined]);
+  });
+
   function ended(base: SharedWorld, cancelledAt: number, stopped: boolean): SharedWorld {
     return {
       ...base,
@@ -210,7 +273,20 @@ describe("a cancelled or stopped transport job reaches the officer (L17-3)", () 
         ...world.state,
         movements: world.state.movements.map((movement) =>
           movement.id === job.id
-            ? { ...movement, transport: { ...movement.transport!, cancelledAt: now - 5 } }
+            ? {
+                ...movement,
+                transport: { ...movement.transport!, cancelledAt: now - 5 },
+                unwinds: [
+                  ...movement.unwinds,
+                  {
+                    kind: "transport_cancelled",
+                    at: now - 5,
+                    by: "ed",
+                    reason: "provider_unavailable",
+                    transportId: movement.transport!.id,
+                  },
+                ],
+              }
             : movement,
         ),
       } as SharedWorld["state"],

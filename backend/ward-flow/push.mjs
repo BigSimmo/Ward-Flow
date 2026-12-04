@@ -3,8 +3,8 @@
 // community team's updates, each in its own notification slot (tag). Off unless all three VAPID settings are
 // present.
 //
-// Lock screens are visible to anyone nearby, so a push carries a count, the hospital site and a
-// fixed page path only: never a patient name, UMRN, Ward Flow id, diagnosis, alert detail or
+// Lock screens are visible to anyone nearby, so a push carries counts, the hospital site and a
+// fixed page path only: never a patient name, UMRN, Ward Flow id, diagnosis, reason or
 // typed text (D-18). The server decides what is sent; the browser never supplies payload text.
 
 import { createECDH } from "node:crypto";
@@ -147,7 +147,7 @@ export function isActNowRow(alert) {
 export const OFFICER_PATH = "/bedchart/transport/officer";
 
 /**
- * The notification for a batch of new items. Takes only `{ site, kind }` per item, so no
+ * The notification for a batch of new items. Reads only `{ site, kind, ended }` per item, so no
  * identifier can reach the payload even if a caller passes a fuller object. A desk hears one kind
  * (engine `scopedActNowAlerts`): act-now rows, an officer's jobs or a community team's updates.
  * `waiting` (optional, act-now only) is the desk's current total of act-now rows; the title then
@@ -158,14 +158,18 @@ export function pushPayload(alerts, waiting) {
   const sites = [...new Set(alerts.map((alert) => alert?.site).filter((site) => typeof site === "string" && site))];
   const where = sites.length === 1 ? sites[0] : sites.length > 1 ? `${sites.length} sites` : "BedChart network";
   const kinds = new Set(alerts.map((alert) => alert?.kind));
-  // L17-3: a cancelled or stopped job is announced too, so the title names all three.
-  if (kinds.size === 1 && kinds.has("job"))
+  if (kinds.size === 1 && kinds.has("job")) {
+    const endedJobs = alerts.filter((alert) => alert.ended === true).length;
     return {
-      title: `BedChart: ${count} new, changed or cancelled transport ${count === 1 ? "job" : "jobs"}`,
+      // Previously installed workers recognise this title and still open Transport jobs.
+      // Workers with L17-3 use the count to identify cancellations or stops explicitly.
+      title: `BedChart: ${count} new or changed transport ${count === 1 ? "job" : "jobs"}`,
       body: `${where}. Open Transport jobs to review. Synthetic demo data.`,
       url: OFFICER_PATH,
       tag: "ward-flow-jobs",
+      ...(endedJobs > 0 && { endedJobs }),
     };
+  }
   if (kinds.size === 1 && kinds.has("community"))
     return {
       title: `BedChart: ${count} ${count === 1 ? "update" : "updates"} for your team`,

@@ -6,19 +6,24 @@ import type { WardFlowState } from "./ward-flow-reducer";
 /**
  * PHONE ALERTS FOR THE OFFICER AND COMMUNITY DESKS (role access plan v2, D-80). Neither desk owns
  * act-now rows, so each hears the changes its own work turns on instead: an officer a job that is
- * new or whose booking changed, a community team a referral it sent being answered and a client
+ * new, changed or ended, a community team a referral it sent being answered and a client
  * being admitted or leaving a ward.
  *
  * The push service announces ids that were not there at the last evaluation, so each alert is an
- * id that holds while its condition does. A changed booking is a new id. A community update holds
- * for `ROLE_ALERT_WINDOW_MINUTES` after it happened, long enough for a delivery to be retried, and then
- * leaves. Ids carry record ids and fixed words only, never typed text.
+ * id that holds while its condition does. A changed booking is a new id. Ended jobs and community
+ * updates stay for `ROLE_ALERT_WINDOW_MINUTES`, long enough to retry delivery. Ids carry record
+ * ids and fixed words only, never typed text.
  */
 export const ROLE_ALERT_WINDOW_MINUTES = 12 * 60;
 
 export type RoleAlertKind = "job" | "community" | "pull-now";
 
-export type RoleAlert = { readonly id: string; readonly kind: RoleAlertKind; readonly movementId?: string };
+export type RoleAlert = {
+  readonly id: string;
+  readonly kind: RoleAlertKind;
+  readonly movementId?: string;
+  readonly ended?: true;
+};
 
 /** FNV-1a, so a booking's typed CAD number shapes the id without ever appearing in it. */
 function fingerprint(parts: readonly (string | number | boolean | undefined)[]): string {
@@ -33,24 +38,40 @@ function fingerprint(parts: readonly (string | number | boolean | undefined)[]):
 const recent = (at: Instant | null | undefined, now: Instant) =>
   at !== null && at !== undefined && at <= now && now - at < ROLE_ALERT_WINDOW_MINUTES;
 
+function endedJobAlert(movementId: string, jobId: string, at: Instant, stoppedAt?: Instant): RoleAlert {
+  const ended = fingerprint([jobId, at, stoppedAt]);
+  return { id: `job:${movementId}:ended:${ended}`, kind: "job", movementId, ended: true };
+}
+
 /**
- * One id per open transport job, new whenever what the crew must know changes. L17-3 (4 Dec 2026,
- * approved 1 Dec): a job that is cancelled or stopped before the person arrives gets its own id for
- * `ROLE_ALERT_WINDOW_MINUTES` after the cancel, so the officer's phone is told and a crew does not
- * drive out for a journey that no longer exists. A rebooking (`CANCEL_TRANSPORT`) already gives the
- * replacement job a new id and so needs nothing here. `now` is optional so older callers keep the
- * open-jobs-only list.
+ * L17-3: a cancellation or stop gets its own alert while recent. A movement can keep the job with a
+ * cancellation timestamp or remove it and record the cancellation in its unwind history. A later
+ * booking has its own alert, alongside any cancellations still in the alert window.
  */
 export function jobAlerts(state: Pick<WardFlowState, "movements">, now?: Instant): RoleAlert[] {
-  return state.movements.flatMap((movement) => {
+  const alerts = new Map<string, RoleAlert>();
+  for (const movement of state.movements) {
     const job = movement.transport;
-    if (job === undefined || job.arrivedAt !== undefined) return [];
-    if (job.cancelledAt !== undefined) {
-      if (now === undefined || !recent(job.cancelledAt, now)) return [];
-      const ended = fingerprint([job.id, job.cancelledAt, job.stoppedAt]);
-      return [{ id: `job:${movement.id}:ended:${ended}`, kind: "job" as const, movementId: movement.id }];
+    if (now !== undefined) {
+      if (job?.cancelledAt !== undefined && job.arrivedAt === undefined && recent(job.cancelledAt, now)) {
+        const alert = endedJobAlert(movement.id, job.id, job.cancelledAt, job.stoppedAt);
+        alerts.set(alert.id, alert);
+      }
+      for (const unwind of movement.unwinds ?? []) {
+        if (unwind.kind !== "transport_cancelled" || !unwind.transportId || !recent(unwind.at, now)) continue;
+        // Some cancellations write both. Preserve the retained job's id, including any stop time.
+        if (job?.id === unwind.transportId && job.cancelledAt === unwind.at) continue;
+        const alert = endedJobAlert(movement.id, unwind.transportId, unwind.at);
+        alerts.set(alert.id, alert);
+      }
     }
-    if (movement.closure !== undefined) return [];
+    if (
+      job === undefined ||
+      job.arrivedAt !== undefined ||
+      job.cancelledAt !== undefined ||
+      movement.closure !== undefined
+    )
+      continue;
     const booking = fingerprint([
       job.id,
       job.provider,
@@ -60,8 +81,10 @@ export function jobAlerts(state: Pick<WardFlowState, "movements">, now?: Instant
       job.formRequired,
       job.cadNumber,
     ]);
-    return [{ id: `job:${movement.id}:${booking}`, kind: "job" as const, movementId: movement.id }];
-  });
+    const id = `job:${movement.id}:${booking}`;
+    alerts.set(id, { id, kind: "job", movementId: movement.id });
+  }
+  return [...alerts.values()];
 }
 
 function destinationKey(destination: WardFlowState["referrals"][number]["destinations"][number]["destination"]) {
