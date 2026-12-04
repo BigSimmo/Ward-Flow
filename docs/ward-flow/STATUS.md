@@ -1,17 +1,21 @@
 # Ward Flow — status
 
-<!-- last-checked: 2026-11-13 -->
+<!-- last-checked: 2026-12-04 -->
 
 **The one page for where Ward Flow stands now.** Audience: Josh, staff testers and every builder.
-Owner: Documentation. Checked on 13 November 2026 against `main` at `cb685b5` (PR #1650) by reading
-the merged pull request titles and searching source. No browser, hosted or deployment check was run
-for this page. Work items live in the [backlog](backlog.md). Older status is in
+Owner: Documentation. Checked on 4 December 2026 against `main` at `2efe431cd` (#1776). Work items live in the [backlog](backlog.md). Older status is in
 [the status history](../history/status-to-2026-11-03.md).
 
 Synthetic data only. Do not enter real patient information. Ward Flow is not approved for clinical
 deployment.
 
 ## Now
+
+### Merged through 4 December 2026
+
+- Full referrals now require an explicit answer about known risks before sending. Merged in [#1773](https://github.com/BigSimmo/Ward-Flow/pull/1773).
+- Staff recording arrivals after downtime can enter the original time from the board, movement drawer or patient page. Ward discharge also accepts a late entry. The phone downtime pack includes a bed-by-bed list. See [#1773](https://github.com/BigSimmo/Ward-Flow/pull/1773) and the [approved phone view](https://github.com/BigSimmo/Ward-Flow/pull/1776).
+- On 4 December the hosted release reached **86d52ed5a**. The later merges of #1773 and #1776 were ahead of that release. [Release record](https://github.com/BigSimmo/Ward-Flow/releases/tag/live-86d52ed5a2c5cfe4957e099dfcf15f3f76df4ceb).
 
 ### Merged 10 to 13 November 2026
 
