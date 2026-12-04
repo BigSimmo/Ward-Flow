@@ -618,6 +618,18 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
           {legalFormExpiryIsExtension ? "Record an extension" : "Record end time from the form"}
         </button>
       ) : null}
+      {/* L11-4 (approved 1 Dec 2026): every ward asked declined, so the coordinator decides and the
+          row no longer offers Refer to a ward as its button; the ED can still refer again here. */}
+      {row.referAgain ? (
+        <button
+          type="button"
+          data-testid={`ward-ed-refer-ward-${movement.id}`}
+          className={styles.declineButton}
+          onClick={row.openWardReferralSheet}
+        >
+          Refer to a ward
+        </button>
+      ) : null}
       <button
         type="button"
         data-testid={`ed-refer-cmht-${movement.id}`}

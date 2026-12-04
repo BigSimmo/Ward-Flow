@@ -20,6 +20,7 @@ import {
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { transportLeg } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { escortBadge } from "@/components/ward-management/ward-model-movement-parts";
 import { UMRN_NOT_SHOWN } from "@/components/ward-management/ward-patient-resolver";
 
 import { renderDetail, renderPhoneNextStep, type OfficerJobDetailContext } from "./officer-job-detail";
@@ -92,7 +93,7 @@ export function OfficerJobPanel({ job, name, umrn, dob, context, tools, onClose,
     ) : (
       <span key="umrn">{UMRN_NOT_SHOWN}</span>
     ),
-    transport.escortRequired ? <span key="escort">Escort</span> : null,
+    transport.escortRequired ? <span key="escort">{escortBadge(transport)}</span> : null,
   ]
     .filter(Boolean)
     .flatMap((part, index) =>

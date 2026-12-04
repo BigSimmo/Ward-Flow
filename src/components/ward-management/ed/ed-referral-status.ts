@@ -1,7 +1,8 @@
 import { bedHold, PULL_NO_LIMIT_RECORDED, type BedHold } from "@/components/ward-management/ward-bed-hold";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
 import type { Movement, MovementStage } from "@/components/ward-management/ward-model";
+import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
 
@@ -89,7 +90,7 @@ export function edReferralStatus(
   const sentDetail = beingPlaced
     ? (referredTo ?? "Coordinator finding a ward")
     : stage === "destination_review"
-      ? `Declined by ${declinedBy} ${declinedBy === 1 ? "ward" : "wards"}, coordinator reviewing`
+      ? `Declined by ${declinedBy} ${declinedBy === 1 ? "ward" : "wards"}, coordinator deciding`
       : "Coordinator asked wards";
   const heldDetail =
     // D-187 (F-46): a pull with no limit recorded says so, not the configured default.
@@ -129,7 +130,8 @@ export function edReferralStatus(
   if (stage === "destination_review") {
     const title =
       declinedBy > 0 ? `Declined by ${declinedBy} ${declinedBy === 1 ? "ward" : "wards"}` : stageCopy[stage].label;
-    return { title, line: "Coordinator reviewing", tone: "warn", phone: "Coordinator reviewing", steps };
+    // L11-4 (approved 1 Dec 2026): "Coordinator deciding", the same words as the row's wait step.
+    return { title, line: "Coordinator deciding", tone: "warn", phone: "Coordinator deciding", steps };
   }
 
   const accepted =
@@ -161,6 +163,47 @@ export function edReferralStatus(
     phone: `${ward ? `${ward} accepted` : "Accepted"}, ${accepted}${hold?.state === "lapsed" ? `, ${hold.short.toLowerCase()}` : ""}`,
     steps,
   };
+}
+
+/**
+ * L11-5 (approved 1 Dec 2026): one read-only line under "Where the referral is", saying when the
+ * coordinator asked wards and which have not answered yet: the same records the coordinator's drawer
+ * counts ("Wards asked"). Nothing once a ward accepts or the stay ends, and nothing before any ward
+ * was asked. A movement with no referral time recorded says so rather than guessing one.
+ */
+export function edWardsAskedLine(
+  movement: Pick<
+    Movement,
+    | "closure"
+    | "edOutcome"
+    | "acceptedUnitId"
+    | "referredUnitIds"
+    | "declines"
+    | "referredAt"
+    | "referralDecisionOpenedAt"
+    | "waitlistedUnitIds"
+    | "withdrawnReferrals"
+    | "referralAnswerHistory"
+  >,
+  { now, unitName }: { now: Instant; unitName: (unitId: string) => string | undefined },
+): string | undefined {
+  if (movement.closure !== undefined || movement.edOutcome !== undefined || movement.acceptedUnitId !== undefined)
+    return undefined;
+  const declined = new Set(movement.declines.map((decline) => decline.unitId));
+  const asked = new Set([...movement.referredUnitIds, ...declined]).size;
+  if (asked === 0) return undefined;
+  const at = movement.referralDecisionOpenedAt ?? movement.referredAt;
+  const when = at === undefined ? "" : ` at ${formatInstantWithDay(at, now)}`;
+  const name = (unitId: string) => (unitName(unitId) ?? unitId).split(" — ")[0];
+  // A ward that put the person on its wait list has answered, though its referral stays live.
+  const listed = movement.referredUnitIds.filter((unitId) => waitlistStands(movement, unitId));
+  const waiting = movement.referredUnitIds.filter((unitId) => !listed.includes(unitId));
+  const parts = [
+    ...(waiting.length > 0 ? [`not answered yet: ${waiting.map(name).join(", ")}`] : []),
+    ...(listed.length > 0 ? [`on wait list: ${listed.map(name).join(", ")}`] : []),
+  ];
+  const answer = parts.length > 0 ? parts.join("; ") : "all declined";
+  return `Asked ${asked} ${asked === 1 ? "ward" : "wards"}${when}; ${answer}`;
 }
 
 /** One board row's status, from what the row model already resolved. */

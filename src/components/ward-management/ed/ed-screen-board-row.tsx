@@ -14,7 +14,7 @@ import { minutesInEdUntil } from "@/components/ward-management/ward-shared-figur
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { transportAnswersBlockedReason } from "@/components/ward-management/ward-transport-checks";
 import { edReferralSheetHref } from "../referrals/open-referral-sheet";
-import { edBedSearchStep, openWardReferralFor, referredToLabel } from "./ed-bed-search-step";
+import { edBedSearchStep, edJourneyState, openWardReferralFor, referredToLabel } from "./ed-bed-search-step";
 import {
   bookTransportBlockedReason,
   communityReferralBlockedReason,
@@ -164,6 +164,10 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     ? referredToLabel(openWardReferral.unitIds, (unitId) => units.find((unit) => unit.id === unitId)?.name)
     : undefined;
   const bedSearch = edBedSearchStep(movement, openWardReferral !== undefined);
+  // L11-4 (approved 1 Dec 2026): once every ward asked has declined, the coordinator decides; the
+  // ED can still refer again, from the row menu rather than as the row's button.
+  const referAgain = edJourneyState(movement, openWardReferral !== undefined) === "declined";
+  const openWardReferralSheet = () => openReferralSheet(edReferralSheetHref(patientInfo.patient?.id, thisEdId));
   // H-0974 (workflow-speed audit, 26 Oct 2026): once a bed is pulled and no transport is logged,
   // logging the booking is the row's main button, ahead of a still-missing examination. Booking
   // does not wait on the examination (`bookTransportBlockedReason`), and Record examination stays
@@ -208,7 +212,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
             label: "Refer to a ward",
             blocked: undefined,
             describedBy: `ward-ed-refer-ward-${movement.id}`,
-            run: () => openReferralSheet(edReferralSheetHref(patientInfo.patient?.id, thisEdId)),
+            run: openWardReferralSheet,
           }
         : primaryAction === "outcome"
           ? {
@@ -295,6 +299,8 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     openWardReferral,
     referredTo,
     bedSearch,
+    referAgain,
+    openWardReferralSheet,
     primaryAction,
     nextAction,
     destinationLabel,

@@ -133,10 +133,12 @@
   border-radius: 999px;
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
 }
-.handoverTable [class*="a2Next"] button {
+/* L11-10 (approved 1 Dec 2026): the cell's buttons, never the actions menu's items. The menu opens
+   inside this cell, so these rules squeezed its items into a narrow, centred column at 1280. */
+.handoverTable [class*="a2Next"] button:not([popover] button) {
   height: 40px;
 }
-.handoverTable [class*="a2Next"] button[aria-haspopup="menu"] {
+.handoverTable [class*="a2Next"] button[aria-haspopup="menu"]:not([popover] button) {
   width: 40px;
 }
 .overTarget {
@@ -646,7 +648,7 @@
   .handoverTable[data-columns="handover"] td:first-child {
     padding-left: 12px;
   }
-  .handoverTable[data-columns="handover"] [class*="a2Next"] button:not([aria-haspopup="menu"]) {
+  .handoverTable[data-columns="handover"] [class*="a2Next"] button:not([aria-haspopup="menu"], [popover] button) {
     height: auto;
     min-height: 40px;
     max-width: 110px;

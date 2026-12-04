@@ -256,7 +256,7 @@ describe("the blocker opens in place when the greyed action is tapped", () => {
     const provider = within(dialog).getByTestId("ward-ed-transport-provider-WF-011") as HTMLSelectElement;
     expect(document.activeElement).toBe(provider);
     fireEvent.change(provider, { target: { value: provider.options[1].value } });
-    fireEvent.click(within(dialog).getByTestId("ward-ed-transport-escort-yes-WF-011"));
+    fireEvent.click(within(dialog).getByTestId("ward-ed-transport-escort-nurse-WF-011"));
     fireEvent.click(within(dialog).getByTestId("ward-ed-transport-legal-status-involuntary-WF-011"));
     fireEvent.change(within(dialog).getByTestId("ward-ed-transport-legal-reason-WF-011"), {
       target: { value: "treating_team_confirmed" },

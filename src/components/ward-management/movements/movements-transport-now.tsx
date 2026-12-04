@@ -12,6 +12,7 @@ import { StatusGlyph, buttonClass, cx, durMinutes, type WfTone } from "@/compone
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById } from "@/components/ward-management/ward-sites";
@@ -200,7 +201,9 @@ export function TransportFeed({
                     <span className={tr.when}>{durMinutes(leg.minutesSinceBooked)}</span>
                     <span className="sr-only">
                       {`, ${LEG_STATE_LABEL[leg.state]} via ${leg.provider}, booked ${durMinutes(leg.minutesSinceBooked)} ago`}
-                      {leg.movement.transport?.escortRequired ? ", escort required" : ""}
+                      {leg.movement.transport?.escortRequired
+                        ? `, ${escortText(leg.movement.transport).toLowerCase()}`
+                        : ""}
                     </span>
                   </button>
                   {next && transportOpen ? (

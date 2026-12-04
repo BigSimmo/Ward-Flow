@@ -799,6 +799,8 @@ const leaveBed = z.looseObject({
   absentWithoutLeave: z.optional(absence),
   // #101 (Josh, 27 Oct 2026): the ward's yes or no, when the psychiatrist's authority was asked.
   psychiatristAuthorised: z.optional(bool),
+  // Item 15 (27a): the advisory "carer or nominated person told" tick on a leave.
+  carerTold: z.optional(bool),
   // D-332 item 12: the return times "Change return time" replaced, each with when and which role.
   earlierReturns: z.optional(z.array(z.strictObject({ at: finite, by: text, expectedReturn: finite }))),
 });

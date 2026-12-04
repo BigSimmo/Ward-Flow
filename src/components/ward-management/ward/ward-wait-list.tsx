@@ -13,6 +13,7 @@ import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardRecordActors } from "@/components/ward-management/shell/ward-access";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import styles from "./ward-wait-list.module.css";
 
 /** When the person was first asked about: the referral, else when the journey opened (as the offers table). */
@@ -29,6 +30,47 @@ export function wardWaitList(movements: readonly Movement[], unitId: string): Mo
   return movements
     .filter((movement) => !movement.closure && waitlistStands(movement, unitId))
     .sort((a, b) => waitListSince(a) - waitListSince(b) || a.id.localeCompare(b.id));
+}
+
+/**
+ * 0.5 (approved 1 Dec 2026): the ward's next expected discharge, from the dates its stays already
+ * hold (`expectedDischargeAt`, the ward's own plan): the earliest still to come, else, when every
+ * date has passed, the earliest passed one, said as passed. `undefined` when no stay has a date.
+ * Read only; it promises no bed.
+ */
+export function nextExpectedDischarge(
+  admissions: readonly Admission[],
+  unitId: string,
+  now: Instant,
+): { at: Instant; passed: boolean } | undefined {
+  let coming: Instant | undefined;
+  let passed: Instant | undefined;
+  for (const admission of admissions) {
+    const at = admission.expectedDischargeAt;
+    if (admission.unitId !== unitId || admission.state !== "occupied" || at === null) continue;
+    if (at >= now) coming = coming === undefined ? at : Math.min(coming, at);
+    else passed = passed === undefined ? at : Math.min(passed, at);
+  }
+  if (coming !== undefined) return { at: coming, passed: false };
+  return passed === undefined ? undefined : { at: passed, passed: true };
+}
+
+/** The discharge in a few words: "next expected discharge 2:00 pm tomorrow". */
+export function nextDischargeWords(admissions: readonly Admission[], unitId: string, now: Instant): string {
+  const next = nextExpectedDischarge(admissions, unitId, now);
+  if (!next) return "no discharge date recorded";
+  return next.passed
+    ? `expected discharge passed ${formatInstantWithDay(next.at, now)}`
+    : `next expected discharge ${formatInstantWithDay(next.at, now)}`;
+}
+
+/**
+ * 0.5: where one person stands on one ward's wait list: how many are ahead of them in the list's own
+ * oldest-first order. `undefined` when they are not on that list. It ranks no one.
+ */
+export function waitListAhead(movements: readonly Movement[], unitId: string, movementId: string): number | undefined {
+  const ahead = wardWaitList(movements, unitId).findIndex((movement) => movement.id === movementId);
+  return ahead < 0 ? undefined : ahead;
 }
 
 /** The legal status as recorded on the journey, with its form code when one is recorded. */
@@ -54,12 +96,13 @@ export function WardWaitList({
   /** Only the "Ready for next patient" mark, for an empty Referrals tab. */
   readyOnly?: boolean;
 }) {
-  const { movements, referrals, patients, dispatch, rejections } = useWardFlowSelect(
+  const { movements, referrals, patients, dispatch, rejections, admissions } = useWardFlowSelect(
     "movements",
     "referrals",
     "patients",
     "dispatch",
     "rejections",
+    "admissions",
   );
   const now = useWardFlowClock();
   const nameFor = usePatientNameDisplay();
@@ -70,6 +113,7 @@ export function WardWaitList({
   const role = actor?.role === "ward" ? "ward" : "coordinator";
   const { run } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
   const list = useMemo(() => wardWaitList(movements, unit.id), [movements, unit.id]);
+  const nextDischarge = nextDischargeWords(admissions, unit.id, now);
   const resolverState = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
   const mark = (cancel: boolean) => {
     if (!actor) return;
@@ -127,7 +171,12 @@ export function WardWaitList({
           <b className={styles.n}>{list.length}</b> Wait list
           <WindowWord word="now" />
         </h3>
-        {list.length > 0 ? <span className={styles.note}>Oldest referral first</span> : null}
+        {list.length > 0 ? (
+          <span className={styles.note} data-testid="ward-wait-list-note">
+            {/* 0.5 (approved 1 Dec 2026): when the queue may move on, from the stays' own plans. */}
+            Oldest referral first, {nextDischarge}
+          </span>
+        ) : null}
         {readyMark}
       </div>
       {list.length === 0 ? (

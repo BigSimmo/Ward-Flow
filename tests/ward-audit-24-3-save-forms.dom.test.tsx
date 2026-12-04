@@ -370,7 +370,7 @@ describe("SV-2 community transport dialogs (shared mode)", () => {
     fireEvent.change(within(dialog).getByTestId(`ward-community-transport-provider-${id}`), {
       target: { value: TRANSPORT_PROVIDERS[1]! },
     });
-    fireEvent.click(within(dialog).getByTestId(`ward-community-transport-escort-yes-${id}`));
+    fireEvent.click(within(dialog).getByTestId(`ward-community-transport-escort-nurse-${id}`));
     fireEvent.change(within(dialog).getByTestId(`ward-community-transport-cad-${id}`), {
       target: { value: "CAD-7788" },
     });

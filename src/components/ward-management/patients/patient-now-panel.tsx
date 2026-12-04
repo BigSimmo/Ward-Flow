@@ -88,7 +88,7 @@ export type PatientNowPanelProps = {
   /** The name as the page header shows it, for the handover pack. */
   patientName: string;
   record: PatientNowRecord;
-  recordLeave: (expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean) => void;
+  recordLeave: (expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean, carerTold?: boolean) => void;
   /** D-332 item 12: "Change return time" while on leave (`CHANGE_LEAVE_RETURN_TIME`). */
   changeReturn: (expectedReturn: number) => void;
   recordReturn: () => void;

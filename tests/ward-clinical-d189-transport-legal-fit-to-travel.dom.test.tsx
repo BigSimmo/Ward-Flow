@@ -225,7 +225,7 @@ describe("Mark handover ready asks for a reason on the patient page", () => {
     fireEvent.change(screen.getByLabelText("Who is collecting"), { target: { value: "Ambulance (St John)" } });
     fireEvent.change(screen.getByLabelText("CAD transport number"), { target: { value: "CAD-SYNTHETIC-42" } });
     fireEvent.click(screen.getByRole("radio", { name: "Involuntary" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Escort required" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Nurse" }));
   }
 
   it("books and readies the handover without a reason: both ask, neither is held, none is recorded", () => {

@@ -90,4 +90,9 @@ describe("offlineNoticeLines", () => {
     );
     expect(offlineNoticeLines(base).status).not.toMatch(/waiting|Last updated/u);
   });
+
+  it("leaves out the other-people sentence in local mode (MECH-14)", () => {
+    expect(offlineNoticeLines({ ...base, shared: false }).status).toBe("You can keep working.");
+    expect(offlineNoticeLines({ ...base, shared: true }).status).toContain("Other people's changes");
+  });
 });

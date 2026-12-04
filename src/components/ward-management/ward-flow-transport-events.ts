@@ -21,6 +21,7 @@ import { heldUnitAuthorisationRefusal } from "@/components/ward-management/ward-
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
 import { type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import {
+  ESCORT_TYPES,
   MOVEMENT_STAGES,
   TRANSPORT_LEGAL_STATUSES,
   TRANSPORT_PROVIDERS,
@@ -886,6 +887,13 @@ export function reduceTransportEvent(
       if (typeof event.escortRequired !== "boolean") {
         return reject(state, event, `BOOK_TRANSPORT escortRequired must be answered, and it has no default`);
       }
+      // Item 14: a type is only valid with an escort, and must be one of the picker's choices.
+      if (
+        event.escortType !== undefined &&
+        (event.escortRequired !== true || !(ESCORT_TYPES as readonly string[]).includes(event.escortType))
+      ) {
+        return reject(state, event, `BOOK_TRANSPORT escortType must be one of the escort choices and needs an escort`);
+      }
       // Owner's third ruling: this logs a booking already made by phone, and its facts are never
       // defaulted. CAD to follow (Josh, 27 Oct 2026): a dispatched service may be booked before the
       // provider gives its number, so a blank CAD books and the job shows "CAD to follow" until
@@ -1025,6 +1033,7 @@ export function reduceTransportEvent(
               : `${movement.id}-transport-${priorTransportCancellations + 1}`,
           provider: event.provider,
           escortRequired: event.escortRequired,
+          ...(event.escortType === undefined ? {} : { escortType: event.escortType }),
           // Owner's third ruling, 2026-09-17: the phone-logged facts, required and stored exactly
           // as answered — see each field's own doc comment on `TransportJob` (`ward-model.ts`).
           ...(typeof event.cadNumber === "string" && event.cadNumber.trim().length > 0

@@ -574,7 +574,14 @@ export function WaitingCandidates({
             <button
               type="button"
               className={styles.inlineAction}
-              onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
+              // L11-2 (approved 1 Dec 2026): the finder starts at this patient's age group and
+              // gender; never their legal status (D-309).
+              onClick={(event) =>
+                requestToolsTool("bed-finder", event.currentTarget, {
+                  cohort: movement.cohort,
+                  gender: movement.gender,
+                })
+              }
             >
               Find a bed in Tools
             </button>
