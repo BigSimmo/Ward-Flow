@@ -1,5 +1,29 @@
 // @ts-check
 // Small helpers the workspace store's modules share (postgres.mjs and its workspace-*.mjs parts).
+import { isDeepStrictEqual } from "node:util";
+
+/**
+ * Read-only boards can reuse validation for identical committed records and core. Role, cover and
+ * openings still resolve independently for each read before any projection leaves the store.
+ * @param {(payload: any) => boolean} validWorld
+ */
+export function createReadValidator(validWorld) {
+  /** @type {WeakMap<object, { core: any, payload: any }>} */
+  const validated = new WeakMap();
+  return /** @param {{ cache?: object | null, core?: any, payload: any }} row */ (row) => {
+    const held = row.cache && validated.get(row.cache);
+    if (held && isDeepStrictEqual(held.core, row.core)) {
+      row.payload = held.payload;
+      return true;
+    }
+    if (!validWorld(row.payload)) {
+      if (row.cache) validated.delete(row.cache);
+      return false;
+    }
+    if (row.cache) validated.set(row.cache, { core: row.core, payload: row.payload });
+    return true;
+  };
+}
 
 /**
  * One run of `task` at a time. A call while one is out joins it and asks for one more pass, so

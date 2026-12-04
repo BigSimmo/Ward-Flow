@@ -1,10 +1,10 @@
 # Ward Flow
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-04 -->
 
 _Updated 2026-10-24 - link the operations runbook and the release tags; Documentation owns._
 
-A ward and bed-coordination prototype for mental health services: referrals, patient movements, transport, delays and capacity.
+BedChart is a ward and bed-coordination prototype for mental health services: referrals, patient movements, transport, delays and capacity.
 
 **All patient data is synthetic. This is a development prototype, not an approved system for real patient care.** Never enter real patient information.
 

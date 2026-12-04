@@ -11,7 +11,7 @@
 // `bedKindFiguresAgree` is the check that they never promise a bed of a kind the numbers do not
 // have; `tests/ward-mca-bed-kind-number.test.ts` holds it after every kind of event.
 import type { Admission } from "./ward-admissions";
-import { lockedBedsFree, numberedBedKind, openBedsFree } from "./ward-bed-designation";
+import { lockedBedsFree, numberedBedKind, numberedBedKindRefusal, openBedsFree } from "./ward-bed-designation";
 import type { Movement, Unit } from "./ward-model";
 import type { BedRelease } from "./ward-model-bed-release";
 import { numberedReservationBeds, type ReservationReferral } from "./ward-movement-bed-hold";
@@ -106,6 +106,27 @@ function heldBedNumbers(
 ): Set<number> {
   return new Set(
     numberedReservationBeds(unit, state.admissions, state.movements ?? [], state.referrals ?? [], except).keys(),
+  );
+}
+
+/** For a numbered placement the open-first rule must see the Ready beds offered on the board. */
+export function numberedBedPlacementRefusal(
+  state: Parameters<typeof heldBedNumbers>[1] & { bedReleases?: readonly BedRelease[] },
+  unit: Unit,
+  bedNumber: number,
+  secureBedNeeded: boolean,
+  except: { movementId?: string; referralId?: string },
+): string | null {
+  if (secureBedNeeded || numberedBedKind(unit, bedNumber) !== "locked" || openBedsFree(unit) <= 0)
+    return numberedBedKindRefusal(unit, bedNumber, secureBedNeeded);
+
+  const preparing = bedNumbersBeingMadeReady(unit, state);
+  const open = freeBedNumbers(unit, state.admissions, "open", heldBedNumbers(unit, state, except));
+  return numberedBedKindRefusal(
+    unit,
+    bedNumber,
+    secureBedNeeded,
+    open.some((bed) => !preparing.has(bed)),
   );
 }
 

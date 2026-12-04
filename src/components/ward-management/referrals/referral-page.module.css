@@ -220,8 +220,7 @@ html .askNeeds.askNeeds {
   /* The bar, send time and the ward's name on Chase stay on wider screens; the chip beside Chase
      already names the ward, and the button keeps it in its accessible name. */
   .offersTable .offerBar,
-  .offersTable .offerSent,
-  .offersTable .offerChaseWard {
+  .offersTable .offerSent {
     display: none;
   }
   .offersTable.offersTable .offerChip.offerChip {
@@ -411,6 +410,17 @@ html .askNeeds.askNeeds {
 .offerChaseCode {
   display: none;
 }
+/* The short or compact button still names the full ward to a screen reader. */
+@media (max-width: 64rem) {
+  .offersTable .offerChaseWard {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 /* Audit four item 24 (820): the answer is a two-line cell, not a pill, and Chase names the ward by its short code. */
 @media (min-width: 46.5rem) and (max-width: 64rem) {
   .offersTable.offersTable .offerChip.offerChip {
@@ -421,9 +431,6 @@ html .askNeeds.askNeeds {
   .offersTable .offerChip > span {
     flex-shrink: 0;
     white-space: nowrap;
-  }
-  .offersTable .offerChaseWard {
-    display: none;
   }
   .offersTable .offerChaseCode {
     display: inline;

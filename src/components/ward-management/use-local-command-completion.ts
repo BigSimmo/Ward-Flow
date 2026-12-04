@@ -54,6 +54,7 @@ export function localCommandOutcome(
   before: WardFlowState,
   next: WardFlowState,
   isCurrent?: () => boolean,
+  event?: WardFlowEvent,
 ): Omit<WardCommandOutcome, "commandId"> {
   const refusal = next.rejections.at(-1);
   const refused = !!refusal && refusal !== before.rejections.at(-1);
@@ -67,7 +68,7 @@ export function localCommandOutcome(
   const accepted = !refused || partly;
   return {
     status: accepted ? "accepted" : "refused",
-    ...(accepted ? commandMetadata(before, next) : {}),
+    ...(accepted ? commandMetadata(before, next, event) : {}),
     // Every ward this command held back, not just the last, so none is silently left out.
     ...(partly
       ? {
