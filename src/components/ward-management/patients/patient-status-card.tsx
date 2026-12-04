@@ -25,7 +25,6 @@ import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-ro
 import {
   bedHold,
   PULL_NO_LIMIT_RECORDED,
-  transportBookingHoldRefusal,
 } from "@/components/ward-management/ward-bed-hold";
 import { arrivalTiming, arrivalTimingWords } from "@/components/ward-management/ward-arrival-timing";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
@@ -357,7 +356,6 @@ function transportCell(
           }
         : undefined,
     };
-  const holdRefusal = ready && now !== undefined ? transportBookingHoldRefusal(movement, now) : undefined;
   return {
     key: "transport",
     icon: Ambulance,
@@ -369,7 +367,7 @@ function transportCell(
     // line keeps its hint rather than saying it twice.
     sub: "Book by phone, then log it",
     action:
-      ready && !holdRefusal
+      ready
         ? {
             kind: "button",
             label: "Record booking",
@@ -381,7 +379,7 @@ function transportCell(
           }
         : // UX review 24 Oct 2026: the Bed cell already holds Ask wards or Pull the bed, so this cell
           // keeps its own action, greyed with the reason, rather than repeating the bed's.
-          { kind: "unavailable", label: "Record booking", reason: holdRefusal ?? `Needs ${waitingFor}` },
+          { kind: "unavailable", label: "Record booking", reason: `Needs ${waitingFor}` },
   };
 }
 
@@ -752,7 +750,6 @@ function statusFor(
     const diverted = divertedStatus(movement, ctx);
     if (diverted) return diverted;
     const job = movement.transport && movement.transport.cancelledAt === undefined ? movement.transport : undefined;
-    const holdRefusal = movement.stage === "handover_ready" ? transportBookingHoldRefusal(movement, now) : undefined;
     const etaAt = movement.arrivalDetails?.estimatedArrivalAt ?? job?.estimatedAt;
     // D-221: the one arrival-timing rule and phrase (B2d-Q-2: am/pm with its day, never "24:59").
     const timing = arrivalTiming(movement, now);
@@ -788,7 +785,7 @@ function statusFor(
                   event: "BOOK_TRANSPORT",
                 }
               : undefined
-            : movement.stage === "handover_ready" && !holdRefusal
+            : movement.stage === "handover_ready"
               ? {
                   kind: "button",
                   label: "Record booking",
@@ -798,7 +795,7 @@ function statusFor(
                   },
                   event: "BOOK_TRANSPORT",
                 }
-              : { kind: "unavailable", label: "Record booking", reason: holdRefusal ?? "Not available at this stage" },
+              : { kind: "unavailable", label: "Record booking", reason: "Not available at this stage" },
         },
         {
           key: "arrival",

@@ -862,8 +862,13 @@ export function reduceBedEvent(
         if (ready.owner !== undefined && !isDelayOwner(ready.owner)) {
           return reject(state, event, "SET_CLINICALLY_READY owner must be chosen from DELAY_OWNERS");
         }
+        // 5 Dec 2026 audit: only a changed chase-by day is checked, so an Update of the reason or
+        // owner still saves when the saved chase-by day has since passed.
         if (
           ready.chaseBy !== undefined &&
+          (admission.delayedDischargeChaseBy === null ||
+            admission.delayedDischargeChaseBy === undefined ||
+            dayOf(ready.chaseBy) !== dayOf(admission.delayedDischargeChaseBy)) &&
           (!Number.isSafeInteger(ready.chaseBy) || dayOf(ready.chaseBy) < dayOf(event.now))
         ) {
           return reject(state, event, "SET_CLINICALLY_READY chase-by date must be today or later");

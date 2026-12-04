@@ -170,6 +170,25 @@ describe("SET_CLINICALLY_READY", () => {
     expect(after.delayedDischargeChaseBy).toBeNull();
   });
 
+  it("accepts an Update that keeps an already-saved chase-by day once it has passed, and refuses a changed past day (5 Dec audit)", () => {
+    const set = raise({ since: today - DAY, reason: "NDIS", owner: "social_work", chaseBy: today + 2 * DAY } as never);
+    const later = now + 5 * DAY;
+    const update = (ready: Record<string, unknown>) =>
+      wardFlowReducer(set, {
+        type: "SET_CLINICALLY_READY",
+        role: "ward",
+        now: later,
+        actingUnitId: admission.unitId,
+        admissionId: admission.id,
+        ready: ready as never,
+      });
+    const kept = update({ since: today - DAY, reason: "Accommodation / Housing", owner: "social_work", chaseBy: today + 2 * DAY });
+    expect(kept.rejections).toHaveLength(set.rejections.length);
+    expect(kept.admissions.find((row) => row.id === admission.id)!.delayedDischargeReason).toBe("Accommodation / Housing");
+    const changed = update({ since: today - DAY, reason: "NDIS", chaseBy: today + DAY });
+    expect(changed.rejections.length).toBe(set.rejections.length + 1);
+  });
+
   it("refuses Clinical / Treatment, a future day, a day before arrival, a part minute and the wrong role", () => {
     for (const result of [
       raise({ since: today, reason: "Clinical / Treatment" }),
