@@ -318,6 +318,8 @@ export type TransportJob = {
   collectedAt?: Instant;
   arrivedAt?: Instant;
   cancelledAt?: Instant;
+  /** The destination at cancellation, before the movement may drop its acceptance. */
+  cancelledDestinationUnitId?: string;
   /**
    * WLQ-38 (owner, 2026-09-15): `STOP_TRANSPORT` stops a journey AFTER the patient has been
    * collected, which `CANCEL_TRANSPORT` refuses to do ("the patient has departed"). These fields

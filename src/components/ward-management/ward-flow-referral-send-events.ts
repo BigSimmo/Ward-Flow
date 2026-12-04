@@ -1,4 +1,5 @@
 import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
+import { officerTransportCancellationAbout } from "./ward-transport-cancellation";
 import { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
 import { movementWaitsForBed } from "@/components/ward-management/ward-eligibility";
 import { sharedReadyLookup } from "@/components/ward-management/ward-shared-ready";
@@ -726,7 +727,7 @@ export function reduceReferralSendEvent(
             noticeCount++,
             "transport_cancelled_officer",
             { role: "officer" },
-            { movementId: movement.id },
+            officerTransportCancellationAbout(movement, state.admissions, acceptingUnitId),
             `Transport for ${movement.id} was cancelled (referred to a community team instead); no bed is pulled and nothing has been rebooked.`,
           ),
         );
@@ -1093,7 +1094,7 @@ export function reduceReferralSendEvent(
               noticeCount++,
               "transport_cancelled_officer",
               { role: "officer" },
-              { movementId: movement.id, unitId: acceptingUnitId },
+              officerTransportCancellationAbout(movement, state.admissions, acceptingUnitId),
               `Transport for ${movement.id} was cancelled: referral was revoked by ${revokedByCoordinator ? "coordinator" : "referrer"}.`,
             ),
           );
@@ -1142,7 +1143,7 @@ export function reduceReferralSendEvent(
             noticeCount++,
             "transport_cancelled_officer",
             { role: "officer" },
-            { movementId: movement.id },
+            officerTransportCancellationAbout(movement, state.admissions, movement.acceptedUnitId),
             `Transport for ${movement.id} was cancelled: referral was withdrawn by the ${actorLabel}.`,
           ),
         );

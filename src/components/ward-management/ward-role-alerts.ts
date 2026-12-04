@@ -2,7 +2,7 @@ import { isAlertLive } from "./alerts/global-alert-view";
 import { broadcastKind, latestReplies } from "./alerts/ward-broadcast-model";
 import type { Instant } from "./ward-clock";
 import type { WardFlowState } from "./ward-flow-reducer";
-import type { UnwindRecord } from "./ward-model-movement-parts";
+import { cancelledDestinationUnit, retainedCancellationDestination } from "./ward-transport-cancellation";
 
 /**
  * PHONE ALERTS FOR THE OFFICER AND COMMUNITY DESKS (role access plan v2, D-80). Neither desk owns
@@ -52,19 +52,6 @@ function endedJobAlert(
   return { id: `job:${movementId}:ended:${ended}`, kind: "job", movementId, ended: true, destinationUnitId };
 }
 
-/** D-34 historically wrote the cancellation followed immediately by the matching ward withdrawal,
- * with a pull release in between if applicable. Only that operation can supply the old destination. */
-function cancelledDestinationUnit(unwinds: readonly UnwindRecord[], index: number): string | undefined {
-  const cancelled = unwinds[index];
-  if (cancelled.unitId !== undefined) return cancelled.unitId;
-  const matches = (entry: UnwindRecord | undefined) =>
-    entry?.at === cancelled.at && entry.by === cancelled.by && entry.reason === cancelled.reason;
-  const next = unwinds[index + 1];
-  const withdrawal = next?.kind === "pull_released" && matches(next) ? unwinds[index + 2] : next;
-  if (withdrawal?.kind === "acceptance_withdrawn" && matches(withdrawal)) return withdrawal.unitId;
-  return undefined;
-}
-
 /**
  * L17-3: a cancellation or stop gets its own alert while recent. A movement can keep the job with a
  * cancellation timestamp or remove it and record the cancellation in its unwind history. A later
@@ -86,7 +73,8 @@ export function jobAlerts(state: Pick<WardFlowState, "movements">, now?: Instant
           movement.id,
           unwind.transportId,
           unwind.at,
-          cancelledDestinationUnit(unwinds, index),
+          cancelledDestinationUnit(unwinds, index) ??
+            (retained ? retainedCancellationDestination(movement) : undefined),
           retained ? job.stoppedAt : undefined,
         );
         alerts.set(alert.id, alert);
@@ -97,9 +85,13 @@ export function jobAlerts(state: Pick<WardFlowState, "movements">, now?: Instant
         job.arrivedAt === undefined &&
         recent(job.cancelledAt, now)
       ) {
-        // A closed journey with a retained job, such as STOP_TRANSPORT, cannot acquire a new destination.
-        const destination = movement.closure ? movement.acceptedUnitId : undefined;
-        const alert = endedJobAlert(movement.id, job.id, job.cancelledAt, destination, job.stoppedAt);
+        const alert = endedJobAlert(
+          movement.id,
+          job.id,
+          job.cancelledAt,
+          retainedCancellationDestination(movement),
+          job.stoppedAt,
+        );
         alerts.set(alert.id, alert);
       }
     }
