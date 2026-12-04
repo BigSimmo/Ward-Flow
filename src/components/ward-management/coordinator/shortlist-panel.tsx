@@ -141,6 +141,7 @@ import {
   ROAD_DISTANCE_SHORT_CAVEAT,
   referralAsked,
   referralFrom,
+  staleCleaningNotes,
   URGENCY_OPTIONS,
   FitGroup,
   useShortlistCandidates,
@@ -1225,6 +1226,15 @@ export function ShortlistPanel({
           <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
             {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
           </span>
+          {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
+            <span
+              key={index}
+              className={`${shortlistStyles.cleaningNote} ${shortlistStyles.tabularNum}`}
+              data-testid={`ward-shortlist-cleaning-${candidate.unit.id}`}
+            >
+              {note}
+            </span>
+          ))}
           {/* "Eligible now" repeats the group heading, so the card no longer shows it; it stays for
           assistive technology. A reason for review is always on screen. */}
           {candidate.verdict.eligible ? (
@@ -1285,6 +1295,15 @@ export function ShortlistPanel({
           <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
             {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
           </span>
+          {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
+            <span
+              key={index}
+              className={`${shortlistStyles.cleaningNote} ${shortlistStyles.tabularNum}`}
+              data-testid={`ward-shortlist-cleaning-${candidate.unit.id}`}
+            >
+              {note}
+            </span>
+          ))}
           <span
             className={`${styles.shortlistCandidateReasonBad} ${kind === "no-bed" ? shortlistStyles.quietReason : ""}`}
           >

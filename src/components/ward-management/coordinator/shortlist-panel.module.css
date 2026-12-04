@@ -1376,6 +1376,13 @@
 }
 
 /* A no-bed ward's reason ("0 allocatable") reads with the bed line, not as a warning. */
+/* 42c: a bed still being made ready past the set time, named on the row. A plain fact, no colour. */
+.cleaningNote {
+  display: block;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+}
+
 .quietReason.quietReason {
   color: var(--wf-ink-2);
   font-weight: 400;

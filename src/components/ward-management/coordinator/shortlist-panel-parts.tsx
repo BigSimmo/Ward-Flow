@@ -19,7 +19,8 @@ import {
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
 import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
-import { StatusGlyph } from "@/components/wf";
+import { StatusGlyph, durMinutes } from "@/components/wf";
+import { stalePreparingReleases } from "@/components/ward-management/ward-bed-availability";
 
 import styles from "./coordinator.module.css";
 import shortlistStyles from "./shortlist-panel.module.css";
@@ -173,6 +174,26 @@ export function capacityLine(
    */
   const line = `Ready ${states.ready} · Pulled ${states.pulled} · Closed ${states.closed} · Occupied ${states.occupied}`;
   return pendingPreparation > 0 ? `${line} · Being made ready ${pendingPreparation}` : line;
+}
+
+/**
+ * 42c (approved 1 Dec 2026): a bed still being made ready past the set time
+ * (`stalePreparingReleases`, the ward's own reminder) is named on the coordinator's shortlist row,
+ * so the coordinator can chase it: "Bed 04 being made ready, 3 h". The bed is the one its stay left
+ * (`Admission.bedNumber`); with none recorded it says "A bed". Read only; oldest first. `capacityLine`
+ * keeps the count, so this adds only which bed and how long.
+ */
+export function staleCleaningNotes(
+  unitId: string,
+  bedReleases: readonly BedRelease[],
+  admissions: readonly Admission[],
+  now: Instant,
+): string[] {
+  return stalePreparingReleases(unitId, bedReleases, now).map(({ release, minutes }) => {
+    const bedNumber = admissions.find((admission) => admission.id === release.admissionId)?.bedNumber;
+    const bed = bedNumber === undefined ? "A bed" : `Bed ${String(bedNumber).padStart(2, "0")}`;
+    return `${bed} being made ready, ${durMinutes(minutes)}`;
+  });
 }
 
 /** The wards a referral still waits on, as Home's list names them (H9, Josh 3 Nov 2026). */
