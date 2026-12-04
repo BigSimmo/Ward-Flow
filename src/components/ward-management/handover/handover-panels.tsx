@@ -37,6 +37,7 @@ import { noFormWords } from "@/components/ward-management/ward-legal-status";
 import { deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
 import {
   isbarLines,
+  handoverEscortWords,
   isCollected,
   legalLong,
   nextStep,
@@ -180,9 +181,7 @@ export function HandoverFlowPanel({
     ],
     [
       "Transport",
-      row.transport
-        ? `${row.transport.leg ?? "Booked"}, ${row.transport.escort ? "escort" : "no escort"}`
-        : "Not booked",
+      row.transport ? `${row.transport.leg ?? "Booked"}, ${handoverEscortWords(row.transport)}` : "Not booked",
     ],
     ["Owner", row.owner],
     ["Escalated", row.escalated ? "Yes, state desk" : "No"],

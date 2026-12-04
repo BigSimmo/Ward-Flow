@@ -1,5 +1,6 @@
 // The department's recorded events, as timeline rows. Split out of `ed-screen.tsx` unchanged (fix
 // list 2.5 and 9.6, 15 Oct 2026).
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { splitDuration } from "@/components/ward-management/ward-clock";
 import { isOpen } from "@/components/ward-management/ward-derivations";
@@ -268,7 +269,7 @@ export function edDepartmentTimelineEvents({
         detailText: m.transport.cadNumber
           ? `CAD: ${m.transport.cadNumber}`
           : m.transport.escortRequired
-            ? "Clinical escort required"
+            ? `Clinical ${escortText(m.transport).toLowerCase()}`
             : undefined,
         by: bookedByRole,
         isOpenMovement: isMovementOpen,
