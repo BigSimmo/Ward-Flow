@@ -10,6 +10,7 @@ import type {
   PlannedAdmissionReason,
 } from "@/components/ward-management/ward-admissions";
 import type { AdminDetailField, Gender, PatientId } from "@/components/ward-management/ward-patients";
+import type { EscortType } from "@/components/ward-management/ward-model-movement-parts";
 import type { ArchivePatientEvent } from "./ward-patient-archive";
 import type { DischargeReasonEvent } from "./ward-delayed-discharge";
 import type { PatientCarePlanEvent } from "./ward-patient-care-plan-events";
@@ -1077,6 +1078,8 @@ export type WardFlowEvent =
        * pre-filled answer is the same defect moved into the UI where it looks like a default.
        */
       escortRequired: boolean;
+      /** Item 14: who escorts. Only with `escortRequired: true`; absent for no escort and for old callers. */
+      escortType?: EscortType;
       /**
        * THE CLAIM A `ward` BOOKER MAKES ABOUT ITSELF — owner ruling WLQ-11 (2026-09-15), added so
        * `CANCEL_TRANSPORT` can later tell the booking ward from any other. Same claim-not-proof
@@ -1444,6 +1447,8 @@ export type WardFlowEvent =
        * not asked, `false` when it was left unticked. The reducer stores it as given.
        */
       psychiatristAuthorised?: boolean;
+      /** Item 15: the advisory tick that the carer or nominated person was told. Never a gate. */
+      carerTold?: boolean;
     }
   | {
       /**

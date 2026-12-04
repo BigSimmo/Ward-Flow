@@ -13,6 +13,7 @@ import { Button, Icon, Select, StatusGlyph, Timeline, type TimelineItem } from "
 import { formatInstantWithDay, type ClockZoneLabel, type Instant } from "@/components/ward-management/ward-clock";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
+import { escortValue } from "@/components/ward-management/ward-model-movement-parts";
 import { uploadedFileLabel } from "@/components/ward-management/ward-uploaded-file";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import {
@@ -570,7 +571,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
         </CadFactRow>
         <div>
           <dt>Escort</dt>
-          <dd>{transport.escortRequired ? "Required" : "Not required"}</dd>
+          <dd>{escortValue(transport)}</dd>
         </div>
         {/* D-80 item 7: the referral's risk categories. Shown only when the referrer recorded some. */}
         {movement.collectionRiskFlags?.length ? (

@@ -195,11 +195,49 @@ export type TransportException = {
   reason: TransportExceptionReason;
 };
 
+/**
+ * Item 14 (37a, Josh approved 4 Dec 2026): who escorts the patient. The booking picker is None,
+ * Nurse, Security, Nurse and security, Police (WA road transport policy for mental health
+ * consumers). `none` is never stored as a type: it is `escortRequired: false`.
+ */
+export const ESCORT_TYPES = ["nurse", "security", "nurse_and_security", "police"] as const;
+export type EscortType = (typeof ESCORT_TYPES)[number];
+
+export const ESCORT_TYPE_LABELS: Record<EscortType, string> = {
+  nurse: "Nurse",
+  security: "Security",
+  nurse_and_security: "Nurse and security",
+  police: "Police",
+};
+
+/**
+ * The escort in words, for every place that showed yes or no. A booking made before the picker
+ * existed has `escortRequired: true` and no type: it reads "Escort required" (the type was never
+ * recorded, and is not guessed). No type and not required is "No escort".
+ */
+export function escortText(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
+  if (job?.escortRequired !== true) return "No escort";
+  return job.escortType === undefined ? "Escort required" : `${ESCORT_TYPE_LABELS[job.escortType]} escort`;
+}
+
+/** The escort as a value beside the label "Escort": Not required, Required (old booking), Nurse, Police... */
+export function escortValue(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
+  if (job?.escortRequired !== true) return "Not required";
+  return job.escortType === undefined ? "Required" : ESCORT_TYPE_LABELS[job.escortType];
+}
+
+/** A short tag for a job row: "Escort" for an old booking, otherwise "Nurse escort", "Police escort"... */
+export function escortBadge(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
+  return job?.escortRequired === true && job.escortType !== undefined ? escortText(job) : "Escort";
+}
+
 export type TransportJob = {
   id: string;
   /** From `TRANSPORT_PROVIDERS`. Never free text — see that list's own doc comment. */
   provider: TransportProvider;
   escortRequired: boolean;
+  /** Who escorts, when an escort is required. Absent on bookings made before the picker (item 14). */
+  escortType?: EscortType;
   bookedByRole?: WardFlowRole;
   bookedByUnitId?: string;
   /**

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { DECLINE_REASON_NOT_SHARED } from "@/components/ward-management/ward-model";
+import { escortValue } from "@/components/ward-management/ward-model-movement-parts";
 import Link from "next/link";
 import { BookingsPeekLink } from "./bookings-peek";
 import { Check, ChevronRight, UserRound } from "lucide-react";
@@ -204,7 +205,7 @@ export function AlertDetail({
   }
   if (movement?.transport) {
     facts.push(["Provider", movement.transport.provider]);
-    facts.push(["Escort", movement.transport.escortRequired ? "Required" : "Not required"]);
+    facts.push(["Escort", escortValue(movement.transport)]);
     // Transport officer: no Accepted fact; the recorded times and Activity both carry it.
     if (movement.transport.acceptedAt !== undefined && !officerDesk) {
       facts.push(["Accepted", formatInstantWithDay(movement.transport.acceptedAt, now)]);

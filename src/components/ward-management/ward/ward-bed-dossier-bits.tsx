@@ -110,7 +110,7 @@ export function StaySteps({ steps, current }: { steps: readonly string[]; curren
 
 /** One step the bed record offers, in the order the More list shows them. */
 export type BedAction = {
-  id: "leave" | "plan" | "blocker" | "ed" | "move" | "referral" | "full-referral";
+  id: "leave" | "start-leave" | "plan" | "blocker" | "ed" | "move" | "referral" | "full-referral";
   label: string;
   onAction?: () => void;
   href?: string;

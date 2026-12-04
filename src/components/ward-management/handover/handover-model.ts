@@ -616,7 +616,7 @@ export function nextStep(
         ? `Record arrival at ${row.to?.name ?? "the ward"}`
         : `Confirm collection for ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "handover_ready") {
-    text = `Hand over to ${row.to?.name ?? "the ward"}`;
+    text = `Send to ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "accepted_awaiting_bed") {
     const ready = row.to ? readyBeds(row.to.unitId) : 0;
     text =
@@ -681,7 +681,7 @@ export function situationState(row: HandoverRow, now: Instant): string {
   if (row.stage === "accepted_awaiting_bed") return `Accepted by ${to}, awaiting a bed`;
   if (row.stage === "moving")
     return row.transport?.leg === "Collected" ? `Collected, on the way to ${to}` : `Awaiting collection for ${to}`;
-  if (row.stage === "handover_ready") return `Ready to hand over to ${to}`;
+  if (row.stage === "handover_ready") return `Ready to send to ${to}`;
   return STAGE_LABEL[row.stage];
 }
 

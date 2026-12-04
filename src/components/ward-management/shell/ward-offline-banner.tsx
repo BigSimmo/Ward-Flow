@@ -72,13 +72,17 @@ export type OfflineNoticeFacts = {
   /** When this desk last printed or saved a pack of its wards (the shared print record), or null. */
   lastPrintedAt: Instant | null;
   now: Instant;
+  /** MECH-14: false in local mode, where there are no other people's changes to wait for. Defaults to true. */
+  shared?: boolean;
 };
 
 /** D-339 item 6: the notice's sentences after "You're offline", short and in this order. */
 export function offlineNoticeLines(facts: OfflineNoticeFacts): { status: string; pack: string } {
   const at = (instant: Instant) => formatInstantWithDay(instant, facts.now);
   const status = [
-    "You can keep working. Other people's changes will not show until you are back online.",
+    facts.shared === false
+      ? "You can keep working."
+      : "You can keep working. Other people's changes will not show until you are back online.",
     facts.lastUpdatedAt === null ? null : `Last updated ${at(facts.lastUpdatedAt)}.`,
     facts.waiting > 0
       ? `${facts.waiting} ${facts.waiting === 1 ? "change" : "changes"} waiting to save. Keep this page open.`
@@ -178,11 +182,13 @@ function WardOfflineNotice() {
   const read = useOptionalWardFlowSelect("units", "downtimePackPrints", "worldGeneration");
   const access = useEffectiveWardAccess();
   const role = useRouteRole();
-  const waiting = useWardSharedSave()?.pendingCount ?? 0;
+  const sharedSave = useWardSharedSave();
+  const waiting = sharedSave?.pendingCount ?? 0;
   if (online) return null;
   // This desk's wards: the held pack's, or the desk's own when no pack is held (issue #628).
   const unitIds = pack?.unitIds ?? (read ? ownUnits(access, read.units).map((unit) => unit.id) : []);
   const lines = offlineNoticeLines({
+    shared: sharedSave !== null,
     lastUpdatedAt: read ? lastDowntimeSyncAt(read.worldGeneration ?? null, now) : null,
     waiting,
     packTakenAt: pack?.takenAt ?? null,

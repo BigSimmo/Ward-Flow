@@ -269,7 +269,7 @@ describe("Patient Transport & Transfer Coordination section", () => {
     fireEvent.click(screen.getByTestId("ward-patient-book-transport-btn"));
     const form = screen.getByTestId("ward-patient-transport-form");
     expect(within(form).getByTestId("ward-patient-select-provider")).toHaveValue("");
-    expect(within(form).getByTestId("ward-patient-escort-yes")).not.toBeChecked();
+    expect(within(form).getByTestId("ward-patient-escort-nurse")).not.toBeChecked();
     expect(within(form).getByTestId("ward-patient-escort-no")).not.toBeChecked();
     // Josh, 31 Oct 2026: neither legal answer starts ticked.
     expect(within(form).getByTestId("ward-patient-legal-involuntary")).not.toBeChecked();

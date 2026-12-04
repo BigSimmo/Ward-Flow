@@ -17,6 +17,7 @@ import { useState } from "react";
 import { Button, DrawerFacts, DrawerFootRow, PanelDrawer, StatusPill, requestConfirm } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { TransportExceptionReason, Unit } from "@/components/ward-management/ward-model";
+import { escortValue } from "@/components/ward-management/ward-model-movement-parts";
 import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -190,7 +191,7 @@ export function MovementCheckInDrawer({
     {
       id: "escort",
       label: "Escort",
-      value: job?.escortRequired === undefined ? "Not recorded" : job.escortRequired ? "Required" : "Not required",
+      value: job?.escortRequired === undefined ? "Not recorded" : escortValue(job),
     },
     { id: "order", label: "Transport order", value: order },
     {
