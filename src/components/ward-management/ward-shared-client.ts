@@ -198,6 +198,7 @@ export class SharedWorkspaceClient {
       message,
       undoRecords,
       undoStep: metadata?.undoStep,
+      ...(metadata?.bedPull ? { bedPull: metadata.bedPull } : {}),
       ...(partly ? { partly } : {}),
     };
     if (status !== "failed" && !this.disposed) this.clearRecovery(commandId);

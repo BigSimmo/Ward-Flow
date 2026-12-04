@@ -3,6 +3,7 @@
 
 import type { Instant } from "./ward-clock";
 import { formatInstant } from "./ward-clock";
+import type { RecordedBedPull } from "./ward-command-metadata";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "./ward-flow-roles";
 import type { Movement } from "./ward-model";
 import { PULL_FORM_FIELDS, type PullFormField } from "./ward-model-movement-parts";
@@ -97,7 +98,7 @@ export function acceptedDecisionAt({ referral, unitId }: AcceptedAwaitingPull): 
 }
 
 /** A bed just pulled from the form: what its kept row and its Undo need. */
-export type PulledBed = {
+export type PulledBed = RecordedBedPull & {
   entry: AcceptedAwaitingPull;
   /** The person, as the row and toast name them (surname first, through the name display). */
   name: string;
@@ -105,8 +106,6 @@ export type PulledBed = {
   desk: PullDesk;
   /** The unit a ward desk acted as; absent for the coordinator. */
   actingUnitId?: string;
-  /** The pull's own time, as the movement's `to: "pulled"` stage change records it. */
-  at: Instant;
   /** D-262: this tap also started the journey (one-tap Pull the bed), so its Undo ends it too. */
   startedJourney?: true;
 };
@@ -118,7 +117,7 @@ export function pullUndoUntil(pulled: Pick<PulledBed, "at">): Instant {
 
 /** The movement the pull started, once the state holds it. */
 export function pulledMovement(movements: readonly Movement[], pulled: PulledBed): Movement | undefined {
-  return movements.find((movement) => movement.referralId === pulled.entry.referral.id && !movement.closure);
+  return movements.find((movement) => movement.id === pulled.movementId);
 }
 
 /** Whether a transport booking stands on the pulled bed's movement; the engine refuses Undo pull until it is cancelled. */
@@ -132,25 +131,18 @@ export function pullUndoTransportBookedLine(pulled: Pick<PulledBed, "name">): st
   return refusalLine(`Transport is booked for ${pulled.name}`, "Cancel the booking first, then undo the pull");
 }
 
-/**
- * How far the recorded pull time may sit from the screen's clock when the pull was sent. A shared
- * save stamps the pull with the server's own minute, which can differ from the screen's by a minute
- * boundary or a lagging clock.
- */
-export const PULL_RECORDED_TIME_SLACK_MINUTES = 5;
-
-/**
- * The pull this Undo is for: the movement's `to: "pulled"` stage change by the pull's desk, recorded
- * within a few minutes of the pull's own time. Undefined once that pull is no longer the movement's
- * latest stage change (released or replaced), so an Undo never releases a different pull.
- */
+/** Only the exact recorded stage can still be undone. A later pull may share its desk and minute. */
 export function pullStageIndex(movement: Movement, pulled: PulledBed): number | undefined {
   const index = movement.stageChanges.length - 1;
   const last = movement.stageChanges[index];
-  return movement.stage === "pulled" &&
+  return !movement.closure &&
+    movement.id === pulled.movementId &&
+    movement.acceptedUnitId === pulled.unitId &&
+    movement.stage === "pulled" &&
+    index === pulled.stageIndex &&
     last?.to === "pulled" &&
     last.by === pulled.desk &&
-    Math.abs(last.at - pulled.at) <= PULL_RECORDED_TIME_SLACK_MINUTES
+    last.at === pulled.at
     ? index
     : undefined;
 }

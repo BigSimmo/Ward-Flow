@@ -1549,11 +1549,16 @@ export function createWorkspaceStore(
           // permitted (for example, moving a new planned booking to another service). Checked
           // record tokens must therefore name only records still in the desk's current projection.
           let replaySnapshot;
-          if (detailsAllowed && Array.isArray(recordedResult.covered)) {
+          if (detailsAllowed && (Array.isArray(recordedResult.covered) || recordedResult.bedPull)) {
             replaySnapshot = await snapshot(row, at, view, undefined, client);
             if (!("payload" in replaySnapshot)) throw new Error("Executive reporting is unavailable");
-            const visible = new Set([...splitWorld(replaySnapshot.payload).parts.keys()].map(recordToken));
-            recordedResult.covered = recordedResult.covered.filter((token) => visible.has(token));
+            if (Array.isArray(recordedResult.covered)) {
+              const visible = new Set([...splitWorld(replaySnapshot.payload).parts.keys()].map(recordToken));
+              recordedResult.covered = recordedResult.covered.filter((token) => visible.has(token));
+            }
+            const pull = recordedResult.bedPull;
+            if (pull && !replaySnapshot.payload.state.movements.some(({ id }) => id === pull.movementId))
+              delete recordedResult.bedPull;
           }
           const replayResult = detailsAllowed
             ? recordedResult

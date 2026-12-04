@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 
@@ -15,9 +15,8 @@ import { legalStatusMismatchWarning } from "../ward-eligibility";
 import { legalFormChoicesByFit, legalFormStatusWarning, NO_LEGAL_FORM_CHOICE } from "../ward-legal-form-fit";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { BED_PULL_UNDO_TOAST_MS } from "../ward-operational-defaults";
-import { STARTED_JOURNEY_UNDONE, bedPullUndoEvent, nextPullTarget, startedJourneyPull } from "../ward-bed-pull-undo";
+import { STARTED_JOURNEY_UNDONE, bedPullUndoEvent } from "../ward-bed-pull-undo";
 import { formatInstantWithDay } from "../ward-clock";
-import type { WardFlowEvent } from "../ward-flow-events";
 import type { WardCommandOutcome } from "../ward-shared-client";
 import { undoneToastTitle, useUndoableStep } from "../use-undoable-step";
 import { useWardRaise } from "../ward-flow-raise";
@@ -215,11 +214,6 @@ function PullAcceptedReferralForm({
   const raise = useWardRaise(deskRole);
   const completeCommand = useWardCommandCompletion();
   const toast = useOptionalToast();
-  // A9-02: the toast's Undo is pressed after this form has closed, so it reads the board as last seen.
-  const movementsRef = useRef(movements);
-  useLayoutEffect(() => {
-    movementsRef.current = movements;
-  }, [movements]);
   const { offer: offerUndo } = useUndoableStep({ dispatch, rejections, now, routeRole: deskRole, toast });
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
@@ -338,36 +332,31 @@ function PullAcceptedReferralForm({
    * toast), or, with no host, offers PR C's toast Undo for the whole Undo window (A9-02). One Undo
    * per pull either way (review P4-10).
    */
-  function pulledNow(
-    pulledAt: number,
-    undo: (at: number) => WardFlowEvent,
-    outcome: WardCommandOutcome | undefined,
-    /** What Undo leaves behind: a new journey ends (D-262); a pulled-again one stays open. */
-    left = STARTED_JOURNEY_UNDONE,
-    /** D-262: this tap also started the journey, so the host's Undo ends it too. */
-    startedJourney = false,
-  ) {
+  function pulledNow(outcome: WardCommandOutcome | undefined, startedJourney = false) {
     if (!desk) return;
-    if (onPulled) {
-      onPulled({
-        entry: item,
-        name,
-        desk,
-        ...(actingAs === undefined ? {} : { actingUnitId: actingAs }),
-        at: pulledAt,
-        ...(startedJourney ? { startedJourney: true as const } : {}),
-      });
+    const pull = outcome?.bedPull;
+    const target =
+      pull?.unitId === unitId
+        ? {
+            ...pull,
+            ...(actingAs === undefined ? {} : { actingUnitId: actingAs }),
+            ...(startedJourney ? { startedJourney: true as const } : {}),
+          }
+        : undefined;
+    if (onPulled && target) {
+      onPulled({ ...target, entry: item, name, desk });
       onDone();
       return;
     }
-    // Pop-ups build (toast, round 2, 1 Nov 2026): a save confirmation names who it was for,
-    // surname first through the name display (D-83), so discreet names still apply.
+    // Without an attributable save, the confirmation still says what happened and offers no Undo.
+    const success = `Bed pulled at ${unitName} for ${name}`;
+    const left = startedJourney ? STARTED_JOURNEY_UNDONE : "The movement stays open without the bed.";
     offerUndo(
       {
-        success: `Bed pulled at ${unitName} for ${name}`,
+        success,
         who: name,
-        undo,
-        undone: `${undoneToastTitle(`Bed pulled at ${unitName} for ${name}`)} · ${left.replace(/\.$/, "")}`,
+        undo: target ? (at) => bedPullUndoEvent(deskRole, at, target) : undefined,
+        undone: `${undoneToastTitle(success)} · ${left.replace(/\.$/, "")}`,
         undoToastMs: BED_PULL_UNDO_TOAST_MS,
         onAccepted: onDone,
       },
@@ -379,9 +368,6 @@ function PullAcceptedReferralForm({
   function pullAgain(movementId: string) {
     if (!desk) return;
     setMessage(undefined);
-    const pulledAt = now;
-    // PR C's undo target: the movement's next stage change is this pull.
-    const target = nextPullTarget(movements, movementId, unitId, actingAs);
     completeCommand(
       `pull-again:${movementId}`,
       () =>
@@ -389,14 +375,7 @@ function PullAcceptedReferralForm({
       (outcome) => {
         const failure = wardCommandFailure(outcome);
         if (failure) setMessage(`The bed is not pulled. ${failure}`);
-        else
-          pulledNow(
-            pulledAt,
-            (at) => bedPullUndoEvent(deskRole, at, target ?? { movementId, unitId, stageIndex: -1 }),
-            outcome,
-            // Re-check note 3: Undo after pull again leaves the same journey open, as it was.
-            "The movement stays open without the bed.",
-          );
+        else pulledNow(outcome);
       },
     );
   }
@@ -418,9 +397,6 @@ function PullAcceptedReferralForm({
           ? { ...observationAt(level), intervalMinutes }
           : observationAt(level);
     const keepsDueAt = recorded.legalFormDueAt !== undefined && legalForm === recorded.legalFormCode;
-    const pulledAt = now;
-    // The referral's journeys before this tap, so its Undo finds the one this tap started.
-    const before = new Set(movements.filter((movement) => movement.referralId === referral.id).map(({ id }) => id));
     completeCommand(
       `pull-start:${referral.id}`,
       () =>
@@ -451,23 +427,7 @@ function PullAcceptedReferralForm({
           setMessage(pullBed ? `The bed is not pulled and nothing has started. ${failure}` : failure);
           if (pullBed) setPullRefused(true);
         } else if (pullBed) {
-          // A9-02 (PR C): the Undo finds the journey this tap started, once it is on the board.
-          let undoTarget: ReturnType<typeof startedJourneyPull>;
-          pulledNow(
-            pulledAt,
-            (at) => {
-              undoTarget ??= startedJourneyPull(movementsRef.current, referral.id, before, unitId);
-              const found = undoTarget ?? { movementId: "", unitId, stageIndex: -1 };
-              return bedPullUndoEvent(
-                deskRole,
-                at,
-                actingAs === undefined ? found : { ...found, actingUnitId: actingAs },
-              );
-            },
-            outcome,
-            STARTED_JOURNEY_UNDONE,
-            true,
-          );
+          pulledNow(outcome, true);
         } else {
           setMessage("The movement has started without the bed. Open it to pull the bed.");
           setJourneyStarted(true);
