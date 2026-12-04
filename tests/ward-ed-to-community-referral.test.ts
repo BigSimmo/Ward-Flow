@@ -538,6 +538,9 @@ describe("REFER_TO_COMMUNITY_TEAM — P1-4 (Ward Lead audit, 2026-09-17): tells 
     const officerNotice = after.notices.find((n) => n.kind === "transport_cancelled_officer");
     expect(officerNotice, "the transport officer must be told the booked job is cancelled").toBeDefined();
     expect(officerNotice?.to).toEqual({ role: "officer" });
-    expect(officerNotice?.about).toEqual({ movementId });
+    expect(officerNotice?.about).toEqual({
+      movementId,
+      transportCancellation: { originEdId: "jhc-ed", destinationUnitId: unitId },
+    });
   });
 });
