@@ -82,12 +82,17 @@ try {
   let handle = makeHandler(previousHandler);
   let disconnected = false;
   let view;
-  const attempted = [];
+  const issued = [];
   const delivered = [];
   client = new SharedWorkspaceClient({
     baseUrl: origin,
     token: async () => "synthetic-release-check",
     authenticatedActorId: () => actorId,
+    commandId: () => {
+      const id = randomUUID();
+      issued.push(id);
+      return id;
+    },
     changed: (value) => {
       view = value;
     },
@@ -95,10 +100,7 @@ try {
       const headers = new Headers(options.headers);
       const command = options.body && JSON.parse(options.body);
       assert.equal(headers.get("accept"), null, "The previous release still uses its original read contract");
-      if (command) {
-        headers.set("origin", origin);
-        attempted.push(command.commandId);
-      }
+      if (command) headers.set("origin", origin);
       if (disconnected) throw new TypeError("Synthetic loss of connection during release");
       const reply = await handle(new Request(url, { ...options, headers }));
       if (command && reply.ok) delivered.push(command.commandId);
@@ -124,6 +126,8 @@ try {
     outcomes.push(result.confirmation);
   }
   assert.equal(view.waiting, 2);
+  const queued = [...issued];
+  assert.equal(queued.length, 2);
   handle = makeHandler(createHandler);
   disconnected = false;
   await client.refresh();
@@ -132,9 +136,7 @@ try {
     confirmed?.map(({ status }) => status),
     ["accepted", "accepted"],
   );
-  assert.equal(delivered.length, 2);
-  assert.equal(new Set(delivered).size, 2);
-  assert.equal(delivered[0], attempted[0], "Retry keeps the original command identity");
+  assert.deepEqual(delivered, queued, "Both pre-release command IDs are sent once and in order");
   const board = await handle(
     new Request(`${origin}/v1/workspace`, { headers: { authorization: "Bearer synthetic-release-check" } }),
   );

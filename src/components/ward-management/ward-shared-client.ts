@@ -79,6 +79,7 @@ import {
 import { SharedPacing } from "./ward-shared-pacing";
 import type { SharedSnapshot, SharedView, SharedChangeResult, WardCommandOutcome } from "./ward-shared-client-types";
 import { SharedIntentKeys } from "./shared-intent-keys";
+import { restoreWorkspaceDelta, WORKSPACE_BASIS } from "./ward-workspace-delta";
 export type {
   SharedSnapshot,
   SharedRoleChoice,
@@ -309,6 +310,7 @@ export class SharedWorkspaceClient {
   private worldEpoch = 0;
   /** When this desk last read the whole workspace (its own part of it), for `FULL_READ_EVERY_MS`. */
   private fullReadAt = 0;
+  private deltaBasis: { key: string; revision: number; raw: SharedSnapshot["payload"] } | null = null;
   private readonly lifetime = new AbortController();
   private readonly pacing = new SharedPacing(() => (this.options.random ?? Math.random)());
   /** Back online: read the board, which sends any held saves (`offlineHold`), spread across desks. */
@@ -345,6 +347,10 @@ export class SharedWorkspaceClient {
       workingAs?: { get: () => string | null; set: (id: string | null) => void };
       /** Actual current Auth identity; required before an executive report may be adopted. */
       authenticatedActorId?: () => string | null;
+      /** The deployed browser opts in to the incremental workspace-read protocol. */
+      incremental?: boolean;
+      /** Only the elected tab publishes an authenticated workspace poll to its session peers. */
+      publishPoll?: (value: unknown) => void;
       random?: () => number; // In [0, 1), for spreading reads (ward-shared-pacing.ts); tests fix it.
     },
   ) {}
@@ -524,6 +530,7 @@ export class SharedWorkspaceClient {
       this.archive = null;
       this.archiveAsked = null;
       this.rawPayload = null;
+      this.deltaBasis = null;
       this.liveSibling = undefined;
       this.recordDetail = new RecordDetailHold();
       this.archiveEpoch++;
@@ -725,6 +732,7 @@ export class SharedWorkspaceClient {
         cache: "no-store",
         headers: {
           authorization: `Bearer ${token}`,
+          ...(workspaceRead && this.options.incremental ? { accept: "application/json; ward-workspace-delta=1" } : {}),
           ...(body ? { "content-type": "application/json" } : {}),
           ...(as ? { "x-ward-working-as": as } : {}),
           // The server logs a whole read from the bed meeting TV board as "tv" (H-0731).
@@ -865,7 +873,62 @@ export class SharedWorkspaceClient {
     }
     return { response, value };
   }
-  async refresh(): Promise<"skipped" | void> {
+  /** A session hash provided by the backend also binds the actor, workspace, role and sign-in. */
+  tabPollingScope(): string | null {
+    const { actorId, snapshot, receiptScope, accessUntil } = this.view;
+    if (
+      this.disposed ||
+      !actorId ||
+      actorId !== this.options.authenticatedActorId?.() ||
+      !receiptScope ||
+      !/^[a-f0-9]{64}$/.test(receiptScope) ||
+      !snapshot?.accessContext ||
+      (Number.isFinite(accessUntil) && accessUntil! <= Date.now()) ||
+      // This surface must keep its separately labelled server-side list-read audit.
+      globalThis.location?.pathname.startsWith("/bedchart/bed-meeting")
+    )
+      return null;
+    return `${receiptScope}:${snapshot.accessContext}`;
+  }
+
+  abortPoll() {
+    this.pollAbort?.abort();
+  }
+
+  receivePeerPoll(value: unknown) {
+    const scope = this.tabPollingScope();
+    if (!scope || !value || typeof value !== "object" || !("scope" in value) || value.scope !== scope) return;
+    if ("unavailable" in value && value.unavailable === true) {
+      if (!this.busy && this.view.status === "ready")
+        this.publish({ status: "unavailable", error: saveProblem("notRefreshed") });
+      return;
+    }
+    if (!("reply" in value) || !value.reply || typeof value.reply !== "object") return;
+    const reply = value.reply as Record<string, unknown>;
+    const board = reply.snapshot as SharedSnapshot | undefined;
+    const revision = reply.notModified === true ? reply.revision : board?.revision;
+    const incomingRestore = typeof reply.restoreMarker === "string" ? reply.restoreMarker : null;
+    if (
+      reply.receiptScope !== this.view.receiptScope ||
+      reply.actorId !== this.view.actorId ||
+      reply.workingAs !== this.view.workingAs ||
+      reply.workspaceId !== this.view.workspaceId ||
+      !Number.isSafeInteger(revision) ||
+      (Number(revision) < this.view.snapshot!.revision && incomingRestore === this.restoreMarker) ||
+      (reply.notModified !== true && board?.accessContext !== this.view.snapshot!.accessContext)
+    )
+      return;
+    // A tab finishing a save can miss a changed-board message. Its next clock-only message asks
+    // it to catch up through its own authenticated connection, rather than adopt the wrong clock.
+    if (reply.notModified === true && revision !== this.view.snapshot!.revision) void this.refresh();
+    else void this.readWorkspace(reply);
+  }
+
+  refresh(): Promise<"skipped" | void> {
+    return this.readWorkspace();
+  }
+
+  private async readWorkspace(peer?: Record<string, unknown>): Promise<"skipped" | void> {
     // Audit 4 A4-03: a save waiting on Retry does not stop the board being read: reads change
     // nothing. Held saves go once a read succeeds; the server still refuses a stale one (CS-19).
     if (this.busy) return "skipped" as const; // SD-04: a save or read in flight is not a failed read
@@ -877,6 +940,7 @@ export class SharedWorkspaceClient {
     const generation = this.viewGeneration;
     const grantGeneration = this.grantGeneration;
     const authenticatedActor = this.options.authenticatedActorId?.();
+    const initialScope = this.tabPollingScope();
     try {
       const current = this.view.executiveSnapshot ?? this.view.snapshot;
       const epoch = this.roleEpoch;
@@ -886,9 +950,33 @@ export class SharedWorkspaceClient {
         current?.accessContext && Date.now() - this.fullReadAt < FULL_READ_EVERY_MS
           ? `&context=${current.accessContext}`
           : "";
-      const { response, value } = await this.request(
-        current ? `/v1/workspace?since=${current.revision}${context}` : "/v1/workspace",
-      );
+      const whole = "/v1/workspace";
+      const basis = this.deltaBasis;
+      const raw = this.rawPayload;
+      const canPatch =
+        this.options.incremental && context && basis && basis.raw === raw && basis.revision === current?.revision;
+      const path =
+        current && (!this.options.incremental || !current.accessContext || context)
+          ? `/v1/workspace?since=${current.revision}${context}${canPatch ? `&basis=${basis.key}` : ""}`
+          : whole;
+      let { response, value } = peer ? { response: { ok: true }, value: peer } : await this.request(path);
+      let incremental = false;
+      if (!peer && response.ok && value?.delta !== undefined) {
+        const folded =
+          canPatch && raw && current && !("kind" in current)
+            ? restoreWorkspaceDelta(raw, current, value.snapshot, value.delta)
+            : null;
+        if (folded) {
+          try {
+            checkSharedSnapshot(folded, raw, isValidSharedState);
+            value.snapshot = folded;
+            incremental = true;
+          } catch {
+            // The held board is still intact. A whole read can establish a new delta basis.
+          }
+        }
+        if (!incremental) ({ response, value } = await this.request(whole));
+      }
       // The role ended or a grant landed while this read was out: drop it; the follow-up read replaces it.
       if (generation !== this.viewGeneration || grantGeneration !== this.grantGeneration || epoch !== this.roleEpoch)
         return;
@@ -958,7 +1046,14 @@ export class SharedWorkspaceClient {
         }
       } else {
         this.adopt(value.snapshot, value.serverTime);
-        this.fullReadAt = Date.now();
+        if (!incremental) this.fullReadAt = Date.now();
+        this.deltaBasis =
+          this.rawPayload &&
+          this.view.snapshot?.revision === value.snapshot.revision &&
+          typeof value.basis === "string" &&
+          WORKSPACE_BASIS.test(value.basis)
+            ? { key: value.basis, revision: value.snapshot.revision, raw: this.rawPayload }
+            : null;
       }
       // Gate nested dispatches from changed() before exposing a recovered board as ready.
       try {
@@ -987,6 +1082,13 @@ export class SharedWorkspaceClient {
         accessUntil: Number.isFinite(value.accessUntil) ? value.accessUntil : undefined,
         receiptScope: typeof value.receiptScope === "string" ? value.receiptScope : undefined,
       });
+      const scope = this.tabPollingScope();
+      if (!peer && scope && !poll.signal.aborted) {
+        // The authenticated result is safe for this exact session and scope. Send the original
+        // live projection, without this tab's archive, open record details or queued edits.
+        const { delta, ...reply } = value;
+        this.options.publishPoll?.({ scope, reply });
+      }
       await this.recoverReceipt();
       resend = this.offlineHold && (this.pending !== null || this.queue.length > 0);
     } catch {
@@ -997,11 +1099,13 @@ export class SharedWorkspaceClient {
         !poll.signal.aborted &&
         !this.gated()
       ) {
+        if (peer) return;
         if (!this.offlineHold) this.cancelQueued(saveProblem("queuedNotRefreshed"));
         this.publish({
           status: "unavailable",
           error: saveProblem("notRefreshed"),
         });
+        if (initialScope) this.options.publishPoll?.({ scope: initialScope, unavailable: true });
       }
     } finally {
       this.busy = false;

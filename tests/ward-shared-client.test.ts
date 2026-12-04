@@ -18,6 +18,70 @@ const snapshot = (revision: number): SharedSnapshot => ({
 });
 const event = { type: "REQUEST_CAPACITY_REFRESH", role: "coordinator", now: 642, unitId: "ward-test" } as WardFlowEvent;
 
+it("adopts a delta on its raw board, removes old rows and falls back on an invalid delta", async () => {
+  const context = "a".repeat(64);
+  const basis = `${"b".repeat(32)}.${"c".repeat(64)}`;
+  const latest = { ...snapshot(3), accessContext: context };
+  const removed = "PT-delta-departed";
+  const original = {
+    ...snapshot(1),
+    accessContext: context,
+    payload: {
+      ...snapshot(1).payload,
+      state: {
+        ...state,
+        patients: [...state.patients, { ...state.patients[0]!, id: removed, umrn: "SYN-DELTA-DEPARTED" }],
+      },
+    },
+  };
+  const { payload: _payload, ...metadata } = { ...original, revision: 2 };
+  const fields = { set: {}, unset: [], records: {} };
+  let view: SharedView | undefined;
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(Response.json({ basis, snapshot: original }))
+    .mockResolvedValueOnce(
+      Response.json({
+        basis,
+        snapshot: metadata,
+        delta: {
+          from: 1,
+          world: fields,
+          state: {
+            ...fields,
+            set: { clockOffsetMinutes: 25 },
+            records: { patients: { removed: [removed], upsert: [] } },
+          },
+        },
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({ basis, snapshot: metadata, delta: { from: 1 } }))
+    .mockResolvedValueOnce(Response.json({ basis, snapshot: latest }));
+  const client = new SharedWorkspaceClient({
+    baseUrl: "https://example.test",
+    token: async () => "test",
+    changed: (next) => {
+      view = next;
+    },
+    incremental: true,
+    fetch,
+  });
+  try {
+    await client.refresh();
+    expect(view?.snapshot?.revision).toBe(1);
+    await client.refresh();
+    expect(view?.snapshot?.revision).toBe(2);
+    expect(view?.snapshot?.payload.state.clockOffsetMinutes).toBe(25);
+    expect(view?.snapshot?.payload.state.patients.some(({ id }) => id === removed)).toBe(false);
+    expect(fetch.mock.calls[1]?.[0]).toContain(`basis=${basis}`);
+    await client.refresh();
+    expect(view?.snapshot?.revision).toBe(3);
+    expect(fetch.mock.calls[3]?.[0]).toBe("https://example.test/v1/workspace");
+  } finally {
+    client.dispose();
+  }
+});
+
 describe("response-only sender snapshot binding", () => {
   const firstContext = "a".repeat(64);
   const nextContext = "b".repeat(64);
