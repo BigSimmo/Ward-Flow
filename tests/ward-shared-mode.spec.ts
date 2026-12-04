@@ -367,13 +367,15 @@ test("live re-sort keeps a real pointer press on its intended person across four
   });
   await test.step("Ward", async () => {
     await page.goto("/bedchart/board/rph-adult-secure");
-    const target = page.locator("#ward-board-tile-AD-RPHS-11");
+    const targetId = "AD-RPHS-11";
+    const target = page.locator("#ward-board-tile-" + targetId);
     await pressThroughSharedUpdate(page, target, "[data-testid=ward-board-beds] button[id]", (state) => {
-      const template = state.admissions.find((item) => item.id === "AD-RPHS-15")!;
+      const intended = state.admissions.find((item) => item.id === targetId)!;
       const oldest = Math.min(
-        ...state.admissions.filter((item) => item.unitId === template.unitId).map((item) => item.arrivedAt ?? Infinity),
+        ...state.admissions.filter((item) => item.unitId === intended.unitId).map((item) => item.arrivedAt ?? Infinity),
       );
-      state.admissions = [{ ...template, id: "AD-SYN-LIVE", arrivedAt: oldest - 43200 }, ...state.admissions];
+      // Move the same stay to the front without duplicating an occupied numbered bed.
+      intended.arrivedAt = oldest - 2 * 24 * 60;
     });
     await expect(page.getByTestId("ward-board-beds").locator("button[aria-pressed=true]")).toHaveAttribute(
       "id",
@@ -390,10 +392,8 @@ test("live re-sort keeps a real pointer press on its intended person across four
     await pressThroughSharedUpdate(page, original.getByRole("button").first(), "tr[data-release-id]", (state) => {
       const expected = state.bedReleases.filter((item) => item.state === "expected");
       const oldest = Math.min(...expected.map((item) => item.expectedAt));
-      state.bedReleases = [
-        { ...expected[0]!, id: "derived-expected-SYN-LIVE", expectedAt: oldest - 60 },
-        ...state.bedReleases,
-      ];
+      // Reschedule an existing release without adding a second release for its admission.
+      expected[0]!.expectedAt = oldest - 60;
     });
     await expect(page.locator("tr[data-release-id][data-selected=true]")).toHaveAttribute("data-release-id", id!);
   });
