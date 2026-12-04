@@ -198,7 +198,6 @@ export function WardOffersTable({
                           size="sm"
                           className={styles.offerAction}
                           aria-disabled={toAnswer === undefined ? "true" : undefined}
-                          aria-label={`Chase ${toAnswer ? wardName(toAnswer) : "the ward"} for ${nameFor(who.formalName, who.umrn)}`}
                           onClick={() => {
                             if (toAnswer === undefined) return;
                             chasedFocus.current = movement.id;
@@ -216,10 +215,11 @@ export function WardOffersTable({
                           Chase
                           {toAnswer ? (
                             <>
-                              <span className={styles.offerChaseWard}> {wardName(toAnswer)}</span>
                               <span className={styles.offerChaseCode}> {wardCode(toAnswer)}</span>
+                              <span className={styles.offerChaseWard}> {wardName(toAnswer)}</span>
                             </>
                           ) : null}
+                          <span className="sr-only"> for {nameFor(who.formalName, who.umrn)}</span>
                         </Button>
                       )}
                       {overdue || openMeetingAction(movement.meetingActions, "escalate_ward_answer") ? (

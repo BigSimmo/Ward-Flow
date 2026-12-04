@@ -1446,20 +1446,20 @@
   font-size: var(--wf-fs-14);
 }
 
-/* Audit four #9: at tablet width the count sits on the hero's foot (light ink, readable in both themes)
-   and the key line gets room under the sheet's curved top instead of being clipped by it. */
+/* On tablet the standalone ward count sits on the light directory sheet. */
 @media (min-width: 46.5rem) and (max-width: 62.5rem) {
   .filters {
     padding-top: var(--wf-s-3);
   }
-  /* r10: the numeral takes the hero's on-navy ink too (it kept the sheet's dark ink in light). */
+  .tabCount {
+    color: var(--wf-ink-2);
+  }
   .tabCount .num.num {
-    color: var(--wf-hero-ink);
+    color: var(--wf-ink-1);
   }
 }
 
-/* Gate r10 FIX 1: the hero ink is the tablet rule's only; on a desktop the count sits on the light
-   sheet and keeps the sheet's muted ink. */
+/* On desktop the directory uses the sheet's muted ink. */
 @media (min-width: 62.5625rem) {
   .tabCount {
     color: var(--wf-ink-3);
