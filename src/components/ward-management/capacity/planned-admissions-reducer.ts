@@ -400,6 +400,25 @@ export function reducePlannedAdmissionEvent(
       // A linked patient's gender is the record's, as their age group is: the event's own value
       // is ignored. Initials only carry what the person booking picked, or nothing.
       const gender = hasPatient ? recordGender(state, event.patientId as string) : event.gender;
+      // Engine audit item 4 (MECH-8): the same initials-only booking sent again (a second tab) while
+      // the first is still booked is one booking. Linked patients are already refused above.
+      if (
+        initials !== null &&
+        plannedAdmissions(state).some(
+          (planned) =>
+            planned.state === "booked" &&
+            planned.patientId === null &&
+            planned.initials === initials &&
+            planned.unitId === event.unitId &&
+            planned.expectedArrivalAt === event.expectedArrivalAt &&
+            planned.sex === event.sex &&
+            planned.ageBand === event.ageBand &&
+            planned.reason === event.reason &&
+            planned.expectedStayDays === event.expectedStayDays &&
+            planned.legalStatus === event.legalStatus,
+        )
+      )
+        return state;
       const sequence = state.plannedAdmissionSequence + 1;
       const booked: PlannedAdmission = {
         id: nextPlannedAdmissionId(sequence),
