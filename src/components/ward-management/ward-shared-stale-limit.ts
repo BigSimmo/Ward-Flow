@@ -9,7 +9,7 @@ import { SHARED_REFRESH_MS } from "@/components/ward-management/ward-operational
  * only after two such checks in a row have been missed, and never sooner than the old 6 s. The cycle
  * is capped so that one long outage followed by a good read cannot hide the next real one for long.
  */
-export const STALE_MISSED_CHECKS = 2;
+const STALE_MISSED_CHECKS = 2;
 export const MAX_OBSERVED_CYCLE_MS = 5 * SHARED_REFRESH_MS;
 
 export function observedCycleMs(previousReceivedAt: number | undefined, receivedAt: number): number {

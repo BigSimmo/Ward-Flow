@@ -1746,8 +1746,8 @@
     "sources": [
       {
         "path": "src/components/ward-management/capacity/planned-admissions-reducer.ts",
-        "line": 651,
-        "sha256": "564a95ee1590dac02d38a82edf61ecb64e5ab31c497fa65ad931b304a3fce275"
+        "line": 670,
+        "sha256": "339c6278d7d8160486aaeb9790d1d915acab7f72320286521f8d918774b6cb31"
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
@@ -1832,7 +1832,7 @@
       {
         "path": "src/components/ward-management/ward-flow-events.ts",
         "line": 1,
-        "sha256": "62258f8ed247295d5c93bcce8a37e45261091993df056520c36cac069fae8c61"
+        "sha256": "2469b34bc86e836d69ac69609ab548ae099b1fef9c3be90235bb84806bce1f6d"
       },
       {
         "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1842,7 +1842,7 @@
       {
         "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
         "line": 1,
-        "sha256": "f74414aa473955e1572314dc2111f59b626567e8b3b266fcafa60c818ba49c9d"
+        "sha256": "9c248d0de28811d200a6c528bc17e1f6542bbed1599c7d5d54f541065218fc90"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -1856,13 +1856,13 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
-        "line": 443,
-        "sha256": "0a691474996bdf07c4cafd07520388c6f0b8b9a51d3542fed818da46d78958b6"
+        "line": 444,
+        "sha256": "3222691d393aef1c80f84142bab4384d74ae39859920a4e9ba7d0de9017ca303"
       },
       {
         "path": "src/components/ward-management/ward-flow-reducer.ts",
-        "line": 1229,
-        "sha256": "a8b9b25acc6259c0f4cc042d38a632855dcaaab1674dc004481bf1452cb1f0f1"
+        "line": 1230,
+        "sha256": "e6dc4923336f85777a9f477d3337f2b0a0aa1b014811e934f042067657ab003d"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -1871,8 +1871,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
-        "line": 1260,
-        "sha256": "05e021e69de7a63e7277f7fbfee6951f24ab6d71650cfb7d9bf04e65703e1889"
+        "line": 1262,
+        "sha256": "1dab37607a936eea90c8c48477a8ae5ae44a4aa530c63dee6c6ce7bf954bb23d"
       },
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
