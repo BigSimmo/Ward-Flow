@@ -87,7 +87,12 @@ export function PatientWardChangeCard({
   pending?: boolean;
   onFormChange: (form: WardChangeForm) => void;
   /** `psychiatristAuthorised` is the tick's answer, given only when the person is on an order (#101). */
-  onRecordLeave: (expectedReturn: Instant, kind: LeaveKind, psychiatristAuthorised?: boolean) => void;
+  onRecordLeave: (
+    expectedReturn: Instant,
+    kind: LeaveKind,
+    psychiatristAuthorised?: boolean,
+    carerTold?: boolean,
+  ) => void;
   onGoneToEd: () => void;
   onSaveDischarge: (expectedDischargeAt: Instant) => void;
   /** The engine's reason when it refused the last change made here. */
@@ -126,6 +131,9 @@ export function PatientWardChangeCard({
   // psychiatrist authorised the leave. Unticked is a warning, never a block. Opens unticked, and the
   // answer is saved on the leave.
   const [authorised, setAuthorised] = useState(false);
+  // Item 15 (27a): the advisory "carer or nominated person told" tick, as admission, transfer and
+  // discharge ask. Opens unticked, is saved on the leave, and never blocks Record leave.
+  const [carerTold, setCarerTold] = useState(false);
   /* v10 Patient, phone: "Record a change" is a heading over a row of chips, and the form rises
    * as a bottom sheet with Cancel beside its one primary. Desktop and tablet keep the card. */
   const isPhone = useIsPhone();
@@ -163,6 +171,7 @@ export function PatientWardChangeCard({
     setDay(0);
     setKind("");
     setAuthorised(false);
+    setCarerTold(false);
     setPresetId(null);
     setCustomTime(false);
   }
@@ -251,7 +260,7 @@ export function PatientWardChangeCard({
         if (pending || !canSave || parsed === undefined) return;
         if (form === "leave") {
           if (kind === "") return;
-          onRecordLeave(parsed, kind, leaveLegal?.onOrder ? authorised : undefined);
+          onRecordLeave(parsed, kind, leaveLegal?.onOrder ? authorised : undefined, carerTold);
         } else if (form === "return") onChangeReturn?.(parsed);
         else onSaveDischarge(parsed);
       }}
@@ -283,6 +292,20 @@ export function PatientWardChangeCard({
             </p>
           )}
         </>
+      ) : null}
+      {form === "leave" ? (
+        <label className={styles.authorised}>
+          <input
+            type="checkbox"
+            checked={carerTold}
+            disabled={pending}
+            onChange={(event) => {
+              if (!pending) setCarerTold(event.target.checked);
+            }}
+            data-testid="ward-patient-leave-carer-told"
+          />
+          Carer or nominated person told
+        </label>
       ) : null}
       {form === "leave" && isPhone ? <span className={styles.phFieldLabel}>Kind of leave</span> : null}
       {form === "leave" ? (

@@ -31,6 +31,7 @@ import { type CallTarget } from "./patient-call-list";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import type { TransportExceptionReason } from "@/components/ward-management/ward-model";
 import { absenceStepsFor, ABSENCE_STEP_LABELS } from "@/components/ward-management/ward-model";
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import { divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
 import { heldUnitGenderRefusal } from "@/components/ward-management/ward-flow-reducer";
 import type { UploadFormsModalProps } from "@/components/ward-management/referrals/upload-forms-modal";
@@ -553,7 +554,7 @@ export function PatientNowScreen({
   const displayLegalStatus = liveMovement?.transport?.transportLegalStatus
     ? formatTransportLegalStatus(liveMovement.transport.transportLegalStatus)
     : "Not recorded";
-  const displayEscort = liveMovement?.transport?.escortRequired;
+  const displayEscort = liveMovement?.transport === undefined ? undefined : escortText(liveMovement.transport);
   const bookingRejection =
     bookingRejectionStart !== undefined
       ? rejections
@@ -782,7 +783,7 @@ export function PatientNowScreen({
   }
   // The fields every stay change carries: who, when, which admission and its own ward acting.
   const onStay = (stay: LiveStay) => ({ role: routeRole, now, admissionId: stay.id, actingUnitId: stay.unitId });
-  function recordLeave(expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean) {
+  function recordLeave(expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean, carerTold?: boolean) {
     submitStayChange("RECORD_LEAVE_BED", (stay) =>
       dispatch({
         type: "RECORD_LEAVE_BED",
@@ -795,6 +796,8 @@ export function PatientNowScreen({
         kind,
         // #101 (Josh, 27 Oct 2026): the authority tick, asked only for a patient on an order.
         ...(psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised }),
+        // Item 15 (27a): the advisory carer-told tick.
+        ...(carerTold === undefined ? {} : { carerTold }),
       }),
     );
   }

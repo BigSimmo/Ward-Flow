@@ -433,6 +433,7 @@ export function reduceRecordedStayEvent(
         ...(typeof event.psychiatristAuthorised === "boolean"
           ? { psychiatristAuthorised: event.psychiatristAuthorised }
           : {}),
+        ...(typeof event.carerTold === "boolean" ? { carerTold: event.carerTold } : {}),
       };
       return { ...state, leaveBeds: [...state.leaveBeds, created], leaveBedSequence: sequence };
     }
