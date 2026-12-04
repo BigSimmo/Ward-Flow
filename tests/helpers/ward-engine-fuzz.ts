@@ -2237,10 +2237,11 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   [0.5, (_state, random) => ({ type: "RECORD_CLINICAL_CONTACT", teamId: id(pick(random, COMMUNITY_TEAM_PAGES)) })],
   [
     0.5,
-    (state, random) => ({
+    (state) => ({
       type: "SET_CONFIGURATION",
       payload: state.configuration,
-      ...(chance(random, 0.5) ? { baseConfiguration: state.configuration } : {}),
+      // R16: the shared server needs the base the settings screen started from, as that screen sends it.
+      baseConfiguration: state.configuration,
     }),
   ],
   [

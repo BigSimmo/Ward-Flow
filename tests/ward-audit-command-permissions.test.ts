@@ -59,6 +59,7 @@ describe("audited shared command permission boundaries", () => {
       role: "coordinator",
       now: 642,
       payload: { ...world.state.configuration, pullHoldMinutes: 60 },
+      baseConfiguration: world.state.configuration,
     };
     expect(commandRefusal(world, north, event, at)).not.toBeNull();
     expect(commandRefusal(world, statewide, event, at)).toBeNull();

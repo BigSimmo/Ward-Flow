@@ -118,6 +118,7 @@ describe.each(SETTINGS)("M123 $label ($key)", ({ key, bounds }) => {
       role: "coordinator",
       now: NOW,
       payload: { ...world.state.configuration, [key]: changedValue(key, bounds, world.state.configuration) },
+      baseConfiguration: world.state.configuration,
     };
     expect(commandRefusal(world, north, event, at)).toBe("Only the statewide coordinator may change global settings.");
     expect(commandRefusal(world, statewide, event, at)).toBeNull();

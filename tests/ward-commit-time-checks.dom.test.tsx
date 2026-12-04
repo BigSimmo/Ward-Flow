@@ -21,7 +21,11 @@ import { ToastProvider } from "@/components/wf/toast-provider";
 import { WardBoard } from "@/components/ward-management/board/ward-board";
 import { bedIsOccupied, LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { selectDischargeRecord } from "@/components/ward-management/ward-discharge-records";
-import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import {
+  movementSourceAdmission,
+  seedWardFlowState,
+  type WardFlowState,
+} from "@/components/ward-management/ward-flow-reducer";
 import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { createDeskServer, openDesk, type DeskServer } from "./helpers/ward-desk-server";
@@ -371,6 +375,22 @@ describe("confirming an arrival is checked when it is saved (M2)", () => {
     await mount(server, <WardScreen unitId={WARD} />);
     fireEvent.click(await screen.findByTestId(`ward-confirm-arrival-${TARGET}`));
     const check = screen.getByTestId("ward-arrival-identity");
+    // MECH-11: the server stamps each save with its own clock, and an arrival may not be entered before
+    // the journey's last recorded step. This fixture's server clock starts at minute 0, so move it on.
+    const moving = server.world.state.movements.find((movement) => movement.id === TARGET)!;
+    const lastStep = Math.max(
+      ...[
+        moving.openedAt,
+        ...moving.stageChanges.map((change) => change.at),
+        moving.transport?.collectedAt,
+        moving.transport?.arrivedAt,
+        movementSourceAdmission(server.world.state, moving)?.arrivedAt,
+      ].filter((at): at is number => typeof at === "number" && Number.isFinite(at)),
+    );
+    server.world = {
+      ...server.world,
+      state: { ...server.world.state, clockOffsetMinutes: server.world.state.clockOffsetMinutes + lastStep },
+    };
     server.secondDesk({ type: "PATIENT_ARRIVED", role: "ward", now: 0, movementId: TARGET, actingUnitId: WARD });
     const before = worldOf(server);
     await save(within(check).getByRole("button", { name: "Record arrival" }));
