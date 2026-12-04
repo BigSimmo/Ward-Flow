@@ -266,6 +266,28 @@ describe("a cancelled or stopped transport job reaches the officer (L17-3)", () 
     );
   });
 
+  it("announces an ordinary cancel, which removes the job and keeps an unwind record", async () => {
+    const { applyCommand } = await import("../backend/ward-flow/engine");
+    const open = world.state.movements.find(
+      (movement) =>
+        movement.transport !== undefined &&
+        movement.transport.arrivedAt === undefined &&
+        movement.transport.collectedAt === undefined &&
+        movement.closure === undefined,
+    )!;
+    const result = applyCommand(
+      world,
+      { type: "CANCEL_TRANSPORT", role: "coordinator", movementId: open.id, reason: "provider_unavailable" },
+      at,
+    );
+    expect(result.outcome, result.reason ?? "").toBe("accepted");
+    const next = result.world as SharedWorld;
+    expect(next.state.movements.find((movement) => movement.id === open.id)?.transport).toBeUndefined();
+    const list = ids(scopedActNowAlerts(next, officer, at));
+    expect(list.filter((id) => id.startsWith(`job:${open.id}:ended:`))).toHaveLength(1);
+    expect(new Set(list).size).toBe(list.length);
+  });
+
   it("lists a cancelled job only once when its movement stays open", () => {
     const open: SharedWorld = {
       ...world,

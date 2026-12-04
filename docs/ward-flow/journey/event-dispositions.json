@@ -2357,19 +2357,19 @@
       ],
       "effects": [
         "Appends a booked plan and increments plannedAdmissionSequence; linked gender comes from patient record, never event.",
-        "Repeating an identical initials-only booking while it is booked keeps one plan. A different recorded gender creates a distinct plan.",
+        "The same desk repeating an unchanged initials-only booking within two minutes keeps one plan. A different recorded gender creates a distinct plan.",
         "Stores a required same-ward authorisation override. No bed count or admission changes until conversion; initials invoke the typed-text persistence boundary."
       ],
       "sources": [
         {
           "path": "src/components/ward-management/capacity/planned-admissions-reducer.ts",
           "line": 353,
-          "sha256": "ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0"
+          "sha256": "3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8"
         },
         {
           "path": "src/components/ward-management/capacity/planned-admissions-reducer.ts",
           "line": 317,
-          "sha256": "ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0"
+          "sha256": "3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8"
         },
         {
           "path": "src/components/ward-management/ward-flow-events.ts",
@@ -2414,13 +2414,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/capacity/planned-admissions-reducer.ts",
-          "line": 457,
-          "sha256": "ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0"
+          "line": 463,
+          "sha256": "3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8"
         },
         {
           "path": "src/components/ward-management/capacity/planned-admissions-reducer.ts",
           "line": 317,
-          "sha256": "ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0"
+          "sha256": "3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8"
         },
         {
           "path": "src/components/ward-management/ward-flow-events.ts",
@@ -2461,8 +2461,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/capacity/planned-admissions-reducer.ts",
-          "line": 533,
-          "sha256": "ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0"
+          "line": 539,
+          "sha256": "3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8"
         },
         {
           "path": "src/components/ward-management/ward-flow-events.ts",
@@ -2505,8 +2505,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/capacity/planned-admissions-reducer.ts",
-          "line": 557,
-          "sha256": "ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0"
+          "line": 563,
+          "sha256": "3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8"
         },
         {
           "path": "src/components/ward-management/ward-flow-events.ts",

@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 211 CURRENT ENGINE EVENTS
-Source-contract SHA256: 99053c3eaac5e346e539312eb23aa2bc95d72e5e31d489a890a64d7208ff30d7
+Source-contract SHA256: 20b1c9f89ad3888d9a49c991d19c3bac3c602a7e303094cb2be03ef59e6596a5
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -2067,18 +2067,18 @@ Source-contract SHA256: 99053c3eaac5e346e539312eb23aa2bc95d72e5e31d489a890a64d72
   guards: Ward must be open to new admissions. Sex and ageBand are listed.
   guards: Linked patient exists, has no occupied/pulled bed or existing booked planned admission; recorded birth date matches cohort on arrival date. Initials-only requires 1â€“3 letters; the panel names digits and more than three letters separately, while blank initials get the generic "Initials are one to three letters." line; a direct event with neither patient nor initials is rejected by the patient-or-initials guard.
   effects: Appends a booked plan and increments plannedAdmissionSequence; linked gender comes from patient record, never event.
-  effects: Repeating an identical initials-only booking while it is booked keeps one plan. A different recorded gender creates a distinct plan.
+  effects: The same desk repeating an unchanged initials-only booking within two minutes keeps one plan. A different recorded gender creates a distinct plan.
   effects: Stores a required same-ward authorisation override. No bed count or admission changes until conversion; initials invoke the typed-text persistence boundary.
   tests: tests/ward-planned-admissions.test.ts
   tests: tests/ward-audit24-1-planned-booking-authorised.test.ts
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:353; SHA256 ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:317; SHA256 ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:353; SHA256 3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:317; SHA256 3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2548; SHA256 2469b34bc86e836d69ac69609ab548ae099b1fef9c3be90235bb84806bce1f6d
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - CHANGE_PLANNED_ADMISSION — modelled; event roles: coordinator, bed_manager, ward
   Reviewed command model: Still booked, with revised fields, changedAt and incremented changeCount.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:651
-  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:462
+  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:468
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2322
   Subject: An existing booked planned admission
   Before: booked plan with current ward/date/stay/reason/legal status/gender
@@ -2096,14 +2096,14 @@ Source-contract SHA256: 99053c3eaac5e346e539312eb23aa2bc95d72e5e31d489a890a64d72
   effects: Replaces planning fields, records changedAt/count and record-derived linked gender. No bed is held or released.
   tests: tests/ward-planned-admissions.test.ts
   tests: tests/ward-audit24-1-planned-booking-authorised.test.ts
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:457; SHA256 ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:317; SHA256 ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:463; SHA256 3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:317; SHA256 3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2605; SHA256 2469b34bc86e836d69ac69609ab548ae099b1fef9c3be90235bb84806bce1f6d
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - CANCEL_PLANNED_ADMISSION — modelled; event roles: coordinator, bed_manager, ward
   Reviewed command model: cancelled with cancel reason and time.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:652
-  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:538
+  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:544
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2327
   Subject: One booked planned admission
   Before: booked
@@ -2116,13 +2116,13 @@ Source-contract SHA256: 99053c3eaac5e346e539312eb23aa2bc95d72e5e31d489a890a64d72
   effects: No capacity refund occurs because booking held no bed. Cancelled plans no longer count as pending arrivals.
   effects: The step can be taken back by UNDO_RELEASE_STEP within the Undo window, filed against the booking.
   tests: tests/ward-planned-admissions.test.ts
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:533; SHA256 ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:539; SHA256 3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2605; SHA256 2469b34bc86e836d69ac69609ab548ae099b1fef9c3be90235bb84806bce1f6d
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - CONVERT_PLANNED_ADMISSION — modelled; event roles: ward, coordinator
   Reviewed command model: Plan arrived and linked to a new occupied admission.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:653
-  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:562
+  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:568
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:806
   Subject: A booked plan and its receiving ward
   Before: booked plan, no current linked bed/journey, ready eligible capacity
@@ -2140,7 +2140,7 @@ Source-contract SHA256: 99053c3eaac5e346e539312eb23aa2bc95d72e5e31d489a890a64d72
   tests: tests/ward-planned-arrival-closed-bed.test.ts
   tests: tests/ward-fix-C2-home-day-obs.test.ts
   tests: tests/ward-planned-arrival-stale-count-override.test.ts
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:557; SHA256 ea3082350ae4e1a289a335ebe4125ece1ef4274633cdbba0339fa8128940a1c0
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:563; SHA256 3bc9044f81a7398ba425ed6eb15e651c63cdd132ed1642f275987a25a5b70dd8
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2633; SHA256 2469b34bc86e836d69ac69609ab548ae099b1fef9c3be90235bb84806bce1f6d
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
 - RECORD_SUPPORT_NOTIFICATION — modelled; event roles: ward, coordinator, ed
