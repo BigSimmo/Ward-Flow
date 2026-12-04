@@ -7,7 +7,7 @@ import { WardFlowSignInScreen } from "@/components/ward-flow-sign-in/ward-flow-s
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Sign in â€” BedChart",
+  title: "Sign in — BedChart",
   description: "Sign in to BedChart, a prototype with synthetic data.",
 };
 

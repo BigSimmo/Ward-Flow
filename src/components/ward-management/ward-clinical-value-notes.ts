@@ -135,6 +135,9 @@ const CLINICAL_VALUE_NOTES = {
   preparingBedStale: {
     source: "D-63 (16 Oct 2026), more than an hour, local workflow choice",
   },
+  quotedEtaReview: {
+    source: "3 December 2026 audit execution plan, Batch 4 travel advisory; synthetic operational reminder",
+  },
   bookingEstimatePassed: {
     source: "Josh, 27 Oct 2026, 10:02 PM AWST, chat approval of 10 minutes (P068); synthetic until signed",
   },

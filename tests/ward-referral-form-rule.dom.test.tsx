@@ -147,6 +147,7 @@ describe("New referral legal status (LEGAL-REF)", () => {
     // The age band blocks too (card 2); answer it so the legal status is what stops the step.
     fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });
     tab("Referral");
+    fireEvent.click(within(screen.getByRole("group", { name: "Source" })).getByRole("button", { name: "Community" }));
     fillOrigin();
     const legal = screen.getByLabelText("Legal status");
     // A registered person with no legal status on record opens unanswered, never on a default.

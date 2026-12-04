@@ -8,7 +8,7 @@ describe("synthetic-data-guard", () => {
     ["Training example 2000.00000.0", "Medicare"],
     ["Training example DOB: 2 January 2099", "date of birth"],
     ["Training example Date of birth: 2099-01-02", "date of birth"],
-    ["Training example synthetic-person@sample.au", "email address"],
+    ["Training example synthetic-person@fixture.example.health", "email address"],
     ["Training example 99 Imaginary Street, Testville WA 6999", "WA street address"],
     ["Training example zero four zero zero zero zero zero zero zero zero", "spoken telephone number"],
   ])("refuses identifier-shaped notes in synthetic examples (%s)", (note, kind) => {
@@ -32,7 +32,9 @@ describe("synthetic-data-guard", () => {
       }),
     ).toEqual({ safe: true });
     expect(checkSyntheticPayload({ UMRN: 1234567 }).safe).toBe(false);
-    expect(checkSyntheticPayload({ note: "guide@example.org then synthetic-person@sample.au" }).safe).toBe(false);
+    expect(checkSyntheticPayload({ note: "guide@example.org then synthetic-person@fixture.example.health" }).safe).toBe(
+      false,
+    );
   });
 
   it("passes valid synthetic clinical demonstration data", () => {
