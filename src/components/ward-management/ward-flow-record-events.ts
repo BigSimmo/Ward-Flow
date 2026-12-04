@@ -1,4 +1,5 @@
 import { type AuditDecision, finiteInstant } from "./ward-audit";
+import { cancelRetainedTransport, officerTransportCancellationAbout } from "./ward-transport-cancellation";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
 import type {
   appendNotices,
@@ -415,7 +416,7 @@ export function reduceRecordedFactEvent(
             noticeCount++,
             "transport_cancelled_officer",
             { role: "officer" },
-            { movementId: movement.id },
+            officerTransportCancellationAbout(movement, state.admissions, acceptingUnitId),
             `Transport for ${movement.id} was cancelled (${reasonLabel.toLowerCase()}); no bed is pulled and nothing has been rebooked.`,
           ),
         );
@@ -700,7 +701,7 @@ export function reduceRecordedFactEvent(
             noticeCount++,
             "transport_cancelled_officer",
             { role: "officer" },
-            { movementId: movement.id },
+            officerTransportCancellationAbout(movement, state.admissions, acceptingUnitId),
             `Transport for ${movement.id} was cancelled (examination recorded: ${examinationOutcomeInSentence(event.outcome)}); no bed is pulled and nothing has been rebooked.`,
           ),
         );
@@ -1014,7 +1015,7 @@ export function reduceRecordedFactEvent(
               cascadeNoticeCount++,
               "transport_cancelled_officer",
               { role: "officer" },
-              { movementId: m.id },
+              officerTransportCancellationAbout(m, state.admissions, m.acceptedUnitId),
               `Transport for ${m.id} was cancelled: referral was recorded as withdrawn by its referrer.`,
             ),
           );
@@ -1224,7 +1225,9 @@ export function reduceRecordedFactEvent(
         waitlistedUnitIds: undefined,
         medicalClearance: { cleared: false, at: event.now },
         medicalDeterioration: { at: event.now, by: "ed" },
-        transport: liveJob ? { ...movement.transport!, cancelledAt: event.now } : movement.transport,
+        transport: movement.transport
+          ? cancelRetainedTransport(movement.transport, event.now, movement.acceptedUnitId)
+          : undefined,
         blocker: `${reason} — psychiatric referral paused`,
         stageChanges: [
           ...movement.stageChanges,
@@ -1240,6 +1243,7 @@ export function reduceRecordedFactEvent(
                   by: event.role,
                   reason,
                   transportId: movement.transport!.id,
+                  unitId: movement.acceptedUnitId,
                   ...(movement.transport!.cadNumber ? { cadNumber: movement.transport!.cadNumber } : {}),
                 },
               ]

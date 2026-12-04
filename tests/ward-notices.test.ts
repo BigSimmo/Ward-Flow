@@ -337,7 +337,10 @@ describe("assertion 1 — each decision in §1.3's table raises the notice(s) it
     const toOfficer = raised.find((notice) => notice.kind === "transport_cancelled_officer");
     const toWard = raised.find((notice) => notice.kind === "transport_cancelled_ward");
     expect(toOfficer?.to).toEqual({ role: "officer" });
-    expect(toOfficer?.about).toEqual({ movementId: MOVEMENT_ID });
+    expect(toOfficer?.about).toEqual({
+      movementId: MOVEMENT_ID,
+      transportCancellation: { originEdId: "arm-ed", destinationUnitId: ACCEPTED_UNIT_ID },
+    });
     expect(toWard?.to).toEqual({ role: "ward", placeId: ACCEPTED_UNIT_ID });
     expect(toWard?.about).toEqual({ movementId: MOVEMENT_ID, unitId: ACCEPTED_UNIT_ID });
   });

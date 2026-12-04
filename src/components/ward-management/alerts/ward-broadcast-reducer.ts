@@ -120,6 +120,30 @@ export function reduceBroadcastAlertEvent(
       if (kind === "bed_call" && bedCallWards.length === 0) {
         return reject(state, event, "DISPATCH_BROADCAST_ALERT a bed call needs a target that covers at least one ward");
       }
+      // Engine audit item 4 (MECH-8): the identical broadcast sent again within two minutes (a second
+      // tab) is the one already active, not a second alert for every desk.
+      const sameTargets = (left: readonly string[] | undefined, right: readonly string[] | undefined) =>
+        (left ?? []).length === (right ?? []).length && (left ?? []).every((id, index) => id === (right ?? [])[index]);
+      const alreadySent = (Array.isArray(state.broadcastAlerts) ? state.broadcastAlerts : []).some(
+        (prior: BroadcastAlert) =>
+          prior.status === "active" &&
+          event.now - prior.dispatchedAt >= 0 &&
+          event.now - prior.dispatchedAt <= 2 &&
+          prior.dispatchedByRole === event.role &&
+          prior.title === event.title.trim() &&
+          prior.message === event.message.trim() &&
+          prior.severity === severity &&
+          prior.category === category &&
+          prior.targetScope === targetScope &&
+          prior.durationMinutes === event.durationMinutes &&
+          (prior.criticalReason ?? "") ===
+            (severity === "critical" && typeof event.criticalReason === "string"
+              ? event.criticalReason.trim().slice(0, CRITICAL_REASON_MAX)
+              : "") &&
+          (prior.kind ?? "directive") === kind &&
+          sameTargets(prior.targetUnitIds, kind === "bed_call" ? bedCallWards : chosen),
+      );
+      if (alreadySent) return state;
       const nextSeq = (state.broadcastSequence ?? 0) + 1;
       const alertId = `BCAST-${nextSeq}`;
       const duration = event.durationMinutes;

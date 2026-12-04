@@ -104,3 +104,13 @@ export const boardNotRefreshed = (accepted: boolean): string =>
 
 /** Said most often: the fallback when a save has no definite answer. */
 export const SAVE_NOT_CONFIRMED = saveProblem("notConfirmed");
+
+/**
+ * R15 (30 Nov 2026 audit): a save reply is the server's own unless a gateway answered for it. A 502, 503
+ * or 504 that does not carry the server's own `error` text is a release or proxy hiccup, so the saves
+ * behind it are held and resent, not cancelled.
+ */
+export function isServerOwnReply(status: number, body: unknown): boolean {
+  if (status !== 502 && status !== 503 && status !== 504) return true;
+  return !!body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string";
+}

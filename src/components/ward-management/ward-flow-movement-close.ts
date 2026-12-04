@@ -2,6 +2,7 @@ import type { Instant } from "./ward-clock";
 import type { WithdrawalReason } from "./ward-change-reasons";
 import type { STAGE_TRANSITION_BLOCKERS } from "./ward-flow-reducer";
 import type { Movement } from "./ward-model";
+import { cancelRetainedTransport } from "./ward-transport-cancellation";
 
 /**
  * TASK-L3-06 (8 Nov 2026): the shared close step for a movement's bed search, kept out of
@@ -65,10 +66,9 @@ export function endedBedSearch(
     admissionId: undefined,
     heldBedNumber: undefined,
     ...withdrawAllLiveRequestsForReferrer(movement, now, withdrawReason),
-    transport:
-      movement.transport && movement.transport.cancelledAt === undefined
-        ? { ...movement.transport, cancelledAt: now }
-        : movement.transport,
+    transport: movement.transport
+      ? cancelRetainedTransport(movement.transport, now, movement.acceptedUnitId)
+      : undefined,
     closure: { at: now, outcome: "did_not_proceed", ...closure },
     blocker: DID_NOT_PROCEED,
   };

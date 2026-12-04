@@ -318,6 +318,8 @@ export type TransportJob = {
   collectedAt?: Instant;
   arrivedAt?: Instant;
   cancelledAt?: Instant;
+  /** The destination at cancellation, before the movement may drop its acceptance. */
+  cancelledDestinationUnitId?: string;
   /**
    * WLQ-38 (owner, 2026-09-15): `STOP_TRANSPORT` stops a journey AFTER the patient has been
    * collected, which `CANCEL_TRANSPORT` refuses to do ("the patient has departed"). These fields
@@ -458,11 +460,7 @@ export type UnwindRecord = {
   transportId?: string;
   /** CAD or dispatch tracking number for a cancelled transport job. */
   cadNumber?: string;
-  /**
-   * Which ward's acceptance was withdrawn — populated only for `"acceptance_withdrawn"`, parallel
-   * to `transportId` above. `WITHDRAW_ACCEPTANCE` clears `Movement.acceptedUnitId` in the same
-   * update, so nothing else on the record would say who it used to be without this field.
-   */
+  /** The ward affected by this unwind. For a cancelled job, its destination when it was cancelled. */
   unitId?: string;
 };
 

@@ -23,6 +23,7 @@ import { bedIsOccupied, LEAVING_DESTINATIONS } from "@/components/ward-managemen
 import { selectDischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { createDeskServer, openDesk, type DeskServer } from "./helpers/ward-desk-server";
 import { getBedStep } from "./helpers/ward-bed-steps";
@@ -371,7 +372,16 @@ describe("confirming an arrival is checked when it is saved (M2)", () => {
     await mount(server, <WardScreen unitId={WARD} />);
     fireEvent.click(await screen.findByTestId(`ward-confirm-arrival-${TARGET}`));
     const check = screen.getByTestId("ward-arrival-identity");
-    server.secondDesk({ type: "PATIENT_ARRIVED", role: "ward", now: 0, movementId: TARGET, actingUnitId: WARD });
+    const arrived = server.secondDesk({
+      type: "PATIENT_ARRIVED",
+      role: "ward",
+      movementId: TARGET,
+      actingUnitId: WARD,
+    });
+    expect(arrived.movements.find((movement) => movement.id === TARGET)?.closure).toMatchObject({
+      outcome: "arrived",
+      at: NOW_ANCHOR,
+    });
     const before = worldOf(server);
     await save(within(check).getByRole("button", { name: "Record arrival" }));
 

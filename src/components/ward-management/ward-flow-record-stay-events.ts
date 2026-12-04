@@ -12,7 +12,7 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import { appendNotices, makeNotice } from "@/components/ward-management/ward-flow-notice-steps";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { type AuditDecision, finiteInstant } from "./ward-audit";
-import { recordedCommunityTransition } from "./ward-care-journey";
+import { applyCareChange, recordedCommunityTransition } from "./ward-care-journey";
 import type {
   ClinicalContactRecord,
   HandoverSignOffRecord,
@@ -233,6 +233,7 @@ export function reduceRecordedStayEvent(
         admission,
         event.now,
         event.role,
+        event.leavingDestination,
       );
     }
 
@@ -578,6 +579,14 @@ export function reduceRecordedStayEvent(
       if (admission.state === "departed" || admission.leftAt !== null) {
         return reject(state, event, `cannot initiate repatriation for discharged admission ${admission.id}`);
       }
+      // MECH-5 (30 Nov 2026 audit): a return home opens only for a patient who is in the bed, not one still on the way.
+      if (admission.state !== "occupied") {
+        return reject(
+          state,
+          event,
+          `cannot initiate repatriation for admission ${admission.id} until the patient has arrived`,
+        );
+      }
       // An ordinary admission keeps its source movement, which PATIENT_ARRIVED closes as "arrived";
       // only a journey that ended any other way blocks repatriation.
       const movement = state.movements.find((m) => m.id === admission.movementId);
@@ -917,12 +926,43 @@ function sendingStayReferrals(state: WardFlowState, admission: Admission): Refer
   );
 }
 
-export function closeSendingStayReferrals(
+/**
+ * Engine audit item 6 (1 Dec 2026), the care-record twin of D-335: an accepted (or handed over)
+ * care transfer is cancelled when the stay leaves for anywhere but another psychiatric ward, because
+ * a departed stay can no longer record a cancellation. Same stamp the coordinator's cancel writes.
+ */
+function cancelOpenCareTransfer(
   state: WardFlowState,
   admission: Admission,
+  leavingDestination: string,
   now: Instant,
   role: WardFlowRole,
 ): WardFlowState {
+  const current = state.admissions.find((stay) => stay.id === admission.id);
+  const transfer = current?.careJourney?.transfer;
+  if (!current?.careJourney || !transfer) return state;
+  if (transfer.step !== "accepted" && transfer.step !== "handover") return state;
+  if (leavingDestination === "transferred-to-another-psychiatric-ward") return state;
+  const careJourney = applyCareChange(
+    current.careJourney,
+    { kind: "transfer", receivingUnitId: transfer.receivingUnitId, step: "cancelled" },
+    now,
+    WARD_FLOW_ROLE_LABELS[role],
+  );
+  return {
+    ...state,
+    admissions: state.admissions.map((stay) => (stay.id === admission.id ? { ...current, careJourney } : stay)),
+  };
+}
+
+export function closeSendingStayReferrals(
+  stateBefore: WardFlowState,
+  admission: Admission,
+  now: Instant,
+  role: WardFlowRole,
+  leavingDestination: string,
+): WardFlowState {
+  const state = cancelOpenCareTransfer(stateBefore, admission, leavingDestination, now, role);
   const referrals = sendingStayReferrals(state, admission);
   if (referrals.length === 0) return state;
   const recordedBy = WARD_FLOW_ROLE_LABELS[role];

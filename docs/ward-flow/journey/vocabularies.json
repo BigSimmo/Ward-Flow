@@ -620,6 +620,10 @@
     "RACF / Aged Care",
     "Clinical / Treatment",
     "Social / Family",
+    "Supported accommodation vacancy",
+    "MH step-up / step-down place",
+    "Forensic / locked bed elsewhere",
+    "Interstate / regional transfer",
     "Several"
    ]
   },

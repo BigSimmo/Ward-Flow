@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 type PushPayload = { title: string; body: string; url: string; tag: string };
 const { pushPayload } = (await import(new URL("../backend/ward-flow/push.mjs", import.meta.url).href)) as {
   pushPayload: (
-    alerts: readonly { id?: string; site: string | null; kind?: string }[],
+    alerts: readonly { id?: string; site: string | null; kind?: string; ended?: true }[],
     waiting?: number,
   ) => PushPayload;
 };
@@ -348,16 +348,37 @@ describe("what a push may show (PS-13)", () => {
     return notes[0];
   }
 
-  it("re-buzzes only for act-now; a job or team update replaces its slot quietly (A8-07)", async () => {
+  it("re-buzzes for act-now and jobs; a team update replaces its slot quietly (A8-07, L17-3)", async () => {
     const renotify: Record<string, boolean> = {};
     for (const kind of ["act-now", "job", "community"]) {
       const payload = pushPayload([{ id: `synthetic-${kind}`, site: "Royal Perth Hospital", kind }]);
       renotify[kind] = (await notified(payload)).options.renotify;
     }
-    expect(renotify).toEqual({ "act-now": true, job: false, community: false });
+    // L17-3: a job buzzes again too, so a cancel is not silent under an earlier "new job".
+    expect(renotify).toEqual({ "act-now": true, job: true, community: false });
     // An unknown tag falls back to the act-now slot, so it re-buzzes as act-now does.
     const good = pushPayload([{ id: "x", site: "Royal Perth Hospital", kind: "job" }]);
     expect((await notified({ ...good, tag: "ward-flow-other" })).options.renotify).toBe(true);
+  });
+
+  it("shows a cancellation explicitly in the jobs slot, even when grouped with a new booking", async () => {
+    const ended = { site: "Royal Perth Hospital", kind: "job", ended: true } as const;
+    const payload = pushPayload([ended]);
+    const notification = await notified(payload);
+    expect(notification.title).toBe("BedChart: 1 transport job cancelled or stopped");
+    expect(notification.options).toMatchObject({
+      body: payload.body,
+      tag: "ward-flow-jobs",
+      renotify: true,
+      data: { url: "/bedchart/transport/officer" },
+    });
+    const grouped = await notified(pushPayload([ended, { site: null, kind: "job" }]));
+    expect(grouped.title).toBe("BedChart: 2 transport job updates (1 cancelled or stopped)");
+    for (const endedJobs of [0, 2, "1", "Synthetic Person"]) {
+      expect((await notified({ ...payload, endedJobs })).title).toBe(payload.title);
+    }
+    const unrelated = pushPayload([{ site: null, kind: "act-now" }]);
+    expect((await notified({ ...unrelated, endedJobs: 1 })).title).toBe(unrelated.title);
   });
 
   it("records only the time and kind of each push for Settings, never its words (A8-07)", async () => {

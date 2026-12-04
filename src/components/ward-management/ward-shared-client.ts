@@ -12,14 +12,18 @@ import type { SharedActivityAuditEvent } from "./ward-shared-activity-audit";
 import { forecastHistoryFailure } from "./forecast/forecast-history-response";
 import {
   anySignal,
+  boundCommandReceipt,
+  checkCommandReceipt,
   checkSharedSnapshot,
+  commandReceiptDesk,
+  legacyUrgencyOutcome,
   notModifiedUpdate,
   onDeviceClock,
   sentence,
   serverClockLead,
   trackWorkspaceReads,
   untilAborted,
-  withoutChartContent,
+  URGENCY_RECEIPT_UNAVAILABLE,
 } from "./ward-shared-client-helpers";
 import { forgetDowntimePack } from "./reports/downtime-pack";
 import { commandSheetHandles, openSheetHandles, subscribeToSheetStack } from "@/components/wf/sheet-focus";
@@ -28,10 +32,10 @@ import { WardAuthError } from "./ward-supabase-auth";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
 import type { RecordViewSurface } from "./shell/ward-shared-session-context";
-import { enteredOfflineLog, eventLogEntryFor } from "./ward-event-log";
+import { appendSharedCommandLog } from "./ward-event-log";
 import { bindReferralDraftAccessContext, clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
 import type { BoundWardPartialView, WardPartialView } from "./ward-partial-view-contract";
-import { boardNotRefreshed, saveProblem } from "./ward-save-failure";
+import { boardNotRefreshed, isServerOwnReply, saveProblem } from "./ward-save-failure";
 import { anchorSharedBoard, anchoredBoardNow } from "./ward-shared-clock";
 import {
   foldArchiveReply,
@@ -60,6 +64,8 @@ import type { SharedAsk } from "./ward-shared-push-api";
 export type { SharedBreakGlassOpening, SharedCoverGiven, SharedRecordView } from "./ward-shared-record-access-types";
 import type { SharedAccessRequest, SharedMembership } from "./ward-shared-access-types";
 import {
+  LEGACY_ATOMIC_URGENCY_REFUSAL,
+  makePendingCommand,
   markOwnSave,
   noteOwnSeen,
   ownSeenSince,
@@ -94,8 +100,6 @@ export type {
 type ArchivedRecords = Record<ArchivedCollection, { id: string }[]>;
 export const WARD_COMMAND_RECOVERY_KEY = COMMAND_RECOVERY_KEY;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Matches the provider: keep the newest entries; sequence keeps advancing past dropped ones. */
-const MAX_SHARED_EVENT_LOG_ENTRIES = 1000;
 // The backend's own wording, which keeps the old name until backend messages are renamed (D-250).
 const NO_ROLE = "No Ward Flow role is assigned to this account";
 /** P056: one audit row as a desk's Activity reads it; nothing in it names a patient or a person. */
@@ -749,9 +753,10 @@ export class SharedWorkspaceClient {
           ...(workspaceRead && this.pollAbort ? [this.pollAbort.signal] : []),
         ]),
       });
-      if (path === "/v1/workspace/commands") this.saveAnswered = true;
       if (this.disposed || roleSignal.aborted) throw new Error("Connection closed");
       const parsed = await response.json().catch(() => null);
+      // R15 (30 Nov 2026 audit): only the server's own reply counts as "answered"; a gateway fault holds saves.
+      if (path === "/v1/workspace/commands") this.saveAnswered = isServerOwnReply(response.status, parsed);
       const deviceNow = Date.now();
       this.serverLead = serverClockLead(parsed, deviceNow) ?? this.serverLead;
       const value = onDeviceClock(parsed, deviceNow);
@@ -846,14 +851,8 @@ export class SharedWorkspaceClient {
       throw gate({ status: "choose-role", choices });
     }
     if (value === null) throw new Error("Workspace unavailable");
-    // HTTP success is no receipt: a reply names its committed revision or carries a valid full board.
-    if (
-      path === "/v1/workspace/commands" &&
-      body &&
-      response.ok &&
-      (!Number.isSafeInteger(value.commandRevision) || value.commandRevision < 1)
-    )
-      checkSharedSnapshot(value.snapshot, this.rawPayload, isValidSharedState);
+    if (path === "/v1/workspace/commands" && body && response.ok)
+      checkCommandReceipt(value, this.rawPayload, isValidSharedState);
     if (this.options.authenticatedActorId && (workspaceRead || value.snapshot || path === "/v1/workspace/commands")) {
       const rebound = await verifyResponseBinding(
         {
@@ -1178,16 +1177,7 @@ export class SharedWorkspaceClient {
           this.pendingOffline = !!queued.offline;
           const expectedRevision = basis?.revision ?? Math.max(snapshot.revision, this.headRevision);
           const seen = basis ? basis.records : ownSeenSince(this.ownSeen, expectedRevision);
-          this.pending = {
-            classification: "synthetic",
-            dataMode: "prototype",
-            commandId: queued.commandId,
-            expectedRevision,
-            ...(Object.keys(seen).length ? { seen } : {}),
-            event: withoutChartContent(queued.event),
-            ...(this.queue.length && !queued.confirmed ? { reply: "revision" as const } : {}),
-            ...(queued.actedAt !== undefined ? { actedAt: queued.actedAt } : {}),
-          };
+          this.pending = makePendingCommand(queued, expectedRevision, seen, this.queue.length > 0);
         }
         this.publish({ status: "saving", error: refusal });
         const command = this.pending;
@@ -1197,6 +1187,35 @@ export class SharedWorkspaceClient {
         const { response, value } = await this.request("/v1/workspace/commands", command);
         // An ended role is this command's own definitive answer, though it also bumps the generation.
         if (generation !== this.viewGeneration && value?.code !== "role-ended") return;
+        if (
+          command.reply === "atomic-urgency" &&
+          response.status === 400 &&
+          value?.error === LEGACY_ATOMIC_URGENCY_REFUSAL
+        ) {
+          // If its caller has already seen an unconfirmed answer, this 400 only describes the
+          // retry. Settle the original ID under the server's receipt lock before retiring it.
+          const receipt = this.completions.has(command.commandId)
+            ? undefined
+            : await this.readCommandReceipt(command.commandId, true).catch(() => null);
+          if (generation !== this.viewGeneration || this.disposed || this.pending !== command) return;
+          if (receipt === null) {
+            this.publish({ status: "unavailable", error: URGENCY_RECEIPT_UNAVAILABLE });
+            break;
+          }
+          this.sentCommandId = null;
+          this.pending = null;
+          if (receipt) {
+            const { status, message, partly, recovery } = legacyUrgencyOutcome(receipt.outcome);
+            this.settle(command.commandId, status, message, undefined, receipt, partly);
+            this.needsRefresh = true;
+            this.offlineHold = this.queue.length > 0;
+            this.publish({ status: "unavailable", boardCurrent: false, error: null, recovery });
+            break;
+          }
+          this.settle(command.commandId, "refused", LEGACY_ATOMIC_URGENCY_REFUSAL);
+          this.publish({ status: "ready", error: refusal });
+          continue;
+        }
         if (response.status >= 500) throw new Error("Save not confirmed");
         if (response.status === 429) {
           // M53: refused before any work, so every save is kept and sent again after Retry-After.
@@ -1273,17 +1292,8 @@ export class SharedWorkspaceClient {
             this.pendingSheets,
             value.covered,
           );
-        const previousLog = this.view.eventLog ?? [];
-        const logged = {
-          ...eventLogEntryFor(command.event, response.ok),
-          ...enteredOfflineLog(response.ok ? value?.enteredOffline : undefined),
-          sequence: (previousLog.at(-1)?.sequence ?? -1) + 1,
-        };
         this.publish({
-          eventLog:
-            previousLog.length >= MAX_SHARED_EVENT_LOG_ENTRIES
-              ? [...previousLog.slice(-(MAX_SHARED_EVENT_LOG_ENTRIES - 1)), logged]
-              : [...previousLog, logged],
+          eventLog: appendSharedCommandLog(this.view.eventLog, command.event, response.ok, value?.enteredOffline),
         });
         this.pending = null;
         if (reconciliationFailed) {
@@ -1467,27 +1477,17 @@ export class SharedWorkspaceClient {
     return activityAuditEvents(events);
   }
   /** An outcome belongs to this actor; Undo attribution additionally belongs to this exact desk. */
-  async readOwnCommand(commandId: string) {
-    if (!UUID.test(commandId) || this.view.status !== "ready" || !this.accessChangeAllowed())
-      throw new Error("The change could not be checked");
-    const generation = this.viewGeneration,
-      grant = this.grantGeneration,
-      actor = this.view.actorId;
-    const context = this.view.snapshot?.accessContext;
-    const { response, value } = await this.request(`/v1/workspace/receipt?commandId=${encodeURIComponent(commandId)}`);
-    const { ownCommandReceipt } = await import("./ward-own-command-receipt");
-    if (
-      !response.ok ||
-      this.disposed ||
-      this.view.status !== "ready" ||
-      !this.accessChangeAllowed() ||
-      generation !== this.viewGeneration ||
-      grant !== this.grantGeneration ||
-      actor !== this.view.actorId ||
-      context !== this.view.snapshot?.accessContext
-    )
-      throw new Error("The workspace or working role changed. Review the current board.");
-    return ownCommandReceipt(value?.receipt);
+  readOwnCommand = (commandId: string) => this.readCommandReceipt(commandId);
+  private readCommandReceipt(commandId: string, settle = false) {
+    return boundCommandReceipt(commandId, settle, this.ask, () =>
+      (settle || this.view.status === "ready") && this.accessChangeAllowed()
+        ? commandReceiptDesk(this.view, this.options.authenticatedActorId?.(), [
+            this.viewGeneration,
+            this.grantGeneration,
+            this.roleLifetime.signal,
+          ])
+        : null,
+    );
   }
   /** End the server sign-in immediately; true only when the server recorded it. */
   async signOutServer(): Promise<boolean> {
