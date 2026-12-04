@@ -1,4 +1,51 @@
 import { startWardPolling } from "./ward-shared-polling";
+import type { SharedSnapshot, SharedView } from "./ward-shared-client-types";
+
+/** The server's receipt scope binds the actor, workspace, role and sign-in. */
+export function wardTabPollingScope(view: SharedView, authenticatedActor: string | null | undefined) {
+  const { actorId, snapshot, receiptScope, accessUntil } = view;
+  if (
+    !actorId ||
+    actorId !== authenticatedActor ||
+    !receiptScope ||
+    !/^[a-f0-9]{64}$/.test(receiptScope) ||
+    !snapshot?.accessContext ||
+    (Number.isFinite(accessUntil) && accessUntil! <= Date.now()) ||
+    // The TV must keep its separately labelled server-side list-read audit.
+    globalThis.location?.pathname.startsWith("/bedchart/bed-meeting")
+  )
+    return null;
+  return `${receiptScope}:${snapshot.accessContext}`;
+}
+
+export function readWardPeerPoll(
+  value: unknown,
+  scope: string | null,
+  view: SharedView,
+  restoreMarker?: string | null,
+) {
+  const { snapshot } = view;
+  if (!snapshot || !scope || !value || typeof value !== "object" || !("scope" in value) || value.scope !== scope)
+    return null;
+  if ("unavailable" in value && value.unavailable === true) return "unavailable";
+  if (!("reply" in value) || !value.reply || typeof value.reply !== "object") return null;
+  const reply = value.reply as Record<string, unknown>;
+  const board = reply.snapshot as SharedSnapshot | undefined;
+  const revision = reply.notModified === true ? reply.revision : board?.revision;
+  const incomingRestore = typeof reply.restoreMarker === "string" ? reply.restoreMarker : null;
+  if (
+    reply.receiptScope !== view.receiptScope ||
+    reply.actorId !== view.actorId ||
+    reply.workingAs !== view.workingAs ||
+    reply.workspaceId !== view.workspaceId ||
+    !Number.isSafeInteger(revision) ||
+    (Number(revision) < snapshot.revision && incomingRestore === restoreMarker) ||
+    (reply.notModified !== true && board?.accessContext !== snapshot.accessContext)
+  )
+    return null;
+  // A read missed while this tab saves needs an authenticated catch-up before a new clock anchor.
+  return reply.notModified === true && revision !== snapshot.revision ? "refresh" : reply;
+}
 
 type Polling = ReturnType<typeof startWardPolling>;
 type Options = Parameters<typeof startWardPolling>[0] & {

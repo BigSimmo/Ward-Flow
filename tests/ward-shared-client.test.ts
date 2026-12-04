@@ -34,7 +34,7 @@ it("adopts a delta on its raw board, removes old rows and falls back on an inval
       },
     },
   };
-  const { payload: _payload, ...metadata } = { ...original, revision: 2 };
+  const metadata = { dataMode: original.dataMode, now: original.now, revision: 2, accessContext: context };
   const fields = { set: {}, unset: [], records: {} };
   let view: SharedView | undefined;
   const fetch = vi

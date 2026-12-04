@@ -80,6 +80,7 @@ import { SharedPacing } from "./ward-shared-pacing";
 import type { SharedSnapshot, SharedView, SharedChangeResult, WardCommandOutcome } from "./ward-shared-client-types";
 import { SharedIntentKeys } from "./shared-intent-keys";
 import { restoreWorkspaceDelta, WORKSPACE_BASIS } from "./ward-workspace-delta";
+import { readWardPeerPoll, wardTabPollingScope } from "./ward-shared-tab-polling";
 export type {
   SharedSnapshot,
   SharedRoleChoice,
@@ -873,22 +874,8 @@ export class SharedWorkspaceClient {
     }
     return { response, value };
   }
-  /** A session hash provided by the backend also binds the actor, workspace, role and sign-in. */
   tabPollingScope(): string | null {
-    const { actorId, snapshot, receiptScope, accessUntil } = this.view;
-    if (
-      this.disposed ||
-      !actorId ||
-      actorId !== this.options.authenticatedActorId?.() ||
-      !receiptScope ||
-      !/^[a-f0-9]{64}$/.test(receiptScope) ||
-      !snapshot?.accessContext ||
-      (Number.isFinite(accessUntil) && accessUntil! <= Date.now()) ||
-      // This surface must keep its separately labelled server-side list-read audit.
-      globalThis.location?.pathname.startsWith("/bedchart/bed-meeting")
-    )
-      return null;
-    return `${receiptScope}:${snapshot.accessContext}`;
+    return this.disposed ? null : wardTabPollingScope(this.view, this.options.authenticatedActorId?.());
   }
 
   abortPoll() {
@@ -896,32 +883,12 @@ export class SharedWorkspaceClient {
   }
 
   receivePeerPoll(value: unknown) {
-    const scope = this.tabPollingScope();
-    if (!scope || !value || typeof value !== "object" || !("scope" in value) || value.scope !== scope) return;
-    if ("unavailable" in value && value.unavailable === true) {
+    const reply = readWardPeerPoll(value, this.tabPollingScope(), this.view, this.restoreMarker);
+    if (reply === "unavailable") {
       if (!this.busy && this.view.status === "ready")
         this.publish({ status: "unavailable", error: saveProblem("notRefreshed") });
-      return;
-    }
-    if (!("reply" in value) || !value.reply || typeof value.reply !== "object") return;
-    const reply = value.reply as Record<string, unknown>;
-    const board = reply.snapshot as SharedSnapshot | undefined;
-    const revision = reply.notModified === true ? reply.revision : board?.revision;
-    const incomingRestore = typeof reply.restoreMarker === "string" ? reply.restoreMarker : null;
-    if (
-      reply.receiptScope !== this.view.receiptScope ||
-      reply.actorId !== this.view.actorId ||
-      reply.workingAs !== this.view.workingAs ||
-      reply.workspaceId !== this.view.workspaceId ||
-      !Number.isSafeInteger(revision) ||
-      (Number(revision) < this.view.snapshot!.revision && incomingRestore === this.restoreMarker) ||
-      (reply.notModified !== true && board?.accessContext !== this.view.snapshot!.accessContext)
-    )
-      return;
-    // A tab finishing a save can miss a changed-board message. Its next clock-only message asks
-    // it to catch up through its own authenticated connection, rather than adopt the wrong clock.
-    if (reply.notModified === true && revision !== this.view.snapshot!.revision) void this.refresh();
-    else void this.readWorkspace(reply);
+    } else if (reply === "refresh") void this.refresh();
+    else if (reply) void this.readWorkspace(reply);
   }
 
   refresh(): Promise<"skipped" | void> {
@@ -1086,7 +1053,8 @@ export class SharedWorkspaceClient {
       if (!peer && scope && !poll.signal.aborted) {
         // The authenticated result is safe for this exact session and scope. Send the original
         // live projection, without this tab's archive, open record details or queued edits.
-        const { delta, ...reply } = value;
+        const reply = { ...value };
+        delete reply.delta;
         this.options.publishPoll?.({ scope, reply });
       }
       await this.recoverReceipt();

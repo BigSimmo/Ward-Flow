@@ -135,7 +135,8 @@ export function createWorkspaceDelta() {
       bases.delete(oldest);
     }
     if (!patch) return { snapshot, basis };
-    const { payload, ...metadata } = snapshot;
+    const metadata = { ...snapshot };
+    delete metadata.payload;
     return { basis, snapshot: metadata, delta: { from: since, ...patch.changes } };
   };
 }
