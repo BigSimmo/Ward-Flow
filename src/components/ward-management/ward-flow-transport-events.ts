@@ -441,6 +441,10 @@ export function reduceTransportEvent(
         message: "The time they arrived cannot be before the last recorded step of this journey",
       });
       if (lateRefusal) return reject(state, event, lateRefusal);
+      // MECH-11 (30 Nov 2026 audit): the entry time itself may not run back past the journey's last step.
+      if (event.happenedAt === undefined && Number.isFinite(lastStepAt) && event.now < lastStepAt) {
+        return reject(state, event, "The time they arrived cannot be before the last recorded step of this journey");
+      }
       const arrivedAt = happenedAtOr(event);
 
       /**
