@@ -118,9 +118,8 @@ test("@mockup forced colours is actually active, or nothing below means anything
   expect(active, "forced-colors emulation did not apply; the assertions in this file are vacuous").toBe(true);
 });
 
-// The wave 4 Ward page (PR #1659) draws no WardPanel or WardChip, so these three checks read the
-// screens that still do: Movements has panels, its Resolved today tab has chips, Community has a panel
-// with a header.
+// The wave 4 Ward page (PR #1659) draws no WardPanel or WardChip. Movements has panels and its
+// Resolved today tab has chips. Capacity's Planned tab has a panel with its own header rule.
 test("@mockup a panel's border survives forced colours", async ({ page }) => {
   await open(page, "/bedchart/movements");
   const panel = await measure(page, '[data-ward-primitive="panel"]', "border");
@@ -161,42 +160,32 @@ test("@mockup a chip's border survives forced colours, and its words carry the s
   );
 });
 
-/**
- * ⚠️ THE ASSERTION THIS FILE EXISTS FOR, AND IT WAS MISSING FROM THE FIRST VERSION.
- *
- * `--ward-border` is re-aliased inside `@media (forced-colors: active)` by five stylesheets on this
- * branch. `--ward-divider` is declared exactly ONCE in all of `src/` and re-aliased NOWHERE. The
- * two are identical in the normal cascade, which is why they read as interchangeable — and they
- * stop agreeing precisely when a user turns high contrast on.
- *
- * A panel draws its OUTLINE with `--ward-border` and its header's under-rule with `--ward-divider`,
- * one element apart. So this compares them in the only situation where they can differ.
- *
- * A pass means the user agent overrides both to the same system colour and the token divergence
- * costs nothing on screen. A failure means we have SEEN the defect rather than deduced it — and
- * the message says which colours, so the fix arrives with evidence attached.
- */
+/** Capacity's panel outline and header rule use different tokens. Check that both are drawn and that
+ * forced colours resolves them to the same system colour. */
 test("@mockup a panel's outline and its header rule agree under forced colours", async ({ page }) => {
-  // Audit four (r10): Search's panels lost their headers; the Community A–Z card keeps one.
-  await open(page, "/bedchart/community");
+  // The old Community index redirects to Find, where the A–Z card has no header.
+  await open(page, "/bedchart/capacity");
+  await page
+    .getByTestId("capacity-tabs")
+    .getByRole("radio", { name: /^Planned/u })
+    .click();
 
-  const pair = await page.evaluate(() => {
-    const panel = document.querySelector('[data-ward-primitive="panel"]');
-    const header = document.querySelector('[data-ward-primitive="panel-header"]');
-    if (!panel || !header) return null;
-    return {
-      outline: getComputedStyle(panel).borderTopColor,
-      rule: getComputedStyle(header).borderBottomColor,
-    };
+  const panel = page.getByTestId("ward-capacity-planned-admissions");
+  await expect(panel).toHaveAttribute("data-ward-primitive", "panel");
+  const header = panel.locator('[data-ward-primitive="panel-header"]');
+  await expect(header).toBeVisible();
+  const outline = await panel.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { color: style.borderTopColor, width: Number.parseFloat(style.borderTopWidth) };
+  });
+  const rule = await header.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { color: style.borderBottomColor, width: Number.parseFloat(style.borderBottomWidth) };
   });
 
-  expect(pair, "no panel or panel header on this screen — the assertion below would be vacuous").not.toBeNull();
-  expect(
-    pair!.rule,
-    `panel outline (--ward-border) is ${pair!.outline} and the header rule (--ward-divider) is ` +
-      `${pair!.rule}. They are the same colour in normal cascade; a difference here is the ` +
-      `divergence itself, visible only to a high-contrast user`,
-  ).toBe(pair!.outline);
+  expect(outline.width, "the panel outline must be painted").toBeGreaterThan(0);
+  expect(rule.width, "the header rule must be painted").toBeGreaterThan(0);
+  expect(rule.color, `header rule ${rule.color} should match the panel outline ${outline.color}`).toBe(outline.color);
 });
 
 /*
