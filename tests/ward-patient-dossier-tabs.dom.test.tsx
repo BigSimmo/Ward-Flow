@@ -169,6 +169,23 @@ describe("polished patient dossier tabs", () => {
       .map((h) => h.textContent ?? "");
     expect(headers.filter((h) => /lapse|expir|remaining/i.test(h))).toEqual([]);
   });
+  it("clears the typed CTO end time after Record CTO and names the date box once (5 Dec audit)", () => {
+    setup("PT-005");
+    fireEvent.click(screen.getByTestId("ward-person-record-cto"));
+    const community = tab("Community");
+    // Recorded from the Legal fact above, so end it, then type an end time on the Community tab.
+    fireEvent.click(community.getByRole("button", { name: "Record ended" }));
+    const dateBox = community.getByRole("textbox", { name: "End time on the form, if written (optional)" });
+    // One name for the date box; the time box says "End time, for example ..." on its own.
+    expect(community.getAllByRole("textbox", { name: /End time on the form/ })).toHaveLength(1);
+    fireEvent.change(dateBox, { target: { value: "01/01/2090" } });
+    fireEvent.change(community.getByRole("textbox", { name: /^End time, for example/ }), { target: { value: "10:00" } });
+    fireEvent.click(community.getByRole("button", { name: "Record CTO" }));
+    fireEvent.click(community.getByRole("button", { name: "Record ended" }));
+    expect(community.getByRole("textbox", { name: "End time on the form, if written (optional)" })).toHaveValue("");
+    expect(community.getByRole("textbox", { name: /^End time, for example/ })).toHaveValue("");
+    expect(community.getByRole("button", { name: "Record CTO" })).not.toHaveAttribute("aria-disabled", "true");
+  });
   it("lists an ended CTO as Closed beside a second one, never erasing it (D-40)", () => {
     setup("PT-005");
     // Note 5 (Josh, 9 Nov 2026): Record CTO is a quiet line in the Legal fact.
