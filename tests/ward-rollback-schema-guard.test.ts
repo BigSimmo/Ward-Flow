@@ -9,9 +9,11 @@ import { afterAll, describe, expect, it } from "vitest";
 import { removePathSync } from "../scripts/retryable-fs.mjs";
 
 const workflow = readFileSync(".github/workflows/rollback-live.yml", "utf8");
-const script = workflow
-  .split("run: |\n")[1]!
-  .split("\n")
+// The first job's script only: its lines are indented ten spaces (the check-live job follows it).
+const scriptLines = workflow.split("run: |\n")[1]!.split("\n");
+const scriptEnd = scriptLines.findIndex((line) => line !== "" && !line.startsWith(" ".repeat(10)));
+const script = scriptLines
+  .slice(0, scriptEnd === -1 ? undefined : scriptEnd)
   .map((line) => line.replace(/^ {10}/u, ""))
   .join("\n");
 const migrations = readFileSync("backend/ward-flow/migrations.mjs", "utf8");
@@ -24,8 +26,10 @@ writeFileSync(
   join(dir, "gh"),
   `#!/bin/bash
 case "$*" in
-  *commits/live-old*) echo ${OLD};;
-  *commits/live-same*) echo ${"b".repeat(40)};;
+  *git/ref/tags/live-missing*) exit 1;;
+  *git/ref/tags/live-*) echo refs/tags/live;;
+  *commits/refs/tags/live-old*) echo ${OLD};;
+  *commits/refs/tags/live-same*) echo ${"b".repeat(40)};;
   *git/ref/heads/live*) echo ${"c".repeat(40)};;
   *ref=${OLD}*) cat "${dir}/old.mjs";;
   *ref=*) cat "${dir}/new.mjs";;
@@ -35,7 +39,7 @@ esac
 );
 chmodSync(join(dir, "gh"), 0o755);
 
-function rollback(tag: string, override = ""): { ok: boolean; out: string } {
+function rollback(tag: string, override = "", ref = "refs/heads/main"): { ok: boolean; out: string } {
   try {
     const out = execFileSync("bash", [join(dir, "run.sh")], {
       encoding: "utf8",
@@ -49,6 +53,7 @@ function rollback(tag: string, override = ""): { ok: boolean; out: string } {
         CONFIRM_TEXT: "ROLLBACK_LIVE",
         TAG_NAME: tag,
         DATABASE_ROLLED_BACK: override,
+        GITHUB_REF: ref,
       },
     });
     return { ok: true, out };
@@ -74,5 +79,22 @@ describe.runIf(process.platform !== "win32")("rollback refuses a build older tha
 
   it("moves a target on the same migration as live without the override", () => {
     expect(rollback("live-same").ok).toBe(true);
+  });
+});
+
+// Audit L3-3 (Josh's yes, 1 Dec 2026): only main's workflow may roll back, and only to a release tag.
+describe.runIf(process.platform !== "win32")("rollback runs only from main, to a release tag", () => {
+  it("refuses a run dispatched from another branch", () => {
+    const result = rollback("live-same", "", "refs/heads/some-branch");
+    expect(result.ok).toBe(false);
+    expect(result.out).toContain("Rollbacks run only from main");
+    expect(result.out).not.toContain("MOVED");
+  });
+
+  it("refuses a target that is not a release tag", () => {
+    const result = rollback("live-missing");
+    expect(result.ok).toBe(false);
+    expect(result.out).toContain("No release tag named live-missing");
+    expect(result.out).not.toContain("MOVED");
   });
 });

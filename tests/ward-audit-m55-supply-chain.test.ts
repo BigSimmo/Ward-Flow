@@ -82,7 +82,8 @@ const REVIEWED_WRITE_SCOPES: Record<string, string[]> = {
   "docs-freshness.yml": ["issues"],
   "release-tag.yml": ["contents"],
   // Operator-only guarded rollback moving `live` backward when WARD_RELEASE_PAUSED == 'true'.
-  "rollback-live.yml": ["contents"],
+  // Audit L3-4 (1 Dec 2026): its check-live job raises the release-blocked issue after a rollback.
+  "rollback-live.yml": ["contents", "issues"],
   // Posts a single rolling issue mentioning @BigSimmo when scheduled CI runs fail.
   "scheduled-ci-watch.yml": ["issues"],
   "ward-flow-budget-heal.yml": ["issues"],

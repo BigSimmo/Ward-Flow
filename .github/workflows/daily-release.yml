@@ -47,6 +47,7 @@ jobs:
     outputs:
       reason: ${{ steps.release.outputs.reason }}
       released: ${{ steps.release.outputs.released }}
+      paused: ${{ steps.release.outputs.paused }}
     steps:
       - name: Release
         id: release
@@ -71,6 +72,8 @@ jobs:
           }
           trap keep_reason EXIT
           [ "$REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected release repository" >&2; exit 1; }
+          # Audit L3-3 (Josh's yes, 1 Dec 2026): reject dispatches of this workflow from non-main refs.
+          [ "${GITHUB_REF:-}" = "refs/heads/main" ] || { echo "Releases run only from main (this run is on ${GITHUB_REF:-unknown})." >&2; exit 1; }
 
           # CB-2 (front-end audit, 5 Nov 2026): the release pause switch, checked before any API call.
           # Any value other than empty or "false" holds live where it is. A paused 6 am run finishes
@@ -80,6 +83,8 @@ jobs:
             *)
               if [ "${EVENT_NAME:-}" = schedule ]; then
                 echo "::warning::Releases are paused (WARD_RELEASE_PAUSED is set). Live was not moved."
+                # Audit L3-6: the remind-paused job below says so on the issue every day.
+                echo "paused=true" >> "${GITHUB_OUTPUT:-/dev/null}"
                 exit 0
               fi
               echo "Releases are paused (WARD_RELEASE_PAUSED is set). Clear it, with Josh's yes, before releasing." >&2
@@ -328,6 +333,41 @@ jobs:
           if [ -n "${PUSH_URL:-}" ]; then
             echo "::add-mask::$PUSH_URL"
             curl --silent --max-time 15 --output /dev/null --header "Title: Ward Flow alert" --data "The 6 am Ward Flow release did not run ($day)." "$PUSH_URL" || true
+          fi
+
+  # Audit L3-6 (Josh's yes, 1 Dec 2026): a pause that is forgotten freezes live silently, because a
+  # paused 6 am run ends green. Each paused 6 am run adds one comment to a single release-paused issue
+  # (opening it the first time), so the owner hears about it daily until the pause is cleared. It
+  # writes only that issue and its label, and holds no permission over code or live.
+  remind-paused:
+    name: Remind the owner that releases are paused
+    needs: release
+    if: ${{ github.event_name == 'schedule' && needs.release.result == 'success' && needs.release.outputs.paused == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the release-paused issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LABEL: release-paused
+          OWNER: BigSimmo
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [ "$GH_REPO" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected release repository" >&2; exit 1; }
+          # The clock only names the day in the notice; it decides nothing.
+          day="$(TZ=Australia/Perth date +%Y-%m-%d)"
+          body="$(printf '@%s Releases are still paused on %s (Perth): WARD_RELEASE_PAUSED is set, so the 6 am release did not move live. Run: %s\n\nIf the pause is no longer needed, clear the variable (with your yes) and close this issue.\n' \
+            "$OWNER" "$day" "$RUN_URL")"
+          gh label create "$LABEL" --color FBCA04 --description "Daily releases are paused" --force
+          open="$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --label "$LABEL" --title "Daily releases are paused" --body "$body"
           fi
 
   # Item 12 (30 Nov 2026 rulings, reliability R1): Railway builds the three services from `live` on
