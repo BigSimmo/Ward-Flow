@@ -12,7 +12,7 @@ import { logger } from "@/lib/logger";
  * address comes from a trusted hop only (A4-02), the same rule as the backend's `clientAddress`. A
  * cap across all addresses slows a guesser who rotates addresses: once it is reached, a wrong code
  * is refused with a pause, but the right code still opens the door, so one caller cannot lock every
- * presenter out (SEC-1, 5 November 2026). A full table refuses new addresses instead of forgetting
+ * presenter out (SEC-1, 5 November 2026). The same holds for one address past its own limit (L1). A full table refuses new addresses instead of forgetting
  * everyone's count.
  */
 const WRONG_TRY_LIMIT = 10;
@@ -123,14 +123,15 @@ export function resetWrongTriesForTests() {
 export type DemoTry = { release: () => void; overCap: boolean };
 
 /**
- * Reserve before awaiting verification; only a confirmed correct code releases the slot. Null when
- * this address has had too many wrong tries. Neither the cap across all addresses nor a full address
- * table refuses here (M53, 10 November 2026): the caller still checks the code, so the right code
- * from a new address opens the door, and a wrong one is refused with a pause.
+ * Reserve before awaiting verification; only a confirmed correct code releases the slot. Never null:
+ * neither this address's limit, the cap across all addresses nor a full address table refuses here
+ * (M53, 10 November 2026; L1, Josh 4 December 2026). Only wrong codes are rate-limited, so the caller
+ * still checks the code, the right code opens the door even after ten wrong tries from this address,
+ * and a wrong one is refused with a pause. A limited address adds no further count.
  */
-export function reserveDemoTry(address: string, now: number): DemoTry | null {
+export function reserveDemoTry(address: string, now: number): DemoTry {
   const limit = tryLimit(address, now);
-  if (limit === "limited") return null;
+  if (limit === "limited") return { release: () => undefined, overCap: true };
   const overCap = limit === "full" || overAllAddressCap(now);
   countWrongTry(address, now);
   const entry = wrongTries.get(address);
