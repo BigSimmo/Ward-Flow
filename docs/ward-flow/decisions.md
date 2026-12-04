@@ -360,6 +360,8 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-344](#d-344-move-the-privacy-navigation-entry-to-about-or-settings-3-december-2026)                                                                                   | Move the Privacy navigation entry to About or Settings                                                        | Active, design approval pending                  |
 | [D-345](#d-345-require-a-reason-for-late-post-downtime-seclusion-and-restraint-entries-3-december-2026)                                                                  | Require a reason for late post-downtime seclusion and restraint entries                                       | Active                                           |
 | [D-346](#d-346-approve-the-phone-downtime-pack-and-raise-the-test-discovery-minimum-4-december-2026)                                                                     | Approve the phone downtime pack and raise the test discovery minimum                                          | Active                                           |
+| [D-347](#d-347-build-the-approved-audit-findings-and-joshs-4-december-card-answers-on-the-rest-4-december-2026)                                                          | Build the approved audit findings, and Josh's 4 December card answers on the rest                             | Active                                           |
+| [D-348](#d-348-mental-health-delay-reasons-the-mental-health-act-rows-and-the-release-guards-held-for-a-summary-4-december-2026)                                         | Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary            | Active                                           |
 
 ---
 
