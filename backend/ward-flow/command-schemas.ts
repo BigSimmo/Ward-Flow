@@ -101,7 +101,8 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
   }),
   // #816: a patient id and a reason from the closed list, nothing typed.
   ARCHIVE_PATIENT: z.looseObject({ patientId: id, now: instant, reason: z.enum(PATIENT_ARCHIVE_REASONS) }),
-  SET_CONFIGURATION: z.looseObject({ payload: record, baseConfiguration: record.optional() }),
+  // R16 (30 Nov 2026 audit): the clash check needs the settings the draft started from, so the base is required.
+  SET_CONFIGURATION: z.looseObject({ payload: record, baseConfiguration: record }),
   FLAG_MOVEMENT_TURNAROUND_PRIORITY: z.looseObject({
     movementId: id,
     unitId: id,
