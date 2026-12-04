@@ -15,6 +15,7 @@ import { WardFlowProvider } from "@/components/ward-management/ward-flow-provide
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { isEdInTransit } from "@/components/ward-management/ward-shared-figures";
 import { delayPersonDrawer, openFollowUp, showEveryDelayRow, toggleFilter } from "./helpers/delays-interactions";
 import { installMatchMediaStub } from "./setup/jsdom.setup";
 
@@ -147,26 +148,33 @@ describe("the Delays board's data views", () => {
     expect(screen.queryByRole("tablist", { name: "Order the table" })).toBeNull();
   });
 
-  // Audit 1, Josh 20 Oct (CS-04, NB-6b): a recorded form time due soon is marked, never pinned.
-  it("Longest wait lists everyone longest first and marks, but does not move, a form time due soon", () => {
+  it("orders each waiting population longest first and keeps the recorded form-time markers", () => {
     renderDelays();
-    // The list is the pinned Needs attention group, then wait bands (over 24h, 8 to 24h, under 8h
-    // folded); open them all.
+    // D-343: the pinned group leads, followed by the ordinary wait bands, then the separate transit group.
     showEveryRow();
     const ids = listed();
     expect(ids).toHaveLength(OPEN.length);
     const byId = new Map<string, (typeof ROWS)[number]>(ROWS.map((row) => [row.movement.id, row]));
-    // Longest first within the bands: the pinned group leads, so the order is read from the first band on.
-    const inBands: string[] = [];
-    let inBand = false;
+    const waitBands: string[] = [];
+    const inTransit: string[] = [];
+    let group: string[] | undefined;
     for (const node of waiting().querySelectorAll('[data-testid^="delays-band-"], [data-testid^="delays-select-"]')) {
       const testId = node.getAttribute("data-testid") ?? "";
-      if (testId.startsWith("delays-band-")) inBand = true;
-      else if (inBand) inBands.push(testId.replace("delays-select-", ""));
+      if (testId.startsWith("delays-band-")) {
+        group = testId === "delays-band-transit" ? inTransit : waitBands;
+      } else {
+        group?.push(testId.replace("delays-select-", ""));
+      }
     }
-    expect(inBands.length, "no person sits under a wait band").toBeGreaterThan(0);
-    const waits = inBands.map((id) => byId.get(id)!.waited);
-    expect(waits, "the list is not longest wait first").toEqual([...waits].sort((a, b) => b - a));
+    expect(waitBands.length, "no person sits under a wait band").toBeGreaterThan(0);
+    for (const groupIds of [waitBands, inTransit]) {
+      const waits = groupIds.map((id) => byId.get(id)!.waited);
+      expect(waits, "the group does not list the longest wait first").toEqual([...waits].sort((a, b) => b - a));
+    }
+    const transitIds = OPEN.filter(isEdInTransit).map((movement) => movement.id);
+    expect(transitIds.length, "the seed has nobody in transit").toBeGreaterThan(0);
+    expect([...inTransit].sort()).toEqual(transitIds.sort());
+    expect(ids.slice(-transitIds.length), "the transit group follows the wait bands").toEqual(inTransit);
     const due = ids.filter((id) => isPinned(byId.get(id)!, DEFAULT_DUE_SOON_THRESHOLDS));
     for (const id of due) expect(screen.getByTestId(`delays-row-${id}`)).toHaveAttribute("data-form-due", "true");
     expect(screen.queryByText("Pinned first")).toBeNull();

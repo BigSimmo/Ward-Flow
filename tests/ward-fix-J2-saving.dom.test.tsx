@@ -51,6 +51,7 @@ function communityReferral(now: number, unitId: string): WardFlowEvent {
       reasonForReferral: "",
       legalStatus: "Voluntary",
       riskFlags: [],
+      noKnownRisks: true,
       medicalClearance: { cleared: false },
       triageAndRampCompleted: false,
       additionalDocuments: false,

@@ -992,6 +992,11 @@
     z-index: 2;
     background: var(--wf-surface);
   }
+
+  /* Find puts its tabs in the scrolling hero, so only the site header stays above the letters. */
+  .layout[data-find-view="teams"] .letterHeading {
+    top: var(--wf-header-height, 3.5rem);
+  }
 }
 
 /* Tablet portrait: the suburb lookup, the faster job, leads above the A to Z. */

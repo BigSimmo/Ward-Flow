@@ -68,6 +68,8 @@ type StatedVariant = "demo" | "surge";
 export type DemoNetworkVariant = StatedVariant | "quiet" | "winter" | "ed-crisis";
 
 export type DemoNetwork = {
+  /** The live-build substitute carries place topology but no synthetic records. */
+  topologyOnly?: true;
   sites: Site[];
   patients: Patient[];
   admissions: Admission[];

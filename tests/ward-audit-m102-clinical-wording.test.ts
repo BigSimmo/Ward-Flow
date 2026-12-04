@@ -168,7 +168,7 @@ function screenFiles(dir: string): string[] {
   });
 }
 
-/** Upper-case words in JSX text, the words a person reads on a screen. */
+/** Upper-case words rendered directly as JSX text or by SpelledCodes. */
 function screenAbbreviations(): Set<string> {
   const found = new Set<string>();
   for (const path of [...screenFiles("src/components/ward-management"), ...screenFiles("src/app")]) {
@@ -180,7 +180,18 @@ function screenAbbreviations(): Set<string> {
       ts.ScriptKind.TSX,
     );
     const visit = (node: ts.Node): void => {
-      if (ts.isJsxText(node)) for (const match of node.text.matchAll(/\b([A-Z]{2,6})s?\b/g)) found.add(match[1]!);
+      let text: string | undefined;
+      if (ts.isJsxText(node)) text = node.text;
+      if (
+        (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) &&
+        node.tagName.getText(source) === "SpelledCodes"
+      ) {
+        for (const attribute of node.attributes.properties) {
+          if (!ts.isJsxAttribute(attribute) || attribute.name.getText(source) !== "text") continue;
+          if (attribute.initializer && ts.isStringLiteral(attribute.initializer)) text = attribute.initializer.text;
+        }
+      }
+      if (text) for (const match of text.matchAll(/\b([A-Z]{2,6})s?\b/g)) found.add(match[1]!);
       ts.forEachChild(node, visit);
     };
     visit(source);
@@ -193,7 +204,7 @@ describe("M102: every on-screen abbreviation is in the Help glossary", () => {
   const onScreen = screenAbbreviations();
 
   it("sees abbreviations it already knows are glossed (positive control)", () => {
-    // F-113 (RC 2.6): demo times now read "demo time", so AWST left the screen text; PIR stands in.
+    // PIR is rendered through SpelledCodes, so it exercises the component-prop path.
     for (const known of ["ED", "UMRN", "PIR", "CTO"]) expect(onScreen.has(known), known).toBe(true);
   });
 

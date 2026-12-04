@@ -342,6 +342,13 @@ export const CLINICAL_VALUES = {
     value: 1 * MINUTES_PER_HOUR + 1,
     unit: "minutes",
   },
+  quotedEtaReview: {
+    status: "synthetic",
+    name: "Quoted transport ETA prompts a provider check after",
+    group: "Alerts and holds",
+    value: 90,
+    unit: "minutes",
+  },
   bookingEstimatePassed: {
     // Synthetic: Josh approved the 10 minutes in chat on 27 Oct 2026 (P068); nobody has signed it.
     status: "synthetic",

@@ -506,8 +506,8 @@ export function OfficerScreen() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [formModalJob, selectedId]);
 
-  const showToast = (msg: string) => {
-    setToastMessage({ message: msg });
+  const showToast = (msg: string, warning = false) => {
+    setToastMessage({ message: msg, warning });
   };
 
   const undoTransportStep = (movementId: string) =>
@@ -649,7 +649,10 @@ export function OfficerScreen() {
         aria-label={`${step.verb}, ${officerListPatientName(movement)}`}
         onClick={(event) => {
           event.stopPropagation();
-          if (step.blocked) return;
+          if (step.blocked) {
+            showToast(step.blocked, true);
+            return;
+          }
           step.run(movement);
           // Audit round 2, S-15 (phone): after advancing from the Next action card, the job's sheet
           // opens with its next milestone as the pinned primary, so the officer stays on this job.

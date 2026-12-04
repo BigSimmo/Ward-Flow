@@ -82,6 +82,7 @@ import {
   type ReviewChip,
   type WorkbenchProps,
 } from "./governance-shared";
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { GAP_KEYS, GAP_LABEL, GapPill, cellTone, siteGaps } from "./governance-site-gaps";
 import { coverEvents, isPattern, openingEvents, viewsOfRecord } from "./governance-access-review";
 import { WhoOpenedList } from "./governance-record-views";
@@ -1018,7 +1019,7 @@ function GovernanceSession({
                         <th scope="col">Site</th>
                         {GAP_KEYS.map((key) => (
                           <th key={key} scope="col">
-                            {GAP_LABEL[key]}
+                            <SpelledCodes text={GAP_LABEL[key]} />
                           </th>
                         ))}
                         <th scope="col">Gaps</th>
@@ -1117,7 +1118,7 @@ function GovernanceSession({
                     <div key={key} className={thirdEdition.tile} data-tone={tone ?? "none"}>
                       <span className={thirdEdition.tileLabel}>
                         {tone ? <StatusGlyph tone={tone} size={9} /> : null}
-                        {GAP_LABEL[key]}
+                        <SpelledCodes text={GAP_LABEL[key]} />
                       </span>
                       <strong className={thirdEdition.gapValue}>
                         {cell.total === 0 ? "–" : `${cell.done}/${cell.total}`}

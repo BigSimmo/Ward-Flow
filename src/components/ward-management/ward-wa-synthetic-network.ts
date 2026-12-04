@@ -182,7 +182,7 @@ function buildNetwork(): DemoNetwork {
     return value;
   }
   const network = fictionalise(source) as DemoNetwork;
-  addPresentStays(network);
+  if (!source.topologyOnly) addPresentStays(network);
   return network;
 }
 

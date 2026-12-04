@@ -1,21 +1,21 @@
 /**
- * Client-side privacy guard to prevent real Australian healthcare identifiers
- * from being transmitted or saved to development/cloud storage.
+ * Privacy guard for shared commands and offline scenario files.
  *
  * Scans payloads for:
  * 1. Australian Medicare numbers (10 digits starting with 2-6, optionally with the card position digit)
  * 2. Australian hospital identifiers (UMRN / UR / MRN with 6-10 digits)
- * 3. Australian mobile and landline telephone numbers
+ * 3. Australian telephone numbers and likely personal contact details in free text
  */
 
 export type SyntheticCheckResult = { safe: true } | { safe: false; reason: string; sample?: string };
 
-// 10 digits, starts with 2, 3, 4, 5, or 6 (optionally formatted: 2xxx xxxxx x), plus the optional
-// card position digit (A4-1), matching the redaction pattern in privacy.ts.
-const MEDICARE_PATTERN = /\b([2-6]\d{3}[ -]?\d{5}[ -]?\d(?:[ -]?\d)?)\b/;
+// The ten-digit number and optional card position. Dotted numbers require both group separators so
+// a decimal measurement cannot become a Medicare match when it is scanned as text.
+const MEDICARE_PATTERN = /\b([2-6]\d{3}(?:[ -]?\d{5}[ -]?\d(?:[ -]?\d)?|\.\d{5}\.\d(?:\.\d)?))\b/;
 
 // Explicit hospital patient record markers followed by 6-10 digits
 const HOSPITAL_RECORD_PATTERN = /\b(?:UMRN|MRN|UR[N#]?)\s*[:#-]?\s*(\d{6,10})\b/i;
+const WA_RECORD_PATTERN = /\bG\d{7}\b/i;
 
 // Australian phone numbers: Mobile 04xx xxx xxx or +61 4xx, and landlines in every area code
 // ((02), (03), (07), (08), or +61 2/3/7/8), matching the redaction pattern in privacy.ts (A4-1).
@@ -32,6 +32,16 @@ const fictitiousPhone = (match: string) => FICTITIOUS_LANDLINE.test(match.replac
 // do not consume arbitrary text after DEMO/SYNTHETIC: it may contain a real identifier.
 const SYNTHETIC_TOKEN_PATTERN = /\bSYNTHETIC-\d{8}\b/gi;
 
+const EMAIL_PATTERN = /\b[A-Z0-9._%+-]{1,64}@([A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,})\b/gi;
+const FICTITIOUS_EMAIL_DOMAIN = /(?:^|\.)(?:example\.(?:com|net|org)|test|invalid|example)$/i;
+// Clinical and reporting dates may be bare dates. The label distinguishes DOB in notes from them.
+const BIRTH_DATE_PATTERN =
+  /\b(?:DOB|date[ _-]+of[ _-]+birth)\b[ \t]*[:=-]?[ \t]*(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{1,2}[ \t]+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[ \t]+\d{4})\b/i;
+const WA_STREET_ADDRESS_PATTERN =
+  /(?<![./-])\b\d{1,5}[ \t]+(?:[\p{L}][\p{L}'’-]*[ \t]+){1,4}(?:street|st|road|rd|avenue|ave|drive|dr|lane|ln|place|pl|court|ct|way|terrace|tce)\.?[ \t,]+(?:[\p{L}][\p{L}'’-]*[ \t,]+){0,5}WA[ \t]+6\d{3}\b/iu;
+const SPOKEN_PHONE_PATTERN =
+  /\b(?:zero|oh)[ \t-]+(?:two|three|four|seven|eight)(?:[ \t-]+(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)){8}\b/i;
+
 function scanString(value: string): SyntheticCheckResult | null {
   // Fictitious phone numbers are blanked first so a compact international one (`+61855500142`)
   // cannot read as an 11-digit Medicare number; real numbers beside them are still scanned.
@@ -42,7 +52,8 @@ function scanString(value: string): SyntheticCheckResult | null {
   const medicareMatch = MEDICARE_PATTERN.exec(sanitized);
   if (medicareMatch) {
     // Redact digits for privacy in the error message
-    const redacted = `${medicareMatch[1].slice(0, 3)}****${medicareMatch[1].slice(-2)}`;
+    const digits = medicareMatch[1].replace(/\D/g, "");
+    const redacted = `${digits.slice(0, 3)}****${digits.slice(-2)}`;
     return {
       safe: false,
       reason: "Potential Australian Medicare number detected",
@@ -58,6 +69,9 @@ function scanString(value: string): SyntheticCheckResult | null {
       sample: recordMatch[0].slice(0, 4) + "****",
     };
   }
+  if (WA_RECORD_PATTERN.test(sanitized)) {
+    return { safe: false, reason: "Potential real hospital record number (UMRN/MRN/UR) detected" };
+  }
 
   const phoneMatch = sanitized.match(new RegExp(PHONE_PATTERN, "g"))?.find((match) => !fictitiousPhone(match));
   if (phoneMatch) {
@@ -67,6 +81,15 @@ function scanString(value: string): SyntheticCheckResult | null {
       sample: phoneMatch.slice(0, 4) + "****",
     };
   }
+
+  for (const match of sanitized.matchAll(EMAIL_PATTERN)) {
+    if (!FICTITIOUS_EMAIL_DOMAIN.test(match[1]))
+      return { safe: false, reason: "Potential personal email address detected" };
+  }
+  if (BIRTH_DATE_PATTERN.test(sanitized)) return { safe: false, reason: "Potential date of birth detected" };
+  if (WA_STREET_ADDRESS_PATTERN.test(sanitized)) return { safe: false, reason: "Potential WA street address detected" };
+  if (SPOKEN_PHONE_PATTERN.test(sanitized))
+    return { safe: false, reason: "Potential spoken telephone number detected" };
 
   return null;
 }

@@ -1450,13 +1450,16 @@ test(
 
       // A command naming another ward's stay is refused before the revision is even looked at,
       // and the refusal is audited under the nurse's own role and place.
-      const refused = await store.command(
-        nurse,
-        randomUUID(),
-        999,
-        { type: "FLAG_BED_RELEASE", role: "ward", admissionId: elsewhere.id },
-        { view: nurseView },
-      );
+      const otherWardRelease = {
+        type: "FLAG_BED_RELEASE",
+        role: "ward",
+        unitId: elsewhere.unitId,
+        actingUnitId: elsewhere.unitId,
+        admissionId: elsewhere.id,
+        waitingOn: "Awaiting ward round",
+        expectedAt: engine.worldNow(world, at) + 60,
+      };
+      const refused = await store.command(nurse, randomUUID(), 999, otherWardRelease, { view: nurseView });
       assert.equal(refused.status, 422);
       assert.equal(refused.body.code, "scope");
       assert.equal(JSON.stringify(refused.body.snapshot.payload).includes(JSON.stringify(elsewhere.id)), false);
@@ -1609,13 +1612,7 @@ test(
       assert.equal((await store.viewer(nurse)).access.role, "community");
       // A change that looked up its role just before the revoke is stopped inside the lock.
       await assert.rejects(
-        store.command(
-          nurse,
-          randomUUID(),
-          999,
-          { type: "FLAG_BED_RELEASE", role: "ward", admissionId: elsewhere.id },
-          { view: nurseView },
-        ),
+        store.command(nurse, randomUUID(), 999, otherWardRelease, { view: nurseView }),
         /role-ended/,
       );
       assert.equal((await store.revokeAccess(adminView, nurseView.membershipId)).status, 404);
@@ -2676,6 +2673,7 @@ const contactReferral = () => ({
     reasonForReferral: "Synthetic referral for assessment",
     legalStatus: "Voluntary",
     riskFlags: [],
+    noKnownRisks: true,
     medicalClearance: {
       cleared: false,
       expectedAt: "2026-10-07T18:00+08:00",
@@ -2786,6 +2784,7 @@ test(
           reasonForReferral: "Synthetic referral for assessment",
           legalStatus: "Voluntary",
           riskFlags: [],
+          noKnownRisks: true,
           medicalClearance: {
             cleared: false,
             expectedAt: "2026-10-07T18:00+08:00",

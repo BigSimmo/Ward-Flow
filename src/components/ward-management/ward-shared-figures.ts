@@ -243,6 +243,11 @@ function notWaitingReason(movement: Movement): NotWaitingReason | null {
   return "in_transit";
 }
 
+/** Same ED transit population as the board and Waiting headline. */
+export function isEdInTransit(movement: Movement): boolean {
+  return notWaitingReason(movement) === "in_transit";
+}
+
 export type WaitingSplit = {
   /** Everybody on the list. */
   listed: number;

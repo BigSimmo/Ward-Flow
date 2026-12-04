@@ -74,10 +74,11 @@ export const outcomeLabels = {
   accepted: "Accepted",
   partial: "Partly accepted",
   denied: "Refused",
-  stale: "Stale request",
+  stale: "Record changed before the request was saved",
 } as const;
 export const reasonLabels: Record<AuditEvent["reasonCode"], string> = {
   none: "None",
+  "late-post-downtime": "Late post-downtime entry",
   role: "Role not permitted",
   scope: "Outside permitted scope",
   "missing-or-inaccessible": "Missing or inaccessible record",

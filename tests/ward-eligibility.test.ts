@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  adjustSexMix,
   eligibility,
+  genderEligibility,
+  legalStatusMismatchWarning,
   referralEligibility,
   requiresAuthorisedDestination,
+  sexDesignationAccepts,
+  wardAddressings,
 } from "../src/components/ward-management/ward-eligibility";
 import type { LegalStatus, Movement, Referral, Unit } from "../src/components/ward-management/ward-model";
 import { NOW_ANCHOR, unitById } from "../src/components/ward-management/ward-sites";
@@ -139,6 +144,34 @@ describe("authorisation", () => {
 });
 
 describe("clinical and operational gates", () => {
+  it("keeps ward and community referral destinations distinct", () => {
+    const request = referral();
+    const ward = request.destinations[0]!;
+    const community: Referral["destinations"][number] = {
+      destination: { kind: "community_team", teamName: "Albany Community Mental Health" },
+      state: "queued",
+    };
+    expect(wardAddressings({ ...request, destinations: [community, ward] })).toEqual([ward]);
+  });
+
+  it("warns only when the accepted bed need disagrees with the chosen legal status", () => {
+    expect(legalStatusMismatchWarning(false, "Voluntary")).toBeNull();
+    expect(legalStatusMismatchWarning(true, "Voluntary")).toContain("Check legal status");
+  });
+
+  it("keeps occupancy above or at zero and limits a change to the named count", () => {
+    const mix = { Female: 0, Male: 1 };
+    expect(adjustSexMix(mix, "Female", -1)).toEqual(mix);
+    expect(adjustSexMix(mix, "Female", 1)).toEqual({ Female: 1, Male: 1 });
+  });
+
+  it("retains the undesignated compatibility for both recorded sexes and non-binary gender", () => {
+    expect(sexDesignationAccepts("Undesignated", "Female")).toBe(true);
+    expect(sexDesignationAccepts("Undesignated", "Male")).toBe(true);
+    expect(genderEligibility({ gender: "Non-binary" }, unit()).pass).toBe(true);
+    expect(genderEligibility({ gender: "Non-binary" }, unit({ sexDesignation: "Female only" })).pass).toBe(false);
+  });
+
   it("refuses a cohort mismatch", () => {
     const verdict = eligibility(movement({ cohort: "Older adult" }), unit({ cohort: "Adult" }), NOW);
     const cohortGate = verdict.gates.find((gate) => gate.gate === "cohort");
@@ -428,6 +461,20 @@ describe("forensic, on the movement path", () => {
 });
 
 describe("security gate — a mixed ward's locked beds are reachable", () => {
+  it("keeps a ward with zero ready beds suitable for a secure referral while withholding immediate placement", () => {
+    const candidate = unit({ lockedBeds: 1, allocatableLocked: 1 });
+    const request = referral();
+    const destination = request.destinations[0]?.destination;
+    if (destination?.kind !== "psychiatric_ward") throw new Error("Fixture must ask for a ward.");
+    for (const ready of [0, 1]) {
+      const { gates } = referralEligibility(request, destination, candidate, NOW, () => ready);
+      expect(gates.find(({ gate }) => gate === "security")?.pass).toBe(true);
+      expect(gates.find(({ gate }) => gate === "locked_bed_free")?.pass).toBe(ready === 1);
+      expect(gates.find(({ gate }) => gate === "allocatable_bed")?.pass).toBe(ready === 1);
+      expect(gates.find(({ gate }) => gate === "specialling")?.detail).toContain("not recorded");
+    }
+  });
+
   // ⚠️ THE DEFECT THIS FIXES. Before 2026-09-04 the gate read
   //   `movement.security === "Open" || unit.security === "Secure"`
   // so a ward with locked beds but recorded as Open failed every Secure patient.

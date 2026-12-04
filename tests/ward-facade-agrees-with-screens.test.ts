@@ -437,37 +437,29 @@ const READERS: Record<ShellFigureId, ScreenReader> = {
       return Number(counts[0][1]);
     },
   },
-  /**
-   * The Waiting screen's "Attention" register tab, whose count is the severe causes across the
-   * network (`delays-screen.tsx`: `delayGroups(...)` filtered to `SEVERE_CAUSES`).
-   *
-   * ⚠️ **RE-POINTED 31 Oct 2026 (round-8 redesign).** This used to sum the severe rows in the table.
-   * The table now folds "Under 8 hours" and shows only the first four of "8 to 24 hours", so a
-   * severe person in a folded band is not in the markup at all and a row count reads short. The
-   * Attention tab is the one place the page prints the whole figure. The visible severe rows are
-   * still read, and may never exceed it.
-   */
+  /** The Waiting screen counts the pinned Act now group and displays severe transit rows separately (D-343). */
   delaysNeedingAttention: {
     screen: "Delays",
     component: DelaysScreen,
     read: (markup) => {
       const document = new JSDOM(markup).window.document;
-      // r10 (28 Nov 2026): the Attention tab is gone; the "Needs attention" group heading carries the
-      // whole figure ("Needs attention, 2, form due soon or no suitable bed, act first").
       const group = document.querySelector<HTMLElement>("[data-testid='delays-attention-group']");
-      expect(group, "the Waiting screen rendered no Needs attention group").not.toBeNull();
+      expect(group, "the Waiting screen rendered no Act now group").not.toBeNull();
       const label = (group!.getAttribute("aria-label") ?? "").replace(/\s+/gu, " ").trim();
       const match = /^Act now, (\d+),/u.exec(label);
-      expect(match, `the Needs attention group must read its name then its count, and reads "${label}"`).not.toBeNull();
+      expect(match, `the Act now group must read its name then its count, and reads "${label}"`).not.toBeNull();
       const count = Number(match![1]);
-      const visibleSevere = [...document.querySelectorAll<HTMLElement>("tr[data-severe='true']")].filter((row) =>
-        row.querySelector("[data-testid^='delays-select-']"),
+      const severeRow = "tr[data-severe='true']:has([data-testid^='delays-select-'])";
+      const visibleSevere = document.querySelectorAll(severeRow).length;
+      // Transit is the last group and shows all its rows. Its severe rows still count across the network.
+      const severeInTransit = document.querySelectorAll(
+        `tr:has([data-testid='delays-band-transit']) ~ ${severeRow}`,
       ).length;
       expect(
-        visibleSevere,
-        "the table shows more severe rows than the Needs attention group counts, so the two disagree on the page itself",
+        visibleSevere - severeInTransit,
+        "the table shows more severe rows outside transit than the Act now group counts",
       ).toBeLessThanOrEqual(count);
-      return count;
+      return count + severeInTransit;
     },
   },
   /**

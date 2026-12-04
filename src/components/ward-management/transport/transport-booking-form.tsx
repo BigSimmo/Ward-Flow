@@ -48,6 +48,7 @@ import {
   legalNowText,
   legalNowTransportStatus,
   minutesFromTimeInput,
+  quotedEtaNeedsReview,
   transportAnswersBlockedReason,
   transportAnswersMissing,
   transportAnswerWarnings,
@@ -577,6 +578,12 @@ export function TransportBookingForm({
           </div>
         )}
       </div>
+      {quotedEtaNeedsReview(estimatedAt, now) ? (
+        <p className={styles.warn} role="status">
+          <StatusGlyph tone="warning" size={9} />
+          Estimated arrival is more than 90 minutes away. Check the quoted time with the transport provider.
+        </p>
+      ) : null}
       {/* F-106 (A14-P2): with a pull time limit the warning can come and go as the time is picked
           (+30m), so its line is kept as an empty slot while it is not needed and nothing below moves. */}
       {record?.pullExpiresAt !== undefined ? (

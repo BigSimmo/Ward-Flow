@@ -858,8 +858,8 @@ export function HubScreen() {
               {attention.length === 0 ? (
                 <p className={styles.nothing}>
                   {deskSite !== undefined
-                    ? `No ward at ${deskSite.name} is reporting a stale bed count right now.`
-                    : "No ward is reporting a stale bed count right now."}
+                    ? `No ward at ${deskSite.name} has an overdue bed count.`
+                    : "No ward has an overdue bed count."}
                 </p>
               ) : (
                 <ul className={styles.queue}>

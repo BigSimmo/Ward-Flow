@@ -8,6 +8,11 @@ describe("codes on screen are spelt out", () => {
   it("names a hospital site and a health service from the app's own lists", () => {
     expect(codeName("SCGH")).toBe("Sir Charles Gairdner Hospital");
     expect(codeName("WACHS")).toBe("WA Country Health Service");
+    expect(codeName("SJGS")).toBe("St John of God Subiaco Hospital");
+    expect(codeName("SJGM")).toBe("St John of God Midland Public Hospital");
+    expect(codeName("PSP")).toBe("Personal support person");
+    expect(codeName("MHAS")).toBe("Mental Health Advocacy Service");
+    expect(codeName("PIR")).toBe("Post-incident review");
     expect(codeName("ED")).toBeUndefined();
     expect(codeName("XYZ")).toBeUndefined();
   });

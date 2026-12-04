@@ -5,6 +5,7 @@
  * Nothing here blocks a step. A check that is not met is shown as a warning, and a person who goes
  * ahead records which checks were open and a coded reason (`TransportException`).
  */
+import { CLINICAL_VALUES } from "./ward-clinical-values";
 import { cadNumberProblem, providerNeedsCadNumber } from "@/components/ward-management/ward-cad-number";
 import {
   minuteOfDay as boardMinuteOfDay,
@@ -126,6 +127,16 @@ export function holdEndsBeforeEta(
   const holdEnd = movement.pullExpiresAt;
   if (holdEnd === undefined || etaAt === undefined) return undefined;
   return etaAt > holdEnd ? holdEnd : undefined;
+}
+
+/** A long quoted ETA needs a check with the provider, without refusing the booking. */
+export function quotedEtaNeedsReview(etaAt: Instant | undefined, now: Instant): boolean {
+  return (
+    etaAt !== undefined &&
+    Number.isFinite(etaAt) &&
+    Number.isFinite(now) &&
+    etaAt - now > CLINICAL_VALUES.quotedEtaReview.value
+  );
 }
 
 /* ------------------------------------------------------------------ collection */

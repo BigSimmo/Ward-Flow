@@ -336,7 +336,7 @@ describe("Governance phone audit fixes (13 Oct 2026)", () => {
   it("names the category and UMRN on each row, filters from the hero, lists reviewed events and opens a site's gaps", () => {
     withPhone(() => {
       const list = screen.getByRole("region", { name: "Waiting for review" });
-      expect(list).toHaveTextContent("Legal status · Stale request");
+      expect(list).toHaveTextContent("Legal status · Record changed before the request was saved");
       expect(list.textContent ?? "").toMatch(/ · UM\d+/);
       const overrides = screen.getByTestId("wf-phone-hero-figure-override");
       fireEvent.click(overrides);

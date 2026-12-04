@@ -17,7 +17,7 @@
 // the reducer from one of a handful of decisions, so hand-building two notices (one read, one not)
 // isolates the assertions to `ward-bar.tsx`'s own rendering and dispatch, not to reaching that state
 // through a real event sequence.
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -42,6 +42,7 @@ vi.mock("@/components/ward-management/ward-flow-provider", async (importOriginal
   };
 });
 
+import { openActivityPanel } from "@/components/ward-management/shell/ward-activity-panel-store";
 import { NextBar as WardBar } from "@/components/ward-management/shell-next/next-bar";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { activeWardNetwork, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -105,6 +106,21 @@ describe("Item 48, Q2 — the Activity panel's Mark read control", () => {
         setTimeout(() => cb(Date.now()), 0) as unknown as number) as typeof window.requestAnimationFrame;
       window.cancelAnimationFrame = ((id: number) =>
         clearTimeout(id as unknown as ReturnType<typeof setTimeout>)) as typeof window.cancelAnimationFrame;
+    }
+  });
+
+  it.each([true, false])("opens the activity address on the desk's appropriate tab (unread=%s)", async (unread) => {
+    const original = mockContext.notices;
+    try {
+      mockContext.notices = unread ? [UNREAD_NOTICE] : [READ_NOTICE];
+      render(<WardBar />);
+      act(() => openActivityPanel({ tab: "notices-if-unread" }));
+      const sheet = await screen.findByTestId("ward-bar-activity-sheet");
+      const expected = unread ? /Notices/u : /Changes/u;
+      expect(within(sheet).getByRole("tab", { name: expected }).getAttribute("aria-selected")).toBe("true");
+      expect(dispatch).not.toHaveBeenCalled();
+    } finally {
+      mockContext.notices = original;
     }
   });
 

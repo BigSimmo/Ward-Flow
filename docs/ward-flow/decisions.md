@@ -354,6 +354,11 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-338](#d-338-reliability-audit-rulings-overnight-alerts-board-clean-up-night-shift-day-stale-referrals-idle-lock-2-december-2026)                                      | Reliability audit rulings: overnight alerts, board clean-up, night-shift day, stale referrals, idle lock      | Active                                           |
 | [D-339](#d-339-outage-phone-alert-privacy-label-discharge-date-and-bed-meeting-rulings-1-december-2026)                                                                  | Outage, phone alert, privacy label, discharge date and bed meeting rulings                                    | Active                                           |
 | [D-340](#d-340-the-wa-mental-health-act-time-limit-table-is-signed-off-3-december-2026)                                                                                  | The WA Mental Health Act time-limit table is signed off                                                       | Active                                           |
+| [D-341](#d-341-keep-sex-and-bed-matching-gender-independent-3-december-2026)                                                                                             | Keep sex and bed-matching gender independent                                                                  | Active                                           |
+| [D-342](#d-342-keep-global-search-on-find-and-one-help-entry-in-the-header-3-december-2026)                                                                              | Keep global search on Find and one Help entry in the header                                                   | Active, design approval pending                  |
+| [D-343](#d-343-count-people-in-transit-separately-from-people-waiting-in-ed-3-december-2026)                                                                             | Count people in transit separately from people waiting in ED                                                  | Active                                           |
+| [D-344](#d-344-move-the-privacy-navigation-entry-to-about-or-settings-3-december-2026)                                                                                   | Move the Privacy navigation entry to About or Settings                                                        | Active, design approval pending                  |
+| [D-345](#d-345-require-a-reason-for-late-post-downtime-seclusion-and-restraint-entries-3-december-2026)                                                                  | Require a reason for late post-downtime seclusion and restraint entries                                       | Active                                           |
 
 ---
 
@@ -3670,4 +3675,26 @@ D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 - **Why:** D-332 built the amber and red rows on typed end times and left the table unconfirmed until a clinician checked it against the Act.
 - **Boundary:** D-70 and D-93 stand: BedChart still shows typed times only and never calculates an end time from this table. Two rows stay marked unverified in the table itself (1d, the time limit for making a referral under s40, and 7c, the deadline to notify the Tribunal); the sign-off does not turn them into verified figures. Real data still needs separate clinical, privacy and legal review.
 
-The next free number is D-341. D-334 is claimed by open PR #1767. D-335 is claimed by open PR #1767. D-336 is claimed by open PR #1767. D-337 is claimed by open PR #1767.
+## D-341. Keep sex and bed-matching gender independent (3 December 2026)
+
+Josh's instruction for A4–A8 was “Honour all locked decisions (A1-A9) and preserved rulings (especially D-309 no transport legal-status prefill and D-290 Triage form hold).”
+
+Reading of A4 in the 3 December audit execution plan. Gender drives bed matching under D-313. Add patient shows Gender beside Sex and offers “Not yet recorded”. Entering either field leaves the other for staff to record. Josh subsequently asked to “defer the design changes for now please until I approve”. The visual form change awaits that review.
+
+## D-342. Keep global search on Find and one Help entry in the header (3 December 2026)
+
+Reading of A5 in the 3 December audit execution plan, under Josh's instruction quoted in D-341. Search BedChart and its keyboard shortcuts remain available on Find. Keep Help in the header and remove the duplicate rail entry. This navigation change awaits Josh's design review.
+
+## D-343. Count people in transit separately from people waiting in ED (3 December 2026)
+
+Reading of A6 in the 3 December audit execution plan, under Josh's instruction quoted in D-341. The Waiting in ED total and its list exclude people already in transit. Show that group separately and preserve the wider Open ED movements measure under D-268.
+
+## D-344. Move the Privacy navigation entry to About or Settings (3 December 2026)
+
+Reading of A7 in the 3 December audit execution plan, under Josh's instruction quoted in D-341. Keep the existing Privacy page and move its navigation entry out of clinical reports and reference. The navigation change awaits Josh's design review.
+
+## D-345. Require a reason for late post-downtime seclusion and restraint entries (3 December 2026)
+
+Reading of A8 in the 3 December audit execution plan, under Josh's instruction quoted in D-341. Staff recording a seclusion or restraint start or end more than 24 hours after the event must select “Late post-downtime entry”. Retain that reason on the audit record alongside the event and entry times. The existing rules apply at exactly 24 hours.
+
+The next free number is D-346.

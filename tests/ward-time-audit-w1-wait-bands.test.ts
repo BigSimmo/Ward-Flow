@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import type { Movement } from "@/components/ward-management/ward-model";
+import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
+import { isEdInTransit } from "@/components/ward-management/ward-shared-figures";
 
 /**
  * Time audit T8 (13 Nov 2026): the Delays "Past 24 hours" band reads the long-wait value
@@ -13,8 +17,8 @@ vi.mock("@/components/ward-management/ward-operational-defaults", async (importO
 
 const { WAIT_BANDS } = await import("@/components/ward-management/delays/wait-bands");
 
-const bandsFor = (waited: number) =>
-  WAIT_BANDS.filter((band) => band.test({ waited } as Parameters<(typeof band)["test"]>[0])).map((band) => band.id);
+const bandsFor = (movement: Movement, waited: number) =>
+  WAIT_BANDS.filter((band) => band.test({ movement, waited })).map((band) => band.id);
 
 describe("Delays wait bands follow the long-wait value (T8)", () => {
   it("titles the top band from the value", () => {
@@ -22,8 +26,12 @@ describe("Delays wait bands follow the long-wait value (T8)", () => {
   });
 
   it("puts every wait in exactly one band, with the top band starting at the value", () => {
-    expect(bandsFor(25 * 60)).toEqual(["over8"]);
-    expect(bandsFor(30 * 60)).toEqual(["over24"]);
-    expect(bandsFor(30 * 60 - 1)).toEqual(["over8"]);
+    const movements = seedWardFlowState().movements;
+    const waiting = movements.find(isWaitingInEd)!;
+    const inTransit = movements.find(isEdInTransit)!;
+    expect(bandsFor(waiting, 25 * 60)).toEqual(["over8"]);
+    expect(bandsFor(waiting, 30 * 60)).toEqual(["over24"]);
+    expect(bandsFor(waiting, 30 * 60 - 1)).toEqual(["over8"]);
+    expect(bandsFor(inTransit, 30 * 60)).toEqual(["transit"]);
   });
 });

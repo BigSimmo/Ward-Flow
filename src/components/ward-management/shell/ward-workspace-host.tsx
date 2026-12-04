@@ -238,6 +238,7 @@ function ExecutiveWorkspace({
       now={displayLifetime.now}
       controls={{
         executive: true,
+        archiveCutShort: ready && selected?.archiveCutShort === true,
         // The first report is still on its way: screens say "Loading the executive view…".
         loading: current === null && (connection.connecting === true || connection.status === "loading"),
         paused: held !== null,

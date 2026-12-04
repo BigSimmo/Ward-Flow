@@ -35,6 +35,7 @@ function intakeWith(charts: ReturnType<typeof intakeCharts>, documents = false):
     reasonForReferral: "Synthetic reason",
     legalStatus: "Voluntary",
     riskFlags: [],
+    noKnownRisks: true,
     medicalClearance: { cleared: true },
     triageAndRampCompleted: false,
     ...charts,

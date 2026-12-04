@@ -95,7 +95,7 @@ See also [`ward-flow/SCREEN-MAP.md`](ward-flow/SCREEN-MAP.md), which pairs each 
 - `/` - Redirects to `/bedchart`. Source: `src/app/page.tsx`.
 - `/bedchart` - Redirects to `/bedchart/movements`. Source: `src/app/bedchart/page.tsx`.
 - `/bedchart/command` - Redirects to `/bedchart`. Source: `src/app/bedchart/command/page.tsx`.
-- `/bedchart/community` - Redirects to `/bedchart/hub/catchments`. Source: `src/app/bedchart/community/page.tsx`.
+- `/bedchart/community` - Redirects to `/bedchart/hub?tab=teams`. Source: `src/app/bedchart/community/page.tsx`.
 - `/bedchart/constellation` - Redirects to `/bedchart`. Source: `src/app/bedchart/constellation/page.tsx`.
 - `/bedchart/escalation` - Redirects to `/bedchart/waiting`. Source: `src/app/bedchart/escalation/page.tsx`.
 - `/bedchart/exceptions` - Redirects to `/bedchart/waiting`. Source: `src/app/bedchart/exceptions/page.tsx`.

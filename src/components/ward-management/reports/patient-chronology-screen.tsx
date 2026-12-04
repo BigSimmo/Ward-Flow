@@ -1,5 +1,6 @@
 "use client";
 
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { downloadBlob } from "@/components/ward-management/ward-download";
 
@@ -373,7 +374,7 @@ export function PatientChronologyScreen({ initialPatientId }: { initialPatientId
     <Hero
       level={1}
       className={topTitle.hero}
-      eyebrow={<SrOnly>Reports · PIR chronology</SrOnly>}
+      eyebrow={<SrOnly>Reports · Post-incident review chronology</SrOnly>}
       title={
         <>
           Find a patient
@@ -611,8 +612,8 @@ export function PatientChronologyScreen({ initialPatientId }: { initialPatientId
                   Generated {formatInstant(now)}
                   <span className={phone.srOnly}>
                     {" "}
-                    · PIR chronology, {formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone })} · Synthetic
-                    demo data
+                    · Post-incident review chronology,{" "}
+                    {formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone })} · Synthetic demo data
                   </span>
                   <span className={styles.printOnlyInline} data-testid="ward-chronology-print-filter">
                     {" "}
@@ -887,7 +888,7 @@ export function PatientChronologyScreen({ initialPatientId }: { initialPatientId
         {chronology ? (
           <Hero
             level={1}
-            eyebrow="Reports · PIR chronology"
+            eyebrow={<SpelledCodes text="Reports · PIR chronology" />}
             title={name ?? "Patient chronology"}
             titleMeta={
               chronology ? <span className={umrnMissing ? styles.umrnMissing : styles.umrn}>{umrn}</span> : undefined

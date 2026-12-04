@@ -45,7 +45,8 @@ vi.mock("@/components/ward-management/ward-supabase-auth", async (importOriginal
         identity.signedOut += 1;
         this.userId = null;
       }
-      async signIn(email: string) {
+      async signIn(email: string, password: string) {
+        if (password === "incorrect") throw new actual.WardAuthError("credentials", "Incorrect credentials");
         identity.actor = email;
         this.userId = email;
       }
@@ -337,6 +338,21 @@ describe("referral memory belongs to the signed-in person", () => {
     fireEvent.click(screen.getByRole("button", { name: "New referral probe" }));
     expect(screen.getByLabelText(/Reason for referral/)).toHaveValue("Synthetic account A unsent story");
     expect(identity.signedOut).toBe(0);
+  });
+
+  it.each([true, false])("checks draft ownership after idle-lock authentication (same account %s)", async (same) => {
+    const { result } = renderHook(() => useWardSupabaseShared(true));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    const draft = { story: "Synthetic idle-lock draft" };
+    keepReferralDraft(draft);
+    act(() => result.current.signOut("Idle lock"));
+    await waitFor(() => expect(identity.signedOut).toBe(1));
+    expect(readKeptReferralDraft()).toBe(draft);
+    await act(() => result.current.credentials.signIn(identity.actor, "incorrect"));
+    expect(readKeptReferralDraft()).toBe(draft);
+    const nextAccount = same ? identity.actor : "synthetic-account-b";
+    await act(() => result.current.credentials.signIn(nextAccount, "synthetic-password"));
+    expect(readKeptReferralDraft()).toBe(same ? draft : null);
   });
 
   it("retains same-account memory when a password update reconnects its client", async () => {

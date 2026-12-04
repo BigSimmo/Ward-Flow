@@ -767,7 +767,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "chips",
           HERO_NEXT,
           "What needs you first",
-          "This line says what needs you first, such as how many need a person now. Its button shows just those in the list below. Checking, under it, names any stale bed count or ward not reporting.",
+          "This line says what needs you first, such as how many need a person now. Its button shows just those in the list below. Checking, under it, names any bed count that needs updating or ward that has not reported.",
         ),
         step(
           "Your daily work",

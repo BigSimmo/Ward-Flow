@@ -20,6 +20,8 @@ describe("D-332 item 4: risk answer", () => {
   });
   it("needs a tick or No known risks, and the two exclude each other", () => {
     expect(riskAnswered({ aggression: false })).toBe(false);
+    expect(riskAnswered({ oldDraftFlag: true })).toBe(false);
+    expect(riskAnswered({ oldDraftFlag: true, aggression: true })).toBe(true);
     const none = toggleRiskDraft({ aggression: true, suicide: false }, NO_KNOWN_RISKS_KEY);
     expect(none).toEqual({ aggression: false, suicide: false, noKnownRisks: true });
     expect(riskAnswered(none)).toBe(true);
