@@ -2,7 +2,7 @@
  * Item 7 (Josh approved 4 Dec 2026): the oldest browsers BedChart supports. Written down in
  * docs/testing.md ("Supported browsers"). A browser below these gets a plain note, never a block.
  */
-export const BROWSER_FLOOR_TEXT = "Chrome or Edge 111, Safari 16.4, Firefox 128";
+const BROWSER_FLOOR_TEXT = "Chrome or Edge 111, Safari 16.4, Firefox 128";
 
 export const BROWSER_TOO_OLD_NOTICE = `This browser is too old for BedChart, so some screens may not look or work right. Use ${BROWSER_FLOOR_TEXT}, or newer.`;
 
