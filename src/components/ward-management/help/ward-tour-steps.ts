@@ -847,7 +847,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
         ),
         phoneCreate("New referral, New triage, Record a delay, Update a bed and Add patient"),
         phoneDock(
-          "My ward, Referrals, Alerts and Coming and going. Handover, the sheet you pass to the next nurse in charge, is in the menu.",
+          "My ward, Referrals, Alerts and Movements. Handover, the sheet you pass to the next nurse in charge, is in the menu.",
         ),
         step(
           "Finding your way",

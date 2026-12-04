@@ -92,7 +92,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
     homeName: "My ward",
     summary: "You run your own ward's beds and answer the referrals sent to it.",
     startsAt:
-      "My ward is your home: the bed board, this shift's jobs and Awaiting your answer. Your menu holds Coming and going, Referrals to answer and Handover. On a desktop, Open on TV in the ward's toolbar opens a read only screen for the ward's own TV.",
+      "My ward is your home: the bed board, this shift's jobs and Awaiting your answer. Your menu holds Movements, Referrals to answer and Handover. On a desktop, Open on TV in the ward's toolbar opens a read only screen for the ward's own TV.",
     jobs: [
       {
         job: "Confirm your beds",
@@ -300,23 +300,24 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
     ],
   },
   admin: {
-    homeName: "Settings",
+    homeName: "Governance",
     summary: "You give staff access to the right desk and place. You never see patients.",
-    startsAt: "Settings is your home, where access is managed.",
+    startsAt:
+      "Governance is your home, where overrides and refused actions wait for review. Access is managed in Settings.",
     jobs: [
-      { job: "Answer a request", how: `Press ${GIVE_FOR} or Decline.`, go: "home" },
+      { job: "Answer a request", how: `Press ${GIVE_FOR} or Decline.`, go: "settings#access" },
       {
         job: "Give a role",
         howTo: "give-access",
         how: "Choose the person, one desk and one place, then Give role. Every grant has an end date.",
-        go: "home",
+        go: "settings#access",
       },
       {
         job: "Cover",
         how: "Use Give cover only for someone who already holds a ward or ED role, and End cover when done.",
-        go: "home",
+        go: "settings#access",
       },
-      { job: "Remove access", how: "Press Remove when a person changes job or leaves.", go: "home" },
+      { job: "Remove access", how: "Press Remove when a person changes job or leaves.", go: "settings#access" },
     ],
     limits: [
       "You cannot open patient records, referrals or bed boards.",
