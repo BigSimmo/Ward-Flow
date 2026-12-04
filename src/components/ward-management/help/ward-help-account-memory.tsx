@@ -59,11 +59,11 @@ const lists = (value?: Partial<Record<keyof Lists, unknown>> | null): Lists => (
   whatsNew: strings(value?.whatsNew),
 });
 
-function readUnsent(): Record<string, Partial<Lists>> {
+function readUnsent(): Record<string, Partial<AccountHelpMemory>> {
   try {
     const value: unknown = JSON.parse(read(UNSENT_KEY) ?? "{}");
     return typeof value === "object" && value !== null && !Array.isArray(value)
-      ? (value as Record<string, Partial<Lists>>)
+      ? (value as Record<string, Partial<AccountHelpMemory>>)
       : {};
   } catch {
     return {};
@@ -71,7 +71,7 @@ function readUnsent(): Record<string, Partial<Lists>> {
 }
 
 /** Records what this account still lacks of the marks made for it on this device. */
-function keepUnsent(actorId: string, missing: Partial<Lists> | null): void {
+function keepUnsent(actorId: string, missing: Partial<AccountHelpMemory> | null): void {
   const all = readUnsent();
   if (missing) all[actorId] = missing;
   else delete all[actorId];
@@ -145,11 +145,14 @@ export function WardHelpAccountMemory() {
     let live = true;
     // Existing marks have no account provenance; never import them into a signed-in account. Marks
     // this account made here whose save has not succeeded are its own, so they stay to be sent.
-    const beforeSignIn = lists(missingFromAccount(deviceHelpMemory(), lists(readUnsent()[actorId])));
+    const unsent = readUnsent()[actorId];
+    const beforeSignIn = lists(missingFromAccount(deviceHelpMemory(), lists(unsent)));
     // What the account is known to hold, so a save sends only what is new to it.
     let account: AccountHelpMemory | null = null;
     let applying = false;
-    let tipsChanged = false;
+    let pendingChoice = typeof unsent?.tipsOff === "boolean" ? unsent.tipsOff : null;
+    let saving = false;
+    let queued = false;
     let timer: number | undefined;
     // N36: stored when the mark is made, so a teardown before the debounced save cannot lose it.
     const recordUnsent = () => {
@@ -157,39 +160,45 @@ export function WardHelpAccountMemory() {
         lists(missingFromAccount(deviceHelpMemory(), beforeSignIn)),
         account ?? lists(),
       );
-      keepUnsent(actorId, missing);
-      return missing;
+      const body = pendingChoice === null ? missing : { ...missing, tipsOff: pendingChoice };
+      keepUnsent(actorId, body);
+      return body;
     };
     const send = () => {
       timer = undefined;
-      if (!live) return;
-      const missing = recordUnsent();
-      if (!account) return;
-      const body: Record<string, unknown> = { ...missing };
-      if (tipsChanged) {
-        const choice = helpTipsChoice();
-        if (choice !== null && choice !== account.tipsOff) body.tipsOff = choice;
-        tipsChanged = false;
+      if (!live || !account) return;
+      if (saving) {
+        queued = true;
+        return;
       }
-      if (Object.keys(body).length === 0) return;
-      // #1426: a tips choice whose save fails goes again with the next save.
-      const tipsSent = "tipsOff" in body;
-      call(body).then(
-        (reply) => {
-          const held = accountHelpReply(reply);
-          if (!held) return;
-          keepUnsent(actorId, missingFromAccount(lists(readUnsent()[actorId]), held));
-          if (live) account = held;
-        },
-        () => {
-          // The device keeps its copy; another mark during this account session retries the save.
-          if (tipsSent) tipsChanged = true;
-        },
-      );
+      const body = recordUnsent();
+      if (!body) return;
+      const sentChoice = pendingChoice;
+      saving = true;
+      call(body)
+        .then(
+          (reply) => {
+            const held = accountHelpReply(reply);
+            if (!live || !held) return;
+            account = held;
+            if (pendingChoice === sentChoice && held.tipsOff === sentChoice) pendingChoice = null;
+            recordUnsent();
+          },
+          () => {
+            // The next Help change or remount retries the account's unacknowledged changes.
+          },
+        )
+        .finally(() => {
+          saving = false;
+          if (queued && live) {
+            queued = false;
+            send();
+          }
+        });
     };
     const later = (event: Event) => {
       if (applying || fromAccount(event)) return;
-      if (event.type === HELP_TIPS_CHANGED_EVENT) tipsChanged = true;
+      if (event.type === HELP_TIPS_CHANGED_EVENT) pendingChoice = helpTipsChoice();
       recordUnsent();
       if (timer === undefined) timer = window.setTimeout(send, SEND_AFTER_MS);
     };
@@ -202,7 +211,7 @@ export function WardHelpAccountMemory() {
         if (held) {
           applying = true;
           try {
-            applyAccountHelpMemory(held);
+            applyAccountHelpMemory({ ...held, tipsOff: pendingChoice ?? held.tipsOff });
           } finally {
             applying = false;
           }

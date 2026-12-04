@@ -125,12 +125,15 @@ describe("Help remembered by account", () => {
       );
     const failing = vi.fn(async (body?: Record<string, unknown>) => {
       if (body) throw new Error("Saved history could not be saved");
-      return account();
+      return account({ tipsOff: true });
     });
     const first = render(tree("synthetic-account-a", failing));
     await waitFor(() => expect(failing).toHaveBeenCalledTimes(1));
     vi.useFakeTimers();
-    act(() => markTourSeen("ed"));
+    act(() => {
+      markTourSeen("ed");
+      setHelpTipsOff(false);
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_000);
     });
@@ -138,16 +141,18 @@ describe("Help remembered by account", () => {
     first.unmount();
     vi.useRealTimers();
     // Another account on this device never receives the unsaved mark.
-    const other = vi.fn(async () => account());
+    const other = vi.fn(async () => account({ tipsOff: true }));
     const second = render(tree("synthetic-account-b", other));
     await waitFor(() => expect(other).toHaveBeenCalledTimes(1));
     second.unmount();
     expect(other).toHaveBeenCalledTimes(1);
     // The same account, reconnected, sends it.
-    const working = vi.fn(async (body?: Record<string, unknown>) => account(body));
+    const working = vi.fn(async (body?: Record<string, unknown>) => account(body ?? { tipsOff: true }));
     render(tree("synthetic-account-a", working));
     await waitFor(() => expect(working).toHaveBeenCalledTimes(2));
-    expect(working.mock.calls[1]?.[0]).toEqual({ tours: ["ed"] });
+    expect(working.mock.calls[1]?.[0]).toEqual({ tours: ["ed"], tipsOff: false });
+    expect(helpTipsOff()).toBe(false);
+    expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
   });
 
   it("#1426: retries a tips choice whose save failed with the next mark", async () => {
@@ -171,6 +176,32 @@ describe("Help remembered by account", () => {
     });
     expect(call).toHaveBeenCalledTimes(3);
     expect(call.mock.calls[2]?.[0]).toEqual({ tours: ["ed"], tipsOff: true });
+  });
+
+  it("keeps the latest tips choice when an earlier save is still in flight", async () => {
+    let acknowledge!: (value: ReturnType<typeof account>) => void;
+    const call = vi.fn(async (body?: Record<string, unknown>) => {
+      if (body?.tipsOff === true)
+        return new Promise<ReturnType<typeof account>>((done) => {
+          acknowledge = done;
+        });
+      return account(body ?? { tipsOff: false });
+    });
+    mount(call);
+    await waitFor(() => expect(call).toHaveBeenCalledTimes(1));
+    vi.useFakeTimers();
+    act(() => setHelpTipsOff(true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    act(() => setHelpTipsOff(false));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(call).toHaveBeenCalledTimes(2);
+    await act(async () => acknowledge(account({ tipsOff: true })));
+    expect(call.mock.calls[2]?.[0]).toEqual({ tipsOff: false });
+    expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
   });
 
   it("does not upload a device tips choice made before sign-in", async () => {
