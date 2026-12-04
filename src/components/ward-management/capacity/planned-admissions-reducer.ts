@@ -408,6 +408,13 @@ export function reducePlannedAdmissionEvent(
           (planned) =>
             planned.state === "booked" &&
             planned.patientId === null &&
+            // Only a repeat of the same send: unchanged, from the same desk, within two minutes. A
+            // distinct booking that happens to share every detail later on is kept.
+            planned.changeCount === 0 &&
+            event.now - planned.bookedAt >= 0 &&
+            event.now - planned.bookedAt <= 2 &&
+            planned.bookedBy === WARD_FLOW_ROLE_LABELS[event.role] &&
+            planned.gender === gender &&
             planned.initials === initials &&
             planned.unitId === event.unitId &&
             planned.expectedArrivalAt === event.expectedArrivalAt &&

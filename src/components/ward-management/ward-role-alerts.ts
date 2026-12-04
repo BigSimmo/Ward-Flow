@@ -44,13 +44,25 @@ const recent = (at: Instant | null | undefined, now: Instant) =>
 export function jobAlerts(state: Pick<WardFlowState, "movements">, now?: Instant): RoleAlert[] {
   return state.movements.flatMap((movement) => {
     const job = movement.transport;
-    if (job === undefined || job.arrivedAt !== undefined) return [];
+    // CANCEL_TRANSPORT removes the job and keeps only an unwind record, so an ordinary cancel is
+    // read from there: each recent one is its own "ended" id.
+    const cancelled: RoleAlert[] =
+      now === undefined
+        ? []
+        : (movement.unwinds ?? [])
+            .filter((unwind) => unwind.kind === "transport_cancelled" && recent(unwind.at, now))
+            .map((unwind) => ({
+              id: `job:${movement.id}:ended:${fingerprint([unwind.transportId, unwind.at])}`,
+              kind: "job" as const,
+              movementId: movement.id,
+            }));
+    if (job === undefined || job.arrivedAt !== undefined) return cancelled;
     if (job.cancelledAt !== undefined) {
-      if (now === undefined || !recent(job.cancelledAt, now)) return [];
+      if (now === undefined || !recent(job.cancelledAt, now)) return cancelled;
       const ended = fingerprint([job.id, job.cancelledAt, job.stoppedAt]);
-      return [{ id: `job:${movement.id}:ended:${ended}`, kind: "job" as const, movementId: movement.id }];
+      return [...cancelled, { id: `job:${movement.id}:ended:${ended}`, kind: "job" as const, movementId: movement.id }];
     }
-    if (movement.closure !== undefined) return [];
+    if (movement.closure !== undefined) return cancelled;
     const booking = fingerprint([
       job.id,
       job.provider,
@@ -60,7 +72,7 @@ export function jobAlerts(state: Pick<WardFlowState, "movements">, now?: Instant
       job.formRequired,
       job.cadNumber,
     ]);
-    return [{ id: `job:${movement.id}:${booking}`, kind: "job" as const, movementId: movement.id }];
+    return [...cancelled, { id: `job:${movement.id}:${booking}`, kind: "job" as const, movementId: movement.id }];
   });
 }
 

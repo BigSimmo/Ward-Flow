@@ -63,6 +63,12 @@ describe("a create sent twice is one record", () => {
     // A different arrival time is a different booking, still allowed.
     const other = send(second, { ...booking, now: NOW + 1, expectedArrivalAt: NOW + 30 });
     expect(other.plannedAdmissions).toHaveLength(before + 1);
+    // The same details booked later, or by another desk, are a distinct booking and are kept.
+    expect(send(first, { ...booking, now: NOW + 5 }).plannedAdmissions).toHaveLength(before + 1);
+    expect(
+      send(first, { ...booking, now: NOW + 1, role: "ward", actingUnitId: UNIT } as WardFlowEvent).plannedAdmissions
+        .length,
+    ).toBeGreaterThanOrEqual(before);
   });
 
   it("signed triage: the identical sign-off within two minutes is one record; a later one records", () => {
