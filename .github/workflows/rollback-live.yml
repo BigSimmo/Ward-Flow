@@ -37,8 +37,11 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+    outputs:
+      target: ${{ steps.rollback.outputs.target }}
     steps:
       - name: Validate pause state, confirmation, and move live
+        id: rollback
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -51,8 +54,12 @@ jobs:
           [ "$REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected repository" >&2; exit 1; }
           [ "$CONFIRM_TEXT" = "ROLLBACK_LIVE" ] || { echo "Confirmation string mismatch; aborted." >&2; exit 1; }
           [ "${RELEASE_PAUSED:-}" = "true" ] || { echo "Set repository variable WARD_RELEASE_PAUSED=true before rolling back." >&2; exit 1; }
+          # Audit L3-3 (Josh's yes, 1 Dec 2026): only the workflow file on main may move live, and the
+          # target must be a release tag, never a branch that happens to share the name.
+          [ "${GITHUB_REF:-}" = "refs/heads/main" ] || { echo "Rollbacks run only from main (this run is on ${GITHUB_REF:-unknown})." >&2; exit 1; }
           [[ "$TAG_NAME" =~ ^live-[a-zA-Z0-9._-]+$ ]] || { echo "Invalid tag_name format: expected live-*" >&2; exit 1; }
-          target_sha="$(gh api "repos/$REPOSITORY/commits/$TAG_NAME" --jq .sha)"
+          gh api "repos/$REPOSITORY/git/ref/tags/$TAG_NAME" --jq .ref >/dev/null || { echo "No release tag named $TAG_NAME" >&2; exit 1; }
+          target_sha="$(gh api "repos/$REPOSITORY/commits/refs/tags/$TAG_NAME" --jq .sha)"
           [[ "$target_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Could not resolve commit SHA for $TAG_NAME" >&2; exit 1; }
           current_sha="$(gh api "repos/$REPOSITORY/git/ref/heads/live" --jq .object.sha)"
           [[ "$current_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Could not read the current live commit" >&2; exit 1; }
@@ -78,3 +85,62 @@ jobs:
           echo "## Live rollback completed" >> "$GITHUB_STEP_SUMMARY"
           echo "- Previous \`live\`: \`$current_sha\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- New \`live\`: \`$target_sha\` (\`$TAG_NAME\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "target=$target_sha" >> "${GITHUB_OUTPUT:-/dev/null}"
+
+  # Audit L3-4 (Josh's yes, 1 Dec 2026): after a rollback nothing checked that the site came back. The
+  # same keyless, read-only health check the daily release runs (its check-live job) reads each
+  # service's public health check until all three report the rolled-back commit, and raises the
+  # release-blocked issue if one never does. It holds no key or secret and writes only that issue.
+  check-live:
+    name: Check every service runs the rolled-back commit
+    needs: rollback
+    if: ${{ needs.rollback.result == 'success' && needs.rollback.outputs.target != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out the rolled-back commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.rollback.outputs.target }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Compare each service's build with live
+        timeout-minutes: 20
+        env:
+          LIVE_SHA: ${{ needs.rollback.outputs.target }}
+          DEMO_URL: https://ward-flow-production.up.railway.app
+          SHARED_URL: https://bedchart.com
+          BACKEND_URL: https://ward-flow-backend-production.up.railway.app
+        run: |
+          set -euo pipefail
+          [ "$GITHUB_REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected repository" >&2; exit 1; }
+          # No --allow-unchanged: a rollback must rebuild every service it moved back.
+          node scripts/ward-flow/post-release-check.mjs --build-ids --live-sha "$LIVE_SHA" \
+            --demo-url "$DEMO_URL" --shared-url "$SHARED_URL" --backend-url "$BACKEND_URL" \
+            --attempts 30 --out check-live.json
+      - name: Raise the release-blocked issue when a service is not on the rolled-back commit
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LABEL: release-blocked
+          OWNER: BigSimmo
+          LIVE_SHA: ${{ needs.rollback.outputs.target }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [ "$GH_REPO" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected repository" >&2; exit 1; }
+          failed="$(jq -r '.checks[] | select(.pass == false) | "- \(.name): \(.detail)"' check-live.json 2>/dev/null | cut -c1-200 | sed "s/\`/'/g" || true)"
+          [ -n "$failed" ] || failed="The check left no result. Open the run for its log."
+          body="$(printf '@%s Live was rolled back to %s, but not every service reported that commit on its health check within about 15 minutes. Run: %s\n\nWhat failed:\n\n%s\n\nCheck the service on Railway before telling staff the site is back.\n' \
+            "$OWNER" "${LIVE_SHA:0:7}" "$RUN_URL" "$failed")"
+          gh label create "$LABEL" --color D93F0B --description "The 6 am daily release did not move live" --force
+          open="$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --label "$LABEL" --title "Rollback did not land on every service: ${LIVE_SHA:0:7}" --body "$body"
+          fi
