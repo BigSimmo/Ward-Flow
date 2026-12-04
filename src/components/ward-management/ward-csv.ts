@@ -20,6 +20,7 @@ export type CsvProvenance = {
   readonly asAt: string;
   readonly scope: string;
   readonly period?: string;
+  readonly coverage?: string;
 };
 
 /** Metadata is separate from the unchanged data-column header and rows. */
@@ -29,6 +30,7 @@ function csvProvenanceLines(provenance: CsvProvenance): CsvText[][] {
     ["As at", provenance.asAt],
     ["Scope", provenance.scope],
     ["Period", provenance.period ?? "Recorded state as at snapshot"],
+    ...(provenance.coverage ? [["Coverage", provenance.coverage]] : []),
     [],
   ];
 }

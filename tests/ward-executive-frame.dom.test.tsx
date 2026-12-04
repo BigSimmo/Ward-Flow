@@ -42,7 +42,10 @@ import { seedWardFlowState } from "../src/components/ward-management/ward-flow-r
 import { WardFlowProvider } from "../src/components/ward-management/ward-flow-provider";
 import { wardPlaceLookup } from "../src/components/ward-management/ward-access-places";
 import { projectExecutiveReportingFoundation } from "../src/components/ward-management/statistics/executive-statistics-projector";
-import { ExecutiveStatisticsLivePreviewProvider } from "../src/components/ward-management/statistics/executive-statistics-context";
+import {
+  ExecutiveStatisticsLivePreviewProvider,
+  ExecutiveStatisticsProvider,
+} from "../src/components/ward-management/statistics/executive-statistics-context";
 import type { ExecutiveReportingFoundation } from "../src/components/ward-management/statistics/executive-statistics-contract";
 import { WardExecutiveChrome } from "../src/components/ward-management/shell/ward-executive-chrome";
 import {
@@ -81,16 +84,31 @@ beforeAll(() => {
 
 const identity = { source: "synthetic-executive-frame" };
 
-function openChrome() {
+function openChrome(archiveCutShort = false) {
+  const frame = (
+    <WardExecutiveChrome>
+      <main id="main-content">Synthetic report</main>
+    </WardExecutiveChrome>
+  );
+  const binding = { actorId: "synthetic-chrome", accessContext: "a".repeat(64), epoch: 0, revision: 1 };
   const chrome = (
     <WardShellPublicProvider
       value={{ places: executiveShellPlaces(report), placeLabel: "Statewide", now: 642, switchRole: vi.fn() }}
     >
-      <ExecutiveStatisticsLivePreviewProvider enabled identity={identity} projection={{ identity, data: report }}>
-        <WardExecutiveChrome>
-          <main id="main-content">Synthetic report</main>
-        </WardExecutiveChrome>
-      </ExecutiveStatisticsLivePreviewProvider>
+      {archiveCutShort ? (
+        <ExecutiveStatisticsProvider
+          binding={binding}
+          snapshot={{ binding, receivedAt: 100, expiresAt: 200, data: report }}
+          now={150}
+          controls={{ executive: true, paused: false, togglePause: null, archiveCutShort }}
+        >
+          {frame}
+        </ExecutiveStatisticsProvider>
+      ) : (
+        <ExecutiveStatisticsLivePreviewProvider enabled identity={identity} projection={{ identity, data: report }}>
+          {frame}
+        </ExecutiveStatisticsLivePreviewProvider>
+      )}
     </WardShellPublicProvider>
   );
   // The authenticated executive's own authority, as the workspace host gives it. The access admin
@@ -133,6 +151,15 @@ afterEach(() => {
 });
 
 describe("the executive chrome in the new frame", () => {
+  it("labels partial archive coverage before the figures and on the print footer", () => {
+    openChrome(true);
+    const warning = /Historical figures may be incomplete/;
+    const notice = screen.getAllByRole("status").find((entry) => warning.test(entry.textContent ?? ""));
+    expect(notice).toHaveAttribute("data-print-hide");
+    expect(screen.getByRole("main").compareDocumentPosition(notice!)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+    expect(screen.getByTestId("ward-print-footer")).toHaveTextContent(warning);
+  });
+
   it("honours the character-shortcut preference and leaves modified and typing keys alone", () => {
     openChrome();
     const before = document.documentElement.getAttribute("data-rail");

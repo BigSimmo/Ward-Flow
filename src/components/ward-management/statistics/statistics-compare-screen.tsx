@@ -53,7 +53,11 @@ import {
   redesignStyles as redesign,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
 import styles from "./statistics-v6.module.css";
-import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
+import {
+  EXECUTIVE_ARCHIVE_COVERAGE_NOTICE,
+  useExecutiveStatistics,
+  useExecutiveStatisticsControl,
+} from "./executive-statistics-context";
 import type { ExecutiveReportingFoundation } from "./executive-statistics-contract";
 import {
   countInSentence,
@@ -687,6 +691,7 @@ const wardMetricFormat = (metric: WardMetric): ((value: number) => string) | und
   metric === "stay" ? (value) => value.toFixed(1) : metric === "occupancy" ? (value) => `${value}%` : undefined;
 
 function WardComparison({ rows, asAt }: { rows: WardRow[]; asAt: string }) {
+  const { archiveCutShort } = useExecutiveStatisticsControl();
   const words = useStatisticsCounts();
   const [view, setView] = useState<View>("chart");
   const [metric, setMetric] = useState<WardMetric>("occupancy");
@@ -738,7 +743,11 @@ function WardComparison({ rows, asAt }: { rows: WardRow[]; asAt: string }) {
           ...WARD_COLUMNS.map((column) => column.cell({ ...row.statistics, occupancy: row.occupancy }, words).text),
         ]),
       ],
-      { asAt, scope: "Ward comparison; wards shown" },
+      {
+        asAt,
+        scope: "Ward comparison; wards shown",
+        ...(archiveCutShort ? { coverage: EXECUTIVE_ARCHIVE_COVERAGE_NOTICE } : {}),
+      },
     );
   }
 

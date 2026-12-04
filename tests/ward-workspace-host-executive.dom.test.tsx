@@ -124,6 +124,7 @@ function ReportProbe() {
   return (
     <>
       <span data-testid="report">{report?.network.asAt.now ?? "none"}</span>
+      <span data-testid="archive-coverage">{controls.archiveCutShort ? "partial" : "complete"}</span>
       <span data-testid="role">{access.role}</span>
       <span data-testid="permission">{String(canOpen("/bedchart/movements"))}</span>
       <WardPrintAttribution />
@@ -259,9 +260,11 @@ describe("workspace host actual authority before operational construction", () =
     expect(screen.getByTestId("world")).toBeInTheDocument();
     expect(guard.seed).toHaveBeenCalled();
   });
-  it("holds only a genuine report revision while paused and clears it on actor replacement", () => {
+  it("holds only a genuine report revision and its coverage while paused, then clears it on actor replacement", () => {
     const value = connection();
+    value.executiveSnapshot!.archiveCutShort = true;
     const view = render(host(value));
+    expect(screen.getByTestId("archive-coverage")).toHaveTextContent("partial");
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
     const next = connection();
     next.executiveSnapshot!.revision = 2;
@@ -269,6 +272,9 @@ describe("workspace host actual authority before operational construction", () =
     next.executiveSnapshot!.report.network.asAt.now++;
     view.rerender(host(next));
     expect(screen.getByTestId("report")).toHaveTextContent(String(NOW_ANCHOR));
+    expect(screen.getByTestId("archive-coverage")).toHaveTextContent("partial");
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    expect(screen.getByTestId("archive-coverage")).toHaveTextContent("complete");
     view.rerender(host({ ...next, actorId: "synthetic-other-actor", viewEpoch: 2 }));
     expect(screen.queryByTestId("report")).toBeNull();
     expect(screen.getByTestId("ward-statistics-unavailable")).toBeInTheDocument();

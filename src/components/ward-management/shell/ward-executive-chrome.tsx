@@ -24,7 +24,11 @@ import {
 } from "lucide-react";
 import { Dot, Sheet, useIsPhone, useMediaQuery, useWfBandActive } from "@/components/wf";
 import { formatInstantWithDay } from "../ward-clock";
-import { useExecutiveStatistics, useExecutiveStatisticsControl } from "../statistics/executive-statistics-context";
+import {
+  EXECUTIVE_ARCHIVE_COVERAGE_NOTICE,
+  useExecutiveStatistics,
+  useExecutiveStatisticsControl,
+} from "../statistics/executive-statistics-context";
 import { plural } from "../ward-plural";
 import { releasedCountText, ExecutiveStatisticsUnavailable } from "../statistics/statistics-small-numbers";
 import { WardHelpHost } from "../help/ward-help-host";
@@ -418,7 +422,7 @@ function ExecutiveBedAlerts({ report }: { report: ExecutiveReportingFoundation }
  * elements, classes and sheet conventions, fed only by the public reporting contract. */
 export function WardExecutiveChrome({ children }: { children: ReactNode }) {
   const report = useExecutiveStatistics();
-  const reportLoading = useExecutiveStatisticsControl().loading;
+  const { loading: reportLoading, archiveCutShort } = useExecutiveStatisticsControl();
   const shell = useWardShellPublic();
   const pathname = usePathname() ?? "";
   const router = useRouter();
@@ -841,10 +845,17 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
             <WardOfflineBanner />
           </div>
           <WardAccessGate>
-            <WardGround>{children}</WardGround>
+            <WardGround>
+              {archiveCutShort ? (
+                <p className={layout.executiveArchiveNotice} role="status" data-print-hide>
+                  {EXECUTIVE_ARCHIVE_COVERAGE_NOTICE}
+                </p>
+              ) : null}
+              {children}
+            </WardGround>
           </WardAccessGate>
           <WardDeskPendingClear />
-          <WardPrintFooter />
+          <WardPrintFooter reportCoverage={archiveCutShort ? EXECUTIVE_ARCHIVE_COVERAGE_NOTICE : undefined} />
           <WardIdleLock />
           <WardSignInEnding />
         </div>

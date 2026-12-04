@@ -74,7 +74,7 @@ afterEach(() => {
  * An executive account gets the released aggregate report, never the operational world, so its
  * screens are rendered from the report projected out of the same synthetic state.
  */
-function executiveReport(state: WardFlowState, children: ReactNode) {
+function executiveReport(state: WardFlowState, children: ReactNode, archiveCutShort = false) {
   const data = projectExecutiveReportingFoundation(
     state,
     { role: "executive", scope: { kind: "statewide" } },
@@ -91,6 +91,7 @@ function executiveReport(state: WardFlowState, children: ReactNode) {
       binding={binding}
       snapshot={{ binding, receivedAt: 100, expiresAt: 200, data }}
       now={150}
+      controls={{ executive: true, paused: false, togglePause: null, archiveCutShort }}
     >
       {children}
     </ExecutiveStatisticsProvider>
@@ -136,10 +137,13 @@ describe("the network figures export (issue #618)", () => {
 });
 
 describe("the ward and ED comparison exports (issue #618)", () => {
-  async function comparison(card: "statistics-compare-ed-chart" | "statistics-compare-ward-chart") {
+  async function comparison(
+    card: "statistics-compare-ed-chart" | "statistics-compare-ward-chart",
+    archiveCutShort = false,
+  ) {
     const view = render(
       executive ? (
-        executiveReport(seedWardFlowStateAt(0), <StatisticsCompareScreen />)
+        executiveReport(seedWardFlowStateAt(0), <StatisticsCompareScreen />, archiveCutShort)
       ) : (
         <WardFlowProvider initialNow={NOW_ANCHOR}>
           <StatisticsCompareScreen />
@@ -150,7 +154,11 @@ describe("the ward and ED comparison exports (issue #618)", () => {
     view.unmount();
     // The provenance lines come first, then the header row and one row per place.
     const header = rows.findIndex((row) => row[0] === "Synthetic department" || row[0] === "Synthetic ward");
-    return { header: rows[header]!, body: rows.slice(header + 1).filter((row) => row.length > 0) };
+    return {
+      header: rows[header]!,
+      body: rows.slice(header + 1).filter((row) => row.length > 0),
+      coverage: figure(rows, "Coverage"),
+    };
   }
 
   it.each([
@@ -181,6 +189,15 @@ describe("the ward and ED comparison exports (issue #618)", () => {
     }
     // The seed has small counts here, so the check above is not empty.
     expect(small).toBeGreaterThan(0);
+  });
+
+  it("puts the partial archive warning in the ward comparison CSV", async () => {
+    asDesk("executive");
+    const complete = await comparison("statistics-compare-ward-chart");
+    const partial = await comparison("statistics-compare-ward-chart", true);
+    expect(complete.coverage).toBeUndefined();
+    expect(partial.coverage).toContain("Historical figures may be incomplete.");
+    expect(partial.body).toEqual(complete.body);
   });
 
   it("never states a small number of discharge dates met or missed for the executive", async () => {
