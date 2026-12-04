@@ -532,6 +532,7 @@ export function reduceProtectedRecordEvent(
       admission,
       event.now,
       event.role,
+      event.leavingDestination,
     ),
     event,
     {
