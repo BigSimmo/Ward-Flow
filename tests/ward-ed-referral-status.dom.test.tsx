@@ -220,6 +220,19 @@ describe("L11-5: the ED sees when wards were asked and who has not answered", ()
     expect(line).toMatch(/^Asked 2 wards at .+; not answered yet: Bravo Adult$/u);
   });
 
+  it("counts a ward that wait-listed the person as answered", () => {
+    const line = edWardsAskedLine(
+      movement("destination_review", {
+        referredUnitIds: ["a", "b"],
+        waitlistedUnitIds: ["b"],
+        referralAnswerHistory: [{ unitId: "b", at: 5, answer: "waitlisted" }],
+        referredAt: at,
+      }),
+      { now: NOW_ANCHOR, unitName },
+    );
+    expect(line).toMatch(/; not answered yet: Alpha Adult; on wait list: Bravo Adult$/u);
+  });
+
   it("says all declined, says a missing time, and is silent before asking or once accepted", () => {
     const declines = [{ unitId: "a", at: 1, reason: "no_suitable_bed" }] as Movement["declines"];
     expect(

@@ -2,6 +2,7 @@ import { bedHold, PULL_NO_LIMIT_RECORDED, type BedHold } from "@/components/ward
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
 import type { Movement, MovementStage } from "@/components/ward-management/ward-model";
+import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
 
@@ -180,6 +181,9 @@ export function edWardsAskedLine(
     | "declines"
     | "referredAt"
     | "referralDecisionOpenedAt"
+    | "waitlistedUnitIds"
+    | "withdrawnReferrals"
+    | "referralAnswerHistory"
   >,
   { now, unitName }: { now: Instant; unitName: (unitId: string) => string | undefined },
 ): string | undefined {
@@ -190,8 +194,15 @@ export function edWardsAskedLine(
   if (asked === 0) return undefined;
   const at = movement.referralDecisionOpenedAt ?? movement.referredAt;
   const when = at === undefined ? ", time not recorded" : ` at ${formatInstantWithDay(at, now)}`;
-  const waiting = movement.referredUnitIds.map((unitId) => (unitName(unitId) ?? unitId).split(" — ")[0]);
-  const answer = waiting.length === 0 ? "all declined" : `not answered yet: ${waiting.join(", ")}`;
+  const name = (unitId: string) => (unitName(unitId) ?? unitId).split(" — ")[0];
+  // A ward that put the person on its wait list has answered, though its referral stays live.
+  const listed = movement.referredUnitIds.filter((unitId) => waitlistStands(movement, unitId));
+  const waiting = movement.referredUnitIds.filter((unitId) => !listed.includes(unitId));
+  const parts = [
+    ...(waiting.length > 0 ? [`not answered yet: ${waiting.map(name).join(", ")}`] : []),
+    ...(listed.length > 0 ? [`on wait list: ${listed.map(name).join(", ")}`] : []),
+  ];
+  const answer = parts.length > 0 ? parts.join("; ") : "all declined";
   return `Asked ${asked} ${asked === 1 ? "ward" : "wards"}${when}; ${answer}`;
 }
 
