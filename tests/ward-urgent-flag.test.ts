@@ -94,6 +94,70 @@ describe("the urgent flag — the mechanism the owner asked for and nobody could
     expect(movement(cleared, target.id).urgentFlag).toBeUndefined();
   });
 
+  it("changes the tier and clears the flag in ONE command, so a refusal leaves both untouched", () => {
+    const state = seedWardFlowState();
+    const target = anOpenUnflagged(state);
+    const flagged = wardFlowReducer(state, {
+      type: "FLAG_MOVEMENT_URGENT",
+      role: "coordinator",
+      now: NOW,
+      movementId: target.id,
+      reason: A_REASON,
+    });
+    const tier = target.urgency === 3 ? 2 : 3;
+
+    const refused = wardFlowReducer(flagged, {
+      type: "CHANGE_URGENCY",
+      role: "coordinator",
+      now: NOW + 60,
+      movementId: target.id,
+      urgency: 7 as never,
+      clearUrgentFlag: true,
+    });
+    expect(refused.rejections.length).toBeGreaterThan(flagged.rejections.length);
+    expect(movement(refused, target.id).flaggedUrgent).toBe(true);
+    expect(movement(refused, target.id).urgency).toBe(target.urgency);
+
+    const done = wardFlowReducer(flagged, {
+      type: "CHANGE_URGENCY",
+      role: "coordinator",
+      now: NOW + 60,
+      movementId: target.id,
+      urgency: tier,
+      clearUrgentFlag: true,
+    });
+    expect(done.rejections).toHaveLength(flagged.rejections.length);
+    expect(movement(done, target.id).flaggedUrgent).toBe(false);
+    expect(movement(done, target.id).urgentFlag).toBeUndefined();
+    expect(movement(done, target.id).urgency).toBe(tier);
+    expect(movement(done, target.id).urgentFlagHistory?.at(-1)).toMatchObject({ clearedAt: NOW + 60 });
+  });
+
+  it("refuses clearUrgentFlag for a role that may not clear a flag, or on an unflagged movement", () => {
+    const state = seedWardFlowState();
+    const target = anOpenUnflagged(state);
+    const unflagged = wardFlowReducer(state, {
+      type: "CHANGE_URGENCY",
+      role: "coordinator",
+      now: NOW,
+      movementId: target.id,
+      urgency: target.urgency === 3 ? 2 : 3,
+      clearUrgentFlag: true,
+    });
+    expect(unflagged.rejections.length).toBeGreaterThan(state.rejections.length);
+    expect(movement(unflagged, target.id).urgency).toBe(target.urgency);
+    expect(EVENT_ROLE.CLEAR_MOVEMENT_URGENT_FLAG).not.toContain("ward");
+    const asWard = wardFlowReducer(state, {
+      type: "CHANGE_URGENCY",
+      role: "ward",
+      now: NOW,
+      movementId: target.id,
+      urgency: target.urgency === 3 ? 2 : 3,
+      clearUrgentFlag: true,
+    });
+    expect(asWard.rejections.length).toBeGreaterThan(state.rejections.length);
+  });
+
   it("can clear the one the SEED flagged, which nothing could touch before", () => {
     const state = seedWardFlowState();
     const seededFlag = state.movements.find((candidate) => candidate.flaggedUrgent);

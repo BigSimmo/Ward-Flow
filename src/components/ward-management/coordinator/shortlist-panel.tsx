@@ -988,9 +988,10 @@ export function ShortlistPanel({
       });
     } else {
       const flagged = movement?.flaggedUrgent === true;
-      if (flagged) steps.push({ type: "CLEAR_MOVEMENT_URGENT_FLAG", role: "coordinator", now, movementId });
       // Finding 15 (Josh, 27 Oct 2026): the reason is sent when chosen and never required.
       const reason = urgencyDraft.reason;
+      // One command clears the flag and sets the tier together, so a refusal cannot leave the
+      // flag cleared with the tier unchanged (engine audit, 1 Dec 2026, item 5).
       if (!flagged || chosen !== movement?.urgency) {
         steps.push({
           type: "CHANGE_URGENCY",
@@ -999,7 +1000,10 @@ export function ShortlistPanel({
           movementId,
           urgency: chosen,
           ...(reason === undefined ? {} : { reason }),
+          ...(flagged ? { clearUrgentFlag: true as const } : {}),
         });
+      } else {
+        steps.push({ type: "CLEAR_MOVEMENT_URGENT_FLAG", role: "coordinator", now, movementId });
       }
     }
     setUrgencyFailure(undefined);

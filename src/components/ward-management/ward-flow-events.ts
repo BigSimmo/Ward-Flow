@@ -957,6 +957,8 @@ export type WardFlowEvent =
       movementId: string;
       urgency: 1 | 2 | 3;
       reason?: UrgencyChangeReason; // Finding 15: recorded as `not_given` when absent
+      /** Clears a live urgent flag in the same save (one command, not two), for roles that may clear it. */
+      clearUrgentFlag?: true;
     }
   | {
       /**

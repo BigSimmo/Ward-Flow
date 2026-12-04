@@ -1,3 +1,4 @@
+import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
 import { bedKindFiguresAgree, wardOnlyKind, withDerivedStayBeds } from "./ward-bed-numbers";
 import {
@@ -2075,24 +2076,7 @@ export function reduceClinicalEvent(
       if (!movement.flaggedUrgent) {
         return reject(state, event, `movement ${movement.id} is not flagged urgent`);
       }
-      // `undefined` stays `undefined` — a movement flagged before this history existed (WF-018)
-      // has nothing to update, and clearing it must not invent an empty log where there was none.
-      const history = movement.urgentFlagHistory;
-      const openIndex = history?.findLastIndex((entry) => entry.clearedAt === undefined) ?? -1;
-      const updatedHistory =
-        history === undefined || openIndex === -1
-          ? history
-          : history.map((entry, index) =>
-              index === openIndex ? { ...entry, clearedAt: event.now, clearedBy: event.role } : entry,
-            );
-      // Clears the provenance together with the boolean — the two fields can never disagree about
-      // whether a flag is live (see `Movement.urgentFlag`'s own doc comment).
-      return replaceMovement(state, movement.id, {
-        ...movement,
-        flaggedUrgent: false,
-        urgentFlag: undefined,
-        urgentFlagHistory: updatedHistory,
-      });
+      return replaceMovement(state, movement.id, movementWithUrgentFlagCleared(movement, event.now, event.role));
     }
 
     /**
