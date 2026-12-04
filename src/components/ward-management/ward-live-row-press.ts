@@ -17,7 +17,8 @@ export function holdLiveRowPress(event: ReactPointerEvent<HTMLButtonElement>) {
   const didScroll = (element: Element) => {
     const initialScroll = scrollPositions.get(element);
     return (
-      initialScroll !== undefined && (element.scrollLeft !== initialScroll.left || element.scrollTop !== initialScroll.top)
+      initialScroll !== undefined &&
+      (element.scrollLeft !== initialScroll.left || element.scrollTop !== initialScroll.top)
     );
   };
   const lifetime = new AbortController();

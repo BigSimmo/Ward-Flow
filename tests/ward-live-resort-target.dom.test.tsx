@@ -83,7 +83,11 @@ function pressThrough(node: HTMLElement, duringPress: () => void) {
 }
 
 it.each([
-  { name: "keeps the press through a queued scroll notification with the same offset", scroll: "unchanged", opens: true },
+  {
+    name: "keeps the press through a queued scroll notification with the same offset",
+    scroll: "unchanged",
+    opens: true,
+  },
   { name: "keeps the press through a scroll elsewhere on the page", scroll: "elsewhere", opens: true },
   { name: "cancels the press when the list scrolls", scroll: "list", opens: false },
 ])("$name", ({ scroll, opens }) => {

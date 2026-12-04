@@ -396,7 +396,9 @@ test("live re-sort keeps a real pointer press on its intended person across four
       (state) => {
         const intended = state.admissions.find((item) => item.id === targetId)!;
         const oldest = Math.min(
-          ...state.admissions.filter((item) => item.unitId === intended.unitId).map((item) => item.arrivedAt ?? Infinity),
+          ...state.admissions
+            .filter((item) => item.unitId === intended.unitId)
+            .map((item) => item.arrivedAt ?? Infinity),
         );
         // Move the same stay to the front without duplicating an occupied numbered bed.
         intended.arrivedAt = oldest - 2 * 24 * 60;
