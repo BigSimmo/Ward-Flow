@@ -32,7 +32,7 @@ describe("sign-in ending strip (R-STRUCT-43, R-STRUCT-51)", () => {
   it("shows one line with a sign-in link for an account, and the demo wording for a demo code", () => {
     document.cookie = `wf_door_end=account.${Date.now() + 5 * 60_000}; path=/`;
     const { unmount } = render(<WardSignInEnding />);
-    expect(screen.getByTestId("ward-sign-in-ending").textContent).toMatch(/^Your sign-in ends at \d\d:\d\d\./);
+    expect(screen.getByTestId("ward-sign-in-ending").textContent).toMatch(/^Your sign-in ends at \d{1,2}:\d\d [ap]m\./);
     expect(screen.getByRole("link", { name: "sign in again" }).getAttribute("href")).toBe("/sign-in");
     unmount();
     document.cookie = `wf_door_end=demo.${Date.now() + 5 * 60_000}; path=/`;
@@ -59,27 +59,17 @@ describe("sign-in ending strip (R-STRUCT-43, R-STRUCT-51)", () => {
     expect(screen.queryByTestId("ward-sign-in-ending")).toBeNull();
   });
 
-  it("formats Perth (AWST) midnight as 00:00 with h23 regardless of device timezone ([M10])", () => {
+  it("formats Perth (AWST) midnight on the Perth clock with am or pm, regardless of device timezone ([M10], L2-2)", () => {
     // 2026-12-01T16:00:00Z is 00:00 AWST (UTC+8), 16:00 UTC, 11:00 America/New_York.
     const perthMidnightMs = Date.parse("2026-12-01T16:00:00Z");
     vi.useFakeTimers();
     vi.setSystemTime(perthMidnightMs - 5 * 60_000);
-    const spy = vi.spyOn(Date.prototype, "toLocaleTimeString");
     document.cookie = `wf_door_end=account.${perthMidnightMs}; path=/`;
 
     render(<WardSignInEnding />);
 
     const text = screen.getByTestId("ward-sign-in-ending").textContent ?? "";
-    expect(text).toContain("Your sign-in ends at 00:00.");
+    expect(text).toContain("Your sign-in ends at 12:00 am.");
     expect(text).not.toContain("24:00");
-    expect(spy).toHaveBeenCalledWith(
-      "en-AU",
-      expect.objectContaining({
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-        timeZone: WARD_TIME_ZONE,
-      }),
-    );
   });
 });
