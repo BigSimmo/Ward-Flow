@@ -277,7 +277,8 @@ describe("owned child lifecycle", () => {
     });
     const closed = new Promise<void>((resolve) => invoking.once("close", () => resolve()));
     try {
-      await until(() => existsSync(resultFile));
+      await until(() => invoking.exitCode !== null || invoking.signalCode !== null);
+      expect(invoking.exitCode).toBe(0);
       expect(JSON.parse(readFileSync(resultFile, "utf8")).signal).toBe("SIGINT");
       expect(alive(Number(readFileSync(pidFile, "utf8")))).toBe(false);
       expect(registeredWorkIsActive(requireLeasePath(lease), lease.owner.token)).toBe(false);
