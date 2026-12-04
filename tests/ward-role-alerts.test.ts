@@ -12,6 +12,7 @@ import {
 } from "../backend/ward-flow/engine";
 import { ROLE_SCREENS, type WardAccess } from "../src/components/ward-management/ward-role-access";
 import { ROLE_ALERT_WINDOW_MINUTES } from "../src/components/ward-management/ward-role-alerts";
+import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
 
 /** D-80: phone alerts for transport officers (their jobs) and community teams (their updates). */
 const at = new Date("2026-10-24T02:00:00Z");
@@ -182,7 +183,12 @@ describe("a cancelled or stopped transport job reaches the officer (L17-3)", () 
     expect(cancelled.outcome).toBe("accepted");
     const after = cancelled.world.state.movements.find((movement) => movement.id === movementId)!;
     expect(after.transport).toBeUndefined();
-    expect(after.unwinds.at(-1)).toMatchObject({ kind: "transport_cancelled", transportId: beforeJob.id, at: now });
+    expect(after.unwinds.at(-1)).toMatchObject({
+      kind: "transport_cancelled",
+      transportId: beforeJob.id,
+      unitId: "fre-adult-open",
+      at: now,
+    });
 
     const scope = scopeWorld(cancelled.world, own, at);
     expect(scope.state.movements.some((movement) => movement.id === movementId)).toBe(false);
@@ -226,6 +232,120 @@ describe("a cancelled or stopped transport job reaches the officer (L17-3)", () 
     expect(forJob(actNowAlerts(rebooked.world, expiry)).map((alert) => alert.ended)).toEqual([undefined]);
     expect(forJob(scopedActNowAlerts(rebooked.world, own, expiry)).map((alert) => alert.ended)).toEqual([undefined]);
   });
+
+  it.each(["deterioration", "ordinary"] as const)(
+    "routes a cross-service %s cancellation to its original ward even after rebooking elsewhere",
+    (path) => {
+      const originEd = "peel-ed";
+      const destination = "scgh-adult-open";
+      const replacement = "arm-adult-open";
+      const origin: WardAccess = { role: "officer", scope: { kind: "jobs", service: "South Metro" } };
+      const receiving: WardAccess = { role: "officer", scope: { kind: "jobs", service: "North Metro" } };
+      const other: WardAccess = { role: "officer", scope: { kind: "jobs", service: "East Metro" } };
+      let current = world;
+      const send = (command: Record<string, unknown>, time = at) => {
+        const result = applyCommand(current, command, time);
+        expect(result.outcome, `${command.type}: ${result.reason}`).toBe("accepted");
+        current = result.world;
+      };
+      send({
+        type: "RAISE_REFERRAL",
+        role: "ed",
+        edId: originEd,
+        draft: {
+          cohort: "Adult",
+          security: "Open",
+          sex: "Female",
+          gender: "Female",
+          observation: GENERAL_OBSERVATION,
+          highAcuity: false,
+          legalStatus: "Voluntary",
+          urgency: 2,
+          legalFormCode: null,
+        },
+      });
+      const movementId = current.state.movements.at(-1)!.id;
+      const bookTo = (unitId: string, time = at) => {
+        send({ type: "REFER_TO_UNITS", role: "coordinator", movementId, unitIds: [unitId] }, time);
+        send({ type: "ACCEPT_IN_PRINCIPLE", role: "ward", movementId, unitId, actingUnitId: unitId }, time);
+        send({ type: "PULL_PATIENT", role: "ward", movementId, unitId, actingUnitId: unitId }, time);
+        send(
+          {
+            type: "BOOK_TRANSPORT",
+            role: "ed",
+            movementId,
+            provider: "Ambulance service",
+            escortRequired: false,
+            cadNumber: time === at ? "SYN-CAD-1" : "SYN-CAD-2",
+            transportLegalStatus: "voluntary",
+          },
+          time,
+        );
+      };
+      const forJob = (access: WardAccess, snapshot = current, time = at) =>
+        scopedActNowAlerts(snapshot, access, time).filter((alert) => alert.id.startsWith(`job:${movementId}:`));
+      bookTo(destination);
+      expect(forJob(origin)).toHaveLength(1);
+      expect(forJob(receiving)).toHaveLength(1);
+      expect(forJob(other)).toEqual([]);
+
+      const cancel =
+        path === "deterioration"
+          ? { type: "RECORD_ED_MEDICAL_DETERIORATION", role: "ed", movementId, actingPlaceId: originEd }
+          : { type: "CANCEL_TRANSPORT", role: "coordinator", movementId, reason: "provider_unavailable" };
+      send(cancel);
+      const cancelled = current.state.movements.find((movement) => movement.id === movementId)!;
+      expect(cancelled.acceptedUnitId).toBe(path === "deterioration" ? undefined : destination);
+      expect(cancelled.unwinds.find(({ kind }) => kind === "transport_cancelled")?.unitId).toBe(destination);
+      const ended = forJob(receiving);
+      expect(ended).toEqual([
+        { id: expect.stringContaining(`job:${movementId}:ended:`), kind: "job", site: null, ended: true },
+      ]);
+      expect(forJob(origin)).toEqual(ended);
+      expect(forJob(other)).toEqual([]);
+      const retry = applyCommand(current, cancel, at);
+      expect(retry.outcome).toBe("denied");
+      expect(forJob(receiving, retry.world)).toEqual(ended);
+
+      // Records created before the destination was written on the cancellation retain its paired withdrawal.
+      const withoutRecordedDestination = (snapshot: SharedWorld): SharedWorld => {
+        const olderRecord = structuredClone(snapshot);
+        const movement = olderRecord.state.movements.find(({ id }) => id === movementId)!;
+        for (const unwind of movement.unwinds) if (unwind.kind === "transport_cancelled") delete unwind.unitId;
+        return olderRecord;
+      };
+      expect(forJob(receiving, withoutRecordedDestination(current))).toEqual(path === "deterioration" ? ended : []);
+
+      const later = new Date(at.getTime() + 60_000);
+      if (path === "deterioration") {
+        send(
+          {
+            type: "RECORD_MOVEMENT_MEDICAL_CLEARANCE",
+            role: "ed",
+            movementId,
+            actingPlaceId: originEd,
+            cleared: true,
+          },
+          later,
+        );
+      } else {
+        send({ type: "WITHDRAW_ACCEPTANCE", role: "coordinator", movementId, reason: "the_decision_changed" }, later);
+      }
+      bookTo(replacement, later);
+      const replacementAlerts = forJob(other, current, later);
+      expect(replacementAlerts).toHaveLength(1);
+      expect(replacementAlerts[0].ended).toBeUndefined();
+      expect(forJob(receiving, current, later)).toEqual(ended);
+      expect(forJob(origin, current, later).map(({ ended }) => ended)).toEqual([undefined, true]);
+      expect(forJob(other, withoutRecordedDestination(current), later)).toEqual(replacementAlerts);
+      expect(forJob(receiving, withoutRecordedDestination(current), later)).toEqual(
+        path === "deterioration" ? ended : [],
+      );
+      expect(
+        scopeWorld(current, other, later).state.movements.find(({ id }) => id === movementId)?.unwinds,
+      ).not.toContainEqual(expect.objectContaining({ unitId: destination }));
+    },
+  );
 
   function ended(base: SharedWorld, cancelledAt: number, stopped: boolean): SharedWorld {
     return {

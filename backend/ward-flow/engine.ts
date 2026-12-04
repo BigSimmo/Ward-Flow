@@ -963,7 +963,7 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
       };
     }
   }
-  const alerts = actNowAlerts(alertWorld, at);
+  const alerts = actNowAlerts(alertWorld, at).filter((alert) => access.role !== "officer" || !alert.ended);
   // L17-1: an accepted bed waiting to be pulled is the coordinator's, or the accepting ward's own, as
   // the Alerts screen lists it (Q111, D-197 item 7). Other desks never hear it.
   const pullUnits =
@@ -981,17 +981,15 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
         alerts.splice(index, 1);
   }
   if (access.role === "officer") {
-    // L17-3: the officer's copy drops closed movements and those without a transport entry.
-    // Read ended jobs from the whole record within the same service scope as open jobs.
+    // L17-3: the officer's copy follows the current job, so derive ended jobs from the whole
+    // record using each cancellation's own destination.
     const inService = officerJobInService(world.state, access.scope, getWardPlaceLookup(world.state.units));
     const movements = new Map<string, (typeof world.state.movements)[number]>(
       world.state.movements.map((movement) => [movement.id, movement]),
     );
-    const seen = new Set(alerts.map((alert) => alert.id));
     for (const alert of jobAlerts(world.state, worldNow(world, at))) {
       const movement = alert.movementId === undefined ? undefined : movements.get(alert.movementId);
-      // Retained jobs can already be in the scoped list.
-      if (alert.ended && movement !== undefined && inService(movement) && !seen.has(alert.id))
+      if (alert.ended && movement !== undefined && inService(movement, alert))
         alerts.push({ id: alert.id, site: null, kind: alert.kind, ended: alert.ended });
     }
   }

@@ -457,7 +457,9 @@ function collectionMovement(
     overrides: [],
     withdrawnReferrals: [],
     stageChanges: [],
-    unwinds: movement.unwinds.filter((unwind) => unwind.kind === "transport_cancelled"),
+    unwinds: movement.unwinds
+      .filter((unwind) => unwind.kind === "transport_cancelled")
+      .map((unwind) => countFields(unwind, ["kind", "at", "by", "reason", "transportId", "cadNumber"])),
     // The officer reads the blocker only to spot the engine's own sentences. A person's typed
     // blocker note is not a collection field (review on PR #345).
     blocker: ENGINE_BLOCKERS.has(movement.blocker) ? movement.blocker : "",
@@ -776,14 +778,14 @@ export function officerJobInService(
   workspace: ScopableWorkspace,
   scope: WardAccessScope,
   places: PlaceLookup,
-): (movement: Movement) => boolean {
+): (movement: Movement, endedJob?: { readonly destinationUnitId?: string }) => boolean {
   const service = scope.kind === "jobs" ? scope.service : undefined;
   if (service === undefined) return () => true;
   const admissionUnits = new Map(workspace.admissions.map((admission) => [admission.id, admission.unitId]));
   const unitIn = (unitId: string | undefined) => unitId !== undefined && places.unitService(unitId) === service;
-  return (movement) =>
+  return (movement, endedJob) =>
     (movement.originEdId !== undefined && places.edService(movement.originEdId) === service) ||
-    unitIn(movement.acceptedUnitId) ||
+    unitIn(endedJob === undefined ? movement.acceptedUnitId : endedJob.destinationUnitId) ||
     (movement.sourceAdmissionId !== undefined && unitIn(admissionUnits.get(movement.sourceAdmissionId))) ||
     unitIn(movement.collectionFromUnitId);
 }

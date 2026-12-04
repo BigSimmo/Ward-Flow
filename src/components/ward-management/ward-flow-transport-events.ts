@@ -1157,6 +1157,7 @@ export function reduceTransportEvent(
             reason: event.reason,
             transportId: cancelledTransport.id,
             cadNumber: cancelledTransport.cadNumber,
+            unitId: movement.acceptedUnitId,
           },
         ],
         // No entry appended: `stage` never moves here, so a transition would misstate this

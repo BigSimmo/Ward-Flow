@@ -2,6 +2,7 @@ import { isAlertLive } from "./alerts/global-alert-view";
 import { broadcastKind, latestReplies } from "./alerts/ward-broadcast-model";
 import type { Instant } from "./ward-clock";
 import type { WardFlowState } from "./ward-flow-reducer";
+import type { UnwindRecord } from "./ward-model-movement-parts";
 
 /**
  * PHONE ALERTS FOR THE OFFICER AND COMMUNITY DESKS (role access plan v2, D-80). Neither desk owns
@@ -23,6 +24,8 @@ export type RoleAlert = {
   readonly kind: RoleAlertKind;
   readonly movementId?: string;
   readonly ended?: true;
+  /** Internal routing for this particular ended job. Always omitted from push payloads. */
+  readonly destinationUnitId?: string;
 };
 
 /** FNV-1a, so a booking's typed CAD number shapes the id without ever appearing in it. */
@@ -38,9 +41,28 @@ function fingerprint(parts: readonly (string | number | boolean | undefined)[]):
 const recent = (at: Instant | null | undefined, now: Instant) =>
   at !== null && at !== undefined && at <= now && now - at < ROLE_ALERT_WINDOW_MINUTES;
 
-function endedJobAlert(movementId: string, jobId: string, at: Instant, stoppedAt?: Instant): RoleAlert {
+function endedJobAlert(
+  movementId: string,
+  jobId: string,
+  at: Instant,
+  destinationUnitId: string | undefined,
+  stoppedAt?: Instant,
+): RoleAlert {
   const ended = fingerprint([jobId, at, stoppedAt]);
-  return { id: `job:${movementId}:ended:${ended}`, kind: "job", movementId, ended: true };
+  return { id: `job:${movementId}:ended:${ended}`, kind: "job", movementId, ended: true, destinationUnitId };
+}
+
+/** D-34 historically wrote the cancellation followed immediately by the matching ward withdrawal,
+ * with a pull release in between if applicable. Only that operation can supply the old destination. */
+function cancelledDestinationUnit(unwinds: readonly UnwindRecord[], index: number): string | undefined {
+  const cancelled = unwinds[index];
+  if (cancelled.unitId !== undefined) return cancelled.unitId;
+  const matches = (entry: UnwindRecord | undefined) =>
+    entry?.at === cancelled.at && entry.by === cancelled.by && entry.reason === cancelled.reason;
+  const next = unwinds[index + 1];
+  const withdrawal = next?.kind === "pull_released" && matches(next) ? unwinds[index + 2] : next;
+  if (withdrawal?.kind === "acceptance_withdrawn" && matches(withdrawal)) return withdrawal.unitId;
+  return undefined;
 }
 
 /**
@@ -53,15 +75,31 @@ export function jobAlerts(state: Pick<WardFlowState, "movements">, now?: Instant
   for (const movement of state.movements) {
     const job = movement.transport;
     if (now !== undefined) {
-      if (job?.cancelledAt !== undefined && job.arrivedAt === undefined && recent(job.cancelledAt, now)) {
-        const alert = endedJobAlert(movement.id, job.id, job.cancelledAt, job.stoppedAt);
-        alerts.set(alert.id, alert);
-      }
-      for (const unwind of movement.unwinds ?? []) {
+      const unwinds = movement.unwinds ?? [];
+      let retainedInHistory = false;
+      for (const [index, unwind] of unwinds.entries()) {
         if (unwind.kind !== "transport_cancelled" || !unwind.transportId || !recent(unwind.at, now)) continue;
         // Some cancellations write both. Preserve the retained job's id, including any stop time.
-        if (job?.id === unwind.transportId && job.cancelledAt === unwind.at) continue;
-        const alert = endedJobAlert(movement.id, unwind.transportId, unwind.at);
+        const retained = job?.id === unwind.transportId && job.cancelledAt === unwind.at;
+        retainedInHistory ||= retained;
+        const alert = endedJobAlert(
+          movement.id,
+          unwind.transportId,
+          unwind.at,
+          cancelledDestinationUnit(unwinds, index),
+          retained ? job.stoppedAt : undefined,
+        );
+        alerts.set(alert.id, alert);
+      }
+      if (
+        !retainedInHistory &&
+        job?.cancelledAt !== undefined &&
+        job.arrivedAt === undefined &&
+        recent(job.cancelledAt, now)
+      ) {
+        // A closed journey with a retained job, such as STOP_TRANSPORT, cannot acquire a new destination.
+        const destination = movement.closure ? movement.acceptedUnitId : undefined;
+        const alert = endedJobAlert(movement.id, job.id, job.cancelledAt, destination, job.stoppedAt);
         alerts.set(alert.id, alert);
       }
     }

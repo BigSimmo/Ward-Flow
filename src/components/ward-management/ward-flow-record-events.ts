@@ -1240,6 +1240,7 @@ export function reduceRecordedFactEvent(
                   by: event.role,
                   reason,
                   transportId: movement.transport!.id,
+                  unitId: movement.acceptedUnitId,
                   ...(movement.transport!.cadNumber ? { cadNumber: movement.transport!.cadNumber } : {}),
                 },
               ]
