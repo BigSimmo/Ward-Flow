@@ -32,6 +32,12 @@ const UNSENT_KEY = "ward_flow_help_unsent";
 
 type Lists = { tours: string[]; tips: string[]; whatsNew: string[] };
 export type AccountHelpMemory = Lists & { tipsOff: boolean | null };
+type UnsentHelp = Partial<AccountHelpMemory> & { tipsIntentId?: string };
+type PendingTips = { tipsOff: boolean; tipsIntentId?: string };
+
+function pendingTips(value: UnsentHelp | undefined): PendingTips | null {
+  return typeof value?.tipsOff === "boolean" ? { tipsOff: value.tipsOff, tipsIntentId: value.tipsIntentId } : null;
+}
 
 function read(key: string): string | null {
   try {
@@ -59,11 +65,11 @@ const lists = (value?: Partial<Record<keyof Lists, unknown>> | null): Lists => (
   whatsNew: strings(value?.whatsNew),
 });
 
-function readUnsent(): Record<string, Partial<AccountHelpMemory>> {
+function readUnsent(): Record<string, UnsentHelp> {
   try {
     const value: unknown = JSON.parse(read(UNSENT_KEY) ?? "{}");
     return typeof value === "object" && value !== null && !Array.isArray(value)
-      ? (value as Record<string, Partial<AccountHelpMemory>>)
+      ? (value as Record<string, UnsentHelp>)
       : {};
   } catch {
     return {};
@@ -71,15 +77,16 @@ function readUnsent(): Record<string, Partial<AccountHelpMemory>> {
 }
 
 /** Records what this account still lacks of the marks made for it on this device. */
-function keepUnsent(actorId: string, missing: Partial<AccountHelpMemory> | null): void {
-  const all = readUnsent();
+function keepUnsent(all: Record<string, UnsentHelp>, actorId: string, missing: UnsentHelp | null): boolean {
   if (missing) all[actorId] = missing;
   else delete all[actorId];
   try {
     if (Object.keys(all).length > 0) window.localStorage.setItem(UNSENT_KEY, JSON.stringify(all));
     else window.localStorage.removeItem(UNSENT_KEY);
+    return true;
   } catch {
     // Without storage, unsaved marks are retried only during this account session.
+    return false;
   }
 }
 
@@ -150,19 +157,22 @@ export function WardHelpAccountMemory() {
     // What the account is known to hold, so a save sends only what is new to it.
     let account: AccountHelpMemory | null = null;
     let applying = false;
-    let pendingChoice = typeof unsent?.tipsOff === "boolean" ? unsent.tipsOff : null;
+    let unpersistedTips: PendingTips | null = null;
     let saving = false;
     let queued = false;
     let timer: number | undefined;
     // N36: stored when the mark is made, so a teardown before the debounced save cannot lose it.
-    const recordUnsent = () => {
+    const recordUnsent = (changeTips?: (current: PendingTips | null) => PendingTips | null) => {
       const missing = missingFromAccount(
         lists(missingFromAccount(deviceHelpMemory(), beforeSignIn)),
         account ?? lists(),
       );
-      const body = pendingChoice === null ? missing : { ...missing, tipsOff: pendingChoice };
-      keepUnsent(actorId, body);
-      return body;
+      const all = readUnsent();
+      const current = unpersistedTips ?? pendingTips(all[actorId]);
+      const tips = changeTips ? changeTips(current) : current;
+      const saved = keepUnsent(all, actorId, tips ? { ...missing, ...tips } : missing);
+      unpersistedTips = saved ? null : tips;
+      return { body: tips ? { ...missing, tipsOff: tips.tipsOff } : missing, tips };
     };
     const send = () => {
       timer = undefined;
@@ -171,9 +181,8 @@ export function WardHelpAccountMemory() {
         queued = true;
         return;
       }
-      const body = recordUnsent();
+      const { body, tips: sentTips } = recordUnsent();
       if (!body) return;
-      const sentChoice = pendingChoice;
       saving = true;
       call(body)
         .then(
@@ -181,8 +190,16 @@ export function WardHelpAccountMemory() {
             const held = accountHelpReply(reply);
             if (!live || !held) return;
             account = held;
-            if (pendingChoice === sentChoice && held.tipsOff === sentChoice) pendingChoice = null;
-            recordUnsent();
+            // Another tab can replace a pending choice before this request is acknowledged.
+            recordUnsent((current) =>
+              current &&
+              sentTips &&
+              current.tipsIntentId === sentTips.tipsIntentId &&
+              current.tipsOff === sentTips.tipsOff &&
+              held.tipsOff === sentTips.tipsOff
+                ? null
+                : current,
+            );
           },
           () => {
             // The next Help change or remount retries the account's unacknowledged changes.
@@ -198,8 +215,9 @@ export function WardHelpAccountMemory() {
     };
     const later = (event: Event) => {
       if (applying || fromAccount(event)) return;
-      if (event.type === HELP_TIPS_CHANGED_EVENT) pendingChoice = helpTipsChoice();
-      recordUnsent();
+      const choice = event.type === HELP_TIPS_CHANGED_EVENT ? helpTipsChoice() : null;
+      if (choice === null) recordUnsent();
+      else recordUnsent(() => ({ tipsOff: choice, tipsIntentId: crypto.randomUUID() }));
       if (timer === undefined) timer = window.setTimeout(send, SEND_AFTER_MS);
     };
     const events = [TOUR_SEEN_CHANGE_EVENT, HELP_HINTS_CHANGED_EVENT, HELP_TIPS_CHANGED_EVENT, WHATS_NEW_SEEN_EVENT];
@@ -211,7 +229,8 @@ export function WardHelpAccountMemory() {
         if (held) {
           applying = true;
           try {
-            applyAccountHelpMemory({ ...held, tipsOff: pendingChoice ?? held.tipsOff });
+            const pending = unpersistedTips ?? pendingTips(readUnsent()[actorId]);
+            applyAccountHelpMemory({ ...held, tipsOff: pending?.tipsOff ?? held.tipsOff });
           } finally {
             applying = false;
           }

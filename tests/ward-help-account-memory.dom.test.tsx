@@ -17,6 +17,7 @@ import {
   helpTipsOffByDefault,
   setHelpTipsOff,
 } from "@/components/ward-management/help-content/ward-help-tips-off";
+import { clearWardFlowBrowserData } from "@/components/ward-management/ward-browser-data";
 import {
   SharedAccessContext,
   type SharedAccessApi,
@@ -202,6 +203,71 @@ describe("Help remembered by account", () => {
     await act(async () => acknowledge(account({ tipsOff: true })));
     expect(call.mock.calls[2]?.[0]).toEqual({ tipsOff: false });
     expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+    [true, true],
+  ])("keeps a new tips intent for %s → %s when another tab acknowledges the older one", async (older, newer) => {
+    const queued = "ward_flow_help_unsent";
+    let acknowledge!: (value: ReturnType<typeof account>) => void;
+    const oldTab = vi.fn(async (body?: Record<string, unknown>) => {
+      if (!body) return account({ tipsOff: !older });
+      return new Promise<ReturnType<typeof account>>((done) => {
+        acknowledge = done;
+      });
+    });
+    const original = mount(oldTab);
+    await waitFor(() => expect(oldTab).toHaveBeenCalledTimes(1));
+    vi.useFakeTimers();
+    act(() => setHelpTipsOff(older));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(oldTab.mock.calls[1]?.[0]).toEqual({ tipsOff: older });
+
+    // Another tab’s setting and pending write arrive through shared storage, without a local Help event.
+    localStorage.setItem(HELP_TIPS_OFF_KEY, older ? "no" : "yes");
+    localStorage.setItem(HELP_TIPS_OFF_KEY, newer ? "yes" : "no");
+    localStorage.setItem(
+      queued,
+      JSON.stringify({
+        "synthetic-actor": { tipsOff: newer, tipsIntentId: "synthetic-newer-tab" },
+        "synthetic-other-account": { tipsOff: older, tipsIntentId: "synthetic-distinct-account" },
+      }),
+    );
+    await act(async () => acknowledge(account({ tipsOff: older })));
+    original.unmount();
+    vi.useRealTimers();
+
+    const reloaded = vi.fn(async (body?: Record<string, unknown>) => account(body ?? { tipsOff: older }));
+    mount(reloaded);
+    await waitFor(() => expect(reloaded).toHaveBeenCalledTimes(2));
+    expect(reloaded.mock.calls[1]?.[0]).toEqual({ tipsOff: newer });
+    expect(helpTipsOff()).toBe(newer);
+    expect(JSON.parse(localStorage.getItem(queued) ?? "{}")).toEqual({
+      "synthetic-other-account": { tipsOff: older, tipsIntentId: "synthetic-distinct-account" },
+    });
+  });
+
+  it("scrubs the account-linked pending preference at explicit sign-out and keeps the device setting", async () => {
+    const call = vi.fn(async (body?: Record<string, unknown>) => {
+      if (body) throw new Error("Preference save failed");
+      return account({ tipsOff: false });
+    });
+    const original = mount(call);
+    await waitFor(() => expect(call).toHaveBeenCalledTimes(1));
+    vi.useFakeTimers();
+    act(() => setHelpTipsOff(true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(call.mock.calls[1]?.[0]).toEqual({ tipsOff: true });
+    original.unmount();
+    expect(clearWardFlowBrowserData([localStorage])).toContain("ward_flow_help_unsent");
+    expect(localStorage.getItem("ward_flow_help_unsent")).toBeNull();
+    expect(helpTipsOff()).toBe(true);
   });
 
   it("does not upload a device tips choice made before sign-in", async () => {
