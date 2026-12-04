@@ -35,6 +35,7 @@ import {
   type WardFlowContextValue,
 } from "@/components/ward-management/ward-flow-provider";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
+import { holdLiveRowPress } from "@/components/ward-management/ward-live-row-press";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 afterEach(() => cleanup());
@@ -80,6 +81,37 @@ function pressThrough(node: HTMLElement, duringPress: () => void) {
   fireEvent.pointerUp(node);
   fireEvent.click(node);
 }
+
+it.each([
+  { name: "keeps the press through a queued scroll notification with the same offset", scroll: "unchanged", opens: true },
+  { name: "keeps the press through a scroll elsewhere on the page", scroll: "elsewhere", opens: true },
+  { name: "cancels the press when the list scrolls", scroll: "list", opens: false },
+])("$name", ({ scroll, opens }) => {
+  const open = vi.fn();
+  render(
+    <>
+      <div data-testid="pressed-list">
+        <button type="button" onPointerDown={holdLiveRowPress} onClick={open}>
+          Intended record
+        </button>
+        <button type="button">Other record</button>
+      </div>
+      <div data-testid="other-list" />
+    </>,
+  );
+  const intended = screen.getByRole("button", { name: "Intended record" });
+  const other = screen.getByRole("button", { name: "Other record" });
+  const scroller = screen.getByTestId(scroll === "elsewhere" ? "other-list" : "pressed-list");
+  let rowTop = 0;
+  vi.spyOn(intended, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, rowTop, 100, 20));
+  const pointer = { pointerId: 1, isPrimary: true, button: 0, clientX: 10, clientY: 10 };
+  fireEvent.pointerDown(intended, pointer);
+  if (scroll !== "unchanged") scroller.scrollTop = 10;
+  fireEvent.scroll(scroller);
+  rowTop = 40;
+  fireEvent.pointerUp(other, pointer);
+  expect(open).toHaveBeenCalledTimes(opens ? 1 : 0);
+});
 
 describe("ED board: a live re-sort under the finger", () => {
   const TARGET = "WF-029";

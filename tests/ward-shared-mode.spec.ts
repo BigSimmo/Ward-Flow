@@ -271,14 +271,24 @@ test("a desk that loses its network says it is not connected, then catches up wi
   await expectNoReloadSince(one.page, "the network dropping and returning");
 });
 
+async function openSharedBoard(page: Page, path: string) {
+  await page.goto(path);
+  await expect(sharedStatus(page)).toHaveText(new RegExp(`^${READY}`, "u"), POLL);
+}
+
 /** Audit 2 (#1565): intercept the synthetic workspace poll, not the gesture, to control its timing. */
 async function pressThroughSharedUpdate(
   page: Page,
   control: Locator,
   rowSelector: string,
   reorder: (state: SharedSnapshot["payload"]["state"]) => void,
+  verifyOpening: () => Promise<void>,
 ) {
-  await control.scrollIntoViewIfNeeded();
+  await control.click({ trial: true });
+  // Let scroll-into-view and browser scroll anchoring settle before measuring the pointer point.
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
   const box = await control.boundingBox();
   expect(box).not.toBeNull();
   const point = { x: box!.x + Math.min(6, box!.width / 2), y: box!.y + box!.height / 2 };
@@ -298,9 +308,11 @@ async function pressThroughSharedUpdate(
   expect(await atPointer()).toBe(original);
   expect(await control.evaluate((node, { x, y }) => node.contains(document.elementFromPoint(x, y)), point)).toBe(true);
   await page.mouse.move(point.x, point.y);
-  await page.mouse.down();
   const workspace = (url: URL) => url.pathname === "/v1/workspace";
+  await page.mouse.down();
+  let pressed = true;
   try {
+    await expect(control).toBeFocused();
     await page.route(workspace, async (route) => {
       if (route.request().method() !== "GET") return route.fallback();
       const url = new URL(route.request().url());
@@ -323,8 +335,11 @@ async function pressThroughSharedUpdate(
       }, POLL)
       .toBe(true);
     await expect(control).toBeVisible();
-  } finally {
     await page.mouse.up();
+    pressed = false;
+    await verifyOpening();
+  } finally {
+    if (pressed) await page.mouse.up();
     await page.unroute(workspace);
   }
 }
@@ -332,7 +347,7 @@ async function pressThroughSharedUpdate(
 test("live re-sort keeps a real pointer press on its intended person across four boards", async () => {
   const { page } = one;
   await test.step("ED", async () => {
-    await page.goto("/bedchart/ed/fsh-ed");
+    await openSharedBoard(page, "/bedchart/ed/fsh-ed");
     const target = "WF-029";
     await pressThroughSharedUpdate(
       page,
@@ -343,14 +358,15 @@ test("live re-sort keeps a real pointer press on its intended person across four
         const oldest = Math.min(...state.movements.map((item) => item.openedAt));
         state.movements = [{ ...template, id: "WF-SYN-LIVE-ED", openedAt: oldest - 30 }, ...state.movements];
       },
-    );
-    await expect(page.locator("tr[data-origin-ed][data-selected=true]")).toHaveAttribute(
-      "data-testid",
-      `ward-ed-patient-${target}`,
+      () =>
+        expect(page.locator("tr[data-origin-ed][data-selected=true]")).toHaveAttribute(
+          "data-testid",
+          `ward-ed-patient-${target}`,
+        ),
     );
   });
   await test.step("Referrals", async () => {
-    await page.goto("/bedchart/referrals");
+    await openSharedBoard(page, "/bedchart/referrals");
     const target = "RF-005";
     await pressThroughSharedUpdate(
       page,
@@ -361,44 +377,60 @@ test("live re-sort keeps a real pointer press on its intended person across four
         const oldest = Math.min(...state.referrals.map((item) => item.raisedAt));
         state.referrals = [{ ...template, id: "RF-SYN-LIVE", urgency: 1, raisedAt: oldest - 30 }, ...state.referrals];
       },
+      () =>
+        expect(
+          page.getByTestId("ward-referral-detail").getByTestId(`ward-referral-inspector-priority-${target}`),
+        ).toBeVisible(),
     );
-    await expect(
-      page.getByTestId("ward-referral-detail").getByTestId(`ward-referral-inspector-priority-${target}`),
-    ).toBeVisible();
   });
   await test.step("Ward", async () => {
-    await page.goto("/bedchart/board/rph-adult-secure");
+    await openSharedBoard(page, "/bedchart/board/rph-adult-secure");
     const targetId = "AD-RPHS-11";
     const target = page.locator("#ward-board-tile-" + targetId);
     const bedRecord = page.getByTestId("bed-telemetry-drawer");
     await expect(bedRecord).toBeHidden();
-    await pressThroughSharedUpdate(page, target, "[data-testid=ward-board-beds] button[id]", (state) => {
-      const intended = state.admissions.find((item) => item.id === targetId)!;
-      const oldest = Math.min(
-        ...state.admissions.filter((item) => item.unitId === intended.unitId).map((item) => item.arrivedAt ?? Infinity),
-      );
-      // Move the same stay to the front without duplicating an occupied numbered bed.
-      intended.arrivedAt = oldest - 2 * 24 * 60;
-    });
-    // The old board URL redirects to Ward's Grid view, where a tile opens the ward bed record.
-    await expect(bedRecord).toBeVisible();
-    await expect(bedRecord.getByRole("link", { name: "Patient page", exact: true })).toHaveAttribute(
-      "href",
-      personPath("PT-036"),
+    await pressThroughSharedUpdate(
+      page,
+      target,
+      "[data-testid=ward-board-beds] button[id]",
+      (state) => {
+        const intended = state.admissions.find((item) => item.id === targetId)!;
+        const oldest = Math.min(
+          ...state.admissions.filter((item) => item.unitId === intended.unitId).map((item) => item.arrivedAt ?? Infinity),
+        );
+        // Move the same stay to the front without duplicating an occupied numbered bed.
+        intended.arrivedAt = oldest - 2 * 24 * 60;
+      },
+      async () => {
+        // The old board URL redirects to Ward's Grid view, where a tile opens the ward bed record.
+        await expect(bedRecord).toBeVisible();
+        await expect(bedRecord.getByRole("link", { name: "Patient page", exact: true })).toHaveAttribute(
+          "href",
+          personPath("PT-036"),
+        );
+      },
     );
   });
   await test.step("Discharges", async () => {
-    await page.goto("/bedchart/discharges");
+    await openSharedBoard(page, "/bedchart/discharges");
     const target = page.getByTestId("ward-discharge-group-expected").locator("tr[data-release-id]").nth(1);
     await expect(target).toBeVisible();
     const id = await target.getAttribute("data-release-id");
     const original = page.locator(`tr[data-release-id="${id}"]`);
-    await pressThroughSharedUpdate(page, original.getByRole("button").first(), "tr[data-release-id]", (state) => {
-      const expected = state.bedReleases.filter((item) => item.state === "expected");
-      const oldest = Math.min(...expected.map((item) => item.expectedAt));
-      // Reschedule an existing release without adding a second release for its admission.
-      expected[0]!.expectedAt = oldest - 60;
-    });
-    await expect(page.locator("tr[data-release-id][data-selected=true]")).toHaveAttribute("data-release-id", id!);
+    await pressThroughSharedUpdate(
+      page,
+      original.getByRole("button").first(),
+      "tr[data-release-id]",
+      (state) => {
+        const expected = state.bedReleases.filter((item) => item.state === "expected");
+        const oldest = Math.min(...expected.map((item) => item.expectedAt));
+        // Reschedule an existing release without adding a second release for its admission.
+        expected[0]!.expectedAt = oldest - 60;
+      },
+      async () => {
+        await expect(page.getByTestId("ward-discharge-detail")).toBeVisible();
+        await expect(page.locator("tr[data-release-id][data-selected=true]")).toHaveAttribute("data-release-id", id!);
+      },
+    );
   });
 });

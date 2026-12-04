@@ -10,6 +10,16 @@ export function holdLiveRowPress(event: ReactPointerEvent<HTMLButtonElement>) {
   const document = control.ownerDocument;
   const window = document.defaultView;
   if (!window) return;
+  const scrollPositions = new Map<Element, { left: number; top: number }>();
+  for (let ancestor = control.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    scrollPositions.set(ancestor, { left: ancestor.scrollLeft, top: ancestor.scrollTop });
+  }
+  const didScroll = (element: Element) => {
+    const initialScroll = scrollPositions.get(element);
+    return (
+      initialScroll !== undefined && (element.scrollLeft !== initialScroll.left || element.scrollTop !== initialScroll.top)
+    );
+  };
   const lifetime = new AbortController();
   const options = { capture: true, signal: lifetime.signal };
   const cancel = () => lifetime.abort();
@@ -37,7 +47,15 @@ export function holdLiveRowPress(event: ReactPointerEvent<HTMLButtonElement>) {
     },
     options,
   );
-  document.addEventListener("scroll", cancel, options);
+  document.addEventListener(
+    "scroll",
+    (event) => {
+      // A scroll notification queued before the press may arrive with the same offsets afterward.
+      const scroller = event.target === document ? document.scrollingElement : event.target;
+      if (scroller instanceof Element && didScroll(scroller)) cancel();
+    },
+    options,
+  );
   window.addEventListener("blur", cancel, options);
   document.addEventListener(
     "pointerup",
@@ -46,6 +64,9 @@ export function holdLiveRowPress(event: ReactPointerEvent<HTMLButtonElement>) {
       cancel();
       if (moved(up) || !control.isConnected || control.disabled || control.closest("[inert], [aria-disabled=true]"))
         return;
+      for (const scroller of scrollPositions.keys()) {
+        if (didScroll(scroller)) return;
+      }
       if (up.target instanceof Node && control.contains(up.target)) return; // The native click can finish.
       const current = control.getBoundingClientRect();
       if (current.x === initial.x && current.y === initial.y) return;
