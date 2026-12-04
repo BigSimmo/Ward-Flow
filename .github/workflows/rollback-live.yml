@@ -54,8 +54,8 @@ jobs:
           [ "$REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected repository" >&2; exit 1; }
           [ "$CONFIRM_TEXT" = "ROLLBACK_LIVE" ] || { echo "Confirmation string mismatch; aborted." >&2; exit 1; }
           [ "${RELEASE_PAUSED:-}" = "true" ] || { echo "Set repository variable WARD_RELEASE_PAUSED=true before rolling back." >&2; exit 1; }
-          # Audit L3-3 (Josh's yes, 1 Dec 2026): only the workflow file on main may move live, and the
-          # target must be a release tag, never a branch that happens to share the name.
+          # Audit L3-3 (Josh's yes, 1 Dec 2026): reject dispatches of this workflow from non-main refs.
+          # Resolve the target in the tag namespace so a same-named branch cannot be selected.
           [ "${GITHUB_REF:-}" = "refs/heads/main" ] || { echo "Rollbacks run only from main (this run is on ${GITHUB_REF:-unknown})." >&2; exit 1; }
           [[ "$TAG_NAME" =~ ^live-[a-zA-Z0-9._-]+$ ]] || { echo "Invalid tag_name format: expected live-*" >&2; exit 1; }
           gh api "repos/$REPOSITORY/git/ref/tags/$TAG_NAME" --jq .ref >/dev/null || { echo "No release tag named $TAG_NAME" >&2; exit 1; }
@@ -101,10 +101,11 @@ jobs:
       contents: read
       issues: write
     steps:
-      - name: Check out the rolled-back commit
+      - name: Check out the main commit that ran this workflow
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.rollback.outputs.target }}
+          # Older release tags can predate the verifier. Keep its code tied to this workflow run.
+          ref: ${{ github.sha }}
           persist-credentials: false
           fetch-depth: 0
       - name: Compare each service's build with live

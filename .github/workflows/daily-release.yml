@@ -72,8 +72,7 @@ jobs:
           }
           trap keep_reason EXIT
           [ "$REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected release repository" >&2; exit 1; }
-          # Audit L3-3 (Josh's yes, 1 Dec 2026): only the workflow file on main may move live, so an
-          # edited copy dispatched from another branch is refused before any API call.
+          # Audit L3-3 (Josh's yes, 1 Dec 2026): reject dispatches of this workflow from non-main refs.
           [ "${GITHUB_REF:-}" = "refs/heads/main" ] || { echo "Releases run only from main (this run is on ${GITHUB_REF:-unknown})." >&2; exit 1; }
 
           # CB-2 (front-end audit, 5 Nov 2026): the release pause switch, checked before any API call.
