@@ -164,7 +164,7 @@ export function WardOffersTable({
                                 // oldest-first order) and when it next expects a discharge. Ranks no one.
                                 const ahead = waitListAhead(movements, unitId, movement.id);
                                 if (ahead === undefined) return "wait list";
-                                return `wait list, ${ahead} ahead, ${nextDischargeWords(admissions, unitId, now)}`;
+                                return `wait list, ${ahead === 0 ? "next in line" : `${ahead} ahead`}, ${nextDischargeWords(admissions, unitId, now)}`;
                               })()}
                             </span>
                           ) : null}
