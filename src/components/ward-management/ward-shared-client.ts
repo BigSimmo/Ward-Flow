@@ -105,6 +105,14 @@ const FULL_READ_EVERY_MS = 60_000;
 /** Thrown once by a request whose first 401 is asked again with a fresh token (audit A4-02). */
 const FRESH_TOKEN = new Error("Ask again with a fresh token");
 
+/**
+ * R15: a save reply is the server's own unless a gateway answered for it. A 502, 503 or 504
+ * is a release or proxy hiccup, so the saves behind it are held and resent, not cancelled.
+ */
+function isServerOwnReply(status: number): boolean {
+  return status !== 502 && status !== 503 && status !== 504;
+}
+
 export class SharedWorkspaceClient {
   private view: SharedView = { snapshot: null, receivedAt: 0, status: "loading", error: null, eventLog: [] };
   private pending: PendingCommand | null = null;
@@ -749,9 +757,11 @@ export class SharedWorkspaceClient {
           ...(workspaceRead && this.pollAbort ? [this.pollAbort.signal] : []),
         ]),
       });
-      if (path === "/v1/workspace/commands") this.saveAnswered = true;
       if (this.disposed || roleSignal.aborted) throw new Error("Connection closed");
       const parsed = await response.json().catch(() => null);
+      // R15 (30 Nov 2026 audit): only the server's own reply counts as "answered". A gateway fault during a
+      // release (502, 503 or 504) leaves the queued saves held for a resend.
+      if (path === "/v1/workspace/commands") this.saveAnswered = isServerOwnReply(response.status);
       const deviceNow = Date.now();
       this.serverLead = serverClockLead(parsed, deviceNow) ?? this.serverLead;
       const value = onDeviceClock(parsed, deviceNow);
