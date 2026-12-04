@@ -9,7 +9,7 @@
 //
 //   WARD_TEST_DATABASE_URL=postgresql://...@127.0.0.1:55432/db node scripts/ward-flow/shift-change-load.mjs
 //     [--desks 100] [--savers 10] [--seconds 120] [--save-every 10] [--mib 1.5] [--incremental]
-//     [--max-read-503s 20] [--out path.json]
+//     [--max-read-503s 20] [--warm-up 5] [--seed 1618] [--out path.json]
 //
 // The database URL must be loopback (it is migrated and written to). Never point it at a hosted database.
 import { fork } from "node:child_process";
@@ -32,6 +32,8 @@ const { values } = parseArgs({
     mib: { type: "string", default: "1.5" },
     incremental: { type: "boolean", default: false },
     "max-read-503s": { type: "string", default: "20" },
+    "warm-up": { type: "string", default: "0" },
+    seed: { type: "string", default: "1618" },
     out: { type: "string" },
   },
 });
@@ -44,6 +46,17 @@ const seconds = Number(values.seconds);
 const saveEveryMs = Number(values["save-every"]) * 1000;
 const maxRead503s = Number(values["max-read-503s"]);
 if (!Number.isSafeInteger(maxRead503s) || maxRead503s < 1) throw new Error("Invalid read 503 limit");
+const warmUp = Number(values["warm-up"]);
+const seed = Number(values.seed);
+if (!Number.isFinite(warmUp) || warmUp < 0 || !Number.isSafeInteger(seed)) throw new Error("Invalid warm-up or seed");
+
+function seededRandom(index) {
+  let state = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+}
 
 const percentile = (list, p) => {
   if (!list.length) return null;
@@ -61,6 +74,9 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const child = fork(server, ["--serve"], {
   env: { ...process.env, WARD_MEMORY_LOAD: JSON.stringify({ desks, bytes: Number(values.mib) * 1048576 }) },
+});
+process.once("exit", () => {
+  if (child.exitCode === null) child.kill();
 });
 const [first] = await once(child, "message");
 const base = `http://127.0.0.1:${first.port}`;
@@ -123,6 +139,16 @@ const stats = {
 };
 const start = await read(0);
 const startRevision = start.revision;
+const warmed =
+  warmUp > 0
+    ? await Promise.all(
+        Array.from({ length: desks }, async (_, index) => {
+          await pause(index * 20);
+          return read(index);
+        }),
+      )
+    : [];
+if (warmUp > 0) await pause(warmUp * 1000);
 const units = ["rph-adult-secure"];
 const until = Date.now() + seconds * 1000;
 const stormAt = Date.now() + (seconds * 1000) / 2;
@@ -130,10 +156,8 @@ const endedEarly = () => stats.read503s >= maxRead503s;
 
 async function poller(index) {
   await pause((index * POLL_MS) / desks);
-  let revision = null;
-  let context = null;
-  let basis = null;
-  let fullAt = 0;
+  let { revision = null, context = null, basis = null } = warmed[index] ?? {};
+  let fullAt = warmed[index] ? Date.now() : 0;
   let stormed = false;
   while (Date.now() < until && !endedEarly()) {
     try {
@@ -168,7 +192,8 @@ async function poller(index) {
 }
 
 async function saver(index) {
-  await pause(Math.random() * saveEveryMs);
+  const random = seededRandom(index);
+  await pause(random() * saveEveryMs);
   let count = 0;
   while (Date.now() < until && !endedEarly()) {
     const commandId = randomUUID();
@@ -198,10 +223,10 @@ async function saver(index) {
       stats.saveErrors += 1;
       stats.lastError = `save ${result.status} ${JSON.stringify(result.body).slice(0, 120)}`;
       // Retain the command identity and back off with a spread, as the browser does.
-      await pause(500 * 2 ** attempt * (0.75 + Math.random() / 2));
+      await pause(500 * 2 ** attempt * (0.75 + random() / 2));
     }
     count += 1;
-    await pause(saveEveryMs * (0.75 + Math.random() / 2));
+    await pause(saveEveryMs * (0.75 + random() / 2));
   }
 }
 
@@ -223,6 +248,8 @@ const report = {
   seconds: Math.round(elapsed),
   boardTargetMiB: Number(values.mib),
   incremental: values.incremental,
+  warmUp,
+  seed,
   endedEarly: endedEarly(),
   readsPerSecond: Math.round((reads / elapsed) * 10) / 10,
   pollMs: summary(stats.polls),

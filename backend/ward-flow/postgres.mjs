@@ -38,7 +38,7 @@ import { forecastHistoryStore } from "./forecast-history.mjs";
 import { accountPreferencesStore } from "./account-preferences.mjs";
 import { deskAuditPage } from "./desk-audit.mjs";
 import { ownCommandReceipt } from "./own-command-receipt.mjs";
-import { canonical } from "./workspace-shared.mjs";
+import { canonical, createReadValidator } from "./workspace-shared.mjs";
 import { createPushDelivery, pushStore } from "./workspace-push.mjs";
 import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
@@ -509,6 +509,7 @@ export function createWorkspaceStore(
   let confirmed = null;
   /** @type {{ revision: number, updatedAt: number, rows: Map<string, any> } | null} */
   let pending = null;
+  const validateRead = createReadValidator(engine.validWorld);
   const rowKey = (collection, recordId) => `${collection}\u0000${recordId}`;
   /** The cached state the workspace row names, promoting a committed save; null when none does. */
   function cachedState(revision, updatedAt) {
@@ -683,7 +684,8 @@ export function createWorkspaceStore(
           }
           const payload = assembleWorld(row.payload, stored);
           if (copy || !(updatedAt instanceof Date)) return { ...fields, payload };
-          return { ...fields, payload, stamp: `${Number(revision)}:${updatedAt.getTime()}` };
+          const stamp = `${Number(revision)}:${updatedAt.getTime()}`;
+          return { ...fields, payload, core: row.payload, cache: confirmed, stamp };
         }
         if (attempt === 0 && hasMarkers(row.payload)) {
           known = { version: 0, until: 0 };
@@ -1038,7 +1040,7 @@ export function createWorkspaceStore(
     assertBootstrapActive(view, at);
     // Read only: the cached record bodies are shared, not copied (audit PS-05).
     const stored = await readWorld(pool, undefined, { copy: false });
-    if (stored && engine.validWorld(stored.payload)) {
+    if (stored && validateRead(stored)) {
       stored.archived = await archivedCount(pool, stored.payload, stored.revision);
       await prepareReviewAuthority(pool, stored, view);
       if (bootstrapView(view)) assertBootstrapActive(view, clock());
@@ -1064,7 +1066,7 @@ export function createWorkspaceStore(
     const version = await schemaVersion();
     const ready = await transaction(async (client, at) => {
       const row = await lockedWorld(client, "SHARE", true, { copy: false });
-      if (!row || !engine.validWorld(row.payload)) return null;
+      if (!row || !validateRead(row)) return null;
       at.setTime(clock().getTime());
       const current = await resolveViewer(actorId, { workingAs: view.membershipId }, client, at, version);
       if (current.status !== "ok") throw new Error("role-ended");
