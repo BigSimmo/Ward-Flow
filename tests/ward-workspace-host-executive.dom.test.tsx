@@ -275,6 +275,7 @@ describe("workspace host actual authority before operational construction", () =
     expect(screen.getByTestId("archive-coverage")).toHaveTextContent("partial");
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(screen.getByTestId("archive-coverage")).toHaveTextContent("complete");
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
     view.rerender(host({ ...next, actorId: "synthetic-other-actor", viewEpoch: 2 }));
     expect(screen.queryByTestId("report")).toBeNull();
     expect(screen.getByTestId("ward-statistics-unavailable")).toBeInTheDocument();
