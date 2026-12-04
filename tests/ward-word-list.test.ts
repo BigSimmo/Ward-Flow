@@ -48,6 +48,13 @@ const BANNED: readonly Banned[] = [
   // D-198 (13 Nov 2026): a bed kept for an incoming patient is pulled, never "reserved".
   { id: "reserved bed", pattern: /\breserved bed\b/i, instead: "Pulled" },
   { id: "ready vacant", pattern: /\bready vacant\b/i, instead: "Ready" },
+  // D-352: the stage is "Ready to move". Help keeps the old words only as a search keyword.
+  {
+    id: "handover ready",
+    pattern: /\bhandover ready\b/i,
+    instead: "Ready to move",
+    skip: /^src\/components\/ward-management\/help\/ward-help-howto-more\.ts$/,
+  },
   // "Waitlist" as a noun or label, not only "the waitlist" (H-0847). Capitalised anywhere, or
   // lowercase next to a space; code values such as "waitlist" or `ward-waitlist-…` never count.
   {

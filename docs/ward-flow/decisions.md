@@ -3688,6 +3688,8 @@ The next free number is D-350.
 
 The next free number is D-351.
 
+D-351 is claimed by open PR #1784.
+
 ## D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026)
 
 - **Date:** 4 December 2026, about 5:10 am AWST on 5 December (21:10 UTC). **Decided by:** Josh, on two decision cards in the project chat, after a before-and-after review of each change at 390, 820, 1280 and 1440 wide in light and dark.

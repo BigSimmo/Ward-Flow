@@ -512,7 +512,7 @@ safe global key across 30 files.
 | `D-348` | `decisions.md`:3666 | D-348. Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary (4 December 2026) |
 | `D-349` | `decisions.md`:3674 | D-349. Release guard and shared-device Help decisions (4 December 2026) |
 | `D-350` | `decisions.md`:3682 | D-350. Wording fixes approved, and the rollback check fix (4 December 2026) |
-| `D-352` | `decisions.md`:3691 | D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026) |
+| `D-352` | `decisions.md`:3693 | D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1164,7 +1164,7 @@ safe global key across 30 files.
 - `D-348` — line 3666, heading: "D-348. Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary (4 December 2026)"
 - `D-349` — line 3674, heading: "D-349. Release guard and shared-device Help decisions (4 December 2026)"
 - `D-350` — line 3682, heading: "D-350. Wording fixes approved, and the rollback check fix (4 December 2026)"
-- `D-352` — line 3691, heading: "D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026)"
+- `D-352` — line 3693, heading: "D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
