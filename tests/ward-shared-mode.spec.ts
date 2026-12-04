@@ -21,6 +21,7 @@ import {
   plantSentinel,
   expectNoReloadSince,
 } from "./helpers/ward-shared-desk";
+import { personPath } from "./helpers/ward-record-url";
 /**
  * Shared mode end to end (audit F-16): two coordinator desks, each signed in in its own browser
  * context, working on one shared workspace through the real local backend and PostgreSQL.
@@ -369,6 +370,8 @@ test("live re-sort keeps a real pointer press on its intended person across four
     await page.goto("/bedchart/board/rph-adult-secure");
     const targetId = "AD-RPHS-11";
     const target = page.locator("#ward-board-tile-" + targetId);
+    const bedRecord = page.getByTestId("bed-telemetry-drawer");
+    await expect(bedRecord).toBeHidden();
     await pressThroughSharedUpdate(page, target, "[data-testid=ward-board-beds] button[id]", (state) => {
       const intended = state.admissions.find((item) => item.id === targetId)!;
       const oldest = Math.min(
@@ -377,11 +380,12 @@ test("live re-sort keeps a real pointer press on its intended person across four
       // Move the same stay to the front without duplicating an occupied numbered bed.
       intended.arrivedAt = oldest - 2 * 24 * 60;
     });
-    await expect(page.getByTestId("ward-board-beds").locator("button[aria-pressed=true]")).toHaveAttribute(
-      "id",
-      (await target.getAttribute("id")) ?? "",
+    // The old board URL redirects to Ward's Grid view, where a tile opens the ward bed record.
+    await expect(bedRecord).toBeVisible();
+    await expect(bedRecord.getByRole("link", { name: "Patient page", exact: true })).toHaveAttribute(
+      "href",
+      personPath("PT-036"),
     );
-    await expect(page.getByTestId("ward-board-detail")).toBeVisible();
   });
   await test.step("Discharges", async () => {
     await page.goto("/bedchart/discharges");
