@@ -407,19 +407,16 @@ export function OfficerBookingPanel({
         bodyClassName={styles.bookingDialogBody}
         testId="ward-officer-booking"
       >
-        {/* K5: the providers come first in the DOM, so Tab reaches "Who is collecting" before the form's
-            submit button; the grid keeps the form on the left and the providers on the right. */}
         <div className={styles.bookingGrid}>
-          <OfficerBookingContacts
-            className={styles.bookingSide}
-            selected={answers.provider}
-            onPick={(provider) => setAnswers((current) => ({ ...current, provider }))}
-            everyProvider
-          />
           <div className={styles.bookingMain}>
             {callout}
             {form}
           </div>
+          <OfficerBookingContacts
+            selected={answers.provider}
+            onPick={(provider) => setAnswers((current) => ({ ...current, provider }))}
+            everyProvider
+          />
         </div>
       </Sheet>
     );
