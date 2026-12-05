@@ -11,7 +11,7 @@ import styles from "./ward-offline-banner.module.css";
  * A reload would not help: each tab reloads its own saved copy, so the note asks to work in one tab.
  */
 export const OTHER_TAB_DAY_NOTICE =
-  "Another open tab has changed this demonstration day too. Each tab now keeps its own version, so work in one tab only.";
+  "Another open tab has changed this demonstration day too. Each tab now keeps its own version, so work in one tab only. Close the other tab, then reload this one.";
 
 let state: "none" | "shown" | "closed" = "none";
 /** MECH-12: stays true once another tab has split the day, even after the note is closed. */

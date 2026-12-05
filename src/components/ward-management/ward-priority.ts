@@ -209,17 +209,16 @@ export function isFlaggedUrgent(movement: Pick<Movement, "flaggedUrgent">): bool
 }
 
 /**
- * When a queue row's wait started: the latest referral decision's start (`referralDecisionOpenedAt`), else
- * the referral time (`Movement.referredAt`), or the time the journey opened in ED when neither is recorded. Audit M5, D-210 (Josh, 14 Nov 2026): the queue
+ * When a queue row's wait started: the referral time (`Movement.referredAt`), or the time the journey
+ * opened in ED when no referral time is recorded. Audit M5, D-210 (Josh, 14 Nov 2026): the queue
  * row's "waiting" figure counts from here (`priority-queue.tsx`), so `queueOrder` reads the same
  * start and a row never sits above one that has waited longer by the figure it shows.
  */
-export function queueWaitStartedAt(
-  movement: Pick<Movement, "referredAt" | "openedAt" | "referralDecisionOpenedAt">,
-): Instant {
-  // L15-2 (Josh, 1 Dec 2026, answer 4): after a re-referral the wait starts from the latest decision,
-  // as the no-reply clock does. A first referral has no decision start yet, so it falls to `referredAt`.
-  return movement.referralDecisionOpenedAt ?? movement.referredAt ?? movement.openedAt;
+export function queueWaitStartedAt(movement: Pick<Movement, "referredAt" | "openedAt">): Instant {
+  // L15-2 (four-audits leftover): every "waiting since" figure reads this one start instead of an
+  // inline `referredAt ?? openedAt` copy. Whether a re-referral restarts the wait is not ruled, so it
+  // still counts from the first referral, as before.
+  return movement.referredAt ?? movement.openedAt;
 }
 
 /**

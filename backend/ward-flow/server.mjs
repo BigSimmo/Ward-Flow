@@ -53,13 +53,21 @@ const DATABASE_CHECK_TIMEOUT_MS = 5_000;
  * R3/R5: the schema level and the day-zero clock drift for the token-protected /healthz. Best effort:
  * a store without `health`, or a failing read, adds nothing and never fails the liveness answer.
  */
-export async function healthDetail(store, databaseStatus) {
+export async function healthDetail(store, databaseStatus, timeoutMs = DATABASE_CHECK_TIMEOUT_MS) {
   if (databaseStatus !== "ok" || !store || typeof store.health !== "function") return {};
+  let timer;
   try {
-    const { schemaLevel, dayZeroDriftMinutes } = await store.health();
+    // Same 5-second bound as the reachability check, so a hung read never stalls the liveness answer.
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("health detail timed out")), timeoutMs);
+      timer.unref?.();
+    });
+    const { schemaLevel, dayZeroDriftMinutes } = await Promise.race([store.health(), timeout]);
     return { schemaLevel, dayZeroDriftMinutes };
   } catch {
     return {};
+  } finally {
+    clearTimeout(timer);
   }
 }
 

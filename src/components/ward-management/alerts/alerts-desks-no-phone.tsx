@@ -2,7 +2,8 @@
 
 /**
  * D-339 item 1 (RP7): one plain line on the coordinator's Alerts screen naming the desks with no
- * phone listening, "No phone alerts: Ward 5 desk, ED desk". Nothing shows when every desk has a
+ * phone listening, "No phone alerts: Ward 5 desk, ED desk". It covers desks in use (a recently
+ * used, unexpired sign-in), so a ward nobody has signed in to lately is not named. Nothing shows when every desk has a
  * phone on, when the server cannot say, or on any desk that is not the coordinator's. The server
  * sends one yes or no per desk, never a device.
  */
