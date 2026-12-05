@@ -517,7 +517,7 @@ safe global key across 30 files.
 | `D-357` | `decisions.md`:3707 | D-357. Legal-form bug fixes from the 13 November trace (4 December 2026) |
 | `D-358` | `decisions.md`:3715 | D-358. Rulings from the audit of recent changes (4 and 5 December 2026) |
 | `D-359` | `decisions.md`:3724 | D-359. Approved build queue items built (5 December 2026) |
-| `D-360` | `decisions.md`:3735 | D-360. Duration columns right-align, and the archive plan grows (5 December 2026) |
+| `D-360` | `decisions.md`:3736 | D-360. Duration columns right-align, and the archive plan grows (5 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1174,7 +1174,7 @@ safe global key across 30 files.
 - `D-357` — line 3707, heading: "D-357. Legal-form bug fixes from the 13 November trace (4 December 2026)"
 - `D-358` — line 3715, heading: "D-358. Rulings from the audit of recent changes (4 and 5 December 2026)"
 - `D-359` — line 3724, heading: "D-359. Approved build queue items built (5 December 2026)"
-- `D-360` — line 3735, heading: "D-360. Duration columns right-align, and the archive plan grows (5 December 2026)"
+- `D-360` — line 3736, heading: "D-360. Duration columns right-align, and the archive plan grows (5 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 

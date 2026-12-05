@@ -3731,6 +3731,7 @@ The next free number is D-353.
 - **Attachments:** a chosen file is checked by its first bytes (PDF, PNG or JPEG), limited to 2 MB, and can be previewed before it is kept.
 - **Removed:** `clamp-text`, `row-link` and `ward-bed-count-marker` with their tests; the Ward page Refer link's unused category.
 - **Also built:** the 19 November wording and time-hint leftovers, the Capacity pill overlap, MECH-10 (Undo pull survives a reload) and MECH-11 pull-side time check, a waiting request seeded on the Example ward, Josh named as hazard log holder (D-347), and resilience and admin smalls (act-now desktop notices stay and show a count only, left-by-11:00 and dates-met counts, the last-24-hours strip on the bed meeting agenda, "Not saved yet", training "this tab only", trainer guide and quick cards). Synthetic data only.
+- **Long-stay figures ("Keep 24 h, 21 days, 3 roles", 5 December 2026, 11:37 am AWST):** Josh confirmed the clinical practice audit's figures for the new prompts: a passed expected date counts as no plan after 24 hours (17d); long stays band at 21 days (22a); a stay past the 72-hour point is escalated to the Bed manager, Executive or Coordinator (22d). Prompts only, never a block. He also approved recording the four ClampText and RowLink test cases removed with that dead code in `diff-integrity.json`.
 
 ## D-360. Duration columns right-align, and the archive plan grows (5 December 2026)
 

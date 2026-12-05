@@ -1473,6 +1473,13 @@
       "after": 2,
       "reason": "r10 folded the date of birth field and its toggle into the one search box on the Patients page, so the component tests for that field and toggle went with them.",
       "approvedOn": "2026-11-28 Josh approved the r10 build"
+    },
+    {
+      "path": "tests/wf-design-lane-a-parts.dom.test.tsx",
+      "before": 6,
+      "after": 2,
+      "reason": "The four removed cases tested ClampText and RowLink, which Josh approved deleting as dead code with their tests (D-359). Josh approved recording this reduction on a decision card, 5 Dec 2026.",
+      "approvedOn": "2026-12-05"
     }
   ]
 }
