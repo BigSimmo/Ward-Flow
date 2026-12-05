@@ -229,7 +229,7 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
   const places =
     scope?.kind === "site" || scope?.kind === "service" || scope?.kind === "ward" ? wardPlaceLookup(units) : null;
   const placeUnits = places && scope ? units.filter((unit) => unitInScope(scope, unit.id, places)) : units;
-  const readyWards = readyBedsByWard(placeUnits, admissions ?? [], bedReleases, [...movements, ...referrals], now);
+  const readyWards = readyBedsByWard(placeUnits, admissions ?? [], bedReleases, [...movements, ...referrals]);
   // Item 11 (30 Nov 2026 rulings, R2): with a service chosen, the referrals to decide are that
   // service's, as Home's Needs you count filters them (`referralBelongsToService`).
   const queued = referralsAwaitingDecision(

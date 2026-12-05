@@ -13,7 +13,7 @@ vi.mock("@/components/ward-management/help/ward-tour-facts", () => ({
   useTourFacts: () => ({ facts: {}, home: "/bedchart", deskHome: "/bedchart" }),
 }));
 
-import { firstJobHref } from "@/components/ward-management/help/ward-tour-first-job";
+import { firstJobHref } from "@/components/ward-management/ward-tour-first-job";
 import { WardTourWelcome } from "@/components/ward-management/help/ward-tour-welcome";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";

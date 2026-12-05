@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 
 import { navigateWithDirtyGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { useTourRole } from "./ward-help-store";
-import { useFirstJobHref } from "./ward-tour-first-job";
+import { useFirstJobHref } from "@/components/ward-management/ward-tour-first-job";
 import { useTourFacts } from "./ward-tour-facts";
 import { fullTourSteps } from "./ward-tour-more-steps";
 import { tourMinutes } from "./ward-tour-steps";

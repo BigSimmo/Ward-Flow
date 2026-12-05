@@ -1,6 +1,5 @@
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { unitCapacity } from "@/components/ward-management/ward-derivations";
-import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import { readyPartition } from "@/components/ward-management/ward-shared-ready";
 import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 import { type ReservationReferral as BaseReservationReferral } from "@/components/ward-management/ward-movement-bed-hold";
@@ -101,18 +100,14 @@ export function readyBedsNow(
 /**
  * Item 5 (count breakdown): the wards holding a ready bed now, each with its `readyBedsNow`, in the
  * order given. `totalReadyBedsNow` is their sum, so a list of these wards always adds up to the figure.
- * H-05: with `now`, a ward whose bed count is stale (`isBedCountStale`, the rule Capacity uses) is left
- * out, so the rail's Ready total never counts a figure nobody has confirmed in time.
  */
 export function readyBedsByWard(
   units: readonly Unit[],
   admissions: readonly Admission[],
   bedReleases: readonly BedRelease[],
   referrals: readonly ReservationReferral[],
-  now?: number,
 ): { unit: Unit; ready: number }[] {
   return units
-    .filter((unit) => now === undefined || !isBedCountStale(unit.allocatable.confirmedAt, now))
     .map((unit) => ({ unit, ready: readyBedsNow(unit, admissions, bedReleases, referrals) }))
     .filter((ward) => ward.ready > 0);
 }
