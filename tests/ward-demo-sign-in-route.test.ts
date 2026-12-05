@@ -7,11 +7,11 @@ import { WardFlowSignInScreen } from "@/components/ward-flow-sign-in/ward-flow-s
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the BedChart sign-in address", () => {
-  it("serves the demo-code form directly when the running site requires it", () => {
+  it("serves the demo-code form directly when the running site requires it", async () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("NEXT_PUBLIC_WARD_SHARED_ENABLED", "false");
     expect(dynamic).toBe("force-dynamic");
-    const page = WardFlowSignInPage();
+    const page = await WardFlowSignInPage({ searchParams: Promise.resolve({}) });
     expect(page.type).toBe(FrontDoorPage);
     expect(page.props).toMatchObject({ next: "/bedchart", mode: "demo-code", tv: false });
   });
@@ -19,9 +19,9 @@ describe("the BedChart sign-in address", () => {
   it.each([
     ["off", "false"],
     ["required", "true"],
-  ])("retains the desk sign-in for gate %s and shared %s", (gate, shared) => {
+  ])("retains the desk sign-in for gate %s and shared %s", async (gate, shared) => {
     vi.stubEnv("WARD_FRONT_DOOR", gate);
     vi.stubEnv("NEXT_PUBLIC_WARD_SHARED_ENABLED", shared);
-    expect(WardFlowSignInPage().type).toBe(WardFlowSignInScreen);
+    expect((await WardFlowSignInPage({ searchParams: Promise.resolve({}) })).type).toBe(WardFlowSignInScreen);
   });
 });
