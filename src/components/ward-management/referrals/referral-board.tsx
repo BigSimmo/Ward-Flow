@@ -62,6 +62,7 @@ import {
 import { ReferralHistoryAndCorrections } from "./referral-history-corrections-lazy";
 import { ReferralMatchView } from "./referral-match-lazy";
 import { HistoryFoldProvider } from "./folded-history-context";
+import { HistoryCutShortNote } from "./history-cut-short-note";
 import { allClinicalValuesSigned } from "@/components/ward-management/ward-clinical-values";
 import { useReferralDecisionUndo } from "./use-referral-decision-undo";
 import { WardOffersTable } from "./ward-offers-table";
@@ -1188,6 +1189,7 @@ export function ReferralBoard({
                 />
               </TabPanel>
               <TabPanel idPrefix="ward-referral-view" id="history" className={a.history} hidden={view !== "history"}>
+                <HistoryCutShortNote />
                 {medianDecision === undefined ? null : (
                   <p className={a.historyMedian} data-testid="ward-referral-history-median">
                     Decided in <b>{durMinutes(medianDecision)}</b> (median)
