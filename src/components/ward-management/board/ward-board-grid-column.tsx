@@ -6,6 +6,7 @@
 // The bed board's middle column: the bed grid with its filter, order and legend, and the people
 // count beneath it. Split out of ward-board.tsx to keep that file under the line cap; WardBoard
 // still owns every value and passes it in.
+import { holdLiveRowPress } from "../ward-live-row-press";
 import { ArrowDownUp } from "lucide-react";
 import { STAY_BANDS } from "@/components/ward-management/ward-admissions";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
@@ -299,6 +300,7 @@ export function WardBoardGridColumn({
                 className={tileClassName(tile, selected)}
                 aria-pressed={selected}
                 aria-controls={selected ? "ward-board-detail" : undefined}
+                onPointerDown={holdLiveRowPress}
                 onClick={() => {
                   if (selected) return closeDetail();
                   setSelectedKey(tile.key);

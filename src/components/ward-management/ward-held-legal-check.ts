@@ -8,7 +8,7 @@ import type { Movement, Unit } from "@/components/ward-management/ward-model";
  * can leave the held bed at a ward that is not set up for involuntary admissions.
  *
  * Josh's decision mirrors the gender rule (`heldUnitGenderRefusal`): the steps before collection
- * (the restore pull, handover ready, transport accepted, collected, and a no-transport arrival
+ * (the restore pull, ready to move, transport accepted, collected, and a no-transport arrival
  * from `pulled` or `handover_ready`) are refused until a person records a reason for this ward.
  * Once the patient is moving, arrival is never refused, so nobody is stranded in transit; the
  * existing "destination no longer lawful" inbox item stays the warning.
@@ -18,7 +18,7 @@ import type { Movement, Unit } from "@/components/ward-management/ward-model";
  * counts, so an override given for an earlier status does not carry over to a new one.
  *
  * D-189 items 8(a) and 9(a): every ward's authorisation is "not stated" until Q42 is signed, so this
- * reads the one switch (`authorisationBlocksPlacement`) and finds no gap. Handover ready, transport
+ * reads the one switch (`authorisationBlocksPlacement`) and finds no gap. Ready to move, transport
  * accepted, collection, arrival and the restore pull are therefore never refused for authorisation.
  */
 export function heldUnitAuthorisationGap(movement: Movement, units: readonly Unit[]): Unit | undefined {

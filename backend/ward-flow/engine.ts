@@ -5,6 +5,7 @@ import { commandMetadata } from "../../src/components/ward-management/ward-comma
 import { projectWardPartialView } from "../../src/components/ward-management/ward-partial-view-projector";
 import { projectExecutiveReportingFoundation } from "../../src/components/ward-management/statistics/executive-statistics-projector";
 import { activeActNowItems } from "../../src/components/ward-management/ward-act-now-items";
+import { acceptedReferralsAwaitingPull } from "../../src/components/ward-management/referrals/accepted-awaiting-pull";
 import {
   communityAlerts,
   jobAlerts,
@@ -30,7 +31,7 @@ import {
   type AccessPlaces,
 } from "../../src/components/ward-management/ward-access-admin";
 import { commandScopeRefusal, scopeWardFlowState } from "../../src/components/ward-management/ward-access-state";
-import { hasFullPatientAccess } from "../../src/components/ward-management/ward-access-scope";
+import { hasFullPatientAccess, officerJobInService } from "../../src/components/ward-management/ward-access-scope";
 import { HEALTH_SERVICES, type HealthService } from "../../src/components/ward-management/ward-model";
 import { uploadedFileTypeOf } from "../../src/components/ward-management/ward-uploaded-file";
 import { CLINICAL_VALUES } from "../../src/components/ward-management/ward-clinical-values";
@@ -962,7 +963,36 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
       };
     }
   }
-  const alerts = actNowAlerts(alertWorld, at);
+  const alerts = actNowAlerts(alertWorld, at).filter((alert) => access.role !== "officer" || !alert.ended);
+  // L17-1: an accepted bed waiting to be pulled is the coordinator's, or the accepting ward's own, as
+  // the Alerts screen lists it (Q111, D-197 item 7). Other desks never hear it.
+  const pullUnits =
+    access.role === "ward" && access.scope.kind === "ward" ? new Set<string>(access.scope.unitIds) : undefined;
+  if (access.role !== "coordinator") {
+    const ownPulls = new Set(
+      pullUnits === undefined
+        ? []
+        : acceptedReferralsAwaitingPull(alertWorld.state.referrals, alertWorld.state.units, alertWorld.state.movements)
+            .filter((entry) => pullUnits.has(entry.unitId))
+            .map(({ referral }) => `${ACCEPTED_PULL_ID_PREFIX}${referral.id}`),
+    );
+    for (let index = alerts.length - 1; index >= 0; index -= 1)
+      if (alerts[index].id.startsWith(ACCEPTED_PULL_ID_PREFIX) && !ownPulls.has(alerts[index].id))
+        alerts.splice(index, 1);
+  }
+  if (access.role === "officer") {
+    // L17-3: the officer's copy follows the current job, so derive ended jobs from the whole
+    // record using each cancellation's own destination.
+    const inService = officerJobInService(world.state, access.scope, getWardPlaceLookup(world.state.units));
+    const movements = new Map<string, (typeof world.state.movements)[number]>(
+      world.state.movements.map((movement) => [movement.id, movement]),
+    );
+    for (const alert of jobAlerts(world.state, worldNow(world, at))) {
+      const movement = alert.movementId === undefined ? undefined : movements.get(alert.movementId);
+      if (alert.ended && movement !== undefined && inService(movement, alert))
+        alerts.push({ id: alert.id, site: null, kind: alert.kind, ended: alert.ended });
+    }
+  }
   // A ward desk also hears a Pull now that asks it (D-329 item 3); no other desk does.
   return alerts.filter((alert) => alert.kind === heard || (access.role === "ward" && alert.kind === "pull-now"));
 }
@@ -1105,7 +1135,7 @@ export function applyCommand(
     world: { ...world, state: saved },
     outcome: "accepted" as const,
     completion: {
-      ...commandMetadata(world.state, next),
+      ...commandMetadata(world.state, next, event),
       ...(enteredOffline ? { enteredOffline } : {}),
     },
     changes: {
@@ -1196,7 +1226,10 @@ function refusalReason(reason: unknown): string {
  * place desks, and the officer and community updates (`ward-role-alerts.ts`). The push service keeps
  * one baseline of these ids and gives each desk the kind it hears.
  */
-export type PushAlert = { id: string; site: string | null; kind: "act-now" | RoleAlertKind };
+/** Must match the bell's row id (`acceptedPullTaskRows`, `ward-alerts-figures.ts`). */
+const ACCEPTED_PULL_ID_PREFIX = "accepted-pull-";
+
+export type PushAlert = { id: string; site: string | null; kind: "act-now" | RoleAlertKind; ended?: true };
 
 export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
   if (!validWorld(world)) return [];
@@ -1226,7 +1259,19 @@ export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
       site: siteOf(item.movementId),
       kind: "act-now" as const,
     })),
-    ...jobAlerts(state).map((alert) => ({ id: alert.id, site: siteOf(alert.movementId), kind: alert.kind })),
+    // L17-1 (approved 1 Dec 2026): a ward's acceptance with no bed pulled is red on Home, Alerts and
+    // the bell, so it reaches a locked phone too, under the same id the bell uses (Q260).
+    ...acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements).map(({ referral }) => ({
+      id: `${ACCEPTED_PULL_ID_PREFIX}${referral.id}`,
+      site: (referral.originSiteCode ? siteByOrigin.get(referral.originSiteCode) : undefined) ?? null,
+      kind: "act-now" as const,
+    })),
+    ...jobAlerts(state, now).map((alert) => ({
+      id: alert.id,
+      site: siteOf(alert.movementId),
+      kind: alert.kind,
+      ...(alert.ended && { ended: alert.ended }),
+    })),
     ...communityAlerts(state, now).map((alert) => ({ id: alert.id, site: null, kind: alert.kind })),
     // D-329 item 3: a Pull now is on the asked ward's phone as soon as it is sent. Push only.
     ...pullNowSentAlerts(state, now).map((alert) => ({

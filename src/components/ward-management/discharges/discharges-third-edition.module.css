@@ -368,6 +368,27 @@
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
 
+/* C13-2 and C13-4: the "left by 11:00" and "dates met" counts, one quiet line above the list. */
+.goalNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--wf-s-1) var(--wf-s-4);
+  margin: 0;
+  padding: var(--wf-s-2) var(--wf-s-4);
+  border-bottom: 1px solid var(--wf-line);
+  color: var(--wf-ink-2);
+  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.goalScope {
+  margin-left: auto;
+  color: var(--wf-ink-3);
+  font-weight: 400;
+  font-size: var(--wf-fs-12);
+}
+
 .listBody {
   min-width: 0;
 }

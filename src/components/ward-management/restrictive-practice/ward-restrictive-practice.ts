@@ -1,4 +1,5 @@
 import { MINUTES_PER_DAY, type Instant } from "../ward-clock";
+import { LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES } from "../ward-operational-defaults";
 import type { WardFlowRole } from "../ward-flow-roles";
 
 /**
@@ -31,6 +32,13 @@ export function isLateRestrictivePracticeEntry(at: Instant, now: Instant): boole
   return at < now - MINUTES_PER_DAY;
 }
 
+/** "late": reason needed. "current": no reason. "boundary": within the tolerance, either is accepted. */
+export function restrictivePracticeLateness(at: Instant, now: Instant): "late" | "current" | "boundary" {
+  const overBoundary = now - at - MINUTES_PER_DAY;
+  if (Math.abs(overBoundary) <= LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES) return "boundary";
+  return overBoundary > 0 ? "late" : "current";
+}
+
 export const WARD_INCIDENT_CATEGORY_IDS = [
   "aggression_to_staff",
   "aggression_to_patient",
@@ -60,6 +68,8 @@ export type RestrictivePracticeEpisode = {
   recordedBy: string;
   lateStartReason?: RestrictivePracticeLateEntryReason;
   lateEndEntry?: { reason: RestrictivePracticeLateEntryReason; recordedAt: Instant };
+  /** When the end was entered (5 Dec 2026), so a saved late end can be checked for its reason as the start is. */
+  endRecordedAt?: Instant;
   /** Gap list item 9: the finished episode's follow-up tasks marked done. Absent means not yet. */
   followUp?: Partial<Record<RestrictivePracticeFollowUpTask, true>>;
 };
@@ -116,13 +126,14 @@ export function typedTimeRefusal(
   if (!Number.isFinite(at) || !Number.isFinite(now)) return "The time could not be read";
   if (at > now) return "The time cannot be later than now";
   if (after !== undefined && at < after) return "The end time cannot be before the start time";
-  if (isLateRestrictivePracticeEntry(at, now)) {
-    if (!lateEntry) return "The time must be within the last 24 hours";
-    if (lateEntry.reason !== LATE_POST_DOWNTIME_ENTRY)
-      return `Choose ${LATE_POST_DOWNTIME_LABEL} for a time more than ${MINUTES_PER_DAY / 60} hours ago`;
-  } else if (lateEntry?.reason !== undefined) {
+  // Incidents (no `lateEntry`) keep their strict one-day window; restrictive-practice entries get the
+  // boundary tolerance, so a device and a server that disagree by minutes at 24 hours still agree.
+  if (!lateEntry) return isLateRestrictivePracticeEntry(at, now) ? "The time must be within the last 24 hours" : null;
+  const lateness = restrictivePracticeLateness(at, now);
+  if (lateness === "late" && lateEntry.reason !== LATE_POST_DOWNTIME_ENTRY)
+    return `Choose ${LATE_POST_DOWNTIME_LABEL} for a time more than ${MINUTES_PER_DAY / 60} hours ago`;
+  if (lateness === "current" && lateEntry.reason !== undefined)
     return `${LATE_POST_DOWNTIME_LABEL} applies only to times more than ${MINUTES_PER_DAY / 60} hours ago`;
-  }
   return null;
 }
 

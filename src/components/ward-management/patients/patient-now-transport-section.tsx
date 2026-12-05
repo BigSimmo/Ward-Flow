@@ -3,7 +3,6 @@
 // The patient page's transport dispatch section: the booking summary and the booking form, shown in
 // the Transport sheet. Split out of `patient-now-screen.tsx`, which calls it during render.
 import type { TransportExceptionReason } from "@/components/ward-management/ward-model";
-import { transportBookingHoldRefusal } from "@/components/ward-management/ward-bed-hold";
 import {
   holdEndsBeforeEta,
   legalNowText,
@@ -28,7 +27,7 @@ import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 
-// Phone script budget (28 Nov 2026): the booking form draws only after Mark as Booked, and the CAD
+// Phone script budget (28 Nov 2026): the booking form draws only after Record booking, and the CAD
 // to follow field only on a booking still waiting for its number, so their code (with the kit text
 // and select inputs) loads on its own and is fetched when the browser is idle. The server still
 // draws either one when it shows.
@@ -57,7 +56,7 @@ export type PatientTransportSectionContext = {
   transportPending: boolean;
   transportSaveError: string | undefined;
   displayCadNumber: string | undefined;
-  displayEscort: boolean | undefined;
+  displayEscort: string | undefined;
   displayEta: string | undefined;
   displayLegalStatus: string;
   displayProvider: "Not recorded" | TransportProvider;
@@ -113,7 +112,6 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
   // Desks-R3-10: a ward books only as the sending ward; for a person sent from ED the server
   // always refuses it, so the ward is not offered the form.
   const canBook = !(routeRole === "ward" && transportActingUnitId === undefined);
-  const holdRefusal = liveMovement && !isTransportBooked ? transportBookingHoldRefusal(liveMovement, now) : undefined;
   return (mode === "held" || mode === "transit") && liveMovement ? (
     <section
       className={`${styles.sec} ${styles.transportSec}`}
@@ -149,25 +147,15 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
                 type="button"
                 variant="pri"
                 className={styles.transportActionBtn}
-                aria-disabled={holdRefusal !== undefined}
-                aria-describedby={holdRefusal ? "pnTransportHoldRefusal" : undefined}
-                onClick={() => {
-                  if (!holdRefusal) openTransportForm();
-                }}
+                onClick={openTransportForm}
                 data-testid="ward-patient-book-transport-btn"
               >
-                Mark as Booked
+                Record booking
               </Button>
             )}
           </div>
         )}
       </div>
-
-      {holdRefusal && !showTransportForm ? (
-        <p className={styles.transportEmptyText} id="pnTransportHoldRefusal">
-          {holdRefusal}
-        </p>
-      ) : null}
 
       {isTransportBooked && (
         <p className={styles.transportEmptyText}>
@@ -191,7 +179,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
             patientName={displayName}
             now={now}
             testIds={{ prefix: "ward-patient", names: PATIENT_PART_NAMES }}
-            blockedReason={bookGate.allowed ? holdRefusal : (bookGate.reason ?? "You cannot book transport here.")}
+            blockedReason={bookGate.allowed ? undefined : (bookGate.reason ?? "You cannot book transport here.")}
             pending={transportPending}
             // A save error is shown as written, as the other screens show it: it may say the save is
             // uncertain. Only the engine's own refusal is a definite "not recorded".
@@ -200,9 +188,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
               (bookingRejection ? `Booking was not recorded: ${bookingRejection.reason}` : undefined)
             }
             note={bookGate.note}
-            onSubmit={(booking) => {
-              if (!holdRefusal) saveTransportBooking(booking);
-            }}
+            onSubmit={saveTransportBooking}
             onCancel={() => setShowTransportForm(false)}
           />
         </div>
@@ -238,8 +224,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
           <div className={styles.transportFact}>
             <span className={styles.transportFactLabel}>Authority / Escort</span>
             <span className={styles.transportFactValue} data-testid="ward-patient-transport-authority">
-              {displayLegalStatus}{" "}
-              {displayEscort === undefined ? "· Escort not recorded" : displayEscort ? "· Escort req." : "· No escort"}
+              {displayLegalStatus} {displayEscort === undefined ? "· Escort not recorded" : `· ${displayEscort}`}
             </span>
           </div>
           {liveMovement.transport &&

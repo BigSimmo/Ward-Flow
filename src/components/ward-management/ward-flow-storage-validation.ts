@@ -13,7 +13,7 @@ import {
   RESTRICTIVE_PRACTICE_IDS,
   SECLUSION_ROOM_STATUS_IDS,
   WARD_INCIDENT_CATEGORY_IDS,
-  isLateRestrictivePracticeEntry,
+  restrictivePracticeLateness,
 } from "@/components/ward-management/restrictive-practice/ward-restrictive-practice";
 import { isPatientRegistrationScope } from "./ward-patient-registration";
 import * as z from "zod/mini";
@@ -149,6 +149,12 @@ const empty = z.array(z.unknown()).check(z.maxLength(0));
 /** An object whose every value matches `value`; `consistent` checks the keys where they are ids. */
 const entries = <T extends z.ZodMiniType>(value: T) => z.catchall(z.object({}), value);
 const stamped = z.looseObject({ at: finite, by: text });
+/** A saved late entry holds its reason, a current one does not, and a time at the 24 hour boundary may hold either (D-345). */
+function lateReasonMatches(at: number, recordedAt: number, hasReason: boolean): boolean {
+  const lateness = restrictivePracticeLateness(at, recordedAt);
+  return lateness === "boundary" || (lateness === "late") === hasReason;
+}
+
 const distinctIds = (rows: readonly { id: string }[]) => new Set(rows.map((row) => row.id)).size === rows.length;
 const id = text.check(z.minLength(1));
 
@@ -424,6 +430,7 @@ const unit = z
                 recordedAt: finite,
                 recordedBy: text,
                 lateStartReason: z.optional(z.literal(LATE_POST_DOWNTIME_ENTRY)),
+                endRecordedAt: z.optional(finite),
                 lateEndEntry: z.optional(
                   z.strictObject({ reason: z.literal(LATE_POST_DOWNTIME_ENTRY), recordedAt: finite }),
                 ),
@@ -432,12 +439,20 @@ const unit = z
                 z.refine(
                   (episode) =>
                     episode.startedAt <= episode.recordedAt &&
-                    isLateRestrictivePracticeEntry(episode.startedAt, episode.recordedAt) ===
-                      (episode.lateStartReason !== undefined) &&
+                    lateReasonMatches(episode.startedAt, episode.recordedAt, episode.lateStartReason !== undefined) &&
                     (episode.endedAt === undefined || episode.endedAt >= episode.startedAt) &&
+                    // The same check for the end as for the start (5 Dec 2026 audit): a late end needs its reason.
+                    (episode.endRecordedAt === undefined ||
+                      (episode.endedAt !== undefined &&
+                        episode.endedAt <= episode.endRecordedAt &&
+                        lateReasonMatches(
+                          episode.endedAt,
+                          episode.endRecordedAt,
+                          episode.lateEndEntry !== undefined,
+                        ))) &&
                     (episode.lateEndEntry === undefined ||
                       (episode.endedAt !== undefined &&
-                        isLateRestrictivePracticeEntry(episode.endedAt, episode.lateEndEntry.recordedAt))),
+                        restrictivePracticeLateness(episode.endedAt, episode.lateEndEntry.recordedAt) !== "current")),
                 ),
               ),
           )
@@ -799,6 +814,8 @@ const leaveBed = z.looseObject({
   absentWithoutLeave: z.optional(absence),
   // #101 (Josh, 27 Oct 2026): the ward's yes or no, when the psychiatrist's authority was asked.
   psychiatristAuthorised: z.optional(bool),
+  // Item 15 (27a): the advisory "carer or nominated person told" tick on a leave.
+  carerTold: z.optional(bool),
   // D-332 item 12: the return times "Change return time" replaced, each with when and which role.
   earlierReturns: z.optional(z.array(z.strictObject({ at: finite, by: text, expectedReturn: finite }))),
 });

@@ -12,6 +12,7 @@
  * outcome, legal status, review and the risk flags marked present); the typed text is never in it,
  * so it never reaches the workspace or browser storage (HOW-WE-WORK §6). Every person is synthetic.
  */
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { BellRing, BookUser, Check, CircleHelp, FileText } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -570,7 +571,7 @@ function TriageForm({ initial, onStartNew }: { initial: TriageState; onStartNew:
       (outcome) => {
         setSigning(false);
         if (outcome.status === "accepted") signedNow(signer);
-        else say(outcome.message ?? NOT_SIGNED);
+        else say(outcome.message ? refusalReasonText(outcome.message) : NOT_SIGNED);
       },
     );
   };

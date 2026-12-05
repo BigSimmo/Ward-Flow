@@ -18,6 +18,7 @@ import {
   nextStep,
   obsLong,
   obsShort,
+  handoverEscortWords,
   handoverStatusLabel,
   type HandoverRow,
 } from "./handover-model";
@@ -48,6 +49,8 @@ export type HandoverColumn = {
   /** Always shown (the patient). */
   locked?: boolean;
   mono?: boolean;
+  /** Duration columns read against the right edge (Josh, 5 Dec 2026). */
+  end?: boolean;
   cell: (row: HandoverRow, ctx: ColumnContext) => ReactNode;
   paper: (row: HandoverRow, ctx: ColumnContext) => string;
 };
@@ -109,6 +112,7 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
     header: "Waiting",
     width: 110,
     mono: true,
+    end: true,
     cell: (row, ctx) => {
       // Item 2c: no ED arrival recorded shows the words, and no raise time posing as the wait start.
       const start = edWaitStart(row);
@@ -250,13 +254,12 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
     cell: (row) =>
       row.transport ? (
         <span className={styles.trunc}>
-          {row.transport.leg ?? "Booked"}, {row.transport.escort ? "escort" : "no escort"}
+          {row.transport.leg ?? "Booked"}, {handoverEscortWords(row.transport)}
         </span>
       ) : (
         <span className={styles.off}>Not booked</span>
       ),
-    paper: (row) =>
-      row.transport ? `${row.transport.leg ?? "Booked"}, ${row.transport.escort ? "escort" : "no escort"}` : "",
+    paper: (row) => (row.transport ? `${row.transport.leg ?? "Booked"}, ${handoverEscortWords(row.transport)}` : ""),
   },
 ];
 

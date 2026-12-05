@@ -48,6 +48,13 @@ const BANNED: readonly Banned[] = [
   // D-198 (13 Nov 2026): a bed kept for an incoming patient is pulled, never "reserved".
   { id: "reserved bed", pattern: /\breserved bed\b/i, instead: "Pulled" },
   { id: "ready vacant", pattern: /\bready vacant\b/i, instead: "Ready" },
+  // D-352: the stage is "Ready to move". Help keeps the old words only as a search keyword.
+  {
+    id: "handover ready",
+    pattern: /\bhandover ready\b/i,
+    instead: "Ready to move",
+    skip: /^src\/components\/ward-management\/help\/ward-help-howto-more\.ts$/,
+  },
   // "Waitlist" as a noun or label, not only "the waitlist" (H-0847). Capitalised anywhere, or
   // lowercase next to a space; code values such as "waitlist" or `ward-waitlist-…` never count.
   {
@@ -90,6 +97,11 @@ const BANNED: readonly Banned[] = [
   { id: "Past pull limit", pattern: /\bPast pull limit\b/i, instead: "Pull expired" },
   { id: "No expiry recorded", pattern: /\bNo expiry recorded\b/i, instead: "No end time recorded" },
   { id: "Record hold-up", pattern: /\bRecord hold-up\b/i, instead: "Record held-up reason" },
+  // Josh, 4-5 Dec 2026: one name per action. "Extend pull" for a pull past its limit; "Record booking"
+  // for the transport booking button.
+  { id: "review the reservation", pattern: /\breview the reservation\b/i, instead: "Extend pull" },
+  { id: "Renew an expired bed hold", pattern: /\bRenew an expired bed hold\b/i, instead: "Extend pull" },
+  { id: "Mark as Booked", pattern: /\bMark as Booked\b/i, instead: "Record booking" },
   // "stuck" in staff text (a whitespace-led word, or a leading "Stuck: ..."); ids and test ids never match.
   { id: "stuck", pattern: /(?<=\s)stuck\b|^Stuck(?=[:\s])/i, instead: "held up" },
   { id: "minutes for a long duration", pattern: /\b\d{3} minutes\b/, instead: "4h" },

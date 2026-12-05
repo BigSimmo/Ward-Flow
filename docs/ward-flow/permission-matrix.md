@@ -18,7 +18,7 @@ and the reducer still limit each desk to records in its own place.
 | Backend  | `deskCommand`, the role clause of `validSharedCommand` and `commandRefusal` (`backend/ward-flow/engine.ts`): the role refusal, and a place refusal that holds whatever record is named (`FIXED_PLACE_REFUSALS`, L11); no role is refused 403 in `shared-http.mjs`                                                                                                    | Called per cell                                     |
 | Database | Row level security policies and grants in `backend/ward-flow/migrations/` and `infra/`                                                                                                                                                                                                                                                                               | SQL read as text                                    |
 
-**211 actions x 10 desks = 2110 cells.**
+**213 actions x 10 desks = 2130 cells.**
 
 ## Matrix
 
@@ -39,6 +39,7 @@ and the reducer still limit each desk to records in its own place.
 | `BLOCK_BED_RELEASE`                         |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `BOOK_PLANNED_ADMISSION`                    |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `BOOK_TRANSPORT`                            |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
+| `BREAK_GLASS`                               |            -            |             -             |         -         |     Y     |        Y         |      Y       |       Y        |     -     |      -       |    -    |
 | `CANCEL_PLANNED_ADMISSION`                  |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `CANCEL_TRANSPORT`                          |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `CHANGE_LEAVE_RETURN_TIME`                  |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
@@ -85,6 +86,7 @@ and the reducer still limit each desk to records in its own place.
 | `MARK_NOTICE_READ`                          |            Y            |             Y             |         Y         |     Y     |        Y         |      Y       |       Y        |     -     |      -       |    -    |
 | `MARK_REFERRAL_INFORMATION_MET`             |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `MARK_REFERRAL_OPENED`                      |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `MARK_STAY_ESCALATED`                       |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `MARK_TRANSPORT_COLLECTED`                  |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `MARK_WARD_READY_FOR_NEXT`                  |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `MARK_WEEKEND_DISCHARGE_REVIEWED`           |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
@@ -236,6 +238,8 @@ and the reducer still limit each desk to records in its own place.
 | `WITHDRAW_REFERRAL_ACCEPTANCE`              |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `WITHDRAW_WARD_REQUEST`                     |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 
+The break glass row checks the signed-in record-opening control and the authority used by its separate endpoint for a synthetic person outside each clinical desk. It is a read-only opening and has no reducer event. The loopback PostgreSQL record-authority test checks the bed manager’s accepted opening and its persisted access rows.
+
 ## Database
 
 Every one of the 17 `ward_flow` tables has row level security with the `runtime_only` policy (the `wardflow_backend` role alone), and no grant names a browser role. No app role reaches a row except through the backend, so the database defers every cell to the backend column.
@@ -249,7 +253,7 @@ None. Every deciding layer gives the same answer for every action and desk.
 ## Not covered
 
 - **Engine, 35 cells read statically.** For these actions and desks the reducer throws on a bare event (it reads the payload before it answers), so the engine cell falls back to `EVENT_ROLE`, the table the reducer's role gate reads: `COMPLETE_BED_MEETING_ACTION` (coordinator, coordinator_service, officer, ward, bed_manager, ed, community, executive, admin), `DISPATCH_BROADCAST_ALERT` (coordinator, coordinator_service, bed_manager), `RAISE_REFERRAL` (coordinator, coordinator_service, ward, ed, community), `RECORD_BED_MEETING_ACTION` (coordinator, coordinator_service, officer, ward, bed_manager, ed, community, executive, admin), `RECORD_OBSERVATION_LEVEL` (coordinator, coordinator_service, officer, ward, bed_manager, ed, community, executive, admin).
-- **Screen gates written by hand.** Controls that check a role directly rather than through `useRoleGate` (for example `wardTasksAreActionableForRole`, `noticeIsMarkableByChrome`, `canBreakGlass` and screens rendered only on their own route) are not read here. `tests/ward-role-permissions.test.ts` pins the route-only screens to `EVENT_ROLE`.
+- **Screen gates written by hand.** Controls that check a role directly rather than through `useRoleGate` (for example `wardTasksAreActionableForRole`, `noticeIsMarkableByChrome` and screens rendered only on their own route) are not read here. `tests/ward-role-permissions.test.ts` pins the route-only screens to `EVENT_ROLE`.
 - **A coordinator on another desk's route.** On a ward, ED, community or officer route a coordinator's screen acts as that route's role; the backend records the change as the coordinator's (`deskCommand`). The matrix asks the coordinator's own desk.
 - **Place and record checks.** `commandScopeRefusal` and the reducer's own-unit narrowing need real records; the consolidated authority tests cover them.
 - **Local demo without sign-in.** With no shared workspace every desk is a preview and the demo controls are on for all; this matrix is the signed-in workspace.

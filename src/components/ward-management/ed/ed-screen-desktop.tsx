@@ -3,6 +3,7 @@
 // The ED screen's wider-screen board row: one row of the full board table, read-only, with one Next
 // button and every edit in the person sheet. Split out of `ed-screen.tsx` unchanged (fix list 2.5
 // and 9.6, 15 Oct 2026).
+import { holdLiveRowPress } from "../ward-live-row-press";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
@@ -198,13 +199,13 @@ export function renderEdBoardTableRow(
           >
             {nextAction.label}
           </button>
-        ) : (
+        ) : journey === "declined" && !movement.closure && movement.edOutcome === undefined ? null : ( // the Next cell keeps only the row menu, so the fact shows once per column, not three times. // L11-4: the wait step and the Referral column already say "Coordinator deciding";
           <span className={styles.a2Quiet}>
             {movement.edOutcome !== undefined && !movement.leftDepartmentAt
               ? "Left the department"
               : movement.closure
                 ? "Withdrawn"
-                : bedSearch === "underway"
+                : bedSearch === "underway" || journey === "declined"
                   ? // Re-walk 20 Nov 2026 (fault 5): an accepted, pulled or booked person reads as such,
                     // in the journey's own words ("Accepted, awaiting bed"), not "Waiting on a ward".
                     (journeyWords ?? "Waiting on a ward")
@@ -259,6 +260,7 @@ export function renderEdBoardTableRow(
           <button
             type="button"
             className={styles.a2Name}
+            onPointerDown={holdLiveRowPress}
             onClick={openSheet}
             title={`View patient details for ${patientInfo.formalName}`}
             data-testid={`ward-ed-row-name-${movement.id}`}

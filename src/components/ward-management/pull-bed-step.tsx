@@ -4,7 +4,7 @@
 // open it from their act-now rows; the Ward page can open it before an arrival. It owns the sheet,
 // the toast with Undo, the pulled rows kept for the Undo window, and where focus goes after a pull.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 
 import { Sheet, useOptionalToast } from "@/components/wf";
@@ -17,7 +17,11 @@ import type { Movement } from "./ward-model";
 import { BED_PULL_UNDO_TOAST_MS } from "./ward-operational-defaults";
 import type { WardCommandDispatch } from "./ward-shared-client";
 import { useWardCommandCompletion, wardCommandFailure } from "./ward/use-ward-command-completion";
-import type { AcceptedAwaitingPull } from "./referrals/accepted-awaiting-pull";
+import { acceptedPullDesk, type AcceptedAwaitingPull } from "./referrals/accepted-awaiting-pull";
+import { useRouteRole } from "./ward-role-gate";
+import { useEffectiveWardAccess } from "./shell/ward-access-store";
+import { usePatientOf } from "./ward-patient-name";
+import { usePatientNameDisplay } from "./settings/discreet-names";
 import {
   clockText,
   pulledMovement,
@@ -26,6 +30,7 @@ import {
   pullUndoUntil,
   type PulledBed,
   pullUndoTransportBookedLine,
+  restoredPulledBeds,
 } from "./pull-bed-facts";
 import { STARTED_JOURNEY_UNDONE } from "./ward-bed-pull-undo";
 import {
@@ -126,8 +131,12 @@ export function usePullBedStep(): PullBedStep {
     const region = pending.region?.isConnected ? focusableRegion(pending.region) : null;
     (restored ?? region)?.focus();
   });
-  const flow = useOptionalWardFlowSelect("movements", "dispatch");
+  const flow = useOptionalWardFlowSelect("movements", "referrals", "units", "dispatch");
   const now = useWardFlowClock(0);
+  const routeRole = useRouteRole();
+  const access = useEffectiveWardAccess();
+  const patientOf = usePatientOf();
+  const nameFor = usePatientNameDisplay();
   const toast = useOptionalToast();
   const complete = useWardCommandCompletion();
 
@@ -162,7 +171,7 @@ export function usePullBedStep(): PullBedStep {
             movementId: movement.id,
             reason: "pull_made_in_error",
             ...(pulled.actingUnitId ? { actingUnitId: pulled.actingUnitId } : {}),
-            expectedPull: { unitId: pulled.entry.unitId, stageIndex },
+            expectedPull: { unitId: pulled.unitId, stageIndex },
             ...(pulled.startedJourney ? { endsStartedJourney: true as const } : {}),
           }),
         (outcome) => {
@@ -219,14 +228,11 @@ export function usePullBedStep(): PullBedStep {
       // Re-walk 20 Nov 2026 (fault 1): it also closes once the board clock passes the time it names.
       noteUndoToastEnds(toastId, pullUndoUntil(pulled));
       // Item 4 (19 Nov 2026): the toast closes itself once this journey records a later step.
-      const movement = pulledMovement(latest.current.movements, pulled);
-      const stageIndex = movement ? pullStageIndex(movement, pulled) : undefined;
-      if (movement && stageIndex !== undefined)
-        noteJourneyUndoToast(toastId, {
-          type: "RELEASE_PULL",
-          movementId: movement.id,
-          expectedPull: { unitId: pulled.entry.unitId, stageIndex },
-        });
+      noteJourneyUndoToast(toastId, {
+        type: "RELEASE_PULL",
+        movementId: pulled.movementId,
+        expectedPull: { unitId: pulled.unitId, stageIndex: pulled.stageIndex },
+      });
     },
     [toast, undo],
   );
@@ -265,6 +271,29 @@ export function usePullBedStep(): PullBedStep {
       />
     </Sheet>
   ) : null;
-  const shown = flow ? kept.filter((pulled) => pullStillUndoable(flow.movements, pulled, now)) : [];
+  // MECH-10: after a reload the kept rows are gone, so a pull still inside its window is rebuilt.
+  const restored = useMemo(
+    () =>
+      flow
+        ? restoredPulledBeds({
+            movements: flow.movements,
+            referrals: flow.referrals,
+            units: flow.units,
+            now,
+            nameOf: (referral) => {
+              const who = patientOf(referral);
+              return nameFor(who.formalName, who.umrn);
+            },
+            desk: (unitId) => acceptedPullDesk(routeRole, access, unitId),
+          })
+        : [],
+    [flow, now, routeRole, access, patientOf, nameFor],
+  );
+  const shown = flow
+    ? [
+        ...kept,
+        ...restored.filter((row) => !kept.some((held) => held.entry.referral.id === row.entry.referral.id)),
+      ].filter((pulled) => pullStillUndoable(flow.movements, pulled, now))
+    : [];
   return { pulling, setPulling, sheet, kept: shown, undo };
 }

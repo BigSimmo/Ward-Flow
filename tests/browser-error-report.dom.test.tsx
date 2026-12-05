@@ -6,6 +6,7 @@ import {
   CLIENT_REPORTS_PER_MINUTE,
   errorType,
   installBrowserErrorReport,
+  reportCaughtError,
   routeTemplate,
 } from "@/lib/browser-error-report";
 
@@ -87,4 +88,19 @@ it("turns ids into [id] and keeps fixed segments", () => {
   expect(routeTemplate("/bedchart/statistics/ed/SYN-E2")).toBe("/bedchart/statistics/ed/[id]");
   expect(routeTemplate("/bedchart/community/")).toBe("/bedchart/community");
   expect(routeTemplate("/")).toBe("/");
+});
+
+it("R8: an error a crash panel caught is sent by type only, once, and only while the reporter is installed", () => {
+  const send = vi.fn();
+  reportCaughtError(new TypeError("before install"));
+  stop = installBrowserErrorReport(window, "dev", send);
+  reportCaughtError(new TypeError(`Cannot read notes for ${SYNTHETIC_NAME}`));
+  reportCaughtError(new TypeError("again"));
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(send.mock.calls[0][0] as string).type).toBe("TypeError");
+  expect(send.mock.calls[0][0]).not.toContain("Alpha");
+  stop();
+  stop = undefined;
+  reportCaughtError(new RangeError("after stop"));
+  expect(send).toHaveBeenCalledTimes(1);
 });

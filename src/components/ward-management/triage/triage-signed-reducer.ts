@@ -79,5 +79,26 @@ export function reduceTriageSigned(state: WardFlowState, event: TriageSignedEven
     venue: event.venue,
     referralType: event.referralType,
   };
+  // Engine audit item 4 (MECH-8): the identical sign-off from a second tab within two minutes is the
+  // same sign-off, not a second record. A later, deliberate re-sign still records.
+  const same = (list: readonly string[], other: readonly string[]) =>
+    list.length === other.length && list.every((value, index) => value === other[index]);
+  const duplicate = existing.some(
+    (prior) =>
+      prior.patientId === record.patientId &&
+      prior.by === record.by &&
+      record.at - prior.at >= 0 &&
+      record.at - prior.at <= 2 &&
+      prior.urgency === record.urgency &&
+      prior.outcome === record.outcome &&
+      prior.legal === record.legal &&
+      prior.review === record.review &&
+      prior.venue === record.venue &&
+      prior.referralType === record.referralType &&
+      same(prior.riskFlags, record.riskFlags) &&
+      same(prior.problems ?? [], record.problems ?? []) &&
+      same(prior.actions ?? [], record.actions ?? []),
+  );
+  if (duplicate) return state;
   return { ...state, triages: [...existing, record] };
 }

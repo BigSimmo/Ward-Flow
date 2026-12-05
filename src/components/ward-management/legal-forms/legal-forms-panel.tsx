@@ -179,7 +179,7 @@ export function FocusPanel({
                     onValueChange={(date) => setDraft((current) => ({ ...current, date }))}
                   />
                 </Field>
-                <Field label="Time" id={`legal-forms-written-time-${movement.id}`}>
+                <Field label="Time" hint="HH:MM or am/pm" id={`legal-forms-written-time-${movement.id}`}>
                   {/* Bug list row 24: a typed time, as Record a form does, never the browser's
                       picker. The same parser reads it (HH:MM, HHMM or am/pm, D-254). */}
                   <TextInput

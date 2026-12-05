@@ -33,8 +33,21 @@
  * - Deliberately not a `<form>`: Enter inside a field must not submit a half-answered booking.
  * - The host keeps the answers until its save is accepted, and passes `pending` and `error` back.
  */
-import { useEffect, useLayoutEffect, useRef, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { Button, Field, Select, StatusGlyph, TextInput } from "@/components/wf";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
+import { Button, Checkbox, Field, Select, StatusGlyph, TextInput } from "@/components/wf";
+import {
+  BED_STILL_HELD_CONFIRM_LABEL,
+  BED_STILL_HELD_TICK_REASON,
+  bedHoldLapsed,
+} from "@/components/ward-management/ward-bed-hold";
 import { cadNumberProblem } from "@/components/ward-management/ward-cad-number";
 import { dayOf, formatInstantWithDay, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
@@ -60,9 +73,12 @@ import {
   type TransportBookingAnswers,
 } from "@/components/ward-management/ward-transport-checks";
 import {
+  ESCORT_TYPES,
+  ESCORT_TYPE_LABELS,
   TRANSPORT_EXCEPTION_REASONS,
   BOOKABLE_TRANSPORT_PROVIDERS,
   TRANSPORT_LEGAL_STATUSES,
+  type EscortType,
   type Movement,
   type TransportExceptionGap,
   type TransportExceptionReason,
@@ -91,11 +107,14 @@ export { BLANK_TRANSPORT_BOOKING } from "@/components/ward-management/ward-trans
 export type TransportBookingSubmission = {
   provider: TransportProvider;
   escortRequired: boolean;
+  escortType?: EscortType;
   cadNumber: string;
   transportLegalStatus: TransportLegalStatus;
   /** Absent when no estimated time was given; it warns (card 3). */
   estimatedAt?: Instant;
   exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason };
+  /** Set when the pull time limit had passed and the person confirmed the bed is still held. */
+  bedStillHeldConfirmed?: boolean;
 };
 
 /** The parts of the form a test or another control can find. */
@@ -112,6 +131,7 @@ export type TransportBookingPart =
   | "day"
   | "presets"
   | "hold"
+  | "hold-confirm"
   | "left"
   | "confirm"
   | "cancel"
@@ -137,6 +157,7 @@ const DEFAULT_PART_NAMES: Record<TransportBookingPart, string> = {
   day: "transport-estimated-day",
   presets: "transport-eta-presets",
   hold: "transport-eta-hold",
+  "hold-confirm": "transport-bed-still-held",
   left: "book-transport-left",
   confirm: "book-transport-confirm",
   cancel: "book-transport-cancel",
@@ -181,9 +202,14 @@ const ANSWER_PARTS: Record<TransportAnswer, [name: string, part: TransportBookin
  * calls blocked is a state the reducer would reject.
  */
 const ESCORT_ANSWERS = [
-  { value: true, label: "Escort required" },
-  { value: false, label: "No escort required" },
-] as const;
+  { key: "none", label: "None", escortRequired: false, escortType: undefined },
+  ...ESCORT_TYPES.map((type) => ({
+    key: type,
+    label: ESCORT_TYPE_LABELS[type],
+    escortRequired: true as boolean,
+    escortType: type as EscortType | undefined,
+  })),
+];
 
 const LEGAL_LABELS: Record<TransportLegalStatus, string> = { voluntary: "Voluntary", involuntary: "Involuntary" };
 
@@ -260,7 +286,7 @@ export function transportBookingSubmission(
   record: LegalNowRecord | undefined,
   now: Instant,
 ): TransportBookingSubmission | undefined {
-  const { provider, escortRequired, cadNumber, transportLegalStatus, estimatedTime } = answers;
+  const { provider, escortRequired, escortType, cadNumber, transportLegalStatus, estimatedTime } = answers;
   // Item 44 (30 Nov 2026 rulings): the day is worked out from the time unless it has passed today.
   const estimatedAt = instantFromEstimatedTimeInputs(estimatedTime, transportBookingDay(answers, now), now);
   // W32 (Josh's card 3, 5 Nov 2026): the estimated time warns; a typed time must be readable. Who is
@@ -280,6 +306,7 @@ export function transportBookingSubmission(
   return {
     provider,
     escortRequired,
+    ...(escortRequired && escortType !== undefined ? { escortType } : {}),
     cadNumber: cadNumber.trim(),
     transportLegalStatus,
     ...(estimatedAt === undefined ? {} : { estimatedAt }),
@@ -393,9 +420,13 @@ export function TransportBookingForm({
       ? undefined
       : holdEndsBeforeEta(record as Pick<Movement, "pullExpiresAt">, estimatedAt);
   const timeProblem = estimatedTimeProblem(answers.estimatedTime);
+  // Josh, 5 Dec 2026: a lapsed pull is bookable once a person confirms the bed is still held.
+  const [heldConfirmed, setHeldConfirmed] = useState(false);
+  const holdLapsed = record !== undefined && bedHoldLapsed(record.pullExpiresAt, now);
   const blocked =
     blockedReason ??
     (paused ? TRANSFER_PAUSED_TEXT : undefined) ??
+    (holdLapsed && !heldConfirmed ? BED_STILL_HELD_TICK_REASON : undefined) ??
     // R-MOVE-13: a typed time that cannot be read is named at the field and in the foot, never as "enter the estimated time".
     (timeProblem ? `Before booking, correct the estimated time.` : undefined) ??
     transportAnswersBlockedReason(answers, now) ??
@@ -514,6 +545,7 @@ export function TransportBookingForm({
         <div className={styles.timeCol}>
           <Field
             label="Estimated time"
+            hint="HH:MM or am/pm"
             id={did("time")}
             error={timeProblem ? <span data-testid={tid("time-problem")}>{timeProblem}</span> : undefined}
           >
@@ -606,7 +638,7 @@ export function TransportBookingForm({
 
       <fieldset className={styles.question} data-testid={tid("escort")} disabled={pending}>
         <legend className={styles.legend}>
-          Escort needed?<span className="sr-only"> For {patientName}.</span>
+          Escort<span className="sr-only"> For {patientName}.</span>
         </legend>
         {/* D-332 item 7: the referral's tick, in words only. Never selects an answer. */}
         {escortFlagged ? (
@@ -616,15 +648,20 @@ export function TransportBookingForm({
         ) : null}
         <span className={styles.choice}>
           {ESCORT_ANSWERS.map((answer) => (
-            <label key={answer.label} className={styles.choiceItem}>
+            <label key={answer.key} className={styles.choiceItem}>
               <input
                 type="radio"
                 name={`${did("escort")}`}
-                data-testid={tid("escort", answer.value ? "yes" : "no")}
-                value={answer.value ? "yes" : "no"}
-                // `=== answer.value`, never truthiness: an unanswered draft must check neither box.
-                checked={answers.escortRequired === answer.value}
-                onChange={() => set({ escortRequired: answer.value })}
+                data-testid={tid("escort", answer.key === "none" ? "no" : answer.key)}
+                value={answer.key}
+                // Never truthiness: an unanswered draft must check no box. An old booking's plain
+                // "escort" (no type) checks none of the types either.
+                checked={
+                  answers.escortRequired === answer.escortRequired &&
+                  answers.escortRequired !== undefined &&
+                  answers.escortType === answer.escortType
+                }
+                onChange={() => set({ escortRequired: answer.escortRequired, escortType: answer.escortType })}
               />
               <span>{answer.label}</span>
             </label>
@@ -708,6 +745,20 @@ export function TransportBookingForm({
         </Field>
       ) : null}
 
+      {holdLapsed ? (
+        <div data-testid={tid("hold-confirm")}>
+          <p className={styles.warn} role="status">
+            The pull time limit has passed. The bed stays pulled until someone releases it.
+          </p>
+          <Checkbox
+            disabled={pending}
+            checked={heldConfirmed}
+            onChange={(event) => setHeldConfirmed(event.target.checked)}
+            label={<span>{BED_STILL_HELD_CONFIRM_LABEL}</span>}
+          />
+        </div>
+      ) : null}
+
       {/* The footer order the app uses: Cancel, then the primary at the end. */}
       <div className={styles.actions}>
         {onCancel ? (
@@ -728,7 +779,7 @@ export function TransportBookingForm({
               if (blockedReason === undefined && leftNames.length > 0) goToFirstLeft();
               return;
             }
-            onSubmit(submission);
+            onSubmit(holdLapsed ? { ...submission, bedStillHeldConfirmed: true } : submission);
           }}
         >
           Record booking

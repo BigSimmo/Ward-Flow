@@ -1,5 +1,6 @@
 import type { WardFlowEvent } from "./ward-flow-events";
-import type { SharedSnapshot } from "./ward-shared-client-types";
+import type { SharedSnapshot, SharedView } from "./ward-shared-client-types";
+import type { OwnCommandReceipt } from "./ward-own-command-receipt";
 import { payloadUnchanged } from "./ward-shared-client-reuse";
 
 export { notModifiedUpdate, onDeviceClock, serverClockLead } from "./ward-shared-clock";
@@ -104,4 +105,88 @@ export function checkSharedSnapshot(
   if (Number.isFinite(snapshot.accessUntil) && snapshot.accessUntil! <= Date.now())
     throw new Error("Access verification expired");
   return unchanged;
+}
+
+/** HTTP success is no receipt: a reply names its committed revision or carries a valid full board. */
+export function checkCommandReceipt(
+  value: { commandRevision?: number; snapshot: SharedSnapshot },
+  previous: SharedSnapshot["payload"] | null,
+  validateState: ((value: unknown) => boolean) | undefined,
+) {
+  const { commandRevision, snapshot } = value;
+  if (commandRevision === undefined || !Number.isSafeInteger(commandRevision) || commandRevision < 1)
+    checkSharedSnapshot(snapshot, previous, validateState);
+}
+
+const RECEIPT_COMMAND_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A receipt must belong to the session and desk that requested it. */
+export function commandReceiptDesk(
+  view: SharedView,
+  authenticatedActor: string | null | undefined,
+  session: readonly [number, number, AbortSignal],
+) {
+  return [
+    ...session,
+    authenticatedActor,
+    view.actorId,
+    view.workingAs,
+    view.snapshot?.accessContext,
+    view.receiptScope,
+  ];
+}
+
+export async function boundCommandReceipt(
+  commandId: string,
+  settle: boolean,
+  request: (path: string) => Promise<{ response: Response; value: { receipt?: unknown } | null }>,
+  binding: () => readonly unknown[] | null,
+): Promise<OwnCommandReceipt | null> {
+  const sent = binding();
+  if (!RECEIPT_COMMAND_ID.test(commandId) || !sent) throw new Error("The change could not be checked");
+  const { response, value } = await request(
+    `/v1/workspace/receipt?commandId=${encodeURIComponent(commandId)}${settle ? "&settle=1" : ""}`,
+  );
+  const { ownCommandReceipt } = await import("./ward-own-command-receipt");
+  const current = binding();
+  if (!response.ok || !current || sent.some((item, index) => item !== current[index]))
+    throw new Error("The workspace or working role changed. Review the current board.");
+  return ownCommandReceipt(value?.receipt);
+}
+
+export const URGENCY_RECEIPT_UNAVAILABLE =
+  "The urgency change is still unconfirmed. Press Retry to check it before entering it again.";
+
+/** A resumed save has no active caller to start the legacy two-step save. */
+export function legacyUrgencyOutcome(outcome: OwnCommandReceipt["outcome"]) {
+  if (outcome === "refused") {
+    const recovery =
+      "The urgency change was not saved. Review the refreshed board and submit it again if still needed.";
+    return { status: "refused" as const, message: recovery, recovery };
+  }
+  if (outcome === "partly") {
+    const recovery = "The urgency change was partially saved. Review the refreshed board before acting again.";
+    return { status: "accepted" as const, partly: recovery, recovery };
+  }
+  return {
+    status: "accepted" as const,
+    recovery: "The urgency change was saved. Review the refreshed board before acting again.",
+  };
+}
+
+export function trackWorkspaceReads() {
+  let active: Promise<void> | null = null;
+  return {
+    get active() {
+      return active;
+    },
+    async track(read: Promise<void>) {
+      active = read;
+      try {
+        await read;
+      } finally {
+        if (active === read) active = null;
+      }
+    },
+  };
 }

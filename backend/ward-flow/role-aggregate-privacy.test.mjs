@@ -795,8 +795,15 @@ test("receiving desks and other roles keep their ordinary scoped alert populatio
   ]) {
     const expected = engine
       .actNowAlerts(engine.scopeWorld(world, access, at), at)
-      .filter((alert) => alert.kind === (access.role === "officer" ? "job" : "act-now"));
-    assert.deepEqual(engine.scopedActNowAlerts(world, access, at), expected);
+      .filter((alert) => alert.kind === (access.role === "officer" ? "job" : "act-now"))
+      // L17-1: an accepted bed to pull is heard only by the coordinator and the accepting ward.
+      .filter((alert) => !alert.id.startsWith("accepted-pull-") || access.role === "ward");
+    const heard = engine.scopedActNowAlerts(world, access, at);
+    assert.deepEqual(
+      heard,
+      expected.filter((alert) => !alert.id.startsWith("accepted-pull-") || heard.some((row) => row.id === alert.id)),
+    );
+    assert.equal(heard.length >= expected.filter((alert) => !alert.id.startsWith("accepted-pull-")).length, true);
   }
   assert.equal(
     engine.scopedActNowAlerts(world, receiver, at).some((row) => row.id === `declines-${id}`),

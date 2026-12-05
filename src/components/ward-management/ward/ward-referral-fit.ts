@@ -1,4 +1,4 @@
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { bedCountAgeWords, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
   checkedGates,
   wardFacingGateDetail,
@@ -7,6 +7,7 @@ import {
 } from "@/components/ward-management/ward-eligibility";
 import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
+import { escortValue } from "@/components/ward-management/ward-model-movement-parts";
 import { observationSummary } from "@/components/ward-management/ward-observation";
 
 /**
@@ -51,11 +52,6 @@ export type ReferralFit = {
   authorisationToCheck?: string;
 };
 
-function ageWords(minutes: number): string {
-  if (minutes < 60) return `${Math.max(0, minutes)} min`;
-  return `${Math.round(minutes / 60)} h`;
-}
-
 /** Splits a ward's eligibility verdict into the patient's fit and the ward's own state. */
 export function referralFit(gates: readonly GateResult[], unit: Unit, now: Instant): ReferralFit {
   const checked = checkedGates(gates);
@@ -74,7 +70,7 @@ export function referralFit(gates: readonly GateResult[], unit: Unit, now: Insta
       gate: gate.gate,
       text:
         gate.gate === "capacity_freshness"
-          ? `Bed count last confirmed ${ageWords(now - unit.allocatable.confirmedAt)} ago.`
+          ? `Bed count last confirmed ${bedCountAgeWords(Math.max(0, now - unit.allocatable.confirmedAt))} ago.`
           : unit.isClosed
             ? CLOSED_TO_ADMISSIONS_LINE
             : gate.gate === "locked_bed_free"
@@ -98,8 +94,8 @@ export const FIT_TO_CHECK_HEADING = "To check";
 export const FIT_TO_CHECK_LINE = "To check: recorded risk, escort need, observation level and medical clearance.";
 
 export type FitToCheckRow = {
-  key: "risk" | "escort" | "observation" | "clearance";
-  label: "Recorded risk" | "Escort need" | "Observation level" | "Medical clearance";
+  key: "risk" | "escort" | "observation" | "clearance" | "one-to-one";
+  label: "Recorded risk" | "Escort need" | "Observation level" | "Medical clearance" | "One-to-one";
   value: string;
 };
 
@@ -119,7 +115,12 @@ export function fitToCheck(
 ): FitToCheckRow[] {
   const flags = intake?.riskFlags ?? dossier?.riskFlags;
   const risk = flags === undefined ? "Not recorded" : riskFlagsWords(flags, intake?.noKnownRisks, riskLabel);
-  const escort = movement.transport === undefined ? "Not recorded" : movement.transport.escortRequired ? "Yes" : "No";
+  const escort =
+    movement.transport === undefined
+      ? "Not recorded"
+      : movement.transport.escortRequired
+        ? escortValue(movement.transport)
+        : "No";
   const clearance = movement.medicalClearance
     ? movement.medicalClearance.cleared
       ? `Cleared at ${formatInstantWithDay(movement.medicalClearance.at, now)}`
@@ -135,6 +136,25 @@ export function fitToCheck(
     { key: "observation", label: "Observation level", value: observationSummary(movement.observation) },
     { key: "clearance", label: "Medical clearance", value: clearance },
   ];
+}
+
+/**
+ * 16b (approved 1 Dec 2026): one-to-one staff in use on this ward against what it is staffed for,
+ * "2 of 2 staffed", a plain fact on the referral card. It never blocks and never says how many can
+ * still be had (`tests/ward-specialling-detail-claims-no-headroom.test.ts`); the pull is where the
+ * engine checks (`remainingSpeciallingCapacity`). `used` is `observationStaffOnWard`, the same
+ * staff count the ward screen's header shows; `staffed` is the ward's set figure.
+ */
+export function oneToOneStaffRow(used: number, staffed: number): FitToCheckRow {
+  const staffedFor = Number.isFinite(staffed) ? Math.max(0, Math.floor(staffed)) : 0;
+  return {
+    key: "one-to-one",
+    label: "One-to-one",
+    value:
+      staffedFor === 0
+        ? `ward not staffed for one-to-one${used > 0 ? `, ${used} in use` : ""}`
+        : `${used} of ${staffedFor} staffed`,
+  };
 }
 
 /** The one-line patient sentence for a card: names what was checked, never claims a full fit. */
@@ -159,8 +179,8 @@ export function wardStateLine(fit: ReferralFit, now: Instant, unit: Unit): strin
   const stale = fit.wardIssues.some((issue) => issue.gate === "capacity_freshness");
   const noBed = fit.wardIssues.some((issue) => issue.gate === "allocatable_bed");
   if (stale && noBed)
-    return `Your bed count is ${ageWords(now - unit.allocatable.confirmedAt)} old and shows no free bed.`;
-  if (stale) return `Your bed count is ${ageWords(now - unit.allocatable.confirmedAt)} old.`;
+    return `Your bed count is ${bedCountAgeWords(Math.max(0, now - unit.allocatable.confirmedAt))} old and shows no free bed.`;
+  if (stale) return `Your bed count is ${bedCountAgeWords(Math.max(0, now - unit.allocatable.confirmedAt))} old.`;
   if (noBed) return "No free bed now. You can still accept in principle.";
   return undefined;
 }

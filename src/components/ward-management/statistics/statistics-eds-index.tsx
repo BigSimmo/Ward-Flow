@@ -441,7 +441,7 @@ function EdsIndexView({
       {isPhone && !embedded ? (
         <PhoneBody testId="ward-statistics-eds-phone">
           <p className={styles.muted} data-testid="ward-statistics-eds-population">
-            {stillInEdShown} still in ED · {inTransitShown} in transit or recorded departure. Times run from movement
+            {stillInEdShown} waiting in ED · {inTransitShown} in transit or recorded departure. Times run from movement
             opening.
           </p>
           <PhoneList label="Emergency departments, busiest first">
@@ -531,7 +531,7 @@ function EdsIndexView({
                 }
               >
                 <span data-testid="ward-statistics-eds-population">
-                  {stillInEdShown} still in ED · {inTransitShown} in transit or recorded departure
+                  {stillInEdShown} waiting in ED · {inTransitShown} in transit or recorded departure
                 </span>
               </Foot>
             </StatCard>
@@ -554,7 +554,7 @@ function EdsIndexView({
                 <table className={cx(tableClasses.table, redesign.table)} data-testid="ward-statistics-eds-table">
                   <caption className={styles.srOnly}>
                     Every emergency department: open ED movements, including transit, those with no ward yet, and the
-                    long waits, longest and median wait of people still in ED
+                    long waits, longest and median wait of people waiting in ED
                   </caption>
                   <thead>
                     <tr>

@@ -67,6 +67,7 @@ import { usePageLive } from "@/components/ward-management/ward-page-live";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { TRANSPORT_PROVIDERS, type Movement, type Unit } from "@/components/ward-management/ward-model";
+import { escortBadge, escortText } from "@/components/ward-management/ward-model-movement-parts";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { movementOriginLabel, originSiteCode, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
@@ -615,7 +616,7 @@ export function OfficerScreen() {
       !revokedHoldingBedReason(movement, "accepted for transport")
     ) {
       const sender = edShortName(edById(movement.originEdId)) || "the sending team";
-      return `Waiting for ${sender} to mark handover ready.`;
+      return `Waiting for ${sender} to mark ready to move.`;
     }
     return step.blocked;
   };
@@ -1055,7 +1056,7 @@ export function OfficerScreen() {
                 ? "Legal status not recorded"
                 : transportLegalStatusLabel(topJob.transport)}
               {" · "}
-              {topJob.transport.escortRequired ? "Escort" : "No escort"}
+              {escortText(topJob.transport)}
             </span>
             {(() => {
               const expected = expectedArrival(topJob);
@@ -1223,7 +1224,11 @@ export function OfficerScreen() {
                                     {officerListPatientName(movement)}
                                   </strong>
                                   {isPhone && transport.escortRequired ? (
-                                    <ShieldCheck size={14} className={styles.phEscort} aria-label="Escort required" />
+                                    <ShieldCheck
+                                      size={14}
+                                      className={styles.phEscort}
+                                      aria-label={escortText(transport)}
+                                    />
                                   ) : null}
                                   <span className={styles.jobUmrn}>{umrnFor(movement)}</span>
                                 </button>
@@ -1250,10 +1255,12 @@ export function OfficerScreen() {
                                 )}
                                 <span className={styles.jobMeta}>
                                   {transport.provider.replace(/ service$/, "")}
-                                  {transport.escortRequired ? " · escort" : ""}
+                                  {transport.escortRequired ? ` · ${escortText(transport).toLowerCase()}` : ""}
                                   {transport.transportLegalStatus === "voluntary" ? " · voluntary" : ""}
                                 </span>
-                                {transport.escortRequired ? <span className={styles.jobEscort}>Escort</span> : null}
+                                {transport.escortRequired ? (
+                                  <span className={styles.jobEscort}>{escortBadge(transport)}</span>
+                                ) : null}
                               </td>
                               <td>
                                 {leg && stepStatusText ? (

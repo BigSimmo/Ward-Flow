@@ -93,7 +93,7 @@ export function PopAlerts({ page }: { page: ReactNode }) {
       startTransition(() => {
         router.push(
           href ??
-            `${movementHref(movementId)}${action ? `?taskAction=${action}#${action === "refer" ? "patient-operations" : "pnTabs"}` : ""}`,
+            `${movementHref(movementId)}${action ? `${action === "refer" ? "" : `?taskAction=${action}`}#${action === "refer" ? "patient-operations" : "pnTabs"}` : ""}`,
         );
       });
     },

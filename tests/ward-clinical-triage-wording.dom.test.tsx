@@ -188,11 +188,11 @@ describe("A9-22(d): the mental state box says how a line counts", () => {
 });
 
 describe("Review question 6: the follow-up and review windows carry the see-by window's mark", () => {
-  it("marks Follow-up and its hint Window not signed", () => {
-    // Referred on shows Follow-up; the example marks current risk, so the follow-up hint shows too.
+  it("marks Follow-up Window not signed, with no hint suggesting a window (D-351)", () => {
+    // Referred on shows Follow-up; the example marks current risk, which once brought a hint.
     render(<DecisionBody form={formFor({ ...exampleTriage(), outcome: "Referred on", followUp: null })} />);
     expect(screen.getByTestId("triage-follow-up-unsigned")).toHaveTextContent(/^Window not signed\.$/u);
-    expect(screen.getByTestId("triage-hint-unsigned")).toHaveTextContent(/^Window not signed\.$/u);
+    expect(screen.queryByText(/Consider a follow-up contact/u)).toBeNull();
   });
 
   it("marks Review risk by Window not signed", () => {

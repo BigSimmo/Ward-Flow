@@ -418,10 +418,10 @@ function CapacityChartView({
         <span role="group" aria-label="Bed status legend" className={styles.legendSlot}>
           <Legend
             items={[
-              { id: "occupied", label: BED_STATE_LABELS.occupied, fill: "data-3" },
+              { id: "occupied", label: BED_STATE_LABELS.occupied, fill: "data-1" },
               { id: "pulled", label: BED_STATE_LABELS.pulled, hatch: true },
-              { id: "closed", label: BED_STATE_LABELS.closed, fill: "data-2" },
-              { id: "ready", label: BED_STATE_LABELS.ready, fill: "data-1" },
+              { id: "closed", label: BED_STATE_LABELS.closed, fill: "closed" },
+              { id: "ready", label: BED_STATE_LABELS.ready, fill: "ready" },
             ]}
           />
         </span>

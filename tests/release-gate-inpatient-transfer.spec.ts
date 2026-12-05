@@ -328,7 +328,7 @@ test("Inpatient transfer: a stay on one ward is referred, accepted and held at a
   await expectAccessible(page, testInfo, "receiving ward Home with the bed held");
   await expectNoReloadSince(page, "the receiving ward accepting and holding a bed");
 
-  // 4. Move: the sending side books the transport and marks handover ready on the movement page.
+  // 4. Move: the sending side books the transport and marks ready to move on the movement page.
   await followOpenMovement(page, (await openReturnPlan(page, admissionId)).getByTestId("ward-out-of-area-recorded"));
   await page.getByTestId("ward-patient-gate-transport").getByRole("button", { name: "Log booking" }).click();
   const booking = page.getByTestId("ward-patient-transport-form");
@@ -350,11 +350,11 @@ test("Inpatient transfer: a stay on one ward is referred, accepted and held at a
   await expectAccessible(page, testInfo, "transfer movement with transport booked");
   await page.keyboard.press("Escape");
   await expect(booking).toHaveCount(0);
-  // The sending team marks handover ready from the movement's placement and dispatch deck.
+  // The sending team marks ready to move from the movement's placement and dispatch deck.
   await page.getByTestId("ward-patient-destination-row").click();
   const deck = page.getByRole("dialog", { name: "Destination and placement" });
   await expect(deck).toBeVisible();
-  const handover = deck.getByRole("button", { name: "Mark handover ready · sending team", exact: true });
+  const handover = deck.getByRole("button", { name: "Mark ready to move · sending team", exact: true });
   await expect(handover).not.toHaveAttribute("aria-disabled", "true");
   await handover.click();
   // D-187 item 10: no medical clearance is recorded on this journey, so the screen asks for the fit
@@ -362,13 +362,13 @@ test("Inpatient transfer: a stay on one ward is referred, accepted and held at a
   const handoverCheck = page.getByTestId("ward-patient-handover-check");
   await expect(handoverCheck).toBeVisible();
   await page.getByTestId("ward-patient-handover-check-reason").selectOption("treating_team_confirmed");
-  await handoverCheck.getByRole("button", { name: "Mark handover ready, record reason", exact: true }).click();
+  await handoverCheck.getByRole("button", { name: "Mark ready to move, record reason", exact: true }).click();
   await expect(handoverCheck).toHaveCount(0);
   await expect(handover).toHaveCount(0);
-  await expectAccessible(page, testInfo, "transfer placement deck after handover ready");
+  await expectAccessible(page, testInfo, "transfer placement deck after ready to move");
   await page.keyboard.press("Escape");
   await expect(deck).toHaveCount(0);
-  await expectNoReloadSince(page, "booking transport and marking handover ready");
+  await expectNoReloadSince(page, "booking transport and marking ready to move");
 
   // The transport officer runs the job through to delivery.
   await goToDesk(page, (drawer) => drawer.getByTestId("workstation-open-officer"), "ward-officer-screen");

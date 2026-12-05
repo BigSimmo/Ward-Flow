@@ -1,4 +1,5 @@
 import { type AuditDecision } from "./ward-audit";
+import { cancelRetainedTransport } from "./ward-transport-cancellation";
 import { emptyCareJourney } from "./ward-care-journey";
 import {
   lacksObservationStaff,
@@ -93,6 +94,11 @@ export function reducePlacementEvent(
       if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);
       if (movement.closure) {
         return reject(state, event, `cannot pull a bed for a closed movement (${movement.closure.reason})`);
+      }
+      // MECH-11 (30 Nov 2026, defence in depth; arrival has its own check in PATIENT_ARRIVED): a pull may
+      // not be stamped before the journey opened or its ward accepted. The server stamps its own time.
+      if (event.now < Math.max(movement.openedAt, movement.acceptedAt ?? Number.NEGATIVE_INFINITY)) {
+        return reject(state, event, "The time of the pull cannot be before the journey was opened or accepted");
       }
       if (movement.stage !== "accepted_awaiting_bed") {
         return reject(
@@ -239,11 +245,7 @@ export function reducePlacementEvent(
          * from a ward's self-report and `allocatable.source` cannot tell a pull from a correction.
          * An arrival is still always recorded (`PATIENT_ARRIVED`).
          */
-        return reject(
-          state,
-          event,
-          `no Ready bed remains at ${unit.name} (allocatable ${unit.allocatable.value}, physically empty ${unit.empty.value})`,
-        );
+        return reject(state, event, `no Ready bed remains at ${unit.name} (Ready ${Math.max(0, pullReady)})`);
       }
       /*
        * D-181 item 5 (Josh, 13 Nov 2026): a bed still being made ready may still be pulled. It is
@@ -688,12 +690,9 @@ export function reducePlacementEvent(
           ? {
               acceptedUnitId: undefined,
               referredUnitIds: [],
-              ...(movement.transport && movement.transport.cancelledAt === undefined
+              ...(movement.transport
                 ? {
-                    transport: {
-                      ...movement.transport,
-                      cancelledAt: event.now,
-                    },
+                    transport: cancelRetainedTransport(movement.transport, event.now, movement.acceptedUnitId),
                   }
                 : {}),
             }
@@ -746,10 +745,7 @@ export function reducePlacementEvent(
         ...movement,
         admissionId: undefined,
         heldBedNumber: undefined,
-        transport: {
-          ...movement.transport,
-          cancelledAt: event.now,
-        },
+        transport: cancelRetainedTransport(movement.transport, event.now, movement.acceptedUnitId),
         closure: {
           at: event.now,
           outcome: "did_not_proceed",

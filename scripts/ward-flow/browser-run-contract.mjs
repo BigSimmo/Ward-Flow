@@ -295,6 +295,7 @@ export function includeGroupCsrf(args, group) {
 }
 
 export const REQUIRED_SHARED_JOURNEYS = Object.freeze([
+  "live re-sort keeps a real pointer press on its intended person across four boards",
   "two signed-in desks share one workspace: a save on one reaches the other on its next poll",
   "a clash: two desks change the same record from the same revision, and the second is refused",
   "a workflow refusal from the server's engine reaches the screen as the engine's own reason",

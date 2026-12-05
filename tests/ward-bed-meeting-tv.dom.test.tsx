@@ -583,9 +583,9 @@ describe("the ward and ED TV views", () => {
     expect(screen.getByTestId("ed-tv-waiting")).toHaveTextContent(`${sheet.underForm} under a form`);
     expect(screen.getByTestId("ed-tv-waiting")).not.toHaveTextContent("detained");
     expect(sheet.summary.waiting).toBeGreaterThan(0);
-    // DA-22 (Josh 20 Oct 2026): at 24 px the ED view names five people so the busiest ED still fits a
+    // DA-22 (Josh 20 Oct 2026): at 24 px the ED view names four people so the busiest ED still fits a
     // 1080p screen; the rest are counted.
-    const peopleShown = Math.min(sheet.people.length, 5);
+    const peopleShown = Math.min(sheet.people.length, 4);
     expect(within(screen.getByTestId("ed-tv-people-panel")).getAllByRole("listitem").length).toBe(peopleShown);
     const peopleMore = sheet.morePeople + sheet.people.length - peopleShown;
     if (peopleMore > 0) {

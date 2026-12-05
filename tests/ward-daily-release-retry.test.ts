@@ -201,6 +201,7 @@ function harness(overrides: Partial<State> = {}) {
           RELEASE_TEST_STATE: statePath,
           GITHUB_STEP_SUMMARY: join(directory, "summary.md"),
           GH_TOKEN: "synthetic-offline-only",
+          GITHUB_REF: "refs/heads/main",
           ...extra,
         },
       });
@@ -499,6 +500,32 @@ describe("daily release record and live-ref recovery", () => {
     const byHand = h.run("BigSimmo/Ward-Flow", { RELEASE_PAUSED: "yes", EVENT_NAME: "workflow_dispatch" });
     expect(byHand.status).not.toBe(0);
     expect(byHand.stderr).toContain("Releases are paused");
+    expect(h.read().calls).toEqual([]);
+    expect(h.read().current).toBe(previous);
+  });
+
+  // Audit L3-6 (Josh's yes, 1 Dec 2026): a paused 6 am run says so, for the daily reminder job.
+  it("marks a paused 6 am run so the owner is reminded that day", () => {
+    const h = harness({ current: previous, target });
+    const output = join(h.directory, "paused-out");
+    const scheduled = h.run("BigSimmo/Ward-Flow", {
+      RELEASE_PAUSED: "true",
+      EVENT_NAME: "schedule",
+      GITHUB_OUTPUT: output,
+    });
+    expect(scheduled.status).toBe(0);
+    expect(readFileSync(output, "utf8")).toContain("paused=true");
+    expect(readFileSync(".github/workflows/daily-release.yml", "utf8")).toMatch(
+      /remind-paused:[\s\S]*needs\.release\.outputs\.paused == 'true'/u,
+    );
+  });
+
+  // Audit L3-3 (Josh's yes, 1 Dec 2026): only main's own workflow file may move live.
+  it("refuses a release dispatched from any branch but main", () => {
+    const h = harness({ current: previous, target });
+    const elsewhere = h.run("BigSimmo/Ward-Flow", { EVENT_NAME: "workflow_dispatch", GITHUB_REF: "refs/heads/other" });
+    expect(elsewhere.status).not.toBe(0);
+    expect(elsewhere.stderr).toContain("Releases run only from main");
     expect(h.read().calls).toEqual([]);
     expect(h.read().current).toBe(previous);
   });

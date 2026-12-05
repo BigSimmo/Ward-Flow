@@ -494,6 +494,14 @@
   .fact:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
+
+  /* Group 3 check (5 Dec 2026): long values (a unit's full name) wrap on a phone instead of being cut. */
+  .fact dd {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* ── Edge fade for chip rows (device audit, 11 Oct 2026) ─────────────────────────────────────────

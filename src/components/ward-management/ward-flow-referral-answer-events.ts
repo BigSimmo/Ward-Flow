@@ -1,6 +1,6 @@
-import { numberedBedKindRefusal } from "./ward-bed-designation";
+import { numberedBedPlacementRefusal } from "./ward-bed-numbers";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
-import { RISK_ANSWER_NEEDED } from "./referral-risk-flags";
+import { RISK_ANSWER_REFUSED } from "./referral-risk-flags";
 import { referralIntakeError, referrerPhoneError } from "./referrals/referral-submission";
 import { alternativeListPosition, alternativesConsideredError } from "./referrals/referral-alternatives";
 import { type AuditDecision } from "./ward-audit";
@@ -179,7 +179,9 @@ export function reduceReferralAnswerEvent(
         const bedRefusal =
           bedNumberRefusal(state, acceptedUnit, event.bedNumber, undefined) ??
           heldBedRefusal(state, acceptedUnit, event.bedNumber, movement.id) ??
-          numberedBedKindRefusal(acceptedUnit, event.bedNumber, movement.security === "Secure");
+          numberedBedPlacementRefusal(state, acceptedUnit, event.bedNumber, movement.security === "Secure", {
+            movementId: movement.id,
+          });
         if (bedRefusal) return reject(state, event, bedRefusal);
       }
       // An override is filed only when it is new: a gate genuinely fails for this unit and no
@@ -390,11 +392,18 @@ export function reduceReferralAnswerEvent(
     }
 
     case "RECEIVE_REFERRAL": {
+      // MECH-7 (4 Dec 2026): a referral sent twice is refused in staff words, so it is not retyped as new.
+      if (
+        event.submissionId !== undefined &&
+        typeof event.submissionId === "string" &&
+        state.referrals.some((referral) => referral.submissionId === event.submissionId)
+      ) {
+        return reject(state, event, "This referral was already sent. Check the Referrals board.");
+      }
       if (
         event.submissionId !== undefined &&
         (typeof event.submissionId !== "string" ||
-          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.submissionId) ||
-          state.referrals.some((referral) => referral.submissionId === event.submissionId))
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.submissionId))
       ) {
         return reject(state, event, "RECEIVE_REFERRAL submission id must be a unique opaque UUID");
       }
@@ -685,7 +694,7 @@ export function reduceReferralAnswerEvent(
           return reject(state, event, "RECEIVE_REFERRAL alternatives to admission belong to a ward bed request");
       }
       if (event.intake !== undefined && event.intake.riskFlags.length === 0 && event.intake.noKnownRisks !== true) {
-        return reject(state, event, `RECEIVE_REFERRAL: ${RISK_ANSWER_NEEDED}`);
+        return reject(state, event, `RECEIVE_REFERRAL: ${RISK_ANSWER_REFUSED}`);
       }
       const sequence = state.frontDoorReferralSequence + 1;
       const created: Referral = {
@@ -763,7 +772,9 @@ export function reduceReferralAnswerEvent(
       const refusal =
         bedNumberRefusal(state, unit, event.bedNumber, undefined) ??
         heldBedRefusal(state, unit, event.bedNumber, undefined, referral.id) ??
-        numberedBedKindRefusal(unit, event.bedNumber, arm.destination.secureBedNeeded === true);
+        numberedBedPlacementRefusal(state, unit, event.bedNumber, arm.destination.secureBedNeeded === true, {
+          referralId: referral.id,
+        });
       if (refusal) return reject(state, event, refusal);
       // Recheck current suitability using only the override already recorded at acceptance.
       const suitability = referralAcceptanceRefusal(
@@ -1087,7 +1098,9 @@ export function reduceReferralAnswerEvent(
           const bedRefusal =
             bedNumberRefusal(state, unit, event.bedNumber, undefined) ??
             heldBedRefusal(state, unit, event.bedNumber, undefined, referral.id) ??
-            numberedBedKindRefusal(unit, event.bedNumber, addressing.destination.secureBedNeeded === true);
+            numberedBedPlacementRefusal(state, unit, event.bedNumber, addressing.destination.secureBedNeeded === true, {
+              referralId: referral.id,
+            });
           if (bedRefusal) return reject(state, event, bedRefusal);
         }
         // D-328: a ward can say yes before a bed is ready. A bed given with the yes (`bedNumber`)
@@ -1382,10 +1395,6 @@ export function reduceReferralAnswerEvent(
     }
 
     /**
-     * The coordinator undoes a ward's "yes" (rulings E and F). See `WITHDRAW_ACCEPTANCE` in
-     * `ward-flow-events.ts`.
-     */
-    /**
      * D-334 (Josh, 2 Dec 2026): the coordinator takes back a ward's "yes" on a referral that has no
      * bed journey (a ward-to-ward transfer, for example), after the 5-minute Undo has run out. The
      * answer goes back to waiting and a bed held for it is released in the same act. A referral
@@ -1455,6 +1464,10 @@ export function reduceReferralAnswerEvent(
       return appendNotices(next, notices);
     }
 
+    /**
+     * The coordinator undoes a ward's "yes" (rulings E and F). See `WITHDRAW_ACCEPTANCE` in
+     * `ward-flow-events.ts`.
+     */
     case "WITHDRAW_ACCEPTANCE": {
       const movement = findMovement(state, event.movementId);
       if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);

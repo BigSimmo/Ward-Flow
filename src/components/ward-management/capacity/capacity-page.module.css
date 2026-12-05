@@ -3029,14 +3029,24 @@ button.helpLink {
   border-start-start-radius: var(--wf-r-xs);
   border-end-start-radius: var(--wf-r-xs);
 }
-/* A5-15: the counts pill wraps rather than cut "last at 05:42". */
+/* A5-15: the counts pill wraps rather than cut "last at 05:42". The kit pill clamps its words to two
+   lines inside a box of that height; letting the text overflow it printed the third and fourth lines
+   over the chips below. The words now take their full height, and the action drops under them when the
+   line is long, so nothing overlaps at any width. */
 .pillWrap [data-testid="capacity-hero-confirmed"] {
   height: auto;
+  flex-wrap: wrap;
+  row-gap: var(--wf-s-1);
+  border-radius: var(--wf-r-md);
 }
 .pillWrap [data-testid="capacity-hero-confirmed"] > span:not([aria-hidden]) {
+  display: block;
+  flex: 1 1 12rem;
   overflow: visible;
   text-overflow: clip;
   white-space: normal;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
 }
 
 /* Overview: the bed map, with Held up and Forecast in a sticky rail a third wide. The rail stays

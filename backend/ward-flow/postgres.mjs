@@ -38,17 +38,19 @@ import { forecastHistoryStore } from "./forecast-history.mjs";
 import { accountPreferencesStore } from "./account-preferences.mjs";
 import { deskAuditPage } from "./desk-audit.mjs";
 import { ownCommandReceipt } from "./own-command-receipt.mjs";
-import { canonical } from "./workspace-shared.mjs";
+import { canonical, createReadValidator } from "./workspace-shared.mjs";
 import { createPushDelivery, pushStore } from "./workspace-push.mjs";
 import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
 import { createArchiveReader } from "./workspace-archive.mjs";
 import { createCommandAuthority } from "./workspace-command-authority.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
+import { storedAuditChanges, warmBoardAfterSave } from "./workspace-save-aftercare.mjs";
 
 // The store's areas live in workspace-*.mjs; these names stay exported from here.
 export { singleFlight } from "./workspace-shared.mjs";
 export { MAX_DELIVERY_ATTEMPTS } from "./workspace-push.mjs";
+export { storedAuditChanges } from "./workspace-save-aftercare.mjs";
 
 /** H-0291: the board would pass its size limit, so nothing was saved. A refusal, not a fault. */
 export class WorkspaceTooLargeError extends Error {
@@ -99,12 +101,6 @@ const hasMarkers = (payload) =>
 const worldBytes = jsonbTextByteLength;
 
 /**
- * The audit row's `changes` as stored. A reset or new scenario replaces the whole board, so the
- * engine names every audit entry of the new scenario as this command's domain audit (H-0642). The
- * permanent audit row keeps how many there were and their SHA-256 instead of the whole list; the
- * entries themselves are in the saved workspace and can be regenerated from the scenario.
- */
-/**
  * H2: the receipt a reload's recovery check records for a save that never reached the server.
  * Not a hash, so no command can ever match it; a late arrival gets `NOT_APPLIED_RESULT` back.
  */
@@ -121,17 +117,6 @@ const NOT_APPLIED_RESULT = {
  * nil UUID is never an account: account ids are random (v4), and config refuses it as a workspace.
  */
 export const SYSTEM_ACTOR_ID = "00000000-0000-0000-0000-000000000000";
-export function storedAuditChanges(changes) {
-  if (!changes || changes.reset !== true || !Array.isArray(changes.domainAudit)) return changes;
-  return {
-    ...changes,
-    domainAudit: {
-      summary: true,
-      count: changes.domainAudit.length,
-      sha256: createHash("sha256").update(JSON.stringify(changes.domainAudit)).digest("hex"),
-    },
-  };
-}
 /** @typedef {import("./workspace-push.mjs").WorkspacePush} WorkspacePush */
 
 /**
@@ -147,6 +132,8 @@ export function storedAuditChanges(changes) {
  * @param demoEvents Whether the demonstration controls (advance clock, reset or set scenario) may
  *   change the shared workspace. Off unless WARD_SHARED_DEMO_EVENTS=true: one coordinator could
  *   otherwise reset everyone's board.
+ * @param warmAfterSave Whether a save prepares the saving desk's board in the background (on by
+ *   default). Tests that count a save's own work switch it off.
  */
 export function createWorkspaceStore(
   pool,
@@ -168,6 +155,7 @@ export function createWorkspaceStore(
     slowCommandMs = 500,
     retryAfterMs = 60_000,
     demoEvents = false,
+    warmAfterSave = true,
     // M113: the bootstrap coordinators at a time (auth.mjs `bootstrapCoordinators`), so a
     // bootstrap account's archive and audit reads are re-checked under the lock as a membership
     // is. The HTTP server always passes it; the store's own tests may leave it out.
@@ -509,6 +497,7 @@ export function createWorkspaceStore(
   let confirmed = null;
   /** @type {{ revision: number, updatedAt: number, rows: Map<string, any> } | null} */
   let pending = null;
+  const validateRead = createReadValidator(engine.validWorld);
   const rowKey = (collection, recordId) => `${collection}\u0000${recordId}`;
   /** The cached state the workspace row names, promoting a committed save; null when none does. */
   function cachedState(revision, updatedAt) {
@@ -666,8 +655,8 @@ export function createWorkspaceStore(
         const row = rows[0];
         if (!row) return null;
         if (records) {
-          const { cache_revision: revision, cache_updated_at: updatedAt, records: read, ...fields } = row;
-          const cached = cachedState(revision, updatedAt);
+          const { cache_revision: revision, cache_updated_at: at, records: read, payload: core, ...fields } = row;
+          const cached = cachedState(revision, at);
           let stored;
           if (read === null && cached) stored = copy ? copies([...cached.rows.values()]) : [...cached.rows.values()];
           else {
@@ -679,11 +668,11 @@ export function createWorkspaceStore(
               if (attempt === 0) continue;
               throw new Error("Stored workspace records are incomplete");
             }
-            stored = remember(revision, updatedAt, whole, true, copy);
+            stored = remember(revision, at, whole, true, copy);
           }
-          const payload = assembleWorld(row.payload, stored);
-          if (copy || !(updatedAt instanceof Date)) return { ...fields, payload };
-          return { ...fields, payload, stamp: `${Number(revision)}:${updatedAt.getTime()}` };
+          const payload = assembleWorld(core, stored);
+          if (copy || !(at instanceof Date)) return { ...fields, payload };
+          return { ...fields, payload, core, cache: confirmed, stamp: `${Number(revision)}:${at.getTime()}` };
         }
         if (attempt === 0 && hasMarkers(row.payload)) {
           known = { version: 0, until: 0 };
@@ -1038,7 +1027,7 @@ export function createWorkspaceStore(
     assertBootstrapActive(view, at);
     // Read only: the cached record bodies are shared, not copied (audit PS-05).
     const stored = await readWorld(pool, undefined, { copy: false });
-    if (stored && engine.validWorld(stored.payload)) {
+    if (stored && validateRead(stored)) {
       stored.archived = await archivedCount(pool, stored.payload, stored.revision);
       await prepareReviewAuthority(pool, stored, view);
       if (bootstrapView(view)) assertBootstrapActive(view, clock());
@@ -1052,6 +1041,7 @@ export function createWorkspaceStore(
       return snapshot(row, now, view, undefined, client);
     });
   }
+  const warmBoard = warmBoardAfterSave(read, warmAfterSave);
   /**
    * A member's full snapshot, with the role and covers resolved again under a share lock on the
    * workspace row. Access changes hold that row FOR UPDATE, so a revocation either commits before
@@ -1064,7 +1054,7 @@ export function createWorkspaceStore(
     const version = await schemaVersion();
     const ready = await transaction(async (client, at) => {
       const row = await lockedWorld(client, "SHARE", true, { copy: false });
-      if (!row || !engine.validWorld(row.payload)) return null;
+      if (!row || !validateRead(row)) return null;
       at.setTime(clock().getTime());
       const current = await resolveViewer(actorId, { workingAs: view.membershipId }, client, at, version);
       if (current.status !== "ok") throw new Error("role-ended");
@@ -1140,7 +1130,7 @@ export function createWorkspaceStore(
     reviewIdsFor,
     breakGlassReviewRefusal,
   });
-  const { evaluatePush, deliver, deliverOnce } = createPushDelivery({
+  const { evaluatePush, queueCoverGrowth, deliver, deliverOnce } = createPushDelivery({
     pool,
     workspaceId,
     engine,
@@ -1186,7 +1176,7 @@ export function createWorkspaceStore(
     unusedBefore,
     MAX_TERM,
   };
-  const accessMethods = accessStore(accessStoreArgs);
+  const accessMethods = accessStore({ ...accessStoreArgs, queueCoverPush: push ? queueCoverGrowth : null, deliver });
   const { auditPage, ...recordViewMethods } = recordViewsStore({
     pool,
     workspaceId,
@@ -1529,7 +1519,7 @@ export function createWorkspaceStore(
             return {
               status: 422,
               body: {
-                error: "Command ID was already used for a different request",
+                error: "This save was already used for a different change. Reload the board and try again.",
                 snapshot: await snapshot(row, at, view, undefined, client),
               },
             };
@@ -1549,11 +1539,16 @@ export function createWorkspaceStore(
           // permitted (for example, moving a new planned booking to another service). Checked
           // record tokens must therefore name only records still in the desk's current projection.
           let replaySnapshot;
-          if (detailsAllowed && Array.isArray(recordedResult.covered)) {
+          if (detailsAllowed && (Array.isArray(recordedResult.covered) || recordedResult.bedPull)) {
             replaySnapshot = await snapshot(row, at, view, undefined, client);
             if (!("payload" in replaySnapshot)) throw new Error("Executive reporting is unavailable");
-            const visible = new Set([...splitWorld(replaySnapshot.payload).parts.keys()].map(recordToken));
-            recordedResult.covered = recordedResult.covered.filter((token) => visible.has(token));
+            if (Array.isArray(recordedResult.covered)) {
+              const visible = new Set([...splitWorld(replaySnapshot.payload).parts.keys()].map(recordToken));
+              recordedResult.covered = recordedResult.covered.filter((token) => visible.has(token));
+            }
+            const pull = recordedResult.bedPull;
+            if (pull && !replaySnapshot.payload.state.movements.some(({ id }) => id === pull.movementId))
+              delete recordedResult.bedPull;
           }
           const replayResult = detailsAllowed
             ? recordedResult
@@ -1810,6 +1805,7 @@ export function createWorkspaceStore(
       });
       if (archived === "archived") archivedKnown = null;
       if (archived !== "none") commandTiming.lap("archiveAfter");
+      if (response.status === 200) warmBoard(actorId, view);
       // P011 slice A: only a slow command is logged, with step timings and no patient data.
       const timing = commandTiming.fields(event.type, response.status);
       if (timing.totalMs >= slowCommandMs) log(timing);

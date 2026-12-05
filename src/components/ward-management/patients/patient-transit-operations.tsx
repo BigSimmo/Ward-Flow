@@ -93,11 +93,7 @@ import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
-import {
-  pullHoldStatusLine,
-  pullHoldSummary,
-  transportBookingHoldRefusal,
-} from "@/components/ward-management/ward-bed-hold";
+import { pullHoldStatusLine, pullHoldSummary } from "@/components/ward-management/ward-bed-hold";
 import { canExtendPullAtStage } from "@/components/ward-management/ward-bed-hold-extension";
 import { historyLineWording } from "@/components/ward-management/ward-history-lines";
 import { observationEditingToken } from "@/components/ward-management/ward-flow-observation-events";
@@ -240,7 +236,7 @@ export function PatientTransitOperations({
   const [booking, setBooking] = useState(false);
   const [collectCheck, setCollectCheck] = useState(false);
   const [handoverCheck, setHandoverCheck] = useState(false);
-  // One raise for Mark handover ready, with the fit to travel reason when one was asked (D-187 item 10).
+  // One raise for Mark ready to move, with the fit to travel reason when one was asked (D-187 item 10).
   const readyHandover = (exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason }) => {
     noteAttempt();
     dispatch({
@@ -371,7 +367,6 @@ export function PatientTransitOperations({
   const activeJob = job && job.cancelledAt === undefined;
   const canAttemptBooking =
     open && (movement.stage === "pulled" || movement.stage === "handover_ready") && !activeJob && bookOffered;
-  const holdRefusal = canAttemptBooking ? transportBookingHoldRefusal(movement, now) : undefined;
   const noTransport = movement.transportNeed?.needed === false && !activeJob;
   // A9-12 (Audit 9, 13 Nov 2026): the cancel the release hint names, here on the patient page. The
   // coordinator and the ED may cancel any job the engine would (CANCEL_TRANSPORT); other desks ask.
@@ -591,7 +586,9 @@ export function PatientTransitOperations({
           <button
             type="button"
             className={styles.secondary}
-            onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
+            // L11-2: the finder starts at this patient's age group and gender, never legal status (D-309).
+            // The finder reads only the age group and gender from the movement (L11-2, D-309).
+            onClick={(event) => requestToolsTool("bed-finder", event.currentTarget, movement)}
             data-testid="ward-ask-find-elsewhere"
           >
             Find a bed elsewhere
@@ -1013,10 +1010,10 @@ export function PatientTransitOperations({
               ref={bookTriggerRef}
               variant="pri"
               className={styles.primary}
-              aria-disabled={holdRefusal !== undefined || !bookGate.allowed}
-              aria-describedby={holdRefusal ? `${movement.id}-booking-hold` : bookGate.buttonProps["aria-describedby"]}
+              aria-disabled={!bookGate.allowed}
+              aria-describedby={bookGate.buttonProps["aria-describedby"]}
               onClick={() => {
-                if (!bookGate.allowed || holdRefusal) return;
+                if (!bookGate.allowed) return;
                 setBookingAnswers(BLANK_TRANSPORT_BOOKING);
                 setBookingLegalReason("");
                 bookingSave.forget();
@@ -1027,9 +1024,7 @@ export function PatientTransitOperations({
               Record transport booking
             </Button>
           )}
-          {canAttemptBooking &&
-            !booking &&
-            (holdRefusal ? <p id={`${movement.id}-booking-hold`}>{holdRefusal}</p> : bookGate.note)}
+          {canAttemptBooking && !booking && bookGate.note}
           {booking && canAttemptBooking && (
             // CS3-01: a page <form> is held against the board from its first touch. The shared booking
             // form books only from its own button, so Enter in a field must never submit here.
@@ -1044,12 +1039,11 @@ export function PatientTransitOperations({
                 patientName={patientName}
                 now={now}
                 testIds={{ prefix: "ward-transit", suffix: movement.id }}
-                blockedReason={bookGate.allowed ? holdRefusal : (bookGate.reason ?? "You cannot book transport here.")}
-                note={bookGate.allowed && holdRefusal && <p role="status">{holdRefusal}</p>}
+                blockedReason={bookGate.allowed ? undefined : (bookGate.reason ?? "You cannot book transport here.")}
                 pending={bookingSave.pending}
                 error={bookingSave.error}
                 onSubmit={(answers) => {
-                  if (!bookGate.allowed || holdRefusal) return;
+                  if (!bookGate.allowed) return;
                   noteAttempt();
                   bookingSave.submit(
                     () =>
@@ -1084,13 +1078,13 @@ export function PatientTransitOperations({
                 readyHandover();
               }}
             >
-              Mark handover ready · sending team
+              Mark ready to move · sending team
             </button>
           )}
           <TransportExceptionDialog
             open={handoverCheck}
             who={identity}
-            action="Mark handover ready"
+            action="Mark ready to move"
             gaps={handoverReadyGaps(movement)}
             onClose={() => setHandoverCheck(false)}
             onConfirm={(reason) => {

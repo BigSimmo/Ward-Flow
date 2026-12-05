@@ -22,11 +22,7 @@ import { isOwnStay } from "./patient-now-adapter";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import type { EventLogEntry } from "@/components/ward-management/ward-event-log";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
-import {
-  bedHold,
-  PULL_NO_LIMIT_RECORDED,
-  transportBookingHoldRefusal,
-} from "@/components/ward-management/ward-bed-hold";
+import { bedHold, PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
 import { arrivalTiming, arrivalTimingWords } from "@/components/ward-management/ward-arrival-timing";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
@@ -129,7 +125,7 @@ export interface PatientStatus {
   /** A checklist in place of the three cells (absent without leave). */
   rows?: StatusRow[];
   /**
-   * Audit A4-9: the next step once every gate is clear (Mark handover ready). It takes the page's
+   * Audit A4-9: the next step once every gate is clear (Mark ready to move). It takes the page's
    * one primary only when no gate holds it, and on a phone it is pinned in the action bar.
    */
   next?: StatusAction;
@@ -192,7 +188,7 @@ export interface PatientStatusContext {
   onEndCto: () => void;
   /** Why the next forward step would be refused (the held ward no longer suits), or undefined. */
   handoverRefusal?: string;
-  /** Audit A4-9: records handover ready once every gate is clear. */
+  /** Audit A4-9: records ready to move once every gate is clear. */
   onHandoverReady?: () => void;
   /** Feature 11: why the route's role may not dispatch this event ("Ward only"), or undefined. */
   roleLimit?: RoleLimit;
@@ -357,7 +353,6 @@ function transportCell(
           }
         : undefined,
     };
-  const holdRefusal = ready && now !== undefined ? transportBookingHoldRefusal(movement, now) : undefined;
   return {
     key: "transport",
     icon: Ambulance,
@@ -368,20 +363,19 @@ function transportCell(
     // Design parts item 6: the lock line under Log booking says what it waits for, so the row's own
     // line keeps its hint rather than saying it twice.
     sub: "Book by phone, then log it",
-    action:
-      ready && !holdRefusal
-        ? {
-            kind: "button",
-            label: "Record booking",
-            icon: Ambulance,
-            onClick: () => {
-              onBook();
-            },
-            event: "BOOK_TRANSPORT",
-          }
-        : // UX review 24 Oct 2026: the Bed cell already holds Ask wards or Pull the bed, so this cell
-          // keeps its own action, greyed with the reason, rather than repeating the bed's.
-          { kind: "unavailable", label: "Record booking", reason: holdRefusal ?? `Needs ${waitingFor}` },
+    action: ready
+      ? {
+          kind: "button",
+          label: "Record booking",
+          icon: Ambulance,
+          onClick: () => {
+            onBook();
+          },
+          event: "BOOK_TRANSPORT",
+        }
+      : // UX review 24 Oct 2026: the Bed cell already holds Ask wards or Pull the bed, so this cell
+        // keeps its own action, greyed with the reason, rather than repeating the bed's.
+        { kind: "unavailable", label: "Record booking", reason: `Needs ${waitingFor}` },
   };
 }
 
@@ -739,7 +733,7 @@ function statusFor(
         const onHandoverReady = ctx.onHandoverReady;
         status.next = {
           kind: "button",
-          label: "Mark handover ready",
+          label: "Mark ready to move",
           onClick: () => onHandoverReady(),
           event: "HANDOVER_READY",
         };
@@ -752,7 +746,6 @@ function statusFor(
     const diverted = divertedStatus(movement, ctx);
     if (diverted) return diverted;
     const job = movement.transport && movement.transport.cancelledAt === undefined ? movement.transport : undefined;
-    const holdRefusal = movement.stage === "handover_ready" ? transportBookingHoldRefusal(movement, now) : undefined;
     const etaAt = movement.arrivalDetails?.estimatedArrivalAt ?? job?.estimatedAt;
     // D-221: the one arrival-timing rule and phrase (B2d-Q-2: am/pm with its day, never "24:59").
     const timing = arrivalTiming(movement, now);
@@ -788,7 +781,7 @@ function statusFor(
                   event: "BOOK_TRANSPORT",
                 }
               : undefined
-            : movement.stage === "handover_ready" && !holdRefusal
+            : movement.stage === "handover_ready"
               ? {
                   kind: "button",
                   label: "Record booking",
@@ -798,7 +791,7 @@ function statusFor(
                   },
                   event: "BOOK_TRANSPORT",
                 }
-              : { kind: "unavailable", label: "Record booking", reason: holdRefusal ?? "Not available at this stage" },
+              : { kind: "unavailable", label: "Record booking", reason: "Not available at this stage" },
         },
         {
           key: "arrival",
@@ -1281,12 +1274,12 @@ export function PatientStatusCard({
     context.movement ? sender.movementFor(context.movement) : undefined,
     acceptedPlacementAllowed,
   );
-  // F-57 (A5-18): Mark handover ready takes its own button away (the card moves on to the journey),
+  // F-57 (A5-18): Mark ready to move takes its own button away (the card moves on to the journey),
   // which dropped focus to the start of the page. Once the card has changed, focus goes to the control
   // that took its place, else the card's verdict.
   const cardRef = useRef<HTMLElement>(null);
   const cardStep = `${mode}:${status.verdict}`;
-  // The card's step when Mark handover ready was pressed; a refused step keeps the card, and focus.
+  // The card's step when Mark ready to move was pressed; a refused step keeps the card, and focus.
   const [handoverFrom, setHandoverFrom] = useState<string | null>(null);
   if (status.next?.kind === "button" && status.next.event === "HANDOVER_READY") {
     const markReady = status.next.onClick;
@@ -1374,7 +1367,7 @@ export function PatientStatusCard({
               </span>
             </span>
           ) : null}
-          {/* Qodo review (13 Oct 2026): with every gate clear, the next step (Mark handover ready)
+          {/* Qodo review (13 Oct 2026): with every gate clear, the next step (Mark ready to move)
               is the card's one primary on desktop too; on a phone it is pinned in the bar. */}
           {!isPhone && primaryKey === undefined && status.next && !quietActions ? (
             <span className={styles.headAction} data-testid="ward-patient-status-next">

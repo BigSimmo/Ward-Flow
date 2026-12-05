@@ -157,7 +157,7 @@ export function WardHelpPracticeCard({
         <div className={s.practiceActions}>
           <p className={s.intro} data-testid="ward-help-practice-shared-off">
             Practice is off in the shared workspace, where every step is saved for everyone. Start training to practise
-            on synthetic patients that nobody else sees.
+            on synthetic patients that nobody else sees. Training runs in this tab only.
           </p>
           <WardTrainingSwitch testId="ward-help-training" />
         </div>

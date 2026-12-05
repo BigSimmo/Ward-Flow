@@ -10,7 +10,10 @@ import {
   recentIncidents,
   seclusionRoomView,
 } from "@/components/ward-management/restrictive-practice/restrictive-practice-view";
-import { LATE_POST_DOWNTIME_ENTRY } from "@/components/ward-management/restrictive-practice/ward-restrictive-practice";
+import {
+  LATE_POST_DOWNTIME_ENTRY,
+  typedTimeRefusal,
+} from "@/components/ward-management/restrictive-practice/ward-restrictive-practice";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import { eventCarriesTypedTextPayload } from "@/components/ward-management/ward-flow-persistence-classification";
@@ -89,7 +92,7 @@ describe("recording seclusion and restraint on a ward", () => {
     expect(added(state, apply(state, start(unitId, stay.id, { startedAt: NOW + 1 })))).toEqual([
       "The time cannot be later than now",
     ]);
-    expect(added(state, apply(state, start(unitId, stay.id, { startedAt: NOW - 24 * 60 - 1 })))).toEqual([
+    expect(added(state, apply(state, start(unitId, stay.id, { startedAt: NOW - 24 * 60 - 10 })))).toEqual([
       "Choose Late post-downtime entry for a time more than 24 hours ago",
     ]);
     const started = apply(state, start(unitId, stay.id));
@@ -112,7 +115,7 @@ describe("recording seclusion and restraint on a ward", () => {
     expect(atLimit.auditEvents.at(-1)?.reasonCode).toBe("none");
     const wronglyTagged = apply(
       state,
-      start(unitId, stay.id, { startedAt: NOW - 1440, lateEntryReason: LATE_POST_DOWNTIME_ENTRY }),
+      start(unitId, stay.id, { startedAt: NOW - 1400, lateEntryReason: LATE_POST_DOWNTIME_ENTRY }),
     );
     expect(added(state, wronglyTagged)[0]).toContain("applies only");
 
@@ -132,7 +135,7 @@ describe("recording seclusion and restraint on a ward", () => {
       unitId,
       actingUnitId: unitId,
       episodeId: episode.id,
-      endedAt: NOW - 1441,
+      endedAt: NOW - 1450,
     };
     expect(added(started, apply(started, end))[0]).toContain("Choose Late post-downtime entry");
     expect(added(started, apply(started, { ...end, lateEntryReason: "other" }))[0]).toContain(
@@ -152,6 +155,24 @@ describe("recording seclusion and restraint on a ward", () => {
       action: "RECORD_RESTRICTIVE_PRACTICE_END",
       reasonCode: LATE_POST_DOWNTIME_ENTRY,
     });
+  });
+
+  it("gives a 5 minute tolerance at the 24 hour boundary, with or without the reason (D-345, 5 Dec 2026)", () => {
+    const { state, stay, unitId } = setup();
+    const late = { lateEntryReason: LATE_POST_DOWNTIME_ENTRY };
+    for (const over of [-5, -1, 1, 5]) {
+      const startedAt = NOW - 1440 - over;
+      expect(added(state, apply(state, start(unitId, stay.id, { startedAt }))), `no reason, ${over}`).toEqual([]);
+      expect(added(state, apply(state, start(unitId, stay.id, { startedAt, ...late }))), `reason, ${over}`).toEqual([]);
+    }
+    // Just outside the tolerance the rule is strict on both sides.
+    expect(added(state, apply(state, start(unitId, stay.id, { startedAt: NOW - 1440 - 6 })))[0]).toContain(
+      "Choose Late post-downtime entry",
+    );
+    expect(added(state, apply(state, start(unitId, stay.id, { startedAt: NOW - 1440 + 6, ...late })))[0]).toContain(
+      "applies only",
+    );
+    expect(typedTimeRefusal(NOW - 1440 - 3, NOW)).toBe("The time must be within the last 24 hours");
   });
 
   it("refuses a second open episode of the same kind, a patient on another ward, and another ward acting", () => {

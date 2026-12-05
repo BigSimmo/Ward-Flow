@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client-types";
 import type { Rejection } from "@/components/ward-management/ward-model";
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import {
   BedSingle,
   ChevronDown,
@@ -183,7 +184,7 @@ const STEPS: { stage: Movement["stage"]; label: string }[] = [
   { stage: "destination_review", label: "Review" },
   { stage: "accepted_awaiting_bed", label: "Accepted" },
   { stage: "pulled", label: "Pulled" },
-  { stage: "handover_ready", label: "Handover" },
+  { stage: "handover_ready", label: "Ready to move" },
   { stage: "moving", label: "Moving" },
 ];
 
@@ -342,7 +343,7 @@ export function MovementDrawer({
     : undefined;
   const need = transportNeedState(movement);
   const via = leg
-    ? `${leg.provider}${leg.escortRequired ? " · escort required" : " · no escort"}`
+    ? `${leg.provider} · ${escortText(leg).toLowerCase()}`
     : need === "not_needed"
       ? "No transport needed"
       : movement.stage === "handover_ready"
@@ -881,7 +882,7 @@ export function MovementDrawer({
             <Section title="Transport leg">
               <p className={d.text}>
                 {leg.provider}
-                {leg.escortRequired ? " · escort required" : ""}
+                {leg.escortRequired ? ` · ${escortText(leg).toLowerCase()}` : ""}
                 {leg.formRequired ? " · a form is required" : ""}
                 {leg.acceptedAt === undefined ? "" : ` · accepted ${formatInstantWithDay(leg.acceptedAt, now)}`}
                 {/* Closing-the-loop package B (24 Oct 2026): how long ago the transport was confirmed, and who booked it. */}

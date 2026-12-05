@@ -82,6 +82,8 @@ export function WardFlowErrorPanel({
     // TE-12: production logs the type and digest only, never the message, which can carry record
     // content. Development logs the whole object, so the stack is reachable there.
     console.error(logLabel, process.env.NODE_ENV === "production" ? { name: error.name, digest: error.digest } : error);
+    // R8 (30 Nov 2026 audit): the same name-free count the uncaught-error listener sends.
+    void import("@/lib/browser-error-report").then((report) => report.reportCaughtError(error)).catch(() => {});
     headingRef.current?.focus({ preventScroll: true });
   }, [error, logLabel]);
 

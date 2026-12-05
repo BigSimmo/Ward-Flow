@@ -37,3 +37,21 @@ it("describes held beds accurately while preserving the Move by instruction and 
     "due",
   );
 });
+it("tells the next shift to record an escalation, not ask a ward, when no ward suits the person (L11-6)", () => {
+  const waiting = {
+    ...row,
+    stage: "placement_requested" as const,
+    to: undefined,
+    destinationStatus: undefined,
+    asked: [],
+    declines: [],
+    escalated: false,
+  };
+  expect(nextStep(waiting, NOW_ANCHOR, NOW_ANCHOR + 30, () => 0).text).toMatch(/Ask a ward$/);
+  expect(nextStep({ ...waiting, noEligibleWard: true }, NOW_ANCHOR, NOW_ANCHOR + 30, () => 0).text).toMatch(
+    /Record escalation$/,
+  );
+  expect(
+    nextStep({ ...waiting, noEligibleWard: true, escalated: true }, NOW_ANCHOR, NOW_ANCHOR + 30, () => 0).text,
+  ).toMatch(/No ward suits, escalated to state desk$/);
+});

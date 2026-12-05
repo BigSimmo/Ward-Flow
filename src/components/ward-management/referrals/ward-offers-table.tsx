@@ -21,6 +21,7 @@ import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flo
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import { EscalateNoReply, NoReplyTimer } from "./referral-no-reply-timers";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
 import styles from "./referral-page.module.css";
 
@@ -62,6 +63,7 @@ export function WardOffersTable({
   const chasedFocus = useRef<string | null>(null);
   // Referral response timer (Josh, 9 Nov 2026): the Settings answer limit, read once for every row.
   const configuration = useOptionalWardFlowSelect("configuration")?.configuration;
+  const admissions = useOptionalWardFlowSelect("admissions")?.admissions ?? [];
   if (offers.length === 0) return null;
   const wardName = (unitId: string) => placeDisplayName(unitId, units).split(" — ")[0];
   // Item 24: at tablet width the Chase button names the ward by its short code ("BTY"); the full name stays in the row.
@@ -152,7 +154,20 @@ export function WardOffersTable({
                         <span key={unitId} className={cx(styles.offerChip, no && styles.offerChipNo)}>
                           <StatusGlyph tone={no ? "closed" : "neutral"} size={8} />
                           {wardName(unitId)}
-                          {listed ? <span className={styles.offerSent}>wait list</span> : null}
+                          {listed ? (
+                            <span
+                              className={styles.offerSent}
+                              data-testid={`ward-offer-wait-place-${movement.id}-${unitId}`}
+                            >
+                              {(() => {
+                                // 0.5 (approved 1 Dec 2026): the place on that ward's wait list (its own
+                                // oldest-first order) and when it next expects a discharge. Ranks no one.
+                                const ahead = waitListAhead(movements, unitId, movement.id);
+                                if (ahead === undefined) return "wait list";
+                                return `wait list, ${ahead === 0 ? "next in line" : `${ahead} ahead`}, ${nextDischargeWords(admissions, unitId, now)}`;
+                              })()}
+                            </span>
+                          ) : null}
                           <span className="sr-only">
                             {no ? ", declined" : listed ? ", on its wait list" : ", awaiting answer"}
                           </span>
@@ -198,7 +213,6 @@ export function WardOffersTable({
                           size="sm"
                           className={styles.offerAction}
                           aria-disabled={toAnswer === undefined ? "true" : undefined}
-                          aria-label={`Chase ${toAnswer ? wardName(toAnswer) : "the ward"} for ${nameFor(who.formalName, who.umrn)}`}
                           onClick={() => {
                             if (toAnswer === undefined) return;
                             chasedFocus.current = movement.id;
@@ -216,10 +230,11 @@ export function WardOffersTable({
                           Chase
                           {toAnswer ? (
                             <>
-                              <span className={styles.offerChaseWard}> {wardName(toAnswer)}</span>
                               <span className={styles.offerChaseCode}> {wardCode(toAnswer)}</span>
+                              <span className={styles.offerChaseWard}> {wardName(toAnswer)}</span>
                             </>
                           ) : null}
+                          <span className="sr-only"> for {nameFor(who.formalName, who.umrn)}</span>
                         </Button>
                       )}
                       {overdue || openMeetingAction(movement.meetingActions, "escalate_ward_answer") ? (

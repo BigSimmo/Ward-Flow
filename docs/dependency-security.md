@@ -13,6 +13,16 @@ the full report. This standalone schedule does not change the existing PR or dep
 
 ## Advisory records
 
+### Minimatch in ESLint tooling — 4 December 2026
+
+[GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw) and
+[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) both affect the
+version 11.0.1 recorded below. The root override now selects 11.0.8 for ESLint,
+`@eslint/config-array` and Next’s nested `typescript-eslint`. Their shared
+`@isaacs/nonrecursive-glob-match` dependency moves to 1.1.0. The version 3.1.5
+copy is outside both advisory ranges. Full npm audits of the root and backend
+lockfiles reported zero known vulnerabilities on 4 December.
+
 The historical `braces` finding (SEC-003, R43 and QF-10) was closed after upstream
 withdrawal. Its [canonical record](dependency-security-exceptions.md#open-upstream-advisory-braces)
 preserves the dated evidence and cancels the former 5 November review. Routine audits

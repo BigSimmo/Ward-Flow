@@ -4,6 +4,7 @@ import {
   type Instant,
   isTimePassed,
 } from "@/components/ward-management/ward-clock";
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import {
   currentLegalDueAt,
   currentLegalPosition,
@@ -431,7 +432,7 @@ export function attentionItems({
     items.push({
       key: "escort",
       who: `Transport — ${movement.transport.provider}`,
-      chip: "Escort required",
+      chip: escortText(movement.transport),
       level: "stalled",
       say: "Must not travel unescorted. An escort is not recorded as arranged.",
     });

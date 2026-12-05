@@ -275,6 +275,9 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
   focusMovementId: string | undefined;
   setFocusMovementId: Dispatch<SetStateAction<string | undefined>>;
   resetDemoState: () => void;
+  /** K8: the clear-down half of `resetDemoState` (cancel a waiting save, clear the saved demo day),
+   *  for a reset raised as a command. Optional so hand-built test contexts need not supply it. */
+  clearDemoDeviceState?: () => void;
   /** Demo scenario files (`ward-flow-scenario-file.ts`): the whole synthetic world as a file the
    *  presenter downloads, and a loader that replaces this world with one read back from a file.
    *  Optional so hand-built test contexts need not supply them. */
@@ -358,6 +361,7 @@ const WARD_FLOW_KEY_SET = {
   focusMovementId: true,
   setFocusMovementId: true,
   resetDemoState: true,
+  clearDemoDeviceState: true,
   saveScenarioFile: true,
   loadScenarioFile: true,
   savingOnDevice: true,
@@ -815,6 +819,7 @@ function WardFlowWorld({
           before,
           next,
           () => commandsRef.current.active && commandsRef.current.world.worldGeneration === next.worldGeneration,
+          event,
         ),
       };
     },
@@ -1290,13 +1295,16 @@ function WardFlowWorld({
   ]);
 
   // ISSUE-P1-83 3e: stable, as the `value` useMemo below depends on it. Reset also clears Midland decisions (SD-06).
-  const resetDemoState = useCallback(() => {
+  const clearDemoDeviceState = useCallback(() => {
     // A save still waiting holds the day being reset, so it must not land after the clear.
     deviceSave.cancel();
     if (ownDevice) clearWardFlowDemoState();
     lastDeviceSaveRef.current = undefined;
+  }, [ownDevice, deviceSave]);
+  const resetDemoState = useCallback(() => {
+    clearDemoDeviceState();
     dispatch({ type: "RESET_SCENARIO", role: "demo", now: nowRef.current });
-  }, [dispatch, ownDevice, deviceSave]);
+  }, [dispatch, clearDemoDeviceState]);
 
   // The file records the board's day 0, so a later load moves its typed days onto that day (CC-4).
   const saveScenarioFile = useCallback(() => buildScenarioFileLater(state, nowRef.current, dayZero), [state, dayZero]);
@@ -1510,6 +1518,7 @@ function WardFlowWorld({
       focusMovementId,
       setFocusMovementId,
       resetDemoState,
+      clearDemoDeviceState,
       saveScenarioFile,
       loadScenarioFile,
       // Training is never saved anywhere by design, so Tools gives no device-saving warning for it.
@@ -1549,6 +1558,7 @@ function WardFlowWorld({
       dispatch,
       focusMovementId,
       resetDemoState,
+      clearDemoDeviceState,
       saveScenarioFile,
       loadScenarioFile,
       savingOnDevice,

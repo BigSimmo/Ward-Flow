@@ -97,7 +97,7 @@ import {
 import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
 import { filtersFromSearch, filtersKey, filtersKeyOf, filtersToParams } from "./delays-url-state";
 import { DelaysBoardGraphs } from "./delays-board-graphs";
-import { isEdInTransit, notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
+import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import { WAITING_VIEWS } from "./waiting-href";
 import { inWaitingView, queuedReferralCount } from "./waiting-views";
 import styles from "./delays-board.module.css";
@@ -681,9 +681,9 @@ export function DelaysBoard({
   // person is not repeated in their wait band below. The ward desk has no follow-up, so no pin.
   const { pinned, banded } = useMemo(() => {
     const attentionIds = new Set(attention.map(({ movement }) => movement.id));
-    const pinnedRows = wardDesk
-      ? []
-      : shown.filter((row) => !isEdInTransit(row.movement) && attentionIds.has(row.movement.id)).sort(byWait);
+    // 5 Dec 2026 audit: D-343 only said to COUNT people in transit separately, so a flagged person in
+    // transit stays pinned under "needs attention" like anyone else.
+    const pinnedRows = wardDesk ? [] : shown.filter((row) => attentionIds.has(row.movement.id)).sort(byWait);
     const pinnedIds = new Set(pinnedRows.map((row) => row.movement.id));
     return { pinned: pinnedRows, banded: shown.filter((row) => !pinnedIds.has(row.movement.id)) };
   }, [attention, shown, wardDesk]);
@@ -1084,6 +1084,9 @@ export function DelaysBoard({
   const ownPressed = filters.owner === ownOwner;
   const longestOwn = ownTile ? [...ownTile.rows].sort(byWait)[0] : undefined;
   const moveWords = siteDesk ? "waiting on your site's wards" : "waiting on your move";
+  // L11-1 (approved 1 Dec 2026): this is the longest of the desk's own move, not of the whole ED, so
+  // it says so; the cards below can show a longer wait that is someone else's move.
+  const longestWords = siteDesk ? "Longest on your wards" : "Longest on your move";
   // A chosen service is named, so the sentence never reads as the statewide figure.
   const inService = service === null || wardDesk || edDesk || siteDesk ? "" : ` in ${service}`;
   // Page tops (Josh, 9 Nov 2026): the act row says it short ("41 on your move"); the tile's own sub
@@ -1159,7 +1162,8 @@ export function DelaysBoard({
                       {
                         id: "over8",
                         value: over8,
-                        label: `over ${H8}`,
+                        // L11-1: the count leaves out people in transit, so it says where it counts.
+                        label: `over ${H8} in ED`,
                         // Audit three #21: when the next person crosses 8 hours is a fact of this figure.
                         sub: next8
                           ? `next ${formatInstantWithDay(now + (OVER_8H - next8.waited), now)}${
@@ -1192,8 +1196,8 @@ export function DelaysBoard({
                 title={
                   longestOwn
                     ? isPhone
-                      ? `Longest wait ${splitDuration(longestOwn.waited)}`
-                      : `Longest wait ${splitDuration(longestOwn.waited)} · ${longestOwnName}`
+                      ? `${longestWords} ${splitDuration(longestOwn.waited)}`
+                      : `${longestWords} ${splitDuration(longestOwn.waited)} · ${longestOwnName}`
                     : `${ownCount} ${moveShort}${inService}`
                 }
                 sub={ownSub}

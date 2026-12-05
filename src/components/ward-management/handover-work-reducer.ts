@@ -128,6 +128,10 @@ export function reduceHandoverWork(state: WardFlowState, event: HandoverWorkEven
       const to = handOverTargets(state, item).find((desk) => desk.role === event.toRole);
       if (!to) return reject(state, event, "This item cannot be handed to that desk");
       const records = state.handedItems ?? [];
+      // Engine audit item 4 (MECH-8): the same hand-over sent again (a second tab, a second tap) is
+      // already waiting, so it is not recorded twice. Handing to a different desk still redirects.
+      const waiting = pendingHandOver(state, item);
+      if (waiting && sameDesk(waiting.to, to)) return state;
       const record: HandedItemRecord = { id: nextId(records, "HI"), item, from, to, handedAt: event.now };
       return { ...state, handedItems: [...records, record] };
     }

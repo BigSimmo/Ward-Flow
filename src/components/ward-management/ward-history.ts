@@ -65,6 +65,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   RECORD_OBSERVATION_LEVEL: { category: "patient", plainWording: "Observation level changed" },
   SET_STEP_DOWN_CANDIDATE: { category: "patient", plainWording: "Step-down pathway candidate status updated" },
   RECORD_WARD_DIAGNOSIS: { category: "patient", plainWording: "Ward's tentative diagnosis recorded" },
+  MARK_STAY_ESCALATED: { category: "patient", plainWording: "Delayed discharge escalated" },
   MARK_WEEKEND_DISCHARGE_REVIEWED: { category: "patient", plainWording: "Weekend discharge reviewed" },
   RECORD_CHIEF_PSYCHIATRIST_NOTIFIED: {
     category: "patient",

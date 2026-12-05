@@ -398,7 +398,7 @@
   margin-top: 0;
 }
 
-/* A pulled bed's state ("Pulled · handover ready · 3h 20m left") wraps, as its name does, never past the edge. */
+/* A pulled bed's state ("Pulled · ready to move · 3h 20m left") wraps, as its name does, never past the edge. */
 .bedTile[data-status="incoming"] .bedTileState {
   white-space: normal;
 }

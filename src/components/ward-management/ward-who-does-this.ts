@@ -23,7 +23,7 @@ const DOES: Partial<Record<WardFlowEventType, string>> = {
   CHANGE_LEAVE_RETURN_TIME: "changes the leave return time",
   RECORD_ABSENCE_STEP: "records the absence steps",
   RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT: "records the return from ED",
-  HANDOVER_READY: "marks handover ready",
+  HANDOVER_READY: "marks ready to move",
   PULL_PATIENT: "pulls the bed",
 };
 

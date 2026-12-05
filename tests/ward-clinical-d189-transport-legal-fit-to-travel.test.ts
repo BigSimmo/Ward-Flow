@@ -11,7 +11,7 @@ import { transportBookingSubmission } from "@/components/ward-management/transpo
 import { fitToTravelGaps, handoverReadyGaps } from "@/components/ward-management/ward-transport-checks";
 
 /**
- * D-187 item 10 and D-189 item 9(e) (Josh, 13 Nov 2026): booking transport and Mark handover ready
+ * D-187 item 10 and D-189 item 9(e) (Josh, 13 Nov 2026): booking transport and Mark ready to move
  * with no medical clearance recorded ask for a reason. Neither is blocked: the engine takes the
  * press with or without one, and a given reason is kept at step "booked" or "handover_ready".
  * Synthetic seed records only.

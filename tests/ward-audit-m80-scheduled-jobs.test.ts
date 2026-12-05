@@ -489,6 +489,8 @@ describe("M80: every scheduled job is safe late, doubled or overlapping", () => 
       '            stamp="$(TZ=Australia/Perth date +%Y-%m-%d-%H%M)"',
       // The notice for a 6 am run that did not release names its day; that job decides nothing.
       '          day="$(TZ=Australia/Perth date +%Y-%m-%d)"',
+      // L3-6: the daily paused reminder names its day too; that job decides nothing either.
+      '          day="$(TZ=Australia/Perth date +%Y-%m-%d)"',
     ]);
   });
 });

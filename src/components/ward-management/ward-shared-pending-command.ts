@@ -1,5 +1,8 @@
 import type { Instant } from "./ward-clock";
 import type { WardFlowEvent } from "./ward-flow-events";
+import { withoutChartContent } from "./ward-shared-client-helpers";
+
+export const LEGACY_ATOMIC_URGENCY_REFUSAL = "A synthetic command, command ID and valid revision are required";
 
 /** A command waiting to be sent to the shared workspace (split from ward-shared-client.ts for its size limit). */
 export type PendingCommand = {
@@ -10,8 +13,8 @@ export type PendingCommand = {
   /** Records the popups have seen at a later revision than `expectedRevision`, by token. */
   seen?: Record<string, number>;
   event: WardFlowEvent;
-  /** Asked for while more commands are queued: an accepted reply then carries no snapshot. */
-  reply?: "revision";
+  /** Revision-only saves omit the snapshot. Atomic urgency requires a server that applies both changes. */
+  reply?: "revision" | "atomic-urgency";
   /**
    * H1 (D-210 (Josh, 14 Nov 2026), ruling 1): the board minute the person pressed the save at,
    * beside the command so every retry sends the same body. The server stamps a save that arrives
@@ -40,6 +43,30 @@ type QueuedCommand = {
  */
 type SheetSeen = { revision: number; records: Map<string, number>; boardPin?: true };
 export type { QueuedCommand, SheetSeen };
+
+export function makePendingCommand(
+  queued: QueuedCommand,
+  expectedRevision: number,
+  seen: Record<string, number>,
+  moreQueued: boolean,
+): PendingCommand {
+  const { event, commandId, actedAt } = queued;
+  return {
+    classification: "synthetic",
+    dataMode: "prototype",
+    commandId,
+    expectedRevision,
+    ...(Object.keys(seen).length ? { seen } : {}),
+    event: withoutChartContent(event),
+    reply:
+      event.type === "CHANGE_URGENCY" && event.clearUrgentFlag === true
+        ? "atomic-urgency"
+        : moreQueued && !queued.confirmed
+          ? "revision"
+          : undefined,
+    ...(actedAt !== undefined ? { actedAt } : {}),
+  };
+}
 
 /**
  * What a command from these popups is checked against: the oldest revision they showed, and each

@@ -43,7 +43,7 @@ describe("a greyed item in the ED actions menu", () => {
         onEditPlan={() => undefined}
       >
         <button type="button" data-testid="ward-ed-handover-m1" aria-disabled="true" title="Full sentence.">
-          Mark handover ready
+          Mark ready to move
         </button>
         <EdUnavailableNote
           testId="ward-ed-unavailable-handover-m1"
@@ -59,7 +59,7 @@ describe("a greyed item in the ED actions menu", () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const group = within(menu).getByRole("group", { name: "Not available yet", hidden: true });
-    expect(within(group).getByRole("menuitem", { name: "Mark handover ready", hidden: true })).toHaveAttribute(
+    expect(within(group).getByRole("menuitem", { name: "Mark ready to move", hidden: true })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -256,7 +256,7 @@ describe("the blocker opens in place when the greyed action is tapped", () => {
     const provider = within(dialog).getByTestId("ward-ed-transport-provider-WF-011") as HTMLSelectElement;
     expect(document.activeElement).toBe(provider);
     fireEvent.change(provider, { target: { value: provider.options[1].value } });
-    fireEvent.click(within(dialog).getByTestId("ward-ed-transport-escort-yes-WF-011"));
+    fireEvent.click(within(dialog).getByTestId("ward-ed-transport-escort-nurse-WF-011"));
     fireEvent.click(within(dialog).getByTestId("ward-ed-transport-legal-status-involuntary-WF-011"));
     fireEvent.change(within(dialog).getByTestId("ward-ed-transport-legal-reason-WF-011"), {
       target: { value: "treating_team_confirmed" },

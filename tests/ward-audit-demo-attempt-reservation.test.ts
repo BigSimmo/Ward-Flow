@@ -41,8 +41,9 @@ it("reserves the address budget before admitting asynchronous code comparisons",
         settled = true;
       });
       // Stage real body reads so this checks the separate wrong-code budget, not the8-read
-      // parser limit. Keep every admitted comparison pending. Without pre-await reservation,
-      // all20 comparisons enter; with it, the last10 requests refuse before comparison.
+      // parser limit. Keep every comparison pending. The budget is reserved before the await
+      // (L1: every code is still compared, so the right one can open the door), so the last 10
+      // wrong codes answer with a pause, not "not right".
       await vi.waitFor(
         () => {
           expect(settled || vi.mocked(demoCodeMatches).mock.calls.length > before).toBe(true);
@@ -50,7 +51,7 @@ it("reserves the address budget before admitting asynchronous code comparisons",
         { interval: 1, timeout: 1000 },
       );
     }
-    expect(demoCodeMatches).toHaveBeenCalledTimes(10);
+    expect(demoCodeMatches).toHaveBeenCalledTimes(20);
   } finally {
     finish.forEach((resolve) => resolve());
     await Promise.all(requests);
@@ -76,4 +77,25 @@ it("does not exhaust the wrong-code budget with successful presenter sign-ins", 
     );
     expect(response.status).toBe(204);
   }
+});
+
+it("L1: the right code still opens the door after ten wrong tries from one address", async () => {
+  vi.stubEnv("WARD_FRONT_DOOR", "required");
+  vi.stubEnv("WARD_PASS_SECRET", "synthetic-audit-reservation-secret-0123456789"); // gitleaks:allow
+  vi.stubEnv("NEXT_PUBLIC_WARD_SHARED_ENABLED", "false");
+  vi.stubEnv("WARD_TRUSTED_PROXY_ADDRESSES", "*");
+  const send = (demoCode: string) =>
+    POST(
+      new NextRequest("https://ward.example.test/api/session", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-real-ip": "192.0.2.82" },
+        body: JSON.stringify({ demoCode }),
+      }),
+    );
+  vi.mocked(demoCodeMatches).mockImplementation(async (code: string) => code === "RIGHT-SYNTHETIC");
+  for (let i = 0; i < 10; i++) expect((await send("WRONG")).status).toBe(401);
+  // Past the limit a wrong code is paused, and the right code is still let in.
+  expect((await send("WRONG")).status).toBe(429);
+  expect((await send("RIGHT-SYNTHETIC")).status).toBe(204);
+  expect((await send("WRONG")).status).toBe(429);
 });

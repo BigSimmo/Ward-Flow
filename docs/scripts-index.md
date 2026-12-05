@@ -1,8 +1,8 @@
 # Ward Flow scripts inventory
 
-_Updated 2026-11-10 - CI rows for the protected safety tests, the pull-request patient-identifier scan with its exemptions, the identifier scan and the 5 KB raise cap scripts, and the audit and support tools; Documentation owns._
+_Updated 2026-12-05 - hooks installer leaves a chaining machine-wide hooks path in place; Documentation owns._
 
-Curated map of `scripts/` (181 files) and the `package.json` script surface (88 entries),
+Curated map of `scripts/` (182 files) and the `package.json` script surface (88 entries),
 grouped by what each part protects. `package.json` is the command surface; this page says why
 each group exists. `npm run docs:check-inventory` compares the two counts above exactly,
 and `npm run docs:check-scripts` checks that every `npm run` named in maintained docs
@@ -158,7 +158,11 @@ Added by the 10 November 2026 audits. None runs a provider by default; the live 
 
 ## Setup and maintenance
 
-`npm run hooks:install` (`install-git-hooks.mjs`, also run on install), `npm run setup:codex-worktree`
+`npm run hooks:install` (`install-git-hooks.mjs`, also run on install) sets this repository's
+`core.hooksPath` to `.githooks`. If a local, global or system hooks path is already set to something
+else whose `pre-commit` and `pre-push` hooks already run `.githooks`, or if `WARDFLOW_KEEP_HOOKSPATH=1`
+is set, it leaves that path alone and prints a notice. It never changes global or system config.
+`npm run setup:codex-worktree`
 (`setup-codex-worktree.mjs`, Windows Codex Desktop), `npm run check:runtime` (`check-runtime.ts`),
 `npm run check:playwright-browser-revision`, `npm run ward:reference:build`, `npm run ward:dev`
 (`ward-flow/dev-with-organisation.mjs`), `npm run format` and `npm run format:changed`

@@ -227,6 +227,13 @@ const CLINICAL_VALUE_NOTES = {
   noExpectedDatePrompt: {
     source: "D-339 item 4 (Josh, 1 Dec 2026): prompted after two days, never blocked",
   },
+  passedDateNotAPlan: {
+    source:
+      "17d, 1 Dec 2026 practice audit, approved by Josh 4 Dec 2026: a passed date is no plan once a day has passed",
+  },
+  longStayBand: {
+    source: "22a, 1 Dec 2026 practice audit, approved by Josh 4 Dec 2026: 21 days; WA's own definition not confirmed",
+  },
   delayedDischargeEscalation: {
     source: "D-63 (16 Oct 2026), local workflow choice, counted from the typed expected date",
   },
@@ -300,7 +307,6 @@ const CLINICAL_VALUE_NOTES = {
   triageFollowUpSoon: { source: TRIAGE_FOLLOW_UP_SOURCE },
   triageFollowUpHint: { source: TRIAGE_FOLLOW_UP_SOURCE },
   triageFollowUpWeek: { source: TRIAGE_FOLLOW_UP_SOURCE },
-  triageRecentDischarge: { source: TRIAGE_FOLLOW_UP_SOURCE },
   triageReviewRiskSoon: { source: TRIAGE_FOLLOW_UP_SOURCE },
   triageReviewRiskMid: { source: TRIAGE_FOLLOW_UP_SOURCE },
   triageReviewRiskWeek: { source: TRIAGE_FOLLOW_UP_SOURCE },

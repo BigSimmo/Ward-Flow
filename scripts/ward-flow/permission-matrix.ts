@@ -38,19 +38,28 @@ import { NOW_ANCHOR, allEmergencyDepartments } from "../../src/components/ward-m
 import { dispatchPermission } from "../../src/components/ward-management/ward-role-permissions";
 import {
   accessIsWholeNetwork,
+  canBreakGlass,
   unitInScope,
   type WardAccess,
 } from "../../src/components/ward-management/ward-role-access";
 import { wardPlaceLookup } from "../../src/components/ward-management/ward-access-places";
 import { mayRecordOutage } from "../../src/components/ward-management/ward-outage-catch-up";
 import { chromeRoleForAccess } from "../../src/components/ward-management/shell/ward-access-store";
-import { commandRefusal, deskCommand, demoOnlyCommand, seedWorld } from "../../backend/ward-flow/engine";
+import {
+  breakGlassRefusal,
+  commandRefusal,
+  deskCommand,
+  demoOnlyCommand,
+  scopeWorld,
+  seedWorld,
+} from "../../backend/ward-flow/engine";
 import {
   SITE_FEATURE_SWITCH_ROLE,
   mayChangeSiteFeatures,
 } from "../../src/components/ward-management/ward-site-feature-switches";
 
 type EventType = WardFlowEvent["type"];
+export type MatrixAction = EventType | "BREAK_GLASS";
 export type Verdict = "allow" | "deny" | "defer";
 export type LayerId = "screen" | "engine" | "backend" | "database";
 export const LAYERS: readonly LayerId[] = ["screen", "engine", "backend", "database"];
@@ -105,7 +114,7 @@ const SCREEN_PLACE_GATES: Partial<Record<EventType, (access: WardAccess) => bool
  * here; listing one keeps the test honest and green on known items only. The test fails when a
  * listed item stops disagreeing (take it off) or a new one appears (report it, then list it).
  */
-export const EXPECTED_DISAGREEMENTS: readonly { action: EventType; desk: string; todo: string }[] = [];
+export const EXPECTED_DISAGREEMENTS: readonly { action: MatrixAction; desk: string; todo: string }[] = [];
 
 const AT = new Date("2026-11-04T12:00:00Z");
 
@@ -335,7 +344,7 @@ export function databaseDefersToBackend(facts: DatabaseFacts): boolean {
 export type Cell = Record<LayerId, Verdict> & { engineProbed: boolean };
 export type Matrix = {
   desks: Desk[];
-  actions: EventType[];
+  actions: MatrixAction[];
   cells: Record<string, Record<string, Cell>>;
   database: DatabaseFacts;
 };
@@ -362,12 +371,31 @@ export function collectPermissionMatrix(): Matrix {
       };
     }
   }
-  return { desks: deskList, actions, cells, database };
+  // Break glass is a logged read-only access route. It has no EVENT_ROLE command.
+  cells.BREAK_GLASS = Object.fromEntries(deskList.map((desk) => [desk.id, breakGlassCell(desk, databaseVerdict)]));
+  return { desks: deskList, actions: [...actions, "BREAK_GLASS" as const].sort(), cells, database };
+}
+
+function breakGlassCell({ access }: Desk, database: Verdict): Cell {
+  if (!access) return { screen: "deny", engine: "defer", backend: "deny", database, engineProbed: true };
+  const visible = new Set(scopeWorld(backendWorld, access, AT).state.patients.map((person) => person.id));
+  const outside = backendWorld.state.patients.find((person) => !visible.has(person.id));
+  // A statewide coordinator already sees the whole fixture, so ask about an ordinary record.
+  const patientId = (outside ?? backendWorld.state.patients[0])?.id;
+  if (patientId === undefined || (!outside && canBreakGlass(access.role)))
+    throw new Error("The break glass matrix needs a synthetic patient outside this desk");
+  return {
+    screen: canBreakGlass(access.role) ? "allow" : "deny",
+    engine: "defer",
+    backend: breakGlassRefusal(backendWorld, access, patientId, AT) === null ? "allow" : "deny",
+    database,
+    engineProbed: true,
+  };
 }
 
 /** Each cell whose deciding layers do not all give the same answer. `defer` decides nothing. */
-export function disagreements(matrix: Matrix): { action: EventType; desk: string; answers: string }[] {
-  const found: { action: EventType; desk: string; answers: string }[] = [];
+export function disagreements(matrix: Matrix): { action: MatrixAction; desk: string; answers: string }[] {
+  const found: { action: MatrixAction; desk: string; answers: string }[] = [];
   for (const action of matrix.actions) {
     for (const desk of matrix.desks) {
       const cell = matrix.cells[action][desk.id];
@@ -430,6 +458,8 @@ function renderRaw(matrix: Matrix): string {
         `| \`${action}\` | ${matrix.desks.map((desk) => symbol(matrix.cells[action][desk.id], action, desk.id)).join(" | ")} |`,
     ),
     "",
+    "The break glass row checks the signed-in record-opening control and the authority used by its separate endpoint for a synthetic person outside each clinical desk. It is a read-only opening and has no reducer event. The loopback PostgreSQL record-authority test checks the bed manager’s accepted opening and its persisted access rows.",
+    "",
     "## Database",
     "",
     databaseDefersToBackend(db)
@@ -450,7 +480,7 @@ function renderRaw(matrix: Matrix): string {
     "## Not covered",
     "",
     `- **Engine, ${unprobedCells} cells read statically.** For these actions and desks the reducer throws on a bare event (it reads the payload before it answers), so the engine cell falls back to \`EVENT_ROLE\`, the table the reducer's role gate reads: ${unprobed.join(", ")}.`,
-    "- **Screen gates written by hand.** Controls that check a role directly rather than through `useRoleGate` (for example `wardTasksAreActionableForRole`, `noticeIsMarkableByChrome`, `canBreakGlass` and screens rendered only on their own route) are not read here. `tests/ward-role-permissions.test.ts` pins the route-only screens to `EVENT_ROLE`.",
+    "- **Screen gates written by hand.** Controls that check a role directly rather than through `useRoleGate` (for example `wardTasksAreActionableForRole`, `noticeIsMarkableByChrome` and screens rendered only on their own route) are not read here. `tests/ward-role-permissions.test.ts` pins the route-only screens to `EVENT_ROLE`.",
     "- **A coordinator on another desk's route.** On a ward, ED, community or officer route a coordinator's screen acts as that route's role; the backend records the change as the coordinator's (`deskCommand`). The matrix asks the coordinator's own desk.",
     "- **Place and record checks.** `commandScopeRefusal` and the reducer's own-unit narrowing need real records; the consolidated authority tests cover them.",
     "- **Local demo without sign-in.** With no shared workspace every desk is a preview and the demo controls are on for all; this matrix is the signed-in workspace.",

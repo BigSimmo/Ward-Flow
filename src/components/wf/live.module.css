@@ -98,6 +98,12 @@
   color: var(--wf-ink-3);
 }
 
+.pausedSince {
+  /* The time a pause began: no fixed width, it does not tick. */
+  min-width: 0;
+  white-space: nowrap;
+}
+
 .onHero {
   color: var(--wf-hero-ink);
   background: color-mix(in srgb, var(--wf-hero-ink) 8%, transparent);

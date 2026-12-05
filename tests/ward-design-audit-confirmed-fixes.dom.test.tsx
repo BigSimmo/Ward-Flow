@@ -69,7 +69,7 @@ function modalTree(kind: ModalKind, movement: Movement, dispatch: WardCommandDis
   );
 }
 
-function fillModal(kind: ModalKind) {
+async function fillModal(kind: ModalKind) {
   if (kind === "arrival") {
     fireEvent.change(screen.getByLabelText("How they are travelling"), { target: { value: "hospital_transfer" } });
     fireEvent.change(screen.getByLabelText("CAD or tracking number"), { target: { value: "SYNTHETIC-TRACKING" } });
@@ -80,7 +80,11 @@ function fillModal(kind: ModalKind) {
       target: { value: "Form 4A Transport order" },
     });
     fireEvent.change(screen.getByLabelText("Select a file to record its details"), {
-      target: { files: [new File(["synthetic"], "synthetic-form.pdf", { type: "application/pdf" })] },
+      target: { files: [new File(["%PDF-1.7 synthetic"], "synthetic-form.pdf", { type: "application/pdf" })] },
+    });
+    // The chosen file's type is read from its first bytes, which takes a moment.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
   }
 }
@@ -108,7 +112,7 @@ describe.each(["arrival", "document"] as const)("%s accepted-completion gating",
         .mockReturnValueOnce(accepted());
       const close = vi.fn();
       render(modalTree(kind, first, dispatch, close));
-      fillModal(kind);
+      await fillModal(kind);
       const submit = submitModal(kind);
       // The kit Dialog's primary sits in its foot, outside the form: submit the dialog's own form.
       const form = screen.getByRole("dialog").querySelector("form")!;
@@ -152,10 +156,10 @@ describe.each(["arrival", "document"] as const)("%s accepted-completion gating",
     const dispatch = vi.fn<WardCommandDispatch>().mockReturnValue(request.promise);
     const close = vi.fn();
     const view = render(modalTree(kind, first, dispatch, close));
-    fillModal(kind);
+    await fillModal(kind);
     fireEvent.click(submitModal(kind));
     view.rerender(modalTree(kind, second, dispatch, close));
-    fillModal(kind);
+    await fillModal(kind);
     await act(async () => {
       request.resolve(accepted());
     });
@@ -169,7 +173,7 @@ describe.each(["arrival", "document"] as const)("%s accepted-completion gating",
     const dispatch = vi.fn<WardCommandDispatch>().mockReturnValue(request.promise);
     const close = vi.fn();
     render(modalTree(kind, first, dispatch, close));
-    fillModal(kind);
+    await fillModal(kind);
     const owner = draftSessionVersion();
     fireEvent.click(submitModal(kind));
     await act(async () => {

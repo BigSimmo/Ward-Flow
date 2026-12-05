@@ -1,5 +1,7 @@
 "use client";
 
+import { DischargeGoalNote } from "./discharge-goal-note";
+import { holdLiveRowPress } from "../ward-live-row-press";
 import { WardPeekButton } from "@/components/ward-management/board/ward-peek";
 import { useState } from "react";
 import { useWardRecordActors } from "@/components/ward-management/shell/ward-access";
@@ -1059,6 +1061,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               {/* Thread C mock-up: Export moved into the hero's Share chip with Copy counts and Print. */}
             </header>
             {isPhone ? null : <DischargeFilterCard s={s} bare />}
+            {population === "records" && guarded.status === "denied" ? null : (
+              <DischargeGoalNote recorded={recorded} now={now} days={RECORDED_DAYS} />
+            )}
             <div
               ref={listRef}
               className={pageStyles.listBody}
@@ -1267,6 +1272,20 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                               linked && release.state !== "discharged" ? (
                                 <DischargeChecklistTag record={linked} dependencies={release.dependencies} />
                               ) : null;
+                            const recordButton = (
+                              <button
+                                type="button"
+                                className={pageStyles.recordButton}
+                                aria-pressed={releaseId === release.id}
+                                onPointerDown={holdLiveRowPress}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openReleaseOn(release.id, e.currentTarget, "milestones");
+                                }}
+                              >
+                                {linked ? recordName(linked) : "Name not recorded"}
+                              </button>
+                            );
                             return (
                               <tr
                                 key={release.id}
@@ -1292,17 +1311,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                 {isPhone ? null : (
                                   <>
                                     <td className={pageStyles.colPerson}>
-                                      <button
-                                        type="button"
-                                        className={pageStyles.recordButton}
-                                        aria-pressed={releaseId === release.id}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          openReleaseOn(release.id, e.currentTarget, "milestones");
-                                        }}
-                                      >
-                                        {linked ? recordName(linked) : "Name not recorded"}
-                                      </button>
+                                      {recordButton}
                                       <span className={pageStyles.personMeta}>
                                         {linked?.identity.kind === "linked" ? (
                                           <span className={pageStyles.mono}>{linked.identity.patient.umrn}</span>
@@ -1370,18 +1379,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                 {isPhone ? (
                                   <>
                                     <td data-label={ownWard ? "Patient" : "Patient / ward"}>
-                                      <button
-                                        type="button"
-                                        className={pageStyles.recordButton}
-                                        aria-pressed={releaseId === release.id}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          openReleaseOn(release.id, e.currentTarget, "milestones");
-                                        }}
-                                      >
-                                        {/* Redesign: the person first, then the ward and service. */}
-                                        {linked ? recordName(linked) : "Name not recorded"}
-                                      </button>
+                                      {recordButton}
                                       {ownWard ? null : (
                                         <span className={pageStyles.secondary}>{placeLine(unit, release.unitId)}</span>
                                       )}

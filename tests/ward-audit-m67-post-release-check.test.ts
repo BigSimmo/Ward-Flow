@@ -271,6 +271,15 @@ describe("item 12: the keyless build id check", () => {
     expect(job).not.toMatch(/secrets\.|--yes-live/u);
     expect(job).toMatch(/^ {4}permissions:\n {6}contents: read\n {6}issues: write\n/mu);
   });
+
+  it("uses the rollback workflow commit's verifier to check the rollback target", () => {
+    const workflow = readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/rollback-live.yml"), "utf8");
+    const job = workflow.split("\n  check-live:\n")[1]!;
+    expect(job).toContain("needs.rollback.outputs.target != ''");
+    expect(job).toMatch(/^ {10}ref: \$\{\{ github\.sha \}\}$/mu);
+    expect(job).toMatch(/^ {10}LIVE_SHA: \$\{\{ needs\.rollback\.outputs\.target \}\}$/mu);
+    expect(job).toContain('post-release-check.mjs --build-ids --live-sha "$LIVE_SHA"');
+  });
 });
 
 describe("audit L3-2: a service Railway rightly skipped is not a blocked release", () => {

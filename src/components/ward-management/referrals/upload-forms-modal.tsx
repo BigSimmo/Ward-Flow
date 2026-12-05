@@ -2,10 +2,12 @@
 
 import { useId, useState } from "react";
 import { FileText, CircleCheck } from "lucide-react";
-import { Dialog } from "@/components/wf";
+import { Dialog, StateLine } from "@/components/wf";
 import { type Movement } from "@/components/ward-management/ward-model";
 import { type UploadedFileType } from "@/components/ward-management/ward-model-vocabulary";
 import { uploadedFileTypeOf } from "@/components/ward-management/ward-uploaded-file";
+import { checkChosenFile } from "@/components/ward-management/ward-file-check";
+import { FilePreviewButton } from "@/components/ward-management/ward-file-preview";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 
 import { useWardFormSave } from "../use-ward-form-save";
@@ -42,6 +44,8 @@ function UploadFormsDialog({ onClose, movement, role = "ward" }: UploadFormsModa
   const [fileType, setFileType] = useState<UploadedFileType>("Other");
   const [fileAttached, setFileAttached] = useState<boolean>(false);
   const [simulatedSize, setSimulatedSize] = useState<number>(0);
+  const [chosenFile, setChosenFile] = useState<File | null>(null);
+  const [fileProblem, setFileProblem] = useState<string | null>(null);
   const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
   const save = useWardFormSave(`document-metadata:${movement.id}`);
   const saving = save.pending;
@@ -51,13 +55,37 @@ function UploadFormsDialog({ onClose, movement, role = "ward" }: UploadFormsModa
   };
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    setFileProblem(null);
+    if (file.size === 0) {
+      // An empty file is never attached; the dialog says what to select.
       setFileName(file.name);
       setFileType(uploadedFileTypeOf(file.name, file.type));
-      setSimulatedSize(file.size);
-      setFileAttached(file.size > 0);
+      setSimulatedSize(0);
+      setFileAttached(false);
+      setChosenFile(null);
+      return;
     }
+    // The type is read from the file's first bytes, and the size is held to the limit (2 MB).
+    void checkChosenFile(file).then((checked) => {
+      if (!checked.ok) {
+        setFileProblem(checked.message);
+        setFileName("");
+        setFileType("Other");
+        setSimulatedSize(0);
+        setFileAttached(false);
+        setChosenFile(null);
+        input.value = "";
+        return;
+      }
+      setFileName(file.name);
+      setFileType(checked.fileType);
+      setSimulatedSize(checked.sizeBytes);
+      setFileAttached(true);
+      setChosenFile(file);
+    });
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -200,9 +228,11 @@ function UploadFormsDialog({ onClose, movement, role = "ward" }: UploadFormsModa
             >
               {fileAttached
                 ? `${Math.round(simulatedSize / 1024)} KB · Details ready to record`
-                : "Select a non-empty PDF, JPEG or PNG."}
+                : "Select a PDF, JPEG or PNG up to 2 MB."}
             </div>
           </div>
+          {fileProblem ? <StateLine kind="error" compact title={fileProblem} /> : null}
+          {chosenFile ? <FilePreviewButton className={styles.previewButton} getBlob={() => chosenFile} /> : null}
         </div>
 
         {saveError ? <p role="alert">{saveError}</p> : null}

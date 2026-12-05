@@ -1,8 +1,8 @@
 # Ward Flow database: the one source of truth
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-04 -->
 
-_Updated 2026-11-03 - migration capabilities and recovery references checked against source at `a6d8a0fd`; historical hosted-schema observations remain unreconciled; Documentation owns._
+_Reviewed 4 December 2026 against the migration registry and the D-324 hosted migration receipt. Documentation owns this page._
 
 **Current database and sign-in: Supabase** (decision [D-55](decisions.md), 15 October 2026).
 
@@ -84,28 +84,25 @@ guidance. Fresh tool metadata and the verified project take precedence over a re
 
 The backend accepts a database at migration 5 through <!-- fact:latest-migration -->020-archive-admissions<!-- /fact -->, but each screen's behaviour depends on how far the live database has got. Pending migrations are applied with the authorised migration runner, separately from a deploy, so the hosted schema can sit behind the code. Check `ward_flow.migrations` (read only) before assuming a feature works live.
 
-| Migration | What the app needs it for                                | If it is missing                                                                 |
-| --------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| 5         | Minimum the backend accepts                              | Backend refuses to start                                                         |
-| 6 to 7    | Row-level security; synthetic data only                  | Safety checks only; no screen changes                                            |
-| 8         | Roles and places in `ward_flow.memberships`, break glass | Only `WARD_COORDINATOR_USER_IDS` accounts can sign in                            |
-| 9         | Cover, access requests, phone alerts by role             | No cover, no access requests, no alerts by role                                  |
-| 10        | Each record saved as its own row                         | Any change refuses every older save, so more save conflicts                      |
-| 11        | Record access history, server-side sign-outs             | Opening a record is not logged; sign-out does not end the token on the server    |
-| 12        | Foreign-key indexes                                      | Nothing behaves differently                                                      |
-| 13        | Referral full detail is logged as a record view          | Opening that detail is not logged                                                |
-| 14        | Closed records older than 30 days move to an archive     | Live workspace keeps growing toward its 8 MB limit, so loads and saves slow down |
-| 15        | Whole-list and TV reads are recorded in access history   | List and TV opens are not logged by that feature                                 |
-| 16        | Forecast snapshots and miss reasons shared between desks | Each browser keeps its own forecast history                                      |
-| 17        | Help memory (tours and tips seen) kept per account       | Each browser keeps its own Help memory                                           |
-| 18        | Read-path indexes (break glass, access history, views)   | Nothing behaves differently; those reads slow down as the logs grow              |
+| Migration | What the app needs it for                                     | If it is missing                                                                 |
+| --------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 5         | Minimum the backend accepts                                   | Backend refuses to start                                                         |
+| 6 to 7    | Row-level security; synthetic data only                       | Safety checks only; no screen changes                                            |
+| 8         | Roles and places in `ward_flow.memberships`, break glass      | Only `WARD_COORDINATOR_USER_IDS` accounts can sign in                            |
+| 9         | Cover, access requests, phone alerts by role                  | No cover, no access requests, no alerts by role                                  |
+| 10        | Each record saved as its own row                              | Any change refuses every older save, so more save conflicts                      |
+| 11        | Record access history, server-side sign-outs                  | Opening a record is not logged; sign-out does not end the token on the server    |
+| 12        | Foreign-key indexes                                           | Nothing behaves differently                                                      |
+| 13        | Referral full detail is logged as a record view               | Opening that detail is not logged                                                |
+| 14        | Closed records older than 30 days move to an archive          | Live workspace keeps growing toward its 8 MB limit, so loads and saves slow down |
+| 15        | Whole-list and TV reads are recorded in access history        | List and TV opens are not logged by that feature                                 |
+| 16        | Forecast snapshots and miss reasons shared between desks      | Each browser keeps its own forecast history                                      |
+| 17        | Help memory (tours and tips seen) kept per account            | Each browser keeps its own Help memory                                           |
+| 18        | Read-path indexes (break glass, access history, views)        | Nothing behaves differently; those reads slow down as the logs grow              |
+| 19        | List reads and exports record the workspace revision          | Earlier records have no snapshot revision                                        |
+| 20        | Departed stays can be archived with their linked bed releases | Finished admissions stay in the live workspace                                   |
 
-**Historical observation, not current schema:** the 26 October 2026 access-test note recorded
-migration 12. The [26 October restore drill](RETENTION-AND-BACKUP.md) separately recorded a live
-ledger through 13. Their ordering is not established by the retained notes; neither establishes
-current hosted schema. Reconcile original receipt timestamps before treating one as later evidence.
-The table above was checked against source at `a6d8a0fd` on 3 November 2026. Applying migrations is
-separately approved work; this page applies nothing. The canonical [setup and rollback procedure](../../backend/ward-flow/SETUP-SUPABASE.md)
+The retained hosted receipt on 1 December records schema 19 after the migration and a successful health check ([D-324](decisions.md#d-324-apply-migration-019-to-the-hosted-ward-flow-database-1-december-2026)). The registry includes migration 20. Confirm the deployed schema before relying on admission archiving. The canonical [setup and rollback procedure](../../backend/ward-flow/SETUP-SUPABASE.md)
 contains the ordered undo chain and its data-loss/refusal conditions.
 
 ## Settings

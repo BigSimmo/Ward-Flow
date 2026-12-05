@@ -141,6 +141,7 @@ import {
   ROAD_DISTANCE_SHORT_CAVEAT,
   referralAsked,
   referralFrom,
+  staleCleaningNotes,
   URGENCY_OPTIONS,
   FitGroup,
   useShortlistCandidates,
@@ -988,9 +989,10 @@ export function ShortlistPanel({
       });
     } else {
       const flagged = movement?.flaggedUrgent === true;
-      if (flagged) steps.push({ type: "CLEAR_MOVEMENT_URGENT_FLAG", role: "coordinator", now, movementId });
       // Finding 15 (Josh, 27 Oct 2026): the reason is sent when chosen and never required.
       const reason = urgencyDraft.reason;
+      // One command clears the flag and sets the tier together, so a refusal cannot leave the
+      // flag cleared with the tier unchanged (engine audit, 1 Dec 2026, item 5).
       if (!flagged || chosen !== movement?.urgency) {
         steps.push({
           type: "CHANGE_URGENCY",
@@ -999,7 +1001,10 @@ export function ShortlistPanel({
           movementId,
           urgency: chosen,
           ...(reason === undefined ? {} : { reason }),
+          ...(flagged ? { clearUrgentFlag: true as const } : {}),
         });
+      } else {
+        steps.push({ type: "CLEAR_MOVEMENT_URGENT_FLAG", role: "coordinator", now, movementId });
       }
     }
     setUrgencyFailure(undefined);
@@ -1221,6 +1226,15 @@ export function ShortlistPanel({
           <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
             {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
           </span>
+          {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
+            <span
+              key={index}
+              className={`${shortlistStyles.cleaningNote} ${shortlistStyles.tabularNum}`}
+              data-testid={`ward-shortlist-cleaning-${candidate.unit.id}`}
+            >
+              {note}
+            </span>
+          ))}
           {/* "Eligible now" repeats the group heading, so the card no longer shows it; it stays for
           assistive technology. A reason for review is always on screen. */}
           {candidate.verdict.eligible ? (
@@ -1281,6 +1295,15 @@ export function ShortlistPanel({
           <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
             {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
           </span>
+          {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
+            <span
+              key={index}
+              className={`${shortlistStyles.cleaningNote} ${shortlistStyles.tabularNum}`}
+              data-testid={`ward-shortlist-cleaning-${candidate.unit.id}`}
+            >
+              {note}
+            </span>
+          ))}
           <span
             className={`${styles.shortlistCandidateReasonBad} ${kind === "no-bed" ? shortlistStyles.quietReason : ""}`}
           >

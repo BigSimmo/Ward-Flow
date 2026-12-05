@@ -80,7 +80,7 @@ function summaryMessage(text: string): Message {
   const headingFor = (line: string) =>
     /^Ready/.test(line)
       ? "Beds"
-      : /^(Open ED|Still in ED)/.test(line)
+      : /^(Open ED|Waiting in ED)/.test(line)
         ? "ED"
         : /^Discharges/.test(line)
           ? "Discharges"
@@ -171,7 +171,7 @@ export function operationalMessage(id: Exclude<MessageId, "summary">, input: Bed
   const readyLine = `Ready beds: ${f.readyTotal} of ${f.beds}${f.pending > 0 ? `, ${f.pending} pending preparation` : ""}.`;
   const readyByServiceLine = `Ready by service: ${f.readyByService || "none"}.`;
   const waitingLine = `Open ED movements: ${f.waiting.total}${f.waitingByService ? ` (${f.waitingByService})` : ""}.`;
-  const stillLine = `Still in ED: ${f.waiting.stillInEd}. In transit or recorded departure: ${f.waiting.inTransit}.`;
+  const stillLine = `Waiting in ED: ${f.waiting.stillInEd}. In transit or recorded departure: ${f.waiting.inTransit}.`;
   const longestLine = `Longest in ED: ${f.longest ?? "none open"}.`;
   if (id === "escalation") {
     return {

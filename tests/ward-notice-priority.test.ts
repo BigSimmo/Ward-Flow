@@ -15,6 +15,7 @@ const PRIORITY = [
   "WardRecoveryNotice",
   // SD-03 (audit, 5 Nov 2026): two demonstration tabs keeping separate days.
   "WardOtherTabDayNote",
+  "WardBrowserNotice",
   "WardOfflineBanner",
   "WardDowntimePackLine",
   "WardAccessBanner",

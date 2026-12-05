@@ -1,4 +1,5 @@
 import { INBOX_CATEGORIES } from "./ward-inbox-reducer";
+import { cancelRetainedTransport, officerTransportCancellationAbout } from "./ward-transport-cancellation";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import { lockedBedsFree, numberedBedKind, openBedsFree } from "./ward-bed-designation";
 import { chooseBedNumber, endPreparationForSeatedBed } from "./ward-bed-numbers";
@@ -20,6 +21,7 @@ import { heldUnitAuthorisationRefusal } from "@/components/ward-management/ward-
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
 import { type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import {
+  ESCORT_TYPES,
   MOVEMENT_STAGES,
   TRANSPORT_LEGAL_STATUSES,
   TRANSPORT_PROVIDERS,
@@ -28,6 +30,7 @@ import {
   type Notice,
   type Unit,
 } from "@/components/ward-management/ward-model";
+import { BED_STILL_HELD_REQUIRED_REASON } from "@/components/ward-management/ward-bed-hold";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { COLLECTION_IDENTITY_REFUSAL } from "./ward-transport-collection-events";
 import { transportExceptionRecord } from "@/components/ward-management/ward-transport-checks";
@@ -120,7 +123,7 @@ export function reduceTransportEvent(
         );
       }
       /**
-       * Handover ready requires a booked transport (or a recorded "no transport needed"); nothing
+       * Ready to move requires a booked transport (or a recorded "no transport needed"); nothing
        * here invents a job, provider or escort answer. Escort is a fact the sending team knows and
        * books (TR-D1).
        */
@@ -134,7 +137,7 @@ export function reduceTransportEvent(
       // Audit 2 E-03: the same re-check for a legal status change since the bed was held.
       const handoverLegalRefusal = heldBedAuthorisationRefusal(state, movement);
       if (handoverLegalRefusal) return reject(state, event, handoverLegalRefusal);
-      // D-187 item 10 (Q31): handover ready with fit to travel not recorded is never refused. The
+      // D-187 item 10 (Q31): ready to move with fit to travel not recorded is never refused. The
       // screen asks for a reason; when one is given it is kept on the job (D-189 item 9(e)).
       const handoverException =
         event.exception === undefined
@@ -441,6 +444,10 @@ export function reduceTransportEvent(
         message: "The time they arrived cannot be before the last recorded step of this journey",
       });
       if (lateRefusal) return reject(state, event, lateRefusal);
+      // MECH-11 (30 Nov 2026 audit): the entry time itself may not run back past the journey's last step.
+      if (event.happenedAt === undefined && Number.isFinite(lastStepAt) && event.now < lastStepAt) {
+        return reject(state, event, "The time they arrived cannot be before the last recorded step of this journey");
+      }
       const arrivedAt = happenedAtOr(event);
 
       /**
@@ -881,6 +888,13 @@ export function reduceTransportEvent(
       if (typeof event.escortRequired !== "boolean") {
         return reject(state, event, `BOOK_TRANSPORT escortRequired must be answered, and it has no default`);
       }
+      // Item 14: a type is only valid with an escort, and must be one of the picker's choices.
+      if (
+        event.escortType !== undefined &&
+        (event.escortRequired !== true || !(ESCORT_TYPES as readonly string[]).includes(event.escortType))
+      ) {
+        return reject(state, event, `BOOK_TRANSPORT escortType must be one of the escort choices and needs an escort`);
+      }
       // Owner's third ruling: this logs a booking already made by phone, and its facts are never
       // defaulted. CAD to follow (Josh, 27 Oct 2026): a dispatched service may be booked before the
       // provider gives its number, so a blank CAD books and the job shows "CAD to follow" until
@@ -990,14 +1004,17 @@ export function reduceTransportEvent(
           `${event.type} was raised acting as ED ${event.actingPlaceId} but movement origin is ${movement.originEdId ?? "a community team"}; only the origin ED can book or record transport for its own movement`,
         );
       }
-      // The booking minute (including a valid offline entry time) may equal the recorded limit.
+      // Josh, 5 Dec 2026: a pull past its limit is bookable once a person confirms the bed is still
+      // held (`bedStillHeldConfirmed`); nothing releases it on its own (D-336). The booking minute
+      // (including a valid offline entry time) may equal the recorded limit.
       const pullExpiresAt = finiteInstant(movement.pullExpiresAt);
-      if (pullExpiresAt !== null && finiteInstant(event.now) !== null && event.now > pullExpiresAt) {
-        return reject(
-          state,
-          event,
-          "The pull time limit has passed. Ask the receiving ward or bed coordinator to review the reservation before booking transport.",
-        );
+      if (
+        pullExpiresAt !== null &&
+        finiteInstant(event.now) !== null &&
+        event.now > pullExpiresAt &&
+        event.bedStillHeldConfirmed !== true
+      ) {
+        return reject(state, event, BED_STILL_HELD_REQUIRED_REASON);
       }
       // The job id counts prior cancellations from `unwinds` (append-only), so a re-booking after a
       // no-bed-held cancellation never reuses an earlier job's id. Deterministic; with no prior
@@ -1020,6 +1037,7 @@ export function reduceTransportEvent(
               : `${movement.id}-transport-${priorTransportCancellations + 1}`,
           provider: event.provider,
           escortRequired: event.escortRequired,
+          ...(event.escortType === undefined ? {} : { escortType: event.escortType }),
           // Owner's third ruling, 2026-09-17: the phone-logged facts, required and stored exactly
           // as answered — see each field's own doc comment on `TransportJob` (`ward-model.ts`).
           ...(typeof event.cadNumber === "string" && event.cadNumber.trim().length > 0
@@ -1153,6 +1171,7 @@ export function reduceTransportEvent(
             reason: event.reason,
             transportId: cancelledTransport.id,
             cadNumber: cancelledTransport.cadNumber,
+            unitId: movement.acceptedUnitId,
           },
         ],
         // No entry appended: `stage` never moves here, so a transition would misstate this
@@ -1201,7 +1220,7 @@ export function reduceTransportEvent(
           state.notices.length,
           "transport_cancelled_officer",
           { role: "officer" },
-          { movementId: movement.id },
+          officerTransportCancellationAbout(movement, state.admissions, movement.acceptedUnitId),
           `Transport for ${movement.id} was cancelled (${event.reason.replace(/_/g, " ")}); ${cancelledNote}`,
         ),
       ];
@@ -1272,11 +1291,7 @@ export function reduceTransportEvent(
       const stopped: Movement = {
         ...movement,
         transport: {
-          ...stoppedTransport,
-          // `cancelledAt` is the general "this job is over" signal other readers understand; the
-          // `stopped*` fields record who stopped it, why and where the patient is. See
-          // `TransportJob`.
-          cancelledAt: event.now,
+          ...cancelRetainedTransport(stoppedTransport, event.now, movement.acceptedUnitId),
           stoppedAt: event.now,
           stoppedBy: event.role,
           stopReason: event.reason,
@@ -1302,7 +1317,7 @@ export function reduceTransportEvent(
           state.notices.length,
           "transport_stopped_officer",
           { role: "officer" },
-          { movementId: movement.id },
+          officerTransportCancellationAbout(movement, state.admissions, movement.acceptedUnitId),
           `Transport for ${movement.id} was stopped (${event.reason}). Where the patient is now: ${event.whereabouts}.`,
         ),
       ];

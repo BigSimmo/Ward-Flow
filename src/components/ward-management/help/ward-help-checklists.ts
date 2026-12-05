@@ -109,7 +109,7 @@ const GETTING_STARTED: readonly Checklist[] = [
     { text: "Open the bed board and select a bed to see what you can record.", go: "home", showMe: "bed-board" },
     { text: "Find the referrals sent to your ward and how to answer them.", showMe: "answer-ward-referrals" },
     {
-      text: "Open Coming and going to see who is arriving and leaving.",
+      text: "Open Movements to see who is arriving and leaving.",
       go: "movements",
       showMe: "around-movements",
     },

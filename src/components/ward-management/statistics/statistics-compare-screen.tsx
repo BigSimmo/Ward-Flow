@@ -367,7 +367,7 @@ function ComparePresentation({
       id: "over-sd",
       value: wardsOverSpread ?? "none",
       word: wardsOverSpread === null,
-      label: `${wardsOverSpread === 1 ? "ward" : "wards"} more than one standard deviation above mean occupancy`,
+      label: `${wardsOverSpread === 1 ? "ward" : "wards"} well above average occupancy`,
     },
     { id: "ready", value: readyBeds, label: `ready, ${readyPct}% of ${totalBeds} beds` },
     {
@@ -534,7 +534,7 @@ function ComparePhone({ wardRows, edRows }: { wardRows: WardRow[]; edRows: EdCom
                   <StatusGlyph tone="neutral" size={9} />
                   {wardReferenceProtected
                     ? "Some counts are hidden, so bars, order and network reference are not shown."
-                    : "Ring: more than one standard deviation above the mean. Wards differ in case mix."}
+                    : "Ring: well above average occupancy. Wards differ in case mix."}
                 </span>
               </p>
             </>
@@ -851,7 +851,7 @@ function WardComparison({ rows, asAt }: { rows: WardRow[]; asAt: string }) {
           "Some counts are hidden, so bars, order and network reference are not shown · wards differ in case mix"
         ) : (
           <>
-            <Glyph tone="neutral" /> More than one standard deviation above the mean · wards differ in case mix
+            <Glyph tone="neutral" /> Wards well above average occupancy · wards differ in case mix
           </>
         )}
       </Foot>
@@ -1006,7 +1006,7 @@ function EdComparison({ rows, asAt }: { rows: EdCompareRow[]; asAt: string }) {
           "Some counts are hidden, so bars, order and network reference are not shown."
         ) : (
           <>
-            <Glyph tone="neutral" /> More than one standard deviation above the mean
+            <Glyph tone="neutral" /> Wards well above average occupancy
           </>
         )}
       </Foot>

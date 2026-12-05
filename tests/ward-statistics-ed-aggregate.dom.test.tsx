@@ -144,7 +144,7 @@ describe("ED detail consumes released executive figures", () => {
     render(wrap(<StatisticsEdScreen edId={department.id} movements={state.movements} />, data));
     expect(screen.getByRole("heading", { name: department.name })).toBeInTheDocument();
     expect(screen.getByTestId("ward-statistics-ed-population")).toHaveTextContent(
-      "not shown still in ED · fewer than 5 in transit",
+      "not shown waiting in ED · fewer than 5 in transit",
     );
     expect(screen.getByTestId("ward-statistics-ed-wait-not-listed")).toBeInTheDocument();
     // Audit two #100: Next to cross is no longer drawn on a desktop, so there is no list to withhold.
@@ -163,7 +163,7 @@ describe("ED detail consumes released executive figures", () => {
     fireEvent.click(screen.getByTestId("ward-statistics-export"));
     const lines = vi.mocked(downloadCsv).mock.calls.at(-1)![1];
     expect(lines).toContainEqual(["Open ED movements", 10]);
-    expect(lines).toContainEqual(["Still in ED", "not shown"]);
+    expect(lines).toContainEqual(["Waiting in ED", "not shown"]);
     expect(lines).toContainEqual(["In transit or recorded departure", "fewer than 5"]);
     expect(lines).toContainEqual(["Longest wait", "1 d 1 h"]);
     expect(lines).toContainEqual(["Median wait", "none"]);

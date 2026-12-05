@@ -315,7 +315,7 @@ export function WardPullBedChoice({
     intake === undefined
       ? movement.referralId === undefined
         ? undefined
-        : "Risks: not recorded"
+        : `Risks: ${riskFlagsWords([], undefined)}`
       : `Risks: ${riskFlagsWords(intake.riskFlags, intake.noKnownRisks)}`;
   return (
     <PullBedChoiceSheet

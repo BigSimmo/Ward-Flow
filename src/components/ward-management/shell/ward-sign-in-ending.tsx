@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useState } from "react";
 import { FRONT_DOOR_END_COOKIE, FRONT_DOOR_SIGN_IN_PATH } from "@/lib/front-door-pass";
-import { WARD_TIME_ZONE } from "@/lib/ward-time-zone";
+import { perthClockTime } from "@/components/ward-management/ward-clock";
 import { useLeaveDemo } from "./leave-demo";
 import { SharedSessionContext } from "./ward-shared-session-context";
 import styles from "./ward-sign-in-ending.module.css";
@@ -26,13 +26,9 @@ export function signInEndingSoon(end: SignInEnd | null, now: number): SignInEnd 
   return left > 0 && left <= SIGN_IN_ENDING_WARNING_MS ? end : null;
 }
 
+/** L2-2 (approved 1 Dec 2026): Perth time with am or pm, as every other clock on screen says it. */
 function clock(ms: number): string {
-  return new Date(ms).toLocaleTimeString("en-AU", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: WARD_TIME_ZONE,
-  });
+  return perthClockTime(new Date(ms));
 }
 
 /**

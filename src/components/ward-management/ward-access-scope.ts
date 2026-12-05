@@ -1,5 +1,10 @@
 import { registrationIsInScope } from "./ward-patient-registration";
 import { communityDischargeCriteria } from "./ward-discharge-criteria";
+import {
+  cancelledDestinationUnit,
+  officerTransportCancellationAbout,
+  retainedCancellationDestination,
+} from "./ward-transport-cancellation";
 /**
  * **THE SCOPED WORKSPACE — what one role at one place is given to look at (role access plan,
  * sections 4, 5, 7 and 15, Josh's go 15 Oct 2026).**
@@ -411,7 +416,6 @@ const COLLECTION_FIELDS = [
   "acceptedAt",
   "heldBedNumber",
   "allocatedBed",
-  "transport",
   "closure",
   "admissionId",
   "examination",
@@ -435,6 +439,8 @@ function collectionMovement(
   movement: Movement,
   referral: Referral | undefined,
   fromUnitId: string | undefined,
+  inService: ReturnType<typeof officerJobInService>,
+  unitInService: (unitId: string) => boolean,
 ): Movement {
   const trimmed: Record<string, unknown> = {
     id: movement.id,
@@ -457,12 +463,27 @@ function collectionMovement(
     overrides: [],
     withdrawnReferrals: [],
     stageChanges: [],
-    unwinds: movement.unwinds.filter((unwind) => unwind.kind === "transport_cancelled"),
+    unwinds: movement.unwinds.flatMap((unwind, index) => {
+      if (unwind.kind !== "transport_cancelled") return [];
+      const destinationUnitId = cancelledDestinationUnit(movement.unwinds, index);
+      if (!inService(movement, { destinationUnitId })) return [];
+      return [
+        {
+          ...countFields(unwind, ["kind", "at", "by", "reason", "transportId", "cadNumber"]),
+          ...(destinationUnitId !== undefined && unitInService(destinationUnitId) && { unitId: destinationUnitId }),
+        },
+      ];
+    }),
     // The officer reads the blocker only to spot the engine's own sentences. A person's typed
     // blocker note is not a collection field (review on PR #345).
     blocker: ENGINE_BLOCKERS.has(movement.blocker) ? movement.blocker : "",
   };
   for (const field of COLLECTION_FIELDS) if (movement[field] !== undefined) trimmed[field] = movement[field];
+  if (movement.transport !== undefined) {
+    const transport = { ...movement.transport };
+    delete transport.cancelledDestinationUnitId;
+    trimmed.transport = transport;
+  }
   // A second pass over the officer copy has no referrals or stays, so keep what the first found (PR #637).
   const flags = referral?.intake?.riskFlags ?? movement.collectionRiskFlags;
   if (flags?.length) trimmed.collectionRiskFlags = [...flags];
@@ -563,6 +584,7 @@ function countsOnlyMovement(movement: Movement): Movement {
         "id",
         "provider",
         "escortRequired",
+        "escortType",
         "transportLegalStatus",
         "estimatedAt",
         "acceptedAt",
@@ -769,21 +791,76 @@ export function communityTeamKey(name: string | undefined): string {
 /**
  * Whether a job belongs to the officer's own health service (D-80 item 7): it leaves from an ED or
  * ward of the service, or goes to one. An officer with no service (the local demo desk) has every job.
+ * Exported for the phone alert that tells an officer a job was cancelled or stopped (L17-3), which
+ * reads the whole record because the officer's own copy drops closed journeys.
  */
-function officerJobInService(
+export function officerJobInService(
   workspace: ScopableWorkspace,
   scope: WardAccessScope,
   places: PlaceLookup,
-): (movement: Movement) => boolean {
+): (movement: Movement, endedJob?: { readonly destinationUnitId?: string }) => boolean {
   const service = scope.kind === "jobs" ? scope.service : undefined;
   if (service === undefined) return () => true;
   const admissionUnits = new Map(workspace.admissions.map((admission) => [admission.id, admission.unitId]));
   const unitIn = (unitId: string | undefined) => unitId !== undefined && places.unitService(unitId) === service;
-  return (movement) =>
+  return (movement, endedJob) =>
     (movement.originEdId !== undefined && places.edService(movement.originEdId) === service) ||
-    unitIn(movement.acceptedUnitId) ||
+    unitIn(endedJob === undefined ? movement.acceptedUnitId : endedJob.destinationUnitId) ||
     (movement.sourceAdmissionId !== undefined && unitIn(admissionUnits.get(movement.sourceAdmissionId))) ||
     unitIn(movement.collectionFromUnitId);
+}
+
+/** A legacy notice without its own destination may join one unambiguous cancellation at that time. */
+function legacyNoticeDestination(movement: Movement, at: Instant): string | undefined {
+  const destinations = new Map<string, string | undefined>();
+  for (const [index, unwind] of movement.unwinds.entries())
+    if (unwind.kind === "transport_cancelled" && unwind.at === at && unwind.transportId)
+      destinations.set(unwind.transportId, cancelledDestinationUnit(movement.unwinds, index));
+  const job = movement.transport;
+  if (job?.cancelledAt === at)
+    destinations.set(job.id, destinations.get(job.id) ?? retainedCancellationDestination(movement));
+  return destinations.size === 1 ? destinations.values().next().value : undefined;
+}
+
+function officerNotices(
+  notices: readonly Notice[],
+  workspace: ScopableWorkspace,
+  scope: WardAccessScope,
+  places: PlaceLookup,
+): Notice[] {
+  if (scope.kind !== "jobs" || scope.service === undefined) return [...notices];
+  const { service } = scope;
+  const inService = officerJobInService(workspace, scope, places);
+  const movements = new Map(workspace.movements.map((movement) => [movement.id, movement]));
+  return notices.flatMap((notice) => {
+    const { movementId, unitId, transportCancellation } = notice.about;
+    const movement = movementId === undefined ? undefined : movements.get(movementId);
+    if (notice.kind !== "transport_cancelled_officer" && notice.kind !== "transport_stopped_officer")
+      return movement === undefined || inService(movement) ? [notice] : [];
+    const route =
+      transportCancellation ??
+      (movement
+        ? officerTransportCancellationAbout(
+            movement,
+            workspace.admissions,
+            unitId ?? legacyNoticeDestination(movement, notice.raisedAt),
+          ).transportCancellation
+        : { destinationUnitId: unitId });
+    const originEdId = route?.originEdId;
+    const sourceUnitId = route?.sourceUnitId;
+    const destinationUnitId = route?.destinationUnitId;
+    const ownRoute = {
+      ...(originEdId !== undefined && places.edService(originEdId) === service && { originEdId }),
+      ...(sourceUnitId !== undefined && places.unitService(sourceUnitId) === service && { sourceUnitId }),
+      ...(destinationUnitId !== undefined &&
+        places.unitService(destinationUnitId) === service && { destinationUnitId }),
+    };
+    if (Object.keys(ownRoute).length === 0) return [];
+    // Carry only this service's place on the copy, so another pass need not hold the closed movement.
+    const about = { ...notice.about, transportCancellation: ownRoute };
+    if (unitId !== undefined && places.unitService(unitId) !== service) delete about.unitId;
+    return [{ ...notice, about }];
+  });
 }
 
 /**
@@ -1346,13 +1423,17 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     }
     case "officer": {
       const inService = officerJobInService(workspace, scope, places);
+      const service = scope.kind === "jobs" ? scope.service : undefined;
+      const unitInService = (unitId: string) => service === undefined || places.unitService(unitId) === service;
       const admissionUnits = new Map(workspace.admissions.map((admission) => [admission.id, admission.unitId]));
       movements = workspace.movements.filter(
         (movement) =>
           movement.transport !== undefined &&
           movement.transport.arrivedAt === undefined &&
           movement.closure === undefined &&
-          inService(movement),
+          inService(movement) &&
+          (movement.transport.cancelledAt === undefined ||
+            inService(movement, { destinationUnitId: retainedCancellationDestination(movement) })),
       );
       // A collection needs who, where, legal status and safety, never the working diagnosis
       // (review on PR #330) or the rest of the journey's record (Josh's yes, 15 Oct 2026). The
@@ -1363,6 +1444,8 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           movement,
           movement.referralId === undefined ? undefined : referrals.get(movement.referralId),
           movement.sourceAdmissionId === undefined ? undefined : admissionUnits.get(movement.sourceAdmissionId),
+          inService,
+          unitInService,
         ),
       );
       // A count only (D-285): pulled beds with no transport booked yet, the sending place's to book.
@@ -1476,13 +1559,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
   let notices = anonymise ? [] : workspace.notices.filter((notice) => noticeInScope(notice, access, places));
   if (access.role === "ed") notices = notices.map(edNoticeCopy);
   // A service's officer hears only about its own service's jobs, including ones since cancelled.
-  if (officer) {
-    const inService = officerJobInService(workspace, scope, places);
-    const outside = new Set(workspace.movements.filter((movement) => !inService(movement)).map(({ id }) => id));
-    notices = notices.filter(
-      (notice) => notice.about.movementId === undefined || !outside.has(notice.about.movementId),
-    );
-  }
+  if (officer) notices = officerNotices(notices, workspace, scope, places);
 
   const visibleOnlyByGrant = new Set<string>();
   for (const id of grantIds) if (!ownPatientIds.has(id)) visibleOnlyByGrant.add(id);

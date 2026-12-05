@@ -6,6 +6,7 @@
  * from the shared handover columns so the board and the paper never disagree. Patients are named
  * by record and UMRN only; the journey id is a key and a callback argument, never shown.
  */
+import { PRINT_PAGE_FOOT_NOT_A_RECORD } from "@/components/ward-management/ward-print-marks";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ChevronLeft, Printer } from "lucide-react";
@@ -280,7 +281,7 @@ export function HandoverPrintSheet({
         {/* Until a copy is prepared (onPrintPrepared), the open sheet is a preview, never a prepared copy. */}
         {preparedAt === null ? "Preview" : "Prepared"} {prepared}
         <span>
-          Page {pageNumber} of {totalPages} · Synthetic prototype. Synthetic data, not a medical record
+          Page {pageNumber} of {totalPages} · {PRINT_PAGE_FOOT_NOT_A_RECORD}
         </span>
         {isNotUpdating(freshness) ? (
           <strong data-testid="handover-print-not-updating">

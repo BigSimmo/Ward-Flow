@@ -33,7 +33,7 @@ import type { TransportBookingAnswers } from "@/components/ward-management/ward-
 
 /**
  * D-187 item 10 and D-189 item 9(e) (Josh, 13 Nov 2026): with no medical clearance recorded, booking
- * transport and Mark handover ready ask for a reason, on the ED board and on the patient page. Neither
+ * transport and Mark ready to move ask for a reason, on the ED board and on the patient page. Neither
  * is blocked: going on without a reason works and records none (review question 1, built as recorded).
  * Synthetic seed records only.
  */
@@ -123,7 +123,7 @@ describe("the booking form asks for a reason when fit to travel is not recorded"
   });
 });
 
-describe("Mark handover ready asks for a reason on the ED board", () => {
+describe("Mark ready to move asks for a reason on the ED board", () => {
   function BookFirst({ id }: { id: string }) {
     const { dispatch } = useWardFlow();
     return (
@@ -161,7 +161,7 @@ describe("Mark handover ready asks for a reason on the ED board", () => {
     fireEvent.click(screen.getByTestId(`ward-ed-handover-${id}`));
   }
 
-  it("asks for a reason, and Continue without a reason records handover ready with none", () => {
+  it("asks for a reason, and Continue without a reason records ready to move with none", () => {
     const id = "WF-011";
     renderEdBoard(id);
     const dialog = screen.getByTestId(`ward-ed-handover-check-${id}`);
@@ -172,7 +172,7 @@ describe("Mark handover ready asks for a reason on the ED board", () => {
     expect(screen.getByTestId("probe-exceptions")).toBeEmptyDOMElement();
   });
 
-  it("opens the reason dialog, then records handover ready with the reason", () => {
+  it("opens the reason dialog, then records ready to move with the reason", () => {
     const id = "WF-011";
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -189,7 +189,7 @@ describe("Mark handover ready asks for a reason on the ED board", () => {
     fireEvent.change(screen.getByTestId(`ward-ed-handover-check-${id}-reason`), {
       target: { value: "paper_sighted" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mark handover ready, record reason" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark ready to move, record reason" }));
     expect(screen.getByTestId("probe-stage")).toHaveTextContent("handover_ready");
     expect(screen.getByTestId("probe-exceptions")).toHaveTextContent(
       "handover_ready:fit_to_travel_missing:paper_sighted",
@@ -197,7 +197,7 @@ describe("Mark handover ready asks for a reason on the ED board", () => {
   });
 });
 
-describe("Mark handover ready asks for a reason on the patient page", () => {
+describe("Mark ready to move asks for a reason on the patient page", () => {
   function pullTheBed() {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -225,7 +225,7 @@ describe("Mark handover ready asks for a reason on the patient page", () => {
     fireEvent.change(screen.getByLabelText("Who is collecting"), { target: { value: "Ambulance (St John)" } });
     fireEvent.change(screen.getByLabelText("CAD transport number"), { target: { value: "CAD-SYNTHETIC-42" } });
     fireEvent.click(screen.getByRole("radio", { name: "Involuntary" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Escort required" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Nurse" }));
   }
 
   it("books and readies the handover without a reason: both ask, neither is held, none is recorded", () => {
@@ -235,7 +235,7 @@ describe("Mark handover ready asks for a reason on the patient page", () => {
     expect(screen.getByTestId("probe-stage")).toHaveTextContent("pulled");
     expect(screen.getByTestId("probe-exceptions")).toBeEmptyDOMElement();
 
-    fireEvent.click(screen.getByRole("button", { name: "Mark handover ready · sending team" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready to move · sending team" }));
     const check = screen.getByTestId("ward-patient-handover-check");
     expect(check).toHaveTextContent("Fit to travel not recorded");
     fireEvent.click(within(check).getByRole("button", { name: "Continue without a reason" }));
@@ -250,18 +250,18 @@ describe("Mark handover ready asks for a reason on the patient page", () => {
     fireEvent.click(screen.getByTestId("ward-transit-book-transport-confirm-WF-012"));
     expect(screen.getByTestId("probe-exceptions")).toHaveTextContent("booked:fit_to_travel_missing:urgent_to_follow");
 
-    fireEvent.click(screen.getByRole("button", { name: "Mark handover ready · sending team" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready to move · sending team" }));
     const check = screen.getByTestId("ward-patient-handover-check");
     expect(check).toHaveTextContent("Fit to travel not recorded");
-    expect(check).toHaveTextContent(/Mark handover ready for .+\?/);
+    expect(check).toHaveTextContent(/Mark ready to move for .+\?/);
     fireEvent.click(within(check).getByRole("button", { name: "Cancel" }));
     expect(screen.getByTestId("probe-stage")).toHaveTextContent("pulled");
 
-    fireEvent.click(screen.getByRole("button", { name: "Mark handover ready · sending team" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready to move · sending team" }));
     fireEvent.change(screen.getByTestId("ward-patient-handover-check-reason"), {
       target: { value: "treating_team_confirmed" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Mark handover ready, record reason" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready to move, record reason" }));
     expect(screen.getByTestId("probe-stage")).toHaveTextContent("handover_ready");
     expect(screen.getByTestId("probe-exceptions")).toHaveTextContent(
       "handover_ready:fit_to_travel_missing:treating_team_confirmed",

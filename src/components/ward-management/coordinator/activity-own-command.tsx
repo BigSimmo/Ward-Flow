@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/wf";
 import { SharedAccessContext } from "../shell/ward-shared-access-context";
@@ -83,7 +84,7 @@ function ActivityOwnCommandBody({ commandId, autoReview = false }: { commandId: 
         result.status === "accepted"
           ? "Undone. The shared board confirmed the change."
           : result.status === "refused"
-            ? `Undo refused. ${result.message ?? "Review the current board."}`
+            ? `Undo refused. ${result.message ? refusalReasonText(result.message) : "Review the current board."}`
             : "Undo is not confirmed. Check the current board before trying again.",
       );
     } catch {

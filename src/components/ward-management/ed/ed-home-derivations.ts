@@ -108,7 +108,7 @@ export const ED_STAGE_LABELS: Record<MovementStage, string> = {
   destination_review: "No bed yet, ward reviewing",
   accepted_awaiting_bed: "Accepted, no bed yet",
   pulled: "Bed pulled",
-  handover_ready: "Handover ready",
+  handover_ready: "Ready to move",
   moving: "In transit",
   arrived: "Arrived",
 };

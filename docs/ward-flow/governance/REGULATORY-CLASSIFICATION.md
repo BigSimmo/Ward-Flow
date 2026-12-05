@@ -1,6 +1,6 @@
 # Regulatory classification: is Ward Flow a medical device?
 
-_Created 2026-11-10 - audit item M62 (source A42), real-data gate (D-111 item 8, audit item 42); drafted on branch `claude/project-thread-bnphlk` (from `main` `29352cd0`); Documentation owns._
+_Created 2026-11-10, updated 2026-12-04 (audit 15, D-347) and 2026-12-05 (triage suggestions removed, D-351) - audit item M62 (source A42), real-data gate (D-111 item 8, audit item 42); drafted on branch `claude/project-thread-bnphlk` (from `main` `29352cd0`); Documentation owns._
 
 **Status:** the drafter's reasoning, for a qualified regulatory adviser to test. **It is not a
 regulatory opinion.** A written view from a qualified adviser costs money, so it needs Josh's
@@ -10,8 +10,11 @@ spending approval with a hard cap before anyone is engaged. No adviser has been 
 [Clinical Safety Case section 2.4](CLINICAL-SAFETY-CASE.md#24-regulatory-status-for-a-regulatory-adviser-to-confirm)
 is updated to match it.
 
-All legal references below are from the drafter's memory, not checked against the current
-legislation. The adviser must confirm each one, including item numbers and any amendments.
+**Update, 4 December 2026 (audit 15, D-347):** the exclusion items and the TGA guidance were
+checked against the TGA's published pages. The TGA republished its guidance on excluded software
+on 16 March 2026. Section 2 now names the two exclusion items and the rule that every feature
+must meet them. Other references are still from memory, and the adviser must confirm each one,
+including item numbers and any amendments.
 
 ## 1. The intended purpose being assessed
 
@@ -34,17 +37,26 @@ common forms of drift.
    confirm). Intended purpose is judged from labelling, instructions, claims and how the product
    is presented, not only from what the code can do.
 2. **Software exclusions.** Since 2021 the Therapeutic Goods (Excluded Goods) Determination 2018
-   excludes some software. The drafter believes these exclusions are relevant (item numbers to
-   confirm):
-   - software that only manages health processes or facilities, such as bed management, patient
-     flow, scheduling and administration, rather than diagnosing or treating a person;
-   - electronic patient records and systems that only store and display information, without
-     analysing it to give a new clinical result;
-   - software that only enables communication between health professionals.
+   excludes some software. Two items matter here (checked 4 December 2026 against the TGA
+   guidance republished 16 March 2026):
+   - **item 14G**, software "for the administration or management of health processes or
+     facilities". The guidance names hospital bed management, admissions, schedules and
+     workflow. It does not apply to software intended to manage individual patient care;
+   - **item 14J**, clinical workflow software that tells a user what work to do, but not what
+     decisions to make.
+
+   The guidance says **every feature** of a product must meet the exclusion criteria. One
+   feature that falls outside them can bring the product inside the device definition. Its
+   "not excluded" example is admissions software that gives recommendations or suggestions.
+
 3. **Ward Flow against the exclusions.** Bed capacity, waits, referrals, transport and ward
-   answers are administration of a health facility. Typed form details are shown as typed, not
-   calculated (D-70, D-93). People make every placement decision. On this reading Ward Flow fits
-   the process-management exclusion and is **not** a medical device.
+   answers are administration of a health facility (14G). Showing each desk the referrals, answers and
+   transport steps waiting on it is clinical workflow (14J). Typed form details are shown as typed, not
+   calculated (D-70, D-93). People make every placement decision. On this reading most of Ward
+   Flow fits the exclusions. The triage form's suggestion chips ("Suggested from mental state",
+   "Suggested from risk flags") and its urgency and follow-up hints were close to the TGA's
+   "recommendations and suggestions" example, so Josh had them removed on 5 December 2026
+   (D-351). The clinician picks every risk, problem, urgency and follow-up from fixed lists.
 4. **Not relying on the clinical decision support exemption.** If any part were found to support a
    clinical recommendation, the clinical decision support software exemption (Therapeutic Goods
    (Medical Devices) Regulations 2002, Schedule 4, to confirm) could apply, but it brings duties
@@ -63,19 +75,20 @@ never-build list or guarded, but the adviser should confirm the list is complete
 | Calculating Mental Health Act periods or expiry           | Calculates a legal and clinical outcome | D-93; ruling guard tests                        |
 | Re-ordering the ED queue by anything but wait order       | Triage-like prioritisation              | D-71 item 3, D-32                               |
 | Alerts that tell staff what clinical action to take       | Could be treatment-directing            | Fixed alert text only                           |
+| Suggesting a risk, problem, urgency or follow-up          | Recommends a clinical answer            | D-351; drift guard test                         |
 | Marketing or training material claiming clinical benefit  | Intended purpose includes claims        | **No guard.** Review all wording before a pilot |
 
 ## 4. Questions for the adviser
 
-1. Does the signed intended purpose statement fall within an exclusion? Which item?
-2. Do the typed legal form times, shown as typed with no countdown (D-93), change that?
-3. Do "Distance only, not suitability" road times (D-71 item 6) or the neutral fit line (D-110)
+1. **First question:** with its suggestions removed (D-351), does the triage form, with its
+   urgency tiers, see-by time and safety plan builder, still count as decision support, or
+   as managing individual patient care outside item 14G?
+2. Does the signed intended purpose statement fall within item 14G or 14J?
+3. Do the typed legal form times, shown as typed with no countdown (D-93), change that?
+4. Do "Distance only, not suitability" road times (D-71 item 6) or the neutral fit line (D-110)
    count as decision support?
-4. If a health service runs Ward Flow, who is the manufacturer for TGA purposes?
-5. Is anything in section 3 missing?
-6. Do the triage and risk form, its safety plan builder and its suggestion chips ("Suggested from
-   mental state", "Suggested from risk flags", which add an item only when a person clicks one)
-   count as decision support? Section 2 reasons only about beds, waits, referrals and transport.
+5. If a health service runs Ward Flow, who is the manufacturer for TGA purposes?
+6. Is anything in section 3 missing?
 
 ## 5. Record
 

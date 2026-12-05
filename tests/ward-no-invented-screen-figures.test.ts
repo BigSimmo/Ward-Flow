@@ -204,12 +204,6 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     name: /^ACCEPT_SECOND_TAP_GUARD_MS$/,
   },
   {
-    id: "pull-recorded-time-slack",
-    why: "How far a shared save's recorded pull minute may sit from the screen's clock when the kept row's Undo looks for its pull (PR F, 14 Nov 2026); a matching tolerance, never shown, not a limit.",
-    file: /^pull-bed-facts\.ts$/,
-    name: /^PULL_RECORDED_TIME_SLACK_MINUTES$/,
-  },
-  {
     id: "home-cards-wait",
     why: "How long Home holds its columns for its two early cards before showing anyway (item 13, 11 Nov 2026), so the page does not shift; a loading pause, never shown, not a limit.",
     file: /^coordinator\/home-cards-settled\.ts$/,
@@ -250,6 +244,12 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     why: 'How long the downtime pack shows "Taking snapshot" before the new time (v10, 10 Oct 2026); a UI pause, not a limit.',
     file: /^reports\/downtime-pack-screen\.tsx$/,
     name: /^TAKING_MS$/,
+  },
+  {
+    id: "stale-cycle-cap",
+    why: "Engine item 9 (1 Dec 2026): the longest read cycle the Not updating cue waits two of, so a slow healthy link does not flicker and a long outage cannot hide the next; never shown, not a clinical limit.",
+    file: /^ward-shared-stale-limit\.ts$/,
+    name: /^MAX_OBSERVED_CYCLE_MS$/,
   },
   {
     id: "connecting-stall-pause",

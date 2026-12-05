@@ -22,6 +22,7 @@ const FALLBACK = { title: "BedChart: act now", body: "Open Alerts to review. Syn
 // Anything else, such as free text that could name a person, is replaced by FALLBACK (PS-13). A site
 // is allowed only as a short plain label.
 const PUSH_WHERE = "(?:BedChart network|Ward Flow network|\\d{1,5} sites|[A-Za-z0-9][A-Za-z0-9 '&.()-]{0,59})";
+const JOB_TITLE = /^(?:BedChart|Ward Flow): (\d{1,5}) new or changed transport jobs?$/;
 const PUSH_TITLES = [
   /^(?:BedChart|Ward Flow): \d{1,5} new act now items?$/,
   // D-339 item 1: the desk's current total waiting, not the batch size.
@@ -29,7 +30,8 @@ const PUSH_TITLES = [
   // D-329 item 3: a Pull now just sent.
   /^BedChart: Pull now\. A bed is needed\.$/,
   /^BedChart: \d{1,5} Pull now requests$/,
-  /^(?:BedChart|Ward Flow): \d{1,5} new or changed transport jobs?$/,
+  JOB_TITLE,
+  /^(?:BedChart|Ward Flow): \d{1,5} new, changed or cancelled transport jobs?$/,
   /^(?:BedChart|Ward Flow): \d{1,5} updates? for your team$/,
 ];
 const PUSH_BODIES = [
@@ -42,8 +44,9 @@ const PUSH_BODIES = [
 const PUSH_TAGS = ["ward-flow-act-now", "ward-flow-jobs", "ward-flow-team"];
 // Must match WARD_PWA_OPEN_MESSAGE in shell/ward-pwa-registration.tsx.
 const OPEN_MESSAGE = "ward-flow-open";
-// Audit A8-07: only act-now buzzes again while an earlier one of its kind is still showing.
-const RENOTIFY_TAGS = ["ward-flow-act-now"];
+// Audit A8-07: act-now buzzes again while an earlier one of its kind is still showing. L17-3: so does
+// a transport job, so a cancel that arrives while "new job" is still on screen is not silent.
+const RENOTIFY_TAGS = ["ward-flow-act-now", "ward-flow-jobs"];
 // Audit A8-07: when this device last received a push, for Settings > Alerts. Holds only the time and
 // the kind (act-now, jobs or team), never the payload words. Its own cache, without CACHE_PREFIX, so
 // activate never deletes it. Must match settings/settings-last-push.ts.
@@ -282,11 +285,18 @@ self.addEventListener("push", (event) => {
   } catch {
     data = {};
   }
-  const title = pushText(data.title, FALLBACK.title, 120, PUSH_TITLES);
+  let title = pushText(data.title, FALLBACK.title, 120, PUSH_TITLES);
   const body = pushText(data.body, FALLBACK.body, 240, PUSH_BODIES);
   // Audit M158: each kind keeps its own slot, so a transport job never replaces a red alert still
   // showing. Only the server's known tags are used; anything else is the act-now slot.
   const tag = PUSH_TAGS.includes(data.tag) ? data.tag : PUSH_TAGS[0];
+  if (tag === "ward-flow-jobs" && Number.isInteger(data.endedJobs) && data.endedJobs > 0) {
+    const count = Number(JOB_TITLE.exec(title)?.[1]);
+    const jobs = count === 1 ? "job" : "jobs";
+    if (data.endedJobs === count) title = `BedChart: ${count} transport ${jobs} cancelled or stopped`;
+    else if (data.endedJobs < count)
+      title = `BedChart: ${count} transport job updates (${data.endedJobs} cancelled or stopped)`;
+  }
   event.waitUntil(
     Promise.all([
       self.registration.showNotification(title, {
@@ -294,9 +304,7 @@ self.addEventListener("push", (event) => {
         icon: "/icons/icon-192",
         badge: "/icons/monochrome-192",
         tag,
-        // A new act-now item buzzes even when an earlier one is still showing; a job or team update
-        // replaces its slot quietly (A8-07). The server's outbox retries only the device whose send
-        // failed, so a retry never re-buzzes another one.
+        // Act-now and job notifications buzz again when replacing their slot. A team update is quiet.
         renotify: RENOTIFY_TAGS.includes(tag),
         data: { url: wardFlowPath(data.url) },
       }),

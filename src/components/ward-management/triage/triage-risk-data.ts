@@ -486,19 +486,6 @@ export const MSE_VS: readonly (readonly [domain: string, one: readonly string[],
   ["ins", ["Has capacity for this decision"], ["Lacks capacity for this decision"]],
 ];
 
-/** A mental state phrase that suggests a current risk flag (a suggestion chip, never automatic). */
-export const MSE_TO_RISK: readonly (readonly [domain: string, phrase: string, flag: string])[] = [
-  ["tc", "Suicidal thoughts", "suicide.now.idea"],
-  ["tc", "Suicidal plan", "suicide.now.plan"],
-  ["tc", "Hopelessness", "suicide.now.hope"],
-  ["mood", "Hopeless", "suicide.now.hope"],
-  ["tc", "Thoughts of harming others", "violence.now.intent"],
-  ["perc", "Command hallucinations", "violence.now.cmd"],
-  ["tc", "Persecutory delusions", "violence.now.para"],
-  ["app", "Intoxicated", "general.now.intox"],
-  ["app", "Agitated", "general.now.agit"],
-];
-
 /**
  * Mental state phrases that contradict a current factor being covered by "Not present": a factor
  * with any of these in the mental state is listed as a conflict to check, never silently covered.
@@ -587,23 +574,6 @@ export const MSE_NEGATIVES: readonly (readonly [domain: string, phrase: string, 
 
 /** Factors a disclosed or suspected family violence screen contradicts as "Not present". */
 export const FDV_FACTORS = ["other.now.fdvn", "other.bg.fdvh"] as const;
-
-/** A current flag (or area prefix) that suggests a problem, as a PSOLIS problem code (`triage-psolis-lists.ts`). */
-export const RISK_TO_PROBLEM: readonly (readonly [prefix: string, problem: string])[] = [
-  ["suicide.now", "harm-self"],
-  ["violence.now", "harm-others"],
-  ["general.now.intox", "aod"],
-  ["other.now.self", "physical"],
-];
-
-/** Flags that bring the "Consider A or B. You choose." hint. A hint only, never a choice. */
-export const ACUTE_FLAGS = [
-  "suicide.now.plan",
-  "suicide.now.shnow",
-  "violence.now.intent",
-  "violence.now.cur",
-  "violence.now.cmd",
-] as const;
 
 /** The family and domestic violence screen, word for word. The fourth shows only after a yes. */
 export const FDV_QUESTIONS = [

@@ -91,6 +91,8 @@ test("M6: omitted-unitId handover sign-off fingerprints pre-injection so retries
     workspaceId: WORKSPACE_ID,
     engine,
     clock: () => new Date(BASE_AT),
+    // This test's scripted database answers only the save's own queries, so no background board warm-up.
+    warmAfterSave: false,
   });
   const viewFor = (unitIds) => ({
     status: "ok",
@@ -128,7 +130,7 @@ test("M6: omitted-unitId handover sign-off fingerprints pre-injection so retries
     { view: viewFor([unitA, unitB]) },
   );
   assert.equal(mismatch.status, 422);
-  assert.match(mismatch.body.error, /already used for a different request/);
+  assert.match(mismatch.body.error, /already used for a different change/);
 
   // 4. In-flight legacy receipt fingerprinted with server-injected unitId still matches on 1-ward retry.
   activeUnits = [unitA];

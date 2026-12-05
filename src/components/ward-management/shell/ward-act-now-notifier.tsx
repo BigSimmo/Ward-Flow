@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 import { WARD_SHELL_ROLE, wardTasksAreActionableForRole } from "@/components/ward-management/ward-chrome-role";
-import { useAccessShellRole } from "./ward-access-store";
+import { useAccessShellRole, useEffectiveWardAccess } from "./ward-access-store";
+import { acceptedPullTaskRows } from "@/components/ward-management/ward-alerts-figures";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { useCanOpenHref } from "./ward-access";
 import { movementHref, unitHref } from "./ward-facade";
 import { alertsToShow, deskSeesStaffRequests, extraAlertAllowed, useAlertPreferences } from "./ward-alert-preferences";
@@ -24,6 +26,9 @@ import {
   useActNowNotificationPreference,
 } from "./ward-act-now-notifications";
 
+/** Desks other than the coordinator whose own red rows are notified in an open tab (L17-4). */
+const NOTIFIER_DESKS: ReadonlySet<string> = new Set(["ward", "ed", "bed_manager"]);
+
 /**
  * Sends a browser notification when a new act-now (red) alert appears in this tab, including an
  * overdue decision target. Renders nothing. The first reading is taken as the baseline, so opening
@@ -35,7 +40,14 @@ export function WardActNowNotifier() {
   const router = useRouter();
   // Same gate as the Tasks drawer (shell/ward-bar.tsx): the signed-in person's list, on every page.
   const shellRole = useAccessShellRole(WARD_SHELL_ROLE);
-  const actionable = wardTasksAreActionableForRole(shellRole);
+  // L17-4 (approved 1 Dec 2026): the ward, ED and bed manager desks hear their own red rows here too,
+  // the ones their Alerts screen lists. The bell's gate (`ward-bar-state.ts`) is unchanged.
+  const actionable = wardTasksAreActionableForRole(shellRole) || NOTIFIER_DESKS.has(shellRole);
+  const access = useEffectiveWardAccess();
+  const ownPullUnitIds = useMemo(
+    () => (access.role === "ward" && access.scope.kind === "ward" ? access.scope.unitIds : undefined),
+    [access],
+  );
   // Item 20 (9 Nov 2026): this desk's choices on this device, and where a tap on one alert goes.
   const [preferences] = useAlertPreferences(shellRole);
   const {
@@ -85,7 +97,17 @@ export function WardActNowNotifier() {
     // Audit A3-1: with the stays and leave beds, so an absence on an order is pushed too. The bar's
     // task source exactly, so this reuses the bar's list rather than building another on every page
     // load (F-11); the extra records add only warning rows, which the act-now filter drops.
-    return activeTaskItems(
+    // L17-1: a ward's acceptance with no bed pulled is red on Alerts, so it is notified and counted
+    // on the icon too: every one for the coordinator, the ward's own for a ward desk (D-197 item 7).
+    const toPull =
+      shellRole === "coordinator"
+        ? acceptedReferralsAwaitingPull(referrals, units, movements)
+        : ownPullUnitIds === undefined
+          ? []
+          : acceptedReferralsAwaitingPull(referrals, units, movements).filter((entry) =>
+              ownPullUnitIds.includes(entry.unitId),
+            );
+    const rows = activeTaskItems(
       {
         movements,
         units,
@@ -102,8 +124,11 @@ export function WardActNowNotifier() {
       },
       now,
     );
+    return [...rows, ...acceptedPullTaskRows(toPull, now)];
   }, [
     actionable,
+    shellRole,
+    ownPullUnitIds,
     movements,
     units,
     configuration,

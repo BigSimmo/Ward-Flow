@@ -278,6 +278,8 @@ export function isLeavingDestination(value: unknown): value is LeavingDestinatio
  * Long-stay primary discharge barriers (applicable when stay >= 7 days).
  * Chosen, never typed: fixed runtime array with membership check.
  */
+// D-348 item 22e (Josh, 4 Dec 2026, "Add all four"): four mental-health delay reasons join the list,
+// each with a short board word from its own label. "Several" stays last as the catch-all.
 export const DISCHARGE_BARRIERS = [
   "Accommodation / Housing",
   "NDIS",
@@ -285,6 +287,10 @@ export const DISCHARGE_BARRIERS = [
   "RACF / Aged Care",
   "Clinical / Treatment",
   "Social / Family",
+  "Supported accommodation vacancy",
+  "MH step-up / step-down place",
+  "Forensic / locked bed elsewhere",
+  "Interstate / regional transfer",
   "Several",
 ] as const;
 export type DischargeBarrier = (typeof DISCHARGE_BARRIERS)[number];
@@ -309,6 +315,10 @@ export const DELAYED_DISCHARGE_REASONS = [
   "SAT / Public Guardian",
   "RACF / Aged Care",
   "Social / Family",
+  "Supported accommodation vacancy",
+  "MH step-up / step-down place",
+  "Forensic / locked bed elsewhere",
+  "Interstate / regional transfer",
   "Several",
 ] as const satisfies readonly Exclude<DischargeBarrier, "Clinical / Treatment">[];
 export type DelayedDischargeReason = (typeof DELAYED_DISCHARGE_REASONS)[number];
@@ -324,6 +334,10 @@ export const DELAYED_DISCHARGE_REASON_SHORT: Record<DelayedDischargeReason, stri
   "SAT / Public Guardian": "SAT / Guardian",
   "RACF / Aged Care": "Aged care",
   "Social / Family": "Social / family",
+  "Supported accommodation vacancy": "Supported accommodation",
+  "MH step-up / step-down place": "Step-up / step-down",
+  "Forensic / locked bed elsewhere": "Forensic / locked bed",
+  "Interstate / regional transfer": "Interstate / regional",
   Several: "Several",
 };
 
@@ -349,6 +363,10 @@ export const DEFAULT_DELAY_OWNER: Record<DelayedDischargeReason, DelayOwner> = {
   "SAT / Public Guardian": "social_work",
   "RACF / Aged Care": "social_work",
   "Social / Family": "social_work",
+  "Supported accommodation vacancy": "social_work",
+  "MH step-up / step-down place": "community_team",
+  "Forensic / locked bed elsewhere": "coordinator",
+  "Interstate / regional transfer": "coordinator",
   Several: "ward",
 };
 
@@ -781,6 +799,15 @@ export type Admission = {
     readonly blocker: BedReleaseBlocker;
   }>;
   /**
+   * 22d (Josh, 4 Dec 2026): delayed discharge escalations, append-only: who recorded it, to which
+   * role, and when. Records that a person escalated; never required and it changes no plan.
+   */
+  stayEscalations?: ReadonlyArray<{
+    readonly at: Instant;
+    readonly by: WardFlowRole;
+    readonly to: "bed_manager" | "executive" | "coordinator";
+  }>;
+  /**
    * Feature 14 (Josh, 9 Nov 2026): the weekend discharge review ticks, append-only. Each keys to the
    * weekend it was for (`weekendStart`, that weekend's first midnight), so a new week starts unticked.
    * Records that a desk looked; never that the person may or should leave. Absent until the first.
@@ -912,6 +939,7 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   stayBlockClearances: true,
   stayBlockRecords: true,
   weekendDischargeReviews: true,
+  stayEscalations: true,
   chiefPsychiatristNotice: true,
   leavingDestination: true,
   leftAt: true,

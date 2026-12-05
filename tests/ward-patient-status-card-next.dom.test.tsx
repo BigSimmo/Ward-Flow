@@ -196,7 +196,7 @@ it.each(["ward", "bed_manager"] as const)("keeps foreign accepting placement una
 });
 
 describe("patient status card next step on desktop", () => {
-  it("renders Mark handover ready as the card's one primary when no gate holds an action", () => {
+  it("renders Mark ready to move as the card's one primary when no gate holds an action", () => {
     const base = seedWardFlowState().movements[0]!;
     const movement: Movement = {
       ...base,
@@ -226,7 +226,7 @@ describe("patient status card next step on desktop", () => {
     expect(status.verdict).toBe("Ready to move");
     expect(status.next).toBeDefined();
     render(<PatientStatusCard mode="held" context={context} />);
-    const button = screen.getByRole("button", { name: "Mark handover ready" });
+    const button = screen.getByRole("button", { name: "Mark ready to move" });
     fireEvent.click(button);
     expect(onHandoverReady).toHaveBeenCalledOnce();
   });

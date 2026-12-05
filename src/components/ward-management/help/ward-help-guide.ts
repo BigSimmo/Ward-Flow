@@ -148,7 +148,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
       },
       {
         job: "Record ED steps",
-        how: "On a patient, use Record examination, Record medically cleared and Mark handover ready.",
+        how: "On a patient, use Record examination, Record medically cleared and Mark ready to move.",
         go: "home",
       },
       {

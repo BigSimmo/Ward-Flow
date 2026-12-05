@@ -1,5 +1,6 @@
 "use client";
 
+import { PRINT_FOOT_PROTOTYPE_DOT } from "@/components/ward-management/ward-print-marks";
 import type { ReactNode } from "react";
 import { StatusGlyph, SrOnly, cx, tableClasses } from "@/components/wf";
 import { WardPrintFooter } from "@/components/ward-management/shell/ward-access";
@@ -166,9 +167,9 @@ export function EdPlacementPrintSheet({
     >
       <CensusPrintTitle id="ward-ed-placement-print-title" title="ED and placement" printedAt={printedAt} />
       <CensusPrintGroups sections={sections} renderRow={(row) => <ShortPrintRow key={row.key} row={row} />} />
-      <p data-census-short-foot>BedChart prototype · Synthetic data only</p>
+      <p data-census-short-foot>{PRINT_FOOT_PROTOTYPE_DOT}</p>
       {/* Item 39 (30 Nov 2026 rulings): this document prints alone, without the shell footer, so it carries its own "printed by, when" line. Names are not removed (D-83). */}
-      <WardPrintFooter clock24 />
+      <WardPrintFooter />
     </section>
   );
 }

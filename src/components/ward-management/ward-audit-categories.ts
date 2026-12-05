@@ -310,6 +310,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   SET_DISCHARGE_CRITERIA: "discharge",
   SET_STEP_DOWN_CANDIDATE: "discharge",
   MARK_WEEKEND_DISCHARGE_REVIEWED: "discharge",
+  MARK_STAY_ESCALATED: "discharge",
   RECORD_DISCHARGE_CHECK: "discharge",
   RECORD_DISCHARGE_DEPENDENCY: "discharge",
   RECORD_DISCHARGE_PLAN_CHANGE: "discharge",

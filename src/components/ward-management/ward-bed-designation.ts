@@ -27,10 +27,15 @@ export function numberedBedKind(unit: Unit, bedNumber: number): "locked" | "open
 }
 
 /** Keep the owner's open-first/locked-first allocation rule when a person chooses a number. */
-export function numberedBedKindRefusal(unit: Unit, bedNumber: number, secureBedNeeded: boolean): string | null {
+export function numberedBedKindRefusal(
+  unit: Unit,
+  bedNumber: number,
+  secureBedNeeded: boolean,
+  hasReadyOpenBed = true,
+): string | null {
   const kind = numberedBedKind(unit, bedNumber);
   if (kind === undefined) return "The numbered bed reservation is outside this ward.";
-  if (!secureBedNeeded && openBedsFree(unit) > 0 && kind === "locked")
+  if (!secureBedNeeded && hasReadyOpenBed && openBedsFree(unit) > 0 && kind === "locked")
     return "Choose an open bed first while open capacity remains.";
   if (secureBedNeeded && lockedBedsFree(unit) > 0 && kind === "open")
     return "Choose a locked bed first while locked capacity remains.";

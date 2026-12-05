@@ -264,13 +264,6 @@ function matchesQuery(bed: BedItem, query: string): boolean {
     .includes(needle);
 }
 
-/** Which pick a confirm belongs to, so a new pick never inherits the last one's question. */
-function pickKey(pick: BoardPick): string {
-  return pick.kind === "stay"
-    ? `stay:${pick.admissionId}`
-    : `${pick.kind}:${pick.kind === "movement" ? pick.movementId : pick.referralId}`;
-}
-
 /**
  * Ward page, Bed board (v10 build guide "Bed board tab: pods, corridor and one cell per bed, with
  * pick up and place"). Controlled: the ward screen holds what is picked up and dispatches the
@@ -315,8 +308,8 @@ export function WardBedBoard({
   );
 
   // The one confirm (WH8): the bed chosen for the current pick, asked before anything is sent.
-  const [confirm, setConfirm] = useState<{ key: string; bed: BedItem } | null>(null);
-  const confirming = picked && confirm?.key === pickKey(picked) ? confirm.bed : null;
+  const [confirm, setConfirm] = useState<{ pick: BoardPick; bed: BedItem } | null>(null);
+  const confirming = picked && confirm?.pick === picked ? confirm.bed : null;
   const sendRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!confirming) return;
@@ -328,7 +321,7 @@ export function WardBedBoard({
   function chooseBed(bed: BedItem) {
     const fromHere = picked?.kind === "stay" && picked.fromBed === Number(bed.bedNumber);
     if (picked && !fromHere && boardBedFits(beds, bed, picked, isMixed)) {
-      setConfirm({ key: pickKey(picked), bed });
+      setConfirm({ pick: picked, bed });
       return;
     }
     setConfirm(null);
@@ -339,12 +332,19 @@ export function WardBedBoard({
   const bedManagerReason = useEffectiveWardAccess().role === "bed_manager" ? BED_MANAGER_CANNOT_PLACE : undefined;
   const pickFor = (referral: WaitingReferral): BoardPick =>
     referral.kind === "movement"
-      ? { kind: "movement", movementId: referral.id, name: referral.name, secureBedNeeded: referral.secureBedNeeded }
+      ? {
+          kind: "movement",
+          movementId: referral.id,
+          name: referral.name,
+          umrn: referral.umrn,
+          secureBedNeeded: referral.secureBedNeeded,
+        }
       : {
           kind: "referral",
           referralId: referral.id,
           accepted: referral.accepted,
           name: referral.name,
+          umrn: referral.umrn,
           secureBedNeeded: referral.secureBedNeeded,
         };
   const waitChips = (
@@ -454,6 +454,7 @@ export function WardBedBoard({
       <div className={styles.confirm} role="group" aria-label="Confirm the bed" data-testid="ward-board-confirm">
         <span className={styles.confirmText}>
           <b>{question.ask}</b>
+          <span>{picked?.umrn ?? "UMRN not recorded"}</span>
           <span>{fitReason(confirming, picked!, isMixed)}</span>
         </span>
         <span className={styles.confirmActions}>

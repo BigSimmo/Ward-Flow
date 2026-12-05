@@ -461,7 +461,7 @@ describe("POST /api/session", () => {
     expect((await POST(post({ token: token(Math.floor(Date.now() / 1000)) }))).status).toBe(503);
   });
 
-  it("opens the public demo with the right code and pauses after too many wrong ones", async () => {
+  it("opens the public demo with the right code, pauses wrong ones after ten, and still opens with the right one (L1)", async () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("WARD_DEMO_CODE", "WARD-7Q4K-SYNTH");
@@ -474,7 +474,8 @@ describe("POST /api/session", () => {
     );
     for (let attempt = 0; attempt < 10; attempt += 1)
       expect((await POST(post({ demoCode: "WRONG" }, "192.0.2.30"))).status).toBe(401);
-    expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.30"))).status).toBe(429);
+    expect((await POST(post({ demoCode: "WRONG" }, "192.0.2.30"))).status).toBe(429);
+    expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.30"))).status).toBe(204);
   });
 
   it("counts wrong tries by a trusted hop's address, not a caller-written forwarded-for (A4-02)", async () => {
@@ -550,10 +551,10 @@ describe("POST /api/session", () => {
       expect((await POST(post({ demoCode: "WRONG" }, `10.0.${attempt >> 8}.${attempt & 255}`))).status).toBe(401);
     expect((await POST(post({ demoCode: "WRONG" }, "192.0.2.61"))).status).toBe(429);
     expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.60"))).status).toBe(204);
-    // The per-address limit still applies at the cap.
+    // L1: the per-address limit also pauses only wrong codes; the right one still opens.
     for (let attempt = 0; attempt < 9; attempt += 1)
       expect((await POST(post({ demoCode: "WRONG" }, "192.0.2.61"))).status).toBe(429);
-    expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.61"))).status).toBe(429);
+    expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.61"))).status).toBe(204);
   });
 
   it("checks the code before a full address table refuses, so the right code from a new address opens (M53)", async () => {

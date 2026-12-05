@@ -27,7 +27,7 @@ export const stageCopy: Record<MovementStage, { label: string; shortLabel: strin
   destination_review: { label: "Destination review", shortLabel: "Review" },
   accepted_awaiting_bed: { label: "Accepted, awaiting bed", shortLabel: "Accepted" },
   pulled: { label: "Bed pulled", shortLabel: "Pulled" },
-  handover_ready: { label: "Handover ready", shortLabel: "Handover ready" },
+  handover_ready: { label: "Ready to move", shortLabel: "Ready to move" },
   moving: { label: "Moving", shortLabel: "Moving" },
   arrived: { label: "Arrived", shortLabel: "Arrived" },
 };

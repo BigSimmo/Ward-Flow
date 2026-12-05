@@ -214,6 +214,7 @@ export function ReferralCoordinatorTop({
               )}
               <HeroBand
                 title="Beds ready"
+                fitPhone
                 // Audit three #57: the stamp says whose count is old, so it is not read against Capacity's time.
                 aside={updated === undefined ? undefined : `oldest ward count confirmed ${durMinutes(updated)} ago`}
                 testId="ward-referral-beds-ready"

@@ -117,7 +117,7 @@ describe("practice inside Help", () => {
   it("is off in the shared workspace and offers only Start training (feature 47)", () => {
     renderCard({ sharedOn: true });
     expect(screen.getByTestId("ward-help-practice-shared-off")).toHaveTextContent(
-      "Practice is off in the shared workspace, where every step is saved for everyone. Start training to practise on synthetic patients that nobody else sees.",
+      "Practice is off in the shared workspace, where every step is saved for everyone. Start training to practise on synthetic patients that nobody else sees. Training runs in this tab only.",
     );
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Start training"]);
     expect(screen.getByTestId("ward-help-training-start")).toBeInTheDocument();

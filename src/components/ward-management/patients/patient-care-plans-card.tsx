@@ -15,6 +15,7 @@ import {
   isoDateAsTyped,
   ListPicker,
   Segmented,
+  StateLine,
   TextInput,
   TimeField,
   WhoDoesThis,
@@ -23,7 +24,9 @@ import { GatedButton, permitFromRoleGate } from "@/components/ward-management/sh
 import { formatInstantWithDay, type Instant } from "../ward-clock";
 import type { WardFlowEvent, WardFlowRole } from "../ward-flow-events";
 import type { Patient } from "../ward-patients";
-import { uploadedFileLabel, uploadedFileTypeOf } from "../ward-uploaded-file";
+import { uploadedFileLabel } from "../ward-uploaded-file";
+import { checkChosenFile } from "../ward-file-check";
+import { FilePreviewButton } from "../ward-file-preview";
 import {
   CARE_PLAN_AGREED_BY_MAX,
   CARE_PLAN_CONTACT_NAME_MAX,
@@ -149,6 +152,9 @@ export function PatientCarePlansCard({
   const [reviewOnText, setReviewOnText] = useState("");
   const [hearingTimeText, setHearingTimeText] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  // The chosen file stays in this browser only so it can be previewed; the plan keeps its type and size.
+  const [chosenFile, setChosenFile] = useState<File | null>(null);
+  const [attachProblem, setAttachProblem] = useState<string | null>(null);
   const plan = currentCarePlan(patient.carePlans);
   const superseded = (patient.carePlans ?? []).filter((item) => item.status === "Superseded").length;
   const hearing = patient.tribunalHearing;
@@ -174,6 +180,8 @@ export function PatientCarePlansCard({
 
   function open(next: "plan" | "hearing") {
     setProblem(null);
+    setChosenFile(null);
+    setAttachProblem(null);
     setDraft(BLANK);
     setHearingDate("");
     setHearingTime("");
@@ -377,18 +385,35 @@ export function PatientCarePlansCard({
               <input
                 type="file"
                 className={styles.file}
+                accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
                 onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  // The name is read for its type and dropped (H-0049); the file itself is not kept.
-                  setDraft({
-                    ...draft,
-                    attachment:
-                      file && file.size > 0
-                        ? { fileType: uploadedFileTypeOf(file.name, file.type), sizeBytes: file.size }
-                        : undefined,
+                  const input = event.target;
+                  const file = input.files?.[0];
+                  setAttachProblem(null);
+                  if (!file) {
+                    setChosenFile(null);
+                    setDraft((current) => ({ ...current, attachment: undefined }));
+                    return;
+                  }
+                  // The type is read from the file's first bytes; the name is dropped (H-0049).
+                  void checkChosenFile(file).then((checked) => {
+                    if (!checked.ok) {
+                      setAttachProblem(checked.message);
+                      setChosenFile(null);
+                      setDraft((current) => ({ ...current, attachment: undefined }));
+                      input.value = "";
+                      return;
+                    }
+                    setChosenFile(file);
+                    setDraft((current) => ({
+                      ...current,
+                      attachment: { fileType: checked.fileType, sizeBytes: checked.sizeBytes },
+                    }));
                   });
                 }}
               />
+              {attachProblem ? <StateLine kind="error" compact title={attachProblem} /> : null}
+              {chosenFile ? <FilePreviewButton className={styles.previewButton} getBlob={() => chosenFile} /> : null}
             </Field>
             <div className={styles.actions}>
               <Button type="submit" size="sm" variant="pri">

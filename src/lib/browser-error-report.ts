@@ -51,6 +51,14 @@ function deskRole(storage: Pick<Storage, "getItem"> | undefined): string {
   }
 }
 
+/** The installed reporter, so a screen's crash panel can send the same name-free report (R8, 30 Nov 2026 audit). */
+let installedReport: ((thrown: unknown) => void) | null = null;
+
+/** Reports an error a crash panel caught. Does nothing until the reporter is installed (production only). */
+export function reportCaughtError(thrown: unknown): void {
+  installedReport?.(thrown);
+}
+
 type ClientErrorReport = { type: string; route: string; release: string; role: string };
 
 /** Listens for uncaught errors and rejections and reports each, rate-limited. Returns the clean-up. */
@@ -90,7 +98,9 @@ export function installBrowserErrorReport(
   const onRejection = (event: PromiseRejectionEvent) => report(event.reason);
   target.addEventListener("error", onError);
   target.addEventListener("unhandledrejection", onRejection);
+  installedReport = report;
   return () => {
+    if (installedReport === report) installedReport = null;
     target.removeEventListener("error", onError);
     target.removeEventListener("unhandledrejection", onRejection);
   };

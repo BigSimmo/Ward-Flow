@@ -171,6 +171,16 @@ describe("never-build drift guard", () => {
     for (const pattern of patterns) expect(copyHits(pattern), String(pattern)).toEqual([]);
   });
 
+  it("no copy suggests a clinical answer from what was typed (D-351, TGA every-feature test)", () => {
+    const patterns = [
+      /Suggested from (mental state|risk flags)/iu,
+      /\bConsider [A-G] or [A-G]\b/u,
+      /consider the earliest risk review/iu,
+      /Consider a follow-up contact/iu,
+    ];
+    for (const pattern of patterns) expect(copyHits(pattern), String(pattern)).toEqual([]);
+  });
+
   it("no copy says a person moves up the queue or shows first", () => {
     const pattern =
       /\bshows? first on\b|\bjumps? the queue\b|\bmoves? up the (queue|list)\b|\btop of the (priority |waiting )?(queue|list)\b/iu;

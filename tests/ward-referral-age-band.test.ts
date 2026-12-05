@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { referralAgeBand, YOUTH_UP_TO_24_NOTE } from "@/components/ward-management/referrals/referral-age-band";
+import {
+  ageBandCheck,
+  referralAgeBand,
+  YOUTH_UP_TO_24_NOTE,
+} from "@/components/ward-management/referrals/referral-age-band";
 
 // Finding 36 (Josh, 27 Oct 2026): the referral age band is prefilled from the date of birth,
 // read against the demo day. Synthetic dates only.
@@ -30,5 +34,21 @@ describe("referralAgeBand", () => {
     expect(referralAgeBand("", DEMO_DAY)).toBeNull();
     expect(referralAgeBand("not a date", DEMO_DAY)).toBeNull();
     expect(referralAgeBand("2030-01-01", DEMO_DAY)).toBeNull();
+  });
+});
+
+describe("ageBandCheck (24d)", () => {
+  it("gives the age and no mismatch when the chosen band is the record's band", () => {
+    expect(ageBandCheck("2008-08-16", DEMO_DAY, "Youth")).toEqual({ age: 17, recordBand: "Youth", mismatch: false });
+    expect(ageBandCheck("2008-08-16", DEMO_DAY, "")).toEqual({ age: 17, recordBand: "Youth", mismatch: false });
+  });
+
+  it("flags a chosen band that the date of birth does not give", () => {
+    expect(ageBandCheck("2008-08-16", DEMO_DAY, "Adult")?.mismatch).toBe(true);
+    expect(ageBandCheck("1950-01-01", DEMO_DAY, "Adult")).toMatchObject({ recordBand: "Older adult", mismatch: true });
+  });
+
+  it("says nothing without a usable date of birth", () => {
+    expect(ageBandCheck(undefined, DEMO_DAY, "Adult")).toBeNull();
   });
 });

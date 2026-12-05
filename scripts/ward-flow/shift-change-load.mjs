@@ -8,7 +8,12 @@
 // revision rises by exactly the number of first-time accepted saves, and a resent command replays.
 //
 //   WARD_TEST_DATABASE_URL=postgresql://...@127.0.0.1:55432/db node scripts/ward-flow/shift-change-load.mjs
-//     [--desks 100] [--savers 10] [--seconds 120] [--save-every 10] [--mib 1.5] [--out path.json]
+//     [--desks 100] [--savers 10] [--seconds 120] [--save-every 10] [--mib 1.5] [--incremental]
+//     [--max-read-503s 20] [--warm-up 5] [--seed 1618] [--storms 3] [--out path.json]
+//
+// To compare two builds like with like, run both with the same flags, desks, seed and storm count, and
+// compare the storm p50 and p95 (`reconnectStormMs`) and each storm's own figures (`reconnectStorms`):
+// one storm is too noisy to compare, and a reconnect right after a save is warm or cold by timing.
 //
 // The database URL must be loopback (it is migrated and written to). Never point it at a hosted database.
 import { fork } from "node:child_process";
@@ -29,6 +34,11 @@ const { values } = parseArgs({
     seconds: { type: "string", default: "120" },
     "save-every": { type: "string", default: "10" },
     mib: { type: "string", default: "1.5" },
+    incremental: { type: "boolean", default: false },
+    "max-read-503s": { type: "string", default: "20" },
+    "warm-up": { type: "string", default: "0" },
+    seed: { type: "string", default: "1618" },
+    storms: { type: "string", default: "3" },
     out: { type: "string" },
   },
 });
@@ -39,6 +49,21 @@ const desks = Number(values.desks);
 const savers = Math.min(Number(values.savers), desks);
 const seconds = Number(values.seconds);
 const saveEveryMs = Number(values["save-every"]) * 1000;
+const maxRead503s = Number(values["max-read-503s"]);
+if (!Number.isSafeInteger(maxRead503s) || maxRead503s < 1) throw new Error("Invalid read 503 limit");
+const warmUp = Number(values["warm-up"]);
+const seed = Number(values.seed);
+if (!Number.isFinite(warmUp) || warmUp < 0 || !Number.isSafeInteger(seed)) throw new Error("Invalid warm-up or seed");
+const stormCount = Number(values.storms);
+if (!Number.isSafeInteger(stormCount) || stormCount < 1 || stormCount > 20) throw new Error("Invalid storm count");
+
+function seededRandom(index) {
+  let state = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+}
 
 const percentile = (list, p) => {
   if (!list.length) return null;
@@ -57,20 +82,28 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const child = fork(server, ["--serve"], {
   env: { ...process.env, WARD_MEMORY_LOAD: JSON.stringify({ desks, bytes: Number(values.mib) * 1048576 }) },
 });
+process.once("exit", () => {
+  if (child.exitCode === null) child.kill();
+});
 const [first] = await once(child, "message");
 const base = `http://127.0.0.1:${first.port}`;
 const auth = (index) => ({ authorization: `Bearer desk-${index}`, "accept-encoding": "gzip" });
 
-async function read(index, since, context) {
+async function read(index, since, context, basis) {
   const started = performance.now();
-  const query = since ? `?since=${since}${context ? `&context=${context}` : ""}` : "";
-  const reply = await fetch(`${base}/v1/workspace${query}`, { headers: auth(index) });
+  const query = since ? `?since=${since}${context ? `&context=${context}` : ""}${basis ? `&basis=${basis}` : ""}` : "";
+  const reply = await fetch(`${base}/v1/workspace${query}`, {
+    headers: { ...auth(index), ...(values.incremental ? { accept: "application/json; ward-workspace-delta=1" } : {}) },
+  });
   const text = await reply.text();
   const ms = performance.now() - started;
-  if (!reply.ok) throw Object.assign(new Error(`read ${reply.status}`), { ms });
+  if (!reply.ok) throw Object.assign(new Error(`read ${reply.status}`), { ms, status: reply.status });
   const value = JSON.parse(text);
   return {
     ms,
+    bytes: Buffer.byteLength(text),
+    delta: Boolean(value.delta),
+    basis: value.basis ?? null,
     notModified: Boolean(value.notModified),
     revision: value.snapshot?.revision ?? value.revision,
     context: value.snapshot?.accessContext ?? null,
@@ -96,10 +129,15 @@ async function send(index, commandId, expectedRevision, unitId) {
 
 const stats = {
   polls: [],
+  changedPolls: [],
+  changedBytes: [],
+  deltas: [],
   fullReads: [],
   storm: [],
+  stormEach: Array.from({ length: stormCount }, () => []),
   saves: [],
   readErrors: 0,
+  read503s: 0,
   saveErrors: 0,
   conflicts: 0,
   accepted: 0,
@@ -109,36 +147,58 @@ const stats = {
 };
 const start = await read(0);
 const startRevision = start.revision;
+const warmed =
+  warmUp > 0
+    ? await Promise.all(
+        Array.from({ length: desks }, async (_, index) => {
+          await pause(index * 20);
+          return read(index);
+        }),
+      )
+    : [];
+if (warmUp > 0) await pause(warmUp * 1000);
 const units = ["rph-adult-secure"];
 const until = Date.now() + seconds * 1000;
-const stormAt = Date.now() + (seconds * 1000) / 2;
+// Several reconnect storms, evenly spread, so the figure is a spread and not one noisy sample.
+const startedAt = Date.now();
+const stormTimes = Array.from(
+  { length: stormCount },
+  (_, i) => startedAt + ((i + 1) * seconds * 1000) / (stormCount + 1),
+);
+const endedEarly = () => stats.read503s >= maxRead503s;
 
 async function poller(index) {
   await pause((index * POLL_MS) / desks);
-  let revision = null;
-  let context = null;
-  let fullAt = 0;
-  let stormed = false;
-  while (Date.now() < until) {
+  let { revision = null, context = null, basis = null } = warmed[index] ?? {};
+  let fullAt = warmed[index] ? Date.now() : 0;
+  let stormsDone = 0;
+  while (Date.now() < until && !endedEarly()) {
     try {
-      // Halfway through, every desk does what the browser's `online` handler does: read at once.
-      if (!stormed && Date.now() >= stormAt) {
-        stormed = true;
+      // At each storm time, every desk does what the browser's `online` handler does: read at once.
+      if (stormsDone < stormCount && Date.now() >= stormTimes[stormsDone]) {
         const result = await read(index);
         stats.storm.push(result.ms);
-        ({ revision, context } = result);
+        stats.stormEach[stormsDone].push(result.ms);
+        stormsDone += 1;
+        ({ revision, context, basis } = result);
         fullAt = Date.now();
       } else {
         // As the browser does: `since` every 3 s, and a whole read at least once a minute.
-        const result = await read(index, revision, Date.now() - fullAt < 60_000 ? context : null);
-        (result.notModified ? stats.polls : stats.fullReads).push(result.ms);
+        const poll = revision !== null && Date.now() - fullAt < 60_000;
+        const result = await read(index, poll ? revision : null, poll ? context : null, poll ? basis : null);
+        (result.notModified ? stats.polls : result.delta ? stats.deltas : stats.fullReads).push(result.ms);
+        if (poll && !result.notModified) {
+          stats.changedPolls.push(result.ms);
+          stats.changedBytes.push(result.bytes);
+        }
         if (!result.notModified) {
-          ({ revision, context } = result);
-          fullAt = Date.now();
+          ({ revision, context, basis } = result);
+          if (!result.delta) fullAt = Date.now();
         }
       }
     } catch (error) {
       stats.readErrors += 1;
+      if (error.status === 503) stats.read503s += 1;
       stats.lastError = String(error);
     }
     await pause(POLL_MS);
@@ -146,12 +206,13 @@ async function poller(index) {
 }
 
 async function saver(index) {
-  await pause(Math.random() * saveEveryMs);
+  const random = seededRandom(index);
+  await pause(random() * saveEveryMs);
   let count = 0;
-  while (Date.now() < until) {
+  while (Date.now() < until && !endedEarly()) {
     const commandId = randomUUID();
     let revision = (await read(index).catch(() => ({ revision: null }))).revision;
-    for (let attempt = 0; revision && attempt < 6; attempt++) {
+    for (let attempt = 0; revision && attempt < 6 && !endedEarly(); attempt++) {
       const result = await send(index, commandId, revision, units[count % units.length]).catch((error) => ({
         ms: 0,
         status: 0,
@@ -176,10 +237,10 @@ async function saver(index) {
       stats.saveErrors += 1;
       stats.lastError = `save ${result.status} ${JSON.stringify(result.body).slice(0, 120)}`;
       // Retain the command identity and back off with a spread, as the browser does.
-      await pause(500 * 2 ** attempt * (0.75 + Math.random() / 2));
+      await pause(500 * 2 ** attempt * (0.75 + random() / 2));
     }
     count += 1;
-    await pause(saveEveryMs * (0.75 + Math.random() / 2));
+    await pause(saveEveryMs * (0.75 + random() / 2));
   }
 }
 
@@ -193,19 +254,29 @@ const endRevision = (await read(0)).revision;
 child.send("stop");
 await once(child, "exit");
 
-const reads = stats.polls.length + stats.fullReads.length + stats.storm.length;
+const reads = stats.polls.length + stats.fullReads.length + stats.deltas.length + stats.storm.length;
 const report = {
   at: new Date().toISOString(),
   desks,
   savers,
   seconds: Math.round(elapsed),
   boardTargetMiB: Number(values.mib),
+  incremental: values.incremental,
+  warmUp,
+  seed,
+  storms: stormCount,
+  endedEarly: endedEarly(),
   readsPerSecond: Math.round((reads / elapsed) * 10) / 10,
   pollMs: summary(stats.polls),
+  changedPollMs: summary(stats.changedPolls),
+  changedPollBytes: summary(stats.changedBytes),
+  deltaMs: summary(stats.deltas),
   fullReadMs: summary(stats.fullReads),
   reconnectStormMs: summary(stats.storm),
+  reconnectStorms: stats.stormEach.map(summary),
   saveMs: summary(stats.saves),
   readErrors: stats.readErrors,
+  read503s: stats.read503s,
   saveErrors: stats.saveErrors,
   conflictsRetried: stats.conflicts,
   acceptedSaves: stats.accepted,

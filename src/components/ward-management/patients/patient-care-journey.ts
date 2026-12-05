@@ -104,7 +104,7 @@ export function patientCareJourney(input: CareJourneyInput): CareStep[] {
       state: stateOf(2),
       detail:
         movement?.stage === "handover_ready"
-          ? "Handover ready"
+          ? "Ready to move"
           : movement?.stage === "moving"
             ? "On the way"
             : undefined,

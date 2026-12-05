@@ -220,7 +220,11 @@ export function BedMapCards({
           const isOpen = isGroupOpen(group.service);
           const panelId = `capacity-map-${group.service.replace(/\W+/g, "-").toLowerCase()}`;
           return (
-            <section key={group.service} className={styles.mapGroup} aria-label={`${group.service} bed map`}>
+            <section
+              key={group.service}
+              className={styles.mapGroup}
+              aria-label={`${model.site ? `${model.site.code} site` : group.service} bed map`}
+            >
               {/* F-78: the service is a plain heading in words, no colour or badge. */}
               <h3 className={styles.mapGroupHead}>
                 <button
@@ -236,7 +240,9 @@ export function BedMapCards({
                     <ChevronRight strokeWidth={1.75} size={14} aria-hidden="true" />
                   )}
                   <span className={styles.mapGroupName}>
-                    <SpelledCodes text={group.service} />
+                    {/* L11-8 (4 Dec 2026): a site bed manager's map holds its own site's wards, so the group
+                        is titled by the site; "South Metro" is the region's figure on the rail. */}
+                    <SpelledCodes text={model.site ? `${model.site.code} site` : group.service} />
                   </span>
                   <span className={styles.muted}>{group.wards.length} wards</span>
                   <span className={styles.mapGroupFigures}>

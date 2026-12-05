@@ -423,19 +423,19 @@
 }
 
 .occupied {
-  background: var(--wf-data-3);
+  background: var(--wf-data-1);
 }
 
 .pulled {
-  background: repeating-linear-gradient(135deg, var(--wf-data-2) 0 2px, var(--wf-track) 2px 4px);
+  background: repeating-linear-gradient(135deg, var(--wf-data-1) 0 2px, var(--wf-track) 2px 4px);
 }
 
 .closed {
-  background: var(--wf-data-2);
+  background: var(--wf-data-closed);
 }
 
 .ready {
-  background: var(--wf-data-1);
+  background: var(--wf-data-ready);
 }
 
 .readyCount {

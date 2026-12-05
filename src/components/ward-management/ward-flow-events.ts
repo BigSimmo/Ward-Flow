@@ -10,6 +10,7 @@ import type {
   PlannedAdmissionReason,
 } from "@/components/ward-management/ward-admissions";
 import type { AdminDetailField, Gender, PatientId } from "@/components/ward-management/ward-patients";
+import type { EscortType } from "@/components/ward-management/ward-model-movement-parts";
 import type { ArchivePatientEvent } from "./ward-patient-archive";
 import type { DischargeReasonEvent } from "./ward-delayed-discharge";
 import type { PatientCarePlanEvent } from "./ward-patient-care-plan-events";
@@ -123,6 +124,7 @@ import type { RestrictivePracticeWardFlowEvent } from "@/components/ward-managem
 import type { LoopCheckWardFlowEvent } from "@/components/ward-management/loop-checks/ward-loop-checks";
 import type { ArrivalCheckEvent, ReleaseNoticeEvent } from "./ward-flow-release-notice-events";
 import type { RecordWardDiagnosisEvent } from "@/components/ward-management/ward-flow-diagnosis-events";
+import type { MarkStayEscalatedEvent } from "@/components/ward-management/ward-flow-stay-escalation-events";
 import type { MarkWeekendDischargeReviewedEvent } from "@/components/ward-management/ward-flow-weekend-review-events";
 // The role table lives in its own file (line cap, 18 Oct 2026), re-exported here.
 export { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
@@ -525,7 +527,7 @@ export type WardFlowEvent =
        * in `docs/ward-flow/fields-with-no-producer-2026-09-01.md`.
        */
       provider?: TransportProvider;
-      /** D-187 item 10: handover ready with fit to travel not recorded, and why. Never required. */
+      /** D-187 item 10: ready to move with fit to travel not recorded, and why. Never required. */
       exception?: TransportExceptionInput;
     }
   | { type: "TRANSPORT_ACCEPTED"; role: WardFlowRole; now: Instant; movementId: string }
@@ -957,6 +959,8 @@ export type WardFlowEvent =
       movementId: string;
       urgency: 1 | 2 | 3;
       reason?: UrgencyChangeReason; // Finding 15: recorded as `not_given` when absent
+      /** Clears a live urgent flag in the same save (one command, not two), for roles that may clear it. */
+      clearUrgentFlag?: true;
     }
   | {
       /**
@@ -1075,6 +1079,14 @@ export type WardFlowEvent =
        * pre-filled answer is the same defect moved into the UI where it looks like a default.
        */
       escortRequired: boolean;
+      /** Item 14: who escorts. Only with `escortRequired: true`; absent for no escort and for old callers. */
+      escortType?: EscortType;
+      /**
+       * Josh, 5 Dec 2026: a person confirmed the bed is still held. Needed only when the pull time
+       * limit has passed; the booking form asks for the tick and sets it. Nothing releases a pull
+       * on its own (D-336).
+       */
+      bedStillHeldConfirmed?: boolean;
       /**
        * THE CLAIM A `ward` BOOKER MAKES ABOUT ITSELF — owner ruling WLQ-11 (2026-09-15), added so
        * `CANCEL_TRANSPORT` can later tell the booking ward from any other. Same claim-not-proof
@@ -1442,6 +1454,8 @@ export type WardFlowEvent =
        * not asked, `false` when it was left unticked. The reducer stores it as given.
        */
       psychiatristAuthorised?: boolean;
+      /** Item 15: the advisory tick that the carer or nominated person was told. Never a gate. */
+      carerTold?: boolean;
     }
   | {
       /**
@@ -2715,6 +2729,8 @@ export type WardFlowEvent =
   | RecordWardDiagnosisEvent
   // Feature 14 (9 Nov 2026): the weekend discharge review tick; item 4 (11 Nov 2026): Chief Psychiatrist notified.
   | MarkWeekendDischargeReviewedEvent
+  // 22d (4 Dec 2026): one tap records a delayed discharge escalated to a role.
+  | MarkStayEscalatedEvent
   | import("./ward-flow-under-18-events").ChiefPsychiatristNotifiedEvent
   | import("./ward-flow-referral-ask-events").ReferralAskEvent
   // Closing-the-loop (package E): return requested vs home service agreed; an on-call directory entry checked now.
@@ -2857,7 +2873,7 @@ export type WardFlowEvent =
   | {
       /**
        * Takes back the newest ED board step on this movement or referral: arrived in the
-       * department, examination, medical clearance, transport need or handover ready.
+       * department, examination, medical clearance, transport need or ready to move.
        */
       type: "UNDO_ED_STEP";
       role: WardFlowRole;

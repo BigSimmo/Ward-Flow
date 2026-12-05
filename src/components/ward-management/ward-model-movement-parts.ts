@@ -189,17 +189,55 @@ export type TransportExceptionReason = (typeof TRANSPORT_EXCEPTION_REASONS)[numb
 export type TransportException = {
   at: Instant;
   by: WardFlowRole;
-  /** D-187 item 10: "handover_ready" records fit to travel open at Mark handover ready. */
+  /** D-187 item 10: "handover_ready" records fit to travel open at Mark ready to move. */
   step: "booked" | "handover_ready" | "collected" | "arrived";
   gaps: TransportExceptionGap[];
   reason: TransportExceptionReason;
 };
+
+/**
+ * Item 14 (37a, Josh approved 4 Dec 2026): who escorts the patient. The booking picker is None,
+ * Nurse, Security, Nurse and security, Police (WA road transport policy for mental health
+ * consumers). `none` is never stored as a type: it is `escortRequired: false`.
+ */
+export const ESCORT_TYPES = ["nurse", "security", "nurse_and_security", "police"] as const;
+export type EscortType = (typeof ESCORT_TYPES)[number];
+
+export const ESCORT_TYPE_LABELS: Record<EscortType, string> = {
+  nurse: "Nurse",
+  security: "Security",
+  nurse_and_security: "Nurse and security",
+  police: "Police",
+};
+
+/**
+ * The escort in words, for every place that showed yes or no. A booking made before the picker
+ * existed has `escortRequired: true` and no type: it reads "Escort required" (the type was never
+ * recorded, and is not guessed). No type and not required is "No escort".
+ */
+export function escortText(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
+  if (job?.escortRequired !== true) return "No escort";
+  return job.escortType === undefined ? "Escort required" : `${ESCORT_TYPE_LABELS[job.escortType]} escort`;
+}
+
+/** The escort as a value beside the label "Escort": Not required, Required (old booking), Nurse, Police... */
+export function escortValue(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
+  if (job?.escortRequired !== true) return "Not required";
+  return job.escortType === undefined ? "Required" : ESCORT_TYPE_LABELS[job.escortType];
+}
+
+/** A short tag for a job row: "Escort" for an old booking, otherwise "Nurse escort", "Police escort"... */
+export function escortBadge(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
+  return job?.escortRequired === true && job.escortType !== undefined ? escortText(job) : "Escort";
+}
 
 export type TransportJob = {
   id: string;
   /** From `TRANSPORT_PROVIDERS`. Never free text — see that list's own doc comment. */
   provider: TransportProvider;
   escortRequired: boolean;
+  /** Who escorts, when an escort is required. Absent on bookings made before the picker (item 14). */
+  escortType?: EscortType;
   bookedByRole?: WardFlowRole;
   bookedByUnitId?: string;
   /**
@@ -318,6 +356,8 @@ export type TransportJob = {
   collectedAt?: Instant;
   arrivedAt?: Instant;
   cancelledAt?: Instant;
+  /** The destination at cancellation, before the movement may drop its acceptance. */
+  cancelledDestinationUnitId?: string;
   /**
    * WLQ-38 (owner, 2026-09-15): `STOP_TRANSPORT` stops a journey AFTER the patient has been
    * collected, which `CANCEL_TRANSPORT` refuses to do ("the patient has departed"). These fields
@@ -458,11 +498,7 @@ export type UnwindRecord = {
   transportId?: string;
   /** CAD or dispatch tracking number for a cancelled transport job. */
   cadNumber?: string;
-  /**
-   * Which ward's acceptance was withdrawn — populated only for `"acceptance_withdrawn"`, parallel
-   * to `transportId` above. `WITHDRAW_ACCEPTANCE` clears `Movement.acceptedUnitId` in the same
-   * update, so nothing else on the record would say who it used to be without this field.
-   */
+  /** The ward affected by this unwind. For a cancelled job, its destination when it was cancelled. */
   unitId?: string;
 };
 

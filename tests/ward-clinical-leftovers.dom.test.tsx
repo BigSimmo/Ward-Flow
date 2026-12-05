@@ -34,8 +34,8 @@ import { TRANSPORT_EXCEPTION_GAP_LABELS } from "@/components/ward-management/war
  * The held clinical PR's leftover items (13 Nov 2026), driven through the real screens on the
  * synthetic seed:
  * - The officer's Needs transport row reads the one paperwork rule's words, not "No Form 4A recorded".
- * - The officer's job names a Mark handover ready exception "Handover ready", not "Booked".
- * - The redesigned ED board's Handover ready asks for the fit to travel reason, as the live board does
+ * - The officer's job names a Mark ready to move exception "Ready to move", not "Booked".
+ * - The redesigned ED board's Ready to move asks for the fit to travel reason, as the live board does
  *   (D-187 item 10: asked every time when no medical clearance is recorded; never a block).
  * - The ward page's footer names the sample observation mix.
  */
@@ -56,7 +56,7 @@ function heldBedWithoutOrder(): Movement {
 }
 
 describe("Needs transport names the paperwork gap in the one rule's words", () => {
-  it("keeps an expired pull visible and prevents recording transport until renewed", () => {
+  it("keeps an expired pull visible and still lets recording start, with a note that the bed hold is confirmed in the form (Josh, 5 Dec 2026)", () => {
     const movement = { ...heldBedWithoutOrder(), pullExpiresAt: NOW_ANCHOR };
     const onLog = vi.fn();
     const card = (now: number, record: Movement) => (
@@ -77,13 +77,13 @@ describe("Needs transport names the paperwork gap in the one rule's words", () =
     const button = () => screen.getByTestId(`ward-officer-log-booking-${movement.id}`);
     expect(button()).toBeEnabled();
     view.rerender(card(NOW_ANCHOR + 1, movement));
-    expect(button()).toHaveAttribute("aria-disabled", "true");
-    expect(button()).toHaveAccessibleDescription(/receiving ward or bed coordinator to review the reservation/);
-    fireEvent.click(button());
-    expect(onLog).not.toHaveBeenCalled();
-    view.rerender(card(NOW_ANCHOR + 1, { ...movement, pullExpiresAt: NOW_ANCHOR + 61 }));
+    expect(button()).not.toHaveAttribute("aria-disabled");
+    expect(button()).toHaveAccessibleDescription(/Pull time limit passed. You confirm the bed is still held/);
     fireEvent.click(button());
     expect(onLog).toHaveBeenCalledWith(movement.id);
+    // A current pull carries no such note.
+    view.rerender(card(NOW_ANCHOR + 1, { ...movement, pullExpiresAt: NOW_ANCHOR + 61 }));
+    expect(button()).not.toHaveAccessibleDescription(/Pull time limit passed/);
   });
 
   it("shows the transport order label, never a form number", () => {
@@ -108,7 +108,7 @@ describe("Needs transport names the paperwork gap in the one rule's words", () =
   });
 });
 
-/** Books WF-011 and marks it handover ready with a recorded fit to travel exception. */
+/** Books WF-011 and marks it ready to move with a recorded fit to travel exception. */
 function SetUpHandoverException({ id }: { id: string }) {
   const { dispatch } = useWardFlow();
   return (
@@ -159,7 +159,7 @@ function Probe({ id }: { id: string }) {
 }
 
 describe("a transport exception names its own step on the officer's job", () => {
-  it("reads Handover ready for the Mark handover ready exception and Booked for the booking's", async () => {
+  it("reads Ready to move for the Mark ready to move exception and Booked for the booking's", async () => {
     const id = "WF-011";
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -181,7 +181,7 @@ describe("a transport exception names its own step on the officer's job", () => 
     const rows = screen.getAllByTestId(`ward-officer-exception-${id}`).map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatch(/^Booked /u);
-    expect(rows[1]).toMatch(/^Handover ready /u);
+    expect(rows[1]).toMatch(/^Ready to move /u);
     expect(rows[1]).toContain("Paper copy sighted");
   });
 
@@ -198,7 +198,7 @@ describe("a transport exception names its own step on the officer's job", () => 
     const rows = screen.getAllByTestId("ward-patient-transport-exception").map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatch(/^Booked /u);
-    expect(rows[1]).toMatch(/^Handover ready /u);
+    expect(rows[1]).toMatch(/^Ready to move /u);
   });
 });
 
@@ -254,7 +254,7 @@ describe("A9-20(a): the patient page reads a referral waiting for triage", () =>
   });
 });
 
-describe("the redesigned ED board asks for the fit to travel reason at Handover ready", () => {
+describe("the redesigned ED board asks for the fit to travel reason at Ready to move", () => {
   function BookOnly({ id }: { id: string }) {
     const { dispatch } = useWardFlow();
     return (
@@ -262,7 +262,7 @@ describe("the redesigned ED board asks for the fit to travel reason at Handover 
         type="button"
         data-testid="setup-book"
         onClick={() => {
-          // The board's next step is Handover ready once the examination is recorded and the job booked.
+          // The board's next step is Ready to move once the examination is recorded and the job booked.
           dispatch({
             type: "RECORD_EXAMINATION",
             role: "ed",
@@ -288,7 +288,7 @@ describe("the redesigned ED board asks for the fit to travel reason at Handover 
     );
   }
 
-  it("opens the reason dialog from the row's next step, then records handover ready with the reason", () => {
+  it("opens the reason dialog from the row's next step, then records ready to move with the reason", () => {
     const id = "WF-011";
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -300,7 +300,7 @@ describe("the redesigned ED board asks for the fit to travel reason at Handover 
     fireEvent.click(screen.getByTestId("setup-book"));
     expect(screen.getByTestId("probe-rejections")).toHaveTextContent("0");
     const next = screen.getByTestId(`ward-ed-next-${id}`);
-    expect(next).toHaveTextContent("Handover ready");
+    expect(next).toHaveTextContent("Ready to move");
     fireEvent.click(next);
     const dialog = screen.getByTestId(`ward-ed-handover-check-${id}`);
     expect(dialog).toHaveTextContent("Fit to travel not recorded");
@@ -309,7 +309,7 @@ describe("the redesigned ED board asks for the fit to travel reason at Handover 
     fireEvent.change(screen.getByTestId(`ward-ed-handover-check-${id}-reason`), {
       target: { value: "treating_team_confirmed" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mark handover ready, record reason" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark ready to move, record reason" }));
     expect(screen.getByTestId("probe-stage")).toHaveTextContent("handover_ready");
     expect(screen.getByTestId("probe-exceptions")).toHaveTextContent(
       "handover_ready:fit_to_travel_missing:treating_team_confirmed",

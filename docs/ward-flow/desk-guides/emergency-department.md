@@ -17,7 +17,7 @@ holds **New referral**.
 1. **New referral.** Press **New referral** in the header, or on the board. The form opens at once:
    choose one or more destinations, fill it in and send it.
 2. **Record ED steps.** On a patient, use **Record examination**, **Record medically cleared** and
-   **Mark handover ready**.
+   **Mark ready to move**.
 3. **Legal paperwork.** Use **Change legal status** and **Mark Form 1A received**. Type any end time
    from the paper form. The app never works it out.
 4. **Transport.** Once a bed is pulled for your patient, open the row's actions and choose

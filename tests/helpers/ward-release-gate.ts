@@ -45,8 +45,15 @@ export async function expectAccessible(page: Page, testInfo: TestInfo, step: str
   };
   await waitForAccessibleReadiness(page);
   const { results, blocking } = await scan();
+  // WebKit cannot capture a bitmap taller or wider than 32,767 physical pixels.
+  // Long synthetic downtime reports still receive the full-page accessibility scan above.
+  const fullPage = await page.evaluate(
+    () =>
+      Math.max(document.documentElement.scrollHeight, document.documentElement.scrollWidth) * devicePixelRatio <=
+      32_767,
+  );
   await testInfo.attach(`screen: ${step}`, {
-    body: await page.screenshot({ fullPage: true, animations: "disabled" }),
+    body: await page.screenshot({ fullPage, animations: "disabled" }),
     contentType: "image/png",
   });
   // For a contrast failure, record what the browser itself reports for each flagged element and its

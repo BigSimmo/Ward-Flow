@@ -128,6 +128,12 @@ const ALLOWED: readonly Allowed[] = [
   },
   { file: "discharges/discharge-chart-days.ts", expr: "12 * 60", n: 1, why: "noon, used to label a chart day" },
   {
+    file: "discharges/discharge-goal-counts.ts",
+    expr: "11 * 60",
+    n: 1,
+    why: "the guidance's 'left by 11:00' count of recorded times; it sets no target and raises no alert (D-339 smalls)",
+  },
+  {
     file: "discharges/discharge-service-hours.ts",
     expr: "12 * 60",
     n: 1,
@@ -410,10 +416,10 @@ const ALLOWED: readonly Allowed[] = [
     why: "software: milliseconds past the server's board minute; 2 minutes or more is not trusted and the last phase is kept (L1, D-210)",
   },
   {
-    file: "ward-shared-access.tsx",
-    expr: "2 * SHARED_REFRESH_MS",
+    file: "ward-shared-stale-limit.ts",
+    expr: "5 * SHARED_REFRESH_MS",
     n: 1,
-    why: "software: shared data is stale after two missed refreshes",
+    why: "software: one observed read cycle is capped at five refreshes, so one long outage cannot hide the next (engine item 9)",
   },
   {
     file: "ward-shared-save-status.tsx",

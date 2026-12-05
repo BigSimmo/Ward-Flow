@@ -883,7 +883,7 @@
 }
 
 /* Up to about 2700 px only the first delay cause fits under the ED waits; a 4K TV has room for all. */
-@container (min-width: 90rem) and (max-width: 170rem) {
+@container (min-width: 60rem) and (max-width: 170rem) {
   .panels[data-layout="meeting"]:has(> [data-area="brief"]) [data-fit="full"] {
     display: none;
   }
@@ -993,6 +993,16 @@
     grid-template-areas:
       "main fit waits"
       "delays brief brief";
+    /* Group 3 check (5 Dec 2026): tighter rows and panels so the laptop layout is not much taller than the screen. */
+    gap: calc(var(--tv-gap) * 0.6);
+  }
+
+  .panels[data-layout="meeting"]:has(> [data-area="brief"]) .table :is(th, td) {
+    padding-block: calc(var(--wf-s-2) * 0.5);
+  }
+
+  .panels[data-layout="meeting"]:has(> [data-area="brief"]) > .panel {
+    padding-block: calc(var(--tv-gap) * 0.6);
   }
 
   .panels[data-layout="meeting"]:has(> [data-area="brief"]) > [data-area="main"] {
@@ -1021,17 +1031,18 @@
   .panel[data-area="brief"] dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--tv-gap);
-    row-gap: calc(var(--tv-gap) * 0.75);
+    row-gap: calc(var(--tv-gap) * 0.4);
   }
 
+  /* The Brief keeps its 1920 reading size (25 px lines, 20 px labels) on a smaller screen instead of
+   * shrinking with the width (group 3 check, 5 Dec 2026); the rest of the screen is tightened to pay for it. */
   .panel[data-area="brief"] dd {
-    font-size: calc(var(--tv-row) * 1.15);
-    line-height: 1.35;
+    font-size: max(calc(var(--tv-row) * 1.15), calc(var(--wf-fs-20) * 1.25));
+    line-height: 1.2;
   }
 
   .panel[data-area="brief"] dt {
-    /* 12 px floor (O-15.1): --tv-row floors at 15 px, so 0.7 × 15 px is 10.5 px without max(). */
-    font-size: max(var(--wf-fs-12), calc(var(--tv-row) * 0.7));
+    font-size: max(var(--wf-fs-12), calc(var(--tv-row) * 0.7), var(--wf-fs-20));
   }
 }
 

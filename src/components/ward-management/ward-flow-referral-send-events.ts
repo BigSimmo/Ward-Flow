@@ -1,3 +1,6 @@
+import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
+import { officerTransportCancellationAbout } from "./ward-transport-cancellation";
+import { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
 import { movementWaitsForBed } from "@/components/ward-management/ward-eligibility";
 import { sharedReadyLookup } from "@/components/ward-management/ward-shared-ready";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
@@ -724,7 +727,7 @@ export function reduceReferralSendEvent(
             noticeCount++,
             "transport_cancelled_officer",
             { role: "officer" },
-            { movementId: movement.id },
+            officerTransportCancellationAbout(movement, state.admissions, acceptingUnitId),
             `Transport for ${movement.id} was cancelled (referred to a community team instead); no bed is pulled and nothing has been rebooked.`,
           ),
         );
@@ -1091,7 +1094,7 @@ export function reduceReferralSendEvent(
               noticeCount++,
               "transport_cancelled_officer",
               { role: "officer" },
-              { movementId: movement.id, unitId: acceptingUnitId },
+              officerTransportCancellationAbout(movement, state.admissions, acceptingUnitId),
               `Transport for ${movement.id} was cancelled: referral was revoked by ${revokedByCoordinator ? "coordinator" : "referrer"}.`,
             ),
           );
@@ -1140,7 +1143,7 @@ export function reduceReferralSendEvent(
             noticeCount++,
             "transport_cancelled_officer",
             { role: "officer" },
-            { movementId: movement.id },
+            officerTransportCancellationAbout(movement, state.admissions, movement.acceptedUnitId),
             `Transport for ${movement.id} was cancelled: referral was withdrawn by the ${actorLabel}.`,
           ),
         );
@@ -1281,8 +1284,18 @@ export function reduceReferralSendEvent(
       }
       // Nothing auto-allocates: this records who changed the tier, when and why, and never
       // re-sorts, re-suggests or re-refers (Global Constraint 3, spec D2).
+      // `clearUrgentFlag` makes "clear the flag, then set the tier" one save: both land or neither.
+      // Only a role that may clear the flag on its own may do it here (never wider than that event).
+      if (event.clearUrgentFlag === true) {
+        if (!EVENT_ROLE.CLEAR_MOVEMENT_URGENT_FLAG.includes(event.role)) {
+          return reject(state, event, `this role may not clear the urgent flag on movement ${movement.id}`);
+        }
+        if (!movement.flaggedUrgent) return reject(state, event, `movement ${movement.id} is not flagged urgent`);
+      }
+      const unflagged =
+        event.clearUrgentFlag === true ? movementWithUrgentFlagCleared(movement, event.now, event.role) : movement;
       const updated: Movement = {
-        ...movement,
+        ...unflagged,
         urgency: event.urgency,
         urgencyChanges: [
           ...movement.urgencyChanges,

@@ -18,7 +18,7 @@ One ward's beds, who is coming and going, and the decisions due this shift.
 10. The toolbar. Open on TV opens a read only screen for the ward's TV. More, beside it, holds Notices, Shift brief and Ward handover.
 11. Place or move. Opens the bed board to place a patient in a bed or move one. The count says how many wait to be placed.
 12. Bed figures. Ready, pulled, closed and occupied beds, with when the ward last confirmed them.
-13. Coming and going. Arrivals today and the patients due to leave, past their date first.
+13. Movements. Arrivals today and the patients due to leave, past their date first.
 
 ## On a phone
 

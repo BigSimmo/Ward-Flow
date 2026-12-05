@@ -28,7 +28,7 @@ export function ownCommandReceipt(value: unknown): OwnCommandReceipt | null {
   if (
     !["accepted", "partly", "refused"].includes(String(raw.outcome)) ||
     !Number.isSafeInteger(raw.commandRevision) ||
-    Number(raw.commandRevision) < 1
+    Number(raw.commandRevision) < (raw.outcome === "refused" ? 0 : 1)
   )
     throw new Error("The change could not be checked");
   const result: OwnCommandReceipt = {

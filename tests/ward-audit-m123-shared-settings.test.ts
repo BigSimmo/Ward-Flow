@@ -113,15 +113,20 @@ describe.each(SETTINGS)("M123 $label ($key)", ({ key, bounds }) => {
 
   it("is refused for a coordinator who is not statewide", () => {
     const world = seedWorld(at);
+    const baseConfiguration = world.state.configuration;
+    const changed = changedValue(key, bounds, baseConfiguration);
     const event = {
       type: "SET_CONFIGURATION",
       role: "coordinator",
       now: NOW,
-      payload: { ...world.state.configuration, [key]: changedValue(key, bounds, world.state.configuration) },
+      payload: { ...baseConfiguration, [key]: changed },
+      baseConfiguration,
     };
     expect(commandRefusal(world, north, event, at)).toBe("Only the statewide coordinator may change global settings.");
     expect(commandRefusal(world, statewide, event, at)).toBeNull();
-    expect(applyCommand(world, event, at).outcome).toBe("accepted");
+    const result = applyCommand(world, event, at);
+    expect(result.outcome).toBe("accepted");
+    expect(result.world.state.configuration[key]).toBe(changed);
   });
 
   it("writes one audit row with the old and new value", () => {

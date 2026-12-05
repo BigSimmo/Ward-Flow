@@ -1354,6 +1354,25 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   [
     1,
     (state, random) => {
+      // 22d: prefer a stay already past its escalation point, so the tap is accepted now and then.
+      const late = state.admissions.filter(
+        (admission) =>
+          admission.state === "occupied" &&
+          admission.expectedDischargeAt !== null &&
+          currentNow > admission.expectedDischargeAt + 72 * 60,
+      );
+      const stay = late.length > 0 && chance(random, 0.8) ? pick(random, late) : stayFor(state, random, occupied);
+      return {
+        type: "MARK_STAY_ESCALATED",
+        admissionId: id(stay),
+        actingUnitId: stay?.unitId ?? MISSING_ID,
+        escalatedTo: pick(random, ["bed_manager", "executive", "coordinator"] as const),
+      };
+    },
+  ],
+  [
+    1,
+    (state, random) => {
       const stay = stayFor(state, random, occupied);
       return {
         type: "RECORD_CHIEF_PSYCHIATRIST_NOTIFIED",
@@ -2881,6 +2900,12 @@ function withEdSourceRole(draft: Draft): Draft {
 let currentPullRoute = false;
 
 const ALL_BUILDERS = [...BUILDERS, ...MORE_BUILDERS];
+
+/**
+ * L15-3: the builders' weights, in order. A builder added late must have weight 0 and sit last, or
+ * every seed's random stream shifts; the fuzz order test reads this.
+ */
+export const FUZZ_BUILDER_WEIGHTS: readonly number[] = ALL_BUILDERS.map(([weight]) => weight);
 
 const TOTAL_WEIGHT = ALL_BUILDERS.reduce((sum, [weight]) => sum + weight, 0);
 

@@ -30,7 +30,7 @@ const GROUP_TERMS: readonly (readonly string[])[] = [
     "Referred",
     "Review",
     "Accepted",
-    "Handover ready",
+    "Ready to move",
     "Moving",
     "Arrived",
     "Held up",

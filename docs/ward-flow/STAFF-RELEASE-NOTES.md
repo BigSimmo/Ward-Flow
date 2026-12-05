@@ -1,11 +1,19 @@
 # BedChart: what's new for staff
 
-<!-- last-checked: 2026-11-03 -->
+<!-- last-checked: 2026-12-04 -->
 
 Plain-English notes on what changed on screen, for the clinicians and staff testing BedChart.
 Newest first. The [desk guides](desk-guides/README.md) show each desk's steps in full.
 
 _BedChart is a prototype on synthetic data. Not for real patients._
+
+## December 2026
+
+- When sending a full referral, select the known risks or choose **No known risks**.
+- After downtime, staff can enter when an arrival actually happened from the board, movement drawer or patient page. The ward bed drawer also accepts the original discharge time.
+- On a phone, the downtime pack lists each bed and its recorded legal status. An empty legal status is labelled **Legal status not recorded**.
+
+These changes are in the merged build. The [status page](STATUS.md) records which revision reached the hosted prototype.
 
 ## New name, 16 November 2026
 

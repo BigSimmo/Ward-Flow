@@ -194,6 +194,7 @@ export function subjectId(event: WardFlowEvent): string {
     case "SET_STEP_DOWN_CANDIDATE":
     case "RECORD_WARD_DIAGNOSIS":
     case "MARK_WEEKEND_DISCHARGE_REVIEWED":
+    case "MARK_STAY_ESCALATED":
     case "RECORD_CHIEF_PSYCHIATRIST_NOTIFIED":
     case "RECORD_DISCHARGE_CHECK":
     case "RECORD_FOLLOW_UP_REPLY":

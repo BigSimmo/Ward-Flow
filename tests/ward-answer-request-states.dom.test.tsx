@@ -1,7 +1,8 @@
 // Ward answer redesign (Josh, 31 Oct 2026). With nothing to answer, the Bed request panel is one
 // line and "Only a ready bed can take a request" is said to screen readers only; with a request
-// open, the sentence shows under the census. Dabakarn (rph-adult-secure) has no request in the
-// synthetic world, so the open state copies a synthetic request onto it. Synthetic data only.
+// open, the sentence shows under the census. Dabakarn (rph-adult-secure) is seeded with one waiting
+// request (D-347, 4 Dec 2026), so the empty state takes it away and the open state copies a synthetic
+// request onto it. Synthetic data only.
 import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +27,15 @@ const REASON = "Only a ready bed can take a request.";
 const waitingOn = (movement: Movement, unitId: string) =>
   isOpen(movement) && movement.stage === "destination_review" && movement.referredUnitIds.includes(unitId);
 
+/** The seeded world with no request waiting on this ward: the demo's own waiting request is taken off it. */
+function withoutRequestHere(movements: Movement[]): Movement[] {
+  return movements.map((movement) =>
+    waitingOn(movement, WARD_ID)
+      ? { ...movement, referredUnitIds: movement.referredUnitIds.filter((id) => id !== WARD_ID) }
+      : movement,
+  );
+}
+
 /** Adds one synthetic request waiting on this ward, copied from a request waiting on another. */
 function withRequestHere(movements: Movement[]): Movement[] {
   const source = movements.find(
@@ -40,7 +50,7 @@ function Harness({ adjust, children }: { adjust: (movements: Movement[]) => Move
   return <WardFlowOverride value={{ ...state, movements: adjust(state.movements) }}>{children}</WardFlowOverride>;
 }
 
-function renderAnswer(adjust: (movements: Movement[]) => Movement[] = (movements) => movements) {
+function renderAnswer(adjust: (movements: Movement[]) => Movement[] = withoutRequestHere) {
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <Harness adjust={adjust}>
@@ -72,7 +82,7 @@ describe("ward answer: the Bed request panel and the census reason follow whethe
   });
 
   it("with a request open, shows the census reason under the squares", () => {
-    renderAnswer(withRequestHere);
+    renderAnswer((movements) => withRequestHere(withoutRequestHere(movements)));
     expect(screen.getByTestId(`ward-incoming-${SYNTHETIC_ID}`)).toBeInTheDocument();
     expect(screen.queryByTestId("ward-answer-all-answered")).not.toBeInTheDocument();
 

@@ -360,18 +360,23 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-344](#d-344-move-the-privacy-navigation-entry-to-about-or-settings-3-december-2026)                                                                                   | Move the Privacy navigation entry to About or Settings                                                        | Active, design approval pending                  |
 | [D-345](#d-345-require-a-reason-for-late-post-downtime-seclusion-and-restraint-entries-3-december-2026)                                                                  | Require a reason for late post-downtime seclusion and restraint entries                                       | Active                                           |
 | [D-346](#d-346-approve-the-phone-downtime-pack-and-raise-the-test-discovery-minimum-4-december-2026)                                                                     | Approve the phone downtime pack and raise the test discovery minimum                                          | Active                                           |
+| [D-347](#d-347-build-the-approved-audit-findings-and-joshs-4-december-card-answers-on-the-rest-4-december-2026)                                                          | Build the approved audit findings, and Josh's 4 December card answers on the rest                             | Active                                           |
+| [D-348](#d-348-mental-health-delay-reasons-the-mental-health-act-rows-and-the-release-guards-held-for-a-summary-4-december-2026)                                         | Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary            | Active                                           |
+| [D-349](#d-349-release-guard-and-shared-device-help-decisions-4-december-2026)                                                                                           | Release guard and shared-device Help decisions                                                                | Active                                           |
+| [D-350](#d-350-wording-fixes-approved-and-the-rollback-check-fix-4-december-2026)                                                                                        | Wording fixes approved, and the rollback check fix                                                            | Active                                           |
+| [D-351](#d-351-triage-form-suggestions-removed-for-the-tga-exclusions-5-december-2026)                                                                                   | Triage form suggestions removed for the TGA exclusions                                                        | Active                                           |
+| [D-352](#d-352-twelve-screen-changes-approved-and-handover-ready-renamed-ready-to-move-4-december-2026)                                                                  | Twelve screen changes approved, and "Handover ready" renamed "Ready to move"                                  | Active                                           |
+| [D-353](#d-353-escort-type-everywhere-start-leave-link-opens-once-28-day-triage-value-retired-5-december-2026)                                                           | Escort type everywhere, Start leave link opens once, 28-day triage value retired                              | Active                                           |
+| [D-354](#d-354-legal-form-bug-fixes-from-the-13-november-trace-4-december-2026)                                                                                          | Legal-form bug fixes from the 13 November trace                                                               | Active                                           |
+| [D-355](#d-355-rulings-from-the-audit-of-recent-changes-4-and-5-december-2026)                                                                                           | Rulings from the audit of recent changes                                                                      | Active                                           |
+| [D-356](#d-356-approved-build-queue-items-built-5-december-2026)                                                                                                         | Approved build queue items built                                                                              | Active                                           |
+| [D-357](#d-357-duration-columns-right-align-and-the-archive-plan-grows-5-december-2026)                                                                                  | Duration columns right-align, and the archive plan grows                                                      | Active                                           |
 
 ---
 
 ## D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)
 
-- **Date:** 25 September 2026. **Decided by:** Josh.
-- **Decision:** All Ward Flow work lives on Josh's own computer, in
-  `D:\Worktrees\Database\ward-lead` and worktrees made from it. No GitHub repository is linked.
-  Nothing is pushed, and no pull request is opened, unless Josh asks.
-- **Why:** The ward line shares history with the live PsychSift app, where pushing to `main`
-  deploys the app and changes the live clinical database. Keeping Ward Flow local removes that risk.
-  "Fold into main" always means the local ward line, never GitHub (ruling of 12 September).
+Replaced by [D-27](#d-27-ward-flow-uses-its-dedicated-repository-28-september). [Read the original decision](../history/decisions/replaced-ward-flow-decisions.md#d-1-ward-flow-is-local-only-with-no-linked-repository-replaced-by-d-27).
 
 ## D-2. Railway is disconnected
 
@@ -755,18 +760,7 @@ is inferred.
 
 ## D-29. Act time limits shown as a labelled synthetic demo (4 October 2026)
 
-- **Date:** 4 October 2026. **Replaced by D-70** (20 October 2026). **Decided by:** Josh (item 13 thread: "Go ahead for act drafting task",
-  then "Ok I give permission" after reviewing the draft of the Act time limits).
-- **Decision:** This narrows D5 for one purpose. The Legal forms screen may show the Mental Health
-  Act period for a recorded form, with its section reference. It is labelled "Synthetic demo, not
-  legally checked" and counts down from the written time a person typed. Only periods with a written
-  source appear. They are held in one file,
-  `src/components/ward-management/legal-forms/act-periods-demo.ts`, and the section-citation guard
-  exempts that file and its test only. The typed expiry from the paper form stays the record, and
-  the engine still never writes a computed `dueAt`. Forms 1B and 3D have no period until a source is
-  confirmed. Everything else in D5 is unchanged.
-- **Why:** Josh asked for statutory countdowns as a clearly labelled synthetic demo. The WA legal
-  review on the "before any real patient" list is still required before any real use.
+Replaced by [D-70](#d-70-no-computed-mental-health-act-periods-show-only-the-recorded-due-time-20-october-2026). [Read the original decision](../history/decisions/replaced-ward-flow-decisions.md#d-29-act-time-limits-shown-as-a-labelled-synthetic-demo-4-october-2026).
 
 ## D-30. Central Coordinator Approval for Inter-Ward Bed Transfers (6 October 2026)
 
@@ -812,45 +806,11 @@ is inferred.
 
 ## D-36. Affirmation of External Governance & Clinical Safety Hard Gates (6 October 2026) (Replaced by D-87)
 
-- **Date:** 6 October 2026. **Decided by:** Josh (affirming Item 63 ruling of 17 September 2026).
-- **Decision:** The 10 external human, legal, and ethical governance gates remain formally parked hard gates until the prototype progresses toward production readiness and before ANY real patient data or live EHR connection is permitted (per Item 63):
-  - External Privacy & Multi-Tenant Azure Entra ID isolation.
-  - WA Crown Law formal legal sign-off on Mental Health Act statutory forms and statutory limits.
-  - Production multi-tenant cloud database connection and disaster recovery.
-  - Live phone-verified statewide mental health service directory.
-  - Formal appointment of an Australian Clinical Safety Officer (CSO) and live hazard log.
-  - Independent Aboriginal Cultural Safety Review commissioned by Josh.
-  - TGA Medical Device (SaMD) regulatory classification.
-  - Formal External Privacy Impact Assessment (PIA).
-  - Post-Incident Review (PIR) forensic audit logging standard.
-- **Why:** These activities require external institutional, legal, and regulatory processes that cannot be simulated or solved in code. They are intentionally decoupled from the demonstration prototype per the Prototype Operating Mode.
+Replaced by [D-87](#d-87-d-36-and-d-37-are-replaced-by-the-real-data-gate-27-october-2026). [Read the original decision](../history/decisions/replaced-ward-flow-decisions.md#d-36-affirmation-of-external-governance--clinical-safety-hard-gates-6-october-2026-replaced-by-d-87).
 
 ## D-37. External Governance Hard Gate Operational Postures & Resolution Roadmap (6 October 2026) (Replaced by D-87)
 
-> **Implementation clarification — 8 October 2026 (evidence, not a new owner ruling):**
-> D-37 records intended standards and internal adoption. It does not constitute
-> institutional, legal or TGA approval. Local roles are simulated, not authenticated
-> staff accounts; the private Azure snapshot service is not shared service persistence;
-> runtime logs are mutable and do not provide authenticated tamper-evident PIR exports.
-> D-18 stops browser persistence after typed-text events. The current legal forms
-> mapping identifies Form 5A as a community treatment order and Forms 6A/6B as
-> inpatient treatment orders; the earlier 5A inpatient wording below is corrected.
-> TGA exclusion/exemption applicability requires a function-scoped intended-purpose
-> assessment; an excluded function and an exempt medical device have different duties.
-> See [production-readiness evidence](governance/PRODUCTION-READINESS.md).
-
-- **Date:** 6 October 2026. **Decided by:** Josh (product owner & psychiatrist).
-- **Decision:** Following full review of the 10 parked external governance gates (Item 63 and Decision D-36), formal operational postures, clinical standards, and resolution pathways are ratified across all 9 domains:
-  1. **External Privacy & Service-Scoped Authority:** Ratified 4-tier Role-Based Access Control (RBAC) specification: (1) Statewide Bed Coordinator, (2) Inpatient Nurse Unit Manager / Bed Manager, (3) ED Psychiatric Liaison Clinician, (4) Executive / Operations Viewer. Local demonstrations continue using mock role simulation; Entra ID SSO will map directly to these 4 roles during live hospital hosting commissioning.
-  2. **WA Crown Law Legal Advice on Forms & Statutory Limits:** Ratified the "Advisory Notice Only" doctrine. Software displays advisory timers and countdown alerts based strictly on clinician-recorded timestamps; software never computes binding legal expiry or automatically alters/detains/discharges a patient under the WA _Mental Health Act 2014_. Physical signed statutory forms remain authoritative. Involuntary inpatient placements (`Forms 6A/6B`; Form 5A is a community treatment order) remain strictly locked to gazetted authorised hospital beds. Pre-drafted compliance pack (`docs/ward-flow/governance/WA-MENTAL-HEALTH-ACT-COMPLIANCE.md`) approved for State Solicitor's Office / Office of the Chief Psychiatrist submission.
-  3. **Authoritative Multi-Tenant Persistence & Live Cloud Recovery:** Ratified cloud database deferral standard (affirming D-18). Backend Azure code and optimistic concurrency control (`expectedRevision`) are complete and verified; live cloud database connection remains parked until Health Service Provider pilot funding and dedicated GovNext network commissioning. Local JSON scenario persistence remains active for demonstrations.
-  4. **WA Health Verified Service Directory:** Ratified "Advisory Directory with Coordinator Override" standard. The transcribed 2026 WA Health catchment schedule (~537 suburbs and catchments) is adopted as the demonstration baseline; live clinic-by-clinic phone audit is parked until site onboarding. Bed coordinators may manually assign out-of-catchment clinics by recording an auditable reason flag.
-  5. **Clinical Safety Officer & Live Hazard Log:** Ratified Clinical Safety Case (`docs/ward-flow/governance/CLINICAL-SAFETY-CASE.md`) as the formal baseline. Josh acts as Clinical Sponsor / Lead Psychiatrist; Hazards HAZ-01 through HAZ-05 are actively mitigated in code; formal appointment of an external certified Australian CSO (or Health Service Clinical Governance Unit) is scheduled as an entry gate prior to real-patient clinical pilot.
-  6. **Aboriginal Cultural Safety Review:** Ratified Aboriginal Cultural Safety Charter (`docs/ward-flow/governance/ABORIGINAL-CULTURAL-SAFETY-CHARTER.md`). The review is formally retained as an independent external engagement commissioned directly by Josh with Derbarl Yerrigan, WACHS Aboriginal Health Strategy, AHCWA, and Aboriginal Lived Experience representatives when real-world deployment is planned.
-  7. **Medical Device TGA / SaMD Classification:** D-37 records an internal position, not a TGA determination. The classification remains pending a qualified assessor's review of each function, its intended purpose, claims and intended users against current TGA instruments, and a signed determination. Exclusion and exemption are distinct; an exempt clinical decision support software device remains a regulated device with applicable obligations. The internal position is that Ward Flow is an operational bed-coordination tool that does not automate diagnosis or therapy, does not process raw physiological signals, and requires independent clinician verification for all placement decisions (per D-31).
-  8. **External Privacy Impact Assessment:** Ratified Privacy Architecture Standard. 100% synthetic patient isolation guaranteed; data minimisation on public flight decks and ward boards (Bed ID, initials, age, gender code, legal status only); detailed clinical notes restricted to authenticated role-scoped views. External legal PIA scheduled during hospital IT onboarding.
-  9. **Post-Incident Review Architectural Scope:** Ratified PIR Immutable Telemetry Specification. The system captures append-only timeline events under Invariants I-01 through I-14 (recording occurrence, dispatch, and commit timestamps, user ID, prior state, new state, and clinician override reasons). A single-click "PIR Chronology Export" standard is adopted to supply tamper-evident chronologies for hospital clinical incident reviews (SAC 1) and Coronial inquiries.
-- **Why:** Replaces passive parking with definitive, clinically and legally defensible governance standards across all 10 items, establishing complete pre-pilot governance readiness.
+Replaced by [D-87](#d-87-d-36-and-d-37-are-replaced-by-the-real-data-gate-27-october-2026). [Read the original decision](../history/decisions/replaced-ward-flow-decisions.md#d-37-external-governance-hard-gate-operational-postures--resolution-roadmap-6-october-2026-replaced-by-d-87).
 
 ## D-38. Leave, absent without leave and CTO on the Patient page (9 October 2026)
 
@@ -2954,9 +2914,7 @@ D-238 is reserved for design Lane D's block (noted in PR #1677). D-239 is reserv
 
 ## D-241. The 22 November merge freeze is confirmed (15 November 2026)
 
-- **Date:** 15 November 2026, 3:00 PM AWST (07:00 UTC). **Decided by:** Josh, "Yes to all recommendations", answering the coordinator's list whose item 13 recommended yes to the 22 November freeze so the demo build stays stable.
-- **Decision:** D-184's freeze stands: nothing merges into `main` after 22 November 2026 until after the demo, so Josh rehearses on the final screens. Work finished after that date waits in its pull request.
-- **Boundary:** a process rule only. No clinical value, screen or data change.
+Replaced by [D-274](#d-274-the-22-november-merge-freeze-is-cancelled-21-november-2026). [Read the original decision](../history/decisions/replaced-ward-flow-decisions.md#d-241-the-22-november-merge-freeze-is-confirmed-15-november-2026).
 
 ## D-242. Raise the phone size limits for the permission check and History (15 November 2026)
 
@@ -3016,10 +2974,7 @@ D-238 is reserved for design Lane D's block (noted in PR #1677). D-239 is reserv
 
 ## D-249. Keep today's logo until after the demo (15 November 2026)
 
-- **Date:** 16 November 2026, 2:15 AM AWST (15 November, 18:15 UTC). **Decided by:** Josh, on a decision card: "Keep today's for now", answering "Which logo should become Ward Flow's own?".
-- **Decision:** Today's marks stay for the demo, as D-185 planned. The four options (A Arrival, recommended; B Level; C Bed board; D Stepping stones) are kept for the choice after the demo, in `/mnt/project-files/ward-flow-logo/` and the review page https://claude.ai/artifact/HV5gg3RNUQBnQY5yMTEKw4.
-- **Why:** a logo change touches the tab, home-screen icons, rail and front door just before the demo.
-- **Boundary:** no logo, icon or brand file changes now.
+Replaced by [D-261](#d-261-build-the-bedchart-folded-b-logo-into-the-site-now-16-november-2026). [Read the original decision](../history/decisions/replaced-ward-flow-decisions.md#d-249-keep-todays-logo-until-after-the-demo-15-november-2026).
 
 D-255 is reserved by other threads (PR #1700, PR #1702 and the handover).
 
@@ -3702,8 +3657,101 @@ Reading of A8 in the 3 December audit execution plan, under Josh's instruction q
 
 Josh answered “Yes to both” when asked to approve the D-339 phone “Bed by bed” layout in PR #1776 and raise the minimum number of discovered unit test files from 1,400 to 1,500. Tapping a ward in the phone downtime pack opens its bed list. The suite had reached 2,802 files. The PR may merge after its checks pass.
 
+## D-347. Build the approved audit findings, and Josh's 4 December card answers on the rest (4 December 2026)
+
+- **Date:** 4 December 2026, from 5:05 pm AWST (09:05 UTC). **Decided by:** Josh. He asked to "continue with outstanding tasks", which lifts the 3 December hold for the 23 findings he had already approved on 1 December (the "You said yes" group of the 3 December unstarted-findings report). He then answered decision cards from 5:13 pm to 5:20 pm AWST in the thread "Compile report of unstarted audit findings".
+- **Build now (approved):** the 23 findings. Also the eight clinical practice extras: 17d, a passed expected date stops counting as a plan; 22a, a 21-day long-stay band; 22d, a one-tap 72-hour escalation; 22e, mental-health delay reasons, with the list Josh picks; 27b, carer "none" or "not asked"; 27c, an Aboriginal liaison prompt; 24d, the age shown against its band; 42a, bed turnaround totals in the weekly figures. Also the resilience small items, all the admin small items, all seven 30 November reliability lows, and all eight 30 November mechanics lows. Also the "browser too old" message and the browser floor, the developer-tool warnings, minor package upgrades, a waiting synthetic request seeded on the demo ward, the regulatory page update and the dependency security page correction. Anything on screen gets a mock-up first.
+- **Mock-ups only:** the later product items, for Josh's ticks before any build.
+- **Deferred:** database role hardening and the security block, until before real data. The pilot gaps and the rollback rehearsal wait until before a pilot. Australian hosting waits until before quoting. The GitHub settings and paid items stay deferred, and so do major package upgrades, until after the demo.
+- **Josh's own actions:** the one-off backup copy, when he chooses; booking the staff test, which also asks about sex versus gender, the 85% Beds nearly full level and the exam-outcome workshop; and a real-phone session. Josh holds the builder-side clinical role and the hazard log for now. The health service names its own safety officer at pilot.
+- **Correction to D-331:** D-311's view and print log is built. Commit fb6f38c (30 November 2026) logs the list on screen by board revision, and each print, copy and download, under migration 019. D-331's "still not built" line was wrong.
+- **Boundary:** L17-5 (a red row not pushed to a desk that newly covers it) did not reproduce, so it is not built. It needs Josh's ruling first. The TGA triage-chip removal stays Josh's clinical call. The release guard changes (audit L3-3, L3-4 and L3-6) change guard files and need Josh's own yes before they merge. Synthetic data only.
+
+The next free number is D-348.
+
+## D-348. Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary (4 December 2026)
+
+- **Date:** 4 December 2026. **Decided by:** Josh, on decision cards in the project chat at 6:24 pm AWST (10:24 UTC), and on cards in the audit report thread at 5:20 pm AWST (09:20 UTC).
+- **Item 22e, delay reasons ("Add all four"):** four mental-health reasons join the long-stay and clinically-ready lists, before "Several": supported accommodation vacancy, mental health step-up or step-down place, forensic or secure bed elsewhere, and interstate or regional transfer. Each shows a short board word taken from its own label: "Supported accommodation", "Step-up / step-down", "Forensic / locked bed" and "Interstate / regional". The word list says "locked bed", never "secure bed", so the third reason reads "Forensic / locked bed elsewhere". The owner offered first is social work, the community team, the bed coordinator and the bed coordinator. The ward can choose another.
+- **Mental Health Act table (D-340), two rows confirmed ("Confirm both"):** row 1d, section 40: a referral under section 26(2) or (3)(a) cannot be made more than 48 hours after the section 39(1) assessment is completed, and a section 36(2) referral can only be made immediately after it. Row 7c, section 145: the Tribunal gets the order "as soon as practicable", with no fixed number of hours or days. The boundary does not change: D-70 and D-93 stand, so BedChart shows typed times only. The table at lane-C-law.md marks both rows verified.
+- **Lows (5:20 pm AWST):** fix all seven 30 November reliability lows and all eight 30 November mechanics lows. This repeats D-347.
+- **Release guards, PR 1779 ("Show me first"):** not approved yet. Josh asked for a plain-English summary of each guard change first. The PR stays a draft with the hold label and auto-merge off until his yes.
+
+## D-349. Release guard and shared-device Help decisions (4 December 2026)
+
+Josh approved clearing an unsaved Help preference when someone explicitly signs out of a shared device. A failed save remains pending across refresh while the account is signed in. This closes [#1426](https://github.com/BigSimmo/Ward-Flow/issues/1426).
+
+After the closeout identified the held release-guard PR, Josh asked to proceed with both remaining PRs. This lifts the D-348 hold on [#1779](https://github.com/BigSimmo/Ward-Flow/pull/1779). Paused scheduled releases remind the owner in one issue. A rollback checks the build reported by each service against its target, using the verifier from the workflow revision. Release and rollback dispatches check for the main branch, and a rollback target must resolve as a release tag. The separate approval for a manual live release or rollback still applies.
+
+The next free number is D-350.
+
+## D-350. Wording fixes approved, and the rollback check fix (4 December 2026)
+
+- **Date:** 4 December 2026, about 11:49 pm AWST (15:49 UTC). **Decided by:** Josh, on decision cards in the project chat.
+- **Wording fixes ("Approve all four"):** after a before-and-after review, Josh approved four wording fixes: Handover says "Record escalation" when no ward suits the person (L11-6); the Waiting page headline says "Longest on your move" and counts "over 8 h in ED" (L11-1); the sign-in ending warning shows Perth time with am or pm, and a downtime pack older than 48 hours reads in days (L2-2, L2-3); the statistics screens say "Waiting in ED", not "Still in ED" (engine item 10).
+- **Rollback check ("Hold, fix the bug, then merge"):** Josh asked that the false "rollback failed" alert be fixed before the guards merge. PR 1779 had already merged with that fix in it: the rollback's health check checks out the verifier from the workflow's own revision (`ref: github.sha` in `rollback-live.yml`), not from the older release being restored. No further guard change is needed.
+- **Also recorded:** the regulatory page now names exclusion items 14G and 14J, the rule that every feature must meet them, the TGA guidance of 16 March 2026, and the triage form's suggestion chips as the adviser's first question (D-347). Synthetic data only.
+
+The next free number is D-351.
+
+## D-351. Triage form suggestions removed for the TGA exclusions (5 December 2026)
+
+- **Date:** 5 December 2026, about 6:19 am AWST (22:19 UTC, 4 December). **Decided by:** Josh, on two decision cards in the thread "Run the four remaining audits".
+- **Removed ("Remove them"):** the triage form's "Suggested from mental state" buttons (risk factors offered from mental state phrases) and "Suggested from risk flags" buttons (problems offered from marked risk), and the follow-up line "Consider a follow-up contact within 72 hours. You choose."
+- **Also removed ("Remove them too"):** the urgency hint "Hint: flags include … Consider A or B. You choose." and the review hint "Urgency A/B: consider the earliest risk review. You choose."
+- **Why:** audit 15 (TGA status, 4 December) found that the TGA excludes software for hospital bed management (item 14G) and clinical workflow (item 14J), but every feature must meet the exclusion, and the TGA's own "not excluded" example is admissions software that gives "recommendations and suggestions". The clinician still picks every risk, problem, urgency and follow-up from the same lists. `tests/ward-never-build-drift-guard.test.ts` keeps the wording from coming back. Synthetic data only.
+
+## D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026)
+
+- **Date:** 4 December 2026, about 5:10 am AWST on 5 December (21:10 UTC). **Decided by:** Josh, on two decision cards in the project chat, after a before-and-after review of each change at 390, 820, 1280 and 1440 wide in light and dark.
+- **Twelve screen changes ("Approve all"):** an ED row that every ward has declined says "Coordinator deciding" once and moves Refer to a ward into the row menu (item 5, L11-4); the coordinator shortlist names a bed stuck being made ready past the ward's cleaning reminder, in plain text (item 12); the referral card's To check list shows one-to-one nursing against staffed, as a fact that never blocks (item 13); a full ward's wait list shows the person's place, "next in line" or "N ahead" (item 16); the ED drawer says who was asked and who has not answered, and leaves out an unknown asked time (L11-5); the ED row menu is full width and left-aligned at 1280 wide (L11-10); Find a bed opened for a patient sets age group and gender from that patient and never carries legal status over (L11-2, D-309); transport asks which escort is needed rather than yes or no (item 14); recording leave asks whether the carer was told (item 15); leave can start from the bed drawer (L11-3); a browser too old to run BedChart says so plainly; and the offline banner in the local demo leaves out other people's changes (MECH-14).
+- **Rename ("Yes, rename everywhere"):** the stage "Handover ready" is now "Ready to move" in every label, button, message, help page and glossary entry. Stored values and event names (`handover_ready`, `HANDOVER_READY`) are unchanged, so saved records still read. Synthetic data only.
+
+## D-353. Escort type everywhere, Start leave link opens once, 28-day triage value retired (5 December 2026)
+
+- **Date:** 4 December 2026, about 23:30 UTC (7:30 am AWST on 5 December). **Decided by:** Josh, on the recent-changes audit cards ("escort type everywhere YES", "Start leave re-open fix YES") and the PR 1784 audit row (retire the value with the hint).
+- **Escort type:** wherever a booked escort shows (Handover transport column, panel and paper copy, ED timeline, Movements note, workspace chip, people sheet, Officer icon names) it names the type chosen at booking, such as "nurse and security escort". Old bookings with no type still read "escort" or "Escort required". The out-of-area return plan stores only yes or no, so it says "Escort required · type chosen when the booking is recorded"; no new clinical field was added.
+- **Start leave link:** the Patient page opens Start leave once from `?leave=1`, then removes the parameter, so a return visit no longer re-opens the form.
+- **28-day value:** "triage follow-up hint after discharge within 28 days" leaves the clinical values register, because PR 1784 removed the hint (D-351). The triage risk chip "Recent discharge (28 days)" is separate and unchanged.
+- Small visible fixes under Josh's 5 December rule (wording, or copying the master design exactly) ship without a mock-up and are shown before and after on the review page.
+
+## D-354. Legal-form bug fixes from the 13 November trace (4 December 2026)
+
+- **Date:** 4 December 2026, about 7:33 am AWST on 5 December (23:33 UTC). **Decided by:** Josh, on decision cards in the thread "Create the master fix plan".
+- **Same-site moves (K15):** a move inside one hospital skips the transport order check.
+- **Demo code (L1):** only wrong codes are paused. The right code still opens after ten wrong tries from one address.
+- **Forms pack:** the "Referral or order" slot also accepts Form 3B and Form 6A, not 4C (4C belongs to the Transport order slot).
+- **Built without a ruling:** Tools Reset now runs the full clear-down of the device's demo state (K8); Esc closes Record a form and the Tools sheet (A12-08, Record a form was already fixed). Synthetic data only.
+
+## D-355. Rulings from the audit of recent changes (4 and 5 December 2026)
+
+- **Date:** 4 December 2026, 11:30 to 11:40 pm UTC, and 5 December 00:50 UTC. **Decided by:** Josh, on decision cards.
+- **Booking after a lapsed pull ("Allow after a confirm"):** transport can be booked after the pull time limit once a person ticks "I have checked with the receiving ward that the bed is still held". The booking carries that confirmation (`bedStillHeldConfirmed`). Nothing releases the bed on its own (D-336 stands).
+- **Suburb wording ("Reword"):** the referral drawer says "From suburb …", a lookup, not advice.
+- **Also yes:** a referral with no risk answer is refused with a plain "tick the risks and send it again" prompt; a flagged person in transit stays pinned under Act now; "Needs a decision" counts 72 hours from the referral time until a ward answers, and triage does not stop it; a 5-minute tolerance applies at the 24-hour late-entry boundary (D-345 unchanged), and a late seclusion or restraint end needs its reason on load as a late start does; the chase-by day is checked only when it changes; a refused Withdraw acceptance shows its reason; the CTO end box clears after Record CTO; "Extend pull" and "Record booking" are the only names for those actions; Statistics headroom counts ready beds only, and Compare says "Wards well above average occupancy"; the ward card is "Movements"; the pull sheet uses the word-list risk phrases; "Still in ED" is "Waiting in ED" in the Ward tool messages; the movement link no longer sends `taskAction=refer`.
+- **CTO follow-up ("Keep one window"):** the single signed 7-day follow-up window stays for everyone. Being on a CTO adds checklist items only.
+- **26 November rulings ("Accept all three as built"):** unknown urgency sends as "Not recorded" after a confirm screen; the weekend "Reviewed" mark means this desk looked this weekend; a full referral needs an explicit risk answer. No build. Synthetic data only.
+
+## D-356. Approved build queue items built (5 December 2026)
+
+- **Date:** 5 December 2026. **Decided by:** Josh, on decision cards in the thread "Create the master fix plan" (5 December, 22:56 to 23:32 UTC on 4 December).
+- **Alerts (L17-5):** a desk is pushed a red row that newly enters its place, even if the row was already red elsewhere, and giving cover pushes the covered ward's red rows to the covering desk at once. Only the new rows are sent.
+- **Reliability (top 10 of the 27 lower items):** refusals in plain words; a read notice stays as "Withdrawn" after Undo; crash screens warn that reloading may lose unsaved work; undone overrides leave Today's review; Undo toasts say a sent phone alert cannot be recalled; the paused Live chip shows when it was paused; a clear message when a save cannot keep its reload copy. Two (Leave site prompt, settings clear failure) were already built. The other 17 are dropped.
+- **G6 and G15:** beds ready reads "Unknown" when no wards have loaded; invented phone numbers carry a "Sample" tag.
+- **Statistics:** one bed-state colour set across all charts. The capacity alert line was already fixed at 85%.
+- **Attachments:** a chosen file is checked by its first bytes (PDF, PNG or JPEG), limited to 2 MB, and can be previewed before it is kept.
+- **Removed:** `clamp-text`, `row-link` and `ward-bed-count-marker` with their tests; the Ward page Refer link's unused category.
+- **Also built:** the 19 November wording and time-hint leftovers, the Capacity pill overlap, MECH-10 (Undo pull survives a reload) and MECH-11 pull-side time check, a waiting request seeded on the Example ward, Josh named as hazard log holder (D-347), and resilience and admin smalls (act-now desktop notices stay and show a count only, left-by-11:00 and dates-met counts, the last-24-hours strip on the bed meeting agenda, "Not saved yet", training "this tab only", trainer guide and quick cards). Synthetic data only.
+- **Long-stay figures ("Keep 24 h, 21 days, 3 roles", 5 December 2026, 11:37 am AWST):** Josh confirmed the clinical practice audit's figures for the new prompts: a passed expected date counts as no plan after 24 hours (17d); long stays band at 21 days (22a); a stay past the 72-hour point is escalated to the Bed manager, Executive or Coordinator (22d). Prompts only, never a block. He also approved recording the four ClampText and RowLink test cases removed with that dead code in `diff-integrity.json`.
+
+## D-357. Duration columns right-align, and the archive plan grows (5 December 2026)
+
+- **Date:** 5 December 2026, about 9:35 am AWST (01:35 UTC). **Decided by:** Josh, on two decision cards.
+- **Alignment:** duration columns right-align on every screen (Delays Waited and Last update, Handover Waiting, Referrals Waited), as Patients already did.
+- **Archive plan:** the snapshot archive also moves departed stays and patients out of the live snapshot. At synthetic base-case volumes the live world passes the 8 MiB limit in about 10 months (9.9 MiB at one year, 28 at three, 45 at five). The build stays parked until before real data.
+
+The next free number is D-358.
+
 ## D-371. Upgrade Next, Sentry and Playwright and set the 2023 browser floor (5 December 2026)
 
-Approved in Josh's 5 December master fix plan as minor upgrades. Next goes to 16.5.0, `@sentry/core` to 11.23 and Playwright to 1.65.2, which pins CI's Chromium to revision 1255. The browser list moves from "last 2 versions" to the 2023 floor that Next 16 and Tailwind 4 need anyway: Chrome and Edge 111, Safari and iPhone Safari 16.4, Firefox 128. The older-Safari CI run touches a workflow guard file, so it waits for Josh's own yes and is not part of this change.
-
-The next free number is D-347.
+Approved by Josh as minor package upgrades and the browser floor on 4 December (D-347), and scheduled in the 5 December master fix plan. Next goes to 16.5.0, `@sentry/core` to 11.23 and Playwright to 1.65.2, which pins CI's Chromium to revision 1255. The browser list moves from "last 2 versions" to the 2023 floor that Next 16 and Tailwind 4 need anyway: Chrome and Edge 111, Safari and iPhone Safari 16.4, Firefox 128. The older-Safari CI run changes a workflow guard file, so it waits for Josh's own yes and is not part of this change. Decision numbers D-371 and D-372 were assigned to this work by the 5 December tracker.

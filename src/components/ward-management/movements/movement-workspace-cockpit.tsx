@@ -73,6 +73,7 @@ import {
   type StepBackReason,
   DECLINE_REASON_NOT_SHARED,
 } from "@/components/ward-management/ward-model";
+import { escortText, escortValue } from "@/components/ward-management/ward-model-movement-parts";
 import {
   CANCEL_TRANSPORT_REASONS,
   DIVERSION_REASONS,
@@ -415,7 +416,11 @@ export function MovementWorkspaceCockpit({
     untimed.push("A bed was pulled. Only its time limit is recorded.");
   }
   if (patient.transport !== undefined && patient.transport.escortRequired) {
-    untimed.push("An escort is required.");
+    untimed.push(
+      patient.transport.escortType === undefined
+        ? "An escort is required."
+        : `A ${escortText(patient.transport).toLowerCase()} is required.`,
+    );
   }
 
   const stageChipLevel: WardChipLevel = !open
@@ -925,7 +930,7 @@ export function MovementWorkspaceCockpit({
                       {patient.transport === undefined
                         ? "No job yet."
                         : patient.transport.escortRequired
-                          ? "Required."
+                          ? `${escortValue(patient.transport)}.`
                           : "Not required."}
                     </dd>
                   </div>

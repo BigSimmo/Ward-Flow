@@ -862,7 +862,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
         startTransition(() => {
           router.push(
             href ??
-              `${movementHref(movementId)}${action ? `?taskAction=${action}#${action === "refer" ? "patient-operations" : "pnTabs"}` : ""}`,
+              `${movementHref(movementId)}${action ? `${action === "refer" ? "" : `?taskAction=${action}`}#${action === "refer" ? "patient-operations" : "pnTabs"}` : ""}`,
           );
         });
       };

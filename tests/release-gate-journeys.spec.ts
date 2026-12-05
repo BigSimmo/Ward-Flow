@@ -320,11 +320,11 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   await recordBooking.click();
   await expect(booking).toHaveCount(0);
   // The same person sheet can now record that the handover is ready.
-  await personSheet.getByRole("button", { name: /^(Mark handover ready|Handover ready)$/u }).click();
-  await expectAccessible(page, testInfo, "ED person sheet after handover ready");
+  await personSheet.getByRole("button", { name: /^(Mark ready to move|Ready to move)$/u }).click();
+  await expectAccessible(page, testInfo, "ED person sheet after ready to move");
   await page.keyboard.press("Escape");
   await expect(personSheet).toHaveCount(0);
-  await expectNoReloadSince(page, "booking transport and marking handover ready");
+  await expectNoReloadSince(page, "booking transport and marking ready to move");
 
   // The officer accepts the job and runs it through en route, collected and delivered.
   await goToDesk(page, (drawer) => drawer.getByTestId("workstation-open-officer"), "ward-officer-screen");

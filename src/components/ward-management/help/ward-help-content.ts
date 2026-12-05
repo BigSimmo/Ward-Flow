@@ -742,7 +742,7 @@ const PAGE_HELP: readonly PageHelp[] = [
     purpose: "One emergency department's mental health patients, each row with its next step.",
     actions: [
       "Work down My list first. Act-now items carry the Act now mark.",
-      "Each row's button is its next step, such as Record exam, Refer to a ward or Handover ready. A referral waiting in the inbox has Ask for a bed.",
+      "Each row's button is its next step, such as Record exam, Refer to a ward or Ready to move. A referral waiting in the inbox has Ask for a bed.",
       "New referral starts a new one. Tap a figure in the header to highlight those patients.",
     ],
     questions: [
@@ -1103,7 +1103,7 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
     meaning: "A bed kept for a named patient who has not arrived yet. The pull has a time limit.",
   },
   { term: "Pull expired", meaning: "The time limit on a pulled bed has passed. Move or release the bed." },
-  { term: "Handover ready", meaning: "The bed and paperwork are ready. Only the physical move is left." },
+  { term: "Ready to move", meaning: "The bed and paperwork are ready. Only the physical move is left." },
   { term: "Moving", meaning: "The patient has been collected and the move is under way." },
   { term: "Arrived", meaning: "The patient has arrived, and this leg of the movement is complete." },
   { term: "Held bed", meaning: "A bed kept for a patient on leave or away from the ward, ready for their return." },

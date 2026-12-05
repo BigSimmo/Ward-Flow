@@ -14,11 +14,14 @@ import { undoWindowEnds, undoWindowUntil, untilToastTitle } from "./ward-undo-un
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { roleLimitReason } from "@/components/ward-management/ward-role-permissions";
 import {
+  PHONE_ALERT_NOT_RECALLED,
   UNDO_STEP_TYPES,
   stepUndoFor,
+  undoRaisedNotices,
   undoRecordSeqFor,
   type UndoStepType,
 } from "@/components/ward-management/ward-undo";
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
 import {
   noteJourneyUndoToast,
@@ -255,7 +258,7 @@ export function useUndoableStep({
         const said =
           pending.outcome.status === "refused"
             ? (undoRefusalWords(pending, pending.outcome.message) ??
-              `Not recorded: ${namedRefusal(pending.who, sayRefusal ? sayRefusal(pending.outcome.message ?? "The action was refused.") : (pending.outcome.message ?? "The action was refused."))}`)
+              `Not recorded: ${namedRefusal(pending.who, (sayRefusal ?? refusalReasonText)(pending.outcome.message ?? "The action was refused."))}`)
             : (pending.outcome.message ?? SAVE_NOT_CONFIRMED);
         if (sink) noteUndoRefusal(pending, sink.push({ tone: "warning", title: said }));
         else onMessage?.(said, "warning");
@@ -265,7 +268,7 @@ export function useUndoableStep({
         if (pending.refusalShownInline) continue;
         const said =
           undoRefusalWords(pending, refused.reason) ??
-          `Not recorded: ${namedRefusal(pending.who, sayRefusal ? sayRefusal(refused.reason) : refused.reason)}. Nothing was changed.`;
+          `Not recorded: ${namedRefusal(pending.who, (sayRefusal ?? refusalReasonText)(refused.reason))}. Nothing was changed.`;
         if (sink) noteUndoRefusal(pending, sink.push({ tone: "warning", title: said }));
         else onMessage?.(said, "warning");
         continue;
@@ -308,6 +311,9 @@ export function useUndoableStep({
         setTimeout(() => watchersRef.current.delete(watch), pending.undoToastMs ?? UNDO_WINDOW_TOAST_MS);
       }
       const limit = roleLimitReason(routeRole, undoType);
+      const pull = pending.outcome?.bedPull;
+      const undoAt =
+        offered.type === "RELEASE_PULL" && pull?.movementId === offered.movementId ? pull.at : nowRef.current;
       const toastId = sink.push({
         tone: "success",
         ...(limit
@@ -318,8 +324,16 @@ export function useUndoableStep({
               // (shared design parts item 4): as one clock time, "Bed pulled · Undo until 14:47".
               // Audit four #10: every Undo toast names its person, "<Act> for <person>".
               title: stepToastTitle(pending.success, pending.who),
+              // R7: a step that raised notices may have sent a phone alert, which Undo cannot recall.
+              ...(undoRaisedNotices(
+                pending.outcome ? pending.outcome.undoRecords : undoRecords,
+                undoType,
+                watch.subjectId,
+              )
+                ? { body: PHONE_ALERT_NOT_RECALLED }
+                : {}),
               undo: {
-                until: undoWindowUntil(nowRef.current),
+                until: undoWindowUntil(undoAt),
                 durationMs: pending.undoToastMs ?? UNDO_WINDOW_TOAST_MS,
                 onUndo: () =>
                   takeBack(pending, build, watch, {
@@ -330,7 +344,7 @@ export function useUndoableStep({
             }),
       });
       // Re-walk 20 Nov 2026 (fault 1): and once the board clock passes the time it names.
-      if (!limit) noteUndoToastEnds(toastId, undoWindowEnds(nowRef.current));
+      if (!limit) noteUndoToastEnds(toastId, undoWindowEnds(undoAt));
       if (!limit) pending.onToastShown?.(toastId);
       // Item 4 (19 Nov 2026): this Undo closes itself once its journey records a later step.
       if (!limit)
@@ -499,7 +513,7 @@ export function useUndoableStep({
         tone: "warning",
         title:
           outcome.status === "refused"
-            ? (undoRefusalWords(pending, reason) ?? `Not recorded: ${sayRefusal ? sayRefusal(reason) : reason}`)
+            ? (undoRefusalWords(pending, reason) ?? `Not recorded: ${(sayRefusal ?? refusalReasonText)(reason)}`)
             : (outcome.message ?? SAVE_NOT_CONFIRMED),
       }),
     );

@@ -14,7 +14,7 @@ import {
   transportLegalFormNotice,
 } from "@/components/ward-management/ed/ed-blocked-reasons";
 import { formatSince, type Instant } from "@/components/ward-management/ward-clock";
-import { transportBookingHoldRefusal } from "@/components/ward-management/ward-bed-hold";
+import { transportBookingNeedsHoldConfirmation } from "@/components/ward-management/ward-bed-hold";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { legalNowText, TRANSPORT_EXCEPTION_GAP_LABELS } from "@/components/ward-management/ward-transport-checks";
 import {
@@ -70,6 +70,9 @@ function sendingWardOf(movement: Movement, records: BookingRecords, referral: Re
  * Only the sending ward or sending community team may book (the reducer refuses anyone else), and an
  * ED desk books only the journeys that start in its own ED.
  */
+/** Josh, 5 Dec 2026: a lapsed pull still books once a person confirms the bed is still held. */
+const HOLD_LAPSED_ROW_NOTE = "Pull time limit passed. You confirm the bed is still held when you record.";
+
 export function actingFor(access: WardAccess, movement: Movement, records: BookingRecords): BookingActing | undefined {
   const scope = access.scope;
   if (access.role === "coordinator") return {};
@@ -205,7 +208,7 @@ export function NeedsTransportCard({
             const umrn = umrnFor(movement);
             const current = movement.id === bookingId;
             const clock = heldClock(movement, now);
-            const holdRefusal = transportBookingHoldRefusal(movement, now);
+            const holdLapsed = transportBookingNeedsHoldConfirmation(movement, now);
             // WLQ-5: the record's own fact, as a warning beside the row. Never a block. The words come
             // from the one paperwork rule (D-186 item 6, D-170 item 5: no form number).
             const formGap = transportLegalFormNotice(movement, units)
@@ -259,9 +262,10 @@ export function NeedsTransportCard({
                       {formGap}
                     </span>
                   ) : null}
-                  {holdRefusal ? (
+                  {holdLapsed ? (
                     <span className={styles.needGap} id={`ward-officer-booking-hold-${movement.id}`}>
-                      {holdRefusal}
+                      <StatusGlyph tone="warning" size={9} />
+                      {HOLD_LAPSED_ROW_NOTE}
                     </span>
                   ) : null}
                 </span>
@@ -275,12 +279,9 @@ export function NeedsTransportCard({
                   variant={next ? "pri" : "sec"}
                   size={isPhone ? undefined : "sm"}
                   aria-pressed={current}
-                  aria-disabled={holdRefusal !== undefined}
-                  aria-describedby={holdRefusal ? `ward-officer-booking-hold-${movement.id}` : undefined}
+                  aria-describedby={holdLapsed ? `ward-officer-booking-hold-${movement.id}` : undefined}
                   data-testid={`ward-officer-log-booking-${movement.id}`}
-                  onClick={() => {
-                    if (!holdRefusal) onLog(movement.id);
-                  }}
+                  onClick={() => onLog(movement.id)}
                 >
                   Record booking
                 </Button>
@@ -353,7 +354,6 @@ export function OfficerBookingPanel({
   const [answers, setAnswers] = useState<TransportBookingAnswers>(() => returnPlanBooking(plan, now));
   const [legalReason, setLegalReason] = useState<TransportExceptionReason | "">("");
   const save = useWardFormSave(movement.id);
-  const holdRefusal = transportBookingHoldRefusal(movement, now);
   useDirtyStateGuard({
     isDirty:
       save.pending || legalReason !== "" || Object.values(answers).some((value) => value !== undefined && value !== ""),
@@ -382,12 +382,9 @@ export function OfficerBookingPanel({
       now={now}
       testIds={{ prefix: "ward-officer", suffix: movement.id }}
       providerPickedBeside
-      blockedReason={holdRefusal}
-      note={holdRefusal && <p role="status">{holdRefusal}</p>}
       pending={save.pending}
       error={save.error}
       onSubmit={(booking) => {
-        if (holdRefusal) return;
         save.submit(
           () => raise("BOOK_TRANSPORT", { movementId: movement.id, ...acting, ...booking }),
           () => onSaved(name),

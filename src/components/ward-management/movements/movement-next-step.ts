@@ -98,7 +98,7 @@ export function coordinatorQueueWords(
 
 /** The Patient page for reviewing a movement before choosing Ask wards. */
 export function askWardsHref(movementId: string): string {
-  return `${movementHref(movementId)}?taskAction=refer`;
+  return movementHref(movementId);
 }
 
 /** Where a coordinator step is recorded: escalation lives on the coordinator screen, the rest on the Patient page. */

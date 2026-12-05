@@ -37,6 +37,7 @@ import type {
   Unit,
 } from "@/components/ward-management/ward-model";
 import { bedIsOccupied, daysInBed, type Admission } from "@/components/ward-management/ward-admissions";
+import { escortText, type EscortType } from "@/components/ward-management/ward-model-movement-parts";
 import { edById } from "@/components/ward-management/ward-sites";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
@@ -210,6 +211,14 @@ export const HANDOVER_ME = "Bed coordinator";
 /** Urgent first; otherwise "Constant" for a level that takes observation staff (fix plan item 10). */
 export type HandoverObs = "Standard" | "Urgent" | "Constant";
 
+/** The escort in the Transport cell: "nurse escort" with its type, "escort" for an old booking, "no escort". */
+export function handoverEscortWords(transport: { escort: boolean; escortType?: EscortType }): string {
+  if (!transport.escort) return "no escort";
+  return transport.escortType === undefined
+    ? "escort"
+    : escortText({ escortRequired: true, escortType: transport.escortType }).toLowerCase();
+}
+
 export type HandoverRow = {
   movement: Movement;
   id: string;
@@ -249,7 +258,7 @@ export type HandoverRow = {
   asked: { unitId: string; name: string }[];
   declines: { unitId: string; name: string; reason: string; at: Instant }[];
   pullExpiresAt?: Instant;
-  transport?: { provider: string; escort: boolean; leg?: string };
+  transport?: { provider: string; escort: boolean; escortType?: EscortType; leg?: string };
   escalated: boolean;
   urgent: boolean;
   eta?: Instant;
@@ -259,6 +268,12 @@ export type HandoverRow = {
    * state; a row built without it falls back to its own recorded times (`isActNow`).
    */
   actNow?: boolean;
+  /**
+   * L11-6 (approved 1 Dec 2026): Home lists this person as "No eligible bed" (no ward in the network
+   * suits them). Set by the page from the same act-now list; the next step then reads "Record
+   * escalation", as the placement drawer does, never "Ask a ward".
+   */
+  noEligibleWard?: boolean;
 };
 
 /**
@@ -355,6 +370,7 @@ export function toHandoverRow(
         ? {
             provider: movement.transport.provider,
             escort: movement.transport.escortRequired,
+            escortType: movement.transport.escortType,
             leg: "Stopped",
           }
         : movement.transport === undefined || leg === "Cancelled"
@@ -362,6 +378,7 @@ export function toHandoverRow(
           : {
               provider: movement.transport.provider,
               escort: movement.transport.escortRequired,
+              escortType: movement.transport.escortType,
               leg: movement.transport.cancelledAt !== undefined ? "Stopped" : leg,
             },
     escalated: movement.escalation !== undefined,
@@ -616,7 +633,7 @@ export function nextStep(
         ? `Record arrival at ${row.to?.name ?? "the ward"}`
         : `Confirm collection for ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "handover_ready") {
-    text = `Hand over to ${row.to?.name ?? "the ward"}`;
+    text = `Send to ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "accepted_awaiting_bed") {
     const ready = row.to ? readyBeds(row.to.unitId) : 0;
     text =
@@ -634,6 +651,8 @@ export function nextStep(
         : `Chase ${row.asked.length} wards for a decision`;
   } else if (row.declines.length) {
     text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalated" : ""}`;
+  } else if (row.noEligibleWard) {
+    text = row.escalated ? "No ward suits, escalated to state desk" : "Record escalation";
   } else {
     text = row.escalated ? "Ask a ward, escalated to state desk" : "Ask a ward";
   }
@@ -681,7 +700,7 @@ export function situationState(row: HandoverRow, now: Instant): string {
   if (row.stage === "accepted_awaiting_bed") return `Accepted by ${to}, awaiting a bed`;
   if (row.stage === "moving")
     return row.transport?.leg === "Collected" ? `Collected, on the way to ${to}` : `Awaiting collection for ${to}`;
-  if (row.stage === "handover_ready") return `Ready to hand over to ${to}`;
+  if (row.stage === "handover_ready") return `Ready to send to ${to}`;
   return STAGE_LABEL[row.stage];
 }
 

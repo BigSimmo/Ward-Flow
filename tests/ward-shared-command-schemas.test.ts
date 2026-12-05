@@ -9,9 +9,9 @@ import { nextEvent, seededRandom } from "./helpers/ward-engine-fuzz";
 const allowed = (event: WardFlowEvent) => (EVENT_ROLE[event.type] as readonly string[]).includes(event.role);
 
 describe("shared command schemas", () => {
-  it("accept every event the engine itself accepts, across generated sequences", () => {
+  it("accept the shared form of every event the engine accepts across generated sequences", () => {
     // The generator also sends malformed and refused events on purpose. A schema may refuse those;
-    // it must never refuse an event the reducer would have accepted.
+    // it must accept the shared request for a valid event the reducer would have accepted.
     const refused: string[] = [];
     const accepted = new Set<string>();
     for (let seed = 1; seed <= 25; seed += 1) {
@@ -27,7 +27,13 @@ describe("shared command schemas", () => {
         }
         if (allowed(event) && next !== state && next.rejections.length === state.rejections.length) {
           accepted.add(event.type);
-          const sent = JSON.parse(JSON.stringify(event));
+          // A local whole-settings event may omit the base. The shared editor sends the
+          // configuration it started from so concurrent edits can be checked server-side.
+          const sharedEvent =
+            event.type === "SET_CONFIGURATION" && event.baseConfiguration === undefined
+              ? { ...event, baseConfiguration: state.configuration }
+              : event;
+          const sent = JSON.parse(JSON.stringify(sharedEvent));
           if (!validSharedCommand(sent)) refused.push(`${event.type} ${JSON.stringify(sent).slice(0, 200)}`);
         }
         state = next;

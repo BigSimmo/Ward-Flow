@@ -1177,7 +1177,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   }
 
   function fullWardReferralHref(patientId?: string): string {
-    return `/bedchart/referrals/new?category=ward${patientId ? `&patientId=${encodeRecordAddress(patientId)}` : ""}&site=${encodeURIComponent(unit?.siteCode ?? "")}`;
+    return `/bedchart/referrals/new?${patientId ? `patientId=${encodeRecordAddress(patientId)}&` : ""}site=${encodeURIComponent(unit?.siteCode ?? "")}`;
   }
 
   function handleRaiseWardReferral(bedOverride?: unknown) {
@@ -1235,6 +1235,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       kind: "stay",
       admissionId: stayId,
       fromBed,
+      umrn: bed.umrn,
       name: bed.patientAlias ?? `the person in bed ${bedNumberLabel(fromBed)}`,
     });
   }

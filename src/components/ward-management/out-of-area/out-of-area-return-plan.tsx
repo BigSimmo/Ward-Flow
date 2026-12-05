@@ -557,7 +557,7 @@ export function ReturnPlan({
                   onChange={(event) => onDraft({ cadNumber: event.target.value })}
                 />
               </Field>
-              <Field label="Depart" layout="row" className={styles.fieldRow} error={departError}>
+              <Field label="Depart" hint="HH:MM or am/pm" layout="row" className={styles.fieldRow} error={departError}>
                 <TextInput
                   icon={Clock}
                   inputMode="text"
@@ -860,7 +860,7 @@ function RecordedReturn({
               {record.escortRequired === undefined
                 ? "Not answered"
                 : record.escortRequired
-                  ? "Escort required"
+                  ? "Escort required · type chosen when the booking is recorded"
                   : "No escort required"}
             </dd>
           </>

@@ -1,6 +1,6 @@
 # Ward Flow — local first run
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-04 -->
 
 _Updated 2026-10-26 - signed-in desks and the first-run tour need the role access flag locally; Documentation owns._
 
@@ -11,7 +11,7 @@ _Updated 2026-10-26 - signed-in desks and the first-run tour need the role acces
 
 - A checkout of `BigSimmo/Ward-Flow` on a task branch (see [`AGENTS.md`](../../AGENTS.md) for the worktree rules).
 - The Node.js release pinned in [`.nvmrc`](../../.nvmrc) and [`.node-version`](../../.node-version),
-  and npm `11`. With nvm, fnm or Volta, run `nvm use` (or the equivalent) in the repository root.
+  and the npm version pinned by `packageManager` in [package.json](../../package.json). With nvm, fnm or Volta, run `nvm use` (or the equivalent) in the repository root.
 - Dependencies once: `npm ci`. This also installs the Git hooks.
 
 ## Boot

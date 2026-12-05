@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { settledWardCommand } from "../ward-command-completion";
 import { useWardRaise } from "../ward-flow-raise";
 
@@ -1359,7 +1360,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               if (outcome?.status === "accepted") return outcome.isCurrent?.() ?? true;
               // The sheet shows the refusal itself, so the person is not left with a Save that did nothing.
               return outcome?.status === "refused"
-                ? `Not recorded: ${outcome.message ?? "The action was refused."}`
+                ? `Not recorded: ${refusalReasonText(outcome.message ?? "The action was refused.")}`
                 : (outcome?.message ?? SAVE_NOT_CONFIRMED);
             };
             const unconfirmed = () => accepted(UNCONFIRMED_SAVE);

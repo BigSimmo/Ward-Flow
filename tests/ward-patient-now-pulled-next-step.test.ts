@@ -81,12 +81,12 @@ describe("a pulled movement's next step", () => {
   });
 
   it("asks for the handover once transport is booked", () => {
-    expect(pulledJourney()({ transport: job() })).toBe("Mark handover ready");
+    expect(pulledJourney()({ transport: job() })).toBe("Mark ready to move");
   });
 
   it("asks for the handover when no transport is needed", () => {
     expect(pulledJourney()({ transport: undefined, transportNeed: { needed: false, at: NOW_ANCHOR } })).toBe(
-      "Mark handover ready",
+      "Mark ready to move",
     );
   });
 

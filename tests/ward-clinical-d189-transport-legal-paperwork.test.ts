@@ -47,7 +47,9 @@ describe("the paperwork table is today's behaviour and not signed", () => {
     expect(TRANSPORT_PAPERWORK.status).toBe("not signed");
     expect(TRANSPORT_PAPERWORK.acceptedOrderCodes).toEqual(["4A", "4C"]);
     // Josh, 9 Oct 2026: a voluntary transfer needs no forms; anything else, or no status, does.
-    for (const row of TRANSPORT_PAPERWORK.rows) expect(row.orderNeeded).toBe(row.requirement !== "not_required");
+    // K15 (Josh, 4 Dec 2026): a move inside one site skips the order check.
+    for (const row of TRANSPORT_PAPERWORK.rows)
+      expect(row.orderNeeded).toBe(row.requirement !== "not_required" && row.sites !== "same_site");
     expect(TRANSPORT_PAPERWORK.rows).toHaveLength(9);
   });
 
@@ -92,15 +94,18 @@ describe("a Form 4C clears the order check (D-187 item 7, D-189 item 9(d))", () 
   });
 });
 
-describe("the rule reads both sites, and a same-site move is treated as today", () => {
-  it("gives the same answer for a same-site, a cross-site and an unknown-site move", () => {
+describe("the rule reads both sites, and a same-site move skips the order check (K15)", () => {
+  it("needs no order inside one site, and today's answer for a cross-site or unknown-site move", () => {
     for (const status of STATUSES) {
       const movement = job({ legalStatus: status });
-      const same = transportOrderNeeded(movement, "rph", "rph");
-      expect(transportOrderNeeded(movement, "rph", "scgh")).toBe(same);
-      expect(transportOrderNeeded(movement, undefined, undefined)).toBe(same);
-      expect(same).toBe(isNotVoluntary(status));
+      expect(transportOrderNeeded(movement, "rph", "rph")).toBe(false);
+      const cross = transportOrderNeeded(movement, "rph", "scgh");
+      expect(transportOrderNeeded(movement, undefined, undefined)).toBe(cross);
+      expect(cross).toBe(isNotVoluntary(status));
     }
+    // No status recorded: still asks across sites, never inside one.
+    expect(transportOrderNeeded(job({}), "rph", "scgh")).toBe(true);
+    expect(transportOrderNeeded(job({}), "rph", "rph")).toBe(false);
   });
 
   it("reads the origin's and the accepted ward's sites from the record", () => {

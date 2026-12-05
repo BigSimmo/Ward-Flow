@@ -374,8 +374,8 @@ const JOBS: readonly HowTo[] = [
       },
       {
         target: [tid("ward-patient-book-transport-btn"), tid("ward-patient-transport-form")],
-        title: "Mark as Booked",
-        body: "If the sheet shows Mark as Booked, press it to open the booking form.",
+        title: "Record booking",
+        body: "If the sheet shows Record booking, press it to open the booking form.",
       },
       ...BOOKING_FORM,
       {
@@ -442,12 +442,12 @@ const JOBS: readonly HowTo[] = [
     title: "Book transport",
     keywords: "ambulance car transfer move patient escort",
     answer:
-      "Open the patient from Coming and going, press the Destination row, then Record transport booking. Fill in the booking made by phone and press Record booking. You may record a booking for a journey your ward sent. BedChart records the booking; it does not order a vehicle.",
+      "Open the patient from Movements, press the Destination row, then Record transport booking. Fill in the booking made by phone and press Record booking. You may record a booking for a journey your ward sent. BedChart records the booking; it does not order a vehicle.",
     desks: ["ward"],
     acts: ["BOOK_TRANSPORT"],
     go: "movements",
     showMe: [
-      { target: MOVEMENT_ROW, title: "Open the movement", body: "Open the patient's journey from Coming and going." },
+      { target: MOVEMENT_ROW, title: "Open the movement", body: "Open the patient's journey from Movements." },
       {
         target: tid("ward-patient-destination-row"),
         title: "Destination",
@@ -496,7 +496,7 @@ const JOBS: readonly HowTo[] = [
     title: "Cancel transport",
     keywords: "stop ambulance unbook transfer orphaned no bed pulled sending ward booker",
     answer:
-      "On Coming and going, open the movement. Under Transport booked with no bed pulled, choose a reason, then Cancel the transport job. Only the sending ward recorded as booker may cancel; receiving the patient is not enough. Ask the coordinator about ordinary bookings. No cancellation is possible after collection.",
+      "On Movements, open the movement. Under Transport booked with no bed pulled, choose a reason, then Cancel the transport job. Only the sending ward recorded as booker may cancel; receiving the patient is not enough. Ask the coordinator about ordinary bookings. No cancellation is possible after collection.",
     desks: ["ward"],
     acts: ["CANCEL_TRANSPORT"],
     go: "movements",
