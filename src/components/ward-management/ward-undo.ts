@@ -440,13 +440,24 @@ export function applyStepUndo<S extends object>(state: S, record: StepUndo): S {
     const list = Array.isArray(value) ? [...(value as unknown[])] : [];
     if (change.mode === "append") {
       const at = appendedRowsAt(list, change);
-      list.splice(at < 0 ? change.start : at, change.rows.length);
+      const start = at < 0 ? change.start : at;
+      if (change.slice === "notices") {
+        const kept = list
+          .slice(start, start + change.rows.length)
+          .flatMap((row) => (isRow(row) ? [withdrawnNotice(row as never)] : []))
+          .filter((row) => row !== undefined);
+        list.splice(start, change.rows.length, ...kept);
+      } else list.splice(start, change.rows.length);
       next[change.slice] = list;
       continue;
     }
     const at = list.findIndex((candidate) => isRow(candidate) && candidate.id === change.id);
     if (change.before === null) {
-      if (at >= 0) list.splice(at, 1);
+      if (at >= 0) {
+        const kept = change.slice === "notices" ? withdrawnNotice(list[at] as never) : undefined;
+        if (kept) list[at] = kept;
+        else list.splice(at, 1);
+      }
     } else {
       let restored = structuredClone(change.before) as Record<string, unknown>;
       if (change.slice === "units" && at >= 0) restored = withRevisionPast(restored, list[at]);
@@ -467,6 +478,21 @@ export function applyStepUndo<S extends object>(state: S, record: StepUndo): S {
     next.dischargeRevisions = Object.fromEntries(Object.entries(revisions).filter(([id]) => live.has(id)));
   }
   return next as S;
+}
+
+/** What a notice reads when an Undo takes back the step that raised it, after someone had read it. */
+export const WITHDRAWN_NOTICE_PREFIX = "Withdrawn: ";
+
+/**
+ * R-low: an Undo drops a notice nobody has read, but a notice already read stays, marked withdrawn,
+ * so a reader who saw it is not left wondering where it went. Keeps its read stamp, so it adds no
+ * new unread count.
+ */
+export function withdrawnNotice<N extends { sentence: string; readAt?: unknown }>(notice: N): N | undefined {
+  if (notice.readAt === undefined) return undefined;
+  return notice.sentence.startsWith(WITHDRAWN_NOTICE_PREFIX)
+    ? notice
+    : { ...notice, sentence: `${WITHDRAWN_NOTICE_PREFIX}${notice.sentence}` };
 }
 
 function withRevisionPast(restored: Record<string, unknown>, current: unknown): Record<string, unknown> {

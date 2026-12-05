@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { CircleAlert, ShieldCheck } from "lucide-react";
 import {
@@ -166,7 +167,7 @@ function ArrivalTimeModalContent({ isOpen, onClose, movement, role: sentRole }: 
       pending.current = false;
       setSaving(false);
       if (outcome?.status === "accepted" && (outcome.isCurrent?.() ?? true)) onClose();
-      else setSaveError(outcome?.message ?? SAVE_NOT_CONFIRMED);
+      else setSaveError(outcome?.message ? refusalReasonText(outcome.message) : SAVE_NOT_CONFIRMED);
     };
     try {
       const result = settledWardCommand(

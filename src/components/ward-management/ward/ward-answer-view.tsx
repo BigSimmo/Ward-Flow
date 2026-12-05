@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
 import {
   ChevronLeft,
@@ -429,7 +430,11 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                   (undone) => {
                     if (!undone || undone.status === "accepted")
                       triggerToast(undoneToastTitle(waitlisted ? "Waiting list place" : "Decline", who));
-                    else triggerToast(undone.message ?? DECLINE_UNDO_NOT_RECORDED, "warning");
+                    else
+                      triggerToast(
+                        undone.message ? refusalReasonText(undone.message) : DECLINE_UNDO_NOT_RECORDED,
+                        "warning",
+                      );
                   },
                   () => triggerToast(DECLINE_UNDO_NOT_RECORDED, "warning"),
                 );
@@ -437,7 +442,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
         );
       } else {
         setAnsweredHereId(undefined);
-        decline.fail(movementId, outcome?.message);
+        decline.fail(movementId, outcome?.message ? refusalReasonText(outcome.message) : undefined);
       }
     } catch {
       setAnsweredHereId(undefined);
