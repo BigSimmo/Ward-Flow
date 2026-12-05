@@ -3,12 +3,11 @@ import { Fragment } from "react";
 import { SrOnly } from "@/components/wf";
 
 import { siteDirectory } from "./ward-sites";
-import { CodePeek } from "./ward-code-peek";
 
 /**
  * DA-17 (design audit 19 Oct 2026, overall review 20 Oct 2026): the codes a screen shows (hospital
- * sites, health services and a few ward terms) spelt out. A known code is a small tap target with
- * its full name as the hint (P11: a tap shows it, as hover did), and the full name is said once more to a screen reader, which does not
+ * sites, health services and a few ward terms) spelt out. A known code is wrapped in `<abbr>` with
+ * its full name as the hint, and the full name is said once more to a screen reader, which does not
  * reliably read an `<abbr>` hint. Unknown capitals are left exactly as they are, so nothing is
  * guessed. "ED" is left alone on purpose: it is on almost every line and every reader knows it.
  */
@@ -41,7 +40,7 @@ export function SpelledCodes({ text }: { text: string }) {
         if (name === undefined) return <Fragment key={index}>{part}</Fragment>;
         return (
           <Fragment key={index}>
-            <CodePeek code={part} name={name} />
+            <abbr title={name}>{part}</abbr>
             <SrOnly>{` (${name})`}</SrOnly>
           </Fragment>
         );
