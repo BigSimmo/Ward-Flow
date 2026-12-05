@@ -349,17 +349,22 @@ export function PatientNowScreen({
   const transportSave = useWardFormSave(movementScope);
   const clearanceSave = useWardFormSave(movementScope);
   // L11-3 (4 Dec 2026): the bed drawer's "Start leave" opens this page with `?leave=1`, which opens
-  // the same Start leave form once. A desk that may not record leave just sees the page.
+  // the same Start leave form once, then clears the parameter. A desk that may not record leave just sees the page.
   const leaveLinkHandled = useRef(false);
   const leaveLinkStayId = resolved?.liveAdmission?.id;
   const leaveLinkAllowed = gate("RECORD_LEAVE_BED").allowed;
   useEffect(() => {
     if (leaveLinkHandled.current || leaveLinkStayId === undefined) return;
-    if (new URLSearchParams(window.location.search).get("leave") !== "1") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("leave") !== "1") return;
     leaveLinkHandled.current = true;
+    // Clear the parameter so a return visit does not open the form again.
+    params.delete("leave");
+    const rest = params.toString();
+    router?.replace(`${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`, { scroll: false });
     // Deferred a tick so the effect does not set state in its own body.
     if (leaveLinkAllowed) queueMicrotask(() => setWardFormFor({ admissionId: leaveLinkStayId, form: "leave" }));
-  }, [leaveLinkStayId, leaveLinkAllowed]);
+  }, [leaveLinkStayId, leaveLinkAllowed, router]);
   const wardSave = useWardFormSave(`${worldGeneration}:${resolved?.liveAdmission?.id ?? selectedId}`);
   const [previousMovementScope, setPreviousMovementScope] = useState(movementScope);
   if (previousMovementScope !== movementScope) {
