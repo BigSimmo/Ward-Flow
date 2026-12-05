@@ -172,7 +172,9 @@ export function NextPhoneMenuEntry({
         tasksCount={tasksCount}
         activityUnread={activityUnread}
         onOpenDrawer={onOpenDrawer}
-        onNewReferral={() => onOpenReferral({ category: roleCategory }, returnFocusRef.current)}
+        onNewReferral={(returnFocus) =>
+          onOpenReferral({ category: roleCategory }, returnFocus?.isConnected ? returnFocus : returnFocusRef.current)
+        }
         onDockOwnsPageChange={setDockOwnsPage}
       />
     </>

@@ -171,7 +171,8 @@ export type WardPhoneMenuProps = {
   /** Opens one of the bar's own drawers once the menu has closed. */
   /** `opener` is the dock button that opened the drawer, where its close returns focus (DR-08). */
   onOpenDrawer: (id: "tasks" | "activity" | "tools", opener?: HTMLElement) => void;
-  onNewReferral: () => void;
+  /** `returnFocus` is where the referral's close hands focus; the bar's Menu button when left out. */
+  onNewReferral: (returnFocus?: HTMLElement | null) => void;
   /** Phone audit (Josh, 1 Nov 2026, Q161): told whether a dock tab owns this page, so Menu can light when none does. */
   onDockOwnsPageChange?: (owns: boolean) => void;
 };
@@ -917,7 +918,8 @@ export function NextPhoneMenu({
           onCloseSwitcher={() => setSwitcherOpen(false)}
           createOpen={createOpen}
           onCloseCreate={closeCreate}
-          onNewReferral={onNewReferral}
+          // A referral started from the New sheet hands focus back to the New button that opened it.
+          onNewReferral={() => onNewReferral(createOpenerRef.current)}
           top={<NextPhoneMenuTop onGo={close} />}
           bar={{
             open: barOpen,

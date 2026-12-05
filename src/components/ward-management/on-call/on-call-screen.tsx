@@ -215,6 +215,9 @@ export function OnCallScreen() {
   }, [bringCardIntoView]);
   const [coverAt, setCoverAt] = useState("now");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  // The contact the person last chose, whose group is held open until they toggle a group themselves.
+  // The starting card's contact is not held, so every group can be shut (PR 1794 browser check).
+  const [revealId, setRevealId] = useState<string | null>(null);
   const [favourites, setFavourites] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [downtimeOpen, setDowntimeOpen] = useState(false);
@@ -307,6 +310,7 @@ export function OnCallScreen() {
     const entry = entries.find((item) => item.id === id);
     if (!entry) return;
     setSelectedId(id);
+    setRevealId(id);
     // Mine stays open only for a starred line; anything else opens its own tab so its row shows.
     const stays = tab === entry.section || (tab === "mine" && favourites.includes(id));
     if (!stays) setTab(entry.section);
@@ -881,15 +885,17 @@ export function OnCallScreen() {
               groupBy={tab === "hospitals" ? groupBy : "place"}
               actions={actions}
               selectedId={selected.id}
+              revealId={revealId}
               collapsed={collapsed}
-              onToggleGroup={(key) =>
+              onToggleGroup={(key) => {
+                setRevealId(null);
                 setCollapsed((current) => {
                   const next = new Set(current);
                   if (next.has(key)) next.delete(key);
                   else next.add(key);
                   return next;
-                })
-              }
+                });
+              }}
               isHighlighted={isHighlighted}
               dimming={dimming}
             />
@@ -1037,6 +1043,7 @@ function DirectoryTable({
   groupBy,
   actions,
   selectedId,
+  revealId,
   collapsed,
   onToggleGroup,
   isHighlighted,
@@ -1048,6 +1055,7 @@ function DirectoryTable({
   groupBy: "place" | "role";
   actions: ContactActions;
   selectedId: string;
+  revealId: string | null;
   collapsed: ReadonlySet<string>;
   onToggleGroup: (key: string) => void;
   isHighlighted: (entry: DirectoryEntry) => boolean;
@@ -1060,9 +1068,10 @@ function DirectoryTable({
   const allGroups = blocks.flatMap((block) => block.groups);
   const startsOpen = (group: (typeof allGroups)[number]) =>
     tab === "mine" || group === allGroups[0] || group.rows.some(isHighlighted);
-  const selectedGroup = allGroups.find((group) => group.rows.some((entry) => entry.id === selectedId));
-  // A chosen contact is never left behind a shut group (the card and the row agree): its group reads
-  // as open whatever was toggled, and what the person opened or shut by hand is left as it was.
+  const selectedGroup =
+    revealId === null ? undefined : allGroups.find((group) => group.rows.some((entry) => entry.id === revealId));
+  // A contact just chosen is never left behind a shut group (the card and the row agree): its group
+  // reads as open until the person next opens or shuts a group by hand, which then stands.
   const isShut = (group: (typeof allGroups)[number]) =>
     group === selectedGroup ? false : startsOpen(group) === collapsed.has(group.key);
   return (
