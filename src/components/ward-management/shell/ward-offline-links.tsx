@@ -66,7 +66,7 @@ export function offlineLinkNotice(link?: Element | null): string {
   const named = link?.getAttribute("aria-label")?.trim();
   const label = (named || (link?.textContent ?? "").replace(/(?:\s+\d+)+\s*$/u, "")).replace(/\s+/g, " ").trim();
   if (!label || label.length > 40) return WARD_OFFLINE_LINK_NOTICE;
-  return `Can't open ${label} while offline. Try again once you're back online.`;
+  return `You're offline. ${label} opens once you're back online.`;
 }
 
 function pushOfflineNote(toast: ReturnType<typeof useOptionalToast>, link?: Element | null) {

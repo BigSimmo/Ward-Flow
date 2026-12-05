@@ -28,7 +28,7 @@ describe("P133: offline link notice wording", () => {
       link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
     });
     const toast = screen.getByTestId("toast");
-    expect(toast).toHaveTextContent("Can't open Elsewhere while offline. Try again once you're back online.");
+    expect(toast).toHaveTextContent("You're offline. Elsewhere opens once you're back online.");
     expect(toast).toHaveTextContent("This page keeps working.");
   });
 });

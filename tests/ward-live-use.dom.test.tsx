@@ -203,12 +203,12 @@ describe("A1-18: offline, an in-app link stays on this page and says why", () =>
       return holder.firstElementChild;
     };
     expect(offlineLinkNotice(make('<a aria-label="Alerts, 3 open">Alerts 3</a>'))).toContain(
-      "Can't open Alerts, 3 open",
+      "You're offline. Alerts, 3 open opens",
     );
     expect(offlineLinkNotice(make("<a>Alerts 3</a>"))).toBe(
-      "Can't open Alerts while offline. Try again once you're back online.",
+      "You're offline. Alerts opens once you're back online.",
     );
-    expect(offlineLinkNotice(make("<a>Ward 4 12</a>"))).toContain("Can't open Ward while");
+    expect(offlineLinkNotice(make("<a>Ward 4 12</a>"))).toBe("You're offline. Ward opens once you're back online.");
   });
 
   it("lets the link through online", () => {

@@ -12,7 +12,6 @@ import { WARD_SHELL_ROLE } from "@/components/ward-management/ward-chrome-role";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
  * P36 (Josh, 5 Dec 2026, "The top Act now item"): where the welcome's "Show me my first job" goes.
@@ -50,7 +49,8 @@ export function useFirstJobHref(): string {
     "plannedAdmissions",
     "broadcastAlerts",
   );
-  const now = useWardFlowClock(NOW_ANCHOR);
+  // Outside a provider there is no state and the clock is never read (the memo returns Act now first).
+  const now = useWardFlowClock(0);
   return useMemo(() => {
     if (!state) return WARD_ALERTS_HREF;
     const rows = activeTaskItems(
