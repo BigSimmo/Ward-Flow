@@ -1551,7 +1551,9 @@
   --rail-warn-edge: color-mix(in srgb, var(--wf-warning) 28%, transparent);
   /* R1 review fix: solid raised surface, so the rail's own labels behind it never ghost through. */
   background-color: var(--wf-raised, var(--wf-surface));
-  background-image: none;
+  /* Still solid (no ghosting), with the old sheet's soft grey-to-white fall so the white cards keep their lift.
+     In dark surface-2 and raised are a few levels apart, so it stays as it was. */
+  background-image: linear-gradient(180deg, var(--wf-surface-2), var(--wf-raised, var(--wf-surface)) 60%);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: var(--wf-e3);

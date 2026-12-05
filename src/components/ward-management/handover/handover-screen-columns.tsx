@@ -50,7 +50,9 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
         ? {
             ...column,
             header: "Waiting",
-            width: 150,
+            // B-8: a narrow duration column (the figure and its since line), so it sits by Next step and
+            // the width it gave up goes to From → to (below).
+            width: 104,
             cell: (row, cellCtx) => {
               const due = dueUnderWait
                 ? dueParts(row, cellCtx.now, cellCtx.dayZero, cellCtx.thresholds, cellCtx.face)
@@ -76,7 +78,7 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
             },
           }
         : column.id === "route"
-          ? { ...column, header: "From → to" }
+          ? { ...column, header: "From → to", width: 200 }
           : column,
     );
 }

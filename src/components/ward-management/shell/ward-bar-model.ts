@@ -245,7 +245,7 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
   const routeTitle =
     phoneRouteTitle ??
     (/^\/bedchart\/statistics\/ward\//u.test(pathname) ? "Ward statistics" : undefined) ??
-    (/^\/bedchart\/statistics\/ed\//u.test(pathname) ? "Emergency department statistics" : undefined) ??
+    (/^\/bedchart\/statistics\/ed\//u.test(pathname) ? "ED statistics" : undefined) ??
     (/^\/bedchart\/statistics\/community\//u.test(pathname) ? "Community statistics" : undefined) ??
     (/^\/bedchart\/statistics\/service\//u.test(pathname) ? "Service statistics" : undefined) ??
     (/^\/bedchart\/movements\/[^/]+\/?$/u.test(pathname) ? "Patient" : undefined) ??

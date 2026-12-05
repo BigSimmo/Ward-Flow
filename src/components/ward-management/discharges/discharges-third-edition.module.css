@@ -382,8 +382,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* B-3: "last 7 days" stays with the dates figure as a muted suffix and wraps with it, never alone. */
+.goalDates {
+  min-width: 0;
+}
+
 .goalScope {
-  margin-left: auto;
+  margin-inline-start: var(--wf-s-1);
   color: var(--wf-ink-3);
   font-weight: 400;
   font-size: var(--wf-fs-12);

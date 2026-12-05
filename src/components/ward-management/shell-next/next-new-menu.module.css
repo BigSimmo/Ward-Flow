@@ -16,6 +16,7 @@
   border-radius: var(--wf-r-lg);
   /* R1 review fix: a solid raised surface, so the rail's labels never ghost through the menu. */
   background-color: var(--wf-raised, var(--wf-surface));
+  background-image: var(--wf-sheen);
   box-shadow: var(--wf-e3);
   color: var(--wf-ink-1);
   font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);

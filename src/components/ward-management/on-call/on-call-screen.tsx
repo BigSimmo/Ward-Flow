@@ -1129,6 +1129,8 @@ function DirectoryTable({
               {block.groups.map((group) => {
                 const isCollapsed = isShut(group);
                 const on = group.rows.filter((entry) => isAnswering(entry, actions.minute)).length;
+                // C-6: a closed row still says something at a glance: who answers first, in quiet meta text.
+                const firstOn = group.rows.find((entry) => isAnswering(entry, actions.minute));
                 return (
                   <Fragment key={group.key}>
                     {tab !== "mine" ? (
@@ -1149,6 +1151,15 @@ function DirectoryTable({
                             <span className={styles.groupTitle}>{group.title}</span>
                             {group.meta ? <span className={styles.cellSub}>{group.meta}</span> : null}
                             <span className={styles.spacer} />
+                            {isCollapsed && firstOn ? (
+                              <span className={styles.cellSub} data-testid="ward-on-call-group-first">
+                                First on call: {firstOn.name}
+                              </span>
+                            ) : null}
+                            <StatusGlyph
+                              tone={on === group.rows.length ? "success" : on > 0 ? "warning" : "neutral"}
+                              size={9}
+                            />
                             <span className={styles.cellSub}>
                               <span className={styles.mono}>{on}</span> of{" "}
                               <span className={styles.mono}>{group.rows.length}</span> answering
