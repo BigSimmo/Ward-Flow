@@ -278,6 +278,8 @@ export function accessStore({
   prepareReviewAuthority,
   unusedBefore,
   MAX_TERM,
+  queueCoverPush = null,
+  deliver = null,
 }) {
   // L10a: read only the world payload (reusing the process record cache) instead of building a full
   // desk snapshot when listing access or cover; fall back to `read()` only if the workspace is not seeded yet.
@@ -627,6 +629,7 @@ export function accessStore({
         scope: cover.scope,
         minutes: request.minutes,
       });
+      let queued = false;
       return transaction(async (client, at) => {
         const row = await lock(client, view.actorId, at, view);
         const earlier = await earlierAnswer(client, view.actorId, request.intentKey, fingerprint);
@@ -684,7 +687,20 @@ export function accessStore({
           "ACCESS_COVER",
         );
         await keepAnswer(client, view.actorId, request.intentKey, fingerprint, { membershipId: given.id });
+        // Rows already red on the covered place reach the covering desk now, never a flood: only those
+        // the cover newly adds. Push must never cost the grant, so a failure is rolled back and ignored.
+        if (queueCoverPush) {
+          await client.query("SAVEPOINT cover_push");
+          try {
+            queued = await queueCoverPush(client, row.payload, given.id, request.actorId, at);
+          } catch {
+            await client.query("ROLLBACK TO SAVEPOINT cover_push");
+          }
+        }
         return { status: 200, body: { membership: presentMembership(given, at) } };
+      }).then((result) => {
+        if (queued && deliver) void Promise.resolve(deliver()).catch(() => {});
+        return result;
       });
     },
     /** The cover this desk gave or holds, and for a coordinator all cover inside its place. */

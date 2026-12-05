@@ -15,10 +15,14 @@ const engine = {
   scopedActNowAlerts: (w, access) =>
     access.scope.unitIds.includes(w.state.movementUnit) ? [{ id: RED, site: null, kind: "act-now" }] : [],
   parseAccess: (role, scope) => ({ role, scope }),
-  withCover: (access) => access,
+  // Cover scopes join the desk's own ward, as the real engine does.
+  withCover: (access, extra) => ({
+    ...access,
+    scope: { ...access.scope, unitIds: [...access.scope.unitIds, ...extra.flatMap((scope) => scope.unitIds)] },
+  }),
 };
 
-function fixture({ baseline }) {
+function fixture({ baseline, cover = false }) {
   const queued = [];
   const client = {
     async query(sql, params) {
@@ -30,7 +34,13 @@ function fixture({ baseline }) {
             { id: "desk-b", actor_id: "actor-b", role: "ward", scope: { kind: "ward", unitIds: ["B"] }, kind: "role" },
           ],
         };
-      if (sql.includes("kind='cover'")) return { rows: [] };
+      if (sql.includes("kind='cover'"))
+        return {
+          rows:
+            !cover || sql.includes("id <> $4")
+              ? []
+              : [{ actor_id: "actor-b", role: "ward", scope: { kind: "ward", unitIds: ["A"] } }],
+        };
       if (sql.includes("unnest($2::uuid[], $3::text[])")) {
         params[1].forEach((desk, i) => queued.push([desk, params[2][i]]));
         return { rowCount: params[1].length };
@@ -38,7 +48,7 @@ function fixture({ baseline }) {
       return { rowCount: 0, rows: [] };
     },
   };
-  const { evaluatePush } = createPushDelivery({
+  const { evaluatePush, queueCoverGrowth } = createPushDelivery({
     pool: {},
     workspaceId: "w",
     engine,
@@ -52,7 +62,7 @@ function fixture({ baseline }) {
     unusedBefore: () => new Date(0),
     MAX_TERM: "interval '1 year'",
   });
-  return { client, queued, evaluatePush };
+  return { client, queued, evaluatePush, queueCoverGrowth };
 }
 
 test("a red row moved into a desk's ward is queued for that desk", async () => {
@@ -79,4 +89,23 @@ test("a reset world and a first evaluation never announce old rows", async () =>
   const first = fixture({ baseline: null });
   assert.equal(await first.evaluatePush(first.client, world(1, "B"), world(1, "B"), at, null), false);
   assert.deepEqual([...reset.queued, ...first.queued], []);
+});
+
+test("granting cover queues the covered ward's red row for the covering desk, and only that", async () => {
+  const f = fixture({ baseline: [RED], cover: true });
+  // The red row is in ward A; desk-b holds ward B and has just been given cover of ward A.
+  assert.equal(await f.queueCoverGrowth(f.client, world(1, "A"), "cover-a", "actor-b", at), true);
+  assert.deepEqual(f.queued, [["desk-b", RED]]);
+});
+
+test("cover of a ward with no red row queues nothing", async () => {
+  const f = fixture({ baseline: [RED], cover: true });
+  assert.equal(await f.queueCoverGrowth(f.client, world(1, "C"), "cover-a", "actor-b", at), false);
+  assert.deepEqual(f.queued, []);
+});
+
+test("a row the desk already held before the cover is not queued again", async () => {
+  const f = fixture({ baseline: [RED], cover: true });
+  assert.equal(await f.queueCoverGrowth(f.client, world(1, "B"), "cover-a", "actor-b", at), false);
+  assert.deepEqual(f.queued, []);
 });
