@@ -39,6 +39,7 @@ import { HeldUpCard } from "./capacity-held-up-rail";
 import { CapacityHero } from "./capacity-hero";
 import { useCapacityModel, type CapacityModel } from "./capacity-model";
 import { OtherSitesCounts } from "./capacity-other-sites";
+import { CapacityNeedsMe } from "./capacity-needs-me";
 import { PhoneOverview } from "./capacity-phone-overview";
 import { PlannedCounts } from "./capacity-planned-counts";
 import { useSiteEdWaiting } from "./capacity-site-ed";
@@ -328,6 +329,8 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
           onWard={openWard}
           onAskWard={askWard}
         />
+        {/* C9 mock-up (5 Dec 2026): a site bed manager's Home opens on what needs it and who has waited longest. */}
+        {siteDesk && !executive ? <CapacityNeedsMe now={now} edWaiting={edWaiting} /> : null}
         {/* Page tops (Josh, 9 Nov 2026): Overview, Wards and Planned on every size. The Mismatch card
             is gone: its gap by bed type is the hero's band, and each band cell opens its pop-up. */}
         <FolderTabs label="Capacity view" value={shownChosenTab} testId="capacity-tabs" className={styles.pageTabs}>
