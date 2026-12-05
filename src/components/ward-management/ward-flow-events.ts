@@ -1449,6 +1449,11 @@ export type WardFlowEvent =
       /** Off-ward leave or medical trip — both count as leave beds with a 24-hour open warning. */
       kind?: "off_ward" | "medical_trip";
       /**
+       * Day or Overnight (Josh, 5 Dec 2026). Optional: absent stores nothing and readers work it out
+       * from the return time (`leaveSpanOf`). Counts only; never a limit on leave.
+       */
+      span?: "day" | "overnight";
+      /**
        * #101 (Josh, 27 Oct 2026): for a patient on an order, the ward's tick that the treating
        * psychiatrist authorised this leave. Optional and never a gate: absent when the question was
        * not asked, `false` when it was left unticked. The reducer stores it as given.

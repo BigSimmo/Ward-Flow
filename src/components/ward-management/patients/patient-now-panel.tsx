@@ -13,7 +13,7 @@ import { callRows, type CallTarget } from "./patient-call-list";
 import { PatientNowLayout, PatientSheetRow, PatientSheetRows } from "./patient-now-layouts";
 import { type Patient } from "@/components/ward-management/ward-patients";
 import { absenceVoluntary, type PatientStatusContext } from "./patient-status-card";
-import type { LeaveKind, WardChangeForm } from "./patient-ward-change-card";
+import type { RecordLeave, WardChangeForm } from "./patient-ward-change-card";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import {
   requiredRoleForPermission,
@@ -88,7 +88,7 @@ export type PatientNowPanelProps = {
   /** The name as the page header shows it, for the handover pack. */
   patientName: string;
   record: PatientNowRecord;
-  recordLeave: (expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean, carerTold?: boolean) => void;
+  recordLeave: RecordLeave;
   /** D-332 item 12: "Change return time" while on leave (`CHANGE_LEAVE_RETURN_TIME`). */
   changeReturn: (expectedReturn: number) => void;
   recordReturn: () => void;

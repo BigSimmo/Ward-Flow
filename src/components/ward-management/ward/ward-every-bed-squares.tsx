@@ -51,7 +51,8 @@ export function WardEverySquares({
   squares: readonly BedSquareState[];
   /** The page's held-up selector (today: any date; PR C moves it to "by tomorrow"). */
   heldUp: number;
-  onLeave: number;
+  /** The leave beds (Overnight ones are said once), or just their count. */
+  onLeave: Parameters<typeof bedSquaresNotes>[0]["onLeave"] & {};
   pulled: number;
   /** A quiet line after the note (the coordinator's refresh request). */
   after?: ReactNode;

@@ -28,6 +28,7 @@ import {
   nightContactNowText,
   nightContacts,
   nightEdWaits,
+  nightLeave,
   nightOnTheWay,
   nightPromisedBeds,
   nightReadyBeds,
@@ -75,12 +76,13 @@ function useFold<T>(items: readonly T[], id: string) {
  * here always match Home, Waiting, Movements and On-call. It shows; it never suggests a ward (D-71).
  */
 export function NightViewScreen() {
-  const { movements, units, bedReleases, admissions, referrals } = useWardFlowSelect(
+  const { movements, units, bedReleases, admissions, referrals, leaveBeds } = useWardFlowSelect(
     "movements",
     "units",
     "bedReleases",
     "admissions",
     "referrals",
+    "leaveBeds",
   );
   const now = useWardFlowClock();
   const network = useWardNetwork();
@@ -99,6 +101,7 @@ export function NightViewScreen() {
     () => nightReadyBeds(units, admissions, bedReleases, movements, referrals),
     [units, admissions, bedReleases, movements, referrals],
   );
+  const leave = useMemo(() => nightLeave(units, leaveBeds ?? [], service), [units, leaveBeds, service]);
   const waits = useMemo(() => nightEdWaits(scopedMovements, now), [scopedMovements, now]);
   const onTheWay = useMemo(() => nightOnTheWay(scopedMovements, now), [scopedMovements, now]);
   const scopedReferrals = useMemo(
@@ -156,6 +159,17 @@ export function NightViewScreen() {
                   label: "on the way",
                   testId: "night-figure-moving",
                 },
+                // Josh, 5 Dec 2026: held beds of people on leave, with the overnight ones said once.
+                ...(leave.total > 0
+                  ? [
+                      {
+                        id: "leave",
+                        value: leave.total,
+                        label: `on leave${leave.overnight > 0 ? ` (${leave.overnight} overnight)` : ""}`,
+                        testId: "night-figure-leave",
+                      },
+                    ]
+                  : []),
               ]}
             />
           }

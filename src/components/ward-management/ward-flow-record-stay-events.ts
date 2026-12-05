@@ -429,6 +429,7 @@ export function reduceRecordedStayEvent(
         confirmedAt: event.now,
         confirmedBy: recordedByLabel(event.role, unit.name),
         kind: event.kind ?? "off_ward",
+        ...(event.span === "day" || event.span === "overnight" ? { span: event.span } : {}),
         // #101 (Josh, 27 Oct 2026): kept as the ward answered it, never derived and never a refusal.
         ...(typeof event.psychiatristAuthorised === "boolean"
           ? { psychiatristAuthorised: event.psychiatristAuthorised }

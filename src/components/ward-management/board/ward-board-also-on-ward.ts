@@ -8,6 +8,7 @@
 
 import { capacityBreakdownLists } from "@/components/ward-management/ward-bed-availability";
 import type { BreakdownRow } from "@/components/ward-management/count-breakdown-model";
+import { overnightLeaveCount, overnightLeaveNote } from "@/components/ward-management/ward-model-leave";
 import { leaveStays, stayBreakdownRows } from "@/components/ward-management/count-breakdown-rows";
 import { derivedBedReleases } from "@/components/ward-management/ward-discharge-dates";
 import { CAPACITY_FIGURE_LABELS } from "@/components/ward-management/ward-morning-rollup";
@@ -25,6 +26,8 @@ export type AlsoOnWardFigure = {
   /** The shared label, read in full. */
   label: string;
   value: number;
+  /** A split said once beside the count, such as "(1 overnight)" on On leave. */
+  note?: string;
   rows?: () => readonly BreakdownRow[];
   /** The stays this figure counts, so a chip can light their beds. Absent for beds, not people. */
   ids?: ReadonlySet<string>;
@@ -94,6 +97,7 @@ export function useAlsoOnWardFigures(unit: Unit | undefined): AlsoOnWardFigure[]
       word: "On leave",
       label: CAPACITY_FIGURE_LABELS.onLeave,
       value: dayLists.onLeave.length,
+      note: overnightLeaveNote(overnightLeaveCount(dayLists.onLeave)),
       rows: rowsOf(leaveStays(dayLists.onLeave)),
       ids: new Set(leaveStays(dayLists.onLeave).map((stay) => stay.admissionId)),
     },

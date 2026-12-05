@@ -816,6 +816,8 @@ const leaveBed = z.looseObject({
   psychiatristAuthorised: z.optional(bool),
   // Item 15 (27a): the advisory "carer or nominated person told" tick on a leave.
   carerTold: z.optional(bool),
+  // Josh, 5 Dec 2026: Day or Overnight, chosen when the leave starts. Absent on older saves.
+  span: z.optional(z.enum(["day", "overnight"])),
   // D-332 item 12: the return times "Change return time" replaced, each with when and which role.
   earlierReturns: z.optional(z.array(z.strictObject({ at: finite, by: text, expectedReturn: finite }))),
 });
