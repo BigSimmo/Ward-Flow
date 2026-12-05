@@ -1,6 +1,7 @@
 "use client";
 
 import { PanelDrawer } from "@/components/wf/drawer";
+import styles from "./ward-offer-answer-drawer.module.css";
 import { WardAnswerView } from "@/components/ward-management/ward/ward-answer-view";
 
 /**
@@ -27,8 +28,9 @@ export function WardOfferAnswerDrawer({
       closeLabel="Close answer (Esc)"
       bodyLabel="Answer this referral"
       testId="ward-offer-answer-drawer"
+      className={styles.panel}
     >
-      <WardAnswerView unitId={unitId} initialMovementId={movementId} embedded />
+      <WardAnswerView unitId={unitId} initialMovementId={movementId} embedded stacked />
     </PanelDrawer>
   );
 }
