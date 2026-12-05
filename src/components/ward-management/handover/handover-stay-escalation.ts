@@ -4,7 +4,7 @@ import { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
 import {
   STAY_ESCALATION_TARGET_LABELS,
   type StayEscalationTarget,
-} from "@/components/ward-management/ward-flow-stay-escalation-events";
+} from "@/components/ward-management/ward-stay-escalation-targets";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import type { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 

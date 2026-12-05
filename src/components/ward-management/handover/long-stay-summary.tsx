@@ -6,7 +6,7 @@ import {
   STAY_ESCALATION_TARGETS,
   STAY_ESCALATION_TARGET_LABELS,
   type StayEscalationTarget,
-} from "@/components/ward-management/ward-flow-stay-escalation-events";
+} from "@/components/ward-management/ward-stay-escalation-targets";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model";

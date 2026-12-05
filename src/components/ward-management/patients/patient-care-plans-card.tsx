@@ -15,6 +15,7 @@ import {
   isoDateAsTyped,
   ListPicker,
   Segmented,
+  StateLine,
   TextInput,
   TimeField,
   WhoDoesThis,
@@ -411,11 +412,7 @@ export function PatientCarePlansCard({
                   });
                 }}
               />
-              {attachProblem ? (
-                <p className={styles.attachProblem} role="alert">
-                  {attachProblem}
-                </p>
-              ) : null}
+              {attachProblem ? <StateLine kind="error" compact title={attachProblem} /> : null}
               {chosenFile ? <FilePreviewButton className={styles.previewButton} getBlob={() => chosenFile} /> : null}
             </Field>
             <div className={styles.actions}>

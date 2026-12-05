@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 212 CURRENT ENGINE EVENTS
-Source-contract SHA256: 900c4d04ae8807338d2aaf047f42bcf03571f9650f149ba85cca7b5ce599d143
+Source-contract SHA256: 8da153f9bafd3ff7b8e6ca317a64163efd1c4fc189f073b326085978e9d01439
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -1392,7 +1392,7 @@ Source-contract SHA256: 900c4d04ae8807338d2aaf047f42bcf03571f9650f149ba85cca7b5c
   Reviewed command model: Delayed discharge escalation tick with role, time and desk, once per expected date.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:556
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2337
-  Event/dispatch reference: src/components/ward-management/ward-flow-stay-escalation-events.ts:32
+  Event/dispatch reference: src/components/ward-management/ward-flow-stay-escalation-events.ts:20
   Subject: One current inpatient admission past the 72 hour escalation point
   Before: No escalation recorded for the current expected discharge date
   After: Escalation record with time, recording role and the role escalated to (Bed manager, Executive or Coordinator)
@@ -1406,7 +1406,7 @@ Source-contract SHA256: 900c4d04ae8807338d2aaf047f42bcf03571f9650f149ba85cca7b5c
   effects: The 72 hour point stays display only: no date, bed or plan changes, nobody is notified and the mark is never required. Josh approved it on 4 December 2026 (22d).
   tests: tests/ward-top25-long-stay-summary.dom.test.tsx
   tests: tests/ward-event-permissions.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-stay-escalation-events.ts:32; SHA256 14588ef549e0ed05b8b0be2ab29d71401145088633ba62d6c5a58b9c3d105af8
+  Reviewed source: src/components/ward-management/ward-flow-stay-escalation-events.ts:20; SHA256 c2c86df932ad8a167e10e9293b1399be7e9db0154b3f9bc45d854d5a164b5988
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:556; SHA256 f8beaacf52bae5b0793542ca76609f93e0e834268e77623db619fac3d6139c81
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:2337; SHA256 6ca618dba49736f1a10ef5aea9b2ef8e35dbac5b135f055f952f5cf4190266f4
 - RECORD_CHIEF_PSYCHIATRIST_NOTIFIED — modelled; event roles: ward, coordinator

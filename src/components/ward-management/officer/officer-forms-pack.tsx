@@ -3,7 +3,7 @@
 import { useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { FileUp, Upload } from "lucide-react";
 
-import { Button, Dialog, Icon, StatusGlyph } from "@/components/wf";
+import { Button, Dialog, Icon, StateLine, StatusGlyph } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
@@ -314,9 +314,7 @@ function PackUploadDialog({
         />
       </label>
       {fileProblem ? (
-        <p role="alert" data-testid="ward-officer-pack-file-problem">
-          {fileProblem}
-        </p>
+        <StateLine kind="error" compact title={fileProblem} data-testid="ward-officer-pack-file-problem" />
       ) : null}
       {chosen ? <FilePreviewButton className={styles.previewButton} getBlob={() => chosen} /> : null}
       <p className={styles.modalLead}>

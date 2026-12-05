@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { FileText, CircleCheck } from "lucide-react";
-import { Dialog } from "@/components/wf";
+import { Dialog, StateLine } from "@/components/wf";
 import { type Movement } from "@/components/ward-management/ward-model";
 import { type UploadedFileType } from "@/components/ward-management/ward-model-vocabulary";
 import { uploadedFileTypeOf } from "@/components/ward-management/ward-uploaded-file";
@@ -231,7 +231,7 @@ function UploadFormsDialog({ onClose, movement, role = "ward" }: UploadFormsModa
                 : "Select a PDF, JPEG or PNG up to 2 MB."}
             </div>
           </div>
-          {fileProblem ? <p role="alert">{fileProblem}</p> : null}
+          {fileProblem ? <StateLine kind="error" compact title={fileProblem} /> : null}
           {chosenFile ? <FilePreviewButton className={styles.previewButton} getBlob={() => chosenFile} /> : null}
         </div>
 

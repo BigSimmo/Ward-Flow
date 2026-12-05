@@ -3,25 +3,13 @@ import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
 import type { WardFlowRole } from "./ward-flow-roles";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
+import { STAY_ESCALATION_TARGETS, type StayEscalationTarget } from "./ward-stay-escalation-targets";
 
 /**
  * 22d (Josh approved 4 Dec 2026): one tap records that a delayed discharge was escalated, and to
  * which role. The 72 hour point stays display only: this records that a person escalated, with the
  * time. It changes no date, no bed and no plan, notifies nobody and is never required.
  */
-export const STAY_ESCALATION_TARGETS = [
-  "bed_manager",
-  "executive",
-  "coordinator",
-] as const satisfies readonly WardFlowRole[];
-export type StayEscalationTarget = (typeof STAY_ESCALATION_TARGETS)[number];
-
-export const STAY_ESCALATION_TARGET_LABELS: Record<StayEscalationTarget, string> = {
-  bed_manager: "Bed manager",
-  executive: "Executive",
-  coordinator: "Coordinator",
-};
-
 type StayEscalationRecord = {
   readonly at: Instant;
   readonly by: WardFlowRole;

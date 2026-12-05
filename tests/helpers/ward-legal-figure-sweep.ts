@@ -1,7 +1,7 @@
 // Closing the loop, package D (24 Oct 2026).
 import { PULL_HOLD_EXTENSION_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
-import { STAY_ESCALATION_TARGETS } from "@/components/ward-management/ward-flow-stay-escalation-events";
+import { STAY_ESCALATION_TARGETS } from "@/components/ward-management/ward-stay-escalation-targets";
 import { buildOnCallDirectory } from "@/components/ward-management/on-call/on-call-directory";
 import { defaultHandoverShift, handoverAt } from "@/components/ward-management/handover/handover-model";
 import {

@@ -142,13 +142,6 @@
 }
 
 /* A refused attachment: the reason in plain words, in the page's ink; a preview of the chosen file. */
-.attachProblem {
-  margin: var(--wf-s-1) 0 0;
-  color: var(--wf-ink-1);
-  font-size: var(--wf-fs-13);
-  font-weight: 600;
-}
-
 .previewButton {
   align-self: start;
   min-height: var(--wf-h-sm);

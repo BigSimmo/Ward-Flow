@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Dialog, Radio } from "@/components/wf";
+import { Dialog, Radio, StateLine } from "@/components/wf";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import { STEP_BACK_REASONS, stepBackReasonLabels, type StepBackReason } from "@/components/ward-management/ward-model";
@@ -65,11 +65,7 @@ export function WithdrawReferralAcceptanceDialog({
           />
         ))}
       </fieldset>
-      {save.error ? (
-        <p className={styles.error} role="alert" data-testid={`${testId}-failure`}>
-          {save.error}
-        </p>
-      ) : null}
+      {save.error ? <StateLine kind="error" compact title={save.error} data-testid={`${testId}-failure`} /> : null}
     </Dialog>
   );
 }

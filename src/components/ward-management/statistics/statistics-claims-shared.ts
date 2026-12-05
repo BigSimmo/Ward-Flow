@@ -186,7 +186,11 @@ export const BED_RELEASE_BODY =
   'alongside `preparing: true` remains legal and means "being made ready, * reason not stated"; ' +
   '`preparing: false` forces it null, because "not being made ready, waiting * on a clean" is a ' +
   "contradiction. * * **A note here still gates NOTHING.** See `preparing` above and " +
-  "`BED_PREPARATION_NOTES`. */ preparationNote: BedPreparationNote | null; confirmedAt: Instant; /** A " +
+  "`BED_PREPARATION_NOTES`. */ preparationNote: BedPreparationNote | null; /** * 42a (Josh approved 4 Dec " +
+  "2026): when a vacated bed was marked ready (`SET_BED_PREPARATION`, * `preparing: false` on a discharged " +
+  "release). With `confirmedAt` (the departure time) it gives * the discharge-to-ready time. Absent while " +
+  "the bed is being made ready, and on records saved * before this field. Informational only; it gates " +
+  "nothing. */ readyAt?: Instant; confirmedAt: Instant; /** A " +
   "role — a unit or service label. Never a personal name. */ confirmedBy: string; " +
   "/** Reason the most recent discharge blocker was cleared, chosen from `DISCHARGE_DELAY_CLEAR_REASONS`. */ " +
   "lastClearedBlockReason?: DischargeDelayClearReason; " +
