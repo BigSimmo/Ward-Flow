@@ -625,6 +625,36 @@ test("a verified token reports whether the sign-in finished a second step (Part 
   assert.equal(await read({}), false);
 });
 
+test("S10: only a real sign-in method counts as a recent sign-in, not a token refresh or anonymous entry", async () => {
+  const { verify } = setup();
+  const old = Math.floor(Date.now() / 1000) - 3600;
+  const fresh = Math.floor(Date.now() / 1000) - 5;
+  const read = async (amr) => {
+    const session = {};
+    await verify(signed("ES256", "ec-1", claims({ aal: "aal1", amr })), { session });
+    return session.signedInAt;
+  };
+  assert.equal(
+    await read([
+      { method: "password", timestamp: old },
+      { method: "token_refresh", timestamp: fresh },
+      { method: "anonymous", timestamp: fresh },
+      { timestamp: fresh },
+    ]),
+    old * 1000,
+  );
+  assert.equal(await read([{ method: "token_refresh", timestamp: fresh }]), undefined);
+  for (const method of ["recovery", "invite", "email/signup"])
+    assert.equal(await read([{ method, timestamp: fresh }]), fresh * 1000, `${method} is a real sign-in`);
+  assert.equal(
+    await read([
+      { method: "password", timestamp: old },
+      { method: "totp", timestamp: fresh },
+    ]),
+    fresh * 1000,
+  );
+});
+
 test("forged future or non-numeric iat claims are refused before any JWKS or remote call, while NTP skew is allowed", async () => {
   let at = Date.now();
   const current = Math.floor(at / 1000);

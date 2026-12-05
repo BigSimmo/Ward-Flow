@@ -6,7 +6,7 @@ import { Button, DateTimeField, StatusGlyph, type ErrorSummaryItem } from "@/com
 import type { ProfileLookup } from "@/components/ward-management/settings/settings-profile";
 import { uploadedFileTypeOf } from "../ward-uploaded-file";
 import { useWardDataMode } from "../ward-shared-access";
-import { checkChosenFile } from "../ward-file-check";
+import { checkChosenFile } from "../ward-file-check-lazy";
 import { blobFromBase64, FilePreviewButton } from "../ward-file-preview";
 import {
   CHART_MIME_TYPES,

@@ -436,6 +436,7 @@ export function executiveWeeklySummaries(
       lateCollections: c("transport:late", pilot.transport.lateCollections),
       collections: c("transport:collections", pilot.transport.collections),
       cancelled: c("transport:cancelled", pilot.transport.cancelled),
+      legalFormExceptions: c("transport:legalFormExceptions", pilot.transport.legalFormExceptions),
     };
     release.subset(transport.collections, transport.lateCollections);
     const completeness = {

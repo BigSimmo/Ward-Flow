@@ -506,3 +506,19 @@
     display: none !important;
   }
 }
+
+/* U47: the search field at the top of a long menu stays put while the choices scroll under it. */
+.menuSearch {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--wf-s-2);
+  background: var(--wf-surface);
+}
+
+.menuNoMatch {
+  margin: 0;
+  padding: var(--wf-s-2) var(--wf-s-3);
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}

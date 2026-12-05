@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { test } from "node:test";
 import { readPushConfig } from "./push.mjs";
-import { COMMAND_LIMIT, PUSH_SUBSCRIBE_LIMIT, createWindowLimiter } from "./request-limits.mjs";
+import { COMMAND_LIMIT, PUSH_SUBSCRIBE_LIMIT, READ_LIMIT, createWindowLimiter } from "./request-limits.mjs";
 import { createSharedHandler } from "./shared-http.mjs";
 import { createHandler } from "./server.mjs";
 import { bootstrapViewer } from "./viewer.test-support.mjs";
@@ -152,4 +152,127 @@ test("M53 saves: the default limit is generous for a busy shift", () => {
   assert.ok(COMMAND_LIMIT.limit / (COMMAND_LIMIT.windowMs / 60_000) >= 60, "at least a save a second, sustained");
   const take = createWindowLimiter(COMMAND_LIMIT);
   for (let i = 0; i < 200; i++) assert.equal(take("desk").allowed, true, "a 200-save burst");
+});
+
+const readHandler = (overrides = {}, store = {}) => {
+  const coordinator = "22222222-2222-4222-8222-222222222222";
+  return createSharedHandler({
+    config: { coordinatorIds: [coordinator], origin: null },
+    store: {
+      viewer: bootstrapViewer,
+      read: async () => ({ revision: 1, dataMode: "prototype" }),
+      audit: async () => [],
+      ...store,
+    },
+    authenticate: async (_token, /** @type {{ session?: object }} */ { session } = {}) => {
+      if (session) Object.assign(session, { sessionId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" });
+      return coordinator;
+    },
+    readBody: (request) => request.json(),
+    verifierUnavailable: class extends Error {},
+    log: () => {},
+    ...overrides,
+  });
+};
+const get = (path = "", headers = {}) =>
+  new Request(`http://localhost/v1/workspace${path}`, { headers: { authorization: "Bearer test", ...headers } });
+
+test("S5 reads: past the per-account limit a read gets 429 with Retry-After and reaches no store", async () => {
+  let reads = 0;
+  const handler = readHandler(
+    { readLimiter: createWindowLimiter({ limit: 3, windowMs: 60_000 }) },
+    {
+      read: async () => {
+        reads++;
+        return { revision: 1, dataMode: "prototype" };
+      },
+    },
+  );
+  for (let i = 0; i < 3; i++) assert.equal((await handler(get())).status, 200, `read ${i + 1}`);
+  const refused = await handler(get());
+  assert.equal(refused.status, 429);
+  assert.equal(refused.headers.get("retry-after"), "60");
+  assert.equal((await refused.json()).code, "rate-limited");
+  assert.equal(reads, 3);
+});
+
+test("S5 reads: the default limit is far above polling", () => {
+  assert.ok(READ_LIMIT.limit / (READ_LIMIT.windowMs / 60_000) >= 300, "at least five reads a second, sustained");
+  const take = createWindowLimiter(READ_LIMIT);
+  for (let i = 0; i < 1_000; i++) assert.equal(take("desk").allowed, true);
+});
+
+test("S6 idle: a sign-in with no use for the idle time is refused by the server, polls and the TV do not keep it alive", async () => {
+  let clock = 1_000_000;
+  const handler = readHandler({ now: () => clock }, { idleMinutes: 15 });
+  assert.equal((await handler(get())).status, 200, "first request starts the clock");
+  // Twenty minutes of background polls and a TV poll: nobody is using it.
+  clock += 20 * 60_000;
+  assert.equal((await handler(get("?since=1"))).status, 200, "inside idle time plus the grace");
+  assert.equal((await handler(get("?since=1", { "x-ward-screen": "tv" }))).status, 200);
+  clock += 11 * 60_000; // 31 minutes since the last real use
+  const refused = await handler(get("?since=1"));
+  assert.equal(refused.status, 401);
+  const answer = await refused.json();
+  assert.equal(answer.code, "signed-out");
+  // Signing out still goes through for an idle sign-in.
+  const out = await handler(
+    new Request("http://localhost/v1/workspace/sign-out", {
+      method: "POST",
+      headers: { authorization: "Bearer test" },
+    }),
+  );
+  assert.notEqual(out.status, 401);
+});
+
+test("S6 idle: real use (a record opening or any non-poll read) keeps a sign-in alive", async () => {
+  let clock = 1_000_000;
+  const handler = readHandler({ now: () => clock }, { idleMinutes: 15 });
+  assert.equal((await handler(get())).status, 200);
+  for (let i = 0; i < 4; i++) {
+    clock += 20 * 60_000;
+    assert.equal((await handler(get())).status, 200, `use ${i + 1}`);
+  }
+});
+
+test("S6 idle: a poll sent with real-input activity keeps a sign-in alive; a bare poll does not", async () => {
+  let clock = 1_000_000;
+  const handler = readHandler({ now: () => clock }, { idleMinutes: 15 });
+  assert.equal((await handler(get())).status, 200);
+  for (let i = 0; i < 4; i++) {
+    clock += 20 * 60_000;
+    assert.equal((await handler(get("?since=1", { "x-ward-active": "1" }))).status, 200, `active poll ${i + 1}`);
+  }
+  clock += 31 * 60_000;
+  assert.equal((await handler(get("?since=1"))).status, 401, "bare polls after 31 quiet minutes");
+});
+
+test("S6 idle: the TV header exempts only a role that may use the TV board", async () => {
+  const run = async (role) => {
+    let clock = 1_000_000;
+    const handler = readHandler(
+      { now: () => clock },
+      {
+        idleMinutes: 15,
+        viewer: async (...args) => {
+          /** @type {any} */
+          const view = await bootstrapViewer(...args);
+          return { ...view, access: { ...view.access, role } };
+        },
+      },
+    );
+    assert.equal((await handler(get())).status, 200);
+    clock += 40 * 60_000;
+    return (await handler(get("?since=1", { "x-ward-screen": "tv" }))).status;
+  };
+  assert.equal(await run("coordinator"), 200, "a TV board role is not timed");
+  assert.equal(await run("admin"), 401, "another role naming the TV screen is still timed");
+});
+
+test("S6 idle: a store with no idle time set never times out", async () => {
+  let clock = 1_000_000;
+  const handler = readHandler({ now: () => clock });
+  assert.equal((await handler(get())).status, 200);
+  clock += 5 * 60 * 60_000;
+  assert.equal((await handler(get())).status, 200);
 });

@@ -70,6 +70,11 @@ export function resolveSharedWorkspaceOrigins(
     ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   if (url.protocol !== "https:" && !loopback) return [];
   if (provider === "supabase") {
+    // S12 (30 Nov 2026 audit): the one approved project address is written here on purpose, so a
+    // changed environment variable can never widen the policy. Moving to another Supabase project
+    // means changing it here, in backend/ward-flow/supabase-config.mjs, in front-door-admission.ts,
+    // ward-auth-link.ts, ward-supabase-auth.ts and ward-shared-build-settings.ts together; until
+    // then sign-in fails closed (no workspace origins), not open.
     if (process.env.NEXT_PUBLIC_WARD_SUPABASE_URL?.replace(/\/$/, "") !== "https://zakzoemeedfepxcstsou.supabase.co")
       return [];
     return [url.origin, "https://zakzoemeedfepxcstsou.supabase.co"];
@@ -146,6 +151,10 @@ export function buildSecurityHeaders(flags: SecurityHeaderFlags): SecurityHeader
     { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
     ...(flags.isLocalHttpRuntime
       ? []
-      : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }]),
+      : [
+          // S12: `preload` only marks this site as eligible. Do not submit the domain to the browser
+          // preload list unless that is intended: removal from the list takes months.
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+        ]),
   ];
 }

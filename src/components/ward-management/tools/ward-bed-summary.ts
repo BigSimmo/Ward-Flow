@@ -40,6 +40,7 @@ export function bedSummaryText(input: BedSummaryInput): string {
   const holds = [...movements, ...referrals];
   const ready = new Map<HealthService, number>(HEALTH_SERVICES.map((service) => [service, 0]));
   let readyTotal = 0;
+  let readyNoService = 0;
   let pendingTotal = 0;
   let confirmed = 0;
   let expected = 0;
@@ -51,6 +52,7 @@ export function bedSummaryText(input: BedSummaryInput): string {
     const service = unitHealthService(unit);
     readyTotal += readyHere;
     if (service) ready.set(service, (ready.get(service) ?? 0) + readyHere);
+    else readyNoService += readyHere; // D-7: a ward with no service still counts in the total
     pendingTotal += bedsPendingPreparation(unit.id, bedReleases);
     confirmed += capacity.confirmedToday;
     confirmedHeldUp += capacity.confirmedHeldUpToday;
@@ -75,6 +77,7 @@ export function bedSummaryText(input: BedSummaryInput): string {
 
   const byService = HEALTH_SERVICES.filter((service) => (ready.get(service) ?? 0) > 0)
     .map((service) => `${service} ${ready.get(service)}`)
+    .concat(readyNoService > 0 ? [`no service set ${readyNoService}`] : [])
     .join(", ");
   const waitingByService = HEALTH_SERVICES.filter((service) => (waiting.byService.get(service) ?? 0) > 0)
     .map((service) => `${service} ${waiting.byService.get(service)}`)

@@ -203,7 +203,7 @@ export function LeaveScreen() {
                   // R-BEDS-7: the fourth figure, the signed leave prompt's hours; it was the card's own chip.
                   id: "over",
                   value: over24h.length,
-                  label: `over ${OPEN_WARNING_HOURS} h`,
+                  label: `away over ${OPEN_WARNING_HOURS} h`,
                   onClick: () => toggle("over_24h"),
                   pressed: filter === "over_24h",
                   testId: "ward-leave-figure-over",
@@ -230,7 +230,15 @@ export function LeaveScreen() {
           id="ward-leave-list"
           // Design review (27 Nov 2026): the card keeps its visible title, so its head is not a band
           // holding only Print.
-          title="On leave"
+          title={
+            needsActionOnly
+              ? "Overdue or absent"
+              : filter === "over_24h"
+                ? `Away over ${OPEN_WARNING_HOURS} h`
+                : filter === "due_today"
+                  ? "Due back today"
+                  : "All on leave"
+          }
           action={
             // Print sits with the list it prints, as on Legal forms and Movements, so the page title
             // keeps its own line height. On a phone the printer alone keeps the head on one line.

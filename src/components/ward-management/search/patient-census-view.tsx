@@ -552,7 +552,8 @@ export function CensusTable(props: CensusTableProps) {
       <div className={styles.foot}>
         <span>
           {/* D-218 / FIGS-M1: a count line only while searching; the full list needs no total. */}
-          {searching
+          {/* S11: with no match the centre message and the count under the box say it; no third zero here. */}
+          {searching && rows.length > 0
             ? `${countPeople(rows)} found across ${groupsFound} ${groupsFound === 1 ? "group" : "groups"}`
             : null}
         </span>

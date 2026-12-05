@@ -8,6 +8,7 @@ import { formatInstantWithDay, type DueSoonThresholds, type Instant } from "@/co
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import type { LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
+import { LEGAL_MISMATCH_WARNING } from "@/components/ward-management/ward-stay-legal";
 import {
   dueParts,
   destinationText,
@@ -226,7 +227,12 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
     cell: (row, ctx) => {
       const step = nextStep(row, ctx.now, ctx.cutoff, ctx.readyBeds, ctx.face);
       return (
-        <span className={`${styles.next} ${styles[`next_${step.tone}`]}`} title={step.text}>
+        <span
+          className={`${styles.next} ${styles[`next_${step.tone}`]}`}
+          title={step.text}
+          // H-39 (U15): the legal mismatch warning is read in full, so it is never cut to two lines.
+          data-wrap-full={step.text.includes(LEGAL_MISMATCH_WARNING) ? "true" : undefined}
+        >
           {step.tone === "act" || step.tone === "due" ? (
             <>
               <StatusGlyph tone={step.tone === "act" ? "danger" : "warning"} size={8} />{" "}

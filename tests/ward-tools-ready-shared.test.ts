@@ -68,3 +68,16 @@ describe("Tools Ready is the shared Ready", () => {
     }
   });
 });
+
+describe("Tools Ready by service (D-7)", () => {
+  it("a ward with no service is not dropped: the by-service parts add up to the Ready total", () => {
+    const orphan = { ...state.units[0]!, siteCode: "NO-SUCH-SITE" } as (typeof state.units)[number];
+    const units = [orphan, ...state.units.slice(1)];
+    const text = bedSummaryText({ ...input, units });
+    const total = Number(/Ready beds: (\d+) of/.exec(text)![1]);
+    const line = /Ready by service: (.*)\./.exec(text)![1]!;
+    const parts = line.split(", ").map((part) => Number(part.slice(part.lastIndexOf(" ") + 1)));
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(total);
+    expect(total).toBeGreaterThan(0);
+  });
+});

@@ -25,7 +25,7 @@ import { formatInstantWithDay, type Instant } from "../ward-clock";
 import type { WardFlowEvent, WardFlowRole } from "../ward-flow-events";
 import type { Patient } from "../ward-patients";
 import { uploadedFileLabel } from "../ward-uploaded-file";
-import { checkChosenFile } from "../ward-file-check";
+import { checkChosenFile } from "../ward-file-check-lazy";
 import { FilePreviewButton } from "../ward-file-preview";
 import {
   CARE_PLAN_AGREED_BY_MAX,
