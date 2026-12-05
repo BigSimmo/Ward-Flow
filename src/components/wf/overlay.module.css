@@ -356,7 +356,11 @@
     );
     left: var(--wf-s-4);
     right: var(--wf-s-4);
-    bottom: calc(var(--wf-toast-rest) + var(--wf-toast-note-lift, 0px) + var(--wf-phone-foot-lift, 0px));
+    /* P35: on a phone the toast sits just under the header, clear of the row that changed (a pull,
+       an answer) and of its Undo, which sit in the lower half where the thumb works. A sheet or
+       dialog keeps the rule below. */
+    top: calc(var(--wf-header-height, 3.5rem) + env(safe-area-inset-top, 0px) + var(--wf-s-2));
+    bottom: auto;
     padding: 0;
     /* Item 4 (approved picture): the toast runs the full width less the 16px gutters, never only as
        wide as its words. */
@@ -368,6 +372,7 @@
      stands 65px above the dock's clear line (its hairline, 8px, the 48px button, 8px; measured at
      390 x 844, where 85px left the toast 44px up); a page may set its own height. */
   :global(html:has([data-wf-phone-action-bar])) .toastRegion {
+    top: auto;
     bottom: calc(
       var(--wf-dock-clear, calc(72px + max(8px, env(safe-area-inset-bottom, 0px)))) +
         var(--wf-phone-action-bar-h, 65px) + var(--wf-s-6)
@@ -377,6 +382,7 @@
   /* A sheet or dialog is open: sit higher so its footer buttons stay clear. With a foot, 8px above
      it (audit two B19; toast-provider.tsx measures --wf-toast-sheet-lift), clear of the body facts. */
   :global(html:has([role="dialog"][aria-modal="true"])) .toastRegion {
+    top: auto;
     bottom: var(--wf-toast-sheet-lift, calc(var(--wf-toast-rest) + 44px));
   }
 
