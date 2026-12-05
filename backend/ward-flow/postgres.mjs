@@ -1186,10 +1186,8 @@ export function createWorkspaceStore(
     prepareReviewAuthority,
     unusedBefore,
     MAX_TERM,
-    queueCoverPush: push ? queueCoverGrowth : null,
-    deliver,
   };
-  const accessMethods = accessStore(accessStoreArgs);
+  const accessMethods = accessStore({ ...accessStoreArgs, queueCoverPush: queueCoverGrowth, deliver });
   const { auditPage, ...recordViewMethods } = recordViewsStore({
     pool,
     workspaceId,
