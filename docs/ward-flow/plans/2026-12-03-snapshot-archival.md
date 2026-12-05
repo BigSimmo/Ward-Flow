@@ -1,8 +1,8 @@
 # DEF-24a — Keep multi-year history outside the active snapshot
 
-_Draft for Josh and the Ward Flow backend owner. Source checked against `30be6d0d1` on 3 December 2026._
+_Draft for Josh and the Ward Flow backend owner. Source checked against `30be6d0d1` on 3 December 2026. Updated 5 December 2026 with Josh's ruling that the archive also moves departed stays and patients, and with the measured growth below._
 
-Extend the existing archive to hold completed episodes, with a scoped History reader for older pages. Set the rollout threshold by measured workload. Keep the current 8 MiB limit and preserve records and audit history. This plan covers the synthetic prototype. Decisions about retention, disposal or real data belong in [Retention, correction and backup](../RETENTION-AND-BACKUP.md).
+Extend the existing archive to hold completed episodes, departed stays and the patients who no longer have a live stay, with a scoped History reader for older pages. Set the rollout threshold by measured workload. Keep the current 8 MiB limit and preserve records and audit history. This plan covers the synthetic prototype. Decisions about retention, disposal or real data belong in [Retention, correction and backup](../RETENTION-AND-BACKUP.md).
 
 ## The size limit and what reaches it
 
@@ -23,11 +23,31 @@ To reproduce the sample, start with `seedWorld` on 25 October 2026 UTC. Extend i
 
 These figures establish one reproducible growth path. More of the existing movement archive can help movement-heavy traffic. Completed stays and retained patient rows need separate treatment.
 
+## Measured growth: stays and patients, not movements, fill the snapshot (5 December 2026)
+
+Josh ruled on 5 December 2026 (card, 01:36Z) that the archive also moves departed stays and patients out of the live snapshot. The reason is measured. An offline run of the same store size function over a synthetic world grown year by year (304 beds, the seed's per-stay record sizes, no real data) shows the live snapshot passing the 8 MiB limit (`MAX_WORLD_BYTES`, [`postgres.mjs:63`](../../../backend/ward-flow/postgres.mjs)) in the first year, even though the movement archive keeps working. Evidence: `master-plan-5-dec/group3/archive/` (`archive-size.mjs`, `results.json`, `report.md`).
+
+| Scenario (stay length, occupancy) | Stays at 1 year | Live snapshot at 1 year | At 3 years | At 5 years | Years to reach 6 MiB warning | Years to reach 8 MiB limit |
+| --------------------------------- | --------------: | ----------------------: | ---------: | ---------: | ---------------------------: | -------------------------: |
+| Base (14 days, 90%)               |           7,133 |                 9.9 MiB |   27.7 MiB |   45.5 MiB |                          0.6 |                        0.8 |
+| Low volume (21 days, 85%)         |           4,491 |                 6.4 MiB |   17.1 MiB |   27.8 MiB |                          0.9 |                        1.3 |
+| High volume (10 days, 95%)        |          10,541 |                16.3 MiB |   46.9 MiB |   77.4 MiB |                          0.3 |                        0.5 |
+
+Base case: 9.9 MiB at one year, 27.7 at three and 45.5 at five, against the 8 MiB limit. The same data gzips to well under 1 MiB at every point, so the cost is live JSONB size, not stored size. Archiving movements alone cannot help, because departed stays and patients are not in the archive collections, and they dominate.
+
+What this means for the plan:
+
+- **Scope.** Step 3 below moves departed stays that have no live blocker, and then the patients who have no live stay, referral, movement or follow-up left. Both are in scope now. Nothing is disposed of: they move to the archive and stay readable through the scoped History reader.
+- **Order.** The bounded History reader (step 2) must come first, because a desk that cannot reach an archived stay or former patient would lose information it can see today.
+- **Identity.** Duplicate-UMRN and identity checks stay in the live service, so a returning person resolves to the same identity (step 3). Real-data retention and disposal remain with [Retention, correction and backup](../RETENTION-AND-BACKUP.md).
+- **Release test.** The 1, 3 and 5 year fixtures above become the size cases in the release criteria: each must fall below the 6 MiB warning after compaction, with every record still accounted for.
+- **Status.** The build stays parked until before real data (Josh, 5 December 2026). The prototype does not reach the limit in its current use, because the demonstration seed is about 0.5 MiB.
+
 ## Proposed implementation order
 
 1. **Measure by collection on offline fixtures.** Record bytes, counts, archive-eligible bytes, and remaining bytes by reason. Cover one, three and five years, with closed and still-linked episodes, growth in the directory, append-only logs, long notes and repeated presentations. Include a valid world whose retained active data alone exceeds the cap. Produce aggregate figures without record identifiers, names or typed text. Use the existing size warning for pilot observation, subject to separate authority for any hosted observation.
 2. **Read history in bounded pages before moving more records.** Add a stable cursor on the existing archive order with a snapshot revision and workspace generation. Apply the existing role, place, membership and record-view checks to every page and detail open. Keep archive counts, cursor floors and delta responses from disclosing hidden records. Verify History and approved exports show older records without downloading them onto every active desk.
-3. **Move eligible completed episodes with all their links.** Start with departed stays past an owner-approved window. Keep stays referenced by active movements, planned arrivals or occupied/away beds, unresolved follow-up, leave and legal tasks, review, outstanding receipts or Undo. Use an explicit dependency check with fixtures for each blocker. Preserve graph members, identities, attachments, place and legal provenance, and audit references. If retained patient data later dominates, put older patient details behind a scoped reader while reserving identity and duplicate-UMRN checks in the active service. A later presentation must resolve the same identity using the current authority. Changing identity retention or data disposition needs an owner decision.
+3. **Move eligible completed episodes with all their links.** Start with departed stays past an owner-approved window, then the patients left with no live stay (Josh, 5 December 2026). Keep stays referenced by active movements, planned arrivals or occupied/away beds, unresolved follow-up, leave and legal tasks, review, outstanding receipts or Undo. Use an explicit dependency check with fixtures for each blocker. Preserve graph members, identities, attachments, place and legal provenance, and audit references. If retained patient data later dominates, put older patient details behind a scoped reader while reserving identity and duplicate-UMRN checks in the active service. A later presentation must resolve the same identity using the current authority. Changing identity retention or data disposition needs an owner decision.
 4. **Prove transfer and recovery before changing any workspace.** Move a batch with an idempotent key based on workspace, generation, collection and record ID, keeping the archive copy and removal from the live snapshot in one transaction with the existing revision lock. Test rollback, retries, failures between copy and removal, concurrent saves, repeat archive runs and archive reads around a new revision. Check counts, references, byte totals, and content digests against the source. Run a local PostgreSQL recovery drill that opens both current and older records, then restores from a verified backup. Keep the previous reader compatible during rollout. A restore that would unpack more than 8 MiB into the live snapshot must be rehearsed separately before it is used as a rollback option.
 
 ## Release criteria
