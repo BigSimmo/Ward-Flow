@@ -30,9 +30,9 @@ describe("weekly report reminder window", () => {
 });
 
 describe("weekly report reminder roles", () => {
-  it("is for executives (and the admin desk) and coordinators only", () => {
-    for (const role of ["executive", "admin", "coordinator"] as const) expect(weeklyReportRoleHears(role)).toBe(true);
-    for (const role of ["ward", "ed", "officer", "community", "bed_manager"] as const)
+  it("is for executives and coordinators only (admin cannot open the report)", () => {
+    for (const role of ["executive", "coordinator"] as const) expect(weeklyReportRoleHears(role)).toBe(true);
+    for (const role of ["ward", "ed", "officer", "admin", "community", "bed_manager"] as const)
       expect(weeklyReportRoleHears(role)).toBe(false);
   });
   it("needs both the role and the window", () => {

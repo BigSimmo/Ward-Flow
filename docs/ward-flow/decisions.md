@@ -3791,7 +3791,7 @@ D-361 and D-362 are reserved by PR #1794 (design rounds).
 - **Date:** 5 December 2026, 05:19 UTC. **Decided by:** Josh, on the card "How should the weekly report be sent each week?" ("In-app reminder only").
 - **Decision:** each Monday from 08:00 Perth until midnight, executive, admin and coordinator desks see "Weekly report" in Alerts with an Open link to Statistics > Weekly. No email, no push, no new service. It cannot be dismissed, because a dismiss would need a per-device store.
 - **Why:** the admin audit found the weekly report exists but nothing tells anyone it is ready; this closes the gap with no new provider, cost or privacy risk.
-- **Boundary:** email to a list waits for a pilot and a privacy review. Built in PR #1792.
+- **Boundary:** email to a list waits for a pilot and a privacy review. Executives have no Alerts screen, so the reminder also shows at the top of Statistics for them; admin is left out because it cannot open the report. Built in PR #1792.
 
 ## D-364. Report-only phone size rows for four busy screens (5 December 2026)
 

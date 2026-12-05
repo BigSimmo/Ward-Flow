@@ -10,14 +10,15 @@ const WARD_5 = { kind: "ward", unitIds: ["unit-ward-5"] };
 const ED_NORTH = { kind: "ed", edId: "rph-ed" };
 const OTHER_WARD = { kind: "ward", unitIds: ["unit-elsewhere"] };
 
-/** @param {{ rows?: any[], push?: any, version?: number, world?: any }} [options] */
-function delivery({ rows = [], push = {}, version = LATEST_MIGRATION, world = {} } = {}) {
+/** @param {{ rows?: any[], coverRows?: any[], push?: any, version?: number, world?: any }} [options] */
+function delivery({ rows = [], coverRows = [], push = {}, version = LATEST_MIGRATION, world = {} } = {}) {
   /** @type {{ sql: string, values: any[] }[]} */
   const queries = [];
   const pool = {
     query: async (/** @type {string} */ sql, /** @type {any[]} */ values = []) => {
       queries.push({ sql, values });
-      return { rows };
+      // The cover lookup `deskAccesses` makes is told apart from the desk list by its columns.
+      return { rows: sql.startsWith("SELECT actor_id, role, scope") ? coverRows : rows };
     },
   };
   const engine = {
@@ -25,7 +26,15 @@ function delivery({ rows = [], push = {}, version = LATEST_MIGRATION, world = {}
     parseAccess: (/** @type {string} */ role, /** @type {any} */ scope) => ({ role, scope }),
     // Statewide holds every place; a ward-scoped viewer holds only its own units.
     scopeWithin: (/** @type {any} */ _world, /** @type {any} */ inner, /** @type {any} */ outer) =>
-      outer.kind === "statewide" || JSON.stringify(inner) === JSON.stringify(outer),
+      outer.kind === "statewide" ||
+      JSON.stringify(inner) === JSON.stringify(outer) ||
+      (inner.kind === "ward" &&
+        outer.kind === "ward" &&
+        inner.unitIds.every((/** @type {string} */ id) => outer.unitIds.includes(id))),
+    withCover: (/** @type {any} */ access, /** @type {any[]} */ extra) => ({
+      ...access,
+      scope: { kind: "ward", unitIds: [...access.scope.unitIds, ...extra.flatMap((scope) => scope.unitIds)] },
+    }),
   };
   const { deskListening } = createPushDelivery(
     /** @type {any} */ ({
@@ -100,4 +109,37 @@ test("reports no desks when phone alerts are not set up, or before desks hold ph
   const rows = [{ role: "ward", scope: WARD_5, listening: false }];
   assert.deepEqual((await delivery({ rows, push: null }).deskListening(coordinator)).body.desks, []);
   assert.deepEqual((await delivery({ rows, version: 1 }).deskListening(coordinator)).body.desks, []);
+});
+
+test("a cover desk listens when the same account's own ward phone is on, as delivery widens it", async () => {
+  const nurse = "00000000-0000-4000-8000-000000000001";
+  const { deskListening } = delivery({
+    rows: [
+      { id: "m-own", actor_id: nurse, kind: "role", role: "ward", scope: WARD_5, listening: true },
+      { id: "m-cover", actor_id: nurse, kind: "cover", role: "ward", scope: OTHER_WARD, listening: false },
+    ],
+    coverRows: [{ actor_id: nurse, role: "ward", scope: OTHER_WARD }],
+  });
+  const { body } = await deskListening(coordinator);
+  assert.deepEqual(body.desks, [
+    { role: "ward", scope: WARD_5, listening: true },
+    { role: "ward", scope: OTHER_WARD, listening: true },
+  ]);
+});
+
+test("a cover desk stays silent when another account's phone is on, or no phone is", async () => {
+  const nurse = "00000000-0000-4000-8000-000000000001";
+  const other = "00000000-0000-4000-8000-000000000002";
+  const { deskListening } = delivery({
+    rows: [
+      { id: "m-own", actor_id: other, kind: "role", role: "ward", scope: WARD_5, listening: true },
+      { id: "m-cover", actor_id: nurse, kind: "cover", role: "ward", scope: OTHER_WARD, listening: false },
+    ],
+    coverRows: [{ actor_id: nurse, role: "ward", scope: OTHER_WARD }],
+  });
+  const { body } = await deskListening(coordinator);
+  assert.deepEqual(body.desks, [
+    { role: "ward", scope: WARD_5, listening: true },
+    { role: "ward", scope: OTHER_WARD, listening: false },
+  ]);
 });
