@@ -225,7 +225,7 @@ describe("ED detail consumes released executive figures", () => {
     expect(screen.queryByTestId("ward-statistics-ed-everyone")).not.toBeInTheDocument();
   });
 
-  it("keeps an incoherent ordinary decline subtotal unknown, without clamping it to zero", () => {
+  it("FW6: a waitlist answer that stands is neither a no-free-bed decline nor a not-suitable one", () => {
     installMatchMediaStub(false);
     guard.forbid = false;
     const template = structuredClone(state.movements[0]!);
@@ -241,8 +241,10 @@ describe("ED detail consumes released executive figures", () => {
         <StatisticsEdScreen edId={department.id} movements={[movement]} />
       </WardFlowProvider>,
     );
-    expect(screen.getByTestId("ward-stat-ed-declined-not-suitable-unavailable")).toHaveTextContent("unknown");
-    expect(screen.queryByTestId("ward-stat-ed-declined-not-suitable")).not.toBeInTheDocument();
-    expect(screen.getByTestId("ward-stat-ed-declined-no-free-bed")).toHaveTextContent("1");
+    // Before FW6 the waitlist row counted as a no-free-bed decline while the total left it out, so the
+    // not-suitable figure read "unknown". Both now leave it out, so the subtotal is coherent.
+    expect(screen.queryByTestId("ward-stat-ed-declined-not-suitable-unavailable")).not.toBeInTheDocument();
+    expect(screen.getByTestId("ward-stat-ed-declined-not-suitable")).toHaveTextContent("0");
+    expect(screen.getByTestId("ward-stat-ed-declined-no-free-bed")).toHaveTextContent("0");
   });
 });

@@ -54,6 +54,27 @@ describe("audit metrics boundary regressions", () => {
   });
 });
 
+it("FW6: a movement-level waitlist answer that still stands is not a decline, with or without answer history", () => {
+  const standing = movement({
+    waitlistedUnitIds: ["ward-a"],
+    declines: [{ unitId: "ward-a", at: 10, reason: "no_suitable_bed" }],
+    referralAnswerHistory: undefined,
+  });
+  const result = declinesByReason([standing]);
+  expect(result.totalCount).toBe(0);
+  expect(result.movementsWithDeclinesCount).toBe(0);
+  // A refusal by another ward on the same movement still counts.
+  const mixed = movement({
+    waitlistedUnitIds: ["ward-a"],
+    declines: [
+      { unitId: "ward-a", at: 10, reason: "no_suitable_bed" },
+      { unitId: "ward-b", at: 11, reason: "capability_mismatch" },
+    ],
+    referralAnswerHistory: undefined,
+  });
+  expect(declinesByReason([mixed]).totalCount).toBe(1);
+});
+
 it("R09 preserves ambiguous legacy no-bed records and genuine refusals", () => {
   const result = declinesByReason([
     movement({ declines: [{ unitId: "ward-a", at: 1, reason: "no_suitable_bed" }], referralAnswerHistory: undefined }),

@@ -8,7 +8,7 @@ import { dischargeDateCoverage } from "./statistics-ward-discharge-dates";
 import { readyNotYetGone } from "./statistics-ward-ready";
 import { wardReferralTally } from "./statistics-ward-referrals";
 import { ED_WAIT_BANDS, edStatisticsFigures, edWaitBands } from "./statistics-ed-waits";
-import { declinesByReason } from "./statistics-derivations";
+import { countedDeclines, declinesByReason } from "./statistics-derivations";
 import { occupancyText } from "./statistics-occupancy";
 import { pilotMeasures, type DurationSummary } from "../reports/pilot-measures";
 import { reportWeek, weeklyOperationsReport, type WeeklyReportInput } from "../reports/weekly-report";
@@ -312,7 +312,7 @@ export function executiveEdSummary(
     ),
   );
   const noFree = figures.allDepartmentMovements
-    .flatMap((movement) => movement.declines)
+    .flatMap((movement) => countedDeclines(movement))
     .filter((decline) => decline.reason === "no_suitable_bed").length;
   const noFreeBed = c("declines:noFreeBed", noFree);
   const notSuitable = declines.totalCount >= noFree ? c("declines:notSuitable", declines.totalCount - noFree) : null;
