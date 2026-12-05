@@ -201,7 +201,7 @@ const FOLDS: readonly FoldSpec[] = [
 ];
 
 /** One fold: a title, a few words on what it holds, how many are added, and its fields. */
-export function AddPatientFold({
+function AddPatientFold({
   title,
   holds,
   added,

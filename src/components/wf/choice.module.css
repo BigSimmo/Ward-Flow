@@ -177,7 +177,10 @@
   background: var(--wf-surface);
   color: var(--wf-ink-1);
   font-weight: 600;
-  box-shadow: var(--wf-e-sel);
+  /* The selected edge is the ink-3 line (3:1 or better on the track, both themes), over the soft lift. */
+  box-shadow:
+    var(--wf-e-sel),
+    0 0 0 1px var(--wf-ink-3);
 }
 
 .unavailable .segItem {

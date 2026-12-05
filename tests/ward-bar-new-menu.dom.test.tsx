@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 describe("the app bar's New menu", () => {
-  it("opens from the button with the two rows, headed New, and the button says it is open", async () => {
+  it("opens from the button with the five rows, headed New, and the button says it is open", async () => {
     const user = userEvent.setup();
     renderBar();
     const trigger = screen.getByTestId("ward-bar-primary-action");
@@ -59,6 +59,9 @@ describe("the app bar's New menu", () => {
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "TriageMental health triage and risk assessment (SMHMR900 and SMHMR905)",
       "ReferralRefer to a ward, community team or ED",
+      "Record a delayChoose the patient, then the reason",
+      "Update a bedOpen or close a bed",
+      "Add patientNew record with a UMRN",
     ]);
     await waitFor(() => expect(screen.getByTestId("ward-new-triage")).toHaveFocus());
   });
@@ -71,13 +74,17 @@ describe("the app bar's New menu", () => {
     await user.keyboard("{ArrowDown}");
     const triage = await screen.findByTestId("ward-new-triage");
     const referral = screen.getByTestId("ward-new-referral");
+    const patient = screen.getByTestId("ward-new-patient");
     await waitFor(() => expect(triage).toHaveFocus());
     await user.keyboard("{ArrowDown}");
     expect(referral).toHaveFocus();
+    await user.keyboard("{ArrowUp}");
+    await user.keyboard("{ArrowUp}");
+    expect(patient).toHaveFocus();
     await user.keyboard("{ArrowDown}");
     expect(triage).toHaveFocus();
     await user.keyboard("{End}");
-    expect(referral).toHaveFocus();
+    expect(patient).toHaveFocus();
     await user.keyboard("{Home}");
     expect(triage).toHaveFocus();
     await user.keyboard("r");
@@ -93,7 +100,7 @@ describe("the app bar's New menu", () => {
     renderBar();
     screen.getByTestId("ward-bar-primary-action").focus();
     await user.keyboard("{ArrowUp}");
-    await waitFor(() => expect(screen.getByTestId("ward-new-referral")).toHaveFocus());
+    await waitFor(() => expect(screen.getByTestId("ward-new-patient")).toHaveFocus());
   });
 
   it("Triage, with Enter, goes to Start a triage and opens no slide-out", async () => {

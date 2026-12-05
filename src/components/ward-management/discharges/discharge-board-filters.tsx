@@ -174,7 +174,11 @@ function FilterPick({
   );
 }
 
-/** The filters: service, ward, held up by and sort; Recorded adds destination. */
+/**
+ * The filters: service, ward and sort; Recorded adds destination. R5 (5 Dec 2026): "Held up by" is gone
+ * from here. The hero's held-up count opens the same reasons as bars, and a click on one marks its
+ * people, so a second pick for the same fact only doubled up.
+ */
 export function DischargeFilterCard({ s, bare = false }: { s: DischargeWorkspaceState; bare?: boolean }) {
   const {
     population,
@@ -252,20 +256,7 @@ export function DischargeFilterCard({ s, bare = false }: { s: DischargeWorkspace
                 clearSelection();
               }}
             />
-          ) : (
-            <FilterPick
-              label="Held up by"
-              value={blockerCategory}
-              options={[
-                { id: "all", label: "Any" },
-                ...BLOCKER_CATEGORIES.map((category) => ({ id: category.id, label: category.label })),
-              ]}
-              onChange={(id) => {
-                setBlockerCategory(id);
-                clearSelection();
-              }}
-            />
-          )}
+          ) : null}
         </div>
         {population === "records" ? null : (
           <span className={releaseList.sortPick}>

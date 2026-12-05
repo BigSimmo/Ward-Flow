@@ -140,7 +140,10 @@ describe("settings screen configuration draft", () => {
       resolve = settle;
     });
     renderSettings(() => completion);
+    // R3 (5 Dec 2026): real tabs; Theme is on Display, the rules on Rules.
+    fireEvent.click(screen.getByTestId("ward-settings-jump-display"));
     fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    fireEvent.click(screen.getByTestId("ward-settings-jump-rules"));
     setEdToMinimum();
     openRulesRestore();
     fireEvent.click(screen.getByRole("button", { name: /^(Restore defaults|Restoring…)$/ }));

@@ -65,31 +65,31 @@ describe("Add a patient redesign", () => {
     expect((screen.getByLabelText("Date of birth") as HTMLInputElement).value).toBe("");
   });
 
-  it("starts with no sex, no gender and no Aboriginal status chosen", () => {
+  it("starts with no sex or Aboriginal status chosen, and Gender on Not recorded", () => {
     renderForm();
-    for (const group of ["Sex", "Gender", "Aboriginal or Torres Strait Islander"]) {
+    for (const group of ["Sex", "Aboriginal or Torres Strait Islander"]) {
       for (const radio of within(screen.getByRole("radiogroup", { name: group })).getAllByRole("radio")) {
         expect(radio).toHaveAttribute("aria-checked", "false");
       }
     }
+    const checked = within(screen.getByRole("radiogroup", { name: "Gender" }))
+      .getAllByRole("radio")
+      .filter((radio) => radio.getAttribute("aria-checked") === "true");
+    expect(checked.map((radio) => radio.textContent)).toEqual(["Not recorded"]);
   });
 
-  // Item 20 (30 Nov 2026 rulings, P43): Sex and Gender stay two questions; Gender is a closed row
-  // straight under Sex, no longer in Optional details. Fable SF2: it says it is used for matching.
-  it("keeps Gender as its own closed row under Sex, saying it is used for ward matching", () => {
+  // D-341 (3 Dec 2026): Sex and Gender stay two questions, Gender right after Sex (beside it on a desktop),
+  // always visible and not in a fold. Fable SF2: it says it drives bed matching.
+  it("shows Gender right after Sex, open, saying it drives bed matching", () => {
     renderForm();
-    const sex = screen.getByRole("radiogroup", { name: "Sex" });
-    const fold = screen.getByTestId("ward-add-patient-fold-gender");
-    expect(fold.tagName).toBe("DETAILS");
-    expect(fold).not.toHaveAttribute("open");
-    expect(fold).toHaveTextContent("Gender");
-    expect(fold).toHaveTextContent("Used for ward matching");
-    expect(fold).not.toHaveTextContent("Only when it differs from sex");
-    expect(sex.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const sex = screen.getByTestId("ward-add-patient-sex");
+    const gender = screen.getByTestId("ward-add-patient-gender");
+    expect(screen.queryByTestId("ward-add-patient-fold-gender")).toBeNull();
+    expect(gender.parentElement).toHaveTextContent("Used for ward matching");
+    expect(sex.compareDocumentPosition(gender) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
       within(screen.getByTestId("ward-add-patient-more-details")).queryByRole("radiogroup", { name: "Gender" }),
     ).toBeNull();
-    expect(within(fold).getByRole("radiogroup", { name: "Gender" })).toBeInTheDocument();
   });
 
   // RF7 (Josh, 3 Nov 2026): core details on top, then folded sections, closed, for the rest.

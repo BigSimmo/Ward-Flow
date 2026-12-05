@@ -50,7 +50,7 @@ export function OtherSitesCounts({ model, focusUnitId }: { model: CapacityModel;
       <CardHead
         id="bm-other-sites-title"
         title="Other sites"
-        meta={`Bed counts only · ${ready} ready of ${beds} beds on ${all.length} wards${
+        meta={`Bed counts only · ${ready} ready of ${beds} beds on ${all.length === 1 ? "1 ward" : `${all.length} wards`}${
           makingReady ? ` · ${makingReady} being made ready` : ""
         }`}
       />
@@ -80,7 +80,9 @@ export function OtherSitesCounts({ model, focusUnitId }: { model: CapacityModel;
                 <span className={styles.name}>
                   <SpelledCodes text={group.service} />
                 </span>
-                <span className={styles.muted}>{group.wards.length} wards</span>
+                <span className={styles.muted}>
+                  {group.wards.length === 1 ? "1 ward" : `${group.wards.length} wards`}
+                </span>
                 <span className={styles.figures}>
                   <b>{groupReady} ready</b> · {groupClosed} closed · {percent(groupInUse, groupBeds)} in use
                 </span>

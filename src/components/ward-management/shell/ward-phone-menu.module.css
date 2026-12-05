@@ -636,7 +636,12 @@
 
 /* Create is a short sheet: its rows end 16px above the safe area, with no tall empty foot. */
 .createBody {
+  /* R3 review fix: a little room under the header, and rows fade out at the top edge as they scroll
+     away, so none sits half visible under it. */
+  padding-top: var(--wf-s-3);
   padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black var(--wf-s-3));
+  mask-image: linear-gradient(to bottom, transparent 0, black var(--wf-s-3));
 }
 
 .createBody .row {

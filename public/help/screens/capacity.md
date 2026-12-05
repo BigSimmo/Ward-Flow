@@ -18,6 +18,10 @@ Each ward's confirmed beds, what is ready, pulled or closed, and when it was las
 10. Held up. Discharges due by tomorrow that are held up, with what is holding each one.
 11. Expected from recorded dates. Tomorrow's spare and short beds by bed type, from the discharge dates wards recorded. Open shows the detail.
 
+## On a phone
+
+- Wards and Overview. Wards shows each ward's beds. Overview shows the figures, the discharges held up, and tomorrow's spare and short beds.
+
 ## Jobs done here
 
 - See beds ready across the network. Open Capacity. It shows beds ready of the total, being made ready, in use and closed, then the Bed map: each ward's ready beds and a row of bed squares, grouped by health service. Bed counts only, with no patient details, as at the time shown.

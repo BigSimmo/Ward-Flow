@@ -659,6 +659,12 @@
   overflow: hidden;
 }
 
+.cardNote > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
 .cardNote {
   display: flex;
   align-items: center;
@@ -683,6 +689,25 @@
 
 .inlineLink:hover {
   text-decoration: underline;
+}
+
+/* About card link row: the text takes the room, both links sit together at the right. */
+.noteText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.noteLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0 var(--wf-s-4);
+  margin-left: auto;
+}
+
+.noteLinks .inlineLink {
+  margin-left: 0;
 }
 
 /* One line now (Sign-in), so one full-width cell: no empty half beside it. */
@@ -1312,4 +1337,16 @@
   display: inline-flex;
   align-items: center;
   gap: var(--wf-s-2);
+}
+
+/* R3 review fix: on a short tab the disclaimer follows the content instead of sitting at the page bottom
+   with a big empty gap above it. */
+.footerFollows.footerFollows {
+  margin-block-start: var(--wf-s-4);
+  /* Fix round 2: no lone last word ("this browser.") on its own line. */
+  text-wrap: balance;
+}
+
+.footerFollows.footerFollows * {
+  text-wrap: balance;
 }

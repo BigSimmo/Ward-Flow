@@ -1686,3 +1686,13 @@ html .sheetTable :is(th, td)[data-end] {
 html .sheetTable td[data-end] .two {
   align-items: flex-end;
 }
+
+/* ESC (5 Dec 2026): the escort type under the leg in the Transport cell, smaller and quieter. */
+.escortLine {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+}

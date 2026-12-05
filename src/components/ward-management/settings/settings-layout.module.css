@@ -359,6 +359,12 @@
   scroll-margin-top: calc(3.5rem + var(--wf-s-3));
 }
 
+/* R3 navigation tidy (5 Dec 2026): real tabs. A section that is not the chosen tab stays mounted but
+   hidden; the class's own display would otherwise win over the browser's hidden rule. */
+.section[hidden] {
+  display: none;
+}
+
 /* The section jumps in the band: a row of buttons that wraps, never a tab track. */
 .sectionNav {
   display: flex;

@@ -47,10 +47,21 @@
 
 /* The native radio stays visible: a clear tick for each answer, and a real target for every pointer. */
 .choiceItem input {
+  appearance: none;
+  flex: none;
   width: 16px;
   height: 16px;
   margin: 0 var(--wf-s-2) 0 0;
+  border: 2px solid var(--wf-ink-3);
+  border-radius: 50%;
+  /* R4 (5 Dec 2026): an empty ring, never the browser's grey fill (it read as disabled in dark). */
+  background: transparent;
   accent-color: var(--wf-accent);
+}
+
+.choiceItem input:checked {
+  border-color: var(--wf-accent);
+  background: radial-gradient(circle, var(--wf-accent) 0 40%, transparent 45%);
 }
 
 .choiceItem:hover {
@@ -108,6 +119,13 @@
   margin: 0;
   color: var(--wf-ink-3);
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
+/* The Day line keeps its label beside the worked-out day. */
+.dayLabel {
+  margin-inline-end: var(--wf-s-2);
+  color: var(--wf-ink-2);
+  font-weight: 600;
 }
 
 .warn {
@@ -227,12 +245,60 @@ html :global([data-phone-sheet-body]) .actions {
 /* Audit four 2: in the kit dialog (the ED "Record transport booking" popup on a phone) the foot pins to the
    dialog's bottom edge on a solid band across its full width, and cancels the body's end padding, so the
    legal status question never shows behind Cancel and Save. The phone sheet has its own rule above. */
+/* G6 (5 Dec 2026): the same on a computer, so the band reaches the dialog's edges there too. */
+html :global([role="dialog"]:not(:has([data-phone-sheet-body]))) .actions {
+  bottom: calc(-1 * var(--wf-s-4));
+  margin: 0 calc(-1 * var(--wf-s-4)) calc(-1 * var(--wf-s-4));
+  padding: var(--wf-s-3) var(--wf-s-4) calc(var(--wf-s-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--wf-line);
+  background: var(--wf-surface);
+  /* R4: square corners showed over the dialog's rounded ones; match its radius at the bottom. */
+  border-end-start-radius: var(--wf-r-lg);
+  border-end-end-radius: var(--wf-r-lg);
+}
+
+/* R4 (5 Dec 2026): Who is collecting and the CAD number share one row, so the form is a row shorter. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wf-s-3);
+  align-items: start;
+}
+
+.pair[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A phone keeps collector and CAD stacked, each full width. */
 @media (max-width: 46.4375rem) {
-  html :global([role="dialog"]:not(:has([data-phone-sheet-body]))) .actions {
-    bottom: calc(-1 * var(--wf-s-4));
-    margin: 0 calc(-1 * var(--wf-s-4)) calc(-1 * var(--wf-s-4));
-    padding: var(--wf-s-3) var(--wf-s-4) calc(var(--wf-s-3) + env(safe-area-inset-bottom, 0px));
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* An empty warning slot keeps its line but not a second gap, so no hole opens above Escort. */
+.slotEmpty {
+  /* R4: the empty slot takes no height, so Day to Escort keeps one normal field gap. */
+  height: 0;
+  overflow: hidden;
+  margin-block: calc(-0.5 * var(--wf-s-3));
+}
+
+/* On a page (not a sheet or dialog, which have their own rules above) the foot seats on the phone
+   dock's flat edge and clears the + hump, as the Patient page's pinned bar does. */
+@media (max-width: 46.4375rem) {
+  .actions {
+    bottom: calc(var(--wf-dock-top, 0px) - var(--wf-dock-clear, 0px) - var(--wf-s-3));
+    padding-bottom: calc(var(--wf-s-2) + var(--wf-s-3) + var(--wf-dock-clear, 0px) - var(--wf-dock-top, 0px));
     border-top: 1px solid var(--wf-line);
-    background: var(--wf-surface);
+  }
+
+  .actions > button {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+  /* R4: the kit dialog's own button size beat the page rule; phone tap targets stay 44px there too. */
+  html :global([role="dialog"]) .actions > button {
+    min-height: 44px;
   }
 }
