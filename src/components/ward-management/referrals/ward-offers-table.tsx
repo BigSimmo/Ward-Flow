@@ -3,8 +3,7 @@
 import { placeDisplayName, placeShortCode } from "@/components/ward-management/ward-place-names";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import dynamic from "next/dynamic";
-import { useId, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useId, useMemo, useRef, useState } from "react";
 
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -14,7 +13,7 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { offersAwaitingDeskAnswer, wardOffersOutsideQueue } from "./home-ward-offers";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { Button, Count, StatusGlyph, cx, durMinutes } from "@/components/wf";
+import { Button, Count, StateLine, StatusGlyph, cx, durMinutes } from "@/components/wf";
 import { openMeetingAction } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { useBedMeetingRecord } from "@/components/ward-management/bed-meeting/use-bed-meeting-done";
@@ -24,16 +23,29 @@ import { EscalateNoReply, NoReplyTimer } from "./referral-no-reply-timers";
 import { awaitingWardAnswer, waitlistStands } from "@/components/ward-management/ward-waitlist";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
-import { withLoadRetry } from "@/components/ward-management/load-retry";
-
 import styles from "./referral-page.module.css";
 
 // K12 (friction challenge, D-375): the ward's own answer card (Ward home, Referrals tab) opens in a
 // drawer from each row, so the page named for the job can do the job. Loaded only when pressed.
-const AnswerDrawer = dynamic(
-  withLoadRetry(() => import("./ward-offer-answer-drawer").then((m) => m.WardOfferAnswerDrawer)),
-  { ssr: false },
+// React.lazy, not next/dynamic: the Referrals page loads no other next/dynamic panel, and its runtime
+// would add about 2 KB to the phone script for one drawer (D-375 budget trim).
+const AnswerDrawer = lazy(() =>
+  import("./ward-offer-answer-drawer")
+    .then((m) => ({ default: m.WardOfferAnswerDrawer }))
+    .catch(() => ({ default: AnswerDrawerUnavailable })),
 );
+
+/** A failed fetch of the drawer says so in place, and closing it lets the row be pressed again. */
+function AnswerDrawerUnavailable({ onClose }: { onClose: () => void }) {
+  return (
+    <StateLine
+      kind="error"
+      compact
+      title="This answer card did not load"
+      action={{ label: "Close and try again", onAction: onClose }}
+    />
+  );
+}
 
 /**
  * The ward offers sent straight from Home, as a table instead of loose lines: patient, the ward
@@ -298,12 +310,14 @@ export function WardOffersTable({
         </tbody>
       </table>
       {answering ? (
-        <AnswerDrawer
-          unitId={answering.unitId}
-          movementId={answering.movementId}
-          name={answering.name}
-          onClose={() => setAnswering(null)}
-        />
+        <Suspense fallback={null}>
+          <AnswerDrawer
+            unitId={answering.unitId}
+            movementId={answering.movementId}
+            name={answering.name}
+            onClose={() => setAnswering(null)}
+          />
+        </Suspense>
       ) : null}
     </section>
   );

@@ -11,14 +11,35 @@ import {
   statisticsPlacesFromWards,
   type StatisticsOpenable,
 } from "./statistics-scope-access";
-import { StatisticsCommunityScreen } from "./statistics-community-screen";
-import { StatisticsEdScreen } from "./statistics-ed-screen";
-import { StatisticsIndexRoute } from "./statistics-index-route";
 import { StatisticsScreen } from "./statistics-screen";
-import { StatisticsServiceScreen } from "./statistics-service-screen";
-import { StatisticsWardScreen } from "./statistics-ward-screen";
 import type { BrowseSegment } from "./statistics-browse";
 import type { StatisticsScope } from "./statistics-scope";
+
+import dynamic from "next/dynamic";
+import { withLoadRetry } from "@/components/ward-management/load-retry";
+
+// The one Statistics page (G-01) loads each place's screen when that scope is chosen, so the
+// network page carries only its own screen, as each old per-place address did.
+const StatisticsCommunityScreen = dynamic(
+  withLoadRetry(() => import("./statistics-community-screen").then((m) => m.StatisticsCommunityScreen)),
+  { loading: () => null },
+);
+const StatisticsEdScreen = dynamic(
+  withLoadRetry(() => import("./statistics-ed-screen").then((m) => m.StatisticsEdScreen)),
+  { loading: () => null },
+);
+const StatisticsIndexRoute = dynamic(
+  withLoadRetry(() => import("./statistics-index-route").then((m) => m.StatisticsIndexRoute)),
+  { loading: () => null },
+);
+const StatisticsServiceScreen = dynamic(
+  withLoadRetry(() => import("./statistics-service-screen").then((m) => m.StatisticsServiceScreen)),
+  { loading: () => null },
+);
+const StatisticsWardScreen = dynamic(
+  withLoadRetry(() => import("./statistics-ward-screen").then((m) => m.StatisticsWardScreen)),
+  { loading: () => null },
+);
 
 const BROWSE: readonly BrowseSegment[] = ["wards", "eds", "services", "teams"];
 

@@ -23,10 +23,19 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { statisticsHeldToOwnPlace } from "@/components/ward-management/ward-role-access";
 import { useStatisticsSamples, setStatisticsSamples } from "./statistics-samples";
 import { StatisticsShareMenu, useShareMenuHosted } from "./statistics-share";
-import { StatisticsScopePicker } from "./statistics-scope-picker";
 import styles from "./statistics-nav.module.css";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
+
+// G-01 (D-375): the scope picker and its searchable list load just after the page, so the one
+// Statistics page carries no more script up front than the network page did. The slot keeps its size.
+const StatisticsScopePicker = dynamic(
+  withLoadRetry(() => import("./statistics-scope-picker").then((m) => m.StatisticsScopePicker)),
+  {
+    ssr: false,
+    loading: () => <div className={`${styles.scopePicker} ${styles.scopePickerSlot}`} aria-hidden="true" />,
+  },
+);
 
 // Phone script budget (28 Nov 2026): the example history switch's kit code loads on its own. The
 // server still draws the switch, so the page looks the same while it arrives.
