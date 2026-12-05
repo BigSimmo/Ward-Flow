@@ -32,7 +32,7 @@ import {
   WORKSPACE_PRESSURE_BYTES,
 } from "./config.mjs";
 import { logFailure } from "./error-report.mjs";
-import { LruCache, registerPart, warmPart } from "./reply-cache.mjs";
+import { LruCache, registerPart } from "./reply-cache.mjs";
 import { withoutRecordDetail } from "./record-detail.mjs";
 import { forecastHistoryStore } from "./forecast-history.mjs";
 import { accountPreferencesStore } from "./account-preferences.mjs";
@@ -45,10 +45,12 @@ import { accessStore, createViewer } from "./workspace-access.mjs";
 import { createArchiveReader } from "./workspace-archive.mjs";
 import { createCommandAuthority } from "./workspace-command-authority.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
+import { storedAuditChanges, warmBoardAfterSave } from "./workspace-save-aftercare.mjs";
 
 // The store's areas live in workspace-*.mjs; these names stay exported from here.
 export { singleFlight } from "./workspace-shared.mjs";
 export { MAX_DELIVERY_ATTEMPTS } from "./workspace-push.mjs";
+export { storedAuditChanges } from "./workspace-save-aftercare.mjs";
 
 /** H-0291: the board would pass its size limit, so nothing was saved. A refusal, not a fault. */
 export class WorkspaceTooLargeError extends Error {
@@ -99,12 +101,6 @@ const hasMarkers = (payload) =>
 const worldBytes = jsonbTextByteLength;
 
 /**
- * The audit row's `changes` as stored. A reset or new scenario replaces the whole board, so the
- * engine names every audit entry of the new scenario as this command's domain audit (H-0642). The
- * permanent audit row keeps how many there were and their SHA-256 instead of the whole list; the
- * entries themselves are in the saved workspace and can be regenerated from the scenario.
- */
-/**
  * H2: the receipt a reload's recovery check records for a save that never reached the server.
  * Not a hash, so no command can ever match it; a late arrival gets `NOT_APPLIED_RESULT` back.
  */
@@ -121,17 +117,6 @@ const NOT_APPLIED_RESULT = {
  * nil UUID is never an account: account ids are random (v4), and config refuses it as a workspace.
  */
 export const SYSTEM_ACTOR_ID = "00000000-0000-0000-0000-000000000000";
-export function storedAuditChanges(changes) {
-  if (!changes || changes.reset !== true || !Array.isArray(changes.domainAudit)) return changes;
-  return {
-    ...changes,
-    domainAudit: {
-      summary: true,
-      count: changes.domainAudit.length,
-      sha256: createHash("sha256").update(JSON.stringify(changes.domainAudit)).digest("hex"),
-    },
-  };
-}
 /** @typedef {import("./workspace-push.mjs").WorkspacePush} WorkspacePush */
 
 /**
@@ -1056,18 +1041,7 @@ export function createWorkspaceStore(
       return snapshot(row, now, view, undefined, client);
     });
   }
-  /**
-   * After a save (group 3 check, 5 Dec 2026): builds the saving desk's scoped board for the new row in
-   * the background, so the first reconnect after a save is answered from the reply cache instead of
-   * rebuilding and compressing the board while every other desk waits behind it. Never awaited by the
-   * save, and a failure only means the next reconnect builds it as before.
-   */
-  function warmBoard(actorId, view) {
-    if (!warmAfterSave || view?.access?.role === "executive") return;
-    read(actorId, view ? { ...view } : view)
-      .then((board) => Promise.all([warmPart(board.payload), warmPart(board.partialView?.view)]))
-      .catch(() => {});
-  }
+  const warmBoard = warmBoardAfterSave(read, warmAfterSave);
   /**
    * A member's full snapshot, with the role and covers resolved again under a share lock on the
    * workspace row. Access changes hold that row FOR UPDATE, so a revocation either commits before

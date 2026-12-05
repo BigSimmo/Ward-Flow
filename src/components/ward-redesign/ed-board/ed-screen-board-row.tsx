@@ -104,7 +104,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
   });
   const examBlocked = examinationBlockedReason(movement, patientInfo.displayName);
   const handoverBlocked = handoverBlockedReason(movement, patientInfo.displayName);
-  const transportBlocked = bookTransportBlockedReason(movement, patientInfo.displayName, now);
+  const transportBlocked = bookTransportBlockedReason(movement, patientInfo.displayName);
   const transportLegalFormWarning = transportLegalFormNotice(movement, units);
   const transportOpen = transportOpenFor === movement.id;
   const withdrawBlocked = withdrawReferralBlockedReason(movement, patientInfo.displayName);

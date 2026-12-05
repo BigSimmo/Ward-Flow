@@ -19,8 +19,8 @@ import { formatInstant, formatInstantWithDay, type Instant } from "@/components/
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import { activeActNowItems } from "@/components/ward-management/ward-act-now-items";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
-import { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
-import { STAY_ESCALATION_TARGET_LABELS } from "@/components/ward-management/ward-flow-stay-escalation-events";
+import { stayEscalationHandler } from "./handover-stay-escalation";
+import { useHandoverCopy } from "./use-handover-copy";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
@@ -92,9 +92,7 @@ import {
   isActNow,
   isActOrUrgent,
   isFlaggedUrgent,
-  isbarText,
   pillTest,
-  summaryText,
   toHandoverRow,
   toHandoverWard,
   handoverStatusLabel,
@@ -610,25 +608,17 @@ export function HandoverPage() {
 
   /* copy */
   const shiftLine = `${shiftInfo.label.toLowerCase()}, ${formatInstantWithDay(shiftAt, now)}`;
-  const copySummary = useCallback(() => {
-    const text = summaryText(groups, scopeLabel, shiftLine, now, now, zone, dayZero);
-    void copyTextToClipboard(text).then(
-      () => {
-        setCopied(true);
-        announceToWardShell(`Summary copied, ${rows.length} synthetic patients.`);
-      },
-      () => announceToWardShell("Copy was blocked by the browser."),
-    );
-  }, [groups, scopeLabel, shiftLine, now, zone, dayZero, rows.length]);
-  const copyIsbar = useCallback(
-    (row: HandoverRow) => {
-      void copyTextToClipboard(isbarText(row, now, readyBeds, dayZero)).then(
-        () => announceToWardShell(`ISBAR for ${row.name} copied.`),
-        () => announceToWardShell("Copy was blocked by the browser."),
-      );
-    },
-    [now, readyBeds, dayZero],
-  );
+  const { copySummary, copyIsbar } = useHandoverCopy({
+    groups,
+    scopeLabel,
+    shiftLine,
+    now,
+    zone,
+    dayZero,
+    rowCount: rows.length,
+    readyBeds,
+    setCopied,
+  });
 
   /* keyboard */
   const showSignOffRef = useRef(showSignOff);
@@ -1523,22 +1513,7 @@ export function HandoverPage() {
           now={now}
           nameFor={(admission) => resolveAdmissionPatient(admission, patients, referrals).name}
           wardFor={(unitId) => wardOf(unitId)?.name ?? "Ward not recorded"}
-          onEscalate={
-            (EVENT_ROLE.MARK_STAY_ESCALATED as readonly string[]).includes(routeRole)
-              ? (admission, to) =>
-                  runStep(
-                    {
-                      type: "MARK_STAY_ESCALATED",
-                      role: routeRole,
-                      now,
-                      actingUnitId: admission.unitId,
-                      admissionId: admission.id,
-                      escalatedTo: to,
-                    },
-                    { success: `Recorded: escalated to ${STAY_ESCALATION_TARGET_LABELS[to].toLowerCase()}` },
-                  )
-              : undefined
-          }
+          onEscalate={stayEscalationHandler(runStep, routeRole, now)}
         />
       </TabPanel>
     );

@@ -278,18 +278,10 @@ describe("bookTransportBlockedReason", () => {
     "leaves a lapsed pull bookable (confirmed in the form) at %s",
     (stage) => {
       const hold = movement({ stage, pullExpiresAt: 640 });
-      expect(bookTransportBlockedReason(hold, undefined, 640)).toBeUndefined();
-      expect(bookTransportBlockedReason(hold, undefined, 641)).toBeUndefined();
-      expect(bookTransportBlockedReason({ ...hold, pullExpiresAt: undefined }, undefined, 641)).toBeUndefined();
-      expect(bookTransportBlockedReason({ ...hold, transport: job() }, undefined, 641)).toMatch(
-        /already has transport/,
-      );
-      expect(
-        bookTransportBlockedReason({ ...hold, transport: { ...job(), cancelledAt: 639 } }, undefined, 641),
-      ).toBeUndefined();
-      expect(
-        bookTransportBlockedReason({ ...hold, transport: { ...job(), cancelledAt: 639 } }, undefined, 640),
-      ).toBeUndefined();
+      expect(bookTransportBlockedReason(hold)).toBeUndefined();
+      expect(bookTransportBlockedReason({ ...hold, pullExpiresAt: undefined })).toBeUndefined();
+      expect(bookTransportBlockedReason({ ...hold, transport: job() })).toMatch(/already has transport/);
+      expect(bookTransportBlockedReason({ ...hold, transport: { ...job(), cancelledAt: 639 } })).toBeUndefined();
     },
   );
 

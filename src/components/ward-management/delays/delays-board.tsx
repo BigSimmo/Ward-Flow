@@ -97,7 +97,7 @@ import {
 import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
 import { filtersFromSearch, filtersKey, filtersKeyOf, filtersToParams } from "./delays-url-state";
 import { DelaysBoardGraphs } from "./delays-board-graphs";
-import { isEdInTransit, notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
+import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import { WAITING_VIEWS } from "./waiting-href";
 import { inWaitingView, queuedReferralCount } from "./waiting-views";
 import styles from "./delays-board.module.css";

@@ -1,6 +1,6 @@
 "use client";
 
-import { dischargeGoalCounts, dischargeGoalText } from "./discharge-goal-counts";
+import { DischargeGoalNote } from "./discharge-goal-note";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { WardPeekButton } from "@/components/ward-management/board/ward-peek";
 import { useState } from "react";
@@ -319,7 +319,6 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   const recorded = visibleRecords
     .filter((record) => recordStage(record) === "departed" && record.leftAt !== null && record.leftAt >= recordedSince)
     .sort((a, b) => (b.leftAt ?? 0) - (a.leftAt ?? 0));
-  const goalText = dischargeGoalText(dischargeGoalCounts(recorded, now));
   const followUpOf = (record: (typeof recorded)[number]) =>
     followUpWithinWindowCheck({
       followUp: record.followUp,
@@ -1062,14 +1061,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               {/* Thread C mock-up: Export moved into the hero's Share chip with Copy counts and Print. */}
             </header>
             {isPhone ? null : <DischargeFilterCard s={s} bare />}
-            {/* C13-2 and C13-4 (D-339 smalls): counts of recorded times only, from the Recorded list's own rows. */}
-            {recorded.length > 0 && !(population === "records" && guarded.status === "denied") ? (
-              <p className={pageStyles.goalNote} data-testid="ward-discharge-goals">
-                <span>{goalText.today}</span>
-                <span>{goalText.dates}</span>
-                <span className={pageStyles.goalScope}>last {RECORDED_DAYS} days</span>
-              </p>
-            ) : null}
+            {population === "records" && guarded.status === "denied" ? null : (
+              <DischargeGoalNote recorded={recorded} now={now} days={RECORDED_DAYS} />
+            )}
             <div
               ref={listRef}
               className={pageStyles.listBody}
