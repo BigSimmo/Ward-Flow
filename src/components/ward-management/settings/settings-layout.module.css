@@ -846,7 +846,7 @@
 
 .paneTitle {
   margin: 0;
-  color: var(--wf-ink);
+  color: var(--wf-ink-1);
   font-size: var(--wf-fs-18, 1.125rem);
   font-weight: 600;
   letter-spacing: -0.005em;
