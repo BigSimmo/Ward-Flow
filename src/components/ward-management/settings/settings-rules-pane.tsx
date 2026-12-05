@@ -228,11 +228,23 @@ export function SettingsRulesPane({
       )}
       {/* Round 5 (D-386): on a computer the rules' state sits in the band's strip, so the Rules
           section keeps only Restore defaults at the top, on the right. */}
-      {statusInHero && onRestore ? (
+      {statusInHero && (onRestore || awayFromDefault > 0 || changedOnly) ? (
         <div className={rx.restoreRow}>
-          <Button variant="sec" size="sm" onClick={onRestore} aria-haspopup="dialog" data-testid="btn-restore-rules">
-            Restore defaults…
-          </Button>
+          {awayFromDefault > 0 || changedOnly ? (
+            <span data-setting="changed-only">
+              <ChangedOnlySwitch
+                checked={changedOnly}
+                onChange={setChangedOnly}
+                awayFromDefault={awayFromDefault}
+                compact
+              />
+            </span>
+          ) : null}
+          {onRestore ? (
+            <Button variant="sec" size="sm" onClick={onRestore} aria-haspopup="dialog" data-testid="btn-restore-rules">
+              Restore defaults…
+            </Button>
+          ) : null}
         </div>
       ) : null}
 

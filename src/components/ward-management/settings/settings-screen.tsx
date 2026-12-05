@@ -1380,15 +1380,17 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
                   </dd>
                 </div>
               ) : null}
-              <div className={rx.heroCell}>
-                <dt>Alerts</dt>
-                <dd data-testid="ward-settings-strip-alerts">
-                  <button type="button" className={rx.heroJump} onClick={() => showSection("alerts")}>
-                    <StatusGlyph tone={alertsOn ? "success" : "warning"} size={8} />
-                    {alertsOn ? "On on this device" : "Off on this device"}
-                  </button>
-                </dd>
-              </div>
+              {alertsHere ? (
+                <div className={rx.heroCell}>
+                  <dt>Alerts</dt>
+                  <dd data-testid="ward-settings-strip-alerts">
+                    <button type="button" className={rx.heroJump} onClick={() => showSection("alerts")}>
+                      <StatusGlyph tone={alertsOn ? "success" : "warning"} size={8} />
+                      {alertsOn ? "On on this device" : "Off on this device"}
+                    </button>
+                  </dd>
+                </div>
+              ) : null}
               <div className={rx.heroCell}>
                 <dt>Display</dt>
                 <dd data-testid="ward-settings-strip-display">
