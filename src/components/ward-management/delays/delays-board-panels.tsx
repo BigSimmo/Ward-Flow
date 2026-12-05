@@ -149,11 +149,11 @@ export function PersonPanel({
           onEscalate(movement);
         }}
         data-testid={`delays-escalate-${movement.id}`}
-        title="Escalate to State bed coordination desk"
+        title="Escalate to State bed desk"
       >
         {/* Audit 11 Oct 2026: a short label; the toast names the desk. */}
         Escalate
-        <span className="sr-only"> to State bed coordination desk</span>
+        <span className="sr-only"> to State bed desk</span>
       </button>
     );
   // Item 24 (30 Nov 2026 rulings, C1), words only: once a ward has accepted, nothing is left to ask,

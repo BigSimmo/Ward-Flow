@@ -41,7 +41,7 @@ describe("people-list triggers", () => {
     const open = vi.fn();
     const stage = {
       id: "placement_requested",
-      label: "Placement requested",
+      label: "Referred",
       blurb: "Waiting for placement",
       movements: [],
     } as JourneyStage;

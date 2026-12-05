@@ -6,7 +6,7 @@
 
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
-import { acceptedDecisionAt, type PulledBed } from "@/components/ward-management/pull-bed-facts";
+import { acceptedAskedAt, acceptedDecisionAt, type PulledBed } from "@/components/ward-management/pull-bed-facts";
 import { usePullBedStep } from "@/components/ward-management/pull-bed-step";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
@@ -72,7 +72,12 @@ export function AcceptedPullRows({
         const who = patientOf(referral);
         const name = nameFor(who.formalName, who.umrn);
         const decidedAt = acceptedDecisionAt(entry);
-        const age = decidedAt === undefined ? undefined : splitDuration(Math.max(0, now - decidedAt));
+        // P5: with no recorded decision time, the wait still runs from when the ward was asked.
+        const askedAt = acceptedAskedAt(entry);
+        const waitFrom = decidedAt ?? askedAt;
+        const age = waitFrom === undefined ? undefined : splitDuration(Math.max(0, now - waitFrom));
+        const ageNote =
+          decidedAt !== undefined ? "since accepted" : askedAt !== undefined ? "since asked" : "Time not recorded";
         const shared = {
           data: { "data-referral-id": referral.id, "data-pull-unit-id": entry.unitId },
           tone: "danger" as const,
@@ -101,7 +106,7 @@ export function AcceptedPullRows({
             patientId={undefined}
             line={`${entry.unitName} accepted · ${from}`}
             age={age}
-            ageNote={decidedAt === undefined ? "Time not recorded" : "since accepted"}
+            ageNote={ageNote}
             openLabel={shared.openLabel}
             onPull={() => setPulling(entry)}
             holdHref={holdHref}
@@ -115,7 +120,7 @@ export function AcceptedPullRows({
             {...(holdHref ? { href: holdHref } : { onOpen: () => setPulling(entry) })}
             where={`${entry.unitName} accepted · ${from}`}
             age={age}
-            ageNote={decidedAt === undefined ? "Time not recorded" : "since accepted"}
+            ageNote={ageNote}
             action={
               holdHref ? (
                 <Link

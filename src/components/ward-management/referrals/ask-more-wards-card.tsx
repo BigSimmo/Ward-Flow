@@ -21,7 +21,8 @@ function answerOf(addressing: ReferralAddressing): string {
   if (addressing.withdrawnAt !== undefined) return "Withdrawn";
   if (addressing.state === "accepted") return "Accepted";
   if (addressing.state === "declined") return "Declined";
-  if (addressing.state === "cancelled") return "Cancelled";
+  // P4: an arm is cancelled only when another ward accepted, so say that rather than the bare word.
+  if (addressing.state === "cancelled") return "Accepted elsewhere";
   return addressing.waitlistedAt !== undefined ? "On waiting list" : "Waiting";
 }
 

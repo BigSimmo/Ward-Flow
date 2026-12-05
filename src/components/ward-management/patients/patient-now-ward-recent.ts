@@ -92,7 +92,7 @@ export function recentStayEvents({
       (admission.observationChanges ?? []).forEach((change, index) =>
         add(`obs-${index}`, change.at, `Observation changed to ${observationSummary(change.to)}`),
       );
-    add("ed", admission.awayAtEmergencyDepartmentSince, "Gone to ED, bed held");
+    add("ed", admission.awayAtEmergencyDepartmentSince, "Away at an ED, bed held");
     if (admission.expectedDischargeAt !== null)
       add(
         "discharge-date",

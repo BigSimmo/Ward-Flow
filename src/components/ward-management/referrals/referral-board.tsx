@@ -39,7 +39,7 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import { createReadmissionIndex, referralReadmissionFlag } from "@/components/ward-management/ward-readmission";
 import { ReadmissionFlag, useReadmissionFlagVisible } from "@/components/ward-management/ward-readmission-flag";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
+import { queueWaitStartedAt, urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { acceptedAddressing, referralClocks } from "@/components/ward-management/ward-referrals";
 import {
@@ -799,7 +799,7 @@ export function ReferralBoard({
   const deskCount = edDesk ? edDeskView.raised.length + queued.length : queued.length + deskOffers.length;
   const deskOldestMinutes = Math.max(
     oldestClocks ? oldestClocks.sinceReferral : -1,
-    deskOffers[0] ? now - (deskOffers[0].referredAt ?? deskOffers[0].openedAt) : -1,
+    deskOffers[0] ? now - queueWaitStartedAt(deskOffers[0]) : -1,
   );
   const deskOldest = edDesk
     ? edDeskView.oldestWait

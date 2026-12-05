@@ -5,6 +5,7 @@ import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import type { ResolvedPatientInfo, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { wardTransferNeedsCoordinator } from "@/components/ward-management/ward-referrals";
 import type { WaitingReferral } from "./ward-bed-board";
+import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
 /**
  * The Bed board's waiting list: the referrals waiting for this ward that it can place, straight from
@@ -62,7 +63,7 @@ export function boardWaitingReferrals({
       name: resolvePatientIdentity(movement).formalName,
       umrn: resolvePatientIdentity(movement).umrn,
       sex: movement.sex === "Female" ? "F" : movement.sex === "Male" ? "M" : "Not recorded",
-      waitedMinutes: Math.max(0, now - (movement.referredAt ?? movement.openedAt)),
+      waitedMinutes: Math.max(0, now - queueWaitStartedAt(movement)),
       secureBedNeeded: movement.security === "Secure",
     })),
   ];

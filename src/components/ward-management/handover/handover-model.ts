@@ -474,7 +474,7 @@ export function handoverGroups(cutoff: Instant, now: Instant) {
       title: "Transport stopped, release pulled bed",
       why: "Movement stopped after collection; the bed is still pulled",
     },
-    { id: "bed", title: "Finding a ward", why: "Placement requested or a ward is reviewing" },
+    { id: "bed", title: "Finding a ward", why: "Referred, or a ward is reviewing" },
     { id: "acc", title: "Accepted, awaiting move", why: "Ward accepted; check the bed and transport status" },
     { id: "mov", title: "Moving", why: "Transport accepted or collected" },
   ] as const satisfies readonly { id: HandoverGroupId; title: string; why: string }[];

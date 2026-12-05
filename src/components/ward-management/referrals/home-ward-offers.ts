@@ -2,6 +2,7 @@ import { isOpen, referralForMovement } from "@/components/ward-management/ward-d
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { referralQueueOrder } from "@/components/ward-management/ward-referrals";
 import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
+import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
 /**
  * S-8 (audit 13 Oct 2026): ward offers made straight from Home (`REFER_TO_UNITS`: Offer on a
@@ -23,7 +24,7 @@ export function wardOffersOutsideQueue(movements: readonly Movement[], referrals
         movement.acceptedUnitId === undefined &&
         !queuedIds.has(referralForMovement(movement, referrals)?.id ?? ""),
     )
-    .sort((a, b) => (a.referredAt ?? a.openedAt) - (b.referredAt ?? b.openedAt));
+    .sort((a, b) => queueWaitStartedAt(a) - queueWaitStartedAt(b));
 }
 
 /**

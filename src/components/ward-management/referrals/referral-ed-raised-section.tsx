@@ -17,6 +17,7 @@ import { Card, ShowMoreRow, StatusGlyph, TierTile, buttonClass, durMinutes } fro
 import type { EdDeskView } from "./referral-ed-desk";
 import { ReferralRecordButton } from "./referral-sheet-button";
 import styles from "./referral-ed-raised-section.module.css";
+import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
 /** Rows shown before "Show more" (owner rule: long lists open on the first rows). */
 const FIRST_ROWS = 8;
@@ -108,9 +109,7 @@ export function ReferralEdRaisedSection({
                       <span className={styles.name}>{nameFor(who.formalName, who.umrn)}</span>
                       <span className={styles.umrn}>{who.umrn}</span>
                     </th>
-                    <td className={styles.mono}>
-                      {durMinutes(Math.max(now - (movement.referredAt ?? movement.openedAt), 0))}
-                    </td>
+                    <td className={styles.mono}>{durMinutes(Math.max(now - queueWaitStartedAt(movement), 0))}</td>
                     <td className={styles.status}>
                       <span className={styles.statusTitle}>
                         <StatusGlyph tone={TONE[status.tone]} size={8} /> {status.title}
