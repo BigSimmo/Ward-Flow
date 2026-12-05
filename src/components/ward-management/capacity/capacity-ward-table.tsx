@@ -81,9 +81,8 @@ export function CapacityWardTable({
                   {ward.ready} <span className={styles.muted}>of {ward.unit.beds}</span>
                   {/* D-179 item 8: a bed being made ready is not Ready, so the table says how many are. */}
                   {ward.beingMadeReady > 0 ? (
-                    <span className={cx(styles.muted, styles.wardTableNoWrap)}>
-                      {" "}
-                      · {ward.beingMadeReady} being made ready
+                    <span className={cx(styles.mutedXs, styles.wardTablePrep)}>
+                      {ward.beingMadeReady} being made ready
                     </span>
                   ) : null}
                 </td>

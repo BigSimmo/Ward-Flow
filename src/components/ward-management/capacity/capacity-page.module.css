@@ -3545,3 +3545,13 @@ button.railFoot {
   text-overflow: clip;
   max-width: none;
 }
+/* The "being made ready" note under a Ready figure: body font, wraps within the figure's own width
+   so the table never pushes Open ward off the card (C-02, D-375). */
+.wardTablePrep {
+  margin-inline-start: auto;
+  min-width: 5.25rem;
+  max-width: 6.5rem;
+  font-family: var(--wf-font);
+  white-space: normal;
+  text-align: end;
+}
