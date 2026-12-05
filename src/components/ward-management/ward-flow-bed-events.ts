@@ -683,7 +683,11 @@ export function reduceBedEvent(
         // Audit 2 E-11: once the patient has left, `confirmedAt` is the departure time the
         // Discharges board shows, so making the bed ready never rewrites it.
         confirmedAt: release.state === "discharged" ? release.confirmedAt : event.now,
+        // 42a: the time a vacated bed was first marked ready; taking the mark back clears it.
+        readyAt:
+          release.state === "discharged" && !event.preparing ? (release.readyAt ?? event.now) : undefined,
       };
+      if (prepared.readyAt === undefined) delete prepared.readyAt;
       decision.outcome = "accepted";
       decision.reasonCode = "none";
       return replaceBedRelease(state, release.id, prepared);

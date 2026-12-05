@@ -42,6 +42,7 @@ import {
 } from "./weekly-report";
 import { useOwnUnits } from "./use-own-units";
 import { WeeklyDelayHeatmap, preloadWeeklyDelayHeatmap } from "./weekly-delay-heatmap-lazy";
+import { bedTurnaround, type BedTurnaround } from "./bed-turnaround";
 import { createReadmissionIndex, readmissionsArrivedIn } from "@/components/ward-management/ward-readmission";
 import {
   LocalSettingsNote,
@@ -300,6 +301,12 @@ function OperationalWeeklyReport({ offset, setOffset }: WeekPicker) {
     [admissions, patients, referrals, movements, units, state.units, week],
   );
 
+  // 42a (Josh approved 4 Dec 2026): discharge-to-ready time for beds marked ready in the week.
+  const turnaround = useMemo(
+    () => bedTurnaround(bedReleases, new Set(units.map((unit) => unit.id)), week.start, week.countedEnd),
+    [bedReleases, units, week],
+  );
+
   return (
     <WeeklyReportView
       offset={offset}
@@ -313,6 +320,7 @@ function OperationalWeeklyReport({ offset, setOffset }: WeekPicker) {
       togglePause={togglePause}
       configuration={configuration}
       readmissions={readmissions}
+      turnaround={turnaround}
       heatmap={(isPhone) => (
         // Feature 42 (Josh, 9 Nov 2026): bed days lost to delayed discharge, ward by day.
         <WeeklyDelayHeatmap
@@ -356,6 +364,7 @@ function WeeklyReportView({
   admissionLabel,
   scopeLabel,
   readmissions,
+  turnaround,
   heatmap,
   delayedReasons,
   configuration,
@@ -376,6 +385,8 @@ function WeeklyReportView({
   scopeLabel?: string;
   /** Operational desks only: the executive weekly carries neither (features 29 and 42). */
   readmissions?: { arrivals: number; readmitted: number };
+  /** 42a: operational desks only. */
+  turnaround?: BedTurnaround;
   heatmap?: (isPhone: boolean) => ReactNode;
 }) {
   const zone = useClockZoneLabel();
@@ -663,6 +674,7 @@ function WeeklyReportView({
           onPrint={print}
           printLines={printLines}
           readmissions={readmissions}
+          turnaround={turnaround}
           heatmap={heatmap?.(isPhone)}
           delayedReasons={delayedReasons}
         />
