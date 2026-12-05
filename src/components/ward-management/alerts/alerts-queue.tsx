@@ -271,14 +271,14 @@ export function AlertRow({
             <Button
               size="sm"
               variant="ghost"
-              iconOnly
               icon={Check}
               className={styles.seenTick}
               aria-label={`Mark ${entry.item.title} for ${subject.displayName} seen`}
-              title="Mark seen"
               data-testid="alerts-row-seen"
               onClick={() => handlers.onSeen?.(entry)}
-            />
+            >
+              Seen
+            </Button>
           ) : null}
           <RowAction entry={entry} handlers={handlers} />
         </span>

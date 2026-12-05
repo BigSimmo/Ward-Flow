@@ -213,6 +213,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
   const legalEnded = legalTypedEnd(entry.item);
+  const flagLine = useFlagLine(entry.item.movementId || undefined);
   // FS-8 (home-390 mock): the age keeps its words ("10m overdue", "5m since 10:37", "Time not
   // recorded"), as on the desk. A passed legal form's typed time still takes a line of its own.
   const { age, ageNote } = legalEnded === undefined ? alertAge(entry, now, dayZero) : { age: undefined, ageNote: "" };
@@ -230,7 +231,11 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
       line={alertWhere(entry)}
       age={age}
       ageNote={ageNote || undefined}
-      note={legalEnded !== undefined ? typedTimeLine(legalEnded, now, dayZero) : undefined}
+      note={
+        [legalEnded !== undefined ? typedTimeLine(legalEnded, now, dayZero) : undefined, flagLine]
+          .filter(Boolean)
+          .join(" · ") || undefined
+      }
       owner={isYours(entry) ? undefined : ownerShort(entry.owner)}
       // FS-8: the row's own step (Release pulled bed, Find a bed), the same as the desk row's.
       action={<AlertAction entry={entry} handlers={handlers} />}
