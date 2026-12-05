@@ -471,6 +471,8 @@ export function DowntimePackScreen() {
       eyebrow={<SrOnly>Downtime pack · synthetic data</SrOnly>}
       title={
         <>
+          {/* S7: on paper the page's own name leads, so the frozen time is not the only big line. */}
+          <span className={styles.printOnlyInline}>Downtime pack · </span>
           <span data-testid="ward-downtime-frozen">{frozenTitle}</span>
           {isPhone ? null : (
             <>

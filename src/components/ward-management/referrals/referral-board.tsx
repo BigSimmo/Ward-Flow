@@ -97,7 +97,7 @@ import { ReferralAlerts } from "./referral-alerts";
 import { LiveDecisionClock, personLine } from "./referral-panel-parts";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { WardDeskEmptyQueue, useWardDeskPlace, wardDeskTitle } from "./referral-ward-desk";
-import { wardDeskAnswerCount, wardOffersOutsideQueue } from "./home-ward-offers";
+import { referralDeskCount, wardOffersOutsideQueue } from "./home-ward-offers";
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import desk from "./referral-desk.module.css";
 import panel from "./referral-panel.module.css";
@@ -499,14 +499,16 @@ export function ReferralBoard({
   // list, as the rail and the ward tab do. The empty line still reads every offer row, so it never
   // shows above wait-listed rows.
   const wardAnswerCount = wardDesk
-    ? wardDeskAnswerCount(
+    ? referralDeskCount(
+        { kind: "ward", deskUnitIds: access.scope.kind === "ward" ? access.scope.unitIds : undefined },
         queued.length,
         movements,
         referrals,
-        access.scope.kind === "ward" ? access.scope.unitIds : undefined,
       )
     : queued.length;
-  const wardRowCount = wardDesk ? wardDeskAnswerCount(queued.length, movements, referrals) : queued.length;
+  const wardRowCount = wardDesk
+    ? referralDeskCount({ kind: "site" }, queued.length, movements, referrals)
+    : queued.length;
   const emptyWardQueue = wardEmpty && selectedReferral === undefined && !leftNotice;
   // D-285 (Josh, 29 Nov 2026): one set per desk for the rail, the tab, the hero and the rows. On the
   // ward and site desks the beds offered straight to a ward are rows in the Queue tab, so they count.
@@ -795,7 +797,14 @@ export function ReferralBoard({
   const coordinatorTop = !community && !wardDesk && !edDesk && !siteManager;
   const edHero = edDeskView.phoneHero(queued.length);
   // One set per desk: the rail's count, the Queue tab, the title and the rows under the tab.
-  const deskCount = edDesk ? edDeskView.raised.length + queued.length : queued.length + deskOffers.length;
+  const deskCount = edDesk
+    ? referralDeskCount(
+        { kind: "ed", edId: access.scope.kind === "ed" ? access.scope.edId : undefined },
+        queued.length,
+        movements,
+        referrals,
+      )
+    : queued.length + deskOffers.length;
   const deskOldestMinutes = Math.max(
     oldestClocks ? oldestClocks.sinceReferral : -1,
     deskOffers[0] ? now - (deskOffers[0].referredAt ?? deskOffers[0].openedAt) : -1,

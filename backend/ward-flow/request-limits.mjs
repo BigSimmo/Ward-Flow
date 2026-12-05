@@ -18,6 +18,13 @@ export const PUSH_SUBSCRIBE_LIMIT = Object.freeze({ limit: 30, windowMs: 10 * 60
  * after Retry-After (ward-shared-client.ts), so a refusal never drops accepted work.
  */
 export const COMMAND_LIMIT = Object.freeze({ limit: 600, windowMs: 5 * 60_000 });
+/**
+ * S5: reads per account (the board, archive, audit, access lists and every other GET). The browser
+ * polls every few seconds and a desk opens many records, so 3,000 in 5 minutes (ten a second,
+ * sustained) is far above a shift's use and a demo, while still stopping a tight loop. A refused read
+ * answers 429 with Retry-After, which the app already treats as "busy, trying again".
+ */
+export const READ_LIMIT = Object.freeze({ limit: 3_000, windowMs: 5 * 60_000 });
 const MAX_KEYS = 5_000;
 
 /**

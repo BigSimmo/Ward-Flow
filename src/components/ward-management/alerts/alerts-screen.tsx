@@ -1073,7 +1073,7 @@ function AlertsWorkspace() {
               "act",
               "Act now",
               actListed,
-              <GroupHead tone="danger" label="Act now" count={actHead} aside="needs a person now" />,
+              <GroupHead tone="danger" label="Act now" count={actHead} aside="yours first, then oldest first" />,
               "Nothing to act on now.",
               urgencyLink(0),
               pullRows,

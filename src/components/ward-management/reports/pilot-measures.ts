@@ -81,6 +81,12 @@ export type PilotMeasures = {
     lateCollections: number;
     collections: number;
     cancelled: number;
+    /**
+     * A12 (mechanism review 1 Dec 2026): legal-form-travelling exceptions recorded in the week: a
+     * job moved on with the transport status differing from Legal now, or the transport order not
+     * uploaded, under a recorded reason. The soft gate stays soft; this makes it visible.
+     */
+    legalFormExceptions: number;
   };
   /** Supporting measure 7: arrivals in the week with every step time recorded. */
   completeness: { arrivals: number; complete: number };
@@ -386,6 +392,17 @@ export function pilotMeasures(input: PilotMeasuresInput, week: ReportWeek): Pilo
       0,
     );
 
+  const legalFormExceptions = jobs.reduce(
+    (count, job) =>
+      count +
+      (job.exceptions ?? []).filter(
+        (exception) =>
+          inWeek(exception.at, week) &&
+          exception.gaps.some((gap) => gap === "legal_status_differs" || gap === "transport_order_missing"),
+      ).length,
+    0,
+  );
+
   // Supporting measure 7: arrivals in the week with every step time recorded.
   const arrivals = movements.filter((movement) => inWeek(arrived(movement), week));
   const complete = arrivals.filter(
@@ -409,6 +426,7 @@ export function pilotMeasures(input: PilotMeasuresInput, week: ReportWeek): Pilo
       lateCollections,
       collections: collectedInWeek.length,
       cancelled,
+      legalFormExceptions,
     },
     completeness: { arrivals: arrivals.length, complete },
   };

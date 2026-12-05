@@ -374,6 +374,8 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-358](#d-358-unit-tests-run-in-eight-shards-5-december-2026)                                                                                                           | Unit tests run in eight shards                                                                                | Active                                           |
 | [D-359](#d-359-design-rounds-approved-navigation-tidy-gender-beside-sex-capacity-filters-busy-screens-a-5-december-2026)                                                 | Design rounds approved: Navigation tidy, Gender, Capacity filters, Busy screens A                             | Active                                           |
 | [D-360](#d-360-design-rounds-approved-privacy-to-about-help-in-the-header-only-busy-screens-b-and-two-page-size-limits-5-december-2026)                                  | Design rounds approved: Privacy to About, Help header, Busy screens B, two budgets                            | Active                                           |
+| [D-373](#d-373-build-every-never-ruled-audit-row-5-december-2026)                                                                                                        | Build every never-ruled audit row                                                                             | Active                                           |
+| [D-374](#d-374-the-database-backup-stays-a-weekly-unencrypted-copy-on-joshs-pc-5-december-2026)                                                                          | Backup stays a weekly unencrypted copy on Josh's PC                                                           | Active                                           |
 
 ---
 
@@ -3779,3 +3781,19 @@ The next free number is D-360. D-360 to D-362 are held by this design-rounds wor
 - **Page size limits:** Josh approved raising two script budgets for these approved features: `/bedchart/ward/rph-adult-secure` 671.8 to 675 KB and `/bedchart/ed/arm-ed` 718.1 to 718.5 KB (within the 5 KB per-screen allowance).
 
 The next free number is D-361. D-361 and D-362 are held by this design-rounds work; later numbers belong to the other threads' blocks.
+
+## D-373. Build every never-ruled audit row (5 December 2026)
+
+- **Date:** 5 December 2026, 2:03 pm AWST (06:03 UTC). **Decided by:** Josh, in the thread "Build the 72 newly ruled audit items": "Please can you go ahead and build all of this for me now", answering the 72 rows the 60-audit review found with no ruling (review page, batches in the 5 December master plan folder).
+- **What:** every one of those rows is built rather than parked. Small keyboard, wording, engine and security fixes go straight in (this PR). New layouts and anything clinical (the unlisted hazards with a visible change, bed counters, merged Undo events, one "why not leaving" list, bed manager Home, one-step cancel, Capacity and All wards, Night view, the twelve Statistics routes, psychology groups B to D) get a real-app mock-up, an independent review against the master design, and Josh's approval first. Rows Josh had already answered on 5 December (37c, 24b, 17b, Day or Overnight leave, s105) stay with the leftovers thread.
+- **Limits:** the backup job's encryption key and login stay deferred until Josh says otherwise (1 December ruling); the new audit-table migration (P7) is a proposal file only and is not applied. Synthetic data only.
+
+## D-374. The database backup stays a weekly unencrypted copy on Josh's PC (5 December 2026)
+
+- **Date:** 5 December 2026, 7:25 pm AWST (11:25 UTC). **Decided by:** Josh, on a decision card in the thread "Build the 72 newly ruled audit items" ("Keep weekly PC copy, unencrypted"), answering the backup row (group 5) of the never-ruled audit rows.
+- **What:** the 1 December backup ruling stands. The copy runs weekly on Josh's PC, is kept 30 days and is not encrypted for now. No nightly job and no GitHub copies (the repository is public). The optional encryption and test-restore switches in the updated PC script stay off.
+- **Limits:** the encryption key and a separate backup login stay deferred until before real data. Demo data only.
+
+D-361 is reserved for the design rounds thread, noted in PR #1790. D-362 is reserved for the design rounds thread, noted in PR #1790. D-363 is reserved for the leftovers thread, noted in PR #1790. D-364 is reserved for the leftovers thread, noted in PR #1790. D-365 is reserved for the leftovers thread, noted in PR #1790. D-366 is reserved for the leftovers thread, noted in PR #1790. D-367 is reserved for the leftovers thread, noted in PR #1790. D-368 is reserved for the leftovers thread, noted in PR #1790. D-369 is reserved for the leftovers thread, noted in PR #1790. D-370 is reserved for the leftovers thread, noted in PR #1790. D-371 is reserved for the upgrades thread, noted in PR #1790. D-372 is reserved for the upgrades thread, noted in PR #1790. D-375 to D-385 are reserved for this thread.
+
+The next free number is D-386.

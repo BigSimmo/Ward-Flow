@@ -34,6 +34,7 @@ function NameOpen({
   onOpen,
   href,
   linkRef,
+  skipTab = false,
 }: {
   className: string;
   name: string;
@@ -43,10 +44,13 @@ function NameOpen({
   onOpen?: () => void;
   href?: string;
   linkRef: RefObject<HTMLAnchorElement | null>;
+  /** K4: the row's own action does the same thing, so the name leaves the Tab order (the mouse and focus() still reach it). */
+  skipTab?: boolean;
 }) {
   const label = rowOpenName(openLabel, title);
+  const tab = skipTab ? { tabIndex: -1 } : {};
   return href ? (
-    <Link ref={linkRef} href={href} className={className} aria-label={label} data-print-show="">
+    <Link ref={linkRef} href={href} className={className} aria-label={label} data-print-show="" {...tab}>
       {name}
     </Link>
   ) : (
@@ -57,6 +61,7 @@ function NameOpen({
       aria-label={label}
       data-print-show=""
       onClick={onOpen}
+      {...tab}
     >
       {name}
     </button>
@@ -84,6 +89,7 @@ export function HomeRow({
   ageNote,
   action,
   inlineTitle = false,
+  nameSkipsTab = false,
 }: {
   data: Record<string, string | undefined>;
   tone: "danger" | "warning" | "info" | "neutral";
@@ -94,6 +100,8 @@ export function HomeRow({
   onOpen?: () => void;
   /** Opens a page rather than Placement: the name is then a link, and the row click follows it. */
   href?: string;
+  /** K4: the action opens the same thing as the name, so Tab stops once per row, not twice. */
+  nameSkipsTab?: boolean;
   name: string;
   umrn: string;
   where: string;
@@ -138,6 +146,7 @@ export function HomeRow({
             onOpen={onOpen}
             href={href}
             linkRef={linkRef}
+            skipTab={nameSkipsTab}
           />{" "}
           <span className={styles.hrowUmrn}>{umrn}</span>
           {inlineTitle ? null : (

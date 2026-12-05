@@ -72,6 +72,44 @@ export function registerSentryLogForwarder(forwarder: SentryLogForwarder | null)
   sentryLogForwarder = forwarder;
 }
 
+/**
+ * P11: the only fields that leave for Sentry Logs. Everything else (free text, a patient field, a
+ * key the redactor did not guess) stays in this server's own log. Each is a short closed value.
+ */
+const SENTRY_LOG_FIELDS = new Set([
+  "incidentId",
+  "requestId",
+  "method",
+  "routerKind",
+  "routeType",
+  "route",
+  "release",
+  "role",
+  "screen",
+  "errorType",
+  "errorName",
+  "errorCode",
+  "status",
+  "event",
+]);
+const SENTRY_FIELD_VALUE = /^[A-Za-z0-9._:/ -]{1,80}$/;
+const SENTRY_MESSAGE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
+
+/** Allow-listed, closed-shape fields only; a message that is not a fixed event name is replaced. */
+export function sentryForwardable(
+  message: string,
+  context?: Record<string, unknown>,
+): { message: string; context: Record<string, unknown> } {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(context ?? {})) {
+    if (!SENTRY_LOG_FIELDS.has(key)) continue;
+    if (typeof value === "number" || typeof value === "boolean") out[key] = value;
+    else if (typeof value === "string" && SENTRY_FIELD_VALUE.test(value) && !SENSITIVE_VALUE_PATTERN.test(value))
+      out[key] = value;
+  }
+  return { message: SENTRY_MESSAGE.test(message) ? message : "ward.log", context: out };
+}
+
 function emit(level: LogLevel, message: string, context?: Record<string, unknown>) {
   // Keep tests quiet; they assert on responses, not log output.
   if (env().NODE_ENV === "test") return;
@@ -90,7 +128,8 @@ function emit(level: LogLevel, message: string, context?: Record<string, unknown
   // Forward warn/error to privacy-scrubbed Sentry Logs when instrumentation registered a bridge.
   if ((level === "warn" || level === "error") && sentryLogForwarder) {
     try {
-      sentryLogForwarder(level, message, redacted);
+      const forwarded = sentryForwardable(message, redacted);
+      sentryLogForwarder(level, forwarded.message, forwarded.context);
     } catch {
       // Optional observability must never interfere with request handling.
     }

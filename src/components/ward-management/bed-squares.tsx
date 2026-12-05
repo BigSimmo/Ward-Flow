@@ -109,6 +109,7 @@ export function bedSquaresNotes({
   prep = 0,
   closed = 0,
   onLeave = 0,
+  overBy = 0,
   staffRequested = false,
   extra = [],
 }: {
@@ -120,6 +121,8 @@ export function bedSquaresNotes({
   prep?: number;
   closed?: number;
   onLeave?: number;
+  /** People beyond the ward's beds (B7): a full ward shows "0 ready", so say by how many it is over. */
+  overBy?: number;
   staffRequested?: boolean;
   extra?: readonly BedSquaresNote[];
 }): BedSquaresNote[] {
@@ -131,6 +134,7 @@ export function bedSquaresNotes({
   if (prep > 0) notes.push({ text: `${prep} being made ready` });
   if (closed > 0) notes.push({ text: `${closed} closed` });
   if (onLeave > 0) notes.push({ text: `${onLeave} on leave` });
+  if (overBy > 0) notes.push({ text: `over by ${overBy}`, tone: "warning" });
   if (staffRequested) notes.push({ text: "Staff requested" });
   return [...notes, ...extra];
 }
