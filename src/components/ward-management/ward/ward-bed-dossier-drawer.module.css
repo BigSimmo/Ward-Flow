@@ -613,6 +613,23 @@
   border-top: 0;
 }
 
+.valueWithAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-2);
+}
+
+.valueMain {
+  min-width: 0;
+}
+
+/* The date editor, once open, takes its own row under the value. */
+.valueWithAction > form {
+  flex-basis: 100%;
+}
+
 .kvDt {
   padding-right: var(--wf-s-3);
   color: var(--wf-ink-3);

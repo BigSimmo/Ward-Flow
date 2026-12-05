@@ -454,7 +454,13 @@ export function WardBedDossierDrawer({
       groupRef={blockerSelectRef}
     />
   ) : null;
-  const holdUpRow = (
+  // The picker below already shows the answer while it is open, so the summary row steps aside
+  // (the same fact once). Mirrors the picker's own "can it show" test.
+  const whyPickerShown =
+    quickBlockerOpen &&
+    Boolean(bedItem?.admissionId) &&
+    (Boolean(admission && stayDays !== null && onSetBarrier) || Boolean(blockerSave.submit));
+  const holdUpRow = whyPickerShown ? null : (
     <Row label="Why not leaving">
       <div data-testid="ward-drawer-hold-up-today">
         {whyAnswer.length > 0 ? whyAnswer.join(" · ") : "None recorded"}
@@ -1336,8 +1342,10 @@ export function WardBedDossierDrawer({
                   ) : null}
                   <dl className={styles.kv}>
                     <Row label="Expected">
-                      {expectedValue}
-                      {dateEditor}
+                      <div className={styles.valueWithAction}>
+                        <span className={styles.valueMain}>{expectedValue}</span>
+                        {dateEditor}
+                      </div>
                     </Row>
                     <Row label="Confirmed">{confirmation}</Row>
                     {dateMoves ? <Row label="Date moves">{dateMoves}</Row> : null}

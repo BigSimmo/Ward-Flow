@@ -150,7 +150,8 @@ describe.each([
     const onUpdateBlocker = vi.fn(() => Promise.resolve<WardCommandOutcome>({ commandId: "c-3", status: "accepted" }));
     render(drawer(bed("Awaiting family or carer arrangement"), onUpdateBlocker));
     openEditor();
-    expect(screen.getByTestId("ward-drawer-hold-up-today")).toHaveTextContent("Social / Family");
+    // The summary row steps aside while the picker is open: the same fact is not shown twice.
+    expect(screen.queryByTestId("ward-drawer-hold-up-today")).toBeNull();
     expect(chosenChip("Why are they not leaving?")).toBe("Social / Family");
     fireEvent.click(screen.getByRole("button", { name: "Clear the reason" }));
     expect(onUpdateBlocker).toHaveBeenCalledWith("adm-blocker", null);
