@@ -1025,7 +1025,7 @@
     text-align: start !important;
   }
 
-  [data-wf-hero] [class*="label"] {
+  [data-wf-hero] [class*="__label"] {
     display: inline !important;
     overflow: visible !important;
     white-space: normal !important;

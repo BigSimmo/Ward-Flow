@@ -59,7 +59,9 @@ export function askWardsFields(ask: WardAsk, unitIds: readonly string[]) {
 }
 
 /** S5 (friction challenge, 30 Nov 2026): offline, the ask is saved here and has not reached the ward yet. */
-export const ASK_SAVED_OFFLINE = "Saved here. The ward is told when you're back online.";
+export function askSavedOffline(count: number): string {
+  return `Saved here. ${count === 1 ? "The ward is" : "The wards are"} told when you're back online.`;
+}
 
 /** The one wording every ask button uses once it has sent. */
 export function askedLine(sent: number, skipped: number, online = true): string {
@@ -68,7 +70,7 @@ export function askedLine(sent: number, skipped: number, online = true): string 
       ? "Nobody asked."
       : online
         ? `Asked ${wards(sent)}. It shows on their screen for ${ASK_WARDS_WINDOW_TEXT}.`
-        : ASK_SAVED_OFFLINE;
+        : askSavedOffline(sent);
   const tail = skipped > 0 ? ` ${wards(skipped)} already asked in the last ${ASK_WARDS_WINDOW_TEXT}, so skipped.` : "";
   return head + tail;
 }

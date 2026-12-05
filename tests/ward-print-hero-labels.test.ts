@@ -9,7 +9,7 @@ describe("print stylesheet, Hero figures", () => {
   it("prints the count buttons and their full labels, inside a print media block", () => {
     expect(block).toContain("@media print");
     expect(block).toMatch(/\[data-wf-hero\] \[class\*="statToggle"\][^}]*display: revert !important/u);
-    expect(block).toMatch(/\[data-wf-hero\] \[class\*="label"\][^}]*white-space: normal !important/u);
-    expect(block).toMatch(/\[data-wf-hero\] \[class\*="label"\][^}]*overflow: visible !important/u);
+    expect(block).toMatch(/\[data-wf-hero\] \[class\*="__label"\][^}]*white-space: normal !important/u);
+    expect(block).toMatch(/\[data-wf-hero\] \[class\*="__label"\][^}]*overflow: visible !important/u);
   });
 });

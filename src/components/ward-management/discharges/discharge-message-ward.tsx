@@ -2,6 +2,8 @@
 
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useState } from "react";
+import { askedLine } from "@/components/ward-management/alerts/ask-wards";
+import { useOnlineStatus } from "@/components/ward-management/use-online-status";
 import { Check, MessageSquare } from "lucide-react";
 import { Button, Menu, requestConfirm, useOptionalToast } from "@/components/wf";
 import type { BroadcastAlert } from "@/components/ward-management/alerts/ward-broadcast-model";
@@ -196,6 +198,7 @@ export function useAskOverdueWards({
   dispatch: Dispatch;
 }): AskOverdueWards | null {
   const toast = useOptionalToast();
+  const online = useOnlineStatus();
   const { broadcastAlerts } = useWardFlowSelect("broadcastAlerts");
   const [sending, setSending] = useState(false);
   const wards = [...new Set(overdue.map((release) => release.unitId))];
@@ -232,7 +235,7 @@ export function useAskOverdueWards({
         ? {
             tone: "success",
             // M6 (Josh, 3 Nov 2026): the same words as Quick actions' ask (#1339, askedLine).
-            title: `Asked ${pending.length} ${pending.length === 1 ? "ward" : "wards"}. It shows on their screen for ${ASK_WARDS_WINDOW_TEXT}.`,
+            title: askedLine(pending.length, 0, online),
             body: listNames(names),
           }
         : {
