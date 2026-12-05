@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**905 rulings/items extracted, across 43 of 44 files.**
+**909 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 655 distinct IDs
+## ID index — 659 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -514,6 +514,10 @@ safe global key across 30 files.
 | `D-350` | `decisions.md`:3683 | D-350. Wording fixes approved, and the rollback check fix (4 December 2026) |
 | `D-351` | `decisions.md`:3692 | D-351. Triage form suggestions removed for the TGA exclusions (5 December 2026) |
 | `D-352` | `decisions.md`:3699 | D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026) |
+| `D-357` | `decisions.md`:3707 | D-357. Legal-form bug fixes from the 13 November trace (4 December 2026) |
+| `D-358` | `decisions.md`:3715 | D-358. Rulings from the audit of recent changes (4 and 5 December 2026) |
+| `D-359` | `decisions.md`:3724 | D-359. Approved build queue items built (5 December 2026) |
+| `D-360` | `decisions.md`:3735 | D-360. Duration columns right-align, and the archive plan grows (5 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -822,7 +826,7 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-343 item(s):
+347 item(s):
 
 - `D-1` — line 372, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
 - `D-2` — line 376, heading: "D-2. Railway is disconnected"
@@ -1167,6 +1171,10 @@ safe global key across 30 files.
 - `D-350` — line 3683, heading: "D-350. Wording fixes approved, and the rollback check fix (4 December 2026)"
 - `D-351` — line 3692, heading: "D-351. Triage form suggestions removed for the TGA exclusions (5 December 2026)"
 - `D-352` — line 3699, heading: "D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026)"
+- `D-357` — line 3707, heading: "D-357. Legal-form bug fixes from the 13 November trace (4 December 2026)"
+- `D-358` — line 3715, heading: "D-358. Rulings from the audit of recent changes (4 and 5 December 2026)"
+- `D-359` — line 3724, heading: "D-359. Approved build queue items built (5 December 2026)"
+- `D-360` — line 3735, heading: "D-360. Duration columns right-align, and the archive plan grows (5 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
