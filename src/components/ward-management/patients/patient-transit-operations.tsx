@@ -117,6 +117,17 @@ import {
  * Audit 19 Nov 2026 (item 11): the recorded hold-up in plain words. The stored "nothing is blocking"
  * values ("None — in transit") read as jargon under the receiving ward; a typed hold-up shows as typed.
  */
+/**
+ * A7 mock-up (5 Dec 2026): the step-back reason "Cancel move" records for each cancel reason it asks
+ * once. The nearest of the four step-back reasons; Josh to confirm the pairing (NOTES.md).
+ */
+const STEP_BACK_FOR_CANCEL: Record<CancelTransportReason, StepBackReason> = {
+  provider_unavailable: "the_patient_situation_changed",
+  patient_not_ready: "the_patient_situation_changed",
+  destination_changed: "the_decision_changed",
+  job_created_in_error: "recorded_in_error",
+};
+
 const NO_HOLD_UP_WORDS: Record<string, string> = {
   "": "No hold-up recorded",
   "No blocker": "No hold-up recorded",
@@ -368,6 +379,9 @@ export function PatientTransitOperations({
   const canAttemptBooking =
     open && (movement.stage === "pulled" || movement.stage === "handover_ready") && !activeJob && bookOffered;
   const noTransport = movement.transportNeed?.needed === false && !activeJob;
+  // A7 mock-up (5 Dec 2026): from Ready to move, a booked job not yet collected is cancelled and the
+  // move steps back to Bed pulled in one step (the bed stays pulled), not two corrections.
+  const cancelsWholeMove = movement.stage === "handover_ready" && routeRole === "coordinator";
   // A9-12 (Audit 9, 13 Nov 2026): the cancel the release hint names, here on the patient page. The
   // coordinator and the ED may cancel any job the engine would (CANCEL_TRANSPORT); other desks ask.
   const canCancelTransport =
@@ -1267,7 +1281,7 @@ export function PatientTransitOperations({
           <div className={styles.cardBody}>
             {canCancelTransport && (
               <details data-testid="ward-patient-cancel-transport">
-                <summary>Cancel transport</summary>
+                <summary>{cancelsWholeMove ? "Cancel move" : "Cancel transport"}</summary>
                 <ChipGroup label="Reason for cancelling">
                   {CANCEL_TRANSPORT_REASONS.map((r) => (
                     <FilterChip key={r} pressed={cancelReason === r} onPressedChange={() => setCancelReason(r)}>
@@ -1277,6 +1291,7 @@ export function PatientTransitOperations({
                 </ChipGroup>
                 <p className={styles.deckHint} id={`${baseId}-cancel-transport-who`}>
                   For {identity}. The bed stays pulled.
+                  {cancelsWholeMove ? " The move goes back to Bed pulled." : ""}
                 </p>
                 <button
                   type="button"
@@ -1295,7 +1310,7 @@ export function PatientTransitOperations({
                     runStep(
                       { type: "CANCEL_TRANSPORT", role: routeRole, now, movementId: movement.id, reason: cancelReason },
                       {
-                        success: "Transport cancelled",
+                        success: cancelsWholeMove ? "Move cancelled" : "Transport cancelled",
                         who: patientName,
                         undo: (at) => ({
                           type: "UNDO_RELEASE_STEP",
@@ -1305,10 +1320,21 @@ export function PatientTransitOperations({
                         }),
                       },
                     );
+                    // A7 mock-up: the second half of "Cancel move". The coordinator is the only desk the
+                    // engine lets step a stage back, and it is the one that reaches this button.
+                    if (cancelsWholeMove)
+                      dispatch({
+                        type: "STEP_BACK_STAGE",
+                        role: routeRole,
+                        now,
+                        movementId: movement.id,
+                        to: "pulled",
+                        reason: STEP_BACK_FOR_CANCEL[cancelReason],
+                      });
                     setCancelReason("");
                   }}
                 >
-                  Cancel transport
+                  {cancelsWholeMove ? "Cancel move" : "Cancel transport"}
                 </button>
               </details>
             )}
