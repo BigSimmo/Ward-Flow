@@ -784,7 +784,7 @@ function BedMeetingAgenda() {
 
       {/* C14-3 (D-339 smalls): what changed overnight, from recorded arrival and departure times. */}
       <p className={styles.sinceStrip} data-testid="bed-meeting-since-yesterday">
-        <span className={styles.sinceLabel}>Last 24 hours</span>
+        <span className={styles.sinceLabel}>Since this time yesterday</span>
         <span>
           <strong>{since.arrived}</strong> {since.arrived === 1 ? "arrival" : "arrivals"}
         </span>
