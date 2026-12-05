@@ -583,8 +583,10 @@ function AlertsWorkspace() {
   const forecastDesk = access.role === "coordinator" || access.role === "bed_manager";
   const forecastCount = useForecastAlerts(now).length;
   const dueReminders = useDueReminderCount(now);
+  // P25: the Act now figure counts the rows shown: a record with two alerts is one row (and a bed to pull is one).
+  const actRows = groupLinkedAlerts([actEntries, waitEntries, runningEntries]).sections[0]!.length + toPull.length;
   const lens = useOpenFilter(quietWard, {
-    act: actCount,
+    act: actRows,
     wait: waitEntries.length,
     notices: unreadNotices.length,
     // The Yours chip counts every row its filter shows: running and snoozed rows and beds to pull too.
@@ -1045,7 +1047,7 @@ function AlertsWorkspace() {
   const pullShown = lens.shows("act") ? toPull.length : 0;
   // Kept pulled rows show in Act now but are not counted: the pull is done (ruling item 3).
   const keptShown = lens.shows("act") ? pull.kept.length : 0;
-  const actHead = lens.filter === "yours" ? actListed.filter((entry) => !entry.snooze).length + pullShown : actCount;
+  const actHead = lens.filter === "yours" ? actListed.filter((entry) => !entry.snooze).length + pullShown : actRows;
   const showsGroup = (key: string, count: number) => lens.shows(key) && (!filtered || count > 0);
   const filteredNothing =
     filtered &&

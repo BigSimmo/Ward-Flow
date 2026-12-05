@@ -76,7 +76,8 @@ export function AcceptedPullRows({
         const shared = {
           data: { "data-referral-id": referral.id, "data-pull-unit-id": entry.unitId },
           tone: "danger" as const,
-          act: true,
+          // P22: no pull-overdue limit exists, so an accepted row is never past its limit: plain surface.
+          act: false,
           selected: pulling?.referral.id === referral.id,
           title: "Accepted, bed not pulled",
           openLabel: `Pull the bed for ${name} at ${entry.unitName}`,

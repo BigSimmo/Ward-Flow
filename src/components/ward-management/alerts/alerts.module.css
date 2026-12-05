@@ -2094,9 +2094,9 @@ button.check[aria-pressed="true"] {
   }
 }
 
-/* Psychology audit P22 (D-373): an act-now row not yet past its limit takes a lighter wash of the
-   same tint; the full tint is for rows past their limit. Selected and hover keep their own looks. */
+/* Psychology audit P22 (D-373): an act-now row not yet past its limit takes the plain surface; the tint
+   is only for rows past their limit, so those stand out. Selected and hover keep their own looks. */
 .queueRow[data-act]:not([data-past-limit], [data-selected], :hover),
 .phoneRow[data-act="true"]:not([data-past-limit], [data-selected], :hover) {
-  background: color-mix(in srgb, var(--wf-act-tint) 45%, transparent);
+  background: var(--wf-surface);
 }
