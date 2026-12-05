@@ -2901,6 +2901,12 @@ let currentPullRoute = false;
 
 const ALL_BUILDERS = [...BUILDERS, ...MORE_BUILDERS];
 
+/**
+ * L15-3: the builders' weights, in order. A builder added late must have weight 0 and sit last, or
+ * every seed's random stream shifts; the fuzz order test reads this.
+ */
+export const FUZZ_BUILDER_WEIGHTS: readonly number[] = ALL_BUILDERS.map(([weight]) => weight);
+
 const TOTAL_WEIGHT = ALL_BUILDERS.reduce((sum, [weight]) => sum + weight, 0);
 
 /** Event types the generator can send, for the coverage assertion in the test. */

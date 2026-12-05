@@ -57,6 +57,11 @@ const OPEN_BED_REQUEST_LINE = refusalLine(
  * "could not record this change". Add a pattern here when a desk can meet the refusal.
  */
 const SPECIFIC_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
+  // MECH-7 (30 Nov 2026): a referral sent twice makes one record, and the sender must not retype it.
+  [
+    /RECEIVE_REFERRAL submission id must be a unique opaque UUID/u,
+    refusalLine("This referral was already sent", "Check the Referrals board"),
+  ],
   [/This person already has an open bed request/u, OPEN_BED_REQUEST_LINE],
   [
     /transport job booked; cancel it \(CANCEL_TRANSPORT\) before releasing the pull/u,

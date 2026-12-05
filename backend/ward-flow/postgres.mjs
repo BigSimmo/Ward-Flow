@@ -1530,7 +1530,7 @@ export function createWorkspaceStore(
             return {
               status: 422,
               body: {
-                error: "Command ID was already used for a different request",
+                error: "That request was already used for a different change. Check the board before repeating it.",
                 snapshot: await snapshot(row, at, view, undefined, client),
               },
             };
