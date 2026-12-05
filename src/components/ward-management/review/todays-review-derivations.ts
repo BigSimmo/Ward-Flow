@@ -21,7 +21,7 @@ export type ReviewFilter = "all" | ReviewKind;
 /** One line in "Everything today". `members` is set on a grouped line (two or more from one ward). */
 export type ReviewEvent =
   | { kind: "decline"; id: string; at: Instant; unitId: string; members: DeclineEntry[] }
-  | { kind: "override"; id: string; at: Instant; event: AuditEvent; reviewed: boolean }
+  | { kind: "override"; id: string; at: Instant; event: AuditEvent; reviewed: boolean; undone: boolean }
   | { kind: "stopped"; id: string; at: Instant; rejection: Rejection }
   | { kind: "problem"; id: string; at: Instant | undefined; item: InboxItem };
 
@@ -66,6 +66,24 @@ function isReviewed(event: AuditEvent, reviews: readonly AuditReview[]): boolean
   return latest?.decision === "reviewed";
 }
 
+/**
+ * R21 (1 Dec audit): an override taken back with Undo is no longer an override to review. The undo's
+ * own line names the action it took back and the decision time, on the same record as the override.
+ */
+function undoneOverride(event: AuditEvent, auditEvents: readonly AuditEvent[]): boolean {
+  if (event.category !== "override") return false;
+  const subject = JSON.stringify(event.subject);
+  return auditEvents.some(
+    (other) =>
+      other.category === "undo" &&
+      other.outcome === "accepted" &&
+      other.generation === event.generation &&
+      other.details.undoneAction === event.action &&
+      other.details.decidedAt === event.at &&
+      JSON.stringify(other.subject) === subject,
+  );
+}
+
 export function todaysReview(input: TodaysReviewInput): TodaysReview {
   const { now } = input;
 
@@ -101,6 +119,7 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
       at: event.at as Instant,
       event,
       reviewed: isReviewed(event, input.auditReviews),
+      undone: undoneOverride(event, input.auditEvents),
     });
   }
   for (const rejection of stoppedToday) {
@@ -114,6 +133,7 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
 
   const todos: ReviewTodo[] = [];
   for (const event of [...overridesToday].sort((a, b) => (b.at ?? 0) - (a.at ?? 0))) {
+    if (undoneOverride(event, input.auditEvents)) continue;
     todos.push({
       kind: "override",
       id: `todo-override-${event.id}`,

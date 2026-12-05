@@ -300,6 +300,10 @@ export function LiveChip({ state: requested, age, asAt, onHero = false, onToggle
   // M8: Stale is said in words ("Not updating since 10:42"), replacing "Stale as at 10:42".
   const word = state === "stale" ? notUpdatingWords(asAt ?? freshness.since) : WORD[state];
   const paused = state === "paused";
+  // R24 (1 Dec audit): a paused view says when it was paused, so a held screen is not read as current.
+  // The minute clock freezes while paused, so its value is the minute the pause began.
+  const pausedAt = useMinuteNow({ paused });
+  const pausedWords = paused ? `since ${clk(pausedAt)}` : null;
   const isPhone = useIsPhone();
   const clock = useLiveClock();
   // M8: one clock, in the top bar. A phone has no bar clock, so its chip keeps the freshness line:
@@ -321,7 +325,7 @@ export function LiveChip({ state: requested, age, asAt, onHero = false, onToggle
   // The pill's own words for the toggle's name: the state, and the phone's clock or age when text.
   const spokenAge =
     state === "live" && (typeof shownAge === "string" || typeof shownAge === "number") ? shownAge : null;
-  const toggleWords = [word, spokenAge].filter((part) => part != null).join(" ");
+  const toggleWords = [word, pausedWords, spokenAge].filter((part) => part != null).join(" ");
   const chip = (
     <span className={cx(styles.lv, onHero && styles.onHero)} aria-hidden="true">
       {state === "live" ? <span className={styles.pulse} /> : null}
@@ -331,6 +335,12 @@ export function LiveChip({ state: requested, age, asAt, onHero = false, onToggle
       {/* A1-18: offline is not an act-now state, so its dot is neutral grey, not red. */}
       {state === "offline" ? <StatusGlyph tone="neutral" size={9} /> : null}
       {word}
+      {pausedWords ? (
+        <>
+          {" "}
+          <span className={cx(styles.u, styles.pausedSince)}>{pausedWords}</span>
+        </>
+      ) : null}
       {/* Collapsed in the flex pill, but keeps "Demo 10:42" two words for label-in-name (F-19). */}{" "}
       {state === "live" && shownAge != null ? (
         <span className={cx(styles.u, phoneClock && styles.clk)}>{shownAge}</span>

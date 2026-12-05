@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { edWaitPast, longestInEd, waitingSplit } from "@/components/ward-management/ward-shared-figures";
@@ -226,7 +227,7 @@ export function EdScreen({ edId }: EdScreenProps) {
       );
       if (outcome?.status === "accepted") return outcome.isCurrent?.() ?? true;
       return outcome?.status === "refused"
-        ? `Not recorded: ${outcome.message ?? "The action was refused."}`
+        ? `Not recorded: ${refusalReasonText(outcome.message ?? "The action was refused.")}`
         : (outcome?.message ?? SAVE_NOT_CONFIRMED);
     };
     const unconfirmed = () => accepted({ commandId: "", status: "failed", message: SAVE_NOT_CONFIRMED });

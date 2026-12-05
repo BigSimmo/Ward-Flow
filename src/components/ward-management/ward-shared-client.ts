@@ -727,8 +727,7 @@ export class SharedWorkspaceClient {
         // is not sent, so its reload record stays "queued" (certainly not sent), never "sent".
         if (typeof navigator !== "undefined" && navigator.onLine === false)
           throw new TypeError("Offline: the save was not sent");
-        if (!this.recoveryWrite(body.commandId as string))
-          throw new Error("Safe reload recovery could not be recorded.");
+        if (!this.recoveryWrite(body.commandId as string)) throw new Error(saveProblem("recoveryNotRecorded"));
         this.sentCommandId = body.commandId as string;
       }
       if (body && this.options.authenticatedActorId)

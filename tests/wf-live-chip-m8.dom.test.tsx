@@ -60,7 +60,7 @@ describe("Live chip, one clock (M8)", () => {
 
   it("says Paused, Not updating since and Offline in words", () => {
     const { container, rerender } = render(<LiveChip state="paused" onHero />);
-    expect(pill(container)).toHaveTextContent(/^Paused$/);
+    expect(pill(container)).toHaveTextContent(/^Paused since \d{1,2}:\d{2} (am|pm)$/);
     rerender(<LiveChip state="stale" asAt={new Date("2026-10-07T10:26:00+08:00")} onHero />);
     expect(pill(container)).toHaveTextContent(/^Not updating since 10:26 am$/);
     expect(screen.getByRole("status")).toHaveTextContent(/^Not updating since 10:26 am$/);

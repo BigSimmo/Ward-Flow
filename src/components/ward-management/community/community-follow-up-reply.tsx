@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useState } from "react";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { confirmedWardCommand } from "@/components/ward-management/ward-command-completion";
@@ -51,8 +52,10 @@ export function CommunityFollowUpReply({
           setDeclining(false);
           onMessage("Follow-up reply recorded. The ward sees it on the discharge board.");
         } else if (outcome.status === "refused")
-          onMessage({ warning: `Reply not recorded. ${outcome.message ?? ""}`.trim() });
-        else onMessage({ warning: outcome.message ?? SAVE_NOT_CONFIRMED });
+          onMessage({
+            warning: `Reply not recorded. ${outcome.message ? refusalReasonText(outcome.message) : ""}`.trim(),
+          });
+        else onMessage({ warning: outcome.message ? refusalReasonText(outcome.message) : SAVE_NOT_CONFIRMED });
       })
       .catch(() => onMessage({ warning: SAVE_NOT_CONFIRMED }));
   };

@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useRef, useState } from "react";
 import { Badge, Button, Checkbox, Field, TextInput } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -293,13 +294,13 @@ export function WardDischargeCriteriaCard({
                         // Never inside a reopened editor: that draft is not the one that failed.
                         if (!editorOpen.current)
                           setClosedSaveMessage(
-                            result?.message ??
+                            (result?.message ? refusalReasonText(result.message) : undefined) ??
                               "Criteria were not confirmed saved. Review the board before setting them again.",
                           );
                         return;
                       }
                       setSaveMessage(
-                        result?.message ??
+                        (result?.message ? refusalReasonText(result.message) : undefined) ??
                           "Criteria save is not confirmed. Your draft is still here. Check the board, then save again if the criteria are not there.",
                       );
                     }
