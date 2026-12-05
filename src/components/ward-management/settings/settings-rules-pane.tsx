@@ -520,7 +520,7 @@ export function RuleLastSave({
 }
 
 /** Show changed only: the rules away from their default, with how many there are. */
-export function ChangedOnlySwitch({
+function ChangedOnlySwitch({
   checked,
   onChange,
   awayFromDefault,
