@@ -100,10 +100,6 @@ export type WardNavCount = {
 };
 
 /**
- * Counts keyed by the id the sidebar already renders, so a destination and its number are joined
- * by the id in `ward-nav.ts` rather than by a second hand-written list of labels.
- */
-/**
  * G6: the beds-ready figure and noun for a ready count, in words. A count that is unknown (no wards
  * loaded) reads "Unknown" beside "bed count", never "0 beds ready now".
  */
@@ -113,6 +109,10 @@ export function readyBedsWords(count: Pick<WardNavCount, "value" | "unknown"> | 
   return { figure: String(value), noun: `${value === 1 ? "bed" : "beds"} ready now`, known: true as const };
 }
 
+/**
+ * Counts keyed by the id the sidebar already renders, so a destination and its number are joined
+ * by the id in `ward-nav.ts` rather than by a second hand-written list of labels.
+ */
 export type WardNavCounts = Partial<Record<WardMode | WardNavId, WardNavCount>>;
 
 export type WardNavCountInput = {

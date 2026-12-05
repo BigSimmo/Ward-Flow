@@ -1068,10 +1068,13 @@ export const NEEDS_DECISION_AFTER_MINUTES = OVERDUE_AFTER_ANY_TIER_MINUTES;
  * `referralClocks` keeps for the overdue tier.
  */
 export function referralNeedsDecision(referral: Pick<Referral, "raisedAt" | "destinations">, now: Instant): boolean {
-  const answered = (referral.destinations ?? []).some(
+  const destinations = referral.destinations ?? [];
+  const answered = destinations.some(
     (destination) => destination.state === "accepted" || destination.state === "declined",
   );
-  return !answered && Math.max(0, minutesUntil(now, referral.raisedAt)) >= NEEDS_DECISION_AFTER_MINUTES;
+  // A withdrawn or cancelled referral is closed: nothing is left to decide.
+  const open = destinations.length === 0 || destinations.some(isAwaitingAnswer);
+  return !answered && open && Math.max(0, minutesUntil(now, referral.raisedAt)) >= NEEDS_DECISION_AFTER_MINUTES;
 }
 
 /**

@@ -34,11 +34,6 @@ export const LONG_STAY_PROMPT_DAYS = CLINICAL_VALUES.longStayPrompt.value;
  */
 export const NO_EXPECTED_DATE_PROMPT_HOURS = CLINICAL_VALUES.noExpectedDatePrompt.value;
 
-/**
- * True when this admission is an occupied stay at least `NO_EXPECTED_DATE_PROMPT_HOURS` old with no
- * expected discharge date. The ward board, Home, the bed meeting agenda and the TV "No date set"
- * list all read this one rule.
- */
 /** 22a (Josh approved 4 Dec 2026): the 21 day long-stay band. Display only: a count, never a target. */
 export const LONG_STAY_BAND_DAYS = CLINICAL_VALUES.longStayBand.value;
 
@@ -61,6 +56,11 @@ export function expectedDatePassedNoPlan(admission: Admission, now: Instant): bo
   return now - expected >= PASSED_DATE_NOT_A_PLAN_HOURS * 60;
 }
 
+/**
+ * True when this admission is an occupied stay at least `NO_EXPECTED_DATE_PROMPT_HOURS` old with no
+ * expected discharge date. The ward board, Home, the bed meeting agenda and the TV "No date set"
+ * list all read this one rule.
+ */
 export function needsExpectedDatePrompt(admission: Admission, now: Instant): boolean {
   if (admission.state !== "occupied") return false;
   const expected = admission.expectedDischargeAt;

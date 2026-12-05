@@ -32,10 +32,29 @@ export function storedAuditChanges(changes) {
  * @param {boolean} warmAfterSave Off for tests that count a save's own work.
  */
 export function warmBoardAfterSave(read, warmAfterSave) {
-  return (actorId, view) => {
-    if (!warmAfterSave || view?.access?.role === "executive") return;
+  /** Per desk and access: a warm-up in flight, and whether another save asked for one meanwhile. */
+  const running = new Map();
+  const warm = (key, actorId, view) =>
     read(actorId, view ? { ...view } : view)
       .then((board) => Promise.all([warmPart(board.payload), warmPart(board.partialView?.view)]))
-      .catch(() => {});
+      .catch(() => {})
+      .then(() => {
+        // One save arrived while this ran: build once more for the newest row, then stop.
+        if (running.get(key) === "again") {
+          running.set(key, "running");
+          return warm(key, actorId, view);
+        }
+        running.delete(key);
+      });
+  return (actorId, view, replayed = false) => {
+    if (!warmAfterSave || replayed || view?.access?.role === "executive") return;
+    const key = JSON.stringify([actorId, view?.access ?? null]);
+    // Single flight per access: saves in a burst share one background read, never one each.
+    if (running.has(key)) {
+      running.set(key, "again");
+      return;
+    }
+    running.set(key, "running");
+    void warm(key, actorId, view);
   };
 }

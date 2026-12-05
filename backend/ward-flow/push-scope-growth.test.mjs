@@ -22,7 +22,7 @@ const engine = {
   }),
 };
 
-function fixture({ baseline, cover = false }) {
+function fixture({ baseline, cover = false, quiet = false }) {
   const queued = [];
   const client = {
     async query(sql, params) {
@@ -51,7 +51,7 @@ function fixture({ baseline, cover = false }) {
   const { evaluatePush, queueCoverGrowth } = createPushDelivery({
     pool: {},
     workspaceId: "w",
-    engine,
+    engine: quiet ? { ...engine, actNowAlerts: () => [] } : engine,
     clock: () => at,
     push: { coordinatorIds: [] },
     log: () => {},
@@ -108,4 +108,17 @@ test("a row the desk already held before the cover is not queued again", async (
   const f = fixture({ baseline: [RED], cover: true });
   assert.equal(await f.queueCoverGrowth(f.client, world(1, "B"), "cover-a", "actor-b", at), false);
   assert.deepEqual(f.queued, []);
+});
+
+test("with no red row anywhere the desk pass is not run at all", async () => {
+  const f = fixture({ baseline: [], quiet: true });
+  const reads = [];
+  const query = f.client.query;
+  f.client.query = async (sql, params) => {
+    if (sql.includes("SELECT DISTINCT m.id")) reads.push(sql);
+    return query(sql, params);
+  };
+  // No act-now row in the world now, so no desk can newly hold one: the paged pass is skipped.
+  assert.equal(await f.evaluatePush(f.client, world(1, "B"), world(1, "A"), at, null), false);
+  assert.deepEqual(reads, []);
 });
