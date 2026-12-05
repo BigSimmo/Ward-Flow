@@ -84,16 +84,6 @@ function releasedPullJourney(movement: PullJourney): boolean {
 }
 
 /**
- * K9 (Josh, 5 Dec 2026, "Yes, add an Act now row"): a ward said yes to "Ask wards", so the journey
- * already exists at "accepted, awaiting a bed" and still needs its bed pulled. It is the same item as
- * a released pull, so Act now lists it once, as "Accepted, bed not pulled", and Pull the bed opens on
- * that journey.
- */
-function awaitingBedJourney(movement: PullJourney): boolean {
-  return !movement.closure && movement.stage === "accepted_awaiting_bed";
-}
-
-/**
  * WS-02 (workflow speed audit, 26 Oct 2026): every referral a ward has accepted that still has no
  * bed pulled, oldest decision first, whatever its source (mechanism review 1 Dec 2026, Q1). One a
  * journey can start from directly (an ED referral, a community referral (D-76), or one recorded at an
@@ -117,8 +107,7 @@ export function acceptedReferralsAwaitingPull(
       const live = movements.filter(
         (movement) => movement.referralId === referral.id && movement.closure?.outcome !== "did_not_proceed",
       );
-      const released =
-        live.length === 1 && (releasedPullJourney(live[0]!) || awaitingBedJourney(live[0]!)) ? live[0] : undefined;
+      const released = live.length === 1 && releasedPullJourney(live[0]!) ? live[0] : undefined;
       if (live.length > 0 && !released) return [];
       const ward = acceptedWardOf(referral, units);
       return ward
