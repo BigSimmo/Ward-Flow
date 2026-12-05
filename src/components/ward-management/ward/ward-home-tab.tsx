@@ -1677,7 +1677,7 @@ export function WardHomeTab({
                   <FilterChip
                     key={key}
                     pressed={alsoOn === key}
-                    count={figure.note ? `${figure.value} ${figure.note}` : figure.value}
+                    count={figure.value}
                     onPressedChange={(on) => {
                       setBedFilter("all");
                       setAlsoOn(on ? key : null);

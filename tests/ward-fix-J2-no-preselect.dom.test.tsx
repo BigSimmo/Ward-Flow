@@ -95,14 +95,14 @@ describe("A9-09: the fit to travel card says only what the app does", () => {
       within(span)
         .getAllByRole("radio")
         .find((radio) => radio.getAttribute("aria-checked") === "true")?.textContent;
-    expect(pressed()).toBe("Day");
+    expect(pressed()).toBe("Day leave");
     // Tomorrow is a later day, so Overnight is chosen for the nurse.
     fireEvent.change(within(card).getByLabelText("Day"), { target: { value: "1" } });
     fireEvent.change(within(card).getByLabelText("Expected back time"), { target: { value: "09:30" } });
     expect(pressed()).toBe("Overnight");
     // Choosing Day sticks, even though the return is tomorrow.
-    fireEvent.click(within(span).getByRole("radio", { name: "Day" }));
-    expect(pressed()).toBe("Day");
+    fireEvent.click(within(span).getByRole("radio", { name: "Day leave" }));
+    expect(pressed()).toBe("Day leave");
     fireEvent.click(within(card).getByRole("button", { name: "Off-ward leave" }));
     fireEvent.click(within(card).getByRole("button", { name: "Record leave" }));
     expect(onRecordLeave).toHaveBeenCalledWith(expect.any(Number), "off_ward", undefined, false, "day");

@@ -2,7 +2,7 @@ import { Fragment, type CSSProperties } from "react";
 
 import { Badge, SrOnly, StatusGlyph, cx } from "@/components/wf";
 
-import { overnightLeaveCount, overnightLeaveNote, type LeaveBed } from "@/components/ward-management/ward-model-leave";
+import { overnightLeaveCount, type LeaveBed } from "@/components/ward-management/ward-model-leave";
 import styles from "./bed-squares.module.css";
 
 /**
@@ -120,7 +120,7 @@ export function bedSquaresNotes({
   pulled?: number;
   prep?: number;
   closed?: number;
-  /** A count, or the leave beds themselves: then Overnight ones are said once, "3 on leave (1 overnight)". */
+  /** A count, or the leave beds themselves: then Overnight ones are said once, "3 on leave, 1 overnight". */
   onLeave?: number | readonly Pick<LeaveBed, "span" | "confirmedAt" | "expectedReturn">[];
   staffRequested?: boolean;
   extra?: readonly BedSquaresNote[];
@@ -133,8 +133,8 @@ export function bedSquaresNotes({
   if (prep > 0) notes.push({ text: `${prep} being made ready` });
   if (closed > 0) notes.push({ text: `${closed} closed` });
   const leaveCount = typeof onLeave === "number" ? onLeave : onLeave.length;
-  const overnight = typeof onLeave === "number" ? undefined : overnightLeaveNote(overnightLeaveCount(onLeave));
-  if (leaveCount > 0) notes.push({ text: `${leaveCount} on leave${overnight ? ` ${overnight}` : ""}` });
+  const overnight = typeof onLeave === "number" ? 0 : overnightLeaveCount(onLeave);
+  if (leaveCount > 0) notes.push({ text: `${leaveCount} on leave${overnight > 0 ? `, ${overnight} overnight` : ""}` });
   if (staffRequested) notes.push({ text: "Staff requested" });
   return [...notes, ...extra];
 }

@@ -416,7 +416,7 @@ export function PatientWardChangeCard({
               if (!pending) setSpanChoice(next);
             }}
             items={[
-              { id: "day" as const, label: "Day" },
+              { id: "day" as const, label: "Day leave" },
               { id: "overnight" as const, label: "Overnight" },
             ]}
           />

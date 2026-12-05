@@ -165,7 +165,8 @@ export function NightViewScreen() {
                       {
                         id: "leave",
                         value: leave.total,
-                        label: `on leave${leave.overnight > 0 ? ` (${leave.overnight} overnight)` : ""}`,
+                        label: "on leave",
+                        sub: leave.overnight > 0 ? `${leave.overnight} overnight` : undefined,
                         testId: "night-figure-leave",
                       },
                     ]

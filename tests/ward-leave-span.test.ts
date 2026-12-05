@@ -52,7 +52,7 @@ describe("leave Day or Overnight", () => {
       bedSquaresNotes({ onLeave: [bed({}), bed({ span: "overnight" }), bed({ expectedReturn: 2 * DAY })] }).map(
         (n) => n.text,
       ),
-    ).toEqual(["3 on leave (2 overnight)"]);
+    ).toEqual(["3 on leave, 2 overnight"]);
     expect(bedSquaresNotes({ onLeave: [bed({})] }).map((n) => n.text)).toEqual(["1 on leave"]);
     expect(bedSquaresNotes({ onLeave: 3 }).map((n) => n.text)).toEqual(["3 on leave"]);
   });
