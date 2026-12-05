@@ -372,7 +372,7 @@ export function LeaveScreen() {
                           <td className={styles.actionCell} data-print-hide>
                             <Button
                               size="sm"
-                              variant={row.status === "absent" || row.status === "overdue" ? "sec" : "ghost"}
+                              variant="sec"
                               onClick={() => markBack(row.id, row.unitId, name)}
                               aria-label={`Back on the ward: ${name}`}
                               data-testid={`ward-leave-back-${row.id}`}
