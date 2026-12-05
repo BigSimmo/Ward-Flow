@@ -162,10 +162,10 @@ export function HandoverChoiceMenu({
             <SearchField
               inputRef={searchRef}
               label={searchLabel}
-              placeholder="Type to narrow"
+              placeholder="Find a place"
               value={query}
               onValueChange={setQuery}
-              count={{ shown: matching, total: choices.filter((choice) => choice.kind !== "heading").length }}
+              count={{ shown: matching, total: choices.filter((choice) => choice.kind !== "heading").length, noun: "places" }}
               onKeyDown={(event) => {
                 // Typing belongs to the box: the menu's arrows, Home, End and type-ahead stay out of it.
                 if (event.key === "Escape" || event.key === "Tab") return;
