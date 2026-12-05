@@ -769,8 +769,8 @@ export const CLINICAL_VALUES = {
     unit: "days",
   },
   // ---- Triage follow-up and risk review (listed by D-186 item 16, 13 Nov 2026) --------------------
-  // The windows the triage form offers for a follow-up contact and for the next risk review, and the
-  // look-back that brings the follow-up hint. They were typed in the triage files; D-186 lists them here
+  // The windows the triage form offers for a follow-up contact and for the next risk review.
+  // They were typed in the triage files; D-186 lists them here
   // unchanged, synthetic until Josh signs them. Nothing flags or escalates from them.
   triageFollowUpSoon: {
     status: "synthetic",
