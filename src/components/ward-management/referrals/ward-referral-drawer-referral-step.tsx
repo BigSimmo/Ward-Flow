@@ -594,11 +594,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
         </div>
         <ReferralFold
           title="More clinical detail"
-          holds={
-            community
-              ? "Diagnosis and story"
-              : "ATS, diagnosis and story"
-          }
+          holds={community ? "Diagnosis and story" : "ATS, diagnosis and story"}
           added={
             (atsCategory === undefined || community ? 0 : 1) +
             (provisionalDiag ? 1 : 0) +

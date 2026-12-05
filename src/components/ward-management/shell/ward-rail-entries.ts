@@ -397,10 +397,16 @@ const ACTIVE_BEYOND_HREF: Record<string, (norm: string, entryHref: string) => bo
   // PL1 (Josh, 3 Nov 2026): Community left the sidebar for Places' Catchments tab, so its index and
   // team pages light Places. The community desk's own "My team" lights them too; Places sits under
   // its More, so the desk's own item is the one it sees.
+  // R3 navigation tidy (5 Dec 2026): Find holds Wards and EDs as tabs, so a ward, board or ED page
+  // lights Find on desks whose More no longer lists All wards or All EDs.
   hub: (norm, entryHref) =>
     norm.startsWith(`${entryHref}/`) ||
     norm === `${WARD_HOME_HREF}/community` ||
-    norm.startsWith(`${WARD_HOME_HREF}/community/`),
+    norm.startsWith(`${WARD_HOME_HREF}/community/`) ||
+    norm === `${WARD_HOME_HREF}/wards` ||
+    new RegExp(`^${WARD_HOME_HREF}/(ward|board)/`).test(norm) ||
+    norm === WARD_ED_HREF ||
+    norm.startsWith(edHref("")),
   movements: (norm, entryHref) => norm.startsWith(`${entryHref}/`),
   statistics: (norm, entryHref) => norm.startsWith(`${entryHref}/`),
   search: (norm) => norm.startsWith(patientHref("")),
