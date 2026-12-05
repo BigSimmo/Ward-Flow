@@ -17,14 +17,12 @@ import {
   examinationOutcomeLabel,
   examinationOutcomeShort,
 } from "@/components/ward-management/ward-legal-forms";
-import type { Movement } from "@/components/ward-management/ward-model";
 import {
   ED_ELEVATED_PRESSURE_WAIT_MINUTES,
   ED_SEVERE_PRESSURE_WAIT_MINUTES,
   LONG_WAIT_MINUTES,
   VERY_LONG_WAIT_MINUTES,
 } from "@/components/ward-management/ward-operational-defaults";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { TRANSPORT_EXCEPTION_GAP_LABELS } from "@/components/ward-management/ward-transport-checks";
 
 /**
