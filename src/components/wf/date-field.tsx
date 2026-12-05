@@ -50,7 +50,7 @@ export function parseTypedDate(text: string): string | null {
   let year = Number(parts[3]);
   if (short) {
     const thisYear = new Date().getFullYear();
-    year += Math.floor(thisYear / 100) * 100;
+    year += thisYear - (thisYear % 100); // the current century
     if (year > thisYear) year -= 100;
   }
   if (month < 1 || month > 12 || day < 1 || year < 1900 || year > 2999) return null;
