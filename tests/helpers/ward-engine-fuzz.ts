@@ -1354,6 +1354,25 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   [
     1,
     (state, random) => {
+      // 22d: prefer a stay already past its escalation point, so the tap is accepted now and then.
+      const late = state.admissions.filter(
+        (admission) =>
+          admission.state === "occupied" &&
+          admission.expectedDischargeAt !== null &&
+          currentNow > admission.expectedDischargeAt + 72 * 60,
+      );
+      const stay = late.length > 0 && chance(random, 0.8) ? pick(random, late) : stayFor(state, random, occupied);
+      return {
+        type: "MARK_STAY_ESCALATED",
+        admissionId: id(stay),
+        actingUnitId: stay?.unitId ?? MISSING_ID,
+        escalatedTo: pick(random, ["bed_manager", "executive", "coordinator"] as const),
+      };
+    },
+  ],
+  [
+    1,
+    (state, random) => {
       const stay = stayFor(state, random, occupied);
       return {
         type: "RECORD_CHIEF_PSYCHIATRIST_NOTIFIED",

@@ -1,7 +1,12 @@
 "use client";
 
 import { useId } from "react";
-import { Badge, Card, CardHead } from "@/components/wf";
+import { Badge, Button, Card, CardHead } from "@/components/wf";
+import {
+  STAY_ESCALATION_TARGETS,
+  STAY_ESCALATION_TARGET_LABELS,
+  type StayEscalationTarget,
+} from "@/components/ward-management/ward-flow-stay-escalation-events";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model";
@@ -22,12 +27,15 @@ export function LongStaySummary({
   now,
   nameFor,
   wardFor,
+  onEscalate,
 }: {
   admissions: readonly Admission[];
   bedReleases: readonly BedRelease[];
   now: Instant;
   nameFor: (admission: Admission) => string;
   wardFor: (unitId: string) => string;
+  /** 22d: one tap records the escalation to a role. Left out where this desk may not record it. */
+  onEscalate?: (admission: Admission, to: StayEscalationTarget) => void;
 }) {
   const baseId = useId();
   const summaries = longStaySummaries(admissions, now, bedReleases);
@@ -78,10 +86,51 @@ export function LongStaySummary({
                   ? `Escalation point: ${summary.escalateAfterHours} hours after an expected discharge date, once one is recorded.`
                   : `Escalation point: ${formatInstantWithDay(summary.escalationAt, now)}, ${summary.escalateAfterHours} hours after the expected discharge date${summary.hoursPastExpected !== undefined ? `. ${summary.hoursPastExpected} hours past that date now.` : "."}`}
               </p>
+              {summary.escalationReached ? (
+                <EscalationLine admission={admission} onEscalate={onEscalate} now={now} />
+              ) : null}
             </li>
           );
         })}
       </ul>
     </Card>
+  );
+}
+
+/** 22d: who the delayed discharge was escalated to and when, or one tap to record it. */
+function EscalationLine({
+  admission,
+  onEscalate,
+  now,
+}: {
+  admission: Admission;
+  onEscalate?: (admission: Admission, to: StayEscalationTarget) => void;
+  now: Instant;
+}) {
+  const latest = admission.stayEscalations?.at(-1);
+  const expected = admission.expectedDischargeAt;
+  if (latest && expected !== null && latest.at > expected) {
+    return (
+      <p className={styles.detail} data-testid={`ward-long-stay-escalated-${admission.id}`}>
+        Escalated to {STAY_ESCALATION_TARGET_LABELS[latest.to].toLowerCase()}, {formatInstantWithDay(latest.at, now)}.
+      </p>
+    );
+  }
+  if (!onEscalate) return null;
+  return (
+    <div className={styles.top} role="group" aria-label="Record who this was escalated to">
+      <span className={styles.detail}>Escalated to</span>
+      {STAY_ESCALATION_TARGETS.map((target) => (
+        <Button
+          key={target}
+          variant="sec"
+          size="sm"
+          data-testid={`ward-long-stay-escalate-${admission.id}-${target}`}
+          onClick={() => onEscalate(admission, target)}
+        >
+          {STAY_ESCALATION_TARGET_LABELS[target]}
+        </Button>
+      ))}
+    </div>
   );
 }

@@ -19,6 +19,8 @@ import { formatInstant, formatInstantWithDay, type Instant } from "@/components/
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import { activeActNowItems } from "@/components/ward-management/ward-act-now-items";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
+import { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
+import { STAY_ESCALATION_TARGET_LABELS } from "@/components/ward-management/ward-flow-stay-escalation-events";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
@@ -1519,6 +1521,22 @@ export function HandoverPage() {
           now={now}
           nameFor={(admission) => resolveAdmissionPatient(admission, patients, referrals).name}
           wardFor={(unitId) => wardOf(unitId)?.name ?? "Ward not recorded"}
+          onEscalate={
+            (EVENT_ROLE.MARK_STAY_ESCALATED as readonly string[]).includes(routeRole)
+              ? (admission, to) =>
+                  runStep(
+                    {
+                      type: "MARK_STAY_ESCALATED",
+                      role: routeRole,
+                      now,
+                      actingUnitId: admission.unitId,
+                      admissionId: admission.id,
+                      escalatedTo: to,
+                    },
+                    { success: `Recorded: escalated to ${STAY_ESCALATION_TARGET_LABELS[to].toLowerCase()}` },
+                  )
+              : undefined
+          }
         />
       </TabPanel>
     );

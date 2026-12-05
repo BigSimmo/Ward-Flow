@@ -25,6 +25,7 @@ import { reduceArrivalCheckEvent, reduceReleaseNoticeEvent } from "./ward-flow-r
 import { reduceRestrictivePracticeEvent } from "./ward-flow-restrictive-practice-events";
 import { reduceTransportEvent } from "./ward-flow-transport-events";
 import { reduceUndoEvent } from "./ward-flow-undo-events";
+import { type MarkStayEscalatedEvent, reduceStayEscalation } from "./ward-flow-stay-escalation-events";
 import {
   type MarkWeekendDischargeReviewedEvent,
   reduceWeekendDischargeReview,
@@ -47,10 +48,12 @@ type CheckSliceArgs = Parameters<typeof reduceDischargeCheckEvent>;
 
 function reduceDischargeFollowThroughEvent(
   state: CheckSliceArgs[0],
-  event: DischargeCheckEvent | MarkWeekendDischargeReviewedEvent | ChiefPsychiatristNotifiedEvent,
+  event:
+    DischargeCheckEvent | MarkWeekendDischargeReviewedEvent | ChiefPsychiatristNotifiedEvent | MarkStayEscalatedEvent,
   reject: CheckSliceArgs[2],
 ): ReturnType<typeof reduceDischargeCheckEvent> {
   if (event.type === "RECORD_CHIEF_PSYCHIATRIST_NOTIFIED") return reduceChiefPsychiatristNotified(state, event, reject);
+  if (event.type === "MARK_STAY_ESCALATED") return reduceStayEscalation(state, event, reject);
   return event.type === "MARK_WEEKEND_DISCHARGE_REVIEWED"
     ? reduceWeekendDischargeReview(state, event, reject)
     : reduceDischargeCheckEvent(state, event, reject);

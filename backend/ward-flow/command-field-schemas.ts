@@ -300,6 +300,11 @@ export const commandFieldSchemas = {
     actingUnitId: text.optional(),
     cancel: flag.optional(),
   }),
+  MARK_STAY_ESCALATED: z.looseObject({
+    actingUnitId: text.optional(),
+    admissionId: text,
+    escalatedTo: z.enum(["bed_manager", "executive", "coordinator"]),
+  }),
   MARK_WEEKEND_DISCHARGE_REVIEWED: z.looseObject({
     actingUnitId: text.optional(),
     admissionId: text,
