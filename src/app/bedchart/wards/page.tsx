@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * C-02 mock-up (5 Dec 2026): All wards and Capacity were one page drawn twice. A desk that may open
+ * C-02 (5 Dec 2026, D-375): All wards and Capacity were one page drawn twice. A desk that may open
  * Capacity is sent there (its bed map has Cards and Table views); a desk that may not keeps this page.
  */
 export default function WardIndexPage() {

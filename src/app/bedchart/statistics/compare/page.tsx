@@ -17,6 +17,6 @@ export const metadata: Metadata = {
  * prototype would then be missing from them.
  */
 export default function WardStatisticsComparePage() {
-  // G-01 mock-up (5 Dec 2026): Compare was the Wards table sorted by one measure; it is Browse, Wards now.
+  // G-01 (5 Dec 2026, D-375): Compare was the Wards table sorted by one measure; it is Browse, Wards now.
   redirect("/bedchart/statistics?browse=wards");
 }

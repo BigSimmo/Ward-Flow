@@ -28,7 +28,7 @@ import { withLoadRetry } from "@/components/ward-management/load-retry";
 
 import styles from "./referral-page.module.css";
 
-// K12 (friction challenge, mock-up): the ward's own answer card (Ward home, Referrals tab) opens in a
+// K12 (friction challenge, D-375): the ward's own answer card (Ward home, Referrals tab) opens in a
 // drawer from each row, so the page named for the job can do the job. Loaded only when pressed.
 const AnswerDrawer = dynamic(
   withLoadRetry(() => import("./ward-offer-answer-drawer").then((m) => m.WardOfferAnswerDrawer)),

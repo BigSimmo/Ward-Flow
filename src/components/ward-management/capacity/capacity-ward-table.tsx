@@ -1,6 +1,6 @@
 "use client";
 
-// C-02 mock-up (5 Dec 2026): All wards' table view, now the bed map's second view on Capacity.
+// C-02 (5 Dec 2026, D-375): All wards' table view, now the bed map's second view on Capacity.
 // One row per ward from the same `BedMapWard` rows the cards draw, so a number here is the card's
 // number. Leaving today uses the cards' own rule (`wardExtras`); coming today counts accepted
 // movements for the ward, as All wards did.

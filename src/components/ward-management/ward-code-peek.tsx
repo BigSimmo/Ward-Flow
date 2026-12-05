@@ -7,7 +7,7 @@ import { resolveTipPosition } from "@/components/wf/tooltip";
 import tip from "@/components/wf/info-tip.module.css";
 
 /**
- * P11 (psychology audit, mock-up): a site or service code names itself on a tap, not only on mouse
+ * P11 (psychology audit, D-375): a site or service code names itself on a tap, not only on mouse
  * hover. It reuses the ⓘ tip's own look and rules (D-224: opens on a tap, click or key; closes on
  * Escape, an outside press or a second press). The dotted underline stays. A press never reaches
  * the row around it, so reading a code does not open the row.

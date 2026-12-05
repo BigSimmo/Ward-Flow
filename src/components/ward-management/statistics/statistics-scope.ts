@@ -1,5 +1,5 @@
 /**
- * G-01 mock-up (5 Dec 2026): one Statistics page with a scope picker. The scope is one query value
+ * G-01 (5 Dec 2026, D-375): one Statistics page with a scope picker. The scope is one query value
  * on `/bedchart/statistics`: `service:<name>`, `ward:<id>`, `ed:<id>` or `team:<slug>`. No value means
  * the whole network. The old per-place addresses redirect here (`statistics-scope-redirect.ts`).
  */

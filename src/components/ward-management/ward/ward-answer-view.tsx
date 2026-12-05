@@ -124,8 +124,6 @@ export interface WardAnswerViewProps {
    * dialog and the tab's "This ward's answers" rail carry those); Previous and Next sit in the head.
    */
   embedded?: boolean;
-  /** Review fix (5 Dec 2026): one column at every width, for the Referrals page's answer drawer. */
-  stacked?: boolean;
 }
 
 /** A decline reason in the one list's wording (D-78); a value off the list shows as written. */
@@ -144,7 +142,7 @@ function declineReasonLabel(reason: DeclineReason): string {
  * counts. Confirm your beds keeps its stepper and Confirm; Recent answers and "writes to this ward
  * only" stay as they are.
  */
-export function WardAnswerView({ unitId, initialMovementId, embedded = false, stacked = false }: WardAnswerViewProps) {
+export function WardAnswerView({ unitId, initialMovementId, embedded = false }: WardAnswerViewProps) {
   const [, startTransition] = useTransition();
   const {
     movements,
@@ -719,7 +717,6 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false, st
       className={styles.answerScreen}
       data-testid={embedded ? "ward-referrals-answer" : "ward-unit-screen"}
       data-embedded={embedded ? "true" : undefined}
-      data-stacked={stacked ? "true" : undefined}
     >
       {/* Audit two #60 (P61): in the Referrals tab the tab names the panel, so the embedded title
           went; the pager sits in the referral panel's head. */}

@@ -309,7 +309,7 @@ function StatisticsFolderTabs({
   const router = useOptionalRouter();
   // Final look (26 Nov 2026): a phone shows the same three tabs as a desktop, on a unit's page too
   // (Network is current there, as on a desktop); the unit lists open from More.
-  // G-01 mock-up (5 Dec 2026): two tabs, Statistics and Weekly. Compare and the four unit lists are
+  // G-01 (5 Dec 2026, D-375): two tabs, Statistics and Weekly. Compare and the four unit lists are
   // the scope picker beside Share; nothing is left for a phone's More menu.
   const shown = items.filter((item) => !UNIT_SECTIONS.includes(item.id) && item.id !== "compare");
   const rest: NavItem[] = [];

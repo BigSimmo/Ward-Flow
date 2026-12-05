@@ -180,7 +180,7 @@ function HomeListMoreMenu({ plain = false, refused = 0 }: { plain?: boolean; ref
           meta: refused > 0 ? `${refused} refused` : undefined,
           onSelect: () => router?.push("/bedchart/governance?tab=review"),
         },
-        // C-03 mock-up (5 Dec 2026): Night view removed; its figures are Home's, Waiting's, Capacity's and On-call's own.
+        // C-03 (5 Dec 2026, D-375): Night view removed; its figures are Home's, Waiting's, Capacity's and On-call's own.
         // Simplification mock-up (area 2 item 6): "Alerts history" cut; Alerts is one tap from the bell.
       ]}
       trigger={(props) => (

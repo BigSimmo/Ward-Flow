@@ -12,6 +12,6 @@ export const metadata: Metadata = {
  * page. It has no params and supplies nothing; the screen reads live state.
  */
 export default function WardStatisticsServicesPage() {
-  // G-01 mock-up (5 Dec 2026): the index is the network page's Browse card on this list.
+  // G-01 (5 Dec 2026, D-375): the index is the network page's Browse card on this list.
   redirect("/bedchart/statistics?browse=services");
 }

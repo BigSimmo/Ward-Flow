@@ -206,7 +206,7 @@
   display: contents;
 }
 
-/* G-01 mock-up (5 Dec 2026), review fix: the scope picker and Share share one row under the tabs. */
+/* G-01 (5 Dec 2026, D-375), review fix: the scope picker and Share share one row under the tabs. */
 .scopeRow {
   display: flex;
   align-items: center;

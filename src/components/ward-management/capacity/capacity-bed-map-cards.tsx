@@ -198,7 +198,7 @@ export function BedMapCards({
   const isPhone = useIsPhone();
   const { networkRows, now } = model;
   const [filters, setFilters] = useState<BedMapFilters>(NO_BED_MAP_FILTERS);
-  // C-02 mock-up (5 Dec 2026): All wards' Table view is the bed map's second view, on a tablet or desktop.
+  // C-02 (5 Dec 2026, D-375): All wards' Table view is the bed map's second view, on a tablet or desktop.
   const [view, setView] = useState<"cards" | "table">("cards");
   const asTable = view === "table" && !isPhone;
   // The service groups as drawn: only the wards that pass the filters. An empty service is still said

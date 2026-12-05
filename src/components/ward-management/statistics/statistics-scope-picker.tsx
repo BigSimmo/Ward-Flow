@@ -27,7 +27,7 @@ function useOptionalSearchParams(): URLSearchParams {
 }
 
 /**
- * G-01 mock-up (5 Dec 2026): the one scope picker. Whole network, or any health service, ward, ED or
+ * G-01 (5 Dec 2026, D-375): the one scope picker. Whole network, or any health service, ward, ED or
  * community team, with search. It replaces the Compare, Services, Wards, EDs and Teams tabs, the
  * Browse card's way in to a place, and each place page's own "Change ..." menu.
  */

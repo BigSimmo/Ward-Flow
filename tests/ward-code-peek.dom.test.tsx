@@ -1,4 +1,4 @@
-// P11 (psychology audit, mock-up): a tap on a site code shows its full name and never opens the row around it.
+// P11 (psychology audit, D-375): a tap on a site code shows its full name and never opens the row around it.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 

@@ -224,7 +224,7 @@ export function CapacityHero({
           },
         ]
       : []),
-    // C-02 mock-up (5 Dec 2026): the All wards chip is gone. This page is the ward list now: the bed
+    // C-02 (5 Dec 2026, D-375): the All wards chip is gone. This page is the ward list now: the bed
     // map below has Cards and Table views, and /bedchart/wards opens here.
   ];
 

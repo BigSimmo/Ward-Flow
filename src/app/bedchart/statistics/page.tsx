@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 type PageProps = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
 /**
- * G-01 mock-up (5 Dec 2026): the one Statistics page. `?scope=` names a service, ward, ED or team;
+ * G-01 (5 Dec 2026, D-375): the one Statistics page. `?scope=` names a service, ward, ED or team;
  * `?browse=` opens the network's Browse card on one list. The old per-place addresses redirect here.
  *
  * ⚠️ **It must never pass `admissions`, `referrals`, `bedReleases` or `movements`.** The screens accept

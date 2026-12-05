@@ -12,7 +12,7 @@ import type { StatisticsScope } from "./statistics-scope";
 const BROWSE: readonly BrowseSegment[] = ["wards", "eds", "services", "teams"];
 
 /**
- * G-01 mock-up (5 Dec 2026): the one Statistics page. `scope` (already checked against the known places by the
+ * G-01 (5 Dec 2026, D-375): the one Statistics page. `scope` (already checked against the known places by the
  * route) names a service, ward, ED or team and opens that place's own statistics here; none is the whole network. `browse` opens the network's
  * Browse card on one list (the four old index addresses).
  */

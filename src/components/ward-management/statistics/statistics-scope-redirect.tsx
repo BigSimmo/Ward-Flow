@@ -8,7 +8,7 @@ import { statisticsHeldToOwnPlace } from "@/components/ward-management/ward-role
 import { statisticsScopeHref, type StatisticsScope } from "./statistics-scope";
 
 /**
- * G-01 mock-up (5 Dec 2026): an old per-place Statistics address opens the one Statistics page at
+ * G-01 (5 Dec 2026, D-375): an old per-place Statistics address opens the one Statistics page at
  * that scope. A desk held to its own place (ward, ED, team) keeps the old address, because its access
  * rule reads the address path (D-80), which the scope query does not yet carry (see NOTES.md).
  * The site bed manager's rule does not read the place, so it follows the redirect like the coordinator.

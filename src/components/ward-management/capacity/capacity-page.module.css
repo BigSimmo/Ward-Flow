@@ -3460,21 +3460,7 @@ button.railFoot {
   font-weight: 400;
 }
 
-/* C9 mock-up (5 Dec 2026): the site bed manager's "Needs you" and "Waited longest", two cards side by
-   side above the page tabs on a tablet or desktop, one under the other on a phone. */
-.needsMe {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  align-items: start;
-  gap: var(--wf-s-4);
-}
-@media (max-width: 900px) {
-  .needsMe {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* C-02 mock-up (5 Dec 2026): the bed map's Table view (All wards' table, on Capacity). */
+/* C-02 (5 Dec 2026, D-375): the bed map's Table view (All wards' table, on Capacity). */
 .wardTableWrap {
   overflow-x: auto;
   padding: 0 var(--wf-s-4) var(--wf-s-4);

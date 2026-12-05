@@ -1003,7 +1003,7 @@
   stroke-width: 2.25;
 }
 
-/* P20 (psychology audit, mock-up): the dock counts are the quiet dark pill, as on desktop, not red all
+/* P20 (psychology audit, D-375): the dock counts are the quiet dark pill, as on desktop, not red all
    shift. Red stays for what needs acting on now, where the rows themselves say so. */
 .dock.dock .dockCount.dockCount {
   top: -6px;

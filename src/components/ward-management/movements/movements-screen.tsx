@@ -604,7 +604,7 @@ export function MovementsScreen() {
   // The stage filter: the open movements at that stage, as the rail cell counts them. Grouping by
   // stage would then be one group, so the list reads longest wait first; Transport still groups.
   const inStage = (movement: Movement) => stageFilter === null || (isOpen(movement) && movement.stage === stageFilter);
-  // S3 (friction challenge, mock-up): a typed search now FILTERS, as on Waiting and Find, with one
+  // S3 (friction challenge, D-375): a typed search now FILTERS, as on Waiting and Find, with one
   // line and Clear search when nothing matches. The hero highlight still only marks.
   const stageMovements = useMemo(() => {
     const staged =
@@ -921,7 +921,7 @@ export function MovementsScreen() {
       waitingMovements={waitingMovements}
     />
   );
-  // The one search field. S3 (mock-up): it filters; the hero highlights still only mark (9 Oct 2026 rule).
+  // The one search field. S3 (D-375): it filters; the hero highlights still only mark (9 Oct 2026 rule).
   const searchInput = (
     <TextInput
       type="search"

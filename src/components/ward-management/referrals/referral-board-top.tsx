@@ -219,7 +219,7 @@ export function ReferralCoordinatorTop({
                 aside={updated === undefined ? undefined : `oldest ward count confirmed ${durMinutes(updated)} ago`}
                 testId="ward-referral-beds-ready"
                 cells={[
-                  // P29 (mock-up): Locked and Being made ready are parts of the total, so they say "of which".
+                  // P29 (D-375): Locked and Being made ready are parts of the total, so they say "of which".
                   ...beds.cells.map((cell) => ({
                     id: cell.label,
                     label: cell.label === "Locked" ? "of which locked" : cell.label,
@@ -347,7 +347,7 @@ export function ReferralBedsBand({ beds }: { beds: BedsReadySummary }) {
       aside={updated === undefined ? undefined : `oldest ward count confirmed ${durMinutes(updated)} ago`}
       testId="ward-referral-beds-ready"
       cells={[
-        // P29 (psychology audit, mock-up): Locked and Being made ready are parts of the total, not more
+        // P29 (psychology audit, D-375): Locked and Being made ready are parts of the total, not more
         // beds beside it, so they say so ("of which") and nobody adds them to Adult, Older adult, Youth.
         ...beds.cells.map((cell) => ({
           id: cell.label,

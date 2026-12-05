@@ -39,7 +39,6 @@ import { HeldUpCard } from "./capacity-held-up-rail";
 import { CapacityHero } from "./capacity-hero";
 import { useCapacityModel, type CapacityModel } from "./capacity-model";
 import { OtherSitesCounts } from "./capacity-other-sites";
-import { CapacityNeedsMe } from "./capacity-needs-me";
 import { PhoneOverview } from "./capacity-phone-overview";
 import { PlannedCounts } from "./capacity-planned-counts";
 import { useSiteEdWaiting } from "./capacity-site-ed";
@@ -347,9 +346,6 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
           {/* Audit three #17 (Josh, 28 Nov 2026): Has ready and Count old sit in the Bed map's head,
               beside Find a bed, where they light wards; they are not on the tab row. */}
         </FolderTabs>
-        {/* C9 mock-up (5 Dec 2026): a site bed manager's Home opens on what needs it and who has waited longest.
-            Below the tab row, not above it: the row rises into the hero's foot and would cover the cards. */}
-        {siteDesk && !executive ? <CapacityNeedsMe now={now} edWaiting={edWaiting} /> : null}
         {shownTab === "wards" ? (
           bedMap
         ) : shownTab === "planned" ? (
