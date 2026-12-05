@@ -4,7 +4,11 @@ import { notFound } from "next/navigation";
 
 import { communityTeamById } from "@/components/ward-management/community/community-derivations";
 import { parseStatisticsScope } from "@/components/ward-management/statistics/statistics-scope";
-import { isKnownHealthService, knownEmergencyDepartment, knownWardUnit } from "@/components/ward-management/ward-known-places";
+import {
+  isKnownHealthService,
+  knownEmergencyDepartment,
+  knownWardUnit,
+} from "@/components/ward-management/ward-known-places";
 import { StatisticsScopedHome } from "@/components/ward-management/statistics/statistics-scoped-home";
 
 export const metadata: Metadata = {
@@ -21,6 +25,11 @@ type PageProps = { searchParams?: Promise<Record<string, string | string[] | und
  * ⚠️ **It must never pass `admissions`, `referrals`, `bedReleases` or `movements`.** The screens accept
  * them as test overrides; a route that passed any would pin the page to a fixture and quietly override
  * live state. There is no role gate here, and the screen says so on itself rather than implying one.
+ */
+/**
+ * The statistics route. It must never pass `admissions`, `referrals`, `bedReleases` or `movements`:
+ * `StatisticsScreen` accepts all four as optional test overrides, and a route that passed any would
+ * pin the page to a fixture instead of live state.
  */
 export default async function WardStatisticsPage({ searchParams }: PageProps) {
   const params = (await searchParams) ?? {};

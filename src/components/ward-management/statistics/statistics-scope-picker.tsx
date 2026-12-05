@@ -1,17 +1,30 @@
 "use client";
 
 import { useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { ListPicker, type ListPickerOption } from "@/components/wf";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useEffectiveWardAccess } from "../shell/ward-access-store";
+import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model-vocabulary";
+import { useOptionalRouter } from "./statistics-nav";
 import { parseStatisticsScope, statisticsScopeHref, statisticsScopeValue } from "./statistics-scope";
 import styles from "./statistics-nav.module.css";
 
 const NETWORK = "network";
+
+/** The query string, or an empty one where no app router is mounted (a screen rendered on its own in a test). */
+function useOptionalSearchParams(): URLSearchParams {
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- no app router in a stand-alone render; the call either throws first or runs every time
+    return new URLSearchParams(useSearchParams().toString());
+  } catch {
+    return new URLSearchParams();
+  }
+}
 
 /**
  * G-01 mock-up (5 Dec 2026): the one scope picker. Whole network, or any health service, ward, ED or
@@ -19,19 +32,43 @@ const NETWORK = "network";
  * Browse card's way in to a place, and each place page's own "Change ..." menu.
  */
 export function StatisticsScopePicker() {
-  const router = useRouter();
-  const params = useSearchParams();
+  const control = useExecutiveStatisticsControl();
+  const access = useEffectiveWardAccess();
+  // The executive desk reads the de-identified roll-up, never operational rows (D-80 guard).
+  return control.executive || access.role === "executive" ? <ExecutiveScopePicker /> : <OperationalScopePicker />;
+}
+
+function OperationalScopePicker() {
   const { units } = useWardFlowSelect("units");
+  return <ScopePicker wards={units.map((unit) => ({ id: unit.id, name: unit.name, siteCode: unit.siteCode }))} />;
+}
+
+function ExecutiveScopePicker() {
+  const data = useExecutiveStatistics();
+  return (
+    <ScopePicker
+      wards={(data?.wards ?? []).map((ward) => ({ id: ward.id, name: ward.name, siteCode: ward.siteCode }))}
+    />
+  );
+}
+
+function ScopePicker({ wards }: { wards: { id: string; name: string; siteCode: string }[] }) {
+  const router = useOptionalRouter();
+  const params = useOptionalSearchParams();
   const current = statisticsScopeValue(parseStatisticsScope(params.get("scope") ?? undefined)) || NETWORK;
   const options = useMemo<ListPickerOption[]>(
     () => [
       { value: NETWORK, label: "Whole network", group: "Network" },
       ...HEALTH_SERVICES.map((name) => ({ value: `service:${name}`, label: name, group: "Health services" })),
-      ...units.map((unit) => ({ value: `ward:${unit.id}`, label: unit.name, hint: unit.siteCode, group: "Wards" })),
-      ...allEmergencyDepartments().map((ed) => ({ value: `ed:${ed.id}`, label: ed.name, group: "Emergency departments" })),
+      ...wards.map((ward) => ({ value: `ward:${ward.id}`, label: ward.name, hint: ward.siteCode, group: "Wards" })),
+      ...allEmergencyDepartments().map((ed) => ({
+        value: `ed:${ed.id}`,
+        label: ed.name,
+        group: "Emergency departments",
+      })),
       ...COMMUNITY_TEAM_PAGES.map((team) => ({ value: `team:${team.id}`, label: team.name, group: "Community teams" })),
     ],
-    [units],
+    [wards],
   );
   return (
     <div className={styles.scopePicker} data-testid="ward-statistics-scope">
@@ -42,7 +79,9 @@ export function StatisticsScopePicker() {
         options={options}
         onChange={(value) => {
           if (value === null || value === current) return;
-          router.push(statisticsScopeHref(value === NETWORK ? null : parseStatisticsScope(value)));
+          const href = statisticsScopeHref(value === NETWORK ? null : parseStatisticsScope(value));
+          if (router) router.push(href);
+          else window.location.assign(href);
         }}
       />
     </div>
