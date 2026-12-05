@@ -556,15 +556,20 @@
   font-size: var(--wf-fs-12);
   color: var(--wf-ink-3);
 }
-/* The switches sit at the chips' height, not the taller pick-one height. */
-.mapFilter > :not(.mapFilterLabel) {
-  padding: 1px;
-}
+/* From 746px the switches sit at the chips' height, not the taller pick-one height. Phones keep the
+   kit's 40px targets (design sweep PHONE_TARGET_BASELINE). */
 .mapFilter > :not(.mapFilterLabel) > * {
-  min-height: calc(var(--wf-h-sm) - 4px);
-  height: auto;
-  padding-inline: var(--wf-s-2);
   white-space: nowrap;
+}
+@media (min-width: 746px) {
+  .mapFilter > :not(.mapFilterLabel) {
+    padding: 1px;
+  }
+  .mapFilter > :not(.mapFilterLabel) > * {
+    min-height: calc(var(--wf-h-sm) - 4px);
+    height: auto;
+    padding-inline: var(--wf-s-2);
+  }
 }
 .mapFilterHint {
   flex-basis: 100%;
