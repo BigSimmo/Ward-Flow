@@ -15,7 +15,7 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
-function setup(dispatch: WardCommandDispatch) {
+async function setup(dispatch: WardCommandDispatch) {
   const close = vi.fn();
   function Boundary({ children }: { children: ReactNode }) {
     const state = useWardFlow();
@@ -32,7 +32,11 @@ function setup(dispatch: WardCommandDispatch) {
   const type = screen.getByLabelText("Document / Statutory Form Type");
   fireEvent.change(type, { target: { value: "Clinical transfer summary" } });
   fireEvent.change(screen.getByLabelText("Select a file to record its details"), {
-    target: { files: [new File(["synthetic"], "synthetic.pdf", { type: "application/pdf" })] },
+    target: { files: [new File(["%PDF-1.7 synthetic"], "synthetic.pdf", { type: "application/pdf" })] },
+  });
+  // The chosen file's type is read from its first bytes, which takes a moment.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
   return {
     ...view,
@@ -53,7 +57,7 @@ it("holds metadata and duplicate submission until its original uncertain command
   const answer = deferred<WardCommandOutcome>();
   const confirmation = deferred<WardCommandOutcome>();
   const dispatch = vi.fn<WardCommandDispatch>(() => answer.promise);
-  const h = setup(dispatch);
+  const h = await setup(dispatch);
   h.submit();
   await act(async () =>
     answer.resolve({ commandId: "synthetic-upload", status: "failed", confirmation: confirmation.promise }),
@@ -75,7 +79,7 @@ it("keeps document choices on refusal and closes only after the subsequent accep
     .fn<WardCommandDispatch>()
     .mockReturnValueOnce({ commandId: "synthetic-refusal", status: "refused", message: "Synthetic refusal" })
     .mockReturnValueOnce({ commandId: "synthetic-accepted", status: "accepted", isCurrent: () => true });
-  const h = setup(dispatch);
+  const h = await setup(dispatch);
   h.submit();
   expect(h.type).toHaveValue("Clinical transfer summary");
   expect(h.type).not.toBeDisabled();
@@ -92,7 +96,7 @@ it("does not let an old confirmation close a newly opened metadata dialog", asyn
     status: "failed",
     confirmation: confirmation.promise,
   }));
-  const h = setup(dispatch);
+  const h = await setup(dispatch);
   h.submit();
   h.rerender(h.tree(false));
   h.rerender(h.tree(true));

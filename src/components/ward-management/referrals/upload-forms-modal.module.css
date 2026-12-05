@@ -104,6 +104,19 @@
   font-size: 0.9375rem;
 }
 
+.previewButton {
+  align-self: start;
+  min-height: var(--wf-h-sm);
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--wf-ink-1);
+  font: 600 0.8125rem / 1.125rem var(--wf-font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;

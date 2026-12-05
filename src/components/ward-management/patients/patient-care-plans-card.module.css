@@ -141,6 +141,27 @@
   font-size: var(--wf-fs-13);
 }
 
+/* A refused attachment: the reason in plain words, in the page's ink; a preview of the chosen file. */
+.attachProblem {
+  margin: var(--wf-s-1) 0 0;
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-13);
+  font-weight: 600;
+}
+
+.previewButton {
+  align-self: start;
+  min-height: var(--wf-h-sm);
+  padding: 0 var(--wf-s-2);
+  border: 0;
+  background: none;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-13) / 18px var(--wf-font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .actions {
   display: flex;
   gap: var(--wf-s-2);
