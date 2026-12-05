@@ -18,7 +18,8 @@
 /* The form is a two-column grid: Day and the return time share a row, every other row spans both. */
 .changeForm {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 14rem));
+  /* One shared width (28rem): two half columns plus the gap, so every right edge lines up. */
+  grid-template-columns: repeat(2, minmax(0, calc((28rem - var(--wf-s-3)) / 2)));
   justify-content: start;
   align-items: start;
   gap: var(--wf-s-4) var(--wf-s-3);
@@ -54,9 +55,11 @@
 /* Kind of leave: a track of two options, like the kit's Segmented; the chosen one is filled. */
 .kindRow {
   display: flex;
+  align-items: stretch;
   gap: 2px;
   box-sizing: border-box;
   min-width: 0;
+  width: 100%;
   max-width: 28rem;
   padding: 3px;
   border: 1px solid var(--wf-line-2);
@@ -79,8 +82,9 @@
     color var(--wf-t-micro) var(--wf-ease-out);
 }
 
-.kindRow > .kindChoice {
+.kindRow.kindRow > .kindChoice {
   flex: 1 1 0;
+  align-self: stretch;
   min-height: 40px;
   border: 0;
   border-radius: var(--wf-r-seg-item);
@@ -93,9 +97,10 @@
   }
 }
 
-.kindChoice[aria-pressed="true"] {
-  border-color: var(--wf-accent);
-  background: var(--wf-accent);
+.kindChoice[aria-pressed="true"],
+.kindRow.kindRow > .kindChoice[aria-pressed="true"] {
+  border-color: var(--wf-pri-edge);
+  background: linear-gradient(180deg, var(--wf-pri-1), var(--wf-pri-2));
   color: var(--wf-on-accent);
   box-shadow: var(--wf-e-sel);
 }
@@ -155,21 +160,26 @@
 /* Length of leave: the kit Segmented at the form's control height, chosen option filled. */
 .spanSeg {
   display: flex;
+  align-items: stretch;
   width: 100%;
   max-width: 28rem;
   padding: 3px;
 }
 
-.spanSeg > [role="radio"] {
+/* Doubled class: beats the kit's `.md .segItem` (and its `html .segItem.segItem`) height and size. */
+.spanSeg.spanSeg > [role="radio"] {
   flex: 1 1 0;
+  align-self: stretch;
   justify-content: center;
+  height: auto;
   min-height: 40px;
   font-size: var(--wf-fs-13);
   font-weight: 600;
 }
 
-.spanSeg > [role="radio"][aria-checked="true"] {
-  background: var(--wf-accent);
+/* Selected fill is the kit primary (white on dark blue in both themes), not the pale dark-theme accent. */
+.spanSeg.spanSeg > [role="radio"][aria-checked="true"] {
+  background: linear-gradient(180deg, var(--wf-pri-1), var(--wf-pri-2));
   color: var(--wf-on-accent);
   box-shadow: var(--wf-e-sel);
 }
@@ -236,6 +246,13 @@
   min-height: 48px;
   justify-content: center;
   border-radius: var(--wf-r-ctl);
+}
+
+/* Cancel is the kit's plain secondary: a defined edge, no white inner highlight ring. */
+.phSheetFoot > button:not(:last-child) {
+  border-color: var(--wf-line-3);
+  background: var(--wf-surface);
+  box-shadow: none;
 }
 
 @media (max-width: 46.4375rem) {
@@ -387,8 +404,8 @@
 
 /* Phone: the two-option tracks match the 48px fields and the sheet's 48px buttons. */
 @media (max-width: 46.4375rem) {
-  .kindRow > .kindChoice,
-  .spanSeg > [role="radio"] {
+  .kindRow.kindRow > .kindChoice,
+  .spanSeg.spanSeg > [role="radio"] {
     min-height: 42px;
   }
 }
