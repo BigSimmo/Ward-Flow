@@ -1,4 +1,4 @@
-import { WARD_TIME_ZONE } from "./ward-time-zone";
+import { WARD_TIME_ZONE } from "@/lib/ward-time-zone";
 
 /**
  * The one place that names the jurisdiction Ward Flow is set in (admin audit, 1 Dec 2026: "WA is

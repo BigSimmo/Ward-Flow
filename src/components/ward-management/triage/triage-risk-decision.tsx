@@ -7,7 +7,7 @@
  */
 import { Clock, Info } from "lucide-react";
 
-import { MENTAL_HEALTH_ACT_LABEL } from "@/lib/ward-jurisdiction";
+import { MENTAL_HEALTH_ACT_LABEL } from "@/components/ward-management/ward-jurisdiction";
 import { ChipGroup, FilterChip, Icon, Segmented, SrOnly, StatusGlyph, TextInput, phoneRows } from "@/components/wf";
 
 import {

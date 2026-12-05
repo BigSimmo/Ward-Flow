@@ -31,7 +31,7 @@ import {
   parseHeadedText,
   type DomainEntry,
 } from "./triage-risk-text";
-import { MENTAL_HEALTH_ACT_LABEL } from "@/lib/ward-jurisdiction";
+import { MENTAL_HEALTH_ACT_LABEL } from "@/components/ward-management/ward-jurisdiction";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 
 import {

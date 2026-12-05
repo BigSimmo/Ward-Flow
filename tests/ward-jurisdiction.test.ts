@@ -4,7 +4,7 @@ import {
   JURISDICTION_TIME_ZONE,
   MENTAL_HEALTH_ACT_FULL_NAME,
   MENTAL_HEALTH_ACT_LABEL,
-} from "@/lib/ward-jurisdiction";
+} from "@/components/ward-management/ward-jurisdiction";
 import { JURISDICTION_LABEL as SITES_LABEL } from "@/components/ward-management/ward-sites";
 import { WARD_TIME_ZONE } from "@/lib/ward-time-zone";
 

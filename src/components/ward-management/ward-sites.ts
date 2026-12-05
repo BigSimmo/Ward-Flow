@@ -1,4 +1,4 @@
-import { JURISDICTION_LABEL } from "@/lib/ward-jurisdiction";
+import { JURISDICTION_LABEL } from "@/components/ward-management/ward-jurisdiction";
 import type { EmergencyDepartment, Site, Unit } from "@/components/ward-management/ward-model";
 
 /**
