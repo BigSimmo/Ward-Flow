@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { handoverEscortWords } from "@/components/ward-management/handover/handover-model";
 import { escortBadge, escortText, escortValue } from "@/components/ward-management/ward-model-movement-parts";
 
 describe("escort words (item 14)", () => {
@@ -14,5 +15,13 @@ describe("escort words (item 14)", () => {
     expect(escortText({ escortRequired: false })).toBe("No escort");
     expect(escortValue({ escortRequired: false })).toBe("Not required");
     expect(escortText(undefined)).toBe("No escort");
+  });
+});
+
+describe("handover Transport cell escort words (5 Dec 2026)", () => {
+  it("shows the escort type, and stays plain for old or no-escort bookings", () => {
+    expect(handoverEscortWords({ escort: true, escortType: "police" })).toBe("police escort");
+    expect(handoverEscortWords({ escort: true })).toBe("escort");
+    expect(handoverEscortWords({ escort: false })).toBe("no escort");
   });
 });

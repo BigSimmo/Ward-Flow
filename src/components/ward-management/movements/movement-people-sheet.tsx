@@ -6,6 +6,7 @@
  * longest wait first, rather than marking rows somewhere down the worklist. A row opens that
  * patient's usual movement pop-up.
  */
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { useId, useState, type ReactNode } from "react";
 import { ArrowRight, ChevronRight, Lock, FileBadge, ShieldCheck, X } from "lucide-react";
@@ -160,7 +161,9 @@ export function MovementPeopleSheet({
           </button>
           <span className={ps.flags}>
             {movement.security === "Secure" ? <Lock size={12} aria-label="Needs a locked bed" /> : null}
-            {movement.transport?.escortRequired ? <ShieldCheck size={12} aria-label="Escort required" /> : null}
+            {movement.transport?.escortRequired ? (
+              <ShieldCheck size={12} aria-label={escortText(movement.transport)} />
+            ) : null}
           </span>
           <span className={ps.sub}>
             <span className={ps.mono}>{person.umrn}</span> · {movement.cohort}

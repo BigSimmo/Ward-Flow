@@ -860,7 +860,7 @@ function RecordedReturn({
               {record.escortRequired === undefined
                 ? "Not answered"
                 : record.escortRequired
-                  ? "Escort required"
+                  ? "Escort required · type chosen when the booking is recorded"
                   : "No escort required"}
             </dd>
           </>
