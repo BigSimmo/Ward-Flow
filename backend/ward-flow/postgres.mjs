@@ -1130,7 +1130,7 @@ export function createWorkspaceStore(
     reviewIdsFor,
     breakGlassReviewRefusal,
   });
-  const { evaluatePush, deliver, deliverOnce } = createPushDelivery({
+  const { evaluatePush, queueCoverGrowth, deliver, deliverOnce } = createPushDelivery({
     pool,
     workspaceId,
     engine,
@@ -1176,7 +1176,7 @@ export function createWorkspaceStore(
     unusedBefore,
     MAX_TERM,
   };
-  const accessMethods = accessStore(accessStoreArgs);
+  const accessMethods = accessStore({ ...accessStoreArgs, queueCoverPush: push ? queueCoverGrowth : null, deliver });
   const { auditPage, ...recordViewMethods } = recordViewsStore({
     pool,
     workspaceId,
