@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 212 CURRENT ENGINE EVENTS
-Source-contract SHA256: 8da153f9bafd3ff7b8e6ca317a64163efd1c4fc189f073b326085978e9d01439
+Source-contract SHA256: 8f8de67a778a44f7ca3a00101614beeb0c99baada3dbbd00265816494d9ecb6e
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -1240,31 +1240,31 @@ Source-contract SHA256: 8da153f9bafd3ff7b8e6ca317a64163efd1c4fc189f073b326085978
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:520
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2139
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:420
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:424
 - ACKNOWLEDGE_INBOX_ITEM — diagram-reviewed; event roles: coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:541
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2140
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:42
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:442
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:446
 - COMPLETE_INBOX_ITEM — diagram-reviewed; event roles: coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:542
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2141
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:72
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:500
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:504
 - REOPEN_INBOX_ITEM — diagram-reviewed; event roles: coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:543
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2142
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:100
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:535
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:539
 - TAKE_INBOX_ITEM_OWNERSHIP — modelled; event roles: coordinator
   Source-reviewed command model: Ownership history appended; current owner is acting roleâ€™s label.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:545
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2143
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:112
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:553
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:557
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: Real current inbox row not already owned by this desk
   After: Ownership history appended; current owner is acting roleâ€™s label
@@ -1274,7 +1274,7 @@ Source-contract SHA256: 8da153f9bafd3ff7b8e6ca317a64163efd1c4fc189f073b326085978
   effects: Appends {at,by} to inboxOwnership; underlying row/fact and its visibility unchanged
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:474; SHA256 612b02aa48ac97ed8602c306ecf157885a1e478262ccd7079a53315326c3dfc0
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:478; SHA256 9dccc0de376abcf6ce10f91c67a7caba004aac8da2fbce59a76b590ac8bbd17e
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:546; SHA256 f8beaacf52bae5b0793542ca76609f93e0e834268e77623db619fac3d6139c81
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:112; SHA256 cdb61844c8ae2a0448fedabeac25a1f4e332aa87c842754c58f002c22c839c31
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
@@ -1284,7 +1284,7 @@ Source-contract SHA256: 8da153f9bafd3ff7b8e6ca317a64163efd1c4fc189f073b326085978
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:546
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2144
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:122
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:573
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:577
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: Ownership historyâ€™s current entry belongs to acting role, applying a current-row start when available
   After: Ownership history appended with kind=released; ownership relinquished
@@ -1296,7 +1296,7 @@ Source-contract SHA256: 8da153f9bafd3ff7b8e6ca317a64163efd1c4fc189f073b326085978
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-alerts-release-ownership.dom.test.tsx
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:494; SHA256 612b02aa48ac97ed8602c306ecf157885a1e478262ccd7079a53315326c3dfc0
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:498; SHA256 9dccc0de376abcf6ce10f91c67a7caba004aac8da2fbce59a76b590ac8bbd17e
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:547; SHA256 f8beaacf52bae5b0793542ca76609f93e0e834268e77623db619fac3d6139c81
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:122; SHA256 cdb61844c8ae2a0448fedabeac25a1f4e332aa87c842754c58f002c22c839c31
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
@@ -1306,7 +1306,7 @@ Source-contract SHA256: 8da153f9bafd3ff7b8e6ca317a64163efd1c4fc189f073b326085978
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:547
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2145
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:134
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:589
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:593
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: Real current inbox row visible or previously snoozed
   After: Latest snoozed entry hides row until chosen return time while fact remains
@@ -1318,7 +1318,7 @@ Source-contract SHA256: 8da153f9bafd3ff7b8e6ca317a64163efd1c4fc189f073b326085978
   effects: Current-occurrence selectors return row when until passes or a newer occurrence starts
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:487; SHA256 612b02aa48ac97ed8602c306ecf157885a1e478262ccd7079a53315326c3dfc0
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:491; SHA256 9dccc0de376abcf6ce10f91c67a7caba004aac8da2fbce59a76b590ac8bbd17e
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:548; SHA256 f8beaacf52bae5b0793542ca76609f93e0e834268e77623db619fac3d6139c81
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:134; SHA256 cdb61844c8ae2a0448fedabeac25a1f4e332aa87c842754c58f002c22c839c31
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
@@ -1328,7 +1328,7 @@ Source-contract SHA256: 8da153f9bafd3ff7b8e6ca317a64163efd1c4fc189f073b326085978
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:548
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2146
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:143
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:623
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:627
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: History has an active snooze, applying a current-row start when available
   After: Snooze history appended with kind=returned; active snooze ends now
@@ -1339,7 +1339,7 @@ Source-contract SHA256: 8da153f9bafd3ff7b8e6ca317a64163efd1c4fc189f073b326085978
   effects: Appends returned entry, retaining earlier history; an underlying row, if still present, returns to the active list without resolving its fact
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:541; SHA256 612b02aa48ac97ed8602c306ecf157885a1e478262ccd7079a53315326c3dfc0
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:545; SHA256 9dccc0de376abcf6ce10f91c67a7caba004aac8da2fbce59a76b590ac8bbd17e
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:549; SHA256 f8beaacf52bae5b0793542ca76609f93e0e834268e77623db619fac3d6139c81
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:143; SHA256 cdb61844c8ae2a0448fedabeac25a1f4e332aa87c842754c58f002c22c839c31
   Reviewed source: src/components/ward-management/ward-access-state.ts:710; SHA256 6303049947d8d3e71dcd0f190d232ce6a240d4c330aa8c2728d50fdfcd068cec
