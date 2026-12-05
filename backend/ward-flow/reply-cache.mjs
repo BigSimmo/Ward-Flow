@@ -55,6 +55,22 @@ export function registerPart(value) {
 }
 
 /**
+ * Makes a registered value's JSON and compressed blocks now, so the first reply that carries it
+ * does not pay for them. Does nothing for a value that is not registered; never rejects.
+ * @param {unknown} value
+ * @returns {Promise<void>}
+ */
+export async function warmPart(value) {
+  const part = value && typeof value === "object" ? parts.get(value) : undefined;
+  if (!part) return;
+  try {
+    await part.compressed();
+  } catch {
+    // The next reply compresses it again.
+  }
+}
+
+/**
  * `body` as JSON segments when it holds a registered part: plain Buffers for the fresh fields and
  * Part objects for the reused ones. Null when it holds none, so the caller serialises as usual.
  * The placeholder is a random UUID string, so no field value can be mistaken for one.

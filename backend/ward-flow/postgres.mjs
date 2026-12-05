@@ -32,7 +32,7 @@ import {
   WORKSPACE_PRESSURE_BYTES,
 } from "./config.mjs";
 import { logFailure } from "./error-report.mjs";
-import { LruCache, registerPart } from "./reply-cache.mjs";
+import { LruCache, registerPart, warmPart } from "./reply-cache.mjs";
 import { withoutRecordDetail } from "./record-detail.mjs";
 import { forecastHistoryStore } from "./forecast-history.mjs";
 import { accountPreferencesStore } from "./account-preferences.mjs";
@@ -147,6 +147,8 @@ export function storedAuditChanges(changes) {
  * @param demoEvents Whether the demonstration controls (advance clock, reset or set scenario) may
  *   change the shared workspace. Off unless WARD_SHARED_DEMO_EVENTS=true: one coordinator could
  *   otherwise reset everyone's board.
+ * @param warmAfterSave Whether a save prepares the saving desk's board in the background (on by
+ *   default). Tests that count a save's own work switch it off.
  */
 export function createWorkspaceStore(
   pool,
@@ -168,6 +170,7 @@ export function createWorkspaceStore(
     slowCommandMs = 500,
     retryAfterMs = 60_000,
     demoEvents = false,
+    warmAfterSave = true,
     // M113: the bootstrap coordinators at a time (auth.mjs `bootstrapCoordinators`), so a
     // bootstrap account's archive and audit reads are re-checked under the lock as a membership
     // is. The HTTP server always passes it; the store's own tests may leave it out.
@@ -1054,6 +1057,18 @@ export function createWorkspaceStore(
     });
   }
   /**
+   * After a save (group 3 check, 5 Dec 2026): builds the saving desk's scoped board for the new row in
+   * the background, so the first reconnect after a save is answered from the reply cache instead of
+   * rebuilding and compressing the board while every other desk waits behind it. Never awaited by the
+   * save, and a failure only means the next reconnect builds it as before.
+   */
+  function warmBoard(actorId, view) {
+    if (!warmAfterSave || view?.access?.role === "executive") return;
+    read(actorId, view ? { ...view } : view)
+      .then((board) => Promise.all([warmPart(board.payload), warmPart(board.partialView?.view)]))
+      .catch(() => {});
+  }
+  /**
    * A member's full snapshot, with the role and covers resolved again under a share lock on the
    * workspace row. Access changes hold that row FOR UPDATE, so a revocation either commits before
    * this resolve (and the poll is refused) or waits until the reply is built. Polls do not block
@@ -1816,6 +1831,7 @@ export function createWorkspaceStore(
       });
       if (archived === "archived") archivedKnown = null;
       if (archived !== "none") commandTiming.lap("archiveAfter");
+      if (response.status === 200) warmBoard(actorId, view);
       // P011 slice A: only a slow command is logged, with step timings and no patient data.
       const timing = commandTiming.fields(event.type, response.status);
       if (timing.totalMs >= slowCommandMs) log(timing);
