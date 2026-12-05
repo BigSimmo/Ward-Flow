@@ -291,7 +291,16 @@ export { RailAccountMenu } from "@/components/ward-management/shell-next/next-ac
  *  services) and the beds ready now.
  * WF-44 (5 Nov 2026): Metro sits on its own line above the ready count, so "Metro 74.6%" never
  * paints over the East Metro row above it on a tight rail. */
-export function RailReadyLine({ metro, ready, scope }: { metro: number | null; ready: number; scope: string }) {
+export function RailReadyLine({
+  metro,
+  ready,
+  scope,
+}: {
+  metro: number | null;
+  /** G6: `null` is an unknown count (no wards loaded), said as "unknown" and never as 0. */
+  ready: number | null;
+  scope: string;
+}) {
   return (
     <span className={parts.readyStack}>
       {metro !== null ? (
@@ -301,7 +310,8 @@ export function RailReadyLine({ metro, ready, scope }: { metro: number | null; r
       ) : null}{" "}
       <span>
         {/* U31: "Network" read as a second occupancy figure beside the hero's; the card says whose. */}
-        {readyScopeShown(scope)} <b>{ready}</b> ready
+        {readyScopeShown(scope)} <b>{ready ?? "unknown"}</b>
+        {ready === null ? "" : " ready"}
       </span>
     </span>
   );

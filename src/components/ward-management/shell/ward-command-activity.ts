@@ -254,7 +254,9 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
       pageTitle: "Command",
       tiles: [
         { label: "Open movements", value: String(openMovements) },
-        { label: "Beds ready", value: String(bedsReady), tone: bedsReady > 0 ? "good" : "warning" },
+        counts.capacity?.unknown === true
+          ? { label: "Beds ready", value: "Unknown", tone: "warning" }
+          : { label: "Beds ready", value: String(bedsReady), tone: bedsReady > 0 ? "good" : "warning" },
         { label: "Queued referrals", value: String(queuedReferrals), tone: queuedReferrals > 0 ? "warning" : "good" },
         { label: "Urgent delays", value: String(urgentDelays), tone: urgentDelays > 0 ? "danger" : "good" },
       ],

@@ -1,5 +1,6 @@
 "use client";
 
+import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
 import { BrandMark } from "@/components/ward-management/brand-mark";
 import { WardRailFrame } from "./ward-chrome-frame";
 
@@ -316,8 +317,8 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
   const overLine = overLineLabel(capacityRows);
   const firstRow = capacityRows[0];
   const capacityRowsLabel = capacityRowsSpoken(capacityRows);
-  const readyBeds = counts.capacity?.value ?? bedAlerts.totalFreeBeds;
-  const readyLabel = `${readyBeds} ${readyBeds === 1 ? "bed" : "beds"} ready now`;
+  const readyWords = readyBedsWords(counts.capacity, bedAlerts.totalFreeBeds);
+  const readyLabel = `${readyWords.figure} ${readyWords.noun}`;
   // Josh, 31 Oct 2026: the executive and access admin desks hold no shift, so no shift card.
   const showHandover = role !== "executive" && deskAccess.role !== "admin";
   // The tablet Menu (no rail on screen) shows the capacity card; the rail's own More does not need it.
@@ -846,7 +847,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
               ))}
             </span>
             <span className={styles.capacityReady} aria-hidden="true">
-              <b>{readyBeds}</b> {readyBeds === 1 ? "bed" : "beds"} ready now
+              <b>{readyWords.figure}</b> {readyWords.noun}
             </span>
           </button>
 
@@ -1266,7 +1267,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
               </span>
               {renderBedAlertRows()}
               <span className={styles.capacityReady}>
-                <b>{readyBeds}</b> {readyBeds === 1 ? "bed" : "beds"} ready now
+                <b>{readyWords.figure}</b> {readyWords.noun}
               </span>
             </Link>
           ) : (
@@ -1280,7 +1281,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
               </span>
               {renderBedAlertRows()}
               <span className={styles.capacityReady}>
-                <b>{readyBeds}</b> {readyBeds === 1 ? "bed" : "beds"} ready now
+                <b>{readyWords.figure}</b> {readyWords.noun}
               </span>
             </div>
           )
