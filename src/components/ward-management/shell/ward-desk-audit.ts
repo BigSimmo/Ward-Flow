@@ -160,7 +160,7 @@ function useWardDeskAudit(): { state: DeskAuditState; loadMore: () => void } {
       } catch {
         if (!live || request !== serial) return;
         if (previous) {
-          held = { ...previous, loading: false, error: "Older activity could not be read. Try again." };
+          held = { ...previous, loading: false, error: "More activity could not be read. Try again." };
           setState(held);
         } else setState({ status: "failed" });
       } finally {
