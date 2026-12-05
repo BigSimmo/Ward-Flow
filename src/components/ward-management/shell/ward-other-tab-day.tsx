@@ -11,22 +11,36 @@ import styles from "./ward-offline-banner.module.css";
  * A reload would not help: each tab reloads its own saved copy, so the note asks to work in one tab.
  */
 export const OTHER_TAB_DAY_NOTICE =
-  "Another open tab has changed this demonstration day too. Each tab now keeps its own version, so work in one tab only.";
+  "Another open tab has changed this demonstration day too. Each tab now keeps its own version, so work in one tab only. Close the other tab, then reload this one.";
 
 let state: "none" | "shown" | "closed" = "none";
+/** MECH-12: stays true once another tab has split the day, even after the note is closed. */
+let stale = false;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
 /** Called once this tab owns its day and an open tab saves a different one. Shows once per page. */
 export function markOtherTabChangedDay() {
-  if (state !== "none") return;
-  state = "shown";
+  const changed = !stale;
+  stale = true;
+  if (state === "none") state = "shown";
+  else if (!changed) return;
   notify();
+}
+
+/** MECH-12: true while this tab's copy of the day is known to be behind another open tab's. */
+export function useOtherTabDayIsStale(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => stale,
+    () => false,
+  );
 }
 
 /** Test-only reset. */
 export function resetOtherTabDayForTests() {
   state = "none";
+  stale = false;
   notify();
 }
 

@@ -154,7 +154,7 @@ describe("the Delays board model", () => {
         expect(summary.tone === "success" || summary.tone === "warning").toBe(true);
       else if (row.movement.declines.length > 0)
         expect(summary.text).toMatch(new RegExp(`^${row.movement.declines.length} declined`, "u"));
-      else if (row.movement.referredUnitIds.length === 0) expect(summary.text).toBe("No ward asked yet");
+      else if (row.movement.referredUnitIds.length === 0) expect(summary.text).toBe("No ward yet");
       else expect(summary.text).toMatch(new RegExp(`^${row.movement.referredUnitIds.length} asked`, "u"));
     }
     expect(

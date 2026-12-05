@@ -374,6 +374,9 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-358](#d-358-unit-tests-run-in-eight-shards-5-december-2026)                                                                                                           | Unit tests run in eight shards                                                                                | Active                                           |
 | [D-359](#d-359-design-rounds-approved-navigation-tidy-gender-beside-sex-capacity-filters-busy-screens-a-5-december-2026)                                                 | Design rounds approved: Navigation tidy, Gender, Capacity filters, Busy screens A                             | Active                                           |
 | [D-360](#d-360-design-rounds-approved-privacy-to-about-help-in-the-header-only-busy-screens-b-and-two-page-size-limits-5-december-2026)                                  | Design rounds approved: Privacy to About, Help header, Busy screens B, two budgets                            | Active                                           |
+| [D-363](#d-363-weekly-report-reminder-is-in-app-only-5-december-2026)                                                                                                    | Weekly report reminder is in-app only                                                                         | Active                                           |
+| [D-364](#d-364-report-only-phone-size-rows-for-four-busy-screens-5-december-2026)                                                                                        | Report-only phone size rows for four busy screens                                                             | Active                                           |
+| [D-365](#d-365-clinical-card-answers-escort-warning-forensic-note-leave-5-december-2026)                                                                                 | Clinical card answers: escort warning, forensic note, leave                                                   | Active                                           |
 
 ---
 
@@ -3779,3 +3782,28 @@ The next free number is D-360. D-360 to D-362 are held by this design-rounds wor
 - **Page size limits:** Josh approved raising two script budgets for these approved features: `/bedchart/ward/rph-adult-secure` 671.8 to 675 KB and `/bedchart/ed/arm-ed` 718.1 to 718.5 KB (within the 5 KB per-screen allowance).
 
 The next free number is D-361. D-361 and D-362 are held by this design-rounds work; later numbers belong to the other threads' blocks.
+
+D-361 and D-362 are reserved by PR #1794 (design rounds).
+
+## D-363. Weekly report reminder is in-app only (5 December 2026)
+
+- **Date:** 5 December 2026, 05:19 UTC. **Decided by:** Josh, on the card "How should the weekly report be sent each week?" ("In-app reminder only").
+- **Decision:** each Monday from 08:00 Perth until midnight, executive, admin and coordinator desks see "Weekly report" in Alerts with an Open link to Statistics > Weekly. No email, no push, no new service. It cannot be dismissed, because a dismiss would need a per-device store.
+- **Why:** the admin audit found the weekly report exists but nothing tells anyone it is ready; this closes the gap with no new provider, cost or privacy risk.
+- **Boundary:** email to a list waits for a pilot and a privacy review. Built in PR #1792.
+
+## D-364. Report-only phone size rows for four busy screens (5 December 2026)
+
+- **Date:** 5 December 2026, 05:19 UTC. **Decided by:** Josh, on the card "Add report-only phone size rows for Alerts, On-call, Patients and ED hub?" ("Yes, report-only rows"). This is his yes for this one guard-file change (`script-budget.json`, `scripts/check-script-budget.mjs`).
+- **Decision:** the size file gains a `reportOnly.routes` list for `/bedchart/alerts`, `/bedchart/on-call`, `/bedchart/people/PT-001` and `/bedchart/ed/peel-ed`. Each build measures and prints them; none can fail a build.
+- **Why:** the 30 Nov reliability audit (R14) found four busy screens could grow unchecked.
+- **Boundary:** the nine enforced budgets are unchanged. Built in PR #1792.
+
+## D-365. Clinical card answers: escort warning, forensic note, leave (5 December 2026)
+
+- **Date:** 5 December 2026, 05:57 to 05:59 UTC. **Decided by:** Josh, on decision cards from the 60-audit review.
+- **Decision:** (1) 37c: when an involuntary (not voluntary) patient's ward-to-ward move has no escort answer, the patient page's transport section shows an amber "Escort not answered" line. It never blocks; the booking forms already ask the question. (2) 24b: forensic wards stay off the referral shortlist, and the shortlist shows "Forensic admissions go through the court and prison pathway." (3) 17b: not now. No planned or confirmed marker on expected discharge dates, because the 17d passed-date rule covers the unsafe case. (4) Leave gets a Day / Overnight choice, inferred from the return time and changeable by staff; on-leave counts can split day and overnight. It is a new control on a clinical form, so it is mocked up first and built only after Josh approves the look. (5) Mental Health Act 2014 s105 and s106 set no longest leave period (checked against the repository's official-text copy, version as at 25 September 2025), so the app never caps leave.
+- **Why:** clinical practice audit rows 37c, 24b and 17b, and the mental health audit's leave question.
+- **Boundary:** (1), (2) built in PR #1792. (4) waits for the mock-up approval. Synthetic data only.
+
+The next free number for this thread's block is D-366.

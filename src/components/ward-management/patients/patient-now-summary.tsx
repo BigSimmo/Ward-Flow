@@ -70,7 +70,7 @@ export type PatientNowSummaryProps = {
   displayName: string;
   displayToday: Date;
   expandedStage:
-    | { readonly id: "placement_requested"; readonly label: "Placement requested" }
+    | { readonly id: "placement_requested"; readonly label: "Referred" }
     | { readonly id: "destination_review"; readonly label: "Destination review" }
     | { readonly id: "accepted_awaiting_bed"; readonly label: "Accepted, awaiting bed" }
     | { readonly id: "pulled"; readonly label: "Bed pulled" }

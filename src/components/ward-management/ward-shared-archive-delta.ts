@@ -133,3 +133,13 @@ export function withArchivedRecords<P extends { state: { worldGeneration: number
   }
   return { ...payload, state };
 }
+
+/** D-338: `{ archiveCutShort: true }` while the archive held for this world and access view was cut short. */
+export function cutShortFlag(
+  archive: { cutShort: boolean; generation: number; accessContext: unknown } | null,
+  generation: number,
+  accessContext: unknown,
+): { archiveCutShort?: true } {
+  const same = archive?.generation === generation && archive.accessContext === accessContext;
+  return archive?.cutShort && same ? { archiveCutShort: true } : {};
+}

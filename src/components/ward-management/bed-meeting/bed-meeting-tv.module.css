@@ -747,7 +747,7 @@
 }
 
 /* A shortfall reads as a warning, as it does on Capacity; the word "Short" carries it too. */
-.table tr[data-short] td:last-child {
+.table tr[data-short] td[data-gap] {
   color: var(--wf-warning-ink);
   font-weight: 700;
 }

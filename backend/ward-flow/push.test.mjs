@@ -389,6 +389,13 @@ function routes({
         calls.push(["status", ...args]);
         return true;
       },
+      pushDesks: async (...args) => {
+        calls.push(["desks", ...args.map((view) => view?.access?.role)]);
+        return {
+          status: 200,
+          body: { desks: [{ role: "ward", scope: { kind: "ward", unitIds: ["u1"] }, listening: false }] },
+        };
+      },
       ...(pushByRole ? { pushByRole } : {}),
       ...(sessionLimitMinutes ? { sessionLimitMinutes } : {}),
     },
@@ -441,6 +448,20 @@ test("a signed-in coordinator subscribes and unsubscribes only their own device"
     ["unsubscribe", coordinator, subscription.endpoint],
     ["status", coordinator, subscription.endpoint, null],
   ]);
+});
+
+test("the desks route hands back the store's booleans, asks only the store, and refuses other accounts (D-339 item 1)", async () => {
+  const { calls, handler } = routes();
+  const response = await handler(call("push-desks"));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    desks: [{ role: "ward", scope: { kind: "ward", unitIds: ["u1"] }, listening: false }],
+  });
+  assert.equal(calls.length, 1);
+  assert.notEqual((await handler(call("push-desks", {}))).status, 200, "only a read gives desks");
+  const outsider = routes({ actor: other });
+  assert.equal((await outsider.handler(call("push-desks"))).status, 403);
+  assert.equal(outsider.calls.length, 0);
 });
 
 test("a device whose alerts belong to another account is refused, not taken over", async () => {

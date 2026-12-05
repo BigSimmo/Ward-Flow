@@ -472,7 +472,7 @@ export function handoverGroups(cutoff: Instant, now: Instant) {
       title: "Transport stopped, release pulled bed",
       why: "Movement stopped after collection; the bed is still pulled",
     },
-    { id: "bed", title: "Finding a ward", why: "Placement requested or a ward is reviewing" },
+    { id: "bed", title: "Finding a ward", why: "Referred, or a ward is reviewing" },
     { id: "acc", title: "Accepted, awaiting move", why: "Ward accepted; check the bed and transport status" },
     { id: "mov", title: "Moving", why: "Transport accepted or collected" },
   ] as const satisfies readonly { id: HandoverGroupId; title: string; why: string }[];
@@ -512,7 +512,7 @@ export function destinationText(row: HandoverRow): string {
   if (row.asked.length === 1) return `${row.asked[0]!.name} reviewing`;
   if (row.asked.length > 1) return `${row.asked.length} wards reviewing`;
   if (row.declines.length) return `${row.declines.length} declined, none asked`;
-  return "No ward asked yet";
+  return "No ward yet";
 }
 
 /** A bed hold's end on the reader's clock face: am/pm on screen, 24-hour on a printed sheet (D-254). */
@@ -670,7 +670,7 @@ function backgroundLine(row: HandoverRow, now: Instant): string {
   if (row.destinationStatus && row.destinationStatus !== "not_requested") return destinationText(row);
   if (row.asked.length)
     return `Asked ${row.asked.map((ward) => ward.name).join(", ")}${row.escalated ? ", escalated" : ""}`;
-  return row.escalated ? "Escalated to state desk" : "No ward asked yet";
+  return row.escalated ? "Escalated to state desk" : "No ward yet";
 }
 
 /**

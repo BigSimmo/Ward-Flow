@@ -27,7 +27,7 @@ import type { BedRelease } from "@/components/ward-management/ward-model";
  * that is still live for that ward cannot be sent twice, and one tap asks every ward with an
  * overdue date at once.
  */
-const SENDER = "State Mental Health Bed Desk Coordinator";
+const SENDER = "State bed desk";
 
 const ASKS = [
   {

@@ -218,7 +218,7 @@ export function PatientWardChangeCard({
             if (!pending) onGoneToEd();
           }}
         >
-          Gone to ED
+          Away at an ED
         </Button>
       )}
       {dischargeInBar || dischargeLimit === null ? null : (

@@ -729,7 +729,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   },
   {
     file: "referrals/home-ward-offers.ts",
-    match: "(a.referredAt ?? a.openedAt) - (b.referredAt ?? b.openedAt)",
+    match: "queueWaitStartedAt(a) - queueWaitStartedAt(b)",
     list: "patients",
     key: "time referred, oldest first",
     order: "wait order",
@@ -737,7 +737,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   },
   {
     file: "referrals/referral-ed-raised.ts",
-    match: "(a.referredAt ?? a.openedAt) - (b.referredAt ?? b.openedAt)",
+    match: "queueWaitStartedAt(a) - queueWaitStartedAt(b)",
     list: "patients",
     key: "time referred, oldest first",
     order: "wait order",

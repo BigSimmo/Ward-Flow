@@ -307,6 +307,8 @@ describe("the bed meeting TV view", () => {
       expect(fit[index]).toHaveTextContent(
         row.gap < 0 ? `Short ${-row.gap}` : row.gap === 0 ? "Enough" : `Spare ${row.gap}`,
       );
+      // L-W2A-1: the shortfall colour sits on the Gap cell by attribute, never on the last cell.
+      expect(fit[index].querySelectorAll("td[data-gap]")).toHaveLength(1);
     }
   });
 

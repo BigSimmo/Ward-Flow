@@ -38,6 +38,18 @@ export async function pushStatus(ask: SharedAsk, endpoint: string): Promise<bool
   if (!response.ok) throw new Error("Phone alerts could not be checked");
   return value?.owned === true;
 }
+/** D-339 item 1: whether any phone is listening for one desk. No device detail is ever sent. */
+export type PushDeskListening = { role: string; scope: unknown; listening: boolean };
+/** A coordinator's read of which desks have a phone listening. Anything malformed is left out. */
+export async function pushDesks(ask: SharedAsk): Promise<PushDeskListening[]> {
+  const { response, value } = await ask("/v1/workspace/push-desks");
+  if (!response.ok || !Array.isArray(value?.desks)) throw new Error("Phone alert desks could not be read");
+  return value.desks.flatMap((desk: { role?: unknown; scope?: unknown; listening?: unknown }) =>
+    typeof desk?.role === "string" && typeof desk.listening === "boolean"
+      ? [{ role: desk.role, scope: desk.scope, listening: desk.listening }]
+      : [],
+  );
+}
 /** Stops phone alerts for this device. True when this account's record was revoked. */
 export async function pushUnsubscribe(ask: SharedAsk, endpoint: string): Promise<boolean> {
   const { response, value } = await ask("/v1/workspace/push-unsubscribe", { endpoint });

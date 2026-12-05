@@ -31,6 +31,7 @@ import {
   parseHeadedText,
   type DomainEntry,
 } from "./triage-risk-text";
+import { MENTAL_HEALTH_ACT_LABEL } from "@/components/ward-management/ward-jurisdiction";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 
 import {
@@ -442,7 +443,7 @@ export function requirements(state: TriageState, now: number): Requirement[] {
       { selector: state.urgNone ? "#triage-urg-none-why" : "#triage-urg-who button" },
     );
   add("dec", "Outcome", state.outcome, true);
-  add("dec", "Mental Health Act", state.legal, true);
+  add("dec", MENTAL_HEALTH_ACT_LABEL, state.legal, true);
   if (state.actions.includes("bed-request")) add("dec", "Medical clearance", state.medical, true);
   if (state.actions.includes("other")) add("dec", "Other action: say what", t.actionOther.trim(), false);
   if (state.outcome === "Referred on")

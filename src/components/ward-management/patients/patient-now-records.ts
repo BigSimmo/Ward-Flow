@@ -155,7 +155,7 @@ export interface PatientNowRecord {
 }
 
 export const STAGES = [
-  { id: "placement_requested", label: "Placement requested" },
+  { id: "placement_requested", label: "Referred" },
   { id: "destination_review", label: "Destination review" },
   { id: "accepted_awaiting_bed", label: "Accepted, awaiting bed" },
   { id: "pulled", label: "Bed pulled" },

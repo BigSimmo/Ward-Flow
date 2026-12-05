@@ -50,6 +50,28 @@ const DATABASE_CHECK_INTERVAL_MS = 30_000;
 const DATABASE_CHECK_TIMEOUT_MS = 5_000;
 
 /**
+ * R3/R5: the schema level and the day-zero clock drift for the token-protected /healthz. Best effort:
+ * a store without `health`, or a failing read, adds nothing and never fails the liveness answer.
+ */
+export async function healthDetail(store, databaseStatus, timeoutMs = DATABASE_CHECK_TIMEOUT_MS) {
+  if (databaseStatus !== "ok" || !store || typeof store.health !== "function") return {};
+  let timer;
+  try {
+    // Same 5-second bound as the reachability check, so a hung read never stalls the liveness answer.
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("health detail timed out")), timeoutMs);
+      timer.unref?.();
+    });
+    const { schemaLevel, dayZeroDriftMinutes } = await Promise.race([store.health(), timeout]);
+    return { schemaLevel, dayZeroDriftMinutes };
+  } catch {
+    return {};
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * A cached database reachability answer for unauthenticated `/healthz`: "ok" or "unavailable",
  * never the reason. One check runs at a time and its result is reused for 30 seconds.
  */
@@ -196,12 +218,15 @@ export function createHandler({
     if (path === "/healthz") {
       if (request.method !== "GET" && request.method !== "HEAD")
         return respond(405, { error: "Method not allowed" }, "refused", { allow: "GET, HEAD" });
+      const tokenOk = uptimeTokenMatches(uptimeToken, request.headers.get(UPTIME_TOKEN_HEADER));
+      const databaseStatus = tokenOk ? await database() : undefined;
       return respond(
         200,
         uptimeTokenMatches(uptimeToken, request.headers.get(UPTIME_TOKEN_HEADER))
           ? {
               service: "ward-flow-backend",
-              database: await database(),
+              database: databaseStatus,
+              ...(await healthDetail(sharedStore, databaseStatus)),
               // D-338: when the overnight sweep last ran and whether it succeeded, so the uptime
               // workflow can warn when it goes quiet. Null until the first run after a start.
               sweep: { lastSweepAt: sweepHeartbeat.lastSweepAt, lastSweepOk: sweepHeartbeat.lastSweepOk },

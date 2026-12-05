@@ -107,7 +107,6 @@ const UNENFORCED: Readonly<Record<string, string>> = {
   "Held up by": "Wrong only on Movements and Waiting; Discharges keeps Held up by (U10).",
   "Expiry typed": "No pattern yet; expiry is still a right word for a legal form elsewhere (U25).",
   "Time not written, no expiry typed": "Old legal form wording; its parts are fine words elsewhere (U25).",
-  "State bed coordination desk": "Saved values keep the old words; only the on-screen office name changed (U29).",
   "Metro, Network": "Wrong only in the rail card's two figures; both words are right elsewhere (U31).",
   Tightest: "Tightest bed type is the new right term; only the bare word is wrong (U30).",
   // No pattern yet. Each is a candidate for a new BANNED line once Josh agrees (mock-up A, 30 Nov 2026).

@@ -32,7 +32,7 @@ export default function ErrorBoundary({ error, retry }: { error: Error & { diges
       error={error}
       retry={retry}
       title="Something went wrong"
-      description="Something went wrong on this page. Try again, or reload the page."
+      description="Something went wrong on this page. Anything you had not yet saved may be lost. Try again, or reload the page."
       logLabel="Unhandled runtime error captured by boundary:"
       showReload
       minHeightClass="min-h-screen"

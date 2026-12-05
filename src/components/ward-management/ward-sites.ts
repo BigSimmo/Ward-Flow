@@ -1,3 +1,4 @@
+import { JURISDICTION_LABEL } from "@/components/ward-management/ward-jurisdiction";
 import type { EmergencyDepartment, Site, Unit } from "@/components/ward-management/ward-model";
 
 /**
@@ -32,7 +33,7 @@ export const NOW_ANCHOR = 10 * 60 + 42;
  * (`footerClockWords` in `shell/ward-prototype-footer.tsx`).
  */
 export const DEMONSTRATION_DAY_LABEL = "15 Aug 2026";
-export const JURISDICTION_LABEL = "WA";
+export { JURISDICTION_LABEL };
 
 /**
  * The hospital network. Sites carry an emergency department, inpatient units, or both — that

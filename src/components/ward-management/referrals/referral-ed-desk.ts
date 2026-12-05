@@ -12,6 +12,7 @@ import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { durMinutes } from "@/components/wf";
 
 import raisedStyles from "./referral-ed-raised-section.module.css";
+import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
 /** The queue takes the full width when no decision pane is shown (ED desk, nothing asked of it). */
 export const edSingleColumn = raisedStyles.single;
@@ -37,8 +38,7 @@ export function useEdDeskReferrals(movements: readonly Movement[], now: Instant)
   const departmentName = (edId === undefined ? undefined : edShortName(edById(edId))) || "this ED";
   const raised = useMemo(() => (edDesk ? openRaisedFromEd(movements, edId) : []), [edDesk, movements, edId]);
   const oldest = raised[0];
-  const oldestWait =
-    oldest === undefined ? undefined : durMinutes(Math.max(now - (oldest.referredAt ?? oldest.openedAt), 0));
+  const oldestWait = oldest === undefined ? undefined : durMinutes(Math.max(now - queueWaitStartedAt(oldest), 0));
   const eyebrow = `Referrals · ${departmentName}`;
   // D-285: the title carries the department, as the eyebrow used to.
   const heroTitle =

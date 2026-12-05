@@ -1,5 +1,5 @@
 import { WAITLIST_INSTEAD_OF_DECLINE_REASONS } from "@/components/ward-management/ward-legal-clock";
-import type { Movement } from "@/components/ward-management/ward-model";
+import { PARALLEL_REFERRAL_CAP, type Movement } from "@/components/ward-management/ward-model";
 
 const WAITLIST_REASONS: readonly string[] = WAITLIST_INSTEAD_OF_DECLINE_REASONS;
 
@@ -64,4 +64,16 @@ export function refusalDeclines<T extends WaitlistSubject>(movement: T): T["decl
   return movement.declines.filter(
     (decline) => !isWaitlistReason(decline.reason) || !waitlistStands(movement, decline.unitId),
   );
+}
+
+/**
+ * L17-7: when the "Multiple destinations declined" row began, read from the declines alone: the time
+ * of the refusal that took the count to the cap (the earliest that many refusals reached it). Absent
+ * when fewer than the cap are recorded. Never a guess: every refusal carries its own recorded time.
+ */
+export function declinedByManySince<T extends WaitlistSubject>(movement: T): number | undefined {
+  const times = refusalDeclines(movement)
+    .map((decline) => decline.at)
+    .sort((a, c) => a - c);
+  return times.length >= PARALLEL_REFERRAL_CAP ? times[PARALLEL_REFERRAL_CAP - 1] : undefined;
 }

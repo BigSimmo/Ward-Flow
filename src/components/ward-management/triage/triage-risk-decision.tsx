@@ -7,6 +7,7 @@
  */
 import { Clock, Info } from "lucide-react";
 
+import { MENTAL_HEALTH_ACT_LABEL } from "@/components/ward-management/ward-jurisdiction";
 import { ChipGroup, FilterChip, Icon, Segmented, SrOnly, StatusGlyph, TextInput, phoneRows } from "@/components/wf";
 
 import {
@@ -265,8 +266,8 @@ export function DecisionBody({ form }: { form: FormApi }) {
           </Row>
         </Reveal>
       ) : null}
-      <Row label="Mental Health Act">
-        <Choice label="Mental Health Act" options={LEGAL} value={state.legal} onChange={(v) => set("legal", v)} />
+      <Row label={MENTAL_HEALTH_ACT_LABEL}>
+        <Choice label={MENTAL_HEALTH_ACT_LABEL} options={LEGAL} value={state.legal} onChange={(v) => set("legal", v)} />
       </Row>
       {hasLegalForm(state) ? (
         <Reveal>

@@ -346,7 +346,7 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
     case "transport":
       // D-221: a diverted journey has nothing to chase; its pulled bed is released on the journey.
       if (item.id.startsWith(INBOX_CATEGORIES.transport_diverted.idPrefix))
-        return { kind: "link", label: "Open journey", href: ownMovementHref };
+        return { kind: "link", label: "Open movement", href: ownMovementHref };
       return { kind: "link", label: "Chase transport", href: ownMovementHref };
     case "planned":
       // Wards cannot open Capacity. Open the booking ward's own supported list without putting

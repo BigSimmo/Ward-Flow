@@ -150,7 +150,12 @@ type MapNetwork = Pick<
   | "blocked"
   | "meanStay"
   | "longStays"
-> & { preparing: number; longest: PresentedSiteFigures | null };
+> & {
+  preparing: number;
+  longest: PresentedSiteFigures | null;
+  /** 22a: stays past 21 days, network wide. */
+  longStaysOver21: StatisticsCount;
+};
 
 /**
  * Gone today: discharged from the ward on today's date. A transfer to another psychiatric ward is a
@@ -180,7 +185,11 @@ function pooledStay(admissions: readonly Admission[], unitIds: ReadonlySet<strin
     .filter((admission) => unitIds.has(admission.unitId))
     .map((admission) => ({ ...admission, unitId: "pooled" }));
   const figures = wardStatistics("pooled", pooled, now);
-  return { meanStay: figures.averageCompletedStayDays, longStays: figures.longStays };
+  return {
+    meanStay: figures.averageCompletedStayDays,
+    longStays: figures.longStays,
+    longStaysOver21: figures.longStaysOver21Days,
+  };
 }
 
 export function siteFigures({
@@ -444,6 +453,7 @@ function OperationalMapView({
       blocked: sites.reduce((sum, site) => sum + site.blocked, 0),
       meanStay: stay.meanStay,
       longStays: stay.longStays,
+      longStaysOver21: stay.longStaysOver21,
     };
   }, [sites, admissions, bedReleases, units, now]);
 
@@ -506,6 +516,7 @@ function ExecutiveMapView({ data }: { data: ExecutiveReportingFoundation }) {
     blocked: data.networkDetails.blockedTotal,
     meanStay: data.networkDetails.pooledAverageCompletedStayDays,
     longStays: data.networkDetails.longStayTotal,
+    longStaysOver21: data.networkDetails.longStayOver21Total,
   };
   return (
     <MapPresentation
@@ -614,6 +625,7 @@ function MapPresentation({
                 value: network.meanStay === null ? "none" : daysText(network.meanStay),
                 label: "Average completed stay",
               },
+              { value: String(statisticsCountText(network.longStaysOver21)), label: "21 days or more" },
               { value: String(statisticsCountText(network.longStays)), label: "Over 3 months" },
               { value: String(network.occupied), label: "Beds in use" },
             ];

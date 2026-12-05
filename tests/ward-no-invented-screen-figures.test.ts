@@ -186,6 +186,12 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     name: /^SAVE_WARNING_AFTER_MS$/,
   },
   {
+    id: "no-phone-reread",
+    why: "How often the Alerts no-phone line is read again while the screen is open; a refresh timer, never shown, not a limit.",
+    file: /^alerts\/alerts-desks-no-phone\.tsx$/,
+    name: /^REREAD_MS$/,
+  },
+  {
     id: "typing-pause",
     why: "The referral draft's autosave pause (9 Oct 2026): how long typing rests before tab memory is updated; never shown, not a limit.",
     file: /^referrals\/referral-draft-cache\.ts$/,

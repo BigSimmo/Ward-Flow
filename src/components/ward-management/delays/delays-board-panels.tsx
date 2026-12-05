@@ -149,11 +149,11 @@ export function PersonPanel({
           onEscalate(movement);
         }}
         data-testid={`delays-escalate-${movement.id}`}
-        title="Escalate to State bed coordination desk"
+        title="Escalate to State bed desk"
       >
         {/* Audit 11 Oct 2026: a short label; the toast names the desk. */}
         Escalate
-        <span className="sr-only"> to State bed coordination desk</span>
+        <span className="sr-only"> to State bed desk</span>
       </button>
     );
   // Item 24 (30 Nov 2026 rulings, C1), words only: once a ward has accepted, nothing is left to ask,
@@ -395,7 +395,7 @@ export function PersonPanel({
 
             {/* Drawer review (6 Nov 2026): the row's timeline moved here from under the table row. */}
             <section className={polish.pTimeline} aria-label="Timeline">
-              <h4 className={styles.h4r}>Timeline</h4>
+              <h3 className={styles.h4r}>Timeline</h3>
               <RowTimeline row={row} units={units} now={now} />
             </section>
             {/* Q-12: delays with no named person are never dropped, so the note stays while a person is open. */}
@@ -408,14 +408,14 @@ export function PersonPanel({
         ) : (
           <div className={polish.pWardsPane}>
             <div className={`${styles.sec} ${polish.pSec}`}>
-              <h4 className={styles.h4r}>
+              <h3 className={styles.h4r}>
                 Asked
                 {refusalDeclines(movement).length > 0 ? (
                   <span className={styles.mut}>{`${refusalDeclines(movement).length} declined`}</span>
                 ) : null}
-              </h4>
+              </h3>
               {lines.length === 0 ? (
-                <p className={styles.mute}>No ward asked yet</p>
+                <p className={styles.mute}>No ward yet</p>
               ) : (
                 <ul className={styles.wards}>
                   {lines.map((line) => (
@@ -433,9 +433,9 @@ export function PersonPanel({
 
             {wardDesk ? null : (
               <div className={`${styles.sec} ${polish.pSec}`}>
-                <h4 className={styles.h4r}>
+                <h3 className={styles.h4r}>
                   Candidate wards <span className={styles.k}>{candidates.offerable.length}</span>
-                </h4>
+                </h3>
                 <WaitingCandidates movement={movement} units={units} now={now} />
               </div>
             )}
@@ -660,7 +660,7 @@ export function WaitingDrawerLead({ row, units, now }: { row: BoardRow; units: U
         </span>
       </p>
       <section className={polish.pTimeline} aria-label="Timeline">
-        <h4 className={styles.h4r}>Timeline</h4>
+        <h3 className={styles.h4r}>Timeline</h3>
         <RowTimeline row={row} units={units} now={now} />
       </section>
     </div>

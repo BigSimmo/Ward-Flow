@@ -58,7 +58,7 @@ const CarerCallbackCard = dynamic(
 );
 
 /** Redesign: the record's buttons are the kit's, so the panel matches the rest of the page. */
-// Long labels ("Gone to an ED" and others) wrap inside the panel
+// Long labels ("Away at an ED" and others) wrap inside the panel
 // instead of running past its edge (QA 31 Oct 2026).
 const SEC_BUTTON = cx(buttonClass({ variant: "sec" }), redesign.detailButtonWrap);
 /** The foot's buttons: one filled primary across the drawer, then equal-height quiet ones. */
@@ -79,7 +79,7 @@ function recordTag(tile: Tile, occupant: Occupant | null): ReactNode {
     return tile.preparing ? (
       <StatusPill tone="neutral">{BED_STATE_LABELS.beingMadeReady}</StatusPill>
     ) : (
-      <StatusPill tone="success">Free</StatusPill>
+      <StatusPill tone="success">{BED_STATE_LABELS.ready}</StatusPill>
     );
   if (tile.kind === "closed") return <StatusPill tone="closed">Closed</StatusPill>;
   if (tile.kind !== "occupied" && tile.kind !== "waiting")
@@ -522,7 +522,7 @@ export function WardBoardDetailPanel({
                             });
                           }}
                         >
-                          Gone to an ED
+                          Away at an ED
                         </button>
                       ) : (
                         <button
@@ -676,7 +676,7 @@ export function WardBoardDetailPanel({
                 : selectedTile.kind === "empty"
                   ? selectedTile.preparing
                     ? "Empty and still being made ready. Not counted as ready, but a patient can still be pulled into it."
-                    : `Free bed, one of ${emptyTileCount}.`
+                    : `Ready bed, one of ${emptyTileCount}.`
                   : selectedTile.kind === "closed"
                     ? `Closed bed, one of ${closedTileCount}.`
                     : `Out of service, one of ${blockedTileCount}.`}

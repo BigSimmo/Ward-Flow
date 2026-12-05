@@ -126,7 +126,10 @@ export function SinceLastLookSheetBody({
               : changes.basis === "shift"
                 ? "Nothing new since the previous shift started"
                 : "Nothing new since you last looked",
-            detail: !changes || changes.basis === "shift" ? "This is your first look this session" : undefined,
+            detail:
+              !changes || changes.basis === "shift"
+                ? "This is your first look this session"
+                : "Counted from the last look on this device",
           },
         ];
   return (

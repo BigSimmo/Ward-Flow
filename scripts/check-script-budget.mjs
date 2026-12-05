@@ -367,8 +367,22 @@ export async function routeKb(base, route) {
   return bytes / 1024;
 }
 
+/**
+ * The report-only routes named in script-budget.json (`reportOnly.routes`), added to REPORT_ROUTES.
+ * They are measured and printed, never judged, so a row here can never fail a build (R14, 5 December 2026).
+ * Anything that is not a plain route path, or is already budgeted, is ignored.
+ */
+export function reportOnlyRoutes(config, budgets = config?.budgets ?? {}) {
+  const listed = Array.isArray(config?.reportOnly?.routes) ? config.reportOnly.routes : [];
+  const extra = listed.filter(
+    (route) => typeof route === "string" && route.startsWith("/") && !Object.hasOwn(budgets, route),
+  );
+  return [...new Set([...REPORT_ROUTES, ...extra])];
+}
+
 async function main(writeTo) {
-  const { budgets } = JSON.parse(readFileSync(join(process.cwd(), "script-budget.json"), "utf8"));
+  const config = JSON.parse(readFileSync(join(process.cwd(), "script-budget.json"), "utf8"));
+  const { budgets } = config;
   validateBudgets(budgets);
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
@@ -390,7 +404,7 @@ async function main(writeTo) {
     // Report-only sizes never change the verdict below, so any failure here is only printed.
     let report;
     try {
-      report = await reportSizes(base, Object.keys(budgets));
+      report = await reportSizes(base, Object.keys(budgets), reportOnlyRoutes(config, budgets));
       const text = formatReport(report);
       console.log(text);
       if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${text}\n`);

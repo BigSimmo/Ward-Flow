@@ -79,7 +79,7 @@ export function HandoverKeysHelp({
       <div className={refined.keysScroll}>
         {sections.map((section) => (
           <section key={section.group} aria-label={section.group}>
-            <h3 className={refined.keysGroup}>{section.group}</h3>
+            <h2 className={refined.keysGroup}>{section.group}</h2>
             <dl className={refined.keys}>
               {section.rows.map(({ keys, short }) => (
                 <div key={keys}>

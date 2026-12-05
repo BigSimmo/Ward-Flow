@@ -60,11 +60,10 @@ const TV_QUESTION: HelpQuestion = {
     "On a desktop, choose Open on TV in the Bed meeting sheet on Capacity, or On TV on a ward or an ED. The TV is read only, shows full names as the desks do and updates on its own. Use Screen to pick another meeting, ward or ED and View to switch that screen's board and Leave TV view to come back. On a TV that stays on the wall, Lock as TV goes full screen and keeps that browser on TV views, even after a reload, until someone presses Unlock.",
 };
 
-/** PL1 (3 Nov 2026): the suburb lookup moved from Community to the Catchments tab of Places. */
+/** PL1 (3 Nov 2026), then the Find tabs (26 Nov 2026): the suburb lookup is the Suburbs tab of Find. */
 const CATCHMENT_QUESTION: HelpQuestion = {
   question: "How do I find which community team covers a suburb?",
-  answer:
-    "Open Places and choose Catchments on the band. Type the suburb or postcode in the lookup. It names the team that covers it.",
+  answer: "Open Find and choose Suburbs. Type the suburb or postcode in the lookup. It names the team that covers it.",
 };
 
 /** Statistics' small-count rule, said wherever figures about people show. */
@@ -372,9 +371,9 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
   },
   community: {
     title: "Community",
-    purpose: "Every community team now sits in Places, on its Catchments tab. Each team still has its own page.",
+    purpose: "Every community team now sits in Find, on its Community teams tab. Each team still has its own page.",
     actions: [
-      "Open Places, then choose Catchments on the band to find a team.",
+      "Open Find, then choose Community teams to find a team.",
       "Open your team to see referrals waiting for an answer.",
       "Start a New referral from the team page.",
     ],
@@ -471,7 +470,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
     actions: [
       "Use the search box above the list, or narrow the list to wards, EDs or teams.",
       "Choose a place to see who is heading or waiting there, then refer or open it. Pin the places you use most.",
-      "Choose Catchments on the band to find which community team covers a suburb.",
+      "Open Find and choose Suburbs to find which community team covers a suburb.",
     ],
     questions: [
       CATCHMENT_QUESTION,
@@ -649,7 +648,7 @@ const PAGE_HELP: readonly PageHelp[] = [
       {
         question: "How do I record leave or a trip to an ED?",
         answer:
-          "Open the patient and use Record a change: Start leave or Gone to ED. The bed stays with them. Record return when they are back.",
+          "Open the patient and use Record a change: Start leave or Away at an ED. The bed stays with them. Record return when they are back.",
       },
       {
         question: "How do I ask the referrer for more information?",
@@ -671,7 +670,7 @@ const PAGE_HELP: readonly PageHelp[] = [
       {
         question: "How do I record that a patient has left?",
         answer:
-          "Choose their bed, choose where they are going, then Record discharge. A trip to an ED is Gone to an ED instead, which keeps the bed.",
+          "Choose their bed, choose where they are going, then Record discharge. A trip to an ED is Away at an ED instead, which keeps the bed.",
       },
       {
         question: "What does Past date mean on a bed?",
@@ -796,7 +795,7 @@ const PAGE_HELP: readonly PageHelp[] = [
     questions: [
       {
         question: "How do I open another team?",
-        answer: "Choose Switch team at the top of the page, or find the team on Places, Catchments.",
+        answer: "Choose Switch team at the top of the page, or find the team on Find, Community teams.",
       },
       {
         question: "Are the team's phone and address real?",

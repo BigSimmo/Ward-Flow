@@ -91,7 +91,7 @@ const GETTING_STARTED: readonly Checklist[] = [
       go: "home",
     },
     {
-      text: "Walk round Capacity with Show me, then read its Mismatch card.",
+      text: "Walk round Capacity with Show me, then read its gap by bed type.",
       go: "capacity",
       showMe: "around-capacity",
     },

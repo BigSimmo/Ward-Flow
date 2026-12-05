@@ -705,7 +705,7 @@ export const CENSUS_HIGHLIGHTS = [
   { id: "long", label: `Over ${LONG_WAIT_MINUTES / 60}h`, glyph: "risk", test: (row: CensusRow) => row.longWait },
   { id: "form", label: "Form recorded", glyph: null, test: (row: CensusRow) => row.formCode !== null },
   { id: "edd", label: "Past expected date", glyph: "risk", test: (row: CensusRow) => row.pastExpected },
-  { id: "aed", label: "Away at ED", glyph: null, test: (row: CensusRow) => row.awayAtEd },
+  { id: "aed", label: "Away at an ED", glyph: null, test: (row: CensusRow) => row.awayAtEd },
 ] as const satisfies readonly {
   id: string;
   label: string;
