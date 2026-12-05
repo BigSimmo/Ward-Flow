@@ -290,3 +290,17 @@
     white-space: normal;
   }
 }
+
+/* L1: the row's one action sits at the end of the row; on a phone it takes its own line. */
+.actionCell {
+  text-align: end;
+  white-space: nowrap;
+}
+
+@media (max-width: 46.4375rem) {
+  .table td.actionCell {
+    flex: 0 0 100%;
+    text-align: start;
+    margin-top: var(--wf-s-1);
+  }
+}

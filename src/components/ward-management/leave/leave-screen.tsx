@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import {
+  Button,
   Card,
   CardBody,
   CardHead,
@@ -21,6 +22,8 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { unitInScope } from "@/components/ward-management/ward-role-access";
@@ -82,8 +85,21 @@ const OPEN_WARNING_HOURS = LEAVE_BED_OPEN_WARNING_MINUTES / 60;
 
 export function LeaveScreen() {
   const zone = useClockZoneLabel();
-  const { leaveBeds, units, admissions, bedReleases, movements, referrals, resolvePatientIdentity, dayZero } =
+  const {
+    leaveBeds,
+    units,
+    admissions,
+    bedReleases,
+    movements,
+    referrals,
+    resolvePatientIdentity,
+    dayZero,
+    dispatch,
+    rejections,
+  } =
     useWardFlowSelect(
+      "dispatch",
+      "rejections",
       "leaveBeds",
       "units",
       "admissions",
@@ -94,6 +110,26 @@ export function LeaveScreen() {
       "dayZero",
     );
   const now = useWardFlowClock();
+  const routeRole = useRouteRole();
+  const mayEndLeave = useRoleGate()("END_LEAVE_BED").allowed;
+  const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
+  /** L1 (friction challenge): the row's one action. Ends this person's leave, with the standard Undo toast. */
+  const markBack = (leaveBedId: string, unitId: string, who: string) =>
+    runStep(
+      { type: "END_LEAVE_BED", role: routeRole, now, leaveBedId, actingUnitId: unitId },
+      {
+        success: "Back on the ward",
+        who,
+        undo: (at) => ({
+          type: "UNDO_BED_STEP",
+          role: routeRole,
+          now: at,
+          leaveBedId,
+          ...(routeRole === "ward" ? { actingUnitId: unitId } : {}),
+        }),
+        undone: "Undone: Back on leave",
+      },
+    );
   const access = useEffectiveWardAccess();
   const canOpenHref = useCanOpenHref();
   // One list filter at a time, chosen by pressing a hero figure (audit two #69): on leave, due back
@@ -271,6 +307,11 @@ export function LeaveScreen() {
                     <th scope="col">Left</th>
                     <th scope="col">Expected back</th>
                     <th scope="col">Status</th>
+                    {mayEndLeave ? (
+                      <th scope="col" data-print-hide>
+                        <span className="sr-only">Action</span>
+                      </th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -327,6 +368,19 @@ export function LeaveScreen() {
                             </span>
                           ) : null}
                         </td>
+                        {mayEndLeave ? (
+                          <td className={styles.actionCell} data-print-hide>
+                            <Button
+                              size="sm"
+                              variant={row.status === "absent" || row.status === "overdue" ? "sec" : "ghost"}
+                              onClick={() => markBack(row.id, row.unitId, name)}
+                              aria-label={`Back on the ward: ${name}`}
+                              data-testid={`ward-leave-back-${row.id}`}
+                            >
+                              Back on the ward
+                            </Button>
+                          </td>
+                        ) : null}
                       </tr>
                     );
                   })}

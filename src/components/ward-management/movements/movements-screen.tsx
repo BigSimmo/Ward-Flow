@@ -604,33 +604,41 @@ export function MovementsScreen() {
   // The stage filter: the open movements at that stage, as the rail cell counts them. Grouping by
   // stage would then be one group, so the list reads longest wait first; Transport still groups.
   const inStage = (movement: Movement) => stageFilter === null || (isOpen(movement) && movement.stage === stageFilter);
-  const stageMovements = useMemo(
-    () =>
+  // S3 (friction challenge, mock-up): a typed search now FILTERS, as on Waiting and Find, with one
+  // line and Clear search when nothing matches. The hero highlight still only marks.
+  const stageMovements = useMemo(() => {
+    const staged =
       stageFilter === null
         ? worklistMovements
-        : worklistMovements.filter((movement) => isOpen(movement) && movement.stage === stageFilter),
-    [worklistMovements, stageFilter],
-  );
+        : worklistMovements.filter((movement) => isOpen(movement) && movement.stage === stageFilter);
+    return matchesSearch ? staged.filter(matchesSearch) : staged;
+  }, [worklistMovements, stageFilter, matchesSearch]);
   const listOrder: MovementsPlace["order"] = stageFilter !== null && order === "stands" ? "wait" : order;
   // Arrived is not open, so the Open list has no Arrived group; those rows are on Resolved today.
-  const shownStages = worklistStages.filter((stage) => stage.id !== "arrived");
+  const searchOnly = (movement: Movement) => matchesSearch === null || matchesSearch(movement);
+  const shownStages = worklistStages
+    .filter((stage) => stage.id !== "arrived")
+    .map((stage) => (matchesSearch ? { ...stage, movements: stage.movements.filter(matchesSearch) } : stage));
   const shownCauseGroups =
-    stageFilter === null
+    stageFilter === null && matchesSearch === null
       ? worklistCauseGroups
       : worklistCauseGroups
-          .map((group) => ({ ...group, movements: group.movements.filter(inStage) }))
+          .map((group) => ({ ...group, movements: group.movements.filter(inStage).filter(searchOnly) }))
           .filter((group) => group.movements.length > 0);
   const shownTransportGroups =
-    stageFilter === null
+    stageFilter === null && matchesSearch === null
       ? worklistTransportGroups
-      : worklistTransportGroups.map((group) => ({ ...group, rows: group.rows.filter(inStage) }));
+      : worklistTransportGroups.map((group) => ({ ...group, rows: group.rows.filter(inStage).filter(searchOnly) }));
   const shownByWait = useMemo(() => byLongestWait(stageMovements, now, thresholds), [stageMovements, now, thresholds]);
   const stageFilterLabel =
     stageFilter === null
       ? null
       : (openStages.find((stage) => stage.id === stageFilter)?.label ?? STAGE_SHORT[stageFilter]);
-  const shownClosedToday = worklistClosedToday;
-  const searchedTotal = matchesSearch ? stageMovements.filter(matchesSearch).length : null;
+  const shownClosedToday = useMemo(
+    () => (matchesSearch ? worklistClosedToday.filter(matchesSearch) : worklistClosedToday),
+    [worklistClosedToday, matchesSearch],
+  );
+  const searchedTotal = matchesSearch ? stageMovements.length : null;
   const markedTotal =
     matchesSearch !== null || highlightTest !== null
       ? (boardTab === "resolved" ? worklistClosedToday : stageMovements).filter(isMarked).length
@@ -733,9 +741,9 @@ export function MovementsScreen() {
             }
           },
         };
-  const worklistListTotal = boardTab === "resolved" ? worklistClosedToday.length : stageMovements.length;
+  const worklistListTotal = boardTab === "resolved" ? shownClosedToday.length : stageMovements.length;
   const worklistFootText = matchesSearch
-    ? `${markedTotal ?? 0} of ${worklistListTotal} match, highlighted`
+    ? `${worklistListTotal} match “${search.trim()}”`
     : boardTab === "resolved"
       ? "Resolved today, most recent first"
       : listOrder === "stands"
@@ -910,7 +918,7 @@ export function MovementsScreen() {
       waitingMovements={waitingMovements}
     />
   );
-  // The one search field: a mark, never a filter ("filters highlight, never hide", 9 Oct 2026).
+  // The one search field. S3 (mock-up): it filters; the hero highlights still only mark (9 Oct 2026 rule).
   const searchInput = (
     <TextInput
       type="search"
@@ -1403,7 +1411,12 @@ export function MovementsScreen() {
                 <div role="tabpanel" id="movements-pane-every" aria-labelledby="movements-tab-every">
                   <div className={styles.movementListBody} tabIndex={0} role="region" aria-label="Movement records">
                     {searchedTotal === 0 ? (
-                      <p className={styles.absent}>No movement matches “{search.trim()}”. Every row is still shown.</p>
+                      <p className={styles.absent}>
+                        No movement matches “{search.trim()}”.{" "}
+                        <button type="button" className={styles.clearSearch} onClick={() => setSearch("")}>
+                          Clear search
+                        </button>
+                      </p>
                     ) : null}
                     {listOrder === "cause"
                       ? shownCauseGroups.map((group) => (
@@ -1497,7 +1510,7 @@ export function MovementsScreen() {
                         })
                       : null}
 
-                    {listOrder === "wait" && shownByWait.length === 0 && stageFilterLabel !== null ? (
+                    {listOrder === "wait" && shownByWait.length === 0 && stageFilterLabel !== null && matchesSearch === null ? (
                       <p className={styles.absent}>
                         No open movement is at {stageFilterLabel} right now{inServiceSuffix(service)}.
                       </p>
@@ -1531,9 +1544,12 @@ export function MovementsScreen() {
                       <p className={styles.absent}>No movement has resolved today{inServiceSuffix(service)}.</p>
                     ) : (
                       <>
-                        {matchesSearch !== null && !shownClosedToday.some(matchesSearch) ? (
+                        {matchesSearch !== null && shownClosedToday.length === 0 ? (
                           <p className={styles.absent}>
-                            No resolved movement matches “{search.trim()}”. Every row is still shown.
+                            No resolved movement matches “{search.trim()}”.{" "}
+                            <button type="button" className={styles.clearSearch} onClick={() => setSearch("")}>
+                              Clear search
+                            </button>
                           </p>
                         ) : null}
                         <WardRecordList>{capRows(shownClosedToday, LIST_CAP).map(renderRow)}</WardRecordList>

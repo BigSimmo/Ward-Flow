@@ -3,7 +3,8 @@
 import { placeDisplayName, placeShortCode } from "@/components/ward-management/ward-place-names";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { useId, useMemo, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useId, useMemo, useRef, useState } from "react";
 
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -23,7 +24,16 @@ import { EscalateNoReply, NoReplyTimer } from "./referral-no-reply-timers";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
+import { withLoadRetry } from "@/components/ward-management/load-retry";
+
 import styles from "./referral-page.module.css";
+
+// K12 (friction challenge, mock-up): the ward's own answer card (Ward home, Referrals tab) opens in a
+// drawer from each row, so the page named for the job can do the job. Loaded only when pressed.
+const AnswerDrawer = dynamic(
+  withLoadRetry(() => import("./ward-offer-answer-drawer").then((m) => m.WardOfferAnswerDrawer)),
+  { ssr: false },
+);
 
 /**
  * The ward offers sent straight from Home, as a table instead of loose lines: patient, the ward
@@ -62,6 +72,7 @@ export function WardOffersTable({
   const recordAction = useBedMeetingRecord("coordinator");
   const chasedFocus = useRef<string | null>(null);
   // Referral response timer (Josh, 9 Nov 2026): the Settings answer limit, read once for every row.
+  const [answering, setAnswering] = useState<{ movementId: string; name: string } | null>(null);
   const configuration = useOptionalWardFlowSelect("configuration")?.configuration;
   const admissions = useOptionalWardFlowSelect("admissions")?.admissions ?? [];
   if (offers.length === 0) return null;
@@ -84,6 +95,10 @@ export function WardOffersTable({
   // ward's own wait list, the ward has answered them all, so the note says so.
   const allOnWaitList =
     wardDesk && access.scope.kind === "ward" && offersAwaitingDeskAnswer(offers, access.scope.unitIds).length === 0;
+  const ownWardId = wardDesk && access.scope.kind === "ward" ? access.scope.unitIds[0] : undefined;
+  const awaitingAnswerIds = new Set(
+    ownWardId ? offersAwaitingDeskAnswer(offers, [ownWardId]).map((movement) => movement.id) : [],
+  );
   const chasedTotal = offers.filter((movement) => openMeetingAction(movement.meetingActions, "chase_ward")).length;
   return (
     <section className={styles.offers} data-testid="ward-referral-board-ward-offers" aria-labelledby={titleId}>
@@ -116,7 +131,7 @@ export function WardOffersTable({
             <th scope="col" className={styles.offerWaitHead}>
               Waiting
             </th>
-            {coordinatorDesk ? (
+            {coordinatorDesk || ownWardId ? (
               <th scope="col" className={styles.offerActionsHead}>
                 <span className="sr-only">Actions</span>
               </th>
@@ -248,12 +263,39 @@ export function WardOffersTable({
                       <ChevronRight className={styles.offerChevron} size={16} aria-hidden="true" />
                     </div>
                   </td>
+                ) : ownWardId ? (
+                  <td className={styles.offerActions}>
+                    <div className={styles.offerActionRow}>
+                      {awaitingAnswerIds.has(movement.id) ? (
+                        <Button
+                          variant="sec"
+                          size="sm"
+                          className={styles.offerAction}
+                          onClick={() =>
+                            setAnswering({ movementId: movement.id, name: nameFor(who.formalName, who.umrn) })
+                          }
+                          data-testid={`ward-offer-answer-${movement.id}`}
+                        >
+                          Answer
+                          <span className="sr-only"> for {nameFor(who.formalName, who.umrn)}</span>
+                        </Button>
+                      ) : null}
+                    </div>
+                  </td>
                 ) : null}
               </tr>
             );
           })}
         </tbody>
       </table>
+      {answering && ownWardId ? (
+        <AnswerDrawer
+          unitId={ownWardId}
+          movementId={answering.movementId}
+          name={answering.name}
+          onClose={() => setAnswering(null)}
+        />
+      ) : null}
     </section>
   );
 }

@@ -2166,3 +2166,21 @@
 .tableFirst .primary {
   order: -1;
 }
+
+/* S3: "Clear search" inside the one-line empty message, a quiet link as on Waiting. */
+.clearSearch {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--wf-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  border-radius: var(--wf-r-xs);
+}
+
+.clearSearch:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
