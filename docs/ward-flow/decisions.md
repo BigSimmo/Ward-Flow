@@ -373,6 +373,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-357](#d-357-duration-columns-right-align-and-the-archive-plan-grows-5-december-2026)                                                                                  | Duration columns right-align, and the archive plan grows                                                      | Active                                           |
 | [D-358](#d-358-unit-tests-run-in-eight-shards-5-december-2026)                                                                                                           | Unit tests run in eight shards                                                                                | Active                                           |
 | [D-359](#d-359-design-rounds-approved-navigation-tidy-gender-beside-sex-capacity-filters-busy-screens-a-5-december-2026)                                                 | Design rounds approved: Navigation tidy, Gender, Capacity filters, Busy screens A                             | Active                                           |
+| [D-360](#d-360-design-rounds-approved-privacy-to-about-help-in-the-header-only-busy-screens-b-and-two-page-size-limits-5-december-2026)                                  | Design rounds approved: Privacy to About, Help header, Busy screens B, two budgets                            | Active                                           |
 
 ---
 
@@ -3768,3 +3769,13 @@ The next free number is D-351.
 - **Small fixes shipped with them (Josh's small-fix rule):** the escort type sits on its own line in the Handover Transport cell, and the ED timeline reads "Police escort required" (or "Clinical escort required" with no type).
 
 The next free number is D-360. D-360 to D-362 are held by this design-rounds work; later numbers belong to the other threads' blocks.
+
+## D-360. Design rounds approved: Privacy to About, Help in the header only, Busy screens B, and two page size limits (5 December 2026)
+
+- **Date:** 5 December 2026, 5:24 pm AWST (09:24 UTC). **Decided by:** Josh, on three decision cards, after each round passed an independent design review against the master design at 390, 820, 1280 and 1440 in light and dark (review page https://claude.ai/artifact/PwEyq5YNyPSzz4BffpTotn).
+- **Privacy and data moves to About (D-344):** it leaves the rail's Reports and reference group and becomes a link beside "About this demo" in Settings, About. Same access as before. The desktop More panel is now a solid surface, as in the master.
+- **Help in the header only (D-342):** Help keeps one home, the ? beside Search; the Help row at the bottom of the rail's More list goes.
+- **Busy screens B:** the Discharges chart folds behind one summary line, ED rows show one wait badge, and Alerts list oldest first. Expected out on Discharges is wider on tablets so times stay on one line.
+- **Page size limits:** Josh approved raising two script budgets for these approved features: `/bedchart/ward/rph-adult-secure` 671.8 to 675 KB and `/bedchart/ed/arm-ed` 718.1 to 718.5 KB (within the 5 KB per-screen allowance).
+
+The next free number is D-361. D-361 and D-362 are held by this design-rounds work; later numbers belong to the other threads' blocks.
