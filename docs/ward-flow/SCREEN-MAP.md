@@ -129,8 +129,10 @@ UNMAPPED rather than disappearing.
 - `/transport`
 - `/triage/new`
 
-### ⚠️ UNREACHABLE — a screen component nothing imports — 1
+### ⚠️ UNREACHABLE — a screen component nothing imports — 3
 
+- `src/components/ward-management/night/night-view-screen.tsx`
+- `src/components/ward-management/statistics/statistics-compare-screen.tsx`
 - `src/components/ward-management/statistics/statistics-overview-screen.tsx`
 
 ⚠️ **An UNREACHABLE entry is not always a defect** — a component may be mounted by a route file

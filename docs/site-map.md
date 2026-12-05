@@ -100,8 +100,14 @@ See also [`ward-flow/SCREEN-MAP.md`](ward-flow/SCREEN-MAP.md), which pairs each 
 - `/bedchart/escalation` - Redirects to `/bedchart/waiting`. Source: `src/app/bedchart/escalation/page.tsx`.
 - `/bedchart/exceptions` - Redirects to `/bedchart/waiting`. Source: `src/app/bedchart/exceptions/page.tsx`.
 - `/bedchart/network` - Redirects to `/bedchart`. Source: `src/app/bedchart/network/page.tsx`.
+- `/bedchart/night` - Redirects to `/bedchart`. Source: `src/app/bedchart/night/page.tsx`.
 - `/bedchart/queue` - Redirects to `/bedchart/waiting`. Source: `src/app/bedchart/queue/page.tsx`.
 - `/bedchart/review` - Redirects to `/bedchart/governance?tab=review`. Source: `src/app/bedchart/review/page.tsx`.
+- `/bedchart/statistics/compare` - Redirects to `/bedchart/statistics?browse=wards`. Source: `src/app/bedchart/statistics/compare/page.tsx`.
+- `/bedchart/statistics/eds` - Redirects to `/bedchart/statistics?browse=eds`. Source: `src/app/bedchart/statistics/eds/page.tsx`.
+- `/bedchart/statistics/services` - Redirects to `/bedchart/statistics?browse=services`. Source: `src/app/bedchart/statistics/services/page.tsx`.
+- `/bedchart/statistics/teams` - Redirects to `/bedchart/statistics?browse=teams`. Source: `src/app/bedchart/statistics/teams/page.tsx`.
+- `/bedchart/statistics/wards` - Redirects to `/bedchart/statistics?browse=wards`. Source: `src/app/bedchart/statistics/wards/page.tsx`.
 - `/bedchart/transport` - Redirects to `/bedchart/transport/officer`. Source: `src/app/bedchart/transport/page.tsx`.
 
 ## Known caveats and stale-path flags
