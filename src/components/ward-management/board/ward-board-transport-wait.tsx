@@ -88,12 +88,8 @@ export function TransportWaitConfirmText({ who, destination }: { who: string; de
 function leavingConfirmWords(confirm: { kind: string; offerTransport?: boolean; awaitingTransport?: boolean }) {
   const leaving = confirm.kind === "leaving";
   return {
-    title: confirm.offerTransport
-      ? "Record discharge"
-      : leaving
-        ? "Record discharge"
-        : "Confirm emergency department transfer",
-    action: confirm.awaitingTransport || leaving ? "Record discharge" : "Record ED transfer",
+    title: confirm.offerTransport ? "Record discharge" : leaving ? "Record discharge" : "Confirm away at an ED",
+    action: confirm.awaitingTransport || leaving ? "Record discharge" : "Record away at an ED",
   };
 }
 

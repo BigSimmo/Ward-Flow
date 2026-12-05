@@ -79,7 +79,7 @@ function recordTag(tile: Tile, occupant: Occupant | null): ReactNode {
     return tile.preparing ? (
       <StatusPill tone="neutral">{BED_STATE_LABELS.beingMadeReady}</StatusPill>
     ) : (
-      <StatusPill tone="success">Free</StatusPill>
+      <StatusPill tone="success">{BED_STATE_LABELS.ready}</StatusPill>
     );
   if (tile.kind === "closed") return <StatusPill tone="closed">Closed</StatusPill>;
   if (tile.kind !== "occupied" && tile.kind !== "waiting")
@@ -676,7 +676,7 @@ export function WardBoardDetailPanel({
                 : selectedTile.kind === "empty"
                   ? selectedTile.preparing
                     ? "Empty and still being made ready. Not counted as ready, but a patient can still be pulled into it."
-                    : `Free bed, one of ${emptyTileCount}.`
+                    : `Ready bed, one of ${emptyTileCount}.`
                   : selectedTile.kind === "closed"
                     ? `Closed bed, one of ${closedTileCount}.`
                     : `Out of service, one of ${blockedTileCount}.`}
