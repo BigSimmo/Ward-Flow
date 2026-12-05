@@ -196,7 +196,7 @@ describe('Daily check "Mark all checked" (overall review, 20 Oct 2026; P027 word
 });
 
 describe("Patients groups: every asked ward declined or withdrew (Josh, 27 Oct 2026, 11:03 PM)", () => {
-  it("keeps the bed request in the asked group, not 'No ward asked yet'", async () => {
+  it("keeps the bed request in the asked group, not 'No ward yet'", async () => {
     const { buildCensus } = await import("@/components/ward-management/search/patient-census");
     const { dueSoonThresholdsOf, demoDayZero } = await import("@/components/ward-management/ward-clock");
     const { NOW_ANCHOR } = await import("@/components/ward-management/ward-sites");
