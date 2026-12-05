@@ -336,6 +336,10 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       target?.scrollIntoView?.({ block: "start" });
     });
   };
+  const openFromLink = useEffectEvent((hash: string) => {
+    const fromLink = sectionFromHash(hash);
+    if (fromLink) showSection(fromLink);
+  });
   const openFromHash = useEffectEvent(() => {
     const fromHash = sectionFromHash();
     if (fromHash) showSection(fromHash);
@@ -345,8 +349,21 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
     openFromHash();
     // A hash change while Settings is open (Help's Show me naming a section) opens it too.
     const onHashChange = () => openFromHash();
+    // The app router changes the fragment without a `hashchange`, so a link to a section on this
+    // page (the sidebar's "More display settings") opens it on click too.
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href*='#']") : null;
+      if (!link) return;
+      const url = new URL(link.getAttribute("href") ?? "", window.location.href);
+      if (url.pathname !== window.location.pathname) return;
+      openFromLink(url.hash);
+    };
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      document.removeEventListener("click", onClick);
+    };
   }, []);
 
   // Keep document attributes in sync when Settings is mounted without the layout helper.

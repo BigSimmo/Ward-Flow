@@ -5420,8 +5420,8 @@
         },
         {
           "path": "src/components/ward-management/settings/settings-screen.tsx",
-          "line": 417,
-          "sha256": "4bdc8c46cdc22b29eb9cd4c5a03a06e9642e0fd8cf58d9b6cf4b660d0402ee2d"
+          "line": 434,
+          "sha256": "16e4cf66b2baea45f6378208bd6d71fa9aab2b1540d22ffb16357c13626949fe"
         }
       ]
     }
