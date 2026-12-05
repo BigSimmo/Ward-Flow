@@ -143,3 +143,16 @@ export function cutShortFlag(
   const same = archive?.generation === generation && archive.accessContext === accessContext;
   return archive?.cutShort && same ? { archiveCutShort: true } : {};
 }
+
+/** The live display with the archive's progress beside it, for the same access view and world generation only. */
+export function archivePartial<V>(
+  live: V | undefined,
+  archive: { view: V | null; generation: number; accessContext: unknown } | null,
+  generation: number,
+  accessContext: unknown,
+  merge: ((live: V, archived: V) => V) | undefined,
+): V | undefined {
+  if (!live || !archive?.view || !merge || archive.generation !== generation || archive.accessContext !== accessContext)
+    return live;
+  return merge(live, archive.view);
+}

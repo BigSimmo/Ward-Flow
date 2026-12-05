@@ -169,6 +169,27 @@ describe("the shared client shows archived records in History", () => {
     whole.shared.dispose();
   });
 
+  it("LIVE-4: says History is behind when the archive read fails, and clears it on the next good read", async () => {
+    let ok = false;
+    const failing = client(() =>
+      ok ? Response.json({ archived: split.archived.length, records: records() }) : new Response("no", { status: 503 }),
+    );
+    await failing.shared.refresh();
+    await vi.waitFor(() => expect(failing.view()?.snapshot?.archiveFailed).toBe(true));
+    await failing.shared.refresh();
+    expect(failing.view()?.snapshot?.archiveFailed).toBe(true);
+    ok = true;
+    await failing.shared.refresh();
+    await vi.waitFor(() => expect(failing.view()?.snapshot?.archiveFailed).toBeUndefined());
+    failing.shared.dispose();
+    const thrown = client(() => {
+      throw new Error("offline");
+    });
+    await thrown.shared.refresh();
+    await vi.waitFor(() => expect(thrown.view()?.snapshot?.archiveFailed).toBe(true));
+    thrown.shared.dispose();
+  });
+
   it("asks once per count change, and an older server without an archive is never asked", async () => {
     const asked = client(() => Response.json({ archived: split.archived.length, records: records() }));
     await asked.shared.refresh();

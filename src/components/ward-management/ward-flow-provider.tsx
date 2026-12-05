@@ -292,6 +292,8 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
     error: string | null;
     /** D-338: History holds the newest archived records only; older ones stay in the archive. */
     archiveCutShort?: boolean;
+    /** LIVE-4: the last archive read failed, so History may be behind. */
+    archiveFailed?: boolean;
     receivedAt?: number;
   };
   /** False when the shared workspace has switched demo controls off. Optional for test contexts. */
@@ -1480,9 +1482,16 @@ function WardFlowWorld({
   // One object per change of status, so readers of `shared` do not wake on every clock tick or poll.
   const { enabled, status, error } = sharedConnection;
   const archiveCutShort = sharedConnection.snapshot?.archiveCutShort === true;
+  const archiveFailed = sharedConnection.snapshot?.archiveFailed === true;
   const sharedStatus = useMemo(
-    () => ({ enabled, status, error, ...(archiveCutShort ? { archiveCutShort } : {}) }),
-    [enabled, status, error, archiveCutShort],
+    () => ({
+      enabled,
+      status,
+      error,
+      ...(archiveCutShort ? { archiveCutShort } : {}),
+      ...(archiveFailed ? { archiveFailed } : {}),
+    }),
+    [enabled, status, error, archiveCutShort, archiveFailed],
   );
 
   const value = useMemo<WardFlowContextValue>(

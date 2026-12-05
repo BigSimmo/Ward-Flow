@@ -24,6 +24,8 @@ export type SharedSnapshot = {
   archived?: number;
   /** D-338: the archive holds more rows than one read gives, so History shows the newest only. */
   archiveCutShort?: true;
+  /** LIVE-4: the last archive read failed, so History may be behind. */
+  archiveFailed?: true;
 };
 /**
  * `choose-role`: the account holds more than one role and must say which to work as.
