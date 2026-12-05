@@ -343,7 +343,7 @@ describe("Ward page on a phone — the round (Option B, 20 Oct 2026)", () => {
       // Wave 4 (D-191): the phone draws the bed squares, then Coming and going, then the round; This
       // shift opens from the hero's action. None of them is a chip above the tabs.
       expect(screen.getByTestId("ward-unit-beds")).toBeInTheDocument();
-      expect(screen.getByRole("region", { name: "Coming and going" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Movements" })).toBeInTheDocument();
       expect(screen.getByTestId("ward-hero-act-now")).toBeInTheDocument();
       expect(screen.queryByTestId("ward-phone-chip-shift")).toBeNull();
       // A row opens that bed's card in the round; Close returns to the list.

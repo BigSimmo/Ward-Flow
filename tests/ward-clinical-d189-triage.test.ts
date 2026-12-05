@@ -92,9 +92,9 @@ describe("F-52 remainder: checks that trip a careful clinician (A9-22)", () => {
   it("(a) shows no see-by time beside a reviewed time the check refuses as in the future", () => {
     const before = reviewedAt - 60 * 60_000;
     expect(seeBy("B", REVIEWED, today, TIER_LONG.B, before)).toBeNull();
-    expect(seeBy("B", REVIEWED, today, TIER_LONG.B, reviewedAt + 60_000)?.when).toBe("12:42 today");
+    expect(seeBy("B", REVIEWED, today, TIER_LONG.B, reviewedAt + 60_000)?.when).toBe("12:42 pm today");
     // Without the moment, the arithmetic is as it was; A stays immediate whatever the time.
-    expect(seeBy("B", REVIEWED, today, TIER_LONG.B)?.when).toBe("12:42 today");
+    expect(seeBy("B", REVIEWED, today, TIER_LONG.B)?.when).toBe("12:42 pm today");
     expect(seeBy("A", REVIEWED, today, TIER_LONG.A, before)?.when).toBe("Now");
   });
 });

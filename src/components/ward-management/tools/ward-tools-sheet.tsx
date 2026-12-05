@@ -908,7 +908,7 @@ function ToolsSheetView({
     <section
       id={`ward-tools-page-${pageEntry.key}`}
       className={styles.page}
-      aria-label={pageEntry.key === "demo" ? "Scenario and clock" : pageEntry.name}
+      aria-label={pageEntry.key === "demo" ? "Demo" : pageEntry.name}
       tabIndex={-1}
       data-testid="ward-tools-page"
     >
@@ -1166,7 +1166,7 @@ function ToolsSheetView({
         {twoPane ? (
           <section
             className={styles.pane}
-            aria-label={(paneEntry?.key === "demo" ? "Scenario and clock" : paneEntry?.name) ?? "Tool"}
+            aria-label={(paneEntry?.key === "demo" ? "Demo" : paneEntry?.name) ?? "Tool"}
             id={shown ? `ward-tools-${shown}` : undefined}
           >
             {paneEntry ? (

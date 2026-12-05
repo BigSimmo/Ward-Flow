@@ -27,7 +27,7 @@ import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 
-// Phone script budget (28 Nov 2026): the booking form draws only after Mark as Booked, and the CAD
+// Phone script budget (28 Nov 2026): the booking form draws only after Record booking, and the CAD
 // to follow field only on a booking still waiting for its number, so their code (with the kit text
 // and select inputs) loads on its own and is fetched when the browser is idle. The server still
 // draws either one when it shows.
@@ -150,7 +150,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
                 onClick={openTransportForm}
                 data-testid="ward-patient-book-transport-btn"
               >
-                Mark as Booked
+                Record booking
               </Button>
             )}
           </div>

@@ -271,7 +271,7 @@ test.describe("@mockup Ward screen", () => {
 
     // The menu must never be mistaken for a clinical action, checked in words, not merely by
     // colour: its heading row and its opening notice both say so explicitly.
-    const menu = page.getByTestId("ward-bar-tools-sheet").getByRole("region", { name: "Scenario and clock" });
+    const menu = page.getByTestId("ward-bar-tools-sheet").getByRole("region", { name: "Demo" });
     await expect(menu).toContainText(/synthetic data only/i);
     const panel = menu.getByTestId("ward-tools-demo-panel");
     await expect(panel).toBeVisible();
@@ -303,7 +303,7 @@ test.describe("@mockup Ward screen", () => {
     await expect(sheet).toBeVisible();
     await sheet.getByRole("button", { name: /Open demo controls$/ }).click();
 
-    const menu = sheet.getByRole("region", { name: "Scenario and clock" });
+    const menu = sheet.getByRole("region", { name: "Demo" });
     await expect(menu.getByTestId("ward-tools-demo-panel")).toBeVisible();
     await expect.poll(() => sheet.evaluate((node) => node.contains(document.activeElement))).toBe(true);
   });

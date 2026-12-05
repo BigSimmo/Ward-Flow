@@ -161,7 +161,7 @@ describe("the ward screen's heading contract", () => {
 // going". Its waiting referrals sit under the group head "Referrals · now", so "Awaiting your answer"
 // stays as the landmark label only (asserted on its own below).
 const RENAMED_PANELS: readonly (readonly [string, string])[] = [
-  ["Coming and going", "Coming and going"],
+  ["Movements", "Movements"],
   // Archived D-20-REVISED. Both layers identical on purpose: before the rename the label read "Accepted,
   // pulled or en route" and the heading "Accepted, pulled or en route here" — the same words minus
   // one, the third such pair found on this screen.

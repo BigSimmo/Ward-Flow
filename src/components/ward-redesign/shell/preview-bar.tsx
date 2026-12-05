@@ -834,7 +834,7 @@ function WardBar({ activity, primaryAction: pagePrimaryAction, onServiceChange }
       startTransition(() => {
         router.push(
           href ??
-            `${movementHref(movementId)}${action ? `?taskAction=${action}#${action === "refer" ? "patient-operations" : "pnTabs"}` : ""}`,
+            `${movementHref(movementId)}${action ? `${action === "refer" ? "" : `?taskAction=${action}`}#${action === "refer" ? "patient-operations" : "pnTabs"}` : ""}`,
         );
       });
     },

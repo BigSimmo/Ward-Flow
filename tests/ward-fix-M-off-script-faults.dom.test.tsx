@@ -72,7 +72,7 @@ describe("A14-13: Find a bed on a declined alert goes to that person's Ask wards
     const action = alertActionFor(item, { displayName: "Synthetic", umrn: "UM000000", from: "Ward" });
     expect(action).toMatchObject({ kind: "link", label: "Find a bed" });
     expect(action.kind === "link" ? action.href : "").toBe(askWardsHref("WF-003"));
-    expect(askWardsHref("WF-003")).toBe(`${movementHref("WF-003")}?taskAction=refer`);
+    expect(askWardsHref("WF-003")).toBe(movementHref("WF-003"));
     expect(action.kind === "link" ? action.href : "").not.toBe("/bedchart");
   });
 });

@@ -31,7 +31,7 @@ screens agree with each other; this page and that test prove the shared number i
 | Over 8 h, over 24 h in ED; the wait bands; median and longest wait | People waiting in ED, from each movement's start in the ED                                                  | `edStatisticsFigures` and `edWaitBands` (`statistics/statistics-ed-waits.ts`); the signed-in report through `executiveEdSummary` |
 | Held up                                                            | Bed releases with a blocker, due by tomorrow (D-191 item 5)                                                 | `heldUpDueByTomorrow` (`ward-held-up.ts`)                                                                                        |
 | Held up · any date                                                 | Current stays with a blocker, whatever the date                                                             | `blockedDischargesByReason` (`statistics/statistics-derivations.ts`)                                                             |
-| Left today                                                         | Stays recorded as ended since 7:00 am, the working day (R-FIGS-12, D-338)                                   | `leftToday` (`ward-leaving-today.ts`)                                                                                            |
+| Left since midnight                                                | Stays recorded as ended since 12:00 am, the calendar day (R-FIGS-12, D-338)                                 | `leftSinceMidnight` (`ward-leaving-today.ts`)                                                                                    |
 | Expected to leave today                                            | Planned discharges still to happen later today, not yet left (R-FIGS-12)                                    | `expectedToLeaveToday` (`ward-leaving-today.ts`, rule `isFreeingCalendarDay`)                                                    |
 | Stay so far, median                                                | Whole days since arrival of the people on the ward now (R-FIGS-16)                                          | `wardStatistics(...).medianStaySoFarDays` (`ward-statistics.ts`)                                                                 |
 
@@ -53,7 +53,7 @@ the rows. Do not edit it by hand. Run
 | Window | Starts | Ends | Used by | Edges set by | Id |
 | --- | --- | --- | --- | --- | --- |
 | Now | The board's time now | The board's time now | Beds in use, occupancy, Beds ready now, Need a bed, Waiting in ED, held up, alerts | A snapshot of the records at `now` | `now` |
-| Today | 12:00 am on the board's day | Now | Referrals today, admitted today, Left today, Expected to leave today | `dayOf` (`ward-clock.ts`) | `today` |
+| Today | 12:00 am on the board's day | Now | Referrals today, admitted today, Left since midnight, Expected to leave today | `dayOf` (`ward-clock.ts`) | `today` |
 | By tomorrow | Any earlier date (overdue included) | 12:00 am the day after tomorrow | Held up (D-191 item 5) | `releaseBand` (`ward-bed-availability.ts`) | `by-tomorrow` |
 | Next 7 days | 12:00 am today | 12:00 am seven days later (today and the next six days) | Discharge planned, expected discharges | `isDueWithinDays` (`statistics/statistics-dates.ts`) | `next-7-days` |
 | Week | Monday 12:00 am | The next Monday 12:00 am; this week so far ends now | Weekly report | `reportWeek` (`reports/weekly-report.ts`) | `week` |

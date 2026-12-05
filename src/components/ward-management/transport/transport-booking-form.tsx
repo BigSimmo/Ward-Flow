@@ -535,6 +535,7 @@ export function TransportBookingForm({
         <div className={styles.timeCol}>
           <Field
             label="Estimated time"
+            hint="HH:MM or am/pm"
             id={did("time")}
             error={timeProblem ? <span data-testid={tid("time-problem")}>{timeProblem}</span> : undefined}
           >

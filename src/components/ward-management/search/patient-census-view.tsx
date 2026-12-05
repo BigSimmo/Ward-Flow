@@ -1318,6 +1318,8 @@ const TIME_WORD: Record<CensusGroup, string> = {
  */
 export function PhoneCensus(props: PhoneCensusProps) {
   const [allShown, setAllShown] = useState<ReadonlySet<CensusGroup>>(() => new Set());
+  // 19 Nov audit item 13: the paper holds every row, so print opens every group here as on the desk list.
+  const printing = usePrinting();
   // A2-20: initials plus UMRN when Discreet names on phone is on.
   const nameFor = usePatientNameDisplay();
   const openLink = useRef<HTMLAnchorElement>(null);
@@ -1397,7 +1399,7 @@ export function PhoneCensus(props: PhoneCensusProps) {
       ) : (
         <div className={styles.phoneList}>
           {groups.map((group) => {
-            const full = allShown.has(group.id) || group.rows.length <= PHONE_GROUP_ROWS + 1;
+            const full = printing || allShown.has(group.id) || group.rows.length <= PHONE_GROUP_ROWS + 1;
             const shown = full ? group.rows : group.rows.slice(0, PHONE_GROUP_ROWS);
             return (
               <section
