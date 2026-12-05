@@ -13,7 +13,7 @@ import styles from "./alert-linked-group.module.css";
  *
  * Psychology audit P25 (D-373): the item draws ONE row, the alert in the worse state, with its one
  * button. Each other alert is a quiet "Also" line under it that opens that alert, so every alert
- * stays reachable. Section counts still count every alert (they read the lists, not this item).
+ * stays reachable. Section counts still count every alert, so the folded alerts say "+N more on this record".
  */
 export function LinkedAlertItem({
   item,
@@ -45,7 +45,7 @@ export function LinkedAlertItem({
       </ul>
       <p className={styles.head} data-testid="ward-alerts-linked-also">
         <Link2 size={14} aria-hidden="true" className={styles.icon} />
-        <span className={styles.quiet}>Also on this record:</span>
+        <span className={styles.quiet}>+{others.length} more on this record:</span>
         {others.map((entry) => (
           <button
             key={entry.item.id}

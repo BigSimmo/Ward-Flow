@@ -1,7 +1,7 @@
 "use client";
 
 // Visual review (5 Nov 2026): on a phone, Alerts' "Accepted, bed not pulled" rows use the same row
-// layout as every other act-now alert, with Pull bed as their one action under the lines. The desk
+// layout as every other act-now alert, with Pull the bed as their one action under the lines. The desk
 // keeps Home's shared rows (`AcceptedPullRows`); the sheet stays with `useAcceptedPull`.
 
 import { originPlace } from "@/components/ward-management/origin-place";
@@ -45,7 +45,7 @@ export function AlertPullPhoneRows({
   const nameFor = usePatientNameDisplay();
   return (
     <ul className={styles.phoneRows} data-testid={testId}>
-      {toPull.map((entry, index) => {
+      {toPull.map((entry) => {
         const { referral } = entry;
         const who = patientOf(referral);
         const name = nameFor(who.formalName, who.umrn);
@@ -94,7 +94,7 @@ export function AlertPullPhoneRows({
               holdHref ? (
                 <Link
                   href={holdHref}
-                  className={`${buttonClass({ variant: index === 0 ? "pri" : "sec", size: "sm" })} ${styles.btn}`}
+                  className={`${buttonClass({ variant: "sec", size: "sm" })} ${styles.btn}`}
                   title={`Open ${entry.unitName} bed board`}
                   data-placement-action
                   aria-label={`Open bed board for ${name} at ${entry.unitName}`}
@@ -104,14 +104,14 @@ export function AlertPullPhoneRows({
               ) : (
                 <Button
                   size="sm"
-                  // As the desk's rows: the first is the panel's one filled button.
-                  variant={index === 0 ? "pri" : "sec"}
+                  // P22: never past a limit, so never the filled button (as the desk's rows).
+                  variant="sec"
                   className={styles.btn}
                   data-placement-action
-                  aria-label={`Pull bed for ${name} at ${entry.unitName}`}
+                  aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
                   onClick={() => setPulling(entry)}
                 >
-                  Pull bed
+                  Pull the bed
                 </Button>
               )
             }

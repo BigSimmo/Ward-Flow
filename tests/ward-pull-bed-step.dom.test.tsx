@@ -352,7 +352,7 @@ describe("Desk act-now row for an accepted referral (FS-3, FS-6, FS-7)", () => {
     current = undefined;
   });
 
-  it("puts the tag on the name line, names the place in words and fills Pull the bed", () => {
+  it("puts the tag on the name line, names the place in words and keeps Pull the bed plain", () => {
     renderWith(<ActNow />);
     const toPull = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).filter(
       (entry) => entry.startsJourney,
@@ -364,15 +364,8 @@ describe("Desk act-now row for an accepted referral (FS-3, FS-6, FS-7)", () => {
     const pull = within(row)
       .getAllByRole("button", { name: /^Pull the bed for / })
       .at(-1)!;
-    // Only the panel's first row is filled (R-HOME-1); an earlier row with no journey to start takes it.
-    const all = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
-    const filledRow = screen
-      .getByTestId("rows")
-      .querySelector(`[data-referral-id="${all[0]!.referral.id}"]`) as HTMLElement;
-    for (const name of buttonClass({ variant: "pri", size: "sm" }).split(" "))
-      expect(filledRow.querySelector("[data-placement-action]")).toHaveClass(name);
-    if (all[0]!.referral.id !== first.referral.id)
-      for (const name of buttonClass({ variant: "sec", size: "sm" }).split(" ")) expect(pull).toHaveClass(name);
+    // P22: an accepted row is never past a limit, so no row carries the filled button.
+    for (const name of buttonClass({ variant: "sec", size: "sm" }).split(" ")) expect(pull).toHaveClass(name);
     // Site names in full, never a code to decode (Home notes item 6).
     const code = first.referral.originSiteCode;
     if (code) expect(row).toHaveTextContent(`from ${originPlace(first.referral)}`);

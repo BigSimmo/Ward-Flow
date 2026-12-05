@@ -2054,7 +2054,8 @@ button.check[aria-pressed="true"] {
     display: block;
     margin-top: 4px;
     font-size: var(--wf-fs-12);
-    color: var(--wf-ink-3);
+    /* Dark mode: the hero is a dark surface, so the page's ink-3 was low contrast; use the hero's own ink as the text beside it. */
+    color: var(--wf-hero-ink-2);
   }
 }
 
