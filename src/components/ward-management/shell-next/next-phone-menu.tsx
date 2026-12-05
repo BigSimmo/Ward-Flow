@@ -32,7 +32,12 @@ import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
 import { wardNavCountLabel } from "@/components/ward-management/ward-nav-counts";
 import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 
-import { isPhoneViewport, subscribeWardMenu } from "@/components/ward-management/shell/ward-drawer-bus";
+import {
+  isPhoneViewport,
+  publishWardEditBarAvailable,
+  subscribeWardEditBar,
+  subscribeWardMenu,
+} from "@/components/ward-management/shell/ward-drawer-bus";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import {
   BED_FINDER_MENU_ID as BED_FINDER_ID,
@@ -811,6 +816,26 @@ export function NextPhoneMenu({
     dockLeftCount,
     dockOptions: barOptions,
   } = phoneMenuModel(shellRole, counts, dockRole, flagOn, accessNav, deskRoleLabel, accessAdmin, dockChosen);
+
+  // R3 navigation tidy (5 Dec 2026): Settings, Display opens the bottom bar's editor, its one home.
+  // R3 review fix: only a desk with a choice to make (more than one option) has an editor to open, and
+  // this menu tells Settings so, so the Edit row never shows where it would do nothing.
+  const barEditable = barOptions.length > 1;
+  useEffect(() => {
+    publishWardEditBarAvailable(barEditable);
+    if (!barEditable) return undefined;
+    const stop = subscribeWardEditBar(() => {
+      if (!isPhoneViewport()) return;
+      setOpen(false);
+      setCreateOpen(false);
+      setBarOpen(true);
+      announceToWardShell("Edit bottom bar opened.");
+    });
+    return () => {
+      stop();
+      publishWardEditBarAvailable(false);
+    };
+  }, [barEditable, setOpen]);
   // Q161 (Josh, 1 Nov 2026): a page no dock tab owns lights the bar's Menu button instead.
   const dockOwnsPage = dockOwnsPath([...dock, ...dockRight], pathname);
   useEffect(() => {
@@ -863,7 +888,7 @@ export function NextPhoneMenu({
     createOpenerRef.current = opener ?? null;
     close();
     setCreateOpen(true);
-    announceToWardShell("Create opened.");
+    announceToWardShell("New opened.");
   };
   const refer = () => {
     close();
@@ -896,12 +921,6 @@ export function NextPhoneMenu({
           top={<NextPhoneMenuTop onGo={close} />}
           bar={{
             open: barOpen,
-            onOpen: () => {
-              close();
-              closeCreate();
-              setBarOpen(true);
-              announceToWardShell("Edit bottom bar opened.");
-            },
             onClose: () => setBarOpen(false),
             options: barOptions,
             current: dockKeys,

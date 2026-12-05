@@ -69,7 +69,6 @@ import {
 import { handoverHref } from "@/components/ward-management/shell/ward-facade";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { WardMyWards } from "@/components/ward-management/shell/ward-my-wards";
-import { WardHelpLink } from "@/components/ward-management/help/ward-help-link";
 import styles from "@/components/ward-management/shell/ward-rail.module.css";
 import { readWardRailEarlyShape } from "@/components/ward-management/shell/ward-rail-early";
 import {
@@ -1097,16 +1096,6 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               </span>
             </button>
           ) : null}
-          <WardHelpLink
-            classes={{
-              button: `${styles.railLink} ${styles.railButton}`,
-              glyph: styles.railGlyph,
-              text: styles.railText,
-              line: styles.railLine,
-              label: styles.railLabel,
-            }}
-            showTitle={!shownOpen && isClosedRailCardViewport}
-          />
         </nav>
       </div>
 

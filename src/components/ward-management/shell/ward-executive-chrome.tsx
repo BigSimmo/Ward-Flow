@@ -678,7 +678,6 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
                     <span className={rail.railText}>More</span>
                   </button>
                 )}
-                {utility("help")}
               </nav>
             </div>
             <div className={rail.railFoot}>

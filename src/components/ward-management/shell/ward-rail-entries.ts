@@ -65,7 +65,6 @@ export const RAIL_GROUPS = [
     label: "Reports and reference",
     entries: [
       ["governance", "Governance"],
-      ["privacy", "Privacy and data"],
       ["statistics", "Statistics"],
       ["legal-forms", "Legal forms"],
       ["out-of-area", "Out of area"],
@@ -83,11 +82,13 @@ export const RAIL_GROUPS = [
  * - New referral: the top bar button, the phone + sheet and Tools open it (RF8). "Referrals" stays
  *   the decision queue.
  * - Seclusion: live episodes sit in Forms, Seclusion and restraint; finished ones in Governance (FS3).
+ * - Privacy and data: linked from Settings, About (D-344, 5 Dec 2026), no longer under Reports and reference.
  */
 const OUT_OF_GROUPS = [
   ["community", "Community"],
   ["referral-intake", "New referral"],
   ["seclusion", "Seclusion"],
+  ["privacy", "Privacy and data"],
 ] as const;
 
 /** The ids of the pages above, which no desk's More lists. */
@@ -311,6 +312,9 @@ export function roleMenu(entries: readonly RailEntry[], role: WardChromeRole, ac
   };
 }
 
+/** The pages Find shows as its own tabs (People, Wards, EDs). */
+const FIND_TAB_PAGES: readonly string[] = ["search", "wards", "ed"];
+
 /**
  * D-285 (Josh, 29 Nov 2026): Find is one entry on every login. A menu that lists Find (`hub`, which
  * holds People) does not list the old Patients address (`search`) again under More, and a desk whose
@@ -331,6 +335,10 @@ function deskRoleMenu(entries: readonly RailEntry[], role: WardChromeRole): Role
   const inMain = new Set(main.map((item) => item.id));
   if (wardTasksAreActionableForRole(role)) inMain.add("alerts");
   for (const id of ["hub", "search"]) if (heldByMenuFind(inMain, id)) inMain.add(id);
+  // R3 navigation tidy (5 Dec 2026): Find holds People, Wards and EDs as tabs, and the old index pages
+  // hand over to those tabs (`find-redirect.tsx`). On any desk that may open Find, More no longer lists
+  // them a second time (audit two B11 did this for the coordinator's phone menu alone).
+  if (byId.has("hub")) for (const id of FIND_TAB_PAGES) inMain.add(id);
   const rank = (id: string) => {
     const at = moreFirst.indexOf(id);
     return at === -1 ? Number.MAX_SAFE_INTEGER : at;

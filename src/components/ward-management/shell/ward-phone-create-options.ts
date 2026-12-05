@@ -37,12 +37,13 @@ export function usePhoneCreateOptions(byId: ReadonlyMap<string, RailEntry>) {
  */
 export function phoneCreateLabel(options: { canRefer: boolean; canTriage: boolean; ids: readonly PhoneCreateId[] }) {
   const words: string[] = [];
-  if (options.canRefer) words.push("new referral");
+  if (options.canRefer) words.push("referral");
   if (options.canTriage) words.push("triage");
   if (options.ids.includes("delays")) words.push("delay");
   if (options.ids.includes("wards")) words.push("bed");
   if (options.ids.includes("add-patient")) words.push("patient");
-  if (words.length === 0) return "Create";
+  // R3 navigation tidy (5 Dec 2026): one New menu on desktop and phone, so the + says New too.
+  if (words.length === 0) return "New";
   const last = words.pop();
-  return `Create: ${words.length > 0 ? `${words.join(", ")} or ${last}` : last}`;
+  return `New: ${words.length > 0 ? `${words.join(", ")} or ${last}` : last}`;
 }

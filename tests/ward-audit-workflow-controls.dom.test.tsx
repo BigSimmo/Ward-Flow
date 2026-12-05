@@ -58,37 +58,14 @@ describe("discharge actions stay usable and accessible across filters", () => {
     fireEvent.click(screen.getByRole("tab", { name: /^Recorded/ }));
     expect(heldUpRowButton()).toBeNull();
   });
-  it("offers every blocker on Now and announces pipeline counts", () => {
+  it("announces pipeline counts and keeps no second Held up by pick (R5)", () => {
     wrap(<DischargeBoard />);
-    const labels = [
-      "Any",
-      "Accommodation",
-      "Transport",
-      "Coordination",
-      "Clean / prep",
-      "Pharmacy",
-      "Placement",
-      "Family / carer",
-      "Funding / plan",
-      // Added 9 Oct 2026 (Discharges direction A): the seed's "Awaiting receiving-service
-      // acceptance" blockers matched no category, so no filter or barrier bar could reach them.
-      "Receiving service",
-    ];
-    // L26 (Josh, 3 Nov 2026): a kit menu of radio choices, not a browser drop-down.
+    // R5 (5 Dec 2026): the hero's held-up reasons pick a reason, so the filter row has no copy of it.
     expect(screen.queryByRole("combobox", { name: "Held up by" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Held up by: Any/u }));
-    const menu = screen.getByRole("menu", { name: "Held up by" });
-    expect(
-      within(menu)
-        .getAllByRole("menuitemradio")
-        .map((option) => option.textContent),
-    ).toEqual(labels);
-    fireEvent.click(within(menu).getByRole("menuitemradio", { name: "Pharmacy" }));
-    expect(screen.getByRole("button", { name: /^Held up by: Pharmacy/u })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Held up by: /u })).not.toBeInTheDocument();
     expect(screen.getByTestId("discharge-pipeline-announcement")).toHaveTextContent(/Discharges by bed: \d+ held up/);
     // DC4: Recorded lists people who have left, so it filters by where they went, not by hold-up.
     fireEvent.click(screen.getByRole("tab", { name: /^Recorded/ }));
-    expect(screen.queryByRole("button", { name: /^Held up by: /u })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Going to: /u })).toBeInTheDocument();
   });
 });
@@ -315,9 +292,8 @@ describe("optional clinician-recorded ATS remains distinct from Ward Flow urgenc
     fireEvent.click(
       within(screen.getByRole("group", { name: "Referral sections" })).getByRole("button", { name: "Referral" }),
     );
-    // Audit four: ATS is an optional fold under Urgency; open it to reach the select.
-    const fold = within(screen.getByTestId("ward-referral-fold-ats")).queryByRole("button", { name: /ATS category/u });
-    if (fold && fold.getAttribute("aria-expanded") !== "true") fireEvent.click(fold);
+    // R4 (5 Dec 2026): ATS sits with the other optional detail in "More clinical detail".
+    fireEvent.click(within(screen.getByTestId("ward-referral-fold-clinical")).getByText("More clinical detail"));
     const chooser = screen.getByRole("combobox", { name: "ATS category" });
     expect(chooser).toHaveValue("");
     expect(

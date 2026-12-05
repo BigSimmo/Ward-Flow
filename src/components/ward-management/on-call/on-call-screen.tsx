@@ -310,13 +310,6 @@ export function OnCallScreen() {
     // Mine stays open only for a starred line; anything else opens its own tab so its row shows.
     const stays = tab === entry.section || (tab === "mine" && favourites.includes(id));
     if (!stays) setTab(entry.section);
-    setCollapsed((current) => {
-      if (!current.has(entry.group) && !current.has(`role-${entry.kind}`)) return current;
-      const next = new Set(current);
-      next.delete(entry.group);
-      next.delete(`role-${entry.kind}`);
-      return next;
-    });
     if (isPhone) setSheetId(id);
     else if (isTabletPortrait) setSlideId(id);
     else setBringCardIntoView((count) => count + 1);
@@ -1063,6 +1056,15 @@ function DirectoryTable({
   const blocks = groupRows(entries, rows, tab, groupBy);
   const byRole = tab === "hospitals" && groupBy === "role";
   const scroller = useRef<HTMLDivElement>(null);
+  // R4 (5 Dec 2026): as on the phone, one group is open to start: the first, or one holding a match. `collapsed` holds the groups the person has turned the other way.
+  const allGroups = blocks.flatMap((block) => block.groups);
+  const startsOpen = (group: (typeof allGroups)[number]) =>
+    tab === "mine" || group === allGroups[0] || group.rows.some(isHighlighted);
+  const selectedGroup = allGroups.find((group) => group.rows.some((entry) => entry.id === selectedId));
+  // A chosen contact is never left behind a shut group (the card and the row agree): its group reads
+  // as open whatever was toggled, and what the person opened or shut by hand is left as it was.
+  const isShut = (group: (typeof allGroups)[number]) =>
+    group === selectedGroup ? false : startsOpen(group) === collapsed.has(group.key);
   return (
     <div className={styles.tableScroll} ref={scroller}>
       <table className={cx(tableClasses.table, styles.dirTable)} data-testid="ward-on-call-dir-table">
@@ -1116,7 +1118,7 @@ function DirectoryTable({
                 </tr>
               ) : null}
               {block.groups.map((group) => {
-                const isCollapsed = collapsed.has(group.key);
+                const isCollapsed = isShut(group);
                 const on = group.rows.filter((entry) => isAnswering(entry, actions.minute)).length;
                 return (
                   <Fragment key={group.key}>

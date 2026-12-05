@@ -11,13 +11,11 @@
   gap: 2px;
   width: min(340px, calc(100vw - 16px));
   box-sizing: border-box;
-  padding: var(--wf-s-1);
+  padding: var(--wf-s-1) var(--wf-s-1) var(--wf-s-2);
   border: 1px solid var(--wf-line-2);
   border-radius: var(--wf-r-lg);
-  background-color: var(--wf-glass);
-  background-image: var(--wf-sheen);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  /* R1 review fix: a solid raised surface, so the rail's labels never ghost through the menu. */
+  background-color: var(--wf-raised, var(--wf-surface));
   box-shadow: var(--wf-e3);
   color: var(--wf-ink-1);
   font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);

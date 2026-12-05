@@ -454,3 +454,51 @@
     background: CanvasText;
   }
 }
+
+/* R5 (5 Dec 2026): a folded chart is one 32px line: title, the Overdue and Today counts, Show. */
+.head[data-folded] {
+  border-bottom: 0;
+}
+
+.foldSummary {
+  margin-inline-start: auto;
+  color: var(--wf-ink-2);
+  font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* R5 (5 Dec 2026): the picked day is its own row: accent tint, accent edge and a bold label and
+   figure, so it never reads as one of the grey weekend rows. */
+.dayRow[aria-pressed="true"],
+.dayRow[aria-pressed="true"][data-weekend] {
+  background: color-mix(in srgb, var(--wf-accent) 14%, var(--wf-surface));
+  box-shadow: inset 0 0 0 1px var(--wf-accent-strong);
+  font-weight: 650;
+}
+.dayRow[aria-pressed="true"] .barLabel,
+.dayRow[aria-pressed="true"] .barValue {
+  color: var(--wf-ink-1);
+  font-weight: 700;
+}
+
+/* R5: Hide/Show stays on the title row, to the right of the legend. */
+.foldButton {
+  flex-shrink: 0;
+  margin-inline-start: var(--wf-s-2);
+}
+
+.foldSummary + .foldButton {
+  margin-inline-start: var(--wf-s-3);
+}
+
+/* The narrow side column: the legend drops under the title row, Hide stays on it at the right. */
+.head[data-layout="rows"]:not([data-folded]) .foldButton {
+  margin-inline-start: auto;
+}
+
+.head[data-layout="rows"] .legend {
+  order: 3;
+  flex: 1 0 100%;
+  margin: 0;
+  flex-wrap: wrap;
+}

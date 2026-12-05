@@ -65,6 +65,8 @@
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
+  /* R3 review fix: no single word ("browser.") left alone on the last line. */
+  text-wrap: pretty;
 }
 
 .rightGroup {

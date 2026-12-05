@@ -382,6 +382,8 @@
   display: block;
   white-space: normal;
   overflow-wrap: anywhere;
+  /* R3 (5 Dec 2026): the overdue pointer is a button and wraps on phones; keep it left aligned with the title. */
+  text-align: start;
   /* R-STYLE-8 sweep: ink-3 read 3.6:1 on the lighter next-step panel; ink-2 keeps 4.5:1. */
   color: var(--wf-hero-ink-2);
 }
@@ -454,5 +456,29 @@
   }
   100% {
     --wf-strip-fade: 0px;
+  }
+}
+
+/* Fix round 2 (5 Dec 2026): on a phone the act box says the same two facts in short words that wrap
+   (no ellipsis on a key fact); wider boxes keep the long sentence. */
+.shortText {
+  display: none;
+}
+
+@container home-hero-top (max-width: 35.9375rem) {
+  .heroTop [data-wf-hero-next] .longText {
+    display: none;
+  }
+
+  .heroTop [data-wf-hero-next] .shortText {
+    display: inline;
+  }
+
+  .heroTop [data-wf-hero-next] .actLine {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    text-align: start;
+    white-space: normal;
   }
 }

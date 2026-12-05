@@ -349,7 +349,8 @@ export function CapacityHero({
                   ? {
                       // Mock-up U59 (30 Nov 2026): says whom it asks. The visible words sit inside the
                       // spoken name, so voice control finds the button by what it shows.
-                      label: `Ask ${firstToConfirm.name} to confirm`,
+                      // R2 (5 Dec 2026): a phone shows the short "Ask" (the sentence above already names the ward).
+                      label: isPhone ? "Ask" : `Ask ${firstToConfirm.name} to confirm`,
                       ariaLabel: `Ask ${firstToConfirm.name} to confirm its beds`,
                       onClick: () => onAskWard(firstToConfirm.id),
                       testId: "capacity-hero-ask",

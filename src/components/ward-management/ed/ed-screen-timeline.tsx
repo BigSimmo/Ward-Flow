@@ -269,7 +269,9 @@ export function edDepartmentTimelineEvents({
         detailText: m.transport.cadNumber
           ? `CAD: ${m.transport.cadNumber}`
           : m.transport.escortRequired
-            ? `Clinical ${escortText(m.transport).toLowerCase()}`
+            ? m.transport.escortType === undefined
+              ? "Clinical escort required"
+              : `${escortText(m.transport)} required`
             : undefined,
         by: bookedByRole,
         isOpenMovement: isMovementOpen,
