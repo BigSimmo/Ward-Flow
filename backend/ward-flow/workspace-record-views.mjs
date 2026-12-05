@@ -44,6 +44,12 @@ export function recordViewsStore({
   currentRecordRead,
   recordsInPlace,
 }) {
+  // P13 (30 Nov 2026 audit): two server clocks stamp the two logs. `audit.committed_at` is the
+  // database's own now(); `record_access.viewed_at` is this process's `clock()`, and the dedupe
+  // windows below compare it with itself. Both are server-side, never the browser's, and the
+  // backend runs as one replica on one host with a database that keeps time by NTP, so the two
+  // agree within seconds. Accepted tolerance: when reading the two logs together, treat entries
+  // within about 10 seconds as the same moment. Do not move one clock without the other.
   // #839: when this process last logged each desk's list read (`logList`), at most 1000 desks.
   const listLogged = new Map();
   /**
@@ -72,10 +78,17 @@ export function recordViewsStore({
         before = row.sequence;
         const access = statewide ? null : engine.parseAccess(row.changes?.role, row.changes?.scope);
         if (statewide || (access && engine.scopeWithin(payload, access.scope, view.access.scope))) {
-          const { command_id, ...event } = row;
+          // P6: the Activity list needs only what happened and when. The change detail (which can
+          // hold patient fields), other people's account ids, roles and places stay on the server
+          // and are used above only to choose the rows this desk may see.
           selected.push({
-            ...event,
-            ...(view?.actorId === row.actor_id && typeof command_id === "string" ? { ownCommandId: command_id } : {}),
+            sequence: row.sequence,
+            action: row.action,
+            outcome: row.outcome,
+            committed_at: row.committed_at,
+            ...(view?.actorId === row.actor_id && typeof row.command_id === "string"
+              ? { ownCommandId: row.command_id }
+              : {}),
           });
         }
         if (selected.length === 200) return { events: selected, complete: false, nextCursor: String(before) };
