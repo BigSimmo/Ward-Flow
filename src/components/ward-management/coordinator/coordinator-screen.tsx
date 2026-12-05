@@ -575,6 +575,7 @@ export function CoordinatorScreen() {
   // ward), so with a service chosen they say so beside the figure.
   const networkWord = service === null ? "" : " · network-wide";
   const bedsReady = counts.capacity?.value ?? 0;
+  const bedsUnknown = counts.capacity?.unknown === true;
   // The highlight chips count the queue they highlight (after the ED and service filters), P002/P003.
   const chips = homeChipFigures(queue, now, undefined);
 
@@ -880,27 +881,37 @@ export function CoordinatorScreen() {
                         </CountBreakdown>
                       ),
                     },
-                    {
-                      id: "beds",
-                      value: bedsReady,
-                      label: `Ready${networkWord}`,
-                      testId: "home-figure-beds",
-                      renderPress: (press) => (
-                        <CountBreakdown
-                          value={bedsReady}
-                          noun={`${bedsReady === 1 ? "bed" : "beds"} ready${networkWord}`}
-                          kind="beds"
-                          countedAt={now}
-                          rows={() => wardReadyBreakdownRows(counts.capacity?.readyWards ?? [], canOpenHref)}
-                          className={press.className}
-                          id={press.id}
-                          labelledBy={press.labelledBy}
-                          testId="home-figure-beds-breakdown"
-                        >
-                          {press.children}
-                        </CountBreakdown>
-                      ),
-                    },
+                    bedsUnknown
+                      ? {
+                          // G6: no wards loaded is not "0 beds ready"; say the count is unknown.
+                          id: "beds",
+                          value: "Unknown",
+                          label: `Ready${networkWord}`,
+                          href: "/bedchart/capacity",
+                          testId: "home-figure-beds",
+                          linkTestId: "ward-home-beds-link",
+                        }
+                      : {
+                          id: "beds",
+                          value: bedsReady,
+                          label: `Ready${networkWord}`,
+                          testId: "home-figure-beds",
+                          renderPress: (press) => (
+                            <CountBreakdown
+                              value={bedsReady}
+                              noun={`${bedsReady === 1 ? "bed" : "beds"} ready${networkWord}`}
+                              kind="beds"
+                              countedAt={now}
+                              rows={() => wardReadyBreakdownRows(counts.capacity?.readyWards ?? [], canOpenHref)}
+                              className={press.className}
+                              id={press.id}
+                              labelledBy={press.labelledBy}
+                              testId="home-figure-beds-breakdown"
+                            >
+                              {press.children}
+                            </CountBreakdown>
+                          ),
+                        },
                     ...(statewideOccupancy === null
                       ? []
                       : [

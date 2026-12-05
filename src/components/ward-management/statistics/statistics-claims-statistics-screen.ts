@@ -95,7 +95,8 @@ export const STATISTICS_SCREEN_CLAIMS: readonly ModelClaim[] = [
     claim:
       "`BedRelease` carries a single `confirmedAt` that every readiness act before departure overwrites, not one " +
       "instant per act; after departure it holds the departure time and preparation keeps it. " +
-      "Only discharge blockers keep their own instants: when the current one was last recorded in " +
+      "Two things keep their own instants: marking a vacated bed ready, in `readyAt` (4 Dec 2026, so " +
+      "discharge-to-ready can be read against `confirmedAt`), and discharge blockers: when the current one was last recorded in " +
       "`blockerRecordedAt` (31 Oct 2026, so a site sign-off can tell a review from an unrelated update), and " +
       "cleared ones on the release in `clearedBlockHistory`, or on the admission in `stayBlockClearances` when no " +
       "release is linked.",

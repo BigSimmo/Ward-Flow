@@ -23,6 +23,8 @@ import { revealWardOption } from "@/components/ward-management/ward-scroll";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
 import { ageSexLabel, formatDob } from "./ward-referral-drawer-model";
 import { Field, SelectBox, CardHead } from "./ward-referral-drawer-fields";
+import { ageBandCheck } from "./referral-age-band";
+import { calendarDateOf } from "@/components/ward-management/ward-clock";
 import { CarriedNote } from "./referral-carried-note";
 import { carriedNotesFor } from "./referral-carry-over";
 import { ReferralCatchmentCard } from "./ward-referral-drawer-catchment";
@@ -117,6 +119,11 @@ export function ReferralPatientStep({
   const journeyElsewhere = openJourney && openJourney.siteCode !== originSiteCode ? openJourney : undefined;
   const originName = siteDirectory.find((site) => site.code === originSiteCode)?.emergencyDepartment?.name;
   const someoneChosen = !!patientRecord || unidentified !== null;
+  // 24d: the age the date of birth gives, beside the chosen band.
+  const ageCheck =
+    patientRecord && s.dayZero instanceof Date
+      ? ageBandCheck(patientRecord.dateOfBirth, calendarDateOf(s.now, s.dayZero), ageBand)
+      : null;
   // H-0731: choosing a person to refer opens their record, which shows its recorded address. In the
   // signed-in shared workspace the server logs that opening and only then sends the address. Logged
   // as the patient record: a first referral has no referral or journey for the server to match yet.
@@ -729,6 +736,17 @@ export function ReferralPatientStep({
                   </select>
                 </SelectBox>
                 <CarriedNote note={carriedNotes.ageBand} field="age-band" />
+                {ageCheck ? (
+                  <p
+                    className={styles.fieldHint}
+                    role={ageCheck.mismatch ? "status" : undefined}
+                    data-testid="ward-referral-age-band-check"
+                  >
+                    {ageCheck.mismatch
+                      ? `Age ${ageCheck.age} from the date of birth is the ${ageCheck.recordBand} band. Check the band.`
+                      : `Age ${ageCheck.age} from the date of birth.`}
+                  </p>
+                ) : null}
                 {ageBand === "Adult" && ageBandNote ? (
                   <p className={styles.fieldHint} data-testid="ward-referral-age-band-note">
                     {ageBandNote}

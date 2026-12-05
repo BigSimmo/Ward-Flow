@@ -10,10 +10,11 @@ const SYNTHETIC_MARK_FULL = "Synthetic data, not a medical record";
  * seen. "Synthetic data" on screen, the full words on hover and for screen readers. No hooks, so a
  * server-drawn placeholder can use it without adding client code.
  */
-export function SyntheticMark({ className }: { className?: string }) {
+export function SyntheticMark({ className, short = false }: { className?: string; short?: boolean }) {
   return (
     <span className={cx(styles.mark, className)} title={SYNTHETIC_MARK_FULL} data-wf-synthetic-mark="">
-      <span aria-hidden="true">Synthetic data</span>
+      {/* G15: `short` reads "Sample" beside a single invented fact (a phone number); the full words stay for hover and screen readers. */}
+      <span aria-hidden="true">{short ? "Sample" : "Synthetic data"}</span>
       <span className={styles.srOnly}>{SYNTHETIC_MARK_FULL}</span>
     </span>
   );

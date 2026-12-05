@@ -1625,6 +1625,12 @@ html .footLink[aria-disabled="true"] {
   white-space: nowrap;
 }
 
+/* Preview of an attached chart: under its name, lined up with it, as "To follow" is. */
+.previewRow {
+  display: flex;
+  margin: -2px 0 6px calc(16px + var(--wf-s-3));
+}
+
 .removeFile,
 .removeSpacer {
   display: inline-flex;

@@ -3,6 +3,7 @@
 // The top of the phone Menu (Josh, 31 Oct 2026, the new sidebar and header): the rail's capacity
 // card for the desk's own place, with beds ready.
 
+import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
 import Link from "next/link";
 
 import { Dot } from "@/components/wf";
@@ -48,7 +49,7 @@ export function PhoneMenuTop({
   );
   const rows = deskCapacityRows(access, units, admissions ?? [], bedReleases, bedAlerts);
   const overLine = overLineLabel(rows);
-  const readyBeds = counts.capacity?.value ?? bedAlerts.totalFreeBeds;
+  const readyWords = readyBedsWords(counts.capacity, bedAlerts.totalFreeBeds);
   const note = cardScopeNote(rows, access, service);
   const body = (
     <>
@@ -74,7 +75,7 @@ export function PhoneMenuTop({
         </span>
       ))}
       <span className={railStyles.capacityReady}>
-        <b>{readyBeds}</b> {readyBeds === 1 ? "bed" : "beds"} ready now, {note}
+        <b>{readyWords.figure}</b> {readyWords.noun}, {note}
       </span>
     </>
   );

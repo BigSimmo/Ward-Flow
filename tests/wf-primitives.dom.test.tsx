@@ -322,7 +322,10 @@ describe("LiveChip", () => {
     await userEvent.click(screen.getByRole("button", { name: /pause demo updates$/ }));
     expect(onTogglePause).toHaveBeenCalledOnce();
     rerender(<LiveChip state="paused" onTogglePause={onTogglePause} />);
-    expect(screen.getByRole("button", { name: "Paused, pause demo updates" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^Paused since .*, pause demo updates$/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     rerender(<LiveChip state="stale" asAt={new Date("2026-10-07T10:26:00+08:00")} />);
     expect(screen.getByRole("status")).toHaveTextContent(/^Not updating since 10:26 am$/);
   });
@@ -341,7 +344,7 @@ describe("LiveChip", () => {
     rerender(<LiveChip state="offline" onHero />);
     expect(container.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Offline$/);
     rerender(<LiveChip state="paused" onHero />);
-    expect(container.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Paused$/);
+    expect(container.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Paused since \d{1,2}:\d{2} (am|pm)$/);
 
     // Phone: the chip keeps "Demo 10:42".
     const original = window.matchMedia;

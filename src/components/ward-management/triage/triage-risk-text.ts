@@ -9,7 +9,7 @@
  *   the summary reads. Only known headings count, in any case; any other "Word:" stays as text.
  * - Reviewed time: DD/MM/YYYY HH:MM on the Perth clock, a real date, never in the future.
  */
-import { perthCalendarDay, perthClock24, perthMidnight } from "../ward-clock";
+import { formatInstant, minuteOfDayFromClockText, perthCalendarDay, perthClock24, perthMidnight } from "../ward-clock";
 import { GUIDES, MSE, MSE_VS, type GuideGroup } from "./triage-risk-data";
 
 const NOT_ASSESSED = "Not assessed";
@@ -297,20 +297,35 @@ export function expandShortcut(
 export type ReviewTimeCheck = { ok: boolean; message: string; future: boolean };
 
 /**
- * The reviewed time: DD/MM/YYYY HH:MM, a date and time that exist, and not in the future (a minute's
- * grace). `message` is the plain words to show; empty when there is nothing typed yet.
+ * A typed reviewed time, "DD/MM/YYYY" then a 24-hour or am/pm time ("09:42", "9:42 am"), as its
+ * parts. Null when it does not read as a date and time (D-254: every time box takes both).
+ */
+export function parseReviewStamp(text: string) {
+  const match = text.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\S.*)$/);
+  if (!match) return null;
+  const clock = minuteOfDayFromClockText(match[4]);
+  if (clock === undefined) return null;
+  const [day, month, year] = match.slice(1, 4).map(Number);
+  return { day, month, year, hour: Math.floor(clock / 60), minute: clock % 60 };
+}
+
+/**
+ * The reviewed time: DD/MM/YYYY and a time, 24-hour or am/pm, a date and time that exist, and not
+ * in the future (a minute's grace). `message` is the plain words to show; empty when there is
+ * nothing typed yet.
  */
 export function checkReviewTime(value: string, now: number): ReviewTimeCheck {
   const text = value.trim();
   if (!text) return { ok: false, message: "", future: false };
-  const match = text.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/);
-  if (!match) return { ok: false, message: "Use DD/MM/YYYY HH:MM, for example 06/11/2026 09:42.", future: false };
-  const [day, month, year, hour, minute] = match.slice(1).map(Number);
+  const parsed = parseReviewStamp(text);
+  if (!parsed)
+    return { ok: false, message: "Use DD/MM/YYYY and a time, for example 06/11/2026 9:42 am.", future: false };
+  const { day, month, year, hour, minute } = parsed;
   // Read on the Perth clock, whatever the device's zone (M18, 10 Nov 2026).
   const midnight = perthMidnight(year, month - 1, day);
   const read = perthCalendarDay(midnight);
-  if (hour > 23 || minute > 59 || read.day !== day || read.monthIndex !== month - 1 || read.year !== year)
-    return { ok: false, message: "That date or time does not exist. Use DD/MM/YYYY HH:MM.", future: false };
+  if (read.day !== day || read.monthIndex !== month - 1 || read.year !== year)
+    return { ok: false, message: "That date or time does not exist. Use DD/MM/YYYY and a time.", future: false };
   if (midnight.getTime() + (hour * 60 + minute) * 60_000 > now + 60_000)
     return { ok: false, message: "That time is in the future. Enter when you reviewed.", future: true };
   return { ok: true, message: "", future: false };
@@ -327,7 +342,15 @@ export function perthWallClockDate(moment: number): Date {
   return new Date(day.year, day.monthIndex, day.day, hour, minute);
 }
 
-/** Now, as a reviewed time on the Perth clock: DD/MM/YYYY HH:MM, whatever the device's zone (M18). */
+/** Now, as a reviewed time on the Perth clock, "DD/MM/YYYY 9:42 am", whatever the device's zone (M18). */
+export function reviewTimeText(date: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  const perth = perthCalendarDay(date);
+  const [hour = 0, minute = 0] = perthClock24(date).split(":").map(Number);
+  return `${two(perth.day)}/${two(perth.monthIndex + 1)}/${perth.year} ${formatInstant(hour * 60 + minute)}`;
+}
+
+/** Now, as a stored 24-hour stamp on the Perth clock: DD/MM/YYYY HH:MM (the signed entry, M18). */
 export function reviewTimeStamp(date: Date): string {
   const two = (n: number) => String(n).padStart(2, "0");
   const perth = perthCalendarDay(date);

@@ -70,6 +70,12 @@ export const DISCHARGES_HELD_UP_NAV_NOUN = "held up due by tomorrow";
 
 export type WardNavCount = {
   value: number;
+  /**
+   * G6 (30 Nov 2026 friction review): true when the figure could not be worked out because the data it
+   * reads has not loaded (no wards at all), so `value` is 0 only by default. A screen says "unknown"
+   * and never prints that 0, which a coordinator would read as "no beds ready".
+   */
+  unknown?: boolean;
   /** What the number counts, in words. Becomes part of the link's accessible name. */
   noun: string;
   /**
@@ -97,6 +103,16 @@ export type WardNavCount = {
  * Counts keyed by the id the sidebar already renders, so a destination and its number are joined
  * by the id in `ward-nav.ts` rather than by a second hand-written list of labels.
  */
+/**
+ * G6: the beds-ready figure and noun for a ready count, in words. A count that is unknown (no wards
+ * loaded) reads "Unknown" beside "bed count", never "0 beds ready now".
+ */
+export function readyBedsWords(count: Pick<WardNavCount, "value" | "unknown"> | undefined, fallback: number) {
+  if (count?.unknown === true) return { figure: "Unknown", noun: "bed count", known: false as const };
+  const value = count?.value ?? fallback;
+  return { figure: String(value), noun: `${value === 1 ? "bed" : "beds"} ready now`, known: true as const };
+}
+
 export type WardNavCounts = Partial<Record<WardMode | WardNavId, WardNavCount>>;
 
 export type WardNavCountInput = {
@@ -224,6 +240,8 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
     capacity: {
       value: readyWards.reduce((sum, ward) => sum + ward.ready, 0),
       noun: "beds ready now",
+      // G6: no wards at all means the ward list has not loaded, not that no bed is ready.
+      ...(units.length === 0 ? { unknown: true } : {}),
       urgent: false,
       readyWards,
     },

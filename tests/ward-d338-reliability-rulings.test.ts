@@ -72,9 +72,21 @@ describe("D-338 item 4: Needs a decision", () => {
     expect(isOverdue(r, RAISED + NEEDS_DECISION_AFTER_MINUTES), "still counted in the overdue tally").toBe(true);
   });
 
-  it("stops once triage has stopped the clock", () => {
+  it("is not stopped by triage: it counts from the referral time until any ward answers (5 Dec 2026)", () => {
     const triaged = { ...referral(1), triagedAt: RAISED + 30 };
-    expect(referralNeedsDecision(triaged, RAISED + 10 * NEEDS_DECISION_AFTER_MINUTES)).toBe(false);
+    expect(referralNeedsDecision(triaged, RAISED + NEEDS_DECISION_AFTER_MINUTES - 1)).toBe(false);
+    expect(referralNeedsDecision(triaged, RAISED + NEEDS_DECISION_AFTER_MINUTES)).toBe(true);
+    expect(getReferralPriority(triaged, RAISED + NEEDS_DECISION_AFTER_MINUTES)).toBe("needs_decision");
+  });
+
+  it("stops once any ward has answered, accepting or declining", () => {
+    const base = referral(1);
+    const answered = (state: "accepted" | "declined") => ({
+      ...base,
+      destinations: [{ ...base.destinations[0]!, state }, ...base.destinations.slice(1)],
+    });
+    for (const state of ["accepted", "declined"] as const)
+      expect(referralNeedsDecision(answered(state) as never, RAISED + 10 * NEEDS_DECISION_AFTER_MINUTES)).toBe(false);
   });
 });
 

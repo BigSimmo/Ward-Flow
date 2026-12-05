@@ -5,6 +5,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { bedHintFor } from "@/components/ward-management/reports/downtime-pack-screen";
+
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
     <a href={href} {...rest}>
@@ -267,6 +269,13 @@ describe("WardDowntimePackLine (fix plan item 9)", () => {
     expect(screen.getByTestId(`ward-downtime-phone-bed-${first.bedNumber}`).textContent).toContain(
       first.person || first.state,
     );
+  });
+
+  it("promises a bed list only for wards that have one (D-346, 5 Dec 2026 audit)", () => {
+    const withList = { bedList: [{}] };
+    expect(bedHintFor([withList, withList])).toBe("Tap a ward to see who is in each bed.");
+    expect(bedHintFor([withList, {}])).toMatch(/Wards with a bed list also show who is in each bed/u);
+    expect(bedHintFor([withList, { bedList: [] }])).not.toBe("Tap a ward to see who is in each bed.");
   });
 
   it("stays off the pack's own screen, which still follows the schedule", () => {

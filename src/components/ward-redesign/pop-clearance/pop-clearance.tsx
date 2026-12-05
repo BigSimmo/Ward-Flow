@@ -4,6 +4,7 @@
 // `patients/patient-now-screen.tsx` (`showClearanceModal`), with its state, its save hook
 // (`usePatientFormSave`) and its dispatch, redesigned on the kit Dialog over the patient record.
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
@@ -58,7 +59,7 @@ function usePatientFormSave(scope: string) {
       else
         setError({
           scope: submittedScope,
-          message: outcome?.message ?? SAVE_NOT_CONFIRMED,
+          message: outcome?.message ? refusalReasonText(outcome.message) : SAVE_NOT_CONFIRMED,
         });
     };
     try {

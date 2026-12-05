@@ -23,6 +23,7 @@ import {
   stepUndoFor,
   undoRoleRefusal,
   undoWindowRefusal,
+  withdrawnNotice,
   withoutUndoRecord,
 } from "./ward-undo";
 import { type Admission, bedIsOccupied } from "@/components/ward-management/ward-admissions";
@@ -147,7 +148,11 @@ export function reduceUndoEvent(
       decision.reasonCode = "none";
       return {
         ...restored,
-        notices: restored.notices.filter((notice) => !(raised.has(notice.id) && notice.raisedAt === record.at)),
+        notices: restored.notices.flatMap((notice) => {
+          if (!(raised.has(notice.id) && notice.raisedAt === record.at)) return [notice];
+          const kept = withdrawnNotice(notice);
+          return kept ? [kept] : [];
+        }),
         undoRecords: withoutUndoRecord(state.undoRecords, record),
       };
     }

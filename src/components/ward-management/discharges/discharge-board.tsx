@@ -1,5 +1,6 @@
 "use client";
 
+import { DischargeGoalNote } from "./discharge-goal-note";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { WardPeekButton } from "@/components/ward-management/board/ward-peek";
 import { useState } from "react";
@@ -1060,6 +1061,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               {/* Thread C mock-up: Export moved into the hero's Share chip with Copy counts and Print. */}
             </header>
             {isPhone ? null : <DischargeFilterCard s={s} bare />}
+            {population === "records" && guarded.status === "denied" ? null : (
+              <DischargeGoalNote recorded={recorded} now={now} days={RECORDED_DAYS} />
+            )}
             <div
               ref={listRef}
               className={pageStyles.listBody}

@@ -944,6 +944,19 @@
   cursor: pointer;
 }
 
+.previewButton {
+  align-self: start;
+  min-height: var(--wf-h-sm);
+  padding: 0 var(--wf-s-2);
+  border: 0;
+  background: none;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-13) / 18px var(--wf-font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .drop > span {
   display: flex;
   flex-direction: column;

@@ -179,15 +179,14 @@ export function PersonPanel({
       open
       onClose={onClose}
       title={patient.formalName}
-      subtitle={
-        <span data-testid="delays-panel-sub">
-          <span className={styles.num}>{patient.umrn}</span>
-          {[originLabel(movement), catchmentName(row.origin)]
-            .filter(Boolean)
-            .map((part) => ` · ${part}`)
-            .join("")}
-        </span>
-      }
+      // Look-check (5 Dec 2026): one part per fact, so a long origin ("St John of God Midland Emergency
+      // Department") moves to the next line whole instead of being cut off at the sheet's edge.
+      subtitle={[
+        <span key="umrn" className={styles.num} data-testid="delays-panel-sub">
+          {patient.umrn}
+        </span>,
+        ...[originLabel(movement), catchmentName(row.origin)].filter(Boolean),
+      ]}
       tag={
         <span className={polish.pTier}>
           <TierTile tier={movement.urgency} label={urgencyTierLabel(movement.urgency)} />

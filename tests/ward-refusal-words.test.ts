@@ -70,3 +70,10 @@ describe("gate refusals on screen", () => {
     expect(said).not.toMatch(/gate|security/u);
   });
 });
+
+describe("a referral sent twice", () => {
+  it("is refused in plain words, never as a submission id", () => {
+    const said = refusalReasonText("RECEIVE_REFERRAL submission id must be a unique opaque UUID");
+    expect(said).toBe("This referral was already sent. Check the Referrals board.");
+  });
+});

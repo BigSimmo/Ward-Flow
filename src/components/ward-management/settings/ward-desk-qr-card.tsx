@@ -7,6 +7,7 @@
  * screen after the normal sign-in. No token, code or patient detail is ever in it.
  */
 
+import { PRINT_FOOT_PROTOTYPE_SENTENCE } from "@/components/ward-management/ward-print-marks";
 import { useEffect, useSyncExternalStore } from "react";
 import { Printer, QrCode } from "lucide-react";
 
@@ -161,7 +162,7 @@ function DeskQrPaper({ printing }: { printing: Printing }) {
       <p className={styles.url} data-testid="ward-desk-qr-url">
         {url}
       </p>
-      <p className={styles.foot}>BedChart prototype. Synthetic data only.</p>
+      <p className={styles.foot}>{PRINT_FOOT_PROTOTYPE_SENTENCE}</p>
     </article>
   );
 }

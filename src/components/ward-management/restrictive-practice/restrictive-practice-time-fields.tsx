@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DateField, Field } from "@/components/wf";
+import { Checkbox, DateField, Field } from "@/components/wf";
 import {
   formatClock24,
   MINUTES_PER_DAY,
@@ -98,14 +98,11 @@ export function RestrictivePracticeDateFields({
         />
       </Field>
       {time.late ? (
-        <label>
-          <input
-            type="checkbox"
-            checked={time.confirmed}
-            onChange={(event) => time.setConfirmed(event.target.checked)}
-          />{" "}
-          {LATE_POST_DOWNTIME_LABEL}
-        </label>
+        <Checkbox
+          label={LATE_POST_DOWNTIME_LABEL}
+          checked={time.confirmed}
+          onChange={(event) => time.setConfirmed(event.target.checked)}
+        />
       ) : null}
     </>
   );

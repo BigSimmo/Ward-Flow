@@ -101,6 +101,7 @@ export const commandFieldSchemas = {
     movementId: text,
     provider: text,
     escortRequired: flag,
+    bedStillHeldConfirmed: flag.optional(),
     escortType: text.optional(),
     actingUnitId: text.optional(),
     actingPlaceId: text.optional(),
@@ -299,6 +300,11 @@ export const commandFieldSchemas = {
     unitId: text,
     actingUnitId: text.optional(),
     cancel: flag.optional(),
+  }),
+  MARK_STAY_ESCALATED: z.looseObject({
+    actingUnitId: text.optional(),
+    admissionId: text,
+    escalatedTo: z.enum(["bed_manager", "executive", "coordinator"]),
   }),
   MARK_WEEKEND_DISCHARGE_REVIEWED: z.looseObject({
     actingUnitId: text.optional(),

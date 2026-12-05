@@ -5,7 +5,7 @@ import type { Instant } from "./ward-clock";
 import { formatInstant } from "./ward-clock";
 import type { RecordedBedPull } from "./ward-command-metadata";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "./ward-flow-roles";
-import type { Movement } from "./ward-model";
+import type { Movement, Referral, Unit } from "./ward-model";
 import { PULL_FORM_FIELDS, type PullFormField } from "./ward-model-movement-parts";
 import { UNDO_WINDOW_MINUTES } from "./ward-operational-defaults";
 import { refusalLine } from "./ward-refusal-words";
@@ -153,4 +153,49 @@ export function pullStillUndoable(movements: readonly Movement[], pulled: Pulled
   const movement = pulledMovement(movements, pulled);
   // A shared save not yet in the state keeps the row; it is checked again when Undo is pressed.
   return movement === undefined || pullStageIndex(movement, pulled) !== undefined;
+}
+
+/**
+ * MECH-10 (30 Nov 2026): a page that was reloaded has lost its kept rows, though the pull's Undo
+ * window may still be open. This rebuilds them from the journeys themselves: a journey whose last
+ * step is a pull by this desk, inside the window, with its referral and ward still on the board.
+ * No new element: the row is the one a fresh pull keeps, with the same "Undo pull · until HH:MM".
+ * `desk` is the desk rule for the ward that accepted (`acceptedPullDesk`); a desk that may not pull
+ * there, or that is not the desk that pulled, is offered nothing.
+ */
+export function restoredPulledBeds(input: {
+  movements: readonly Movement[];
+  referrals: readonly Referral[];
+  units: readonly Pick<Unit, "id" | "name">[];
+  now: Instant;
+  nameOf: (referral: Referral) => string;
+  desk: (unitId: string) => { role: PullDesk; actingUnitId?: string } | { refusal: string };
+}): PulledBed[] {
+  const restored: PulledBed[] = [];
+  for (const movement of input.movements) {
+    const stageIndex = movement.stageChanges.length - 1;
+    const last = movement.stageChanges[stageIndex];
+    const unitId = movement.acceptedUnitId;
+    if (movement.closure || movement.stage !== "pulled" || last?.to !== "pulled" || unitId === undefined) continue;
+    if (last.at > input.now || input.now > last.at + UNDO_WINDOW_MINUTES) continue;
+    const referral = input.referrals.find((candidate) => candidate.id === movement.referralId);
+    const unit = input.units.find((candidate) => candidate.id === unitId);
+    if (!referral || !unit) continue;
+    const desk = input.desk(unitId);
+    if ("refusal" in desk || desk.role !== last.by) continue;
+    // A one-tap pull opens its journey in the same step, so its Undo ends that journey too (D-262).
+    const startedJourney = stageIndex === 0 && movement.openedAt === last.at && movement.unwinds.length === 0;
+    restored.push({
+      movementId: movement.id,
+      unitId,
+      stageIndex,
+      at: last.at,
+      entry: { referral, unitId, unitName: unit.name, movementId: movement.id, startsJourney: true },
+      name: input.nameOf(referral),
+      desk: desk.role,
+      ...(desk.actingUnitId === undefined ? {} : { actingUnitId: desk.actingUnitId }),
+      ...(startedJourney ? { startedJourney: true as const } : {}),
+    });
+  }
+  return restored;
 }

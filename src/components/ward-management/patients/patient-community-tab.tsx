@@ -368,6 +368,9 @@ export function PatientCommunityTab({
   // D-332 item 13: the form's end time, typed as on a continuation ("Expiry written on paper").
   // Optional; when typed it must be a real time later than now. Never calculated (D-70, D-93).
   const [ctoEnd, setCtoEnd] = useState("");
+  // The typed end time belongs to the order just recorded: once one is in force the box is cleared, so
+  // after "Record ended" it does not come back with an old past time and a disabled button.
+  if (order !== undefined && ctoEnd !== "") setCtoEnd("");
   const ctoEndDate = ctoEnd ? perthDateTimeLocal(ctoEnd) : undefined;
   const ctoEndAt = ctoEndDate && flow?.dayZero ? (ctoEndDate.getTime() - flow.dayZero.getTime()) / 60_000 : undefined;
   const ctoEndProblem =
@@ -595,10 +598,18 @@ export function PatientCommunityTab({
                     None in force
                   </p>
                   {patient && recordCtoUnavailable === undefined ? (
-                    <label className={styles.quiet}>
-                      End time on the form, if written (optional)
-                      <DateTimeField label="End time" value={ctoEnd} onValueChange={setCtoEnd} />
-                    </label>
+                    // A label tied to the date box by `htmlFor`, not wrapped round both boxes: a wrapping
+                    // label read the time box's own name into the date box's, so a screen reader said
+                    // "End time" twice (5 Dec 2026 audit).
+                    <div className={styles.quiet}>
+                      <label htmlFor="patient-community-cto-end">End time on the form, if written (optional)</label>
+                      <DateTimeField
+                        id="patient-community-cto-end"
+                        label="End"
+                        value={ctoEnd}
+                        onValueChange={setCtoEnd}
+                      />
+                    </div>
                   ) : null}
                 </>
               )}

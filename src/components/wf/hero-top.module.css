@@ -949,6 +949,22 @@ a.cellBody {
     border-left: 0;
   }
 
+  /* A band that asks to fit: cells wrap onto rows, no hairlines, instead of a sideways scroll (look-check, 5 Dec 2026). */
+  .cells[data-fit-phone] {
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .cells[data-fit-phone] .cellBody {
+    padding: 0;
+    border-left: 0;
+  }
+
   /* Only the Show more cell is a 40px control; the time rows keep their own line. */
   .cells[data-variant="wrap"] span.cellBody {
     min-height: 0;

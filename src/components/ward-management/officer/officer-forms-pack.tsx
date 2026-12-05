@@ -3,12 +3,14 @@
 import { useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { FileUp, Upload } from "lucide-react";
 
-import { Button, Dialog, Icon, StatusGlyph } from "@/components/wf";
+import { Button, Dialog, Icon, StateLine, StatusGlyph } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import type { Movement, MovementUploadedForm } from "@/components/ward-management/ward-model";
 import { uploadedFileLabel, uploadedFileTypeOf } from "@/components/ward-management/ward-uploaded-file";
+import { checkChosenFile } from "@/components/ward-management/ward-file-check";
+import { FilePreviewButton } from "@/components/ward-management/ward-file-preview";
 import { formTitleForCode } from "@/lib/form-register";
 import {
   PACK_SLOT_PATTERN,
@@ -27,7 +29,7 @@ import styles from "./officer.module.css";
 
 /**
  * THE TRANSPORT FORMS PACK (Josh, 9 Oct 2026, Transport page A). A transfer needs one of Form 1A,
- * 1B or 3D, plus a transport order (Form 4A; the paperwork rule also accepts 4C), plus a risk assessment. Each slot is read from the movement's own
+ * 1B, 3B, 3D or 6A, plus a transport order (Form 4A; the paperwork rule also accepts 4C), plus a risk assessment. Each slot is read from the movement's own
  * `uploadedForms`, matched on the recorded form name, so the pack shows only what the record holds.
  * Uploading reuses `UPLOAD_PATIENT_FORM`: the file name and size are recorded, never its contents.
  * Sending the pack to a transport officer has no event yet, so it is a Preview control.
@@ -37,7 +39,12 @@ export type { PackSlotKey };
 type PackSlot = { key: PackSlotKey; label: string; codes: string[]; hint: string };
 
 export const PACK_SLOTS: PackSlot[] = [
-  { key: "legal", label: "Referral or order", codes: ["1A", "1B", "3D"], hint: "Form 1A, 1B or 3D" },
+  {
+    key: "legal",
+    label: "Referral or order",
+    codes: ["1A", "1B", "3B", "3D", "6A"],
+    hint: "Form 1A, 1B, 3B, 3D or 6A",
+  },
   // D-187 item 7: the slot itself stays open (it uploads a Form 4A), but the check that reads it is the
   // one paperwork rule, which also accepts a Form 4C and is not signed (D-189 item 8(b)).
   { key: "order", label: "Transport order", codes: ["4A"], hint: `Form 4A · ${TRANSPORT_PAPERWORK_STATUS_WORDS}` },
@@ -95,7 +102,7 @@ function bookedLegalCode(movement: Movement): string | undefined {
 
 /**
  * Finding 232 (27 Oct 2026): with no code in the booking, the legal slot opens on the movement's
- * recorded form when it is a 1A, 1B or 3D. The officer still confirms it by choosing the file.
+ * recorded form when it is a 1A, 1B, 3B, 3D or 6A. The officer still confirms it by choosing the file.
  */
 function recordedLegalCode(movement: Movement): string | undefined {
   // Audit H4: a form recorded as ended does not open the slot.
@@ -193,6 +200,8 @@ function PackUploadDialog({
   const save = useWardFormSave(`officer-pack-${movement.id}-${slot.key}`);
   const [code, setCode] = useState<string | undefined>(slot.codes.length === 1 ? slot.codes[0] : initialCode);
   const [file, setFile] = useState<{ name: string; size: number; type: string } | null>(null);
+  const [chosen, setChosen] = useState<File | null>(null);
+  const [fileProblem, setFileProblem] = useState<string | null>(null);
   const needsCode = slot.codes.length > 1;
   // Arrow keys move the choice within the radio group, which keeps a single Tab stop.
   const moveCode = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -267,7 +276,7 @@ function PackUploadDialog({
               ? file.size === 0
                 ? "Empty file"
                 : `${Math.max(1, Math.round(file.size / 1024))} KB`
-              : "PDF or photo of the signed form"}
+              : "PDF or photo of the signed form, up to 2 MB"}
           </span>
         </span>
         <input
@@ -275,11 +284,39 @@ function PackUploadDialog({
           accept=".pdf,.jpg,.jpeg,.png"
           aria-label="Form file"
           onChange={(event) => {
-            const chosen = event.target.files?.[0];
-            setFile(chosen ? { name: chosen.name, size: chosen.size, type: chosen.type } : null);
+            const input = event.target;
+            const next = input.files?.[0];
+            setFileProblem(null);
+            if (!next) {
+              setFile(null);
+              setChosen(null);
+              return;
+            }
+            // C15: an empty file reads as empty, and the pack says why it waits.
+            if (next.size === 0) {
+              setFile({ name: next.name, size: 0, type: next.type });
+              setChosen(null);
+              return;
+            }
+            // The type is read from the file's first bytes, and the size is held to 2 MB.
+            void checkChosenFile(next).then((checked) => {
+              if (!checked.ok) {
+                setFileProblem(checked.message);
+                setFile(null);
+                setChosen(null);
+                input.value = "";
+                return;
+              }
+              setFile({ name: next.name, size: next.size, type: next.type });
+              setChosen(next);
+            });
           }}
         />
       </label>
+      {fileProblem ? (
+        <StateLine kind="error" compact title={fileProblem} data-testid="ward-officer-pack-file-problem" />
+      ) : null}
+      {chosen ? <FilePreviewButton className={styles.previewButton} getBlob={() => chosen} /> : null}
       <p className={styles.modalLead}>
         Records the file type and size on this job. The file name and contents are not stored.
       </p>

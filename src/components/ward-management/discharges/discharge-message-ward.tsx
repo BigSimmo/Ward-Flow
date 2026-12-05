@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useState } from "react";
 import { Check, MessageSquare } from "lucide-react";
 import { Button, Menu, requestConfirm, useOptionalToast } from "@/components/wf";
@@ -126,7 +127,11 @@ export function DischargeMessageWard({
     toast?.push(
       result.ok
         ? { tone: "success", title: `Sent to ${wardName}`, body: ask.label }
-        : { tone: "warning", title: "Not sent", body: result.message ?? "Try again in a moment." },
+        : {
+            tone: "warning",
+            title: "Not sent",
+            body: result.message ? refusalReasonText(result.message) : "Try again in a moment.",
+          },
     );
   };
   return (
@@ -230,7 +235,11 @@ export function useAskOverdueWards({
             title: `Asked ${pending.length} ${pending.length === 1 ? "ward" : "wards"}. It shows on their screen for ${ASK_WARDS_WINDOW_TEXT}.`,
             body: listNames(names),
           }
-        : { tone: "warning", title: "Not sent", body: result.message ?? "Try again in a moment." },
+        : {
+            tone: "warning",
+            title: "Not sent",
+            body: result.message ? refusalReasonText(result.message) : "Try again in a moment.",
+          },
     );
   };
   return {

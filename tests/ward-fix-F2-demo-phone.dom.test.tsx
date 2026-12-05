@@ -39,3 +39,13 @@ describe("the shared demo phone control", () => {
     expect(await screen.findByText("Not copied. Select the number instead.")).toBeInTheDocument();
   });
 });
+
+describe("the sample marker on an invented number (G15)", () => {
+  it("marks every demo number as sample data, with the full words for a screen reader", () => {
+    const { container } = render(<DemoPhoneNumber number="08 5550 2001" who="the referrer" />);
+    const mark = container.querySelector("[data-wf-synthetic-mark]");
+    expect(mark).toHaveTextContent("Sample");
+    expect(mark).toHaveTextContent("Synthetic data, not a medical record");
+    expect(mark?.getAttribute("title")).toBe("Synthetic data, not a medical record");
+  });
+});

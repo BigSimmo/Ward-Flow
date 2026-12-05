@@ -14,11 +14,14 @@ import { undoWindowEnds, undoWindowUntil, untilToastTitle } from "./ward-undo-un
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { roleLimitReason } from "@/components/ward-management/ward-role-permissions";
 import {
+  PHONE_ALERT_NOT_RECALLED,
   UNDO_STEP_TYPES,
   stepUndoFor,
+  undoRaisedNotices,
   undoRecordSeqFor,
   type UndoStepType,
 } from "@/components/ward-management/ward-undo";
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
 import {
   noteJourneyUndoToast,
@@ -255,7 +258,7 @@ export function useUndoableStep({
         const said =
           pending.outcome.status === "refused"
             ? (undoRefusalWords(pending, pending.outcome.message) ??
-              `Not recorded: ${namedRefusal(pending.who, sayRefusal ? sayRefusal(pending.outcome.message ?? "The action was refused.") : (pending.outcome.message ?? "The action was refused."))}`)
+              `Not recorded: ${namedRefusal(pending.who, (sayRefusal ?? refusalReasonText)(pending.outcome.message ?? "The action was refused."))}`)
             : (pending.outcome.message ?? SAVE_NOT_CONFIRMED);
         if (sink) noteUndoRefusal(pending, sink.push({ tone: "warning", title: said }));
         else onMessage?.(said, "warning");
@@ -265,7 +268,7 @@ export function useUndoableStep({
         if (pending.refusalShownInline) continue;
         const said =
           undoRefusalWords(pending, refused.reason) ??
-          `Not recorded: ${namedRefusal(pending.who, sayRefusal ? sayRefusal(refused.reason) : refused.reason)}. Nothing was changed.`;
+          `Not recorded: ${namedRefusal(pending.who, (sayRefusal ?? refusalReasonText)(refused.reason))}. Nothing was changed.`;
         if (sink) noteUndoRefusal(pending, sink.push({ tone: "warning", title: said }));
         else onMessage?.(said, "warning");
         continue;
@@ -321,6 +324,14 @@ export function useUndoableStep({
               // (shared design parts item 4): as one clock time, "Bed pulled · Undo until 14:47".
               // Audit four #10: every Undo toast names its person, "<Act> for <person>".
               title: stepToastTitle(pending.success, pending.who),
+              // R7: a step that raised notices may have sent a phone alert, which Undo cannot recall.
+              ...(undoRaisedNotices(
+                pending.outcome ? pending.outcome.undoRecords : undoRecords,
+                undoType,
+                watch.subjectId,
+              )
+                ? { body: PHONE_ALERT_NOT_RECALLED }
+                : {}),
               undo: {
                 until: undoWindowUntil(undoAt),
                 durationMs: pending.undoToastMs ?? UNDO_WINDOW_TOAST_MS,
@@ -502,7 +513,7 @@ export function useUndoableStep({
         tone: "warning",
         title:
           outcome.status === "refused"
-            ? (undoRefusalWords(pending, reason) ?? `Not recorded: ${sayRefusal ? sayRefusal(reason) : reason}`)
+            ? (undoRefusalWords(pending, reason) ?? `Not recorded: ${(sayRefusal ?? refusalReasonText)(reason)}`)
             : (outcome.message ?? SAVE_NOT_CONFIRMED),
       }),
     );

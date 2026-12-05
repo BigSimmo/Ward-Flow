@@ -91,6 +91,8 @@ test("M6: omitted-unitId handover sign-off fingerprints pre-injection so retries
     workspaceId: WORKSPACE_ID,
     engine,
     clock: () => new Date(BASE_AT),
+    // This test's scripted database answers only the save's own queries, so no background board warm-up.
+    warmAfterSave: false,
   });
   const viewFor = (unitIds) => ({
     status: "ok",

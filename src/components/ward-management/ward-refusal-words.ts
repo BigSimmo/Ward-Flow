@@ -16,6 +16,8 @@ const CODE_NAME = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/;
 const FIELD_NAME = /\b[a-z]+[A-Z][A-Za-z0-9]*\b/;
 /** The event type the engine puts at the start of many reasons. */
 const LEADING_CODE = /^\s*[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b[\s:]*/;
+/** Developer wording that no desk should read: "requires a finite current time", "valid byte size". */
+const DEVELOPER_WORDS = /\b(?:non-?finite|finite|byte size|instant)\b/i;
 /** A save that lost a race: "is stale: expected revision 4, current 5". */
 const STALE = /\bis stale\b|\bexpected revision\b/i;
 
@@ -55,6 +57,11 @@ const OPEN_BED_REQUEST_LINE = refusalLine(
  * "could not record this change". Add a pattern here when a desk can meet the refusal.
  */
 const SPECIFIC_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
+  // MECH-7 (30 Nov 2026): a referral sent twice makes one record, and the sender must not retype it.
+  [
+    /RECEIVE_REFERRAL submission id must be a unique opaque UUID/u,
+    refusalLine("This referral was already sent", "Check the Referrals board"),
+  ],
   [/This person already has an open bed request/u, OPEN_BED_REQUEST_LINE],
   [
     /transport job booked; cancel it \(CANCEL_TRANSPORT\) before releasing the pull/u,
@@ -125,7 +132,8 @@ export function refusalReasonText(reason: string): string {
   if (specific) return specific;
   if (STALE.test(reason)) return REFUSAL_CHANGED_FIRST;
   const rest = reason.replace(LEADING_CODE, "");
-  if (rest.trim() === "" || CODE_NAME.test(rest) || FIELD_NAME.test(rest)) return REFUSAL_NOT_RECORDABLE;
+  if (rest.trim() === "" || CODE_NAME.test(rest) || FIELD_NAME.test(rest) || DEVELOPER_WORDS.test(rest))
+    return REFUSAL_NOT_RECORDABLE;
   return rest;
 }
 

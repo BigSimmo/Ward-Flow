@@ -107,6 +107,9 @@ const SIGNED_BY_JOSH_9_NOV = { status: "signed", signedBy: "Josh (product owner)
 const SIGNED_BY_JOSH_10_NOV = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-11-10" } as const;
 
 /** Josh ruled the 48 hour no-expected-date prompt on 1 Dec 2026 (D-339 item 4). */
+/** Josh approved the clinical extras built from the 1 Dec practice audit on 4 Dec 2026, with the audit's figures. */
+const SIGNED_BY_JOSH_4_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-04" } as const;
+
 const SIGNED_BY_JOSH_1_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-01" } as const;
 
 /**
@@ -579,6 +582,22 @@ export const CLINICAL_VALUES = {
     group: "Discharge, leave and absence",
     value: 48,
     unit: "hours",
+  },
+  passedDateNotAPlan: {
+    // 17d (Josh, 4 Dec 2026): the audit's figure. A prompt only, never a block.
+    ...SIGNED_BY_JOSH_4_DEC,
+    name: "Passed expected discharge date counted as no plan, after",
+    group: "Discharge, leave and absence",
+    value: 24,
+    unit: "hours",
+  },
+  longStayBand: {
+    // 22a (Josh, 4 Dec 2026): the audit's 21-day line. WA's own definition is unconfirmed. Display only.
+    ...SIGNED_BY_JOSH_4_DEC,
+    name: "Long-stay band, stay of at least",
+    group: "Discharge, leave and absence",
+    value: 21,
+    unit: "days",
   },
   delayedDischargeEscalation: {
     ...SIGNED_BY_JOSH_16_OCT,

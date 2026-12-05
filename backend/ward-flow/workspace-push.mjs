@@ -43,13 +43,13 @@ export function createPushDelivery({
    * builds it: a nurse in charge's own ward plus any ward cover that account holds, so night cover
    * reaches their phone too. Cover held as its own desk is never widened by other cover.
    */
-  async function deskAccesses(client, desks, at) {
+  async function deskAccesses(client, desks, at, withoutCover = null) {
     const holders = [...new Set(desks.filter((d) => d.role === "ward" && d.kind !== "cover").map((d) => d.actor_id))];
     const covers = new Map();
     if (holders.length) {
       const { rows } = await client.query(
-        `SELECT actor_id, role, scope FROM ward_flow.memberships WHERE workspace_id=$1 AND kind='cover' AND role='ward' AND revoked_at IS NULL AND expires_at > $2 AND granted_at > $2::timestamptz - ${MAX_TERM} AND actor_id = ANY($3::uuid[])`,
-        [workspaceId, at, holders],
+        `SELECT actor_id, role, scope FROM ward_flow.memberships WHERE workspace_id=$1 AND kind='cover' AND role='ward' AND revoked_at IS NULL AND expires_at > $2 AND granted_at > $2::timestamptz - ${MAX_TERM} AND actor_id = ANY($3::uuid[])${withoutCover ? " AND id <> $4::uuid" : ""}`,
+        [workspaceId, at, holders, ...(withoutCover ? [withoutCover] : [])],
       );
       for (const row of rows) {
         const cover = engine.parseAccess(row.role, row.scope);
@@ -95,25 +95,44 @@ export function createPushDelivery({
         ? stored.rows[0].item_ids
         : engine.actNowAlerts(before, at).map((alert) => alert.id);
     const fresh = freshAlerts(previous, current);
-    if (!fresh.length) return false;
     const byRole = (await schemaVersion()) >= ACCESS_COVER_MIGRATION;
+    // L17-5: a desk's place can grow with no new red row network-wide (a movement moves into its
+    // ward), so a role-held desk is still checked. A reset world starts a new baseline, and a sweep
+    // (the same world as `before`) cannot change any place, so neither needs the desk pass.
+    const placeMayChange = byRole && !reset && before !== world;
+    if (!fresh.length && !placeMayChange) return false;
     // An item that left and came back red is announced again, as the open-tab notifier does.
-    const queued = await client.query(
-      `INSERT INTO ward_flow.push_deliveries(subscription_id, item_id) SELECT s.id, item FROM ward_flow.push_subscriptions s CROSS JOIN unnest($4::text[]) AS item WHERE s.workspace_id=$1 AND s.data_mode='prototype' AND s.revoked_at IS NULL${byRole ? " AND s.membership_id IS NULL" : ""} AND s.actor_id = ANY($2::uuid[]) AND ($3::uuid IS NULL OR s.actor_id <> $3::uuid) ON CONFLICT (subscription_id, item_id) DO UPDATE SET status='pending', attempts=0, last_attempt_at=NULL`,
-      // A bootstrap coordinator hears act-now rows only, never an officer's or a team's updates.
-      [
-        workspaceId,
-        push.coordinatorIds,
-        excludeActorId,
-        fresh.filter((alert) => alert.kind === "act-now").map((alert) => alert.id),
-      ],
-    );
+    const queued = !fresh.length
+      ? { rowCount: 0 }
+      : await client.query(
+          `INSERT INTO ward_flow.push_deliveries(subscription_id, item_id) SELECT s.id, item FROM ward_flow.push_subscriptions s CROSS JOIN unnest($4::text[]) AS item WHERE s.workspace_id=$1 AND s.data_mode='prototype' AND s.revoked_at IS NULL${byRole ? " AND s.membership_id IS NULL" : ""} AND s.actor_id = ANY($2::uuid[]) AND ($3::uuid IS NULL OR s.actor_id <> $3::uuid) ON CONFLICT (subscription_id, item_id) DO UPDATE SET status='pending', attempts=0, last_attempt_at=NULL`,
+          // A bootstrap coordinator hears act-now rows only, never an officer's or a team's updates.
+          [
+            workspaceId,
+            push.coordinatorIds,
+            excludeActorId,
+            fresh.filter((alert) => alert.kind === "act-now").map((alert) => alert.id),
+          ],
+        );
     let count = queued.rowCount;
     if (byRole) {
       // From 9, a device turned on from a desk held by membership hears that desk's own act-now
       // rows only: the fresh items its scoped workspace still shows. Desks are read a page at a
       // time, so none is ever left out, and each page's rows are queued in one statement.
       const freshIds = new Set(fresh.map((alert) => alert.id));
+      // L17-5: also the rows this desk's place did not hold at the last evaluation (scoped now minus
+      // scoped before, for the same access), so a row already red elsewhere that a movement carries
+      // into this ward, or that cover now reaches, is announced to the desk it newly belongs to.
+      const placeBefore = new Map();
+      const heldBefore = (access) => {
+        const key = JSON.stringify([access.role, access.scope]);
+        let held = placeBefore.get(key);
+        if (!held) {
+          held = new Set(engine.scopedActNowAlerts(before, access, at).map((alert) => alert.id));
+          placeBefore.set(key, held);
+        }
+        return held;
+      };
       let last = null;
       for (;;) {
         const { rows: desks } = await client.query(
@@ -127,8 +146,10 @@ export function createPushDelivery({
         for (const desk of desks) {
           const access = accesses.get(desk.id);
           if (!access) continue;
-          for (const alert of engine.scopedActNowAlerts(world, access, at))
-            if (freshIds.has(alert.id)) {
+          const scopedNow = engine.scopedActNowAlerts(world, access, at);
+          const held = placeMayChange && scopedNow.length ? heldBefore(access) : null;
+          for (const alert of scopedNow)
+            if (freshIds.has(alert.id) || (held && !held.has(alert.id))) {
               pairs.desks.push(desk.id);
               pairs.items.push(alert.id);
             }
@@ -145,6 +166,45 @@ export function createPushDelivery({
       }
     }
     return count > 0;
+  }
+  /**
+   * Inside the cover command's transaction, with the new cover already inserted: queues, for each
+   * device of the covering account, only the act-now rows the cover newly puts in that desk's place
+   * (scoped with the cover minus scoped without it), so an already red row on the covered ward
+   * reaches the desk that now covers it. Returns whether anything was queued.
+   */
+  async function queueCoverGrowth(client, world, coverId, actorId, at) {
+    if (!push || (await schemaVersion()) < ACCESS_COVER_MIGRATION) return false;
+    const { rows: desks } = await client.query(
+      `SELECT DISTINCT m.id, m.actor_id, m.role, m.scope, m.kind FROM ward_flow.push_subscriptions s JOIN ward_flow.memberships m ON m.id = s.membership_id WHERE s.workspace_id=$1 AND s.revoked_at IS NULL AND m.actor_id=$4 AND m.revoked_at IS NULL AND m.expires_at > $2 AND m.granted_at > $2::timestamptz - ${MAX_TERM} AND ${inUse("$3")}`,
+      [workspaceId, at, unusedBefore(at), actorId],
+    );
+    if (!desks.length) return false;
+    const now = await deskAccesses(client, desks, at);
+    const earlier = await deskAccesses(
+      client,
+      desks.filter((desk) => desk.id !== coverId),
+      at,
+      coverId,
+    );
+    const pairs = { desks: /** @type {string[]} */ ([]), items: /** @type {string[]} */ ([]) };
+    for (const desk of desks) {
+      const access = now.get(desk.id);
+      if (!access) continue;
+      const before = earlier.get(desk.id);
+      const held = new Set(before ? engine.scopedActNowAlerts(world, before, at).map((alert) => alert.id) : []);
+      for (const alert of engine.scopedActNowAlerts(world, access, at))
+        if (!held.has(alert.id)) {
+          pairs.desks.push(desk.id);
+          pairs.items.push(alert.id);
+        }
+    }
+    if (!pairs.desks.length) return false;
+    const queued = await client.query(
+      "INSERT INTO ward_flow.push_deliveries(subscription_id, item_id) SELECT s.id, p.item FROM unnest($2::uuid[], $3::text[]) AS p(desk, item) JOIN ward_flow.push_subscriptions s ON s.membership_id = p.desk WHERE s.workspace_id=$1 AND s.data_mode='prototype' AND s.revoked_at IS NULL ON CONFLICT (subscription_id, item_id) DO UPDATE SET status='pending', attempts=0, last_attempt_at=NULL",
+      [workspaceId, pairs.desks, pairs.items],
+    );
+    return queued.rowCount > 0;
   }
   /**
    * After commit, and from the sweep: send each device one notification for its due pending
@@ -393,7 +453,7 @@ export function createPushDelivery({
       log({ event: "ward_backend_push_delivery_unavailable", ...counts, ...errorFields(error) });
     }
   }
-  return { evaluatePush, deliver, deliverOnce };
+  return { evaluatePush, queueCoverGrowth, deliver, deliverOnce };
 }
 
 /** The store's phone alert subscription methods. */

@@ -16,6 +16,36 @@
 }
 
 /* The four lists, two by two on a laptop or larger, so the agenda fits about one screen. */
+/* C14-3: the last 24 hours as two figures above the lists. */
+.sinceStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--wf-s-1) var(--wf-s-4);
+  margin: 0 0 var(--wf-s-3);
+  padding: var(--wf-s-2) var(--wf-s-4);
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-sm);
+  background: var(--wf-surface-2);
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.sinceStrip strong {
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-16);
+  font-weight: 700;
+}
+
+.sinceLabel {
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .sections {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -202,7 +232,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: var(--wf-fs-15);
+  font-size: var(--wf-fs-16);
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--wf-ink-1);
@@ -545,11 +575,21 @@ html .groupFacet > [role="group"] {
   margin-inline-start: 0;
 }
 
-/* Page tops (9 Nov 2026): the place stays on one line, and a phone keeps the red mark beside the time. */
+/* Page tops (9 Nov 2026): a phone keeps the red mark beside the time. Group 3 check (5 Dec 2026): the
+   place wraps on a phone instead of being cut; wider screens keep it on one line. */
 .agendaRow .detail {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 46.4375rem) {
+  .agendaRow .detail {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 @media (max-width: 30rem) {

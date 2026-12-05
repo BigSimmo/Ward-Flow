@@ -49,6 +49,8 @@ export type HandoverColumn = {
   /** Always shown (the patient). */
   locked?: boolean;
   mono?: boolean;
+  /** Duration columns read against the right edge (Josh, 5 Dec 2026). */
+  end?: boolean;
   cell: (row: HandoverRow, ctx: ColumnContext) => ReactNode;
   paper: (row: HandoverRow, ctx: ColumnContext) => string;
 };
@@ -110,6 +112,7 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
     header: "Waiting",
     width: 110,
     mono: true,
+    end: true,
     cell: (row, ctx) => {
       // Item 2c: no ED arrival recorded shows the words, and no raise time posing as the wait start.
       const start = edWaitStart(row);

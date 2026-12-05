@@ -149,6 +149,7 @@ function storeFor(world, options = {}) {
     log: () => {},
     alert: options.alert ?? (() => {}),
     ...(options.sizeLimits ? { sizeLimits: options.sizeLimits } : {}),
+    ...(options.warmAfterSave === undefined ? {} : { warmAfterSave: options.warmAfterSave }),
     demoEvents: true,
   });
   return { db, store, tick: (ms) => (at = new Date(at.getTime() + ms)) };
@@ -201,6 +202,40 @@ test("PS-05: a full read reuses the scoped board per revision and access, and ne
     });
     assert.notEqual(opened.payload, a3.payload);
   }
+});
+
+test("a save builds the saving desk's board in the background, so its first reconnect reuses it", async () => {
+  /** Builds counted on the first read after a save, with the warm-up on or off. */
+  async function builtByFirstReadAfterSave(warmAfterSave) {
+    const world = engine.seedWorld(start);
+    const units = world.state.units.map((unit) => unit.id);
+    let scoped = 0;
+    const counting = {
+      ...engine,
+      scopeWorld: (...args) => {
+        scoped += 1;
+        return engine.scopeWorld(...args);
+      },
+    };
+    const { store } = storeFor(world, { engine: counting, warmAfterSave });
+    await store.viewer(actorId, {}).catch(() => {});
+    const view = { actorId, membershipId: null, access: engine.STATEWIDE, grants: [] };
+    const before = await store.read(actorId, view);
+    const saved = await store.command(actorId, crypto.randomUUID(), before.revision, refresh(units[0]), { view });
+    assert.equal(saved.status, 200);
+    // The warm-up is not awaited by the save: wait until no more boards are being built.
+    for (let quiet = 0, seen = -1; quiet < 3;) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      quiet = scoped === seen ? quiet + 1 : 0;
+      seen = scoped;
+    }
+    const builtByNow = scoped;
+    const next = await store.read(actorId, { ...view });
+    assert.equal(next.revision, before.revision + 1);
+    return scoped - builtByNow;
+  }
+  assert.equal(await builtByFirstReadAfterSave(false), 1, "without the warm-up the first read builds the board");
+  assert.equal(await builtByFirstReadAfterSave(true), 0, "with it the first read reuses the prepared board");
 });
 
 test("an unchanged statewide board is serialised once across minutes while clocks and committed revisions stay fresh", async () => {
@@ -1041,6 +1076,8 @@ test("PS-12 and PS-02: one size measurement per save; past the threshold the sho
     engine: watching,
     alert: (event) => alerts.push(event),
     sizeLimits: { pressureBytes: 1000, pressureAfterMinutes: 7 * 24 * 60, alertEveryMs: 3_600_000 },
+    // This test counts the save's own size measurements; the background board warm-up is tested apart.
+    warmAfterSave: false,
   });
   await store.viewer(actorId, {}).catch(() => {});
   let revision = (await store.read(actorId)).revision;

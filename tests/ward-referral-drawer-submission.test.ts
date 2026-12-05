@@ -7,7 +7,8 @@ import { referralInboxName, wardReferralInboxEntries } from "@/components/ward-m
 import { referralState, edReferralsFor } from "@/components/ward-management/ward-referrals";
 import { communityScopedReferral } from "@/components/ward-management/ward-referral-visibility";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { RISK_ANSWER_NEEDED, riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
+import { RISK_ANSWER_REFUSED, riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 
 const intake: ReferralIntakeDetails = {
@@ -67,8 +68,11 @@ describe("confirmed drawer submissions use the shared referral engine", () => {
 
     expect(refused.rejections.at(-1)).toMatchObject({
       attempted: "RECEIVE_REFERRAL",
-      reason: `RECEIVE_REFERRAL: ${RISK_ANSWER_NEEDED}`,
+      reason: `RECEIVE_REFERRAL: ${RISK_ANSWER_REFUSED}`,
     });
+    // The person is told to tick the risks and send again, in plain words with no event code.
+    expect(refusalReasonText(refused.rejections.at(-1)!.reason)).toBe(RISK_ANSWER_REFUSED);
+    expect(RISK_ANSWER_REFUSED).toMatch(/send it again/);
     expect(refused.referrals).toBe(original.referrals);
     expect(refused.frontDoorReferralSequence).toBe(original.frontDoorReferralSequence);
   });

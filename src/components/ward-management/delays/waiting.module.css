@@ -139,6 +139,9 @@
     position: relative;
     grid-area: 1 / 1;
     justify-self: start;
+    /* Look-check (5 Dec 2026): in the narrow drawer 17% was about 80px, so "Arrived, St John of God
+       Midland Emergency Department" wrapped six lines deep. A floor of 8rem keeps it to about three. */
+    max-width: max(17%, 8rem);
     text-align: center;
     white-space: normal;
   }

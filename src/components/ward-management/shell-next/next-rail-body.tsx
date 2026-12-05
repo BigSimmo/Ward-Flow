@@ -2,6 +2,7 @@
 
 // Fork of src/components/ward-management/shell/ward-rail.tsx: the mock-ups' rail, with Josh's 30 Oct 2026 fixes.
 
+import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
 import { BrandMark } from "@/components/ward-management/brand-mark";
 import { WardRailFrame } from "@/components/ward-management/shell/ward-chrome-frame";
 import { useTrainingMode } from "@/components/ward-management/demo-reset/ward-training-mode";
@@ -363,6 +364,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
   const firstRow = capacityRows[0];
   const capacityRowsLabel = capacityRowsSpoken(capacityRows);
   const readyBeds = counts.capacity?.value ?? bedAlerts.totalFreeBeds;
+  const readyWords = readyBedsWords(counts.capacity, bedAlerts.totalFreeBeds);
   const pinnedIds = usePinnedPages();
   const showHandover = role !== "executive" && deskAccess.role !== "admin"; // no shift on those desks
   // The tablet Menu (no rail on screen) shows the capacity card; the rail's own More does not need it.
@@ -388,7 +390,11 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
   const metroShown = capacityRows.some((row) => row.key === "metro" || row.key === "own");
   const readyScope = readyScopeWord(deskAccess, capacityRows.find((row) => row.key === "own")?.name);
   const readyLine = (
-    <RailReadyLine metro={metroShown ? null : bedAlerts.metroOccupancyPercent} ready={readyBeds} scope={readyScope} />
+    <RailReadyLine
+      metro={metroShown ? null : bedAlerts.metroOccupancyPercent}
+      ready={readyWords.known ? readyBeds : null}
+      scope={readyScope}
+    />
   );
   const metroSpoken =
     metroShown || bedAlerts.metroOccupancyPercent === null
@@ -396,7 +402,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
       : `, Metro wards ${formatOccupancyPercent(bedAlerts.metroOccupancyPercent)}`;
   // CB-3 (axe 4.14 label-content-name-mismatch): the name reads the card's visible words in order
   // first ("East Metro 87%, North Metro 86%, ..."), then which places are over the line.
-  const capacityCardLabel = `Beds nearly full: ${overLine.label}. ${capacityRowsLabel}${metroSpoken}, ${readyScopeShown(readyScope)} ${readyBeds} ready, ${cardScopeNote(capacityRows, deskAccess, service)}.${capacityRowsOver(capacityRows)}`;
+  const capacityCardLabel = `Beds nearly full: ${overLine.label}. ${capacityRowsLabel}${metroSpoken}, ${readyScopeShown(readyScope)} ${readyWords.known ? `${readyBeds} ready` : "bed count unknown"}, ${cardScopeNote(capacityRows, deskAccess, service)}.${capacityRowsOver(capacityRows)}`;
   const handoverText = shiftProgress.handoverDue ? null : durMinutes(shiftProgress.remainingMinutes);
   // Feature 15 (9 Nov 2026): within 30 minutes of handover the open rail's card offers the Shift digest.
   const digestSoon = !shiftProgress.handoverDue && shiftProgress.remainingMinutes <= 30;

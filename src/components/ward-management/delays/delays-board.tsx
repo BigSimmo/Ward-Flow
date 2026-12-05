@@ -97,7 +97,7 @@ import {
 import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
 import { filtersFromSearch, filtersKey, filtersKeyOf, filtersToParams } from "./delays-url-state";
 import { DelaysBoardGraphs } from "./delays-board-graphs";
-import { isEdInTransit, notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
+import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import { WAITING_VIEWS } from "./waiting-href";
 import { inWaitingView, queuedReferralCount } from "./waiting-views";
 import styles from "./delays-board.module.css";
@@ -681,9 +681,9 @@ export function DelaysBoard({
   // person is not repeated in their wait band below. The ward desk has no follow-up, so no pin.
   const { pinned, banded } = useMemo(() => {
     const attentionIds = new Set(attention.map(({ movement }) => movement.id));
-    const pinnedRows = wardDesk
-      ? []
-      : shown.filter((row) => !isEdInTransit(row.movement) && attentionIds.has(row.movement.id)).sort(byWait);
+    // 5 Dec 2026 audit: D-343 only said to COUNT people in transit separately, so a flagged person in
+    // transit stays pinned under "needs attention" like anyone else.
+    const pinnedRows = wardDesk ? [] : shown.filter((row) => attentionIds.has(row.movement.id)).sort(byWait);
     const pinnedIds = new Set(pinnedRows.map((row) => row.movement.id));
     return { pinned: pinnedRows, banded: shown.filter((row) => !pinnedIds.has(row.movement.id)) };
   }, [attention, shown, wardDesk]);

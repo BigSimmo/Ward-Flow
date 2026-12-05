@@ -53,6 +53,25 @@ describe("E-11: making a vacated bed ready keeps the departure time", () => {
       state = step.next;
     }
     expect(state.bedReleases.find((candidate) => candidate.id === release.id)!.confirmedAt).toBe(departedAt);
+    // 42a: the ready mark is stamped once, at the time of the tap, and the departure time stays apart.
+    const ready = state.bedReleases.find((candidate) => candidate.id === release.id)!;
+    expect(ready.readyAt).toBe(NOW_ANCHOR + 135);
+    const again = send(state, NOW_ANCHOR + 200, {
+      type: "SET_BED_PREPARATION",
+      role: "ward",
+      releaseId: release.id,
+      actingUnitId: release.unitId,
+      preparing: false,
+    });
+    expect(again.next.bedReleases.find((candidate) => candidate.id === release.id)!.readyAt).toBe(NOW_ANCHOR + 135);
+    const taken = send(state, NOW_ANCHOR + 210, {
+      type: "SET_BED_PREPARATION",
+      role: "ward",
+      releaseId: release.id,
+      actingUnitId: release.unitId,
+      preparing: true,
+    });
+    expect(taken.next.bedReleases.find((candidate) => candidate.id === release.id)!.readyAt).toBeUndefined();
   });
 });
 

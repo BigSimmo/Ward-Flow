@@ -8,8 +8,7 @@ import type {
   Security,
 } from "@/components/ward-management/ward-model";
 import { NO_INTERVAL_ERROR, type ObservationLevel } from "@/components/ward-management/ward-observation";
-import { minuteOfDayFromClockText, type Instant } from "@/components/ward-management/ward-clock";
-import { transportBookingHoldRefusal } from "@/components/ward-management/ward-bed-hold";
+import { minuteOfDayFromClockText } from "@/components/ward-management/ward-clock";
 import {
   ED_ARRIVAL_FUTURE_BLOCK,
   ED_ARRIVAL_MISSING_BLOCK,
@@ -358,7 +357,7 @@ export function handoverBlockedReason(movement: Movement, who?: string): string 
  * `transportAnswersBlockedReason` at the confirm control instead. One message standing for both
  * would tell somebody a patient cannot be transported when in truth they have not finished asking.
  */
-export function bookTransportBlockedReason(movement: Movement, who?: string, now?: Instant): string | undefined {
+export function bookTransportBlockedReason(movement: Movement, who?: string): string | undefined {
   if (divertedAwaitingRelease(movement))
     return `${who ?? "This patient"} was diverted. Release the pulled bed instead.`;
   if (movement.stage === "moving") return `${who ?? "This patient"} is already on the way.`;
@@ -378,7 +377,7 @@ export function bookTransportBlockedReason(movement: Movement, who?: string, now
   if (movement.transport && movement.transport.cancelledAt === undefined) {
     return `${who ?? "This patient"} already has transport booked. Cancel that job before booking a new one.`;
   }
-  return now === undefined ? undefined : transportBookingHoldRefusal(movement, now);
+  return undefined;
 }
 
 /**

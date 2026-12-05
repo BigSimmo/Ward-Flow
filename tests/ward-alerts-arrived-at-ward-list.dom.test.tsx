@@ -31,6 +31,9 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 const NOW = NOW_ANCHOR;
 // Well past the bed hold, so the pulled bed's alert is on the list.
 const LATER = NOW + 600;
+// The steps happen this long before LATER: after the (shifted) journey opened, and long enough
+// before LATER for the bed hold to have lapsed.
+const STEPS_BEFORE_LATER = 300;
 
 function pulledNoTransport() {
   const seed = seedWardFlowState();
@@ -40,6 +43,9 @@ function pulledNoTransport() {
       !candidate.acceptedUnitId &&
       !candidate.closure &&
       !candidate.transport &&
+      // The provider shifts the seed to the board's time, so the journey must have opened well before
+      // the steps below: a pull may not be stamped before its journey opened (MECH-11).
+      candidate.openedAt <= NOW - STEPS_BEFORE_LATER &&
       (seed.units.find((unit) => unit.id === candidate.referredUnitIds[0])?.allocatable.value ?? 0) > 0,
   )!;
   const movementId = open.id;
@@ -53,9 +59,16 @@ function pulledNoTransport() {
       actingUnitId: unitId,
       overrideReason: "The bed information is known to be out of date",
     },
-    { type: "PULL_PATIENT", role: "ward", movementId, unitId, actingUnitId: unitId },
+    {
+      type: "PULL_PATIENT",
+      role: "ward",
+      movementId,
+      unitId,
+      actingUnitId: unitId,
+      overrideReason: "The bed information is known to be out of date",
+    },
     { type: "RECORD_TRANSPORT_NEED", role: "ed", movementId, needed: false },
-  ].map((step, index) => ({ ...step, now: NOW + index + 1 }) as unknown as WardFlowEvent);
+  ].map((step, index) => ({ ...step, now: LATER - STEPS_BEFORE_LATER + index + 1 }) as unknown as WardFlowEvent);
   return { movementId, steps };
 }
 

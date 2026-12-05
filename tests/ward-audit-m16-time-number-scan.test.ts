@@ -128,6 +128,12 @@ const ALLOWED: readonly Allowed[] = [
   },
   { file: "discharges/discharge-chart-days.ts", expr: "12 * 60", n: 1, why: "noon, used to label a chart day" },
   {
+    file: "discharges/discharge-goal-counts.ts",
+    expr: "11 * 60",
+    n: 1,
+    why: "the guidance's 'left by 11:00' count of recorded times; it sets no target and raises no alert (D-339 smalls)",
+  },
+  {
     file: "discharges/discharge-service-hours.ts",
     expr: "12 * 60",
     n: 1,

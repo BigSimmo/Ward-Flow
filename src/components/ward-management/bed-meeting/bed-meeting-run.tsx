@@ -1,5 +1,6 @@
 "use client";
 
+import { PRINT_MARK_NOT_FOR_CLINICAL_USE } from "@/components/ward-management/ward-print-marks";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { Button, buttonClass, Card, CardBody, CardHead } from "@/components/wf";
@@ -261,7 +262,7 @@ export function MeetingSummary({
             </div>
           ))
         )}
-        <p className={styles.printMark}>Synthetic prototype, not for clinical use</p>
+        <p className={styles.printMark}>{PRINT_MARK_NOT_FOR_CLINICAL_USE}</p>
         <div className={styles.summaryActions}>
           <Button size="sm" variant="ghost" onClick={onBack}>
             Back to the meeting

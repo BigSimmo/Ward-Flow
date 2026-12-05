@@ -181,7 +181,7 @@ describe("Weekly executive aggregate adoption", () => {
     const togglePause = vi.fn();
     report(data, { paused: true, togglePause });
     expect(screen.getByText(/Weekly report · synthetic demo data · North Metro/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Paused, pause demo updates/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Paused.*, pause demo updates/ }));
     expect(togglePause).toHaveBeenCalledOnce();
     // RC 2.6 (F-113, D-190): not signed in here, so the stamp's zone reads "demo time", not AWST.
     expect(screen.getByTestId("ward-weekly-range")).toHaveTextContent("Wed 23 Sept 2026, 10:42 demo time");

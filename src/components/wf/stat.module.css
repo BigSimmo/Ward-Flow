@@ -88,8 +88,9 @@
 }
 
 /* Hatch: pulled, crossing, estimated. */
+/* Pulled: the in-use colour in stripes, the same in every chart (one bed-state set). */
 .hatch {
-  background: repeating-linear-gradient(135deg, var(--wf-data-2) 0 2px, var(--wf-track) 2px 4px);
+  background: repeating-linear-gradient(135deg, var(--wf-data-1) 0 2px, var(--wf-track) 2px 4px);
 }
 
 /* Stacked bar: 2px gaps, rounded outer ends. */

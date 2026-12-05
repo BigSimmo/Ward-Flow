@@ -97,6 +97,11 @@ const BANNED: readonly Banned[] = [
   { id: "Past pull limit", pattern: /\bPast pull limit\b/i, instead: "Pull expired" },
   { id: "No expiry recorded", pattern: /\bNo expiry recorded\b/i, instead: "No end time recorded" },
   { id: "Record hold-up", pattern: /\bRecord hold-up\b/i, instead: "Record held-up reason" },
+  // Josh, 4-5 Dec 2026: one name per action. "Extend pull" for a pull past its limit; "Record booking"
+  // for the transport booking button.
+  { id: "review the reservation", pattern: /\breview the reservation\b/i, instead: "Extend pull" },
+  { id: "Renew an expired bed hold", pattern: /\bRenew an expired bed hold\b/i, instead: "Extend pull" },
+  { id: "Mark as Booked", pattern: /\bMark as Booked\b/i, instead: "Record booking" },
   // "stuck" in staff text (a whitespace-led word, or a leading "Stuck: ..."); ids and test ids never match.
   { id: "stuck", pattern: /(?<=\s)stuck\b|^Stuck(?=[:\s])/i, instead: "held up" },
   { id: "minutes for a long duration", pattern: /\b\d{3} minutes\b/, instead: "4h" },

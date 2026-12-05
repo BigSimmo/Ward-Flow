@@ -110,7 +110,7 @@ describe("Patients Print menu", () => {
     expect(sheet).toHaveTextContent("BedChart prototype · Synthetic data only");
     // Item 39 (30 Nov 2026 rulings): the sheet prints alone, so it carries its own "printed by, when" footer.
     expect(within(sheet).getByTestId("ward-print-footer")).toHaveTextContent(
-      /Printed by .+ at \d{2}:\d{2} board time/u,
+      /Printed by .+ at \d{1,2}:\d{2} (am|pm) board time/u,
     );
 
     const groups = [...sheet.querySelectorAll<HTMLElement>("[data-census-print-group]")];
@@ -124,7 +124,11 @@ describe("Patients Print menu", () => {
     expect(sheet.querySelector("[data-census-short-time]")?.textContent).not.toMatch(/waiting/u);
     // 24-hour on every print (D-254): the sheet is stamped "10:42", so no row says "5:22 pm".
     expect(sheet.textContent).toMatch(/Due (\w{3} \d{1,2} \w{3} )?\d{2}:\d{2}/u);
-    expect(sheet.textContent).not.toMatch(/\d{1,2}:\d{2} ?(am|pm)/iu);
+    // The sheet's own "printed by" footer reads am/pm (4-5 Dec 2026 audit: print footers), so the rows are checked without it.
+    const rowsText = [...sheet.querySelectorAll("[data-census-print-group]")]
+      .map((group) => group.textContent)
+      .join(" ");
+    expect(rowsText).not.toMatch(/\d{1,2}:\d{2} ?(am|pm)/iu);
 
     act(() => window.dispatchEvent(new Event("afterprint")));
     expect(document.documentElement.dataset.printScope).toBeUndefined();

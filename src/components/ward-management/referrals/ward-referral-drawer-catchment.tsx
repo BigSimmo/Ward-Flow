@@ -140,7 +140,7 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
                 {catchmentConfirmed
                   ? "Catchment confirmed"
                   : catchmentSuburb
-                    ? `Suggested from suburb ${catchmentSuburb}`
+                    ? `From suburb ${catchmentSuburb}`
                     : "Check before continuing"}
               </small>
             </span>

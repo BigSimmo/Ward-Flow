@@ -294,7 +294,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
       aria-labelledby="ward-coming-and-going"
       data-testid="ward-coming-and-going"
     >
-      <CardHead id="ward-coming-and-going" title="Coming and going" meta={props.updated} />
+      <CardHead id="ward-coming-and-going" title="Movements" meta={props.updated} />
       {showArrivals ? (
         <section className={styles.group} aria-labelledby="ward-coming-arrivals">
           <GroupHead id="ward-coming-arrivals" n={arrivals.length} title="Arrivals" window="today" />

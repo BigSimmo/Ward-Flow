@@ -42,7 +42,7 @@ import {
   type FormApi,
 } from "./triage-risk-parts";
 import { requirements, type TextKey, type TriageState } from "./triage-risk-state";
-import { addHeading, checkReviewTime, expandShortcut, reviewTimeStamp, wordCount } from "./triage-risk-text";
+import { addHeading, checkReviewTime, expandShortcut, reviewTimeText, wordCount } from "./triage-risk-text";
 import styles from "./triage-risk-form.module.css";
 
 const toggleIn = (list: readonly string[], value: string) =>
@@ -318,7 +318,7 @@ export function ReviewBody({
               id="triage-rev-time"
               className={styles.mono}
               boxClassName={styles.timeInput}
-              placeholder="DD/MM/YYYY HH:MM"
+              placeholder="DD/MM/YYYY 9:42 am"
               autoComplete="off"
               invalid={showError}
               aria-describedby={showError ? "triage-rev-error" : undefined}
@@ -330,7 +330,7 @@ export function ReviewBody({
             <Button
               size="sm"
               className={phoneRows.chip}
-              onClick={() => setText("revTime", reviewTimeStamp(new Date(form.now)))}
+              onClick={() => setText("revTime", reviewTimeText(new Date(form.now)))}
             >
               Now
             </Button>

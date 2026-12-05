@@ -45,10 +45,12 @@ import { accessStore, createViewer } from "./workspace-access.mjs";
 import { createArchiveReader } from "./workspace-archive.mjs";
 import { createCommandAuthority } from "./workspace-command-authority.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
+import { storedAuditChanges, warmBoardAfterSave } from "./workspace-save-aftercare.mjs";
 
 // The store's areas live in workspace-*.mjs; these names stay exported from here.
 export { singleFlight } from "./workspace-shared.mjs";
 export { MAX_DELIVERY_ATTEMPTS } from "./workspace-push.mjs";
+export { storedAuditChanges } from "./workspace-save-aftercare.mjs";
 
 /** H-0291: the board would pass its size limit, so nothing was saved. A refusal, not a fault. */
 export class WorkspaceTooLargeError extends Error {
@@ -99,12 +101,6 @@ const hasMarkers = (payload) =>
 const worldBytes = jsonbTextByteLength;
 
 /**
- * The audit row's `changes` as stored. A reset or new scenario replaces the whole board, so the
- * engine names every audit entry of the new scenario as this command's domain audit (H-0642). The
- * permanent audit row keeps how many there were and their SHA-256 instead of the whole list; the
- * entries themselves are in the saved workspace and can be regenerated from the scenario.
- */
-/**
  * H2: the receipt a reload's recovery check records for a save that never reached the server.
  * Not a hash, so no command can ever match it; a late arrival gets `NOT_APPLIED_RESULT` back.
  */
@@ -121,17 +117,6 @@ const NOT_APPLIED_RESULT = {
  * nil UUID is never an account: account ids are random (v4), and config refuses it as a workspace.
  */
 export const SYSTEM_ACTOR_ID = "00000000-0000-0000-0000-000000000000";
-export function storedAuditChanges(changes) {
-  if (!changes || changes.reset !== true || !Array.isArray(changes.domainAudit)) return changes;
-  return {
-    ...changes,
-    domainAudit: {
-      summary: true,
-      count: changes.domainAudit.length,
-      sha256: createHash("sha256").update(JSON.stringify(changes.domainAudit)).digest("hex"),
-    },
-  };
-}
 /** @typedef {import("./workspace-push.mjs").WorkspacePush} WorkspacePush */
 
 /**
@@ -147,6 +132,8 @@ export function storedAuditChanges(changes) {
  * @param demoEvents Whether the demonstration controls (advance clock, reset or set scenario) may
  *   change the shared workspace. Off unless WARD_SHARED_DEMO_EVENTS=true: one coordinator could
  *   otherwise reset everyone's board.
+ * @param warmAfterSave Whether a save prepares the saving desk's board in the background (on by
+ *   default). Tests that count a save's own work switch it off.
  */
 export function createWorkspaceStore(
   pool,
@@ -168,6 +155,7 @@ export function createWorkspaceStore(
     slowCommandMs = 500,
     retryAfterMs = 60_000,
     demoEvents = false,
+    warmAfterSave = true,
     // M113: the bootstrap coordinators at a time (auth.mjs `bootstrapCoordinators`), so a
     // bootstrap account's archive and audit reads are re-checked under the lock as a membership
     // is. The HTTP server always passes it; the store's own tests may leave it out.
@@ -1053,6 +1041,7 @@ export function createWorkspaceStore(
       return snapshot(row, now, view, undefined, client);
     });
   }
+  const warmBoard = warmBoardAfterSave(read, warmAfterSave);
   /**
    * A member's full snapshot, with the role and covers resolved again under a share lock on the
    * workspace row. Access changes hold that row FOR UPDATE, so a revocation either commits before
@@ -1141,7 +1130,7 @@ export function createWorkspaceStore(
     reviewIdsFor,
     breakGlassReviewRefusal,
   });
-  const { evaluatePush, deliver, deliverOnce } = createPushDelivery({
+  const { evaluatePush, queueCoverGrowth, deliver, deliverOnce } = createPushDelivery({
     pool,
     workspaceId,
     engine,
@@ -1187,7 +1176,7 @@ export function createWorkspaceStore(
     unusedBefore,
     MAX_TERM,
   };
-  const accessMethods = accessStore(accessStoreArgs);
+  const accessMethods = accessStore({ ...accessStoreArgs, queueCoverPush: push ? queueCoverGrowth : null, deliver });
   const { auditPage, ...recordViewMethods } = recordViewsStore({
     pool,
     workspaceId,
@@ -1816,6 +1805,7 @@ export function createWorkspaceStore(
       });
       if (archived === "archived") archivedKnown = null;
       if (archived !== "none") commandTiming.lap("archiveAfter");
+      if (response.status === 200) warmBoard(actorId, view);
       // P011 slice A: only a slow command is logged, with step timings and no patient data.
       const timing = commandTiming.fields(event.type, response.status);
       if (timing.totalMs >= slowCommandMs) log(timing);

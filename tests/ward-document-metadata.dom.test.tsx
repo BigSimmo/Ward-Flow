@@ -32,7 +32,7 @@ function setup() {
 const recordButton = () =>
   within(screen.getByRole("dialog")).getByRole("button", { name: /^Record document details$/u });
 describe("document metadata and modal lifecycle", () => {
-  it("cannot record an absent or empty file, and records actual metadata only", () => {
+  it("cannot record an absent or empty file, and records actual metadata only", async () => {
     setup();
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("Only the file type, size and document type are recorded");
@@ -45,8 +45,9 @@ describe("document metadata and modal lifecycle", () => {
     fireEvent.submit(dialog.querySelector("form")!);
     expect(screen.getByTestId("metadata")).toHaveTextContent("[]");
     fireEvent.change(input, {
-      target: { files: [new File(["synthetic"], "Synthetic-Name-Marker.pdf", { type: "application/pdf" })] },
+      target: { files: [new File(["%PDF-1.7 synthetic"], "Synthetic-Name-Marker.pdf", { type: "application/pdf" })] },
     });
+    await waitFor(() => expect(dialog).toHaveTextContent("Details ready to record"));
     // The document type opens blank: with a file but no type, nothing is recorded.
     fireEvent.click(recordButton());
     expect(screen.getByTestId("metadata")).toHaveTextContent("[]");
@@ -58,7 +59,7 @@ describe("document metadata and modal lifecycle", () => {
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({
       fileType: "PDF",
-      sizeBytes: 9,
+      sizeBytes: 18,
       formName: "Form 4A Transport order",
       uploadedBy: "ward",
     });

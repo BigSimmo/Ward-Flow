@@ -93,8 +93,8 @@ const onWorklist = (movement: (typeof wardMovements)[number]) => isOpen(movement
 
 describe("Movements — service scoping (build plan D2, item 44)", () => {
   it("the chosen service has members and non-members over the real seed, or the tests below are vacuous", () => {
-    const shown = wardMovements.filter((movement) => movementBelongsToService(movement, CHOSEN_SERVICE, units));
-    const outside = wardMovements.filter((movement) => !movementBelongsToService(movement, CHOSEN_SERVICE, units));
+    const shown = ALL_MOVEMENTS.filter((movement) => movementBelongsToService(movement, CHOSEN_SERVICE, units));
+    const outside = ALL_MOVEMENTS.filter((movement) => !movementBelongsToService(movement, CHOSEN_SERVICE, units));
     expect(shown.length).toBeGreaterThan(0);
     expect(outside.length).toBeGreaterThan(0);
   });
@@ -104,7 +104,7 @@ describe("Movements — service scoping (build plan D2, item 44)", () => {
     renderScreen();
     const board = worklistPanel();
 
-    const nonMembers = wardMovements.filter((movement) => !movementBelongsToService(movement, CHOSEN_SERVICE, units));
+    const nonMembers = ALL_MOVEMENTS.filter((movement) => !movementBelongsToService(movement, CHOSEN_SERVICE, units));
     for (const movement of nonMembers) {
       expect(
         board.querySelector(`[data-ward-primitive='record-row'][data-record-key='${movement.id}']`),
@@ -112,7 +112,7 @@ describe("Movements — service scoping (build plan D2, item 44)", () => {
       ).toBeNull();
     }
 
-    const members = wardMovements.filter(
+    const members = ALL_MOVEMENTS.filter(
       (movement) => onWorklist(movement) && movementBelongsToService(movement, CHOSEN_SERVICE, units),
     );
     for (const movement of members) {
@@ -126,7 +126,7 @@ describe("Movements — service scoping (build plan D2, item 44)", () => {
   it("with All services (nothing chosen), the worklist is unchanged and no scope bar or sentence renders", () => {
     renderScreen();
     const board = worklistPanel();
-    for (const movement of wardMovements.filter(onWorklist)) {
+    for (const movement of ALL_MOVEMENTS.filter(onWorklist)) {
       expect(
         board.querySelector(`[data-ward-primitive='record-row'][data-record-key='${movement.id}']`),
       ).toBeInTheDocument();
