@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WardGlobalSearch } from "@/components/ward-management/ward-global-search-lazy";
+import { setCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { installMatchMediaStub } from "./setup/jsdom.setup";
 
 vi.mock("next/navigation", () => ({
@@ -21,6 +22,22 @@ function renderSearch() {
 const input = () => screen.getByTestId("ward-global-search-input");
 
 describe("header search on a phone", () => {
+  it("hints at the / key only while the / shortcut is on", () => {
+    installMatchMediaStub(true);
+    try {
+      const { unmount } = renderSearch();
+      expect(document.body.textContent).toContain("Press / or Ctrl K");
+      unmount();
+      setCharacterShortcutsEnabled(false);
+      renderSearch();
+      expect(document.body.textContent).toContain("Press Ctrl K to search from anywhere.");
+      expect(document.body.textContent).not.toContain("Press /");
+      expect(document.querySelector("[data-ward-search-shortcut]")).toBeNull();
+    } finally {
+      setCharacterShortcutsEnabled(true);
+    }
+  });
+
   it("draws the plain field first, then the real search in its place", async () => {
     installMatchMediaStub(true);
     renderSearch();
