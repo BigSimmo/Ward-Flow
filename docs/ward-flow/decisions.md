@@ -377,6 +377,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-363](#d-363-weekly-report-reminder-is-in-app-only-5-december-2026)                                                                                                    | Weekly report reminder is in-app only                                                                         | Active                                           |
 | [D-364](#d-364-report-only-phone-size-rows-for-four-busy-screens-5-december-2026)                                                                                        | Report-only phone size rows for four busy screens                                                             | Active                                           |
 | [D-365](#d-365-clinical-card-answers-escort-warning-forensic-note-leave-5-december-2026)                                                                                 | Clinical card answers: escort warning, forensic note, leave                                                   | Active                                           |
+| [D-366](#d-366-dayovernight-leave-built-as-mocked-up-later-ideas-held-5-december-2026)                                                                                   | Day/Overnight leave built as mocked up; later ideas held                                                      | Active                                           |
 
 ---
 
@@ -3806,4 +3807,11 @@ D-361 and D-362 are reserved by PR #1794 (design rounds).
 - **Why:** clinical practice audit rows 37c, 24b and 17b, and the mental health audit's leave question.
 - **Boundary:** (1), (2) built in PR #1792. (4) waits for the mock-up approval. Synthetic data only.
 
-The next free number for this thread's block is D-366.
+## D-366. Day/Overnight leave built as mocked up; later ideas held (5 December 2026)
+
+- **Date:** 5 December 2026, 14:24 to 14:25 UTC. **Decided by:** Josh, on two decision cards after the leave and later-ideas review page.
+- **Decision:** (1) Build the Day/Overnight leave design as shown: Start leave asks "Length of leave" (Day leave by default, switching itself to Overnight when the return is the next day, changeable by staff); bed notes say "1 on leave, 1 overnight" once; the Night view gains an on-leave figure with an overnight line; the ward chip stays "On leave 1". Josh also asked for the Start leave form to look more polished, so its kind and length choices became filled two-option tracks, the time hint sits under its field and Record leave reads as a real button. (2) Keep all seven later ideas (site level, bed types, seclusion link, leave returns forecast, placed outside the network, readmission fact, hospital setup) as mock-ups for now.
+- **Why:** carries out D-365 item 4 after Josh approved the look.
+- **Boundary:** (1) built in PR #1792. No cap on leave (D-365 item 5). (2) not built. Synthetic data only.
+
+The next free number for this thread's block is D-367.
