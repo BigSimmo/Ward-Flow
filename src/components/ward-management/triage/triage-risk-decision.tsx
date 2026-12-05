@@ -19,15 +19,9 @@ import {
 import { AHD, LEGAL, OUTCOMES, TIER_LONG, TIERS, WHO_TOLD, type Tier } from "./triage-risk-data";
 import { seeBy } from "./triage-see-by";
 import { perthWallClockDate } from "./triage-risk-text";
-import {
-  FOLLOW_UP_CHOICES,
-  FOLLOW_UP_WINDOWS_UNSIGNED,
-  followUpHint,
-  followUpShown,
-  recentDischargeFor,
-} from "./triage-risk-safety";
+import { FOLLOW_UP_CHOICES, FOLLOW_UP_WINDOWS_UNSIGNED, followUpShown } from "./triage-risk-safety";
 import { Choice, PickMany, Reveal, Row, type FormApi } from "./triage-risk-parts";
-import { acuteFlagNames, hasLegalForm } from "./triage-risk-state";
+import { hasLegalForm } from "./triage-risk-state";
 import styles from "./triage-risk-form.module.css";
 
 const toggleIn = (list: readonly string[], value: string) =>
@@ -43,14 +37,12 @@ const actionGroupOf = (code: string) => {
 };
 const isTold = (code: string) => WHO_TOLD.some(([action]) => action === code);
 
-export function UrgencyHint({ children, unsigned = false }: { children: string; unsigned?: boolean }) {
+/** A neutral how-to line (never a clinical suggestion: D-351 removed those). */
+function UrgencyHint({ children }: { children: string }) {
   return (
     <p className={styles.urgHint}>
       <Icon icon={Info} size={14} />
-      <span>
-        {children}
-        {unsigned ? <b data-testid="triage-hint-unsigned"> Window not signed.</b> : null}
-      </span>
+      <span>{children}</span>
     </p>
   );
 }
@@ -72,7 +64,6 @@ export function WindowNotSigned({ testId }: { testId: string }) {
 
 export function DecisionBody({ form }: { form: FormApi }) {
   const { state, set, setText, update } = form;
-  const acute = acuteFlagNames(state);
   const due = seeBy(
     state.urgency,
     state.text.revTime,
@@ -81,10 +72,6 @@ export function DecisionBody({ form }: { form: FormApi }) {
     form.now,
   );
   const asked = state.person.referral?.urgency ?? null;
-  // Follow-up (9 Nov 2026): a hint from marked current risk or a recent discharge on the record; never a choice.
-  const followHint = followUpShown(state.outcome)
-    ? followUpHint(state, recentDischargeFor(state.person.id, perthWallClockDate(form.now)))
-    : null;
   const setActions = (actions: string[]) =>
     update((s) => {
       // Telling someone replaces "None needed".
@@ -125,9 +112,6 @@ export function DecisionBody({ form }: { form: FormApi }) {
           value={state.urgency ?? ""}
           onChange={(tier) => set("urgency", tier === state.urgency ? null : (tier as Tier))}
         />
-        {acute.length ? (
-          <UrgencyHint>{`Hint: flags include ${acute.join(", ")}. Consider A or B. You choose.`}</UrgencyHint>
-        ) : null}
         {due ? (
           <p className={styles.urgHint} data-testid="triage-see-by-hint">
             <Icon icon={Clock} size={14} />
@@ -208,7 +192,6 @@ export function DecisionBody({ form }: { form: FormApi }) {
                 onChange={(v) => set("followUp", v)}
               />
               {FOLLOW_UP_WINDOWS_UNSIGNED ? <WindowNotSigned testId="triage-follow-up-unsigned" /> : null}
-              {followHint ? <UrgencyHint unsigned={FOLLOW_UP_WINDOWS_UNSIGNED}>{followHint}</UrgencyHint> : null}
               {state.followUp === "none" ? (
                 <TextInput
                   id="triage-follow-up-why"

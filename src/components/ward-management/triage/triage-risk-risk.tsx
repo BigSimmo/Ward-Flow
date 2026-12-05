@@ -45,13 +45,12 @@ import {
   FLAGS_NOW,
   FLAGS_PAST,
   GUIDES,
-  MSE_TO_RISK,
   REVIEW,
   type FlagGroup,
 } from "./triage-risk-data";
 import { labelOf, PSOLIS_ACTIONS } from "./triage-psolis-lists";
 import { REVIEW_WINDOWS_UNSIGNED } from "./triage-record";
-import { UrgencyHint, WindowNotSigned } from "./triage-risk-decision";
+import { WindowNotSigned } from "./triage-risk-decision";
 import { autoRows, Choice, GuideBox, MultiChips, Reveal, Row, useDisclosure, type FormApi } from "./triage-risk-parts";
 import { useHeadedBox } from "./triage-risk-review";
 import {
@@ -65,7 +64,7 @@ import {
 } from "./triage-risk-safety";
 import { SafetyPlanDrawer } from "./triage-risk-safety-plan";
 import { fdvOutcome, restConfirmed, restSets, sinceLastText, type TriageState } from "./triage-risk-state";
-import { boxLine, hasPhrase, wordCount } from "./triage-risk-text";
+import { wordCount } from "./triage-risk-text";
 import styles from "./triage-risk-form.module.css";
 
 /** How many factor names a long "Covers" line shows before "Show all". */
@@ -496,13 +495,6 @@ export function RiskBody({ form, onAllFactors }: { form: FormApi; onAllFactors: 
   const carried = state.fromLast.length > 0;
   const carriedPresent = state.fromLast.filter((k) => state.f[k] === "y");
   const since = sinceLastText(state);
-  const fromMse = MSE_TO_RISK.filter(([domain, phrase, flag]) => {
-    const has =
-      state.mseMode === "box"
-        ? hasPhrase(boxLine(state.text.mseBox, domain), phrase, domain)
-        : Boolean(state.mse[domain]?.chips.includes(phrase));
-    return has && state.f[flag] !== "y";
-  }).filter(([, , flag], index, all) => all.findIndex(([, , other]) => other === flag) === index);
   const last = state.person.last;
   const carryForward = () => {
     if (!last) return;
@@ -676,22 +668,6 @@ export function RiskBody({ form, onAllFactors }: { form: FormApi; onAllFactors: 
         />
       </div>
       <Covers form={form} kind="now" />
-      {fromMse.length ? (
-        <div className={styles.suggest} data-refocus="risk-suggest">
-          <span>Suggested from mental state</span>
-          {fromMse.map(([, , flag]) => (
-            <Button
-              key={flag}
-              size="sm"
-              variant="ghost"
-              className={phoneRows.chip}
-              onClick={() => update((s) => ({ ...s, f: { ...s.f, [flag]: "y" } }))}
-            >
-              + {FACTOR_NAME[flag]}
-            </Button>
-          ))}
-        </div>
-      ) : null}
       <Row label="Other risk" hint="Anything not listed, past or current" htmlFor="triage-other-risk" top>
         <div className={styles.stack}>
           {state.xr.length ? (
@@ -747,7 +723,6 @@ export function PlanBody({ form }: { form: FormApi }) {
   const { state, set } = form;
   const planRef = useRef<HTMLTextAreaElement>(null);
   const box = useHeadedBox(form, "rp", planRef);
-  const urgent = state.urgency === "A" || state.urgency === "B";
   const [building, setBuilding] = useState(false);
   return (
     <>
@@ -815,10 +790,6 @@ export function PlanBody({ form }: { form: FormApi }) {
         <Row label="Review risk by" hint="Next RAMP due; sooner after any big change">
           <Choice label="Review risk by" options={REVIEW} value={state.review} onChange={(v) => set("review", v)} />
           {REVIEW_WINDOWS_UNSIGNED ? <WindowNotSigned testId="triage-review-unsigned" /> : null}
-          {urgent && state.review !== "24h" ? (
-            // No typed window here (invented-figures guard): the choices above carry the times.
-            <UrgencyHint>{`Urgency ${state.urgency}: consider the earliest risk review. You choose.`}</UrgencyHint>
-          ) : null}
         </Row>
         <Row label="Plan copy to" labelId="triage-l-copy">
           <MultiChips

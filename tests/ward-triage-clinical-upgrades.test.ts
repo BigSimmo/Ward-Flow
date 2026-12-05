@@ -3,11 +3,8 @@ import { describe, expect, it } from "vitest";
 import { isbarText } from "@/components/ward-management/triage/triage-risk-isbar";
 import {
   BLANK_SAFETY_PLAN,
-  FOLLOW_UP_WINDOWS,
   MADE_WITH_PERSON,
   applySafetyPlan,
-  daysSinceDischarge,
-  followUpHint,
   followUpShown,
   followUpText,
   insertUnderHeading,
@@ -123,48 +120,11 @@ describe("means safety", () => {
 });
 
 describe("follow-up", () => {
-  const today = new Date(2026, 10, 9, 10, 0);
-
   it("shows for every outcome but Accepted, and only once one is chosen", () => {
     expect(followUpShown(null)).toBe(false);
     expect(followUpShown("Accepted")).toBe(false);
     for (const outcome of ["Referred on", "Advice only", "No further action"])
       expect(followUpShown(outcome)).toBe(true);
-  });
-
-  it("hints for marked current risk, never for past risk alone, and never chooses", () => {
-    const base: TriageState = { ...blank(), outcome: "Advice only" };
-    expect(followUpHint(base, null)).toBeNull();
-    expect(followUpHint({ ...base, f: { "violence.bg.prev": "y" } }, null)).toBeNull();
-    const risky = { ...base, f: { "suicide.now.idea": "y" as const } };
-    expect(followUpHint(risky, null)).toBe(
-      `Current risk is marked. Consider a follow-up contact within ${FOLLOW_UP_WINDOWS.hintHours} hours. You choose.`,
-    );
-    expect(risky.followUp).toBeNull();
-    expect(followUpHint({ ...risky, followUp: "72h" }, null)).toBeNull();
-    expect(followUpHint({ ...risky, followUp: "7d" }, null)).not.toBeNull();
-    expect(followUpHint({ ...risky, outcome: "Accepted" }, null)).toBeNull();
-  });
-
-  it("hints for a hospital discharge in the window, from the record", () => {
-    const base: TriageState = { ...blank(), outcome: "Referred on" };
-    expect(followUpHint(base, 12)).toBe(
-      "Discharged from hospital 12 days ago. Consider a follow-up contact within 72 hours. You choose.",
-    );
-    expect(daysSinceDischarge([{ kind: "admission", end: "28 Oct 2026" }], today)).toBe(12);
-    expect(daysSinceDischarge([{ kind: "admission", end: "2 Oct 2026" }], today)).toBeNull();
-    expect(daysSinceDischarge([{ kind: "ed", end: "8 Nov 2026" }], today)).toBeNull();
-    expect(daysSinceDischarge([{ kind: "admission", end: "Nov 2026" }], today)).toBeNull();
-    expect(daysSinceDischarge([{ kind: "admission", end: "20 Nov 2026" }], today)).toBeNull();
-    expect(
-      daysSinceDischarge(
-        [
-          { kind: "admission", end: "1 Nov 2026" },
-          { kind: "admission", end: "6 Nov 2026" },
-        ],
-        today,
-      ),
-    ).toBe(3);
   });
 
   it("reads into the summary and the iSoBAR R line", () => {

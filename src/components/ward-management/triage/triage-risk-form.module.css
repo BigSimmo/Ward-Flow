@@ -679,15 +679,6 @@
   background: var(--wf-selected);
 }
 
-.suggest {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wf-s-2);
-  font-size: var(--wf-fs-12);
-  color: var(--wf-ink-3);
-}
-
 .miniLabel {
   font-size: var(--wf-fs-12);
   font-weight: 500;

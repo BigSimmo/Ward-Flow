@@ -15,7 +15,6 @@ import {
   INTERPRETER,
   OTHERS_PRESENT,
   PURPOSE,
-  RISK_TO_PROBLEM,
   SOURCES,
 } from "./triage-risk-data";
 import {
@@ -461,11 +460,6 @@ export function AssessmentBody({ form }: { form: FormApi }) {
   const { state, set, update } = form;
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const box = useHeadedBox(form, "note", noteRef);
-  const suggested = RISK_TO_PROBLEM.filter(([prefix]) =>
-    Object.entries(state.f).some(([key, mark]) => mark === "y" && key.startsWith(prefix)),
-  )
-    .map(([, problem]) => problem)
-    .filter((problem, index, all) => !state.problems.includes(problem) && all.indexOf(problem) === index);
   const toggleAware = (value: string) =>
     update((s) => {
       if (s.aware.includes(value)) return { ...s, aware: s.aware.filter((v) => v !== value) };
@@ -508,22 +502,6 @@ export function AssessmentBody({ form }: { form: FormApi }) {
               onChange: (v) => form.setText("problemOther", v),
             }}
           />
-          {suggested.length ? (
-            <div className={styles.suggest} data-refocus="problem-suggest">
-              <span>Suggested from risk flags</span>
-              {suggested.map((problem) => (
-                <Button
-                  key={problem}
-                  size="sm"
-                  variant="ghost"
-                  className={phoneRows.chip}
-                  onClick={() => set("problems", [...state.problems, problem])}
-                >
-                  + {labelOf(PSOLIS_PROBLEMS, problem)}
-                </Button>
-              ))}
-            </div>
-          ) : null}
         </Row>
         <Row label="Aware of referral">
           <MultiChips
