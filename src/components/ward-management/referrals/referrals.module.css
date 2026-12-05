@@ -3584,6 +3584,13 @@
   display: flex;
 }
 
+/* P19: the next referral's tier and wait ride on the button, one step lighter than its name. */
+.nextMeta {
+  margin-inline-start: var(--wf-s-2);
+  font-weight: 400;
+  font-size: var(--wf-fs-12);
+}
+
 .drawerPrimary > * {
   flex: 1 1 auto;
   justify-content: center;
