@@ -236,6 +236,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
 
 export function MyListCard({
   act,
+  alsoOnRecord = [],
   toPull = [],
   pull,
   since,
@@ -252,6 +253,11 @@ export function MyListCard({
   referralCap,
 }: {
   act: QueueEntry[];
+  /**
+   * The Waiting and Targets running alerts, in the same scope. Needs you lists Act now only, but a
+   * record's "+N more on this record" counts these too, so Home and Alerts say the same N.
+   */
+  alsoOnRecord?: readonly (readonly QueueEntry[])[];
   /** WS-02: referrals a ward has accepted with no bed pulled yet. They sit in Act now. */
   toPull?: readonly AcceptedAwaitingPull[];
   pull: Pick<ReturnType<typeof useAcceptedPull>, "pulling" | "setPulling" | "kept" | "undo">;
@@ -318,7 +324,7 @@ export function MyListCard({
     );
   const alertRows = (list: QueueEntry[]) => {
     const listClassName = phone ? alertStyles.phoneRows : styles.hrows;
-    const items = groupLinkedAlerts([list]).sections[0] ?? [];
+    const items = groupLinkedAlerts([list, ...(list === act ? alsoOnRecord : [])]).sections[0] ?? [];
     return (
       <ul className={listClassName}>
         {groupSameKind(items).map((queued) =>
@@ -336,7 +342,7 @@ export function MyListCard({
             <LinkedAlertItem
               key={queued.key}
               item={queued}
-              sectionLabels={["Act now"]}
+              sectionLabels={["Act now", "Waiting", "Targets running"]}
               listClassName={listClassName}
               renderEntry={renderAlert}
               onOpen={handlers.onSelect}
