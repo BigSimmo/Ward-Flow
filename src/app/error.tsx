@@ -32,7 +32,7 @@ export default function ErrorBoundary({ error, retry }: { error: Error & { diges
       error={error}
       retry={retry}
       title="Something went wrong"
-      description="An unexpected error occurred in the application shell. Try again keeps the same prototype state. Reloading may lose anything not yet saved."
+      description="An unexpected error occurred in the application shell. Try again keeps what is on this screen. Reloading the page may lose anything you have not saved."
       logLabel="Unhandled runtime error captured by boundary:"
       showReload
       minHeightClass="min-h-screen"
