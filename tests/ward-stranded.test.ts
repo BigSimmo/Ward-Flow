@@ -7,7 +7,9 @@ import type { BedRelease } from "@/components/ward-management/ward-model";
 import {
   LONG_STAY_PROMPT_DAYS,
   NO_EXPECTED_DATE_PROMPT_HOURS,
+  expectedDatePassedNoPlan,
   needsExpectedDatePrompt,
+  PASSED_DATE_NOT_A_PLAN_HOURS,
   STRANDED_WAITING_BLOCKERS,
   strandedFlags,
   strandedPromptText,
@@ -52,6 +54,19 @@ function release(admissionId: string, changes: Partial<BedRelease> = {}): BedRel
 }
 
 describe("stranded-patient prompts", () => {
+  it("17d: a passed expected date is no plan after 24 hours, not before", () => {
+    expect(PASSED_DATE_NOT_A_PLAN_HOURS).toBe(24);
+    const hours = (h: number) => NOW - h * 60;
+    expect(expectedDatePassedNoPlan(stay(5, { expectedDischargeAt: hours(23) }), NOW)).toBe(false);
+    expect(expectedDatePassedNoPlan(stay(5, { expectedDischargeAt: hours(24) }), NOW)).toBe(true);
+    expect(expectedDatePassedNoPlan(stay(5, { expectedDischargeAt: NOW + 60 }), NOW)).toBe(false);
+    expect(expectedDatePassedNoPlan(stay(5, { expectedDischargeAt: null }), NOW)).toBe(false);
+    const [flag] = strandedFlags([stay(5, { expectedDischargeAt: hours(30) })], NOW);
+    expect(flag?.reasons).toEqual(["date-passed"]);
+    expect(strandedPromptText(flag!)).toBe("Expected date has passed. Record a new date");
+  });
+
+
   it("prompts a long stay with no expected discharge date", () => {
     const [flag] = strandedFlags([stay(LONG_STAY_PROMPT_DAYS)], NOW);
     expect(flag?.reasons).toEqual(["no-expected-date"]);

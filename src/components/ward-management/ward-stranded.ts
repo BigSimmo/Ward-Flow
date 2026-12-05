@@ -39,6 +39,20 @@ export const NO_EXPECTED_DATE_PROMPT_HOURS = CLINICAL_VALUES.noExpectedDatePromp
  * expected discharge date. The ward board, Home, the bed meeting agenda and the TV "No date set"
  * list all read this one rule.
  */
+/**
+ * 17d (Josh approved 4 Dec 2026): an expected discharge date that has passed by this many hours,
+ * with no newer date, is no plan. A prompt to record a new date; nothing is blocked.
+ */
+export const PASSED_DATE_NOT_A_PLAN_HOURS = CLINICAL_VALUES.passedDateNotAPlan.value;
+
+/** True when the recorded expected date passed at least `PASSED_DATE_NOT_A_PLAN_HOURS` ago. */
+export function expectedDatePassedNoPlan(admission: Admission, now: Instant): boolean {
+  if (admission.state !== "occupied") return false;
+  const expected = admission.expectedDischargeAt;
+  if (expected === null || expected === undefined || !Number.isFinite(expected) || !Number.isFinite(now)) return false;
+  return now - expected >= PASSED_DATE_NOT_A_PLAN_HOURS * 60;
+}
+
 export function needsExpectedDatePrompt(admission: Admission, now: Instant): boolean {
   if (admission.state !== "occupied") return false;
   const expected = admission.expectedDischargeAt;
@@ -57,7 +71,7 @@ export const STRANDED_WAITING_BLOCKERS = [
   "Funding or plan decision pending",
 ] as const satisfies readonly BedReleaseBlocker[];
 
-type StrandedReason = "no-expected-date" | "ready-but-waiting";
+type StrandedReason = "no-expected-date" | "date-passed" | "ready-but-waiting";
 
 export type StrandedFlag = {
   admissionId: string;
@@ -91,6 +105,7 @@ export function strandedFlags(
 
     const reasons: StrandedReason[] = [];
     if (needsExpectedDatePrompt(admission, now)) reasons.push("no-expected-date");
+    if (expectedDatePassedNoPlan(admission, now)) reasons.push("date-passed");
     const releaseBlocker = bedReleases?.find(
       (r) => r.admissionId === admission.id && r.state !== "discharged",
     )?.blocker;
@@ -190,6 +205,9 @@ export function strandedPromptText(flag: StrandedFlag): string {
   const parts: string[] = [];
   if (flag.reasons.includes("no-expected-date")) {
     parts.push("No expected discharge date recorded yet");
+  }
+  if (flag.reasons.includes("date-passed")) {
+    parts.push("Expected date has passed. Record a new date");
   }
   if (flag.waitingOn !== null) {
     parts.push(`Ready but waiting: ${flag.waitingOn.replace(/^Awaiting /, "").toLowerCase()}`);

@@ -132,6 +132,8 @@ describe("clinical values file", () => {
       ctoFollowUpWindow: 7,
       longStayPrompt: 7,
       noExpectedDatePrompt: 48,
+      passedDateNotAPlan: 24,
+      longStayBand: 21,
       delayedDischargeEscalation: 72,
       readmissionWindow: 28,
       eddSlipFlag: 3,
