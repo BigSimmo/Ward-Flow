@@ -317,51 +317,49 @@ function StatisticsFolderTabs({
   // A unit's own page and the old index addresses belong to Network now (its Browse card).
   const value = shown.some((item) => item.id === activeSection) ? activeSection : "hub";
   return (
-    <FolderTabs
-      label="BedChart statistics sections"
-      value={value}
-      testId={testId}
-      more={
-        <>
-          <Suspense fallback={null}>
-            <StatisticsScopePicker />
-          </Suspense>
-          <StatisticsShareMenu />
-          {rest.length === 0 ? null : (
-            <EarlyMenu
-              label="More"
-              align="end"
-              items={rest.map((item) => ({
-                id: item.id,
-                label: item.count === undefined ? item.label : `${item.label} ${item.count}`,
-                onSelect: () => {
-                  if (router) router.push(item.href);
-                  else window.location.assign(item.href);
-                },
-              }))}
-              trigger={(props) => (
-                <button
-                  type="button"
-                  {...props}
-                  className={cx(buttonClass({ variant: "ghost", size: "sm" }), folderTabClasses.more)}
-                  data-testid="ward-statistics-nav-more"
-                >
-                  <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
-                  <span className="sr-only">More</span>
-                </button>
-              )}
-            />
-          )}
-        </>
-      }
-    >
-      <Segmented<StatisticsNavSection>
-        className={folderTabClasses.switch}
-        label="Statistics sections"
-        size="md"
-        value={value}
-        items={shown.map((item) => ({ id: item.id, label: item.label, count: item.count, href: item.href }))}
-      />
-    </FolderTabs>
+    <>
+      <FolderTabs label="BedChart statistics sections" value={value} testId={testId}>
+        <Segmented<StatisticsNavSection>
+          className={folderTabClasses.switch}
+          label="Statistics sections"
+          size="md"
+          value={value}
+          items={shown.map((item) => ({ id: item.id, label: item.label, count: item.count, href: item.href }))}
+        />
+      </FolderTabs>
+      {/* Review fix (5 Dec 2026): the scope picker and Share sit on their own row under the tabs, so the
+          tab row stays one even strip at every width. */}
+      <div className={styles.scopeRow} data-testid="ward-statistics-scope-row">
+        <Suspense fallback={null}>
+          <StatisticsScopePicker />
+        </Suspense>
+        <StatisticsShareMenu />
+        {rest.length === 0 ? null : (
+          <EarlyMenu
+            label="More"
+            align="end"
+            items={rest.map((item) => ({
+              id: item.id,
+              label: item.count === undefined ? item.label : `${item.label} ${item.count}`,
+              onSelect: () => {
+                if (router) router.push(item.href);
+                else window.location.assign(item.href);
+              },
+            }))}
+            trigger={(props) => (
+              <button
+                type="button"
+                {...props}
+                className={cx(buttonClass({ variant: "ghost", size: "sm" }), folderTabClasses.more)}
+                data-testid="ward-statistics-nav-more"
+              >
+                <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span className="sr-only">More</span>
+              </button>
+            )}
+          />
+        )}
+      </div>
+    </>
   );
 }

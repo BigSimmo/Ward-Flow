@@ -206,7 +206,17 @@
   display: contents;
 }
 
-/* G-01 mock-up (5 Dec 2026): the scope picker sits at the right of the tab row, beside Share. */
+/* G-01 mock-up (5 Dec 2026), review fix: the scope picker and Share share one row under the tabs. */
+.scopeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-3);
+  min-width: 0;
+}
+.scopeRow > :last-child:not(.scopePicker) {
+  flex: none;
+}
 .scopePicker {
   min-width: 14rem;
   max-width: 20rem;
