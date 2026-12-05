@@ -111,6 +111,7 @@ export function reduceRestrictivePracticeEvent(
             ? {
                 ...candidate,
                 endedAt: event.endedAt,
+                endRecordedAt: event.now,
                 ...(lateEntry ? { lateEndEntry: { reason: LATE_POST_DOWNTIME_ENTRY, recordedAt: event.now } } : {}),
               }
             : candidate,
