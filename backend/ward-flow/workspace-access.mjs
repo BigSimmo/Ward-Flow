@@ -278,8 +278,10 @@ export function accessStore({
   prepareReviewAuthority,
   unusedBefore,
   MAX_TERM,
-  queueCoverPush = null,
-  deliver = null,
+  queueCoverPush = /** @type {null | ((client: any, world: any, coverId: string, actorId: string, at: Date) => Promise<boolean>)} */ (
+    null
+  ),
+  deliver = /** @type {null | (() => Promise<unknown>)} */ (null),
 }) {
   // L10a: read only the world payload (reusing the process record cache) instead of building a full
   // desk snapshot when listing access or cover; fall back to `read()` only if the workspace is not seeded yet.

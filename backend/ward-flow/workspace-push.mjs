@@ -187,7 +187,7 @@ export function createPushDelivery({
       at,
       coverId,
     );
-    const pairs = { desks: [], items: [] };
+    const pairs = { desks: /** @type {string[]} */ ([]), items: /** @type {string[]} */ ([]) };
     for (const desk of desks) {
       const access = now.get(desk.id);
       if (!access) continue;
