@@ -1294,6 +1294,9 @@ export function PatientTransitOperations({
                       return;
                     }
                     noteAttempt();
+                    // A7 (D-375): Cancel move steps back to Bed pulled first, so the cancellation's undo
+                    // record is the last change and its Undo (restore the booking only) still applies.
+                    if (cancelsWholeMove) dispatch(cancelMoveStepBack(routeRole, now, movement.id, cancelReason));
                     // INV-ACTION-195 (14 Nov 2026; Tier 1 item 6, Josh 4 Nov 2026): the engine keeps an
                     // exact Undo for a cancelled transport, so the toast offers it, as on the shortlist.
                     runStep(
@@ -1309,7 +1312,6 @@ export function PatientTransitOperations({
                         }),
                       },
                     );
-                    if (cancelsWholeMove) dispatch(cancelMoveStepBack(routeRole, now, movement.id, cancelReason));
                     setCancelReason("");
                   }}
                 >
