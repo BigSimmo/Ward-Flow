@@ -1,5 +1,6 @@
-import { admissionsForUnit, stayBand, type Admission } from "@/components/ward-management/ward-admissions";
+import { admissionsForUnit, daysInBed, stayBand, type Admission } from "@/components/ward-management/ward-admissions";
 import { MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
+import { countStaysAtLongBand } from "@/components/ward-management/ward-stranded";
 import type { Unit } from "@/components/ward-management/ward-model";
 
 /**
@@ -129,6 +130,9 @@ export type WardStatistics = {
   /** Admissions currently on the ward whose `stayBand` (from `ward-admissions.ts`, never
    *  re-implemented here) is `"over-3-months"`. */
   longStays: number;
+  /** 22a: admissions currently on the ward at the long-stay band (`LONG_STAY_BAND_DAYS`, the same
+   *  value and rule as the ward card). A count only, never a band; the 3-month `longStays` is part of it. */
+  longStaysOver21Days: number;
 };
 
 /** `null` when there is nothing to average — never `0`. See this module's doc comment. */
@@ -336,6 +340,8 @@ export function wardStatistics(unitId: string, admissions: Admission[], now: Ins
   const readyToLeaveCannot = liveAdmissions.filter((admission) => admission.blockReason !== null).length;
   const longStays = liveAdmissions.filter((admission) => stayBand(admission, now)?.id === "over-3-months").length;
 
+  const longStaysOver21Days = countStaysAtLongBand(liveAdmissions.map((admission) => daysInBed(admission, now) ?? 0));
+
   return {
     unitId,
     averageCompletedStayDays,
@@ -349,6 +355,7 @@ export function wardStatistics(unitId: string, admissions: Admission[], now: Ins
     averageWaitlistWaitMinutes: null,
     readyToLeaveCannot,
     longStays,
+    longStaysOver21Days,
   };
 }
 

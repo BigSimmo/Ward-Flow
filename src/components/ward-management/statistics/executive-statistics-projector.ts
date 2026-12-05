@@ -389,8 +389,14 @@ export function projectExecutiveReportingFoundation(
     longStayTotal,
     wards.map((ward) => ward.statistics.longStays),
   );
+  const longStayOver21Total = c(
+    "admissions:longStaysOver21",
+    units.reduce((sum, unit) => sum + wardStatistics(unit.id, [...input.admissions], input.now).longStaysOver21Days, 0),
+  );
   release.subset(currentAdmissions, blockedTotal);
   release.subset(currentAdmissions, longStayTotal);
+  release.subset(currentAdmissions, longStayOver21Total);
+  release.subset(longStayOver21Total, longStayTotal);
   const arrivalsRaw = pullToArrival([...input.admissions]);
   const measuredCount = c("arrivals:measured", arrivalsRaw.measuredCount);
   const arrivalEnded = c("arrivals:ended", arrivalsRaw.endedCount);
@@ -814,6 +820,7 @@ export function projectExecutiveReportingFoundation(
       pooledAverageCompletedStayDays: wardStatistics("pooled", pooled, input.now).averageCompletedStayDays,
       blockedTotal,
       longStayTotal,
+      longStayOver21Total,
       todayBedReferrals,
       arrivalBands,
       arrivals: {

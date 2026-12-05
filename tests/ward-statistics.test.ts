@@ -226,6 +226,28 @@ describe("wardStatistics — long stays reuse stayBand, never re-band it locally
     expect(statistics.longStays).toBe(1);
   });
 
+  it("counts stays at the 21 day band in longStaysOver21Days, and leaves departed stays out (22a)", () => {
+    const now = DAY_ZERO + 200 * MINUTES_PER_DAY;
+    const daysAgo = (days: number) => now - days * MINUTES_PER_DAY;
+    const stays = [
+      anAdmission({ id: "ADM-20", state: "occupied", arrivedAt: daysAgo(20) }),
+      anAdmission({ id: "ADM-21", state: "occupied", arrivedAt: daysAgo(21) }),
+      anAdmission({ id: "ADM-22", state: "occupied", arrivedAt: daysAgo(22) }),
+      anAdmission({ id: "ADM-100", state: "occupied", arrivedAt: daysAgo(100) }),
+      anAdmission({
+        id: "ADM-gone",
+        state: "departed",
+        arrivedAt: daysAgo(60),
+        leftAt: daysAgo(5),
+        leavingDestination: "discharged-to-the-community",
+      }),
+    ];
+    const statistics = wardStatistics(UNIT, stays, now);
+    expect(statistics.longStaysOver21Days).toBe(3);
+    // The 3 month figure is part of it, never the other way round.
+    expect(statistics.longStays).toBe(1);
+  });
+
   it("does not count a long-ago stay against a unit it does not belong to", () => {
     const now = DAY_ZERO + 200 * MINUTES_PER_DAY;
     const longStayElsewhere = anAdmission({

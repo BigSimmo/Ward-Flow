@@ -42,6 +42,11 @@ export type PhonePushApi = {
   }): Promise<"subscribed" | "limit" | "in-use" | "role">;
   /** True when the signed-in account's record was revoked; false when it owned none. */
   pushUnsubscribe(endpoint: string): Promise<boolean>;
+  /**
+   * D-339 item 1: for a coordinator, which desks have a phone listening. A boolean per desk, never a
+   * device. Absent on a connection that cannot ask (the training desk).
+   */
+  pushDesks?(): Promise<readonly { role: string; scope: unknown; listening: boolean }[]>;
 };
 
 /** Whether this screen is on the shared workspace, and signed in. */
