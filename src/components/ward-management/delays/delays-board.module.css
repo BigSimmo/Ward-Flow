@@ -677,6 +677,25 @@ button.stat:hover .statV {
   }
 }
 
+/* Josh, 5 Dec 2026: duration columns right-align on every screen. Waited and Last update sit against
+   their right edge on the table, as they already do on the phone rows. */
+@media (min-width: 46.5rem) {
+  .tbl thead th:nth-child(3),
+  .tbl thead th:nth-child(6),
+  .tbl .cWait,
+  .tbl .cUpd {
+    text-align: right;
+  }
+
+  .tbl .cWait .wcell {
+    justify-content: flex-end;
+  }
+
+  .tbl .cWait .wt {
+    justify-content: flex-end;
+  }
+}
+
 /* The table, not the phone cards: the profile line under the name wraps to two lines instead of
    being cut after a few words, and legal status and last update wrap inside their columns.
    Device sweep (24 Oct 2026): breakpoints match the 48rem phone styles and useIsPhone, so 641-768px
@@ -2053,8 +2072,16 @@ button.gLaneL:hover {
     transform: none;
   }
 
+  /* Group 3 check (5 Dec 2026): on a phone the labels stack, so the words wrap instead of being cut. */
+  .sxL {
+    white-space: normal;
+  }
+
   .sxL > span {
     max-width: none;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
   }
 
   .stats {
@@ -2384,7 +2411,7 @@ button.gLaneL:hover {
 
   /* REF-15: one fixed time column so the wait, the update line and the status line up row to row. */
   .tbl .r {
-    grid-template-columns: auto minmax(0, 1fr) 6rem;
+    grid-template-columns: auto minmax(0, 1fr) 7rem;
     grid-template-areas:
       "tier who wait"
       "tier who upd";
