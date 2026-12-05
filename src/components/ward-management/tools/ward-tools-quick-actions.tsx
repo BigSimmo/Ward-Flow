@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Button, Meter, ShowMoreRow, foldHidden, foldLimit } from "@/components/wf";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
+import { useOnlineStatus } from "../use-online-status";
 import { ASK_CONFIRM_BEDS, askWardsFields, askedLine, splitAsk } from "../alerts/ask-wards";
 import { ASK_WARDS_WINDOW_TEXT } from "../ward-operational-defaults";
 import { formatInstantWithDay } from "../ward-clock";
@@ -28,6 +29,7 @@ export function WardUpdatesRequest() {
   const inFlight = useRef(false);
   const [sent, setSent] = useState<{ ok: boolean; text: string } | null>(null);
   const raise = useWardRaise("coordinator");
+  const online = useOnlineStatus();
   const toggle = (id: string) =>
     setChosen((current) => {
       const next = new Set(current);
@@ -56,7 +58,7 @@ export function WardUpdatesRequest() {
       if (outcome && outcome.status !== "accepted") {
         setSent({ ok: false, text: outcome.message || "Not sent. Try again." });
       } else {
-        setSent({ ok: true, text: askedLine(send.length, skipped.length) });
+        setSent({ ok: true, text: askedLine(send.length, skipped.length, online) });
         setChosen(new Set());
       }
     } catch {
