@@ -1817,7 +1817,7 @@
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",
         "line": 634,
-        "sha256": "8709d69205d651bff2670402a21b5c42b1ca8fe8cce37fa45e673328d9a95d8d"
+        "sha256": "e9ec00af8b410f75d70f013d59d3ba26d87d519f8c64c0bb338eb6b45634ff3b"
       },
       {
         "path": "src/components/ward-management/ward-flow-departure.ts",
