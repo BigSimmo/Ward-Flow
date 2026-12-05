@@ -6,6 +6,8 @@
 import type { Movement, Referral, ReferralSource, Unit } from "../ward-model";
 import { acceptedAddressing } from "../ward-referrals";
 import { allEmergencyDepartments } from "../ward-sites";
+import type { WardChromeRole } from "../ward-chrome-role";
+import type { WardAccess } from "../ward-role-access";
 
 /**
  * A9-13: the sources whose referral is made from inside an emergency department, so an accepted
@@ -128,4 +130,26 @@ export function acceptedReferralsAwaitingPull(
       startsJourney,
       ...(movementId === undefined ? {} : { movementId }),
     }));
+}
+
+/** Read out when a desk other than the accepting ward or the coordinator opens Pull the bed. */
+export const PULL_DESK_REFUSAL = "Only the ward that accepted or the bed coordinator can pull this bed";
+
+/**
+ * Who pulls an accepted referral's bed, and as which desk (D-191 build answers, settling D-188):
+ * the ward-desk clinician of the ward that accepted, or the ward coordinator. There are no personal
+ * sign-ins, so the pull is recorded under the desk's role (`Movement.stageChanges[].by`). A ward
+ * desk always names its own ward, as `referral-match.tsx` does; the engine refuses any other
+ * (`RAISE_REFERRAL` and `PULL_PATIENT` with `actingUnitId`).
+ */
+export function acceptedPullDesk(
+  deskRole: WardChromeRole,
+  access: WardAccess,
+  unitId: string,
+): { role: "coordinator" } | { role: "ward"; actingUnitId: string } | { refusal: string } {
+  if (deskRole === "coordinator") return { role: "coordinator" };
+  if (deskRole !== "ward") return { refusal: PULL_DESK_REFUSAL };
+  // A demonstration ward desk with no ward scope acts as the ward that accepted.
+  if (access.scope.kind === "ward" && !access.scope.unitIds.includes(unitId)) return { refusal: PULL_DESK_REFUSAL };
+  return { role: "ward", actingUnitId: unitId };
 }

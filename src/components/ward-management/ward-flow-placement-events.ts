@@ -95,6 +95,11 @@ export function reducePlacementEvent(
       if (movement.closure) {
         return reject(state, event, `cannot pull a bed for a closed movement (${movement.closure.reason})`);
       }
+      // MECH-11 (30 Nov 2026, defence in depth; arrival has its own check in PATIENT_ARRIVED): a pull may
+      // not be stamped before the journey opened or its ward accepted. The server stamps its own time.
+      if (event.now < Math.max(movement.openedAt, movement.acceptedAt ?? Number.NEGATIVE_INFINITY)) {
+        return reject(state, event, "The time of the pull cannot be before the journey was opened or accepted");
+      }
       if (movement.stage !== "accepted_awaiting_bed") {
         return reject(
           state,
