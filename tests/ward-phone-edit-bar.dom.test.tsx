@@ -20,7 +20,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { NextPhoneMenu } from "@/components/ward-management/shell-next/next-phone-menu";
-import { openWardMenu } from "@/components/ward-management/shell/ward-drawer-bus";
+import { openWardEditBar, openWardMenu } from "@/components/ward-management/shell/ward-drawer-bus";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import {
@@ -62,8 +62,8 @@ function renderPhoneMenu() {
 async function openEditBar() {
   renderPhoneMenu();
   await screen.findByTestId("ward-phone-dock", {}, { timeout: 15_000 });
-  act(() => openWardMenu(null));
-  fireEvent.click(await screen.findByTestId("ward-phone-menu-edit-bar", {}, { timeout: 15_000 }));
+  // R3 navigation tidy (5 Dec 2026): Settings, Display is the one way in (its Edit button sends this).
+  act(() => openWardEditBar());
   return screen.findByTestId("ward-phone-edit-bar", {}, { timeout: 15_000 });
 }
 
@@ -73,6 +73,14 @@ const dockNames = () =>
     .filter((name) => name !== "");
 
 describe("Edit bottom bar", () => {
+  it("is no longer a row in the phone Menu (R3: it lives in Settings, Display)", async () => {
+    renderPhoneMenu();
+    await screen.findByTestId("ward-phone-dock", {}, { timeout: 15_000 });
+    act(() => openWardMenu(null));
+    await screen.findByTestId("ward-phone-menu-tools", {}, { timeout: 15_000 });
+    expect(screen.queryByTestId("ward-phone-menu-edit-bar")).toBeNull();
+  });
+
   // Review (16 Nov 2026): the transport officer's standard bar already carries the Alerts page, so
   // Alerts is offered once and choosing it swaps the tab rather than drawing a second Alerts.
   it("offers Alerts once on a desk whose bar already has the Alerts page", async () => {

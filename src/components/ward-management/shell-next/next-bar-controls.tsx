@@ -6,7 +6,7 @@
 // Menu entry, the Service selector with its sheet, the drawer buttons and the primary action.
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, Bell, Plus, Check, ChevronDown, Menu as MenuIcon, RotateCcwClock, Wrench } from "lucide-react";
 import { useCallback, useState, type KeyboardEvent, type RefObject } from "react";
 
@@ -19,12 +19,16 @@ import type {
   ReferralSheetRequest,
 } from "@/components/ward-management/referrals/referral-sheet-link";
 
-import { WARD_REFERRAL_INTAKE_HREF, WARD_TRIAGE_NEW_HREF } from "@/components/ward-management/ward-nav";
+import {
+  WARD_ADD_PERSON_HREF,
+  WARD_REFERRAL_INTAKE_HREF,
+  WARD_TRIAGE_NEW_HREF,
+} from "@/components/ward-management/ward-nav";
+import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useAccessNavFilter, useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { usePhoneCreateOptions } from "@/components/ward-management/shell/ward-phone-create-options";
 import { railEntries } from "@/components/ward-management/shell/ward-rail-entries";
 import { useWardFeatureFlagCheck } from "@/components/ward-management/shell/ward-feature-flag-store";
-import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import type { NewMenuKind } from "@/components/ward-management/shell-next/next-new-menu";
 import { NEW_MENU_ID } from "@/components/ward-management/shell-next/next-new-menu-id";
@@ -168,7 +172,9 @@ export function NextPhoneMenuEntry({
         tasksCount={tasksCount}
         activityUnread={activityUnread}
         onOpenDrawer={onOpenDrawer}
-        onNewReferral={() => onOpenReferral({ category: roleCategory }, returnFocusRef.current)}
+        onNewReferral={(returnFocus) =>
+          onOpenReferral({ category: roleCategory }, returnFocus?.isConnected ? returnFocus : returnFocusRef.current)
+        }
         onDockOwnsPageChange={setDockOwnsPage}
       />
     </>
@@ -542,6 +548,15 @@ function WardBarNewMenuButton({
   );
 }
 
+/** The words a single start shows on the bar's button, the same as its row in the New menu. */
+const QUICK_START_WORDS: Record<NewMenuKind, string> = {
+  triage: "New triage",
+  referral: "New referral",
+  delay: "Record a delay",
+  bed: "Update a bed",
+  patient: "Add patient",
+};
+
 /** U20 fix: a desk with one start gets that start as the bar's button, in the New button's place. */
 function WardBarQuickStartButton({
   kind,
@@ -563,22 +578,25 @@ function WardBarQuickStartButton({
         onClick={() => router.push(href)}
       >
         <Plus className={styles.primaryIcon} aria-hidden="true" strokeWidth={1.75} />
-        <span className={styles.primaryMain}>{kind === "delay" ? "Record a delay" : "Update a bed"}</span>
+        <span className={styles.primaryMain}>{QUICK_START_WORDS[kind]}</span>
       </button>
     </div>
   );
 }
 
-/** U20: the delay and bed starts this desk may make, from the same gated list as the phone's + sheet. */
+/**
+ * The delay, bed and Add patient starts this desk may make, from the same gated list as the phone's
+ * + sheet. R3 navigation tidy (5 Dec 2026): one New menu on desktop and phone, so every desk's New
+ * holds what its phone sheet holds (U20 gave this to the bed manager alone).
+ */
 function useDeskQuickStarts(): { kinds: NewMenuKind[]; hrefs: Partial<Record<NewMenuKind, string>> } {
   const accessNav = useAccessNavFilter();
   const flagOn = useWardFeatureFlagCheck();
-  const bedManager = useEffectiveWardAccess().role === "bed_manager";
   const byId = new Map(accessNav(railEntries(flagOn)).map((entry) => [entry.id, entry]));
   const { ids } = usePhoneCreateOptions(byId);
+  // shell-2, as the phone's sheet: on a ward's own page, Update a bed opens that ward's beds.
+  const currentUnitId = /^\/bedchart\/(?:ward|board)\/([^/?#]+)/u.exec(usePathname() ?? "")?.[1];
   const kinds: NewMenuKind[] = [];
-  // Only the site bed manager's desk (Q6); every other desk keeps its bar as it was.
-  if (!bedManager) return { kinds, hrefs: {} };
   const hrefs: Partial<Record<NewMenuKind, string>> = {};
   const delays = byId.get("delays");
   const wards = byId.get("wards");
@@ -588,7 +606,11 @@ function useDeskQuickStarts(): { kinds: NewMenuKind[]; hrefs: Partial<Record<New
   }
   if (ids.includes("wards") && wards) {
     kinds.push("bed");
-    hrefs.bed = wards.href;
+    hrefs.bed = currentUnitId === undefined ? wards.href : unitHref(decodeURIComponent(currentUnitId));
+  }
+  if (ids.includes("add-patient")) {
+    kinds.push("patient");
+    hrefs.patient = WARD_ADD_PERSON_HREF;
   }
   return { kinds, hrefs };
 }
@@ -618,45 +640,50 @@ export function WardBarPrimaryAction({
   const canOpen = useCanOpenHref();
   const gate = useRoleGate();
   const quickStarts = useDeskQuickStarts();
-  // A desk that cannot open the intake (bed manager, #820) gets no New referral button. U20 (Q6, Josh
-  // 30 Nov 2026): it gets a short New menu instead, fed from the phone + sheet's gated list and
-  // limited to a delay and a bed, so it never offers a referral, a triage or Add patient there.
-  if (primaryAction?.kind === "new-referral" && !canOpen(WARD_REFERRAL_INTAKE_HREF)) {
-    // U20 fix: the role table lets the bed manager record no delay, so its one start (Update a bed)
-    // is the button itself, never a menu of one. Two or more starts keep the New menu.
-    const onlyKind = quickStarts.kinds.length === 1 ? quickStarts.kinds[0] : undefined;
-    const onlyHref = onlyKind ? quickStarts.hrefs[onlyKind] : undefined;
-    if (onlyKind && onlyHref) {
-      return (
-        <>
-          <span className={styles.vsep} aria-hidden="true" />
-          <WardBarQuickStartButton kind={onlyKind} href={onlyHref} triggerRef={primaryTriggerRef} />
-        </>
-      );
-    }
-    return quickStarts.kinds.length > 0 ? (
+  // R3 navigation tidy (5 Dec 2026): one New menu on desktop and phone. New holds the same gated
+  // starts as the phone's + sheet: Triage and Referral where the desk may make them (7 Nov 2026), then
+  // a delay, a bed and Add patient. A desk that cannot open the intake (bed manager, #820; U20) is
+  // never offered a referral or a triage. A desk with one start gets it as the button itself.
+  const canTriage = canOpen(WARD_TRIAGE_NEW_HREF) && gate("RECORD_TRIAGE_SIGNED").allowed;
+  const canRefer = primaryAction?.kind === "new-referral" && canOpen(WARD_REFERRAL_INTAKE_HREF);
+  const newKinds: NewMenuKind[] =
+    primaryAction?.kind === "new-referral"
+      ? [
+          ...(canRefer && canTriage ? (["triage"] as const) : []),
+          ...(canRefer ? (["referral"] as const) : []),
+          ...quickStarts.kinds,
+        ]
+      : [];
+  if (primaryAction?.kind === "new-referral" && newKinds.length > 1) {
+    return (
       <>
         <span className={styles.vsep} aria-hidden="true" />
         <WardBarNewMenuButton
           primaryTriggerRef={primaryTriggerRef}
-          onReferral={() => undefined}
-          kinds={quickStarts.kinds}
+          onReferral={
+            canRefer ? () => openReferral({ category: roleCategory }, primaryTriggerRef.current) : () => undefined
+          }
+          kinds={newKinds}
           hrefs={quickStarts.hrefs}
         />
       </>
-    ) : null;
+    );
   }
-  // Triage and risk (7 Nov 2026): a desk that may also triage gets New, with Triage and Referral.
-  const canTriage = canOpen(WARD_TRIAGE_NEW_HREF) && gate("RECORD_TRIAGE_SIGNED").allowed;
+  const onlyStart = newKinds.length === 1 && newKinds[0] !== "referral" ? newKinds[0] : undefined;
+  const onlyHref = onlyStart ? quickStarts.hrefs[onlyStart] : undefined;
+  if (onlyStart && onlyHref) {
+    return (
+      <>
+        <span className={styles.vsep} aria-hidden="true" />
+        <WardBarQuickStartButton kind={onlyStart} href={onlyHref} triggerRef={primaryTriggerRef} />
+      </>
+    );
+  }
+  if (primaryAction?.kind === "new-referral" && !canRefer) return null;
   return (
     <>
       {primaryAction && primaryAction.kind !== "none" ? <span className={styles.vsep} aria-hidden="true" /> : null}
-      {primaryAction?.kind === "new-referral" && canTriage ? (
-        <WardBarNewMenuButton
-          primaryTriggerRef={primaryTriggerRef}
-          onReferral={() => openReferral({ category: roleCategory }, primaryTriggerRef.current)}
-        />
-      ) : primaryAction?.kind === "new-referral" ? (
+      {primaryAction?.kind === "new-referral" ? (
         // UX audit (21 Oct 2026): New referral opens the form at once. The drawer's own "Refer to"
         // switch (Ward, Community, ED) is the one place the destination is chosen, so the bar no
         // longer asks the same question in a menu first.

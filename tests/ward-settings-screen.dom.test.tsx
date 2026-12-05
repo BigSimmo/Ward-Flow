@@ -321,6 +321,7 @@ describe("accessibility switches when browser storage refuses writes", () => {
     });
     try {
       renderSettings();
+      fireEvent.click(screen.getByTestId("ward-settings-jump-display"));
       const control = screen.getByRole("switch", { name: /Reduce motion/ });
       expect(control).toHaveAttribute("aria-checked", "false");
       fireEvent.click(control);

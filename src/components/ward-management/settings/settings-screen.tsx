@@ -1,6 +1,7 @@
 "use client";
 
 import { useReportSettingsSection } from "@/components/ward-management/hub/find-active-tab";
+import { openWardEditBar, useWardEditBarAvailable } from "@/components/ward-management/shell/ward-drawer-bus";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { useWardFormSave } from "../use-ward-form-save";
@@ -251,6 +252,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
   // Phone only: the section whose tall sheet is open. The desktop never reads it.
   const isPhone = useIsPhone();
   const [phoneSheet, setPhoneSheet] = useState<SettingsSection | null>(null);
+  const editBarAvailable = useWardEditBarAvailable();
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   // Audit two #44: Display restores this browser only; the Rules tab restores the rules.
   const [restoreBrowserOnly, setRestoreBrowserOnly] = useState(false);
@@ -321,26 +323,19 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
 
   // Open the section named in the address (#device, or an old tab such as #alerts or #profile). On a
   // desktop it scrolls into view; on a phone its sheet opens; Demo tools opens its fold first.
-  // A jump holds its tab until the jump's scroll settles, and is released anyway if nothing scrolls.
-  const jumpLock = useRef(0);
-  const holdTab = () => {
-    window.clearTimeout(jumpLock.current);
-    jumpLock.current = window.setTimeout(() => {
-      jumpLock.current = 0;
-    }, 1200);
-  };
   const showSection = (section: SettingsSection) => {
     if (!sections.includes(section)) return;
     if (isPhone) {
       setPhoneSheet(section);
       return;
     }
+    // R3 navigation tidy (5 Dec 2026): real tabs. The tab shows its own section alone, in place of
+    // jumping down one long page, so the tab row and the page never disagree.
     setActiveSection(section);
-    holdTab();
     window.requestAnimationFrame(() => {
       // A link to the Access log lands on the log itself, not the top of Access.
       const target = window.location.hash === "#access-log" ? document.getElementById("access-log") : null;
-      (target ?? document.getElementById(`settings-section-${section}`))?.scrollIntoView?.({ block: "start" });
+      target?.scrollIntoView?.({ block: "start" });
     });
   };
   const openFromHash = useEffectEvent(() => {
@@ -355,48 +350,6 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
-
-  // The section tabs follow the page: the section nearest the top of the view is the current one.
-  const sectionKey = sections.join(" ");
-  // Measured live on every scroll: the last section whose top has passed under the sticky tabs, or the
-  // last section once the page is scrolled to its end. A jump holds its tab until that scroll settles.
-  useEffect(() => {
-    if (isPhone) return;
-    const ids = sectionKey.split(" ") as SettingsSection[];
-    let frame = 0;
-    let settle = 0;
-    const measure = (scroller: Element | null) => {
-      frame = 0;
-      if (jumpLock.current > 0) return;
-      const line = (document.querySelector(`.${rx.folderRow}`)?.getBoundingClientRect().bottom ?? 120) + 24;
-      let current: SettingsSection | undefined = ids[0];
-      for (const id of ids) {
-        const top = document.getElementById(`settings-section-${id}`)?.getBoundingClientRect().top;
-        if (top !== undefined && top <= line) current = id;
-      }
-      if (scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 4) current = ids.at(-1);
-      if (current) setActiveSection(current);
-    };
-    const onScroll = (event: Event) => {
-      const scroller = event.target instanceof Element ? event.target : document.scrollingElement;
-      if (scroller instanceof Element && !scroller.contains(document.getElementById(`settings-section-${ids[0]}`)))
-        return;
-      if (jumpLock.current > 0) {
-        window.clearTimeout(settle);
-        settle = window.setTimeout(() => {
-          jumpLock.current = 0;
-        }, 160);
-        return;
-      }
-      if (!frame) frame = window.requestAnimationFrame(() => measure(scroller));
-    };
-    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    return () => {
-      document.removeEventListener("scroll", onScroll, { capture: true });
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(settle);
-    };
-  }, [isPhone, sectionKey]);
 
   // Keep document attributes in sync when Settings is mounted without the layout helper.
   useEffect(() => {
@@ -808,10 +761,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
     }
     const section = sectionForEntry(entry, sectionContext);
     if (section === null) return;
-    if (!isPhone) {
-      setActiveSection(section);
-      holdTab();
-    }
+    if (!isPhone) setActiveSection(section);
     // Fixed defaults and Clinical values sit behind the reference card's tabs; show them first.
     if (entry.id === "fixed-defaults") setReference("defaults");
     if (entry.id === "clinical-values") setReference("clinical");
@@ -1009,6 +959,16 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       onRowDensityChange={chooseRowDensity}
       characterShortcuts={characterShortcuts}
       onCharacterShortcutsChange={setCharacterShortcuts}
+      // Shown only while a bottom-bar editor is mounted and has a choice to offer.
+      onEditBottomBar={
+        editBarAvailable
+          ? () => {
+              // The phone's Display sheet closes first, so the bar's editor is the one sheet open.
+              setPhoneSheet(null);
+              openWardEditBar();
+            }
+          : undefined
+      }
     />
   );
 
@@ -1104,6 +1064,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       ) : null}
       <WardPrototypeFooter
         testId="ward-settings-governance"
+        className={styles.footerFollows}
         note={
           sharedEnabled
             ? "Synthetic data · Not approved for clinical use · Coordination rules are saved to the shared workspace. Appearance preferences apply to this browser."
@@ -1421,14 +1382,47 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
             ) : undefined
           }
         >
-          <div className={cx(rx.folderSwitch, folderTabClasses.switch)}>
+          {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- roving tab stop: arrow keys bubble up from the focused tab */}
+          <div
+            className={cx(rx.folderSwitch, folderTabClasses.switch)}
+            role="tablist"
+            aria-label="Settings sections"
+            onKeyDown={(event) => {
+              // Arrow keys, Home and End move between the tabs and choose the one reached.
+              const last = sections.length - 1;
+              const at = sections.indexOf(shownSection);
+              const next =
+                event.key === "ArrowRight"
+                  ? at >= last
+                    ? 0
+                    : at + 1
+                  : event.key === "ArrowLeft"
+                    ? at <= 0
+                      ? last
+                      : at - 1
+                    : event.key === "Home"
+                      ? 0
+                      : event.key === "End"
+                        ? last
+                        : -1;
+              const target = sections[next];
+              if (target === undefined) return;
+              event.preventDefault();
+              showSection(target);
+              document.getElementById(`settings-tab-${target}`)?.focus();
+            }}
+          >
             {sections.map((section) => {
               const current = section === shownSection;
               return (
                 <button
                   key={section}
                   type="button"
-                  aria-current={current ? "true" : undefined}
+                  role="tab"
+                  id={`settings-tab-${section}`}
+                  aria-selected={current}
+                  aria-controls={`settings-section-${section}`}
+                  tabIndex={current ? 0 : -1}
                   onClick={() => showSection(section)}
                   data-testid={`ward-settings-jump-${section}`}
                 >
@@ -1447,15 +1441,19 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
 
         {refusedLine}
 
+        {/* R3 navigation tidy (5 Dec 2026): real tabs. Only the chosen tab's section shows; the others
+            stay mounted but hidden, so a half-made change or a Find a setting jump keeps its place. */}
         <div className={rx.sections}>
           {sections.map((section) => (
             <section
               key={section}
               id={`settings-section-${section}`}
               className={cx(rx.section, section !== "rules" && rx.sectionNarrow)}
-              // A8 (accessibility check, 2 Nov 2026): a card inside carries the bare name, so this one says Settings.
-              aria-label={`Settings, ${SECTION_LABELS[section]}`}
+              // R3 review fix (5 Dec 2026): a tab panel, named by its tab.
+              role="tabpanel"
+              aria-labelledby={`settings-tab-${section}`}
               data-pane={section}
+              hidden={section !== shownSection}
             >
               {sectionContent[section]}
             </section>

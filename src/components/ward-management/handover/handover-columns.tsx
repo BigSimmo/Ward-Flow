@@ -260,7 +260,10 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
     cell: (row) =>
       row.transport ? (
         <span className={styles.trunc}>
-          {row.transport.leg ?? "Booked"}, {handoverEscortWords(row.transport)}
+          {row.transport.leg ?? "Booked"}
+          {/* ESC (5 Dec 2026): the escort, with its type, on its own smaller line, so a narrow column never
+              wraps mid-phrase. Same words as the detail panel and the Movements cockpit. */}
+          <span className={styles.escortLine}>{handoverEscortWords(row.transport)}</span>
         </span>
       ) : (
         <span className={styles.off}>Not booked</span>

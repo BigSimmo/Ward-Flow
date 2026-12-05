@@ -622,10 +622,13 @@ describe("Add patient sex hint", () => {
     expect(hint).not.toContain("nowrap");
   });
 
-  it("puts the sex choices on a row of their own", () => {
-    expect(readLaneB("src/components/ward-management/patients/add-patient.tsx")).toContain(
-      "cx(styles.choiceField, styles.spanAll)",
-    );
+  // D-341 / D-359 (5 Dec 2026): Gender joined Sex as a pair. Each takes a whole row on a phone
+  // (grid-column 1 / -1) and they sit side by side on wider screens.
+  it("puts Sex and Gender each on a row of their own on a phone, side by side when wider", () => {
+    const source = readLaneB("src/components/ward-management/patients/add-patient.tsx");
+    expect(source.split("cx(styles.choiceField, styles.choicePair)").length - 1).toBe(2);
+    const css = readLaneB("src/components/ward-management/patients/add-patient.module.css");
+    expect(laneBBlock(css, ".choicePair")).toContain("grid-column: 1 / -1");
   });
 });
 

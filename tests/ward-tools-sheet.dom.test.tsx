@@ -104,15 +104,14 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     expect(screen.getByRole("link", { name: /Legal forms/u })).toBeTruthy();
   });
 
-  it("starts a referral from Do now on a phone, which has no Synthetic pill and keeps its Tools", () => {
+  it("offers no New referral on a phone (R3: the + holds it), has no Synthetic pill and keeps its Tools", () => {
     const { onNewReferral } = renderSheet(true);
     showAllRows();
     expect(screen.getByRole("region", { name: "Demo" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Handover sheet/u })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Out of area/u })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /New referral/u }));
-    expect(onNewReferral).toHaveBeenCalledTimes(1);
-    expect(onNewReferral).toHaveBeenCalledWith();
+    expect(screen.queryByRole("button", { name: /New referral/u })).toBeNull();
+    expect(onNewReferral).not.toHaveBeenCalled();
   });
 
   it("starts a community referral from a Suburb lookup result", () => {

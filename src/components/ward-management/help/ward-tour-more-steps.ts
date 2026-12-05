@@ -59,7 +59,7 @@ const RAIL_HANDOVER: TourTarget = { sel: '[data-testid="ward-rail"] a[aria-label
 const SERVICE = id("ward-bar-service-trigger");
 // Josh, 16 Nov 2026: the header has no clock; the time is the menu's top card (shift card or clock card).
 const BOARD_TIME = id("ward-rail-live-clock");
-const RAIL_HELP = id("ward-rail-help");
+const RAIL_HELP = id("ward-bar-help-trigger");
 const RAIL_MORE = id("ward-rail-more");
 // DK1 (3 Nov 2026): Settings is in the account menu, which the person at the foot of the menu opens.
 const RAIL_SETTINGS = id("ward-rail-persona-trigger");

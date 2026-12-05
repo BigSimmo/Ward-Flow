@@ -92,14 +92,11 @@ test.describe("native history and handover print @mockup", () => {
       prompts += 1;
       await dialog.dismiss();
     });
-    const toolsTrigger = page.getByTestId("ward-bar-phone-menu");
+    // Navigation tidy (D-359): a phone starts a referral from the New sheet, not from Tools.
+    const toolsTrigger = page.getByTestId("ward-phone-create");
     const openReferral = async () => {
       await toolsTrigger.click();
-      await page.getByTestId("ward-phone-menu-tools").click();
-      await page
-        .getByRole("dialog", { name: "Tools", exact: true })
-        .getByRole("button", { name: /New referral/u })
-        .click();
+      await page.getByTestId("ward-phone-create-sheet").getByTestId("ward-phone-create-referral").click();
       const referral = page.getByRole("dialog", { name: "New referral", exact: true });
       // U62 (30 Nov 2026): a fresh phone referral opens on step 1's sheet; close it to reach the step
       // list. A kept draft may reopen on the list instead.
