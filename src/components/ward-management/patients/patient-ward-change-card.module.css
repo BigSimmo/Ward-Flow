@@ -85,6 +85,7 @@
 .kindRow.kindRow > .kindChoice {
   flex: 1 1 0;
   align-self: stretch;
+  height: 40px;
   min-height: 40px;
   border: 0;
   border-radius: var(--wf-r-seg-item);
@@ -158,12 +159,14 @@
 }
 
 /* Length of leave: the kit Segmented at the form's control height, chosen option filled. */
-.spanSeg {
+.spanSeg.spanSeg {
   display: flex;
   align-items: stretch;
+  box-sizing: border-box;
   width: 100%;
   max-width: 28rem;
   padding: 3px;
+  border-width: 1px;
 }
 
 /* Doubled class: beats the kit's `.md .segItem` (and its `html .segItem.segItem`) height and size. */
@@ -171,7 +174,7 @@
   flex: 1 1 0;
   align-self: stretch;
   justify-content: center;
-  height: auto;
+  height: 40px;
   min-height: 40px;
   font-size: var(--wf-fs-13);
   font-weight: 600;
@@ -399,13 +402,5 @@
 
   .embedded .refusal {
     padding: 0 var(--wf-s-4) var(--wf-s-3);
-  }
-}
-
-/* Phone: the two-option tracks match the 48px fields and the sheet's 48px buttons. */
-@media (max-width: 46.4375rem) {
-  .kindRow.kindRow > .kindChoice,
-  .spanSeg.spanSeg > [role="radio"] {
-    min-height: 42px;
   }
 }
