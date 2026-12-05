@@ -3524,6 +3524,11 @@ button.railFoot {
   white-space: normal;
   min-width: 12rem;
 }
+/* The last column (Open ward) keeps room on its right so the link never touches the card's edge. */
+.wardTable th:last-child,
+.wardTable td.wardTableLast {
+  padding-inline-end: var(--wf-s-4);
+}
 .wardTableNoWrap {
   white-space: nowrap;
 }

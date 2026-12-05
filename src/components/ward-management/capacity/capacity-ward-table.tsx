@@ -81,7 +81,7 @@ export function CapacityWardTable({
                 <td className={tableClasses.num}>{inUse}%</td>
                 <td className={tableClasses.num}>{extras.get(ward.unit.id)?.dischargesToday ?? 0}</td>
                 <td className={tableClasses.num}>{coming(ward.unit.id)}</td>
-                <td>
+                <td className={styles.wardTableLast}>
                   {canOpen(href) ? (
                     <Link href={href} className={styles.wardTableLink}>
                       Open ward
