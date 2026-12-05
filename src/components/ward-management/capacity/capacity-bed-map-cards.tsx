@@ -16,6 +16,7 @@ import { formatInstant } from "@/components/ward-management/ward-clock";
 import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
+import { CapacityWardTable } from "./capacity-ward-table";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { isConfirmationFresh } from "./capacity-gap-words";
 import type { NetworkWardRow } from "./capacity-derivations";
@@ -197,6 +198,9 @@ export function BedMapCards({
   const isPhone = useIsPhone();
   const { networkRows, now } = model;
   const [filters, setFilters] = useState<BedMapFilters>(NO_BED_MAP_FILTERS);
+  // C-02 mock-up (5 Dec 2026): All wards' Table view is the bed map's second view, on a tablet or desktop.
+  const [view, setView] = useState<"cards" | "table">("cards");
+  const asTable = view === "table" && !isPhone;
   // The service groups as drawn: only the wards that pass the filters. An empty service is still said
   // in words from the whole list (`model.mapGroups`), so a filter never reads as "no such beds exist".
   const mapGroups = model.mapGroups.map((group) => ({
@@ -273,17 +277,19 @@ export function BedMapCards({
           ) : undefined
         }
         action={
-          findBed ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={Search}
-              onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
-              data-testid="capacity-map-find-bed"
-            >
-              Find a bed
-            </Button>
-          ) : undefined
+          <>
+            {findBed ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={Search}
+                onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
+                data-testid="capacity-map-find-bed"
+              >
+                Find a bed
+              </Button>
+            ) : null}
+          </>
         }
       />
       {highlightsInCard && isPhone ? (
@@ -298,8 +304,23 @@ export function BedMapCards({
       ) : null}
       <BedMapFilterRow filters={filters} onChange={setFilters} />
       {/* The key sits at the top of the map, not the foot (wave 4, notes item 5). */}
-      <BedSquaresKey label="Bed map key" className={styles.mapKey} />
-      <div className={styles.mapBody}>
+      <div className={styles.mapKeyRow}>
+        <BedSquaresKey label="Bed map key" className={styles.mapKey} />
+        {!isPhone ? (
+          <Segmented
+            label="Bed map view"
+            size="sm"
+            items={[
+              { id: "cards" as const, label: "Cards" },
+              { id: "table" as const, label: "Table" },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+        ) : null}
+      </div>
+      {asTable ? <CapacityWardTable wards={mapGroups.flatMap((group) => group.wards)} extras={extras} /> : null}
+      <div className={styles.mapBody} hidden={asTable}>
         {mapGroups.map((group) => {
           // A service with no ward is said in words at the map's foot (below).
           if (group.wards.length === 0) return null;

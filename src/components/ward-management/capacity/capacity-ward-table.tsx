@@ -1,0 +1,99 @@
+"use client";
+
+// C-02 mock-up (5 Dec 2026): All wards' table view, now the bed map's second view on Capacity.
+// One row per ward from the same `BedMapWard` rows the cards draw, so a number here is the card's
+// number. Leaving today uses the cards' own rule (`wardExtras`); coming today counts accepted
+// movements for the ward, as All wards did.
+
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+
+import { cx, tableClasses } from "@/components/wf";
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
+import { designationSummary, wardCategory } from "@/components/ward-management/ward-bed-designation";
+import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import type { BedMapWard } from "./bed-map";
+import type { WardExtra } from "./capacity-bed-map-cards";
+import styles from "./capacity-page.module.css";
+
+export function CapacityWardTable({
+  wards,
+  extras,
+}: {
+  wards: readonly BedMapWard[];
+  extras: ReadonlyMap<string, WardExtra>;
+}) {
+  const canOpen = useCanOpenHref();
+  const movements = useOptionalWardFlowSelect("movements")?.movements ?? [];
+  const coming = (unitId: string) =>
+    movements.filter(
+      (movement) =>
+        (movement.stage === "moving" || movement.stage === "accepted_awaiting_bed") &&
+        movement.acceptedUnitId === unitId,
+    ).length;
+  return (
+    <div className={styles.wardTableWrap} data-testid="capacity-ward-table">
+      <table className={cx(tableClasses.table, styles.wardTable)}>
+        <caption className="sr-only">Every ward: bed type, ready, in use, leaving today and coming today</caption>
+        <thead>
+          <tr>
+            <th scope="col" className={tableClasses.th}>
+              Ward
+            </th>
+            <th scope="col" className={tableClasses.th}>
+              Bed type
+            </th>
+            <th scope="col" className={cx(tableClasses.th, tableClasses.num)}>
+              Ready
+            </th>
+            <th scope="col" className={cx(tableClasses.th, tableClasses.num)}>
+              In use
+            </th>
+            <th scope="col" className={cx(tableClasses.th, tableClasses.num)}>
+              Leaving
+            </th>
+            <th scope="col" className={cx(tableClasses.th, tableClasses.num)}>
+              Coming
+            </th>
+            <th scope="col" className={tableClasses.th}>
+              <span className="sr-only">Open ward</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {wards.map((ward) => {
+            const href = `/bedchart/ward/${ward.unit.id}`;
+            const inUse = ward.unit.beds ? Math.round(((ward.occupied + ward.pulled) / ward.unit.beds) * 100) : 0;
+            return (
+              <tr key={ward.unit.id}>
+                <th scope="row" className={styles.wardTableName}>
+                  <SpelledCodes text={ward.unit.name} />
+                </th>
+                <td title={designationSummary(ward.unit)}>
+                  <span className={styles.wardTableNoWrap}>
+                    {ward.unit.cohort} · {wardCategory(ward.unit)}
+                  </span>
+                </td>
+                <td className={tableClasses.num}>
+                  {ward.ready} <span className={styles.muted}>of {ward.unit.beds}</span>
+                </td>
+                <td className={tableClasses.num}>{inUse}%</td>
+                <td className={tableClasses.num}>{extras.get(ward.unit.id)?.dischargesToday ?? 0}</td>
+                <td className={tableClasses.num}>{coming(ward.unit.id)}</td>
+                <td>
+                  {canOpen(href) ? (
+                    <Link href={href} className={styles.wardTableLink}>
+                      Open ward
+                      <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                    </Link>
+                  ) : null}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
