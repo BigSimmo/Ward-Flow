@@ -1,5 +1,6 @@
 "use client";
 
+import { PRINT_MARK_NOT_FOR_CLINICAL_USE } from "@/components/ward-management/ward-print-marks";
 import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import Link from "next/link";
@@ -90,6 +91,7 @@ import {
   MeetingSummary,
   useMeetingRun,
 } from "./bed-meeting-run";
+import { sinceYesterday, sinceYesterdayText } from "./bed-meeting-since-yesterday";
 import styles from "./bed-meeting-agenda.module.css";
 import { AgendaGroupFilterControl, toggleGroup } from "./bed-meeting-group-filter";
 import {
@@ -658,7 +660,7 @@ function BedMeetingAgenda() {
       </FolderTabs>
       {/* D-91 (Josh, 31 Oct 2026): a printed agenda keeps a small synthetic-data mark, in the TV's words. */}
       <p className={styles.printMark} data-testid="agenda-print-mark">
-        Synthetic prototype, not for clinical use
+        {PRINT_MARK_NOT_FOR_CLINICAL_USE}
       </p>
 
       {run?.finished ? (
@@ -778,6 +780,11 @@ function BedMeetingAgenda() {
           </CardBody>
         </Card>
       )}
+
+      {/* C14-3 (D-339 smalls): what changed overnight, from recorded arrival and departure times. */}
+      <p className={styles.sinceStrip} data-testid="bed-meeting-since-yesterday">
+        {sinceYesterdayText(sinceYesterday(scopedAdmissions, now))}
+      </p>
 
       <div className={styles.sections}>
         {shownSections.map((section) =>

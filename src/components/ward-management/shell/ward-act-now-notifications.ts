@@ -97,9 +97,10 @@ export function actNowNotificationText(
   items: readonly InboxItem[],
   kind: "act-now" | "due-soon" = "act-now",
 ): { title: string; body: string } {
-  const [only] = items;
+  // B9-8 (D-339 smalls): a count only, never the alert's own title, because a lock screen can show it.
+  const one = kind === "act-now" ? "1 new act-now alert" : "1 alert due soon";
   const many = kind === "act-now" ? "new act-now alerts" : "alerts due soon";
-  const body = items.length === 1 && only ? only.title : `${items.length} ${many}`;
+  const body = items.length === 1 ? one : `${items.length} ${many}`;
   return {
     title: kind === "act-now" ? "BedChart: act now" : "BedChart: due soon",
     body: `${body}. Synthetic demo data.`,
@@ -118,7 +119,12 @@ export function showActNowNotification(
   if (items.length === 0 || notificationSupport() !== "granted") return false;
   try {
     const { title, body } = actNowNotificationText(items, kind);
-    const notification = new window.Notification(title, { body, tag: `ward-flow-${kind}` });
+    // B9-9: an act-now notice stays until someone acts on it; a due-soon notice may go by itself.
+    const notification = new window.Notification(title, {
+      body,
+      tag: `ward-flow-${kind}`,
+      ...(kind === "act-now" ? { requireInteraction: true } : {}),
+    });
     notification.onclick = () => {
       window.focus();
       onOpen(items.length === 1 ? items[0] : undefined);

@@ -1,6 +1,6 @@
 // @ts-check
 // Compound drill 2 (master audit list, 10 Nov 2026), server half: shift-change load (D-111 item 6:
-// 7:00, 15:00 and 21:30 Perth, 100 concurrent synthetic users) plus one service outage plus a
+// 7:00, 15:00 and 23:00 Perth, 100 concurrent synthetic users) plus one service outage plus a
 // mass reconnect, against a real local backend and PostgreSQL with a fault proxy in front.
 //
 // The proxy stands in for the network path to the hosted backend: "up" passes connections through,
@@ -12,7 +12,7 @@
 // Timings are printed as diagnostics only: this machine is not the hosted service, so they are not
 // a speed target. A hosted run needs Josh's yes and a spending estimate first.
 //
-// 07:00 Perth runs by default; WARD_DRILL_ALL_SHIFTS=1 adds 15:00 and 21:30. Synthetic data only.
+// 07:00 Perth runs by default; WARD_DRILL_ALL_SHIFTS=1 adds 15:00 and 23:00. Synthetic data only.
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import net from "node:net";
@@ -33,7 +33,7 @@ const nextAt = (utcHour, utcMinute) => {
 const SHIFTS = [
   ["07:00", nextAt(23, 0)],
   ["15:00", nextAt(7, 0)],
-  ["21:30", nextAt(13, 30)],
+  ["23:00", nextAt(15, 0)],
 ].slice(0, process.env.WARD_DRILL_ALL_SHIFTS === "1" ? 3 : 1);
 
 /** A TCP fault proxy: "up" pipes to the backend, "down" drops every connection, open ones too. */

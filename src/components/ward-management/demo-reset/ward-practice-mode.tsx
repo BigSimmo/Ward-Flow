@@ -70,7 +70,7 @@ export function WardPracticeMode({ className, headingClassName }: { className?: 
       {inShared ? (
         <p className={styles.intro} data-testid="ward-practice-shared-off">
           Practice is off in the shared workspace, where every step is saved for everyone. Start training to practise
-          safely.
+          safely. Training runs in this tab only.
         </p>
       ) : progress === null ? (
         <>
