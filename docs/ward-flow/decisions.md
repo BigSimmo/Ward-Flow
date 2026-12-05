@@ -372,6 +372,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-356](#d-356-approved-build-queue-items-built-5-december-2026)                                                                                                         | Approved build queue items built                                                                              | Active                                           |
 | [D-357](#d-357-duration-columns-right-align-and-the-archive-plan-grows-5-december-2026)                                                                                  | Duration columns right-align, and the archive plan grows                                                      | Active                                           |
 | [D-358](#d-358-unit-tests-run-in-eight-shards-5-december-2026)                                                                                                           | Unit tests run in eight shards                                                                                | Active                                           |
+| [D-359](#d-359-design-rounds-approved-navigation-tidy-gender-beside-sex-capacity-filters-busy-screens-a-5-december-2026)                                                 | Design rounds approved: Navigation tidy, Gender, Capacity filters, Busy screens A                             | Active                                           |
 
 ---
 
@@ -3757,4 +3758,13 @@ The next free number is D-351.
 - **Decision:** the unit tests run in eight shards instead of four (`.github/workflows/ward-flow.yml`), so each pull request's checks finish sooner. The unit shards were the whole critical path at about 20 minutes each. Coverage still merges every shard's blob, and main's reuse check now expects eight shards.
 - **Boundary:** only `Ward Flow required` is a required check, so the shard job names may change. No test is skipped and no floor is lowered.
 
-The next free number is D-359.
+## D-359. Design rounds approved: Navigation tidy, Gender beside Sex, Capacity filters, Busy screens A (5 December 2026)
+
+- **Date:** 5 December 2026, 1:59 pm to 2:10 pm AWST (05:59 to 06:10 UTC). **Decided by:** Josh, on four decision cards ("Approve"), after each round passed an independent design review against the master design at 390, 820, 1280 and 1440 in light and dark (review page https://claude.ai/artifact/PwEyq5YNyPSzz4BffpTotn).
+- **Navigation tidy (U39, U20 follow-on):** Home says "N need you" once, with one short line on the oldest wait (shorter words on phones). One New menu on desktop and phone with the same five starts: Triage, Referral, Record a delay, Update a bed, Add patient. The phone + sheet loses its own Customise and Edit link; editing the bottom bar lives only in Settings, Display (shown only where an editor exists). Desktop Settings sections are real tabs. All wards and All EDs leave More because Find holds them as tabs, so ward, board and ED pages light Find. Tools on phones drops New referral, and Remind me gets its own icon.
+- **Gender beside Sex (D-341):** Add patient shows Gender as an open row beside Sex (stacked on tablets and phones), defaulting to "Not recorded", which saves as no gender as before.
+- **Capacity filters:** the bed map gains Age, Bed (Locked or Open) and Gender filters that narrow it ("7 of 22 wards"), with highlight chips counted within the filtered set. Locked includes mixed wards with locked beds. Phones open Capacity on the Wards tab.
+- **Busy screens A:** referral step 2 has one "More clinical detail" fold (ATS, diagnosis and story), and risk flags stay visible; transport booking puts collector and CAD number on one row, with a labelled Day and 44 px phone buttons; On-call on desktop opens the first group, with the chosen contact's group always open.
+- **Small fixes shipped with them (Josh's small-fix rule):** the escort type sits on its own line in the Handover Transport cell, and the ED timeline reads "Police escort required" (or "Clinical escort required" with no type).
+
+The next free number is D-360. D-360 to D-362 are held by this design-rounds work; later numbers belong to the other threads' blocks.

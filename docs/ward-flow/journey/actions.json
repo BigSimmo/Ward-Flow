@@ -204,8 +204,8 @@
         },
         {
           "path": "src/components/ward-management/patients/add-patient.tsx",
-          "line": 613,
-          "sha256": "f14b591f2abcccc2104d716bf929a177a6eb9e3b1458ef50d7fa65d708e66f1b"
+          "line": 608,
+          "sha256": "3d0736f196bc2745ee698f560061d5749fc1e6afa6dee714d19ae9278aaf8c3d"
         },
         {
           "path": "src/components/ward-management/referrals/use-referral-command-completion.ts",
@@ -4320,7 +4320,7 @@
         {
           "path": "src/components/ward-management/discharges/discharge-board.tsx",
           "line": 595,
-          "sha256": "29bb5069d191359bf866847b59271fbc5e4865877eb8b2db86b99417cef6b3c4"
+          "sha256": "441dbd4c7c5576080d768f758e002a945279d55ae2f6392b986be1bc17319c41"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
@@ -4577,8 +4577,8 @@
         },
         {
           "path": "src/components/ward-management/capacity/capacity-screen.tsx",
-          "line": 246,
-          "sha256": "2b4d0d2b24589a6e8de457a1482528c0db0e3d80181bf53ba2f028e087518310"
+          "line": 256,
+          "sha256": "629cf21bdfd48cab2e567d91903e75d1f38c910842751545d308ed85402aeaff"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
@@ -5420,8 +5420,8 @@
         },
         {
           "path": "src/components/ward-management/settings/settings-screen.tsx",
-          "line": 465,
-          "sha256": "9c3e2763b57d756723cff0d25089e1c4aafd76bb6bc43bd57c8e5f0fbb1d7944"
+          "line": 418,
+          "sha256": "c4c90fedda8cc2fa8b10837ecad9e8e25f876e521210780e5036b4b9ae3cdb51"
         }
       ]
     }
