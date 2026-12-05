@@ -163,6 +163,32 @@ test("the database health answer asks at most once per 30 seconds and once at a 
   assert.equal(queries, 2);
 });
 
+test("R3/R5: the token-protected liveness adds schema level and day-zero drift, and a failing read adds nothing", async () => {
+  let fail = false;
+  const sharedStore = {
+    async ready() {},
+    async health() {
+      if (fail) throw new Error("secret connection string");
+      return { schemaLevel: 41, dayZeroDriftMinutes: 0 };
+    },
+  };
+  const { handler } = setup({ sharedStore });
+  const body = await (await handler(healthRequest())).json();
+  assert.equal(body.database, "ok");
+  assert.equal(body.schemaLevel, 41);
+  assert.equal(body.dayZeroDriftMinutes, 0);
+  // A plain call (no token) sees neither number.
+  const plain = await (await handler(new Request("http://localhost/healthz"))).json();
+  assert.equal(plain.schemaLevel, undefined);
+  assert.equal(plain.dayZeroDriftMinutes, undefined);
+  fail = true;
+  const failed = await handler(healthRequest());
+  assert.equal(failed.status, 200);
+  const failedBody = await failed.json();
+  assert.equal(failedBody.schemaLevel, undefined);
+  assert.doesNotMatch(JSON.stringify(failedBody), /secret/);
+});
+
 test("a database check that hangs answers unavailable", async () => {
   const health = databaseHealth({ ready: () => new Promise(() => {}) }, { timeoutMs: 10 });
   assert.equal(await health(), "unavailable");

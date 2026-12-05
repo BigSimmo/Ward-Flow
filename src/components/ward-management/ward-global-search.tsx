@@ -619,7 +619,7 @@ export function WardGlobalSearch({
     }
     if (myViews.startGroup) g.push(myViews.startGroup);
     if (recents.length > 0) {
-      g.push({ key: "recent", heading: "Recent", items: [...recents] });
+      g.push({ key: "recent", heading: "Recent on this device", items: [...recents] });
     }
     g.push({
       key: "do",

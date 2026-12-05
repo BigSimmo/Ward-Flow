@@ -339,7 +339,7 @@ Controls: SM2-01 seclusion and incident forms, SM2-02 transport, SM2-03 Ask more
 
 | Field    | Entry                                                                                                                                                                       |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Controls | Downtime pack print; offline markers; uptime check every 30 minutes; daily release window.                                                                                  |
+| Controls | Downtime pack print; offline markers; uptime check every 10 minutes (`backend-uptime.yml`); daily release window.                                                           |
 | Gap      | No point-in-time backup or tested restore; free-plan hosting; the signed-in site sleeps when idle. Downtime procedures are a draft working paper, not agreed with any site. |
 | Residual | Sev Co, Lik M, **risk 3**. Proposed for acceptance with paper fallback procedures.                                                                                          |
 
