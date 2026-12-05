@@ -483,7 +483,10 @@ export const WARD_NAV_INTENTIONALLY_UNLISTED: ReadonlyMap<string, string> = new 
     "/bedchart/statistics/overview",
     "Reached by Link from the statistics hub, not from the rail. Three statistics entries in the sidebar would bury the hub the owner actually wants to land on — the same reasoning WARD_REFERRAL_INTAKE_HREF above already sets, where a destination inside a screen is not a section of the app.",
   ],
-  ["/bedchart/statistics/compare", "Reached by Link from the statistics hub, for the same reason as /overview above."],
+  [
+    "/bedchart/statistics/compare",
+    "A deliberate redirect to Statistics, Browse, Wards (G-01, D-375), documented in its own route file (statistics/compare/page.tsx) — not a destination in its own right.",
+  ],
   [
     "/bedchart/bed-meeting/agenda",
     "Reached by the Meeting agenda Link on Capacity: the agenda belongs to the bed meeting, not a section of the app (smart features idea 5, 19 Oct 2026).",
@@ -554,19 +557,19 @@ export const WARD_NAV_INTENTIONALLY_UNLISTED: ReadonlyMap<string, string> = new 
   // one page. Each is a destination inside Statistics, not a section of the app.
   [
     "/bedchart/statistics/services",
-    "Every health service on one page. Reached from the statistics section track (statistics/statistics-nav.tsx, 'Services') and the unit finder, for the same reason as /overview and /compare above.",
+    "A redirect to Statistics, Browse, health service (G-01, D-375); a desk held to its own place keeps it as the page that desk opens. Not a destination in its own right.",
   ],
   [
     "/bedchart/statistics/wards",
-    "Every ward on one page. Reached from the statistics section track (statistics/statistics-nav.tsx, 'Wards') and the unit finder, for the same reason as /overview and /compare above.",
+    "A redirect to Statistics, Browse, ward (G-01, D-375); a desk held to its own place keeps it as the page that desk opens. Not a destination in its own right.",
   ],
   [
     "/bedchart/statistics/eds",
-    "Every emergency department on one page. Reached from the statistics section track (statistics/statistics-nav.tsx, 'EDs') and the unit finder, for the same reason as /overview and /compare above.",
+    "A redirect to Statistics, Browse, emergency department (G-01, D-375); a desk held to its own place keeps it as the page that desk opens. Not a destination in its own right.",
   ],
   [
     "/bedchart/statistics/teams",
-    "Every community team on one page. Reached from the statistics section track (statistics/statistics-nav.tsx, 'Teams') and the unit finder, for the same reason as /overview and /compare above.",
+    "A redirect to Statistics, Browse, community team (G-01, D-375); a desk held to its own place keeps it as the page that desk opens. Not a destination in its own right.",
   ],
   [
     "/bedchart/reports/downtime",
@@ -578,7 +581,7 @@ export const WARD_NAV_INTENTIONALLY_UNLISTED: ReadonlyMap<string, string> = new 
   ],
   [
     "/bedchart/night",
-    "Night view (feature plan item 29). Reached from the More menu on Home's list tabs (coordinator/coordinator-screen.tsx), beside Today's review.",
+    "A deliberate redirect to Home (C-03, D-375: Night view removed), documented in its own route file (night/page.tsx) — not a destination in its own right.",
   ],
   [
     "/bedchart/review",
@@ -842,7 +845,6 @@ export function resolveWardScreenTitle(pathname: string, units: readonly Unit[] 
   if (isUnder("/bedchart/governance")) return "Governance";
   if (normalized === "/bedchart/privacy") return "Privacy and data";
   if (normalized === "/bedchart/review") return "Today's review";
-  if (normalized === "/bedchart/night") return "Night view";
   if (normalized === "/bedchart/about") return "About this demo";
   if (normalized === "/bedchart/reports/downtime") return "Downtime pack";
   if (normalized === "/bedchart/reports/chronology") return "Patient chronology";

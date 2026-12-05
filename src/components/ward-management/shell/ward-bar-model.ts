@@ -256,8 +256,6 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
     (pathname === officerHref() ? "Transport" : undefined) ??
     (pathname === onCallHref() ? "On-call" : undefined) ??
     (/^\/bedchart\/reports\/downtime\/?$/u.test(pathname) ? "Downtime pack" : undefined) ??
-    // Feature plan item 29: the coordinator's overnight page names itself, not "Ward Flow".
-    (/^\/bedchart\/night\/?$/u.test(pathname) ? "Night view" : undefined) ??
     // UX review 20 Nov 2026 (pattern A, Josh "yes"): these two fell through to "BedChart".
     (/^\/bedchart\/review\/?$/u.test(pathname) ? "Today's review" : undefined) ??
     (/^\/bedchart\/leave\/?$/u.test(pathname) ? "Leave" : undefined) ??

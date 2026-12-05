@@ -21,7 +21,7 @@ import { useBedMeetingRecord } from "@/components/ward-management/bed-meeting/us
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import { EscalateNoReply, NoReplyTimer } from "./referral-no-reply-timers";
-import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { awaitingWardAnswer, waitlistStands } from "@/components/ward-management/ward-waitlist";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -72,7 +72,7 @@ export function WardOffersTable({
   const recordAction = useBedMeetingRecord("coordinator");
   const chasedFocus = useRef<string | null>(null);
   // Referral response timer (Josh, 9 Nov 2026): the Settings answer limit, read once for every row.
-  const [answering, setAnswering] = useState<{ movementId: string; name: string } | null>(null);
+  const [answering, setAnswering] = useState<{ movementId: string; name: string; unitId: string } | null>(null);
   const configuration = useOptionalWardFlowSelect("configuration")?.configuration;
   const admissions = useOptionalWardFlowSelect("admissions")?.admissions ?? [];
   if (offers.length === 0) return null;
@@ -95,10 +95,13 @@ export function WardOffersTable({
   // ward's own wait list, the ward has answered them all, so the note says so.
   const allOnWaitList =
     wardDesk && access.scope.kind === "ward" && offersAwaitingDeskAnswer(offers, access.scope.unitIds).length === 0;
-  const ownWardId = wardDesk && access.scope.kind === "ward" ? access.scope.unitIds[0] : undefined;
-  const awaitingAnswerIds = new Set(
-    ownWardId ? offersAwaitingDeskAnswer(offers, [ownWardId]).map((movement) => movement.id) : [],
-  );
+  // Review fix (5 Dec 2026): every ward the desk holds, not only the first, so an offer to any of them
+  // gets its Answer button; the drawer answers for the ward the offer awaits.
+  const deskUnitIds = wardDesk && access.scope.kind === "ward" ? access.scope.unitIds : [];
+  const ownWardId = deskUnitIds[0];
+  const awaitingAnswerIds = new Set(offersAwaitingDeskAnswer(offers, deskUnitIds).map((movement) => movement.id));
+  const unitToAnswer = (movement: Movement) =>
+    movement.referredUnitIds.find((unitId) => deskUnitIds.includes(unitId) && awaitingWardAnswer(movement, unitId));
   const chasedTotal = offers.filter((movement) => openMeetingAction(movement.meetingActions, "chase_ward")).length;
   return (
     <section className={styles.offers} data-testid="ward-referral-board-ward-offers" aria-labelledby={titleId}>
@@ -271,9 +274,15 @@ export function WardOffersTable({
                           variant="sec"
                           size="sm"
                           className={styles.offerAction}
-                          onClick={() =>
-                            setAnswering({ movementId: movement.id, name: nameFor(who.formalName, who.umrn) })
-                          }
+                          onClick={() => {
+                            const unitId = unitToAnswer(movement);
+                            if (unitId)
+                              setAnswering({
+                                movementId: movement.id,
+                                name: nameFor(who.formalName, who.umrn),
+                                unitId,
+                              });
+                          }}
                           data-testid={`ward-offer-answer-${movement.id}`}
                         >
                           Answer
@@ -288,9 +297,9 @@ export function WardOffersTable({
           })}
         </tbody>
       </table>
-      {answering && ownWardId ? (
+      {answering ? (
         <AnswerDrawer
-          unitId={ownWardId}
+          unitId={answering.unitId}
           movementId={answering.movementId}
           name={answering.name}
           onClose={() => setAnswering(null)}

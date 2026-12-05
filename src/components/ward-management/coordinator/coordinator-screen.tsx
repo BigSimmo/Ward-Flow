@@ -161,7 +161,7 @@ const REFUSED_MARKER_EXPLANATION =
  *   but its card names the oldest alert to place;
  * - Today's review and Alerts history sit under one "More" menu at the end of the list tabs.
  */
-/** Today's review and Night view under one "More" menu at the end of Home's list tabs. */
+/** Today's review under the "More" menu at the end of Home's list tabs (Night view went at C-03, D-375). */
 function HomeListMoreMenu({ plain = false, refused = 0 }: { plain?: boolean; refused?: number }) {
   // Optional, so Home still renders where no app router is mounted (the preview and the screen tests).
   const router = useOptionalRouter();

@@ -271,7 +271,7 @@ Every page file is a server component that renders one client screen (or redirec
 | `/referrals/new`                                                                         | `ReferralBoard` + referral slide-out (referrals)                          |
 | `/reports/chronology`                                                                    | `PatientChronologyScreen` (`reports/patient-chronology-screen.tsx`)       |
 | `/reports/downtime`                                                                      | `DowntimePackScreen` (`reports/downtime-pack-screen.tsx`)                 |
-| `/night`                                                                                 | `NightViewScreen` (night)                                                 |
+| `/night`                                                                                 | redirects to Home (Night view removed, C-03)                              |
 | `/about`                                                                                 | `AboutDemoScreen` (about)                                                 |
 | `/privacy`                                                                               | `PrivacyTrackerScreen` (privacy)                                          |
 | `/review`                                                                                | `TodaysReviewScreen` (review)                                             |

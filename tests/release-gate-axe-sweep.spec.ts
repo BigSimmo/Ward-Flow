@@ -62,17 +62,20 @@ const ROUTES = [
   ["/seclusion", "seclusion-forms-view", "/legal-forms?view=seclusion"],
   ["/settings", "ward-settings-screen"],
   ["/statistics", "ward-statistics-screen"],
-  ["/statistics/community/bentley", "ward-statistics-community-screen"],
-  ["/statistics/compare", "ward-statistics-compare-screen"],
-  ["/statistics/ed/rph-ed", "ward-statistics-ed-screen"],
-  ["/statistics/eds", "ward-statistics-eds-index"],
+  // G-01 (5 Dec 2026, D-375): Statistics is one page. Each old per-place address forwards to it, the
+  // place as `?scope=` and the four lists as `?browse=`. A phone keeps the list's own index page
+  // (`PHONE_BROWSE_SCREENS` below).
+  ["/statistics/community/bentley", "ward-statistics-community-screen", "/statistics?scope=team%3Abentley"],
+  ["/statistics/compare", "ward-statistics-screen", "/statistics?browse=wards"],
+  ["/statistics/ed/rph-ed", "ward-statistics-ed-screen", "/statistics?scope=ed%3Arph-ed"],
+  ["/statistics/eds", "ward-statistics-screen", "/statistics?browse=eds"],
   // Overview folded into the Statistics home (D-77); the old address forwards there.
   ["/statistics/overview", "ward-statistics-screen", "/statistics"],
-  ["/statistics/service/North%20Metro", "ward-statistics-service-screen"],
-  ["/statistics/services", "ward-statistics-services-index"],
-  ["/statistics/teams", "ward-statistics-teams-index"],
-  ["/statistics/ward/rph-adult-secure", "ward-statistics-ward-screen"],
-  ["/statistics/wards", "ward-statistics-wards-index"],
+  ["/statistics/service/North%20Metro", "ward-statistics-service-screen", "/statistics?scope=service%3ANorth+Metro"],
+  ["/statistics/services", "ward-statistics-screen", "/statistics?browse=services"],
+  ["/statistics/teams", "ward-statistics-screen", "/statistics?browse=teams"],
+  ["/statistics/ward/rph-adult-secure", "ward-statistics-ward-screen", "/statistics?scope=ward%3Arph-adult-secure"],
+  ["/statistics/wards", "ward-statistics-screen", "/statistics?browse=wards"],
   ["/statistics/weekly", "ward-weekly-report"],
   ["/transport", "ward-officer-screen", "/transport/officer"],
   ["/transport/officer", "ward-officer-screen"],
@@ -81,6 +84,15 @@ const ROUTES = [
   ["/ward/rph-adult-secure/answer", "ward-unit-screen"],
   ["/wards", "ward-index", "/hub?tab=wards"],
 ] as const;
+
+/** A phone shows the list's own index page where a desktop opens the Statistics Browse card (`StatisticsIndexRoute`). */
+const PHONE_BROWSE_SCREENS: Readonly<Record<string, string>> = {
+  "/statistics/compare": "ward-statistics-wards-index",
+  "/statistics/eds": "ward-statistics-eds-index",
+  "/statistics/services": "ward-statistics-services-index",
+  "/statistics/teams": "ward-statistics-teams-index",
+  "/statistics/wards": "ward-statistics-wards-index",
+};
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -142,10 +154,11 @@ for (const [route, screenId, destination = route] of ROUTES) {
       await expect(fallback.getByRole("heading", { level: 1 })).toHaveText("Bed meeting TV needs a larger screen");
     } else {
       // The TV route is feature-gated; both its disabled screen and enabled TV identify this route.
+      const shownId = (isPhoneLayout(page) && PHONE_BROWSE_SCREENS[route]) || screenId;
       const screen =
         route === "/bed-meeting"
-          ? page.getByTestId(screenId).or(page.getByTestId("bed-meeting-tv"))
-          : page.getByTestId(screenId);
+          ? page.getByTestId(shownId).or(page.getByTestId("bed-meeting-tv"))
+          : page.getByTestId(shownId);
       await expect(screen).toBeVisible({ timeout: 15_000 });
     }
     await expect(page.getByRole("heading", { name: /not found$/i })).toHaveCount(0);

@@ -104,7 +104,6 @@ import { PatientChronologyScreen } from "@/components/ward-management/reports/pa
 import { TodaysReviewScreen } from "@/components/ward-management/review/todays-review-screen";
 import { AboutDemoScreen } from "@/components/ward-management/about/about-demo-screen";
 import { PrivacyTrackerScreen } from "@/components/ward-management/privacy/privacy-tracker-screen";
-import { NightViewScreen } from "@/components/ward-management/night/night-view-screen";
 import { WeeklyReportScreen } from "@/components/ward-management/reports/weekly-report-screen";
 import { StatisticsServicesIndexScreen } from "@/components/ward-management/statistics/statistics-services-index";
 import { StatisticsWardsIndexScreen } from "@/components/ward-management/statistics/statistics-wards-index";
@@ -197,6 +196,8 @@ const REDIRECT_ONLY_ROUTES = new Set<string>([
   // WF-42: Activity/Help typed URLs open a shell panel then replace home (client stub, not a screen).
   `${ROUTE_PREFIX}/activity`,
   `${ROUTE_PREFIX}/help`,
+  // C-03 (5 Dec 2026, D-375): Night view is gone; `night/page.tsx` redirects to Home.
+  `${ROUTE_PREFIX}/night`,
 ]);
 
 type RouteRender = { route: string; render: () => ReactNode };
@@ -321,7 +322,6 @@ const RENDERABLE_ROUTES: RouteRender[] = [
   { route: `${ROUTE_PREFIX}/reports/downtime`, render: () => createElement(DowntimePackScreen) },
   { route: `${ROUTE_PREFIX}/reports/chronology`, render: () => createElement(PatientChronologyScreen) },
   { route: `${ROUTE_PREFIX}/review`, render: () => createElement(TodaysReviewScreen) },
-  { route: `${ROUTE_PREFIX}/night`, render: () => createElement(NightViewScreen) },
   { route: `${ROUTE_PREFIX}/about`, render: () => createElement(AboutDemoScreen) },
   // D-260 (16 Nov 2026): Privacy and data.
   { route: `${ROUTE_PREFIX}/privacy`, render: () => createElement(PrivacyTrackerScreen) },

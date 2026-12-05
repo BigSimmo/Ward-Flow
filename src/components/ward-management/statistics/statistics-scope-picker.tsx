@@ -12,6 +12,8 @@ import { allEmergencyDepartments } from "@/components/ward-management/ward-sites
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model-vocabulary";
 import { useOptionalRouter } from "./statistics-nav";
 import { parseStatisticsScope, statisticsScopeHref, statisticsScopeValue } from "./statistics-scope";
+import { statisticsPlacesFromWards, statisticsScopeAllowed, type StatisticsOpenable } from "./statistics-scope-access";
+import type { PlaceLookup } from "@/components/ward-management/ward-role-access";
 import styles from "./statistics-nav.module.css";
 
 const NETWORK = "network";
@@ -40,7 +42,12 @@ export function StatisticsScopePicker() {
 
 function OperationalScopePicker() {
   const { units } = useWardFlowSelect("units");
-  return <ScopePicker wards={units.map((unit) => ({ id: unit.id, name: unit.name, siteCode: unit.siteCode }))} />;
+  return (
+    <ScopePicker
+      wards={units.map((unit) => ({ id: unit.id, name: unit.name, siteCode: unit.siteCode }))}
+      units={units}
+    />
+  );
 }
 
 function ExecutiveScopePicker() {
@@ -48,16 +55,40 @@ function ExecutiveScopePicker() {
   return (
     <ScopePicker
       wards={(data?.wards ?? []).map((ward) => ({ id: ward.id, name: ward.name, siteCode: ward.siteCode }))}
+      openable={
+        data
+          ? {
+              eds: data.openableEmergencyDepartmentIds,
+              teams: data.openableCommunityTeamIds,
+              services: data.openableServiceIds,
+            }
+          : { eds: [], teams: [], services: [] }
+      }
     />
   );
 }
 
-function ScopePicker({ wards }: { wards: { id: string; name: string; siteCode: string }[] }) {
+/** The picker's own list, kept to the places this desk may open (review fix, 5 Dec 2026). */
+function ScopePicker({
+  wards,
+  units,
+  openable,
+}: {
+  wards: { id: string; name: string; siteCode: string }[];
+  units?: Parameters<typeof statisticsPlacesFromWards>[1];
+  openable?: StatisticsOpenable;
+}) {
+  const access = useEffectiveWardAccess();
   const router = useOptionalRouter();
   const params = useOptionalSearchParams();
-  const current = statisticsScopeValue(parseStatisticsScope(params.get("scope") ?? undefined)) || NETWORK;
-  const options = useMemo<ListPickerOption[]>(
-    () => [
+  const asked = statisticsScopeValue(parseStatisticsScope(params.get("scope") ?? undefined)) || NETWORK;
+  const options = useMemo<ListPickerOption[]>(() => {
+    const places: PlaceLookup = statisticsPlacesFromWards(wards, units);
+    const allowed = (option: ListPickerOption) =>
+      option.value === NETWORK
+        ? statisticsScopeAllowed(access, null, places, openable)
+        : statisticsScopeAllowed(access, parseStatisticsScope(option.value), places, openable);
+    return [
       { value: NETWORK, label: "Whole network", group: "Network" },
       ...HEALTH_SERVICES.map((name) => ({ value: `service:${name}`, label: name, group: "Health services" })),
       ...wards.map((ward) => ({ value: `ward:${ward.id}`, label: ward.name, hint: ward.siteCode, group: "Wards" })),
@@ -67,9 +98,10 @@ function ScopePicker({ wards }: { wards: { id: string; name: string; siteCode: s
         group: "Emergency departments",
       })),
       ...COMMUNITY_TEAM_PAGES.map((team) => ({ value: `team:${team.id}`, label: team.name, group: "Community teams" })),
-    ],
-    [wards],
-  );
+    ].filter(allowed);
+  }, [wards, units, access, openable]);
+  // A scope typed into the address that this desk may not open is not shown as chosen: the page falls back too.
+  const current = options.some((option) => option.value === asked) ? asked : (options[0]?.value ?? NETWORK);
   return (
     <div className={styles.scopePicker} data-testid="ward-statistics-scope">
       <ListPicker
