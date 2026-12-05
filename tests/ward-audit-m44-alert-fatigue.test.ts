@@ -165,7 +165,7 @@ describe("M44: a burst never buries urgent work", () => {
     expect(shown.dueSoon).toHaveLength(40);
     expect(actNowNotificationText(shown.actNow, "act-now")).toEqual({
       title: "BedChart: act now",
-      body: "Alert red-1. Synthetic demo data.",
+      body: "1 new act-now alert. Synthetic demo data.",
     });
   });
 

@@ -26,12 +26,14 @@ Re-check every guide after clinician testing, and whenever a step on screen chan
 
 For every desk:
 
-| Topic                                      | Guide                                      |
-| ------------------------------------------ | ------------------------------------------ |
-| Colour code, display settings and keyboard | [accessibility.md](accessibility.md)       |
-| Keys and interactions                      | [interactions.md](interactions.md)         |
-| Common questions                           | [common-questions.md](common-questions.md) |
-| Why can't I open this?                     | [why-cant-i.md](why-cant-i.md)             |
+| Topic                                      | Guide                                                      |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| Colour code, display settings and keyboard | [accessibility.md](accessibility.md)                       |
+| Keys and interactions                      | [interactions.md](interactions.md)                         |
+| Common questions                           | [common-questions.md](common-questions.md)                 |
+| Why can't I open this?                     | [why-cant-i.md](why-cant-i.md)                             |
+| First 30 minutes with a new user (trainer) | [trainer-first-30-minutes.md](trainer-first-30-minutes.md) |
+| One-page quick card for each desk          | [quick-cards.md](quick-cards.md)                           |
 
 > [!NOTE]
 > **Eight staff accounts, nine desks:** The eight staff desks have individual accounts seeded in Supabase (`*@stoicable.com`). The ninth desk (Bed meeting TV board) is a shared kiosk display opened from Capacity or direct URL `/bedchart/bed-meeting`. It requires no dedicated account; sign in using a Coordinator or Site Bed Manager account. TV Unlock requires the account's password.

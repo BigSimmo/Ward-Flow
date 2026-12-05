@@ -70,7 +70,7 @@ export function WardHelpUsageCard() {
       )}
       <p className={styles.note}>
         Counts an answer when it is opened, or its Show me or Go there is pressed, and each Was this helpful? answer.
-        What anyone typed is never kept.
+        What anyone typed is never kept. These counts stay on this device only; nobody else can read them.
       </p>
     </Card>
   );

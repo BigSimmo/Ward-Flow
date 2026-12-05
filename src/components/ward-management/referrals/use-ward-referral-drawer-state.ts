@@ -1256,6 +1256,7 @@ export function useWardReferralDrawerState({
     itemsLeft,
     itemsTotal,
     warningCount: sendWarnings.length,
+    dirty,
   });
 
   // v10 phone: which of the four phone layouts shows. The list holds the steps; the sheet holds one
