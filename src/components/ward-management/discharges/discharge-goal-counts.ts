@@ -1,7 +1,7 @@
 import { dayOf, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 
 /** Midday is the usual release goal; "left by 11:00" is the count the flow guidance asks for. */
-export const LEFT_BY_MINUTE = 11 * 60;
+const LEFT_BY_MINUTE = 11 * 60;
 
 export type DischargeGoalRecord = { leftAt: Instant | null; expectedDischargeAt: Instant | null };
 

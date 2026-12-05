@@ -26,11 +26,7 @@ describe("bedTurnaround", () => {
 
   it("takes the median and longest from leaving to ready, for beds marked ready in the window", () => {
     const result = bedTurnaround(
-      [
-        release("r1", { readyAt: 160 }),
-        release("r2", { readyAt: 220 }),
-        release("r3", { readyAt: 400 }),
-      ],
+      [release("r1", { readyAt: 160 }), release("r2", { readyAt: 220 }), release("r3", { readyAt: 400 })],
       units,
       0,
       1000,

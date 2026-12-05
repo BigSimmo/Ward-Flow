@@ -22,7 +22,7 @@ export const STAY_ESCALATION_TARGET_LABELS: Record<StayEscalationTarget, string>
   coordinator: "Coordinator",
 };
 
-export type StayEscalationRecord = {
+type StayEscalationRecord = {
   readonly at: Instant;
   readonly by: WardFlowRole;
   readonly to: StayEscalationTarget;

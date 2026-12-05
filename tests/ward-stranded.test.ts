@@ -62,7 +62,6 @@ describe("stranded-patient prompts", () => {
     expect(countStaysAtLongBand([])).toBe(0);
   });
 
-
   it("17d: a passed expected date is no plan after 24 hours, not before", () => {
     expect(PASSED_DATE_NOT_A_PLAN_HOURS).toBe(24);
     const hours = (h: number) => NOW - h * 60;
@@ -74,7 +73,6 @@ describe("stranded-patient prompts", () => {
     expect(flag?.reasons).toEqual(["date-passed"]);
     expect(strandedPromptText(flag!)).toBe("Expected date has passed. Record a new date");
   });
-
 
   it("prompts a long stay with no expected discharge date", () => {
     const [flag] = strandedFlags([stay(LONG_STAY_PROMPT_DAYS)], NOW);

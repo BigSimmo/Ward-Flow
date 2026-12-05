@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ageBandCheck, referralAgeBand, YOUTH_UP_TO_24_NOTE } from "@/components/ward-management/referrals/referral-age-band";
+import {
+  ageBandCheck,
+  referralAgeBand,
+  YOUTH_UP_TO_24_NOTE,
+} from "@/components/ward-management/referrals/referral-age-band";
 
 // Finding 36 (Josh, 27 Oct 2026): the referral age band is prefilled from the date of birth,
 // read against the demo day. Synthetic dates only.

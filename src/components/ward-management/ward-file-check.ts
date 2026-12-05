@@ -5,7 +5,7 @@ import { uploadedFileTypeOf } from "./ward-uploaded-file";
 
 /** The most a chosen attachment may be: 2 MB, the same limit the referral charts already had. */
 export const ATTACHMENT_MAX_BYTES = 2 * 1024 * 1024;
-export const ATTACHMENT_LIMIT_WORDS = "2 MB";
+const ATTACHMENT_LIMIT_WORDS = "2 MB";
 
 type SniffedType = "PDF" | "PNG" | "JPEG";
 
