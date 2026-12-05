@@ -87,7 +87,7 @@ describe("ward drawer quick actions report the saved outcome", () => {
     });
     // Audit 1 (CS-07): the drawer asks once before it records the ED transfer.
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Record ED transfer" }));
+      fireEvent.click(screen.getByRole("button", { name: "Record away at an ED" }));
     });
     expect(screen.getByText("Not recorded: Someone else changed this stay first. Nothing was changed.")).toBeVisible();
     expect(screen.queryByText(/marked away at ED/u)).toBeNull();
@@ -101,7 +101,7 @@ describe("ward drawer quick actions report the saved outcome", () => {
     });
     // Audit 1 (CS-07): the drawer asks once before it records the ED transfer.
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Record ED transfer" }));
+      fireEvent.click(screen.getByRole("button", { name: "Record away at an ED" }));
     });
     // A failed save may still have reached the server, so it must not say nothing changed.
     expect(
@@ -117,7 +117,7 @@ describe("ward drawer quick actions report the saved outcome", () => {
     });
     // Audit 1 (CS-07): the drawer asks once before it records the ED transfer.
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Record ED transfer" }));
+      fireEvent.click(screen.getByRole("button", { name: "Record away at an ED" }));
     });
     expect(screen.getByText(`Bed ${bedNumber} patient marked away at ED.`)).toBeVisible();
   });

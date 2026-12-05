@@ -118,18 +118,16 @@ describe("WardBoard Patient Safety Confirmations", () => {
     // Modal dialog must appear for ED transfer confirmation
     // Drawer review (6 Nov 2026): the confirmation stacks over the bed record's kit drawer, so it is
     // found by its name among the two dialogs.
-    const dialog = screen.getByRole("alertdialog", { name: "Confirm emergency department transfer" });
+    const dialog = screen.getByRole("alertdialog", { name: "Confirm away at an ED" });
     expect(dialog).toBeInTheDocument();
-    expect(screen.getByText("Confirm emergency department transfer")).toBeInTheDocument();
+    expect(screen.getByText("Confirm away at an ED")).toBeInTheDocument();
 
     // Confirm transfer
-    const proceedBtn = within(dialog).getByRole("button", { name: "Record ED transfer" });
+    const proceedBtn = within(dialog).getByRole("button", { name: "Record away at an ED" });
     fireEvent.click(proceedBtn);
 
     // The confirmation closes (the bed's record stays open under it) and a toast reports the transfer.
-    expect(
-      screen.queryByRole("alertdialog", { name: "Confirm emergency department transfer" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog", { name: "Confirm away at an ED" })).not.toBeInTheDocument();
     const toast = await screen.findByTestId("ward-board-toast");
     expect(toast).toHaveTextContent(/away at an emergency department/i);
   });

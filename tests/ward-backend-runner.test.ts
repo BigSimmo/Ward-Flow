@@ -151,6 +151,7 @@ describe("backend test discovery and integration evidence", () => {
     });
     expect(code).toBe(7);
     expect(messages.join("\n")).toContain("PostgreSQL integration: NOT RUN");
+    expect(messages.at(-1)).toContain("PostgreSQL tests were skipped");
   });
   it("refuses ambiguous or unknown runner options", () => {
     expect(() => parseBackendTestArguments(["--offline", "--integration"])).toThrow(/cannot combine/);

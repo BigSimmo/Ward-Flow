@@ -415,7 +415,7 @@ export function PersonPanel({
                 ) : null}
               </h4>
               {lines.length === 0 ? (
-                <p className={styles.mute}>No ward asked yet</p>
+                <p className={styles.mute}>No ward yet</p>
               ) : (
                 <ul className={styles.wards}>
                   {lines.map((line) => (

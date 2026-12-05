@@ -665,7 +665,7 @@ export const DEMO_COMMUNITY_CASELOAD: DemoCaseloadRow[] = [
     keyClinician: "RN C. Davis",
     lastContactAt: sampleAt(-3, 9, 30),
     lastContactPlace: "home",
-    nextReview: { label: "CTO expiry", at: sampleAt(21), shows: "day" },
+    nextReview: { label: "CTO ends", at: sampleAt(21), shows: "day" },
   },
   {
     id: "CL-05",

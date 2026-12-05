@@ -1,5 +1,5 @@
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
-import { type Instant, isClockBreached } from "@/components/ward-management/ward-clock";
+import { type Instant, isClockBreached, splitDuration } from "@/components/ward-management/ward-clock";
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { edArrivalElapsedMinutes, isDetainedUnderTheAct } from "@/components/ward-management/ed/ed-home-derivations";
@@ -224,7 +224,7 @@ export function deriveEdWarning(
   }
 
   const pastTargetWords =
-    accessTargetMinutes === undefined ? TARGET_NOT_RECORDED : `past ${accessTargetMinutes / 60}h target`;
+    accessTargetMinutes === undefined ? TARGET_NOT_RECORDED : `past ${splitDuration(accessTargetMinutes)} target`;
 
   // Black (Critical Gridlock): wait beyond the severe-pressure default, or multiple past-target
   // patients with 0 beds available.
@@ -232,12 +232,10 @@ export function deriveEdWarning(
     longestWaitMinutes >= ED_SEVERE_PRESSURE_WAIT_MINUTES ||
     (pastAccessTargetCount >= 2 && freeInpatientBeds === 0)
   ) {
-    const hours = Math.floor(longestWaitMinutes / 60);
-    const mins = longestWaitMinutes % 60;
     return {
       code: "black",
       label: "Critical Bed Block",
-      message: `Severe ED access block: longest wait ${hours}h ${mins}m, ${pastAccessTargetCount} ${pastTargetWords}, ${freeInpatientBeds} free beds in service. Thresholds are ${OPERATIONAL_DEFAULT_LABEL}.`,
+      message: `Severe ED access block: longest wait ${splitDuration(longestWaitMinutes)}, ${pastAccessTargetCount} ${pastTargetWords}, ${freeInpatientBeds} free beds in service. Thresholds are ${OPERATIONAL_DEFAULT_LABEL}.`,
     };
   }
 
@@ -260,7 +258,7 @@ export function deriveEdWarning(
     return {
       code: "yellow",
       label: "Elevated Pressure",
-      message: `${waitingCount} waiting in ED (longest wait ${Math.floor(longestWaitMinutes / 60)}h ${longestWaitMinutes % 60}m). ${detainedCount} detained under the Act.`,
+      message: `${waitingCount} waiting in ED (longest wait ${splitDuration(longestWaitMinutes)}). ${detainedCount} detained under the Act.`,
     };
   }
 

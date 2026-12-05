@@ -263,7 +263,7 @@ describe("ward board selection — a bed with no occupant is a class, not a loca
     const detail = screen.getByTestId("ward-board-detail");
     expect(detailKind()).toBe("empty");
     expect(detail.textContent).toContain(`${emptyCount}`);
-    expect(detail.textContent).toContain("Free bed, one of");
+    expect(detail.textContent).toContain("Ready bed, one of");
     // Same sentence as the bed-class tile above — one paragraph, rendered for every non-occupied
     // tile kind. Widened together.
     expectSays(detail.textContent ?? "", "the empty-bed tile", BED_IS_NOT_RECORDED);
