@@ -199,13 +199,13 @@ export function renderEdBoardTableRow(
           >
             {nextAction.label}
           </button>
-        ) : (
+        ) : journey === "declined" && !movement.closure && movement.edOutcome === undefined ? null : ( // the Next cell keeps only the row menu, so the fact shows once per column, not three times. // L11-4: the wait step and the Referral column already say "Coordinator deciding";
           <span className={styles.a2Quiet}>
             {movement.edOutcome !== undefined && !movement.leftDepartmentAt
               ? "Left the department"
               : movement.closure
                 ? "Withdrawn"
-                : bedSearch === "underway"
+                : bedSearch === "underway" || journey === "declined"
                   ? // Re-walk 20 Nov 2026 (fault 5): an accepted, pulled or booked person reads as such,
                     // in the journey's own words ("Accepted, awaiting bed"), not "Waiting on a ward".
                     (journeyWords ?? "Waiting on a ward")

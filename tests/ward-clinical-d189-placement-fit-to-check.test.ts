@@ -10,6 +10,7 @@ import {
   FIT_TO_CHECK_HEADING,
   FIT_TO_CHECK_LINE,
   fitToCheck,
+  oneToOneStaffRow,
   patientFitLine,
   referralFit,
 } from "@/components/ward-management/ward/ward-referral-fit";
@@ -54,7 +55,7 @@ describe("the fit check's To check group", () => {
     const rows = fitToCheck(subject, undefined, { riskFlags: ["aggression", "absconding"] }, NOW, riskFlagLabel);
     expect(rows.map((row) => `${row.label}: ${row.value}`)).toEqual([
       "Recorded risk: Aggression, Absent without leave",
-      "Escort need: Yes",
+      "Escort need: Required",
       "Observation level: Not recorded",
       "Medical clearance: Not recorded",
     ]);
@@ -146,5 +147,20 @@ describe("go question 3 (Josh, 13 Nov 2026): authorisation joins To check when t
     const fit = referralFit(eligibility(subject, unit, NOW).gates, unit, NOW);
     expect(fit.authorisationToCheck).toBeUndefined();
     expect(patientFitLine(fit)).toBe(`Passes the ${fit.patientTotal} bed checks. ${FIT_TO_CHECK_LINE}`);
+  });
+});
+
+describe("16b: one-to-one in use against what the ward is staffed for", () => {
+  it("is a plain fact that never says how many can still be had", () => {
+    expect(oneToOneStaffRow(2, 2)).toEqual({ key: "one-to-one", label: "One-to-one", value: "2 of 2 staffed" });
+    expect(oneToOneStaffRow(3, 2).value).toBe("3 of 2 staffed");
+    expect(oneToOneStaffRow(0, 0).value).toBe("ward not staffed for one-to-one");
+    expect(oneToOneStaffRow(1, 0).value).toBe("ward not staffed for one-to-one, 1 in use");
+    for (const [used, staffed] of [
+      [0, 2],
+      [2, 2],
+      [1, 0],
+    ] as const)
+      expect(oneToOneStaffRow(used, staffed).value).not.toMatch(/\b(available|free|left|remaining|spare|vacan\w*)\b/i);
   });
 });

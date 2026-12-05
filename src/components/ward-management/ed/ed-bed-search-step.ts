@@ -44,12 +44,13 @@ export function referredToLabel(unitIds: readonly string[], unitName: (unitId: s
  * S-7 (audit 13 Oct 2026): once an examination ends in an inpatient treatment order, the ED's next
  * step is the bed search, not "Record outcome" (which offers discharge or community follow-up and
  * withdraws requests). `refer` when no ward has been asked yet; `underway` once one has, or a bed is
- * accepted or held; `undefined` otherwise, leaving the board's usual order.
+ * accepted or held, or every ward asked has declined (L11-4: Refer to a ward is then a menu item, not
+ * the row's button); `undefined` otherwise, leaving the board's usual order.
  */
 export function edBedSearchStep(
   movement: Pick<
     Movement,
-    "examination" | "edOutcome" | "closure" | "acceptedUnitId" | "referredUnitIds" | "stage" | "transport"
+    "examination" | "edOutcome" | "closure" | "acceptedUnitId" | "referredUnitIds" | "stage" | "transport" | "declines"
   >,
   hasOpenWardReferral: boolean,
 ): "refer" | "underway" | undefined {
@@ -65,7 +66,10 @@ export function edBedSearchStep(
  * so the step never says "Ask wards" beside "Accepted". It reads only what is recorded.
  */
 export function edJourneyState(
-  movement: Pick<Movement, "edOutcome" | "closure" | "acceptedUnitId" | "referredUnitIds" | "stage" | "transport">,
+  movement: Pick<
+    Movement,
+    "edOutcome" | "closure" | "acceptedUnitId" | "referredUnitIds" | "stage" | "transport" | "declines"
+  >,
   hasOpenWardReferral: boolean,
 ): EdJourneyState {
   if (movement.closure) return "closed";
@@ -74,6 +78,16 @@ export function edJourneyState(
   if (movement.stage === "pulled" || movement.stage === "handover_ready" || movement.stage === "moving")
     return "pulled";
   if (movement.acceptedUnitId !== undefined) return "accepted";
+  // L11-4 (approved 1 Dec 2026): every ward asked has declined and the coordinator holds it, the
+  // same reading as the Referral column's "Declined by N wards" (`ed-referral-status.ts`). The ED is
+  // no longer told "Ask wards"; Refer to a ward moves into the row menu.
+  if (
+    !hasOpenWardReferral &&
+    movement.stage === "destination_review" &&
+    movement.referredUnitIds.length === 0 &&
+    movement.declines.length > 0
+  )
+    return "declined";
   if (hasOpenWardReferral || movement.referredUnitIds.length > 0) return "asked";
   return "not_asked";
 }
@@ -95,6 +109,8 @@ export function edJourneyWords(journey: EdJourneyState): string | undefined {
       return stageCopy.pulled.label;
     case "accepted":
       return stageCopy.accepted_awaiting_bed.label;
+    case "declined":
+      return "Coordinator deciding";
     case "asked":
       return "Waiting on a ward";
     case "not_asked":

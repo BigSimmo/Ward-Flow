@@ -178,7 +178,7 @@ export const UNDONE_STEP_LABELS: Partial<Record<string, string>> = {
   RECORD_EXAMINATION: "Examination recorded",
   RECORD_MEDICAL_CLEARANCE: "Medical clearance",
   RECORD_TRANSPORT_NEED: "Transport need",
-  HANDOVER_READY: "Handover ready",
+  HANDOVER_READY: "Ready to move",
   TRANSPORT_ACCEPTED: "Transport accepted",
   TRANSPORT_EN_ROUTE: "Transport en route",
   PATIENT_COLLECTED: "Patient collected",

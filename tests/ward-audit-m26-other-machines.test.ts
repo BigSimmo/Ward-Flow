@@ -153,7 +153,7 @@ function journey() {
     },
     "book",
   );
-  const ready = step(booked, { type: "HANDOVER_READY", role: "ed", now: t(70), movementId: MOVE }, "handover ready");
+  const ready = step(booked, { type: "HANDOVER_READY", role: "ed", now: t(70), movementId: MOVE }, "ready to move");
   const crew = step(ready, { type: "TRANSPORT_ACCEPTED", role: "officer", now: t(80), movementId: MOVE }, "crew");
   const enroute = step(crew, { type: "TRANSPORT_EN_ROUTE", role: "officer", now: t(90), movementId: MOVE }, "en route");
   const collected = step(

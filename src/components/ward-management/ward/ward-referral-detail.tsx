@@ -35,7 +35,8 @@ import {
 } from "@/components/ward-management/referrals/referral-submission";
 import { documentLabel } from "@/components/ward-management/referrals/referral-document-links";
 import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
-import { FIT_TO_CHECK_HEADING, fitToCheck, referralFit, type ReferralFit } from "./ward-referral-fit";
+import { observationStaffOnWard } from "@/components/ward-management/ward-admissions";
+import { FIT_TO_CHECK_HEADING, fitToCheck, oneToOneStaffRow, referralFit, type ReferralFit } from "./ward-referral-fit";
 import styles from "./ward-referral-detail.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
@@ -50,6 +51,8 @@ export type WardReferralDetailProps = {
   intake?: ReferralIntakeDetails;
   dossier?: ReferralDossier;
   fit: ReferralFit;
+  /** 16b: one-to-one staff in use on this ward and what it is staffed for, a fact under To check. */
+  oneToOne?: { used: number; staffed: number };
   onUpdateBeds?: () => void;
 };
 
@@ -133,6 +136,7 @@ export function WardReferralDetail({
   intake,
   dossier,
   fit,
+  oneToOne,
   onUpdateBeds,
 }: WardReferralDetailProps) {
   const { dayZero } = useWardFlowSelect("dayZero");
@@ -150,7 +154,10 @@ export function WardReferralDetail({
   if (openDocument) return <DocumentViewer document={openDocument} onBack={() => setOpenDocumentId(null)} />;
 
   const riskFlags = intake?.riskFlags ?? dossier?.riskFlags ?? [];
-  const toCheck = fitToCheck(movement, intake, dossier, now, riskFlagLabel);
+  // 16b: the ward's one-to-one staffing sits beside the person's observation level.
+  const toCheck = fitToCheck(movement, intake, dossier, now, riskFlagLabel).flatMap((row) =>
+    row.key === "observation" && oneToOne ? [row, oneToOneStaffRow(oneToOne.used, oneToOne.staffed)] : [row],
+  );
   const reason = intake?.reasonForReferral ?? dossier?.reasonForReferral;
   const diagnosis = tentativeDiagnosisPhrase(movement.tentativeDiagnosis ?? null) ?? dossier?.workingDiagnosis;
   // Audit 24-1 A-03: the chip reads recorded facts only, as the answer card does. The seeded
@@ -543,7 +550,7 @@ export function WardReferralDetailDrawer({
   onAccept,
   onUpdateBeds,
 }: WardReferralDetailDrawerProps) {
-  const { dayZero, wardReferralInbox } = useWardFlowSelect("dayZero", "wardReferralInbox");
+  const { dayZero, wardReferralInbox, admissions } = useWardFlowSelect("dayZero", "wardReferralInbox", "admissions");
   // FD-23: the ward's own inbox entry, the same source the referral tray reads, never the record.
   const intake = wardReferralInbox(unit.id).find((entry) => entry.id === movement.referralId)?.intake;
   const fit = referralFit(eligibility(movement, unit, now).gates, unit, now);
@@ -575,6 +582,7 @@ export function WardReferralDetailDrawer({
         intake={intake}
         dossier={seededReferralDossier(movement.id, movement)}
         fit={fit}
+        oneToOne={{ used: observationStaffOnWard(unit.id, admissions), staffed: unit.speciallingCapacity }}
         onUpdateBeds={onUpdateBeds}
       />
     </Drawer>

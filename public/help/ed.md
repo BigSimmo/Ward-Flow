@@ -9,7 +9,7 @@ My ED board
 ## Jobs you do most
 
 1. New referral. Use New referral, from the header or on the board. Choose one or more destinations and send it.
-2. Record ED steps. On a patient, use Record examination, Record medically cleared and Mark handover ready.
+2. Record ED steps. On a patient, use Record examination, Record medically cleared and Mark ready to move.
 3. Legal paperwork. Use Change legal status and Mark Form 1A received. Type any end time from the paper form.
 
 ## What you cannot do

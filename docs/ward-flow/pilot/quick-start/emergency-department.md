@@ -23,7 +23,7 @@ New here? Open **Help** and choose **Take the tour**.
 
 1. **New referral.** Use **New referral**, fill in the form and send it.
 2. **Record ED steps.** On a patient, use **Record examination**, **Record medically cleared** and
-   **Mark handover ready**.
+   **Mark ready to move**.
 3. **Legal paperwork.** Use **Change legal status** and **Mark Form 1A received**. Type any
    expiry time from the paper form. The app never works it out.
 4. **Transport.** Once a bed is pulled, press **Transport booked** or **No transport needed**.

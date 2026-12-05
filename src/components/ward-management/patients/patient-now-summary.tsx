@@ -74,7 +74,7 @@ export type PatientNowSummaryProps = {
     | { readonly id: "destination_review"; readonly label: "Destination review" }
     | { readonly id: "accepted_awaiting_bed"; readonly label: "Accepted, awaiting bed" }
     | { readonly id: "pulled"; readonly label: "Bed pulled" }
-    | { readonly id: "handover_ready"; readonly label: "Handover ready" }
+    | { readonly id: "handover_ready"; readonly label: "Ready to move" }
     | { readonly id: "moving"; readonly label: "Moving" }
     | { readonly id: "arrived"; readonly label: "Arrived" }
     | undefined;

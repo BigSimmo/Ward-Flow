@@ -247,7 +247,7 @@ describe("F-57: the patient page's Transport panel", () => {
   });
 });
 
-describe("F-57: Mark handover ready", () => {
+describe("F-57: Mark ready to move", () => {
   const noop = () => {};
   function contextFor(movement: Movement, onHandoverReady?: () => void): PatientStatusContext {
     return {
@@ -288,11 +288,11 @@ describe("F-57: Mark handover ready", () => {
 
   it("focus goes to the control that took its place on the card, not the page", async () => {
     render(<Harness />);
-    const button = screen.getByRole("button", { name: "Mark handover ready" });
+    const button = screen.getByRole("button", { name: "Mark ready to move" });
     button.focus();
     fireEvent.click(button);
     await nextFrames();
-    expect(screen.queryByRole("button", { name: "Mark handover ready" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark ready to move" })).toBeNull();
     expect(focusIsOnPage()).toBe(false);
     const card = screen.getByTestId("ward-patient-status-card");
     expect(card.contains(document.activeElement)).toBe(true);

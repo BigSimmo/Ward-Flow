@@ -228,16 +228,14 @@ describe("the last bed", () => {
      * disagreed nowhere the fixture reached**, which is the same coincidence that let a code-keyed
      * legal-forms split pass every test it had.
      *
-     * So it now pins what the guard can actually support: the refusal names the unit and the count
+     * So it now pins what the guard can actually support: the refusal names the unit and the Ready count
      * it read, and claims no cause.
      */
     const refusal = state.rejections
       .map((rejection) => rejection.reason)
       .find((reason) => reason.includes("no Ready bed remains"));
     expect(refusal, "no capacity refusal was raised - this case would prove nothing").toBeDefined();
-    expect(refusal, "the refusal does not report the count the guard actually read").toMatch(
-      /allocatable \d+, physically empty \d+/,
-    );
+    expect(refusal, "the refusal does not report the count the guard actually read").toMatch(/\(Ready \d+\)/);
     expect(
       refusal,
       "the refusal names a CAUSE the guard never checked. `allocatable.value <= 0` cannot distinguish " +
@@ -1526,7 +1524,7 @@ describe("arrival capacity floor", () => {
     const refused = walk(fourth.raised, fourth.id, pullSteps);
     expect(movement(refused, fourth.id).stage).not.toBe("pulled");
     expect(refused.rejections.at(-1)?.attempted).toBe("PULL_PATIENT");
-    expect(refused.rejections.at(-1)?.reason).toMatch(/no Ready bed remains at .*physically empty 0/);
+    expect(refused.rejections.at(-1)?.reason).toMatch(/no Ready bed remains at .*\(Ready 0\)/);
   });
 });
 

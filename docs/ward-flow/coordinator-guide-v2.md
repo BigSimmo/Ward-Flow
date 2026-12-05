@@ -119,7 +119,7 @@ A movement goes through these stages, in the app's words:
 2. "Destination review"
 3. "Accepted, awaiting bed". On the Movements list this shows as "· accepted".
 4. "Bed pulled"
-5. "Handover ready"
+5. "Ready to move"
 6. "Moving"
 7. "Arrived"
 

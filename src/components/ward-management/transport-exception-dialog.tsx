@@ -23,7 +23,7 @@ import styles from "./transport-exception-dialog.module.css";
  * uploaded, fit to travel not recorded) is never blocked. This dialog names what is open and asks
  * for a coded reason, which the step records. Cancel leaves everything as it was.
  *
- * D-187 item 10 and D-189 item 9(e) (fit to travel at booking and Mark handover ready): the dialog
+ * D-187 item 10 and D-189 item 9(e) (fit to travel at booking and Mark ready to move): the dialog
  * still asks every time, but the step may go on without a reason. A caller that passes
  * `onContinueWithoutReason` gets a "Continue without a reason" choice, which records no reason.
  *

@@ -30,6 +30,7 @@ import { WARD_OFFLINE_SAVED_NOTE } from "@/components/ward-management/ward-offli
 import { WardDemoNotSavedNote, WardDemoTypedTextNote } from "@/components/ward-management/shell/ward-demo-saving";
 import { WardRecoveryNotice } from "@/components/ward-management/shell/ward-recovery-notice";
 import { WardOtherTabDayNote } from "@/components/ward-management/shell/ward-other-tab-day";
+import { WardBrowserNotice } from "@/components/ward-management/shell/ward-browser-notice";
 import { WardFeatureFlagLink } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { WardOfflineLinks } from "@/components/ward-management/shell/ward-offline-links";
 import { WardLiveRegion } from "@/components/ward-management/shell/ward-live-region";
@@ -310,6 +311,7 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
                     <WardBroadcastBanner />
                     <WardRecoveryNotice />
                     <WardOtherTabDayNote />
+                    <WardBrowserNotice />
                     <WardOfflineBanner practice={false} />
                     {/* Fix plan item 9: retakes the downtime pack hourly and at shift change, and offers it to print or save. */}
                     <WardDowntimePackLine />

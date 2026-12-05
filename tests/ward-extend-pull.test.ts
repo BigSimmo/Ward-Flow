@@ -81,7 +81,7 @@ describe("EXTEND_PULL", () => {
     expect(f.movement().pullExpiresAt).toBe(later + 60);
   });
 
-  it("refuses renewal at handover ready while transport is still booked", () => {
+  it("refuses renewal at ready to move while transport is still booked", () => {
     const f = pulledJourney();
     f.send({
       type: "BOOK_TRANSPORT",

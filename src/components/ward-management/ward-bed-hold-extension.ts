@@ -17,7 +17,7 @@ import { movementHasBedHold } from "./ward-movement-bed-hold";
  */
 type ExtendableMovement = Pick<Movement, "pullExpiresAt" | "pullExtensions" | "stageChanges">;
 
-/** At handover ready, renewal can make an unbooked or cancelled journey bookable again. */
+/** At ready to move, renewal can make an unbooked or cancelled journey bookable again. */
 export function canExtendPullAtStage(movement: Movement, admissions: readonly Admission[]): boolean {
   return (
     movement.stage === "pulled" ||

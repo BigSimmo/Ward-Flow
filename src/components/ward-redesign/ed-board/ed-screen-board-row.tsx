@@ -21,6 +21,7 @@ import { transportAnswersBlockedReason } from "@/components/ward-management/ward
 import { edReferralSheetHref } from "@/components/ward-management/referrals/open-referral-sheet";
 import {
   edBedSearchStep,
+  edJourneyState,
   openWardReferralFor,
   referredToLabel,
 } from "@/components/ward-management/ed/ed-bed-search-step";
@@ -174,6 +175,9 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     ? referredToLabel(openWardReferral.unitIds, (unitId) => units.find((unit) => unit.id === unitId)?.name)
     : undefined;
   const bedSearch = edBedSearchStep(movement, openWardReferral !== undefined);
+  // L11-4: the live row model's two fields, so this mock-up copy keeps the shared row type.
+  const referAgain = edJourneyState(movement, openWardReferral !== undefined) === "declined";
+  const openWardReferralSheet = () => openReferralSheet(edReferralSheetHref(patientInfo.patient?.id, thisEdId));
   // H-0974 (workflow-speed audit, 26 Oct 2026): once a bed is pulled and no transport is logged,
   // logging the booking is the row's main button, ahead of a still-missing examination. Booking
   // does not wait on the examination (`bookTransportBlockedReason`), and Record examination stays
@@ -218,7 +222,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
             label: "Refer to a ward",
             blocked: undefined,
             describedBy: `ward-ed-refer-ward-${movement.id}`,
-            run: () => openReferralSheet(edReferralSheetHref(patientInfo.patient?.id, thisEdId)),
+            run: openWardReferralSheet,
           }
         : primaryAction === "outcome"
           ? {
@@ -240,7 +244,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
               }
             : primaryAction === "handover"
               ? {
-                  label: "Handover ready",
+                  label: "Ready to move",
                   blocked: handoverBlocked,
                   describedBy: `ward-ed-handover-unavailable-${movement.id}`,
                   // D-187 item 10: the same press as the live board, so it asks for the fit to
@@ -305,6 +309,8 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     openWardReferral,
     referredTo,
     bedSearch,
+    referAgain,
+    openWardReferralSheet,
     primaryAction,
     nextAction,
     destinationLabel,
@@ -396,7 +402,7 @@ export function renderEdBoardRow(
         controls,
       })
     : null;
-  // D-187 item 10: the row's Mark handover ready reason dialog, as on the live board. It renders
+  // D-187 item 10: the row's Mark ready to move reason dialog, as on the live board. It renders
   // nothing until asked, and then into the page's overlay layer.
   const handoverCheck = <EdHandoverCheck row={row} ctx={ctx} />;
   if (boardTable) {

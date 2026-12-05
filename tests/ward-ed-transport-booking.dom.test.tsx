@@ -136,7 +136,7 @@ function renderEdFor(movement: Movement, { extendExpiredPull = true } = {}) {
 }
 
 const escortRadios = (movementId: string) => ({
-  yes: screen.getByTestId(`ward-ed-transport-escort-yes-${movementId}`),
+  yes: screen.getByTestId(`ward-ed-transport-escort-nurse-${movementId}`),
   no: screen.getByTestId(`ward-ed-transport-escort-no-${movementId}`),
 });
 
@@ -242,10 +242,10 @@ describe("booking transport from the sending emergency department", () => {
     expect(escort.yes).not.toBeChecked();
     expect(escort.no).not.toBeChecked();
 
-    // Non-vacuity: there really are two answers on screen, so an empty fieldset could not pass the
+    // Non-vacuity: there really are five answers on screen, so an empty fieldset could not pass the
     // two checks above by rendering nothing at all.
     const offered = screen.getByTestId(`ward-ed-transport-escort-${movement.id}`).querySelectorAll("input[type=radio]");
-    expect(offered).toHaveLength(2);
+    expect(offered).toHaveLength(5);
   });
 
   it("opens the popup over the patient's sheet, not under it, when it is opened from the row", () => {

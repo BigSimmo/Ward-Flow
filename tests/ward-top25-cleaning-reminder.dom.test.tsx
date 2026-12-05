@@ -11,6 +11,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { stalePreparingReleases } from "@/components/ward-management/ward-bed-availability";
+import { staleCleaningNotes } from "@/components/ward-management/coordinator/shortlist-panel-parts";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowStateAt } from "@/components/ward-management/ward-flow-reducer";
@@ -45,6 +46,20 @@ describe("stale preparing beds", () => {
     expect(stalePreparingReleases(release.unitId, [{ ...preparing, preparing: false }], NOW_ANCHOR + STALE)).toEqual(
       [],
     );
+  });
+});
+
+describe("42c: the coordinator's shortlist row names a bed stuck being made ready", () => {
+  it("says which bed and for how long, only past the threshold", () => {
+    const preparing = { ...release, preparing: true, confirmedAt: NOW_ANCHOR };
+    const admission = { ...seed.admissions[0]!, id: release.admissionId, bedNumber: 4 };
+    expect(staleCleaningNotes(release.unitId, [preparing], [admission], NOW_ANCHOR + STALE - 1)).toEqual([]);
+    expect(staleCleaningNotes(release.unitId, [preparing], [admission], NOW_ANCHOR + 3 * 60)).toEqual([
+      "Bed 04 being made ready, 3 h",
+    ]);
+    expect(staleCleaningNotes(release.unitId, [preparing], [], NOW_ANCHOR + 3 * 60)).toEqual([
+      "A bed being made ready, 3 h",
+    ]);
   });
 });
 

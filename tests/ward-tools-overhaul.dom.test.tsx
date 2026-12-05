@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +20,8 @@ import { bedSummaryText } from "@/components/ward-management/tools/ward-bed-summ
 import { ToolRemindMe, useReminderCount } from "@/components/ward-management/tools/ward-tool-remind-me";
 import { ToolLeaveDue } from "@/components/ward-management/tools/ward-tool-leave-due";
 import { ToolMessages } from "@/components/ward-management/tools/ward-tool-messages";
-import { ToolFindBed } from "@/components/ward-management/tools/ward-tool-find-bed";
+import { bedFinderStartFilters, ToolFindBed } from "@/components/ward-management/tools/ward-tool-find-bed";
+import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { ToolFigures } from "@/components/ward-management/tools/ward-tool-figures";
 import { ToolFormTimes } from "@/components/ward-management/tools/ward-tool-form-times";
 import { ToolOnCall } from "@/components/ward-management/tools/ward-tool-on-call";
@@ -245,6 +246,41 @@ describe("Find a bed (Q317)", () => {
     const links = within(within(tool).getByRole("list", { name: "Ready beds by ward" })).getAllByRole("link");
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) expect(wardHrefs).toContain(link.getAttribute("href"));
+  });
+});
+
+describe("Find a bed opened for a patient (L11-2)", () => {
+  it("starts at the patient's age group and gender, never their legal status (D-309)", () => {
+    window.localStorage.setItem(
+      "wf-tools-find-bed",
+      JSON.stringify({ cohort: "Adult", bed: "locked", sex: "Male", legalStatus: "involuntary" }),
+    );
+    act(() => requestToolsTool("bed-finder", undefined, { cohort: "Older adult", gender: "Female" }));
+    withFlow(<ToolFindBed onNavigate={vi.fn()} />);
+    expect(screen.getByTestId("ward-bed-finder-summary")).toHaveTextContent(
+      "Older adult · Locked bed · Female ward · Legal status?",
+    );
+    expect(screen.getByTestId("ward-bed-finder-preset")).toHaveTextContent("Age group and gender set from the patient");
+    cleanup();
+    // Read once: the next opening without a patient starts from the remembered choice.
+    withFlow(<ToolFindBed onNavigate={vi.fn()} />);
+    expect(screen.getByTestId("ward-bed-finder-summary")).toHaveTextContent(
+      "Adult · Locked bed · Male ward · Involuntary",
+    );
+    expect(screen.queryByTestId("ward-bed-finder-preset")).toBeNull();
+  });
+
+  it("uses Any when no gender is recorded, and a plain opening clears a preset", () => {
+    expect(bedFinderStartFilters(null, { cohort: "Youth", gender: undefined })).toEqual({
+      cohort: "Youth",
+      bed: "any",
+      sex: "any",
+      legalStatus: undefined,
+    });
+    requestToolsTool("bed-finder", undefined, { cohort: "Older adult", gender: "Female" });
+    requestToolsTool("bed-finder");
+    withFlow(<ToolFindBed onNavigate={vi.fn()} />);
+    expect(screen.queryByTestId("ward-bed-finder-preset")).toBeNull();
   });
 });
 

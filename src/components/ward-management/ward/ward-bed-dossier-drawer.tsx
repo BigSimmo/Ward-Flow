@@ -860,6 +860,11 @@ export function WardBedDossierDrawer({
           },
         ]
       : []),
+    // L11-3 (4 Dec 2026): leave can be started from the bed; it opens the Patient page's Start
+    // leave form, so the leave flow is the one place that records it.
+    ...(isOccupied && hasStay && !isAwayAtEd && personHref
+      ? [{ id: "start-leave" as const, label: "Start leave", href: `${personHref}?leave=1` }]
+      : []),
     ...(onMove && bedItem?.stayAdmissionId
       ? [{ id: "move" as const, label: "Move to another bed", onAction: onMove }]
       : []),

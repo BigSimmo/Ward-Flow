@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { ArrowUpRight, Lock, LockOpen, SearchX } from "lucide-react";
 
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -41,6 +41,7 @@ import {
   foldHidden,
   foldLimit,
 } from "@/components/wf";
+import { clearBedFinderPreset, peekBedFinderPreset, type BedFinderPreset } from "./ward-tools-open";
 import styles from "./ward-tool-find-bed.module.css";
 
 /**
@@ -134,11 +135,25 @@ type FoundRow = {
   href: string;
 };
 
+/**
+ * L11-2 (approved 1 Dec 2026): opened for one patient, the finder starts at their age group and
+ * recorded gender ("Any" when none is recorded). Legal status is never carried over (D-309), and one
+ * remembered from someone else is cleared, so it is asked afresh for this patient.
+ */
+export function bedFinderStartFilters(stored: Filters | null, preset: BedFinderPreset | undefined): Filters {
+  const base = stored ?? DEFAULT_FILTERS;
+  if (!preset) return base;
+  return { cohort: preset.cohort, bed: base.bed, sex: preset.gender ?? "any", legalStatus: undefined };
+}
+
 export function ToolFindBed({ onNavigate }: { onNavigate: () => void }) {
   const executive = useExecutiveStatisticsControl().executive;
   // The tool draws only after its row is opened in the browser, so the saved choice is read at once.
-  const [filters, setFilters] = useState<Filters>(() => readStored() ?? DEFAULT_FILTERS);
-  const [editing, setEditing] = useState(() => !readStored()?.legalStatus);
+  const [preset] = useState(peekBedFinderPreset);
+  const [filters, setFilters] = useState<Filters>(() => bedFinderStartFilters(readStored(), preset));
+  const [editing, setEditing] = useState(() => !bedFinderStartFilters(readStored(), preset).legalStatus);
+  // Read once: cleared after the first draw (not inside the state set-up, which React may run twice).
+  useEffect(() => clearBedFinderPreset(), []);
 
   const update = (next: Partial<Filters>) => {
     setFilters((current) => {
@@ -164,6 +179,11 @@ export function ToolFindBed({ onNavigate }: { onNavigate: () => void }) {
           {editing ? "Done" : "Change"}
         </Button>
       </div>
+      {preset ? (
+        <p className={styles.note} data-testid="ward-bed-finder-preset">
+          Age group and gender set from the patient
+        </p>
+      ) : null}
       {editing ? <FilterPanel filters={filters} onChange={update} /> : null}
       {wardForNeedsReview(filters.sex) ? (
         <p className={styles.prompt} role="note" data-testid="ward-bed-finder-gender-review">

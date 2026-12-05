@@ -28,6 +28,7 @@ import {
 } from "@/components/ward-management/ward-history";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import { stepBackReasonLabels, type Movement, type Referral, type Unit } from "@/components/ward-management/ward-model";
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { COMMUNITY_DECLINE_REASON_LABELS, DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import { createPatientResolver } from "@/components/ward-management/ward-patient-resolver";
@@ -577,7 +578,7 @@ function transportRows(
     recordedAt: null,
     who: whoLabel(job.bookedBy?.role ?? job.bookedByRole),
     action: "Transport booked",
-    after: `${job.provider}${job.escortRequired ? ", escort required" : ""}${legal}${eta}`,
+    after: `${job.provider}${job.escortRequired ? `, ${escortText(job).toLowerCase()}` : ""}${legal}${eta}`,
   });
   // The ward's own arrival also stamps arrivedAt when no officer pressed Delivered; that instant is the
   // closure itself, so only a different instant is the officer's delivery.

@@ -33,7 +33,7 @@ export default function WardFlowStatisticsErrorBoundary({
       error={error}
       retry={retry}
       title="This statistics screen could not be shown"
-      description="Try again keeps the same prototype state. Reloading may lose anything not yet saved."
+      description="Try again opens this screen again. Reloading the page may lose anything not yet saved."
       logLabel="Unhandled runtime error captured by the BedChart statistics boundary:"
       testId="ward-flow-statistics-error-boundary"
     />

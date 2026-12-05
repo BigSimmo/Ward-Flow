@@ -49,6 +49,12 @@ export type LeaveBed = {
    */
   psychiatristAuthorised?: boolean;
   /**
+   * Item 15 (27a, Josh approved 4 Dec 2026): the ward's tick that the carer or nominated person was
+   * told about this leave, as admission, transfer and discharge already ask. Advisory: absent when
+   * not asked, `false` when left unticked, never a gate.
+   */
+  carerTold?: boolean;
+  /**
    * D-332 (Josh, 2 Dec 2026), item 12: each return time the ward replaced with "Change return time"
    * (`CHANGE_LEAVE_RETURN_TIME`), oldest first: when it was changed, by which role, and the return
    * time it replaced. Field names the demo clock re-anchors (`at`, `expectedReturn`). Absent until

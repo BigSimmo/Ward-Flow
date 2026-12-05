@@ -26,7 +26,7 @@ describe("a transport exception names its own step", () => {
   it("has one label per step", () => {
     expect(TRANSPORT_EXCEPTION_STEP_LABELS).toEqual({
       booked: "Booked",
-      handover_ready: "Handover ready",
+      handover_ready: "Ready to move",
       collected: "Collected",
       arrived: "Arrived",
     });

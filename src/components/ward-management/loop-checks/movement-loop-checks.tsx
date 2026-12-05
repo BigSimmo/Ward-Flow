@@ -9,6 +9,7 @@ import { formatInstantWithDay, type Instant } from "../ward-clock";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useWardRaise } from "../ward-flow-raise";
 import type { Movement, Unit } from "../ward-model";
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import {
   ACCEPTANCE_BED_AFTER_HOURS,
   ACCEPTANCE_CONDITION_AGREED_WITH,
@@ -57,7 +58,11 @@ function cancelledItemFact(movement: Movement, item: CancelledMoveCheckItem, uni
         ? `Transport recorded as cancelled ${formatInstantWithDay(transport.cancelledAt, now)}. Check the provider knows.`
         : "Transport is still recorded as booked. Cancelling it is a separate step.";
     case "escort":
-      return transport?.escortRequired ? "An escort was arranged with the transport." : "No escort was recorded.";
+      return transport?.escortRequired
+        ? transport.escortType === undefined
+          ? "An escort was arranged with the transport."
+          : `A ${escortText(transport).toLowerCase()} was arranged with the transport.`
+        : "No escort was recorded.";
     case "pulled_bed": {
       if (cancelledMoveStillHoldsBed(movement)) {
         return "A bed is still pulled for this move. Releasing it is a separate step on this record.";
