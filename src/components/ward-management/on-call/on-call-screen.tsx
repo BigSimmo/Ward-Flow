@@ -1148,19 +1148,25 @@ function DirectoryTable({
                               className={cx(styles.chevron, isCollapsed && styles.chevronShut)}
                             />
                             {group.code ? <span className={styles.code}>{group.code}</span> : null}
-                            <span className={styles.groupTitle}>{group.title}</span>
-                            {group.meta ? <span className={styles.cellSub}>{group.meta}</span> : null}
-                            <span className={styles.spacer} />
-                            {isCollapsed && firstOn ? (
-                              <span className={styles.cellSub} data-testid="ward-on-call-group-first">
-                                First on call: {firstOn.name}
+                            <span className={styles.groupText}>
+                              <span className={styles.groupLine}>
+                                <span className={styles.groupTitle}>{group.title}</span>
+                                {group.meta ? <span className={styles.cellSub}>{group.meta}</span> : null}
                               </span>
-                            ) : null}
+                              {isCollapsed && firstOn ? (
+                                <span
+                                  className={cx(styles.cellSub, styles.groupSub)}
+                                  data-testid="ward-on-call-group-first"
+                                >
+                                  First on call: {firstOn.name}
+                                </span>
+                              ) : null}
+                            </span>
                             <StatusGlyph
                               tone={on === group.rows.length ? "success" : on > 0 ? "warning" : "neutral"}
                               size={9}
                             />
-                            <span className={styles.cellSub}>
+                            <span className={cx(styles.cellSub, styles.groupCount)}>
                               <span className={styles.mono}>{on}</span> of{" "}
                               <span className={styles.mono}>{group.rows.length}</span> answering
                             </span>

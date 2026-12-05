@@ -1520,7 +1520,8 @@ button.strip:disabled {
 /* Audit four item 14: Ask wards on a row with no ward asked, under the blocker (desktop and 820;
    not on the phone row), so the row keeps its columns and rhythm. */
 .rowAsk {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   margin-top: var(--wf-s-1);
 }
 /* Gate r10 (1b F3): never in the phone row grid, so the row keeps its r9 height and time column. */

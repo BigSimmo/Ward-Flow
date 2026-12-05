@@ -543,7 +543,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--wf-s-2) var(--wf-s-3);
+  gap: var(--wf-s-2) var(--wf-s-2);
   min-width: 0;
 }
 .mapFilter {
@@ -571,6 +571,36 @@
   margin: 0;
   font-size: var(--wf-fs-12);
   color: var(--wf-ink-3);
+}
+/* Under 1400px the three switches take their own full line under the chips, tight enough to share it. */
+@media (min-width: 746px) {
+  .mapFilters {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: var(--wf-s-2);
+  }
+  .mapFilters .mapFilterHint,
+  .mapFilters > button {
+    flex: 0 0 auto;
+  }
+  .mapFilter {
+    gap: 2px;
+  }
+}
+/* Below 1400px the map is under 640px wide: the group names stay for screen readers (each switch
+   carries its own label) and go from the line so Age, Bed and Gender share one row. */
+@media (min-width: 746px) and (max-width: 1399px) {
+  .mapFilterLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mapFilter > :not(.mapFilterLabel) > * {
+    padding-inline: 6px;
+  }
 }
 @media (max-width: 745px) {
   /* A phone: each switch takes its own line only when it cannot share one; its options share its width. */

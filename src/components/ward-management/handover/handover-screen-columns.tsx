@@ -50,9 +50,9 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
         ? {
             ...column,
             header: "Waiting",
-            // B-8: a narrow duration column (the figure and its since line), so it sits by Next step and
-            // the width it gave up goes to From → to (below).
-            width: 104,
+            // B-8: wide enough that "since 11:46 pm yesterday" and "Pull expired 10 min" take two lines at most;
+            // From → to keeps its own width (below).
+            width: 150,
             cell: (row, cellCtx) => {
               const due = dueUnderWait
                 ? dueParts(row, cellCtx.now, cellCtx.dayZero, cellCtx.thresholds, cellCtx.face)

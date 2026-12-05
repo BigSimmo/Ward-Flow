@@ -1974,10 +1974,10 @@
   .workTable th.colBlocker,
   .workTable td.colBlocker {
     /* R5: Held up by takes the spare width so the list runs the full card, aligned with Sort. */
-    width: 42%;
+    width: 36%;
   }
   .workTable:has(th.colPerson) thead th:last-child {
-    width: 14%;
+    width: 20%;
   }
   .workTable tbody td {
     padding-top: 10px;
@@ -2323,6 +2323,17 @@ html .drawerFootRow > :has(> [data-wf-reason]) {
   }
   .workTable th.colBlocker,
   .workTable td.colBlocker {
-    width: 36%;
+    width: 30%;
+  }
+}
+
+/* Tablet list rows (B-2): the name sits tight over its UM id; the 48px tap floor comes from the
+   invisible cover, not from a 40px-tall button that left a gap. */
+@media (min-width: 46.5rem) and (max-width: 62.5rem) {
+  .workTable .recordButton {
+    min-height: 0;
+  }
+  .workTable .recordButton::after {
+    inset: -15px 0;
   }
 }

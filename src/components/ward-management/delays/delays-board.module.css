@@ -647,8 +647,12 @@ button.stat:hover .statV {
     width: 3rem;
   }
 
+  .colP {
+    width: 19.5rem;
+  }
+
   .colB {
-    width: 17rem;
+    width: auto;
   }
 
   .colL {
