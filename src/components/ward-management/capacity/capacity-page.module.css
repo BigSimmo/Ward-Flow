@@ -3521,7 +3521,7 @@ button.railFoot {
 }
 .wardTable .wardTableName {
   white-space: normal;
-  min-width: 12rem;
+  min-width: 9rem;
 }
 /* The last column (Open ward) keeps room on its right so the link never touches the card's edge. */
 .wardTable th:last-child,
