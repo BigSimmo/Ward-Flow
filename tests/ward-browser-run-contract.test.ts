@@ -90,13 +90,13 @@ describe("complete release gate and shared-build browser selection", () => {
       expect(releaseGatePartArgsProblem([...preset, option]), option).toMatch(/test-selection option/);
   });
 
-  it("requires the seven shared journeys and four recovery journeys on desktop and phone", () => {
+  it("requires the twelve shared journeys (seven shared, five role desks) and four recovery journeys on desktop and phone", () => {
     const cases = sharedModeCases();
-    expect(cases).toHaveLength(15);
+    expect(cases).toHaveLength(20);
     for (const entry of cases)
       expect(readFileSync(`tests/${entry.file}`, "utf8"), entry.title).toContain(JSON.stringify(entry.title));
-    expect(cases.filter((entry) => entry.file === "ward-shared-mode.spec.ts")).toHaveLength(7);
-    expect(cases.filter((entry) => entry.project === "ward-shared-mode")).toHaveLength(11);
+    expect(cases.filter((entry) => entry.file === "ward-shared-mode.spec.ts")).toHaveLength(12);
+    expect(cases.filter((entry) => entry.project === "ward-shared-mode")).toHaveLength(16);
     const phone = cases.filter((entry) => entry.project === "ward-shared-phone");
     expect(phone).toHaveLength(4);
     expect(phone.map((entry) => entry.title.split(":")[0])).toEqual([

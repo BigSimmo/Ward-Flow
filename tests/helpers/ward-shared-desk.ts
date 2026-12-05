@@ -18,6 +18,11 @@ const supabaseOrigin = process.env.WARD_E2E_SUPABASE_ORIGIN ?? "";
 const authOrigin = process.env.WARD_E2E_AUTH_ORIGIN ?? "";
 export const accounts: { email: string; password: string }[] = JSON.parse(process.env.WARD_E2E_ACCOUNTS ?? "[]");
 
+/** One synthetic desk per other role (audit R18), granted one membership by the runner. */
+export const roleAccounts: { role: string; email: string; password: string }[] = JSON.parse(
+  process.env.WARD_E2E_ROLE_ACCOUNTS ?? "[]",
+);
+
 /** The shared status line both desks show while connected and idle. */
 export const READY = "Coordinator · shared synthetic workspace";
 /** The client polls every SHARED_REFRESH_MS (3 s); allow a few polls before calling it missed. */
@@ -40,6 +45,8 @@ export async function openDesk(
   account: { email: string; password: string },
   clock = false,
   options: BrowserContextOptions = {},
+  /** The status line a desk shows when ready: a desk that is not the coordinator names its role and place. */
+  ready: string = READY,
 ) {
   // The runner creates a self-signed certificate only for its loopback HTTPS backend.
   const context = await browser.newContext({ ...options, ignoreHTTPSErrors: true });
@@ -67,7 +74,7 @@ export async function openDesk(
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(sharedStatus(page)).toContainText(READY, { timeout: 30_000 });
+  await expect(sharedStatus(page)).toContainText(ready, { timeout: 30_000 });
   // Account Help memory can restore the tour marker after sign-in, revealing this first-visit
   // note later. Read it through its normal button once; leave repeat appearances observable.
   // A note underneath an open modal must wait until it is interactive again.
