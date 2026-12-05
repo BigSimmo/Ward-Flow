@@ -23,8 +23,7 @@ import { waitingInEds } from "@/components/ward-management/ward-shared-figures";
 import { readyBedsByWard } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { referralsAwaitingDecision } from "@/components/ward-management/figures/decision-counts";
-import { wardDeskAnswerCount } from "@/components/ward-management/referrals/home-ward-offers";
-import { openRaisedFromEd } from "@/components/ward-management/referrals/referral-ed-raised";
+import { referralDeskCount } from "@/components/ward-management/referrals/home-ward-offers";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { unitInScope, type WardAccessScope } from "@/components/ward-management/ward-role-access";
 
@@ -156,6 +155,9 @@ function scopeCountKey(scope: WardAccessScope | undefined): string {
       return `ward:${scope.unitIds.join(",")}`;
     case "team":
       return "team";
+    case "ed":
+      // B3: an ED desk's Referrals badge is its own figure, so it must not share the network's cache entry.
+      return `ed:${scope.edId}`;
     default:
       return "network";
   }
@@ -271,16 +273,19 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
       value:
         scope?.kind === "team" && input.teamReferrals !== undefined
           ? input.teamReferrals
-          : scope?.kind === "ward"
-            ? // Items 24 and 41 (30 Nov 2026 rulings): an offer on the ward's wait list is answered, as the ward tab counts it.
-              wardDeskAnswerCount(referralQueueOrder(referrals).length, movements, referrals, scope.unitIds)
-            : scope?.kind === "site"
-              ? // D-285: a site desk's board also counts the beds offered to its wards, so the badge does too.
-                wardDeskAnswerCount(referralQueueOrder(referrals).length, movements, referrals)
-              : scope?.kind === "ed"
-                ? // D-285: the ED desk's board lists what it raised and is still open, plus ED reviews asked of it.
-                  openRaisedFromEd(movements, scope.edId).length + queued
-                : queued,
+          : referralDeskCount(
+              scope?.kind === "ward"
+                ? { kind: "ward", deskUnitIds: scope.unitIds }
+                : scope?.kind === "site"
+                  ? { kind: "site" }
+                  : scope?.kind === "ed"
+                    ? { kind: "ed", edId: scope.edId }
+                    : { kind: "queue" },
+              // The ward and site desks count the whole referral queue (their boards list it unfiltered by service).
+              scope?.kind === "ward" || scope?.kind === "site" ? referralQueueOrder(referrals).length : queued,
+              movements,
+              referrals,
+            ),
       noun: scope?.kind === "ed" ? "open" : "awaiting a decision",
       urgent: false,
     },
