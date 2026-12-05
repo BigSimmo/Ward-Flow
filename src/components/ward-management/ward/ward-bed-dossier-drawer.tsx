@@ -12,8 +12,6 @@ import type { EventLogEntry } from "@/components/ward-management/ward-event-log"
 import { bedGlyphTone, eddMovedBadge, type BedItem } from "./ward-bed-tone";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import {
-  DISCHARGE_BARRIERS,
-  isDischargeBarrier,
   LEAVING_DESTINATIONS,
   stayDayNumber,
   type DischargeBarrier,
@@ -22,8 +20,9 @@ import {
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { deriveAfternoonDischarges } from "@/components/ward-management/ward-derivations";
 import { stalePreparingReleases } from "@/components/ward-management/ward-bed-availability";
-import { BED_RELEASE_BLOCKERS, type BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
-import { BlockerEditor, useBlockerSave } from "./ward-bed-blocker-editor";
+import { useBlockerSave } from "./ward-bed-blocker-editor";
+import { whyNotLeavingAnswer, whyNotLeavingDelayReason } from "@/components/ward-management/ward-why-not-leaving";
+import { WhyNotLeavingPicker } from "./ward-why-not-leaving-picker";
 import { WardBedBoardTool, type WardBedBoardTools } from "./ward-bed-board-tools";
 import { BedClosureControls, closedBedWords, type BedClosureActions } from "./ward-bed-closure-controls";
 import { wardClosureReasonLabel } from "../ward-bed-closure-reason";
@@ -184,18 +183,9 @@ const DRAWER_TABS: { id: DrawerTab; label: string }[] = [
 const LEAVING_CHOICES = LEAVING_DESTINATIONS.map(({ id, label }) => ({ id, label }));
 /** WH1 appraisal: the first places in the list cover most departures; the rest fold behind one button. */
 const COMMON_DESTINATIONS = 3;
-const BARRIER_CHOICES = [
-  { id: "None" as const, label: "None recorded" },
-  ...DISCHARGE_BARRIERS.map((barrier) => ({ id: barrier, label: barrier })),
-];
 /** The hero's step track for a stay: each step is a fact the ward recorded, never a time worked out. */
 const STAY_STEPS = ["On the ward", "Date set", "Confirmed", "Left"] as const;
 const TAB_PREFIX = "bed-drawer";
-
-/** The recorded blocker, or blank so the list opens on "Choose what is holding them up". */
-function recordedBlocker(value: string | undefined): BedReleaseBlocker | "" {
-  return value && (BED_RELEASE_BLOCKERS as readonly string[]).includes(value) ? (value as BedReleaseBlocker) : "";
-}
 
 /** The same shape the Every bed tile shows, so the badge and the tile always agree. */
 function bedTone(bedItem: BedItem | undefined, isReady: boolean): WfTone | null {
@@ -258,13 +248,11 @@ export function WardBedDossierDrawer({
   const dateNever = roleGate("UPDATE_EXPECTED_DISCHARGE").never === true;
   const [tab, setTab] = useState<DrawerTab>("now");
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [barrierOpen, setBarrierOpen] = useState(false);
   const [allDestinations, setAllDestinations] = useState(false);
   // Audit three #32: "Record that they have left" with no destination asks where in its own confirm.
   const [pickInConfirm, setPickInConfirm] = useState(false);
   const historyRef = useRef<HTMLElement | null>(null);
   const [quickBlockerOpen, setQuickBlockerOpen] = useState(false);
-  const [selectedBlocker, setSelectedBlocker] = useState<BedReleaseBlocker | "">(recordedBlocker(bedItem?.blockReason));
   const [shownBed, setShownBed] = useState(selectedBed);
   // Audit 1, Josh 20 Oct (CS-07): leaving and going to an ED each ask once before they are recorded.
   const [confirmStep, setConfirmStep] = useState<"leave" | "ed" | null>(null);
@@ -294,9 +282,7 @@ export function WardBedDossierDrawer({
   if (shownBed !== selectedBed) {
     setShownBed(selectedBed);
     setQuickBlockerOpen(false);
-    setBarrierOpen(false);
     setConfirmStep(null);
-    setSelectedBlocker(recordedBlocker(bedItem?.blockReason));
     setOpenedFor({ admissionId: personKey, alias: bedItem?.patientAlias });
   }
 
@@ -445,43 +431,34 @@ export function WardBedDossierDrawer({
   // Top 25 item 5: due out within the discharge prep window, the barrier is asked for here.
   const prepHours = Math.round(CLINICAL_VALUES.dischargePrepWindow.value / 60);
   const dueForPrep = admission?.state === "occupied" && deriveAfternoonDischarges([admission], now).length > 0;
-  // H-0981 / WS-17: while the blocker form is open the barrier shows as plain text, so recording a
-  // blocker is one choice, not two lists. Its chips come back when the blocker form closes.
-  // WH1 (Josh, 3 Nov 2026): kit chips in place of the browser drop-down.
-  // WH1 appraisal: eight reasons are folded behind one quiet button until asked for.
-  const barrierEditor =
-    admission && bedItem?.admissionId && onSetBarrier && stayDays !== null && !quickBlockerOpen ? (
-      <div className={styles.choiceField} data-testid="ward-drawer-barrier-select">
-        {barrierOpen ? (
-          <>
-            <span className={styles.choiceLabel}>Long-stay reason</span>
-            <ChoiceChips
-              label="Long-stay reason"
-              items={BARRIER_CHOICES}
-              value={admission.dischargeBarrier ?? "None"}
-              onChange={(value) => {
-                onSetBarrier(admission.id, isDischargeBarrier(value) ? value : null);
-                setBarrierOpen(false);
-              }}
-            />
-          </>
-        ) : (
-          <Button variant="ghost" size="sm" className={styles.quiet} onClick={() => setBarrierOpen(true)}>
-            {admission.dischargeBarrier ? "Change long-stay reason" : "Record a long-stay reason"}
-          </Button>
-        )}
-      </div>
-    ) : null;
-  const barrierValue =
-    admission && bedItem?.admissionId ? (admission.dischargeBarrier ?? "None recorded") : bedItem?.dischargeBarrier;
-  // Finding 61 (Josh, 27 Oct 2026): blocker (today) and barrier (long-stay reason) under one label.
-  // The chips below say the long-stay reason when they show, so the row does not say it twice.
+  // A2 / CP 23a (Josh, 5 Dec 2026, "Yes, one picker, mock-up first"): the hold-up and the long-stay
+  // reason were two lists and two rows. Now one answer, from one list, in one picker; the stored
+  // values keep their fields, and an old value off every list still shows as stored.
+  const whyStored = {
+    blockReason: bedItem?.blockReason ?? null,
+    dischargeBarrier:
+      admission && bedItem?.admissionId ? (admission.dischargeBarrier ?? null) : (bedItem?.dischargeBarrier ?? null),
+  };
+  const whyAnswer = whyNotLeavingAnswer(whyStored);
+  const whyPicker = bedItem?.admissionId ? (
+    <WhyNotLeavingPicker
+      open={quickBlockerOpen}
+      setOpen={setQuickBlockerOpen}
+      admissionId={bedItem.admissionId}
+      admission={admission}
+      stored={whyStored}
+      blockerSave={blockerSave}
+      onSetBarrier={admission && stayDays !== null ? onSetBarrier : undefined}
+      boardTools={boardTools}
+      unitId={unit.id}
+      groupRef={blockerSelectRef}
+    />
+  ) : null;
   const holdUpRow = (
-    <Row label="What is holding them up">
-      <div data-testid="ward-drawer-hold-up-today">Today: {bedItem?.blockReason ?? "None recorded"}</div>
-      {barrierValue && !barrierOpen ? (
-        <div data-testid="ward-drawer-hold-up-long-stay">Long-stay reason: {barrierValue}</div>
-      ) : null}
+    <Row label="Why not leaving">
+      <div data-testid="ward-drawer-hold-up-today">
+        {whyAnswer.length > 0 ? whyAnswer.join(" · ") : "None recorded"}
+      </div>
     </Row>
   );
   // Top 25 item 4: still being made ready past the set time. A question for the ward, never an
@@ -837,11 +814,11 @@ export function WardBedDossierDrawer({
     ...(dateEditor && bedItem && hasNoLeavingDate(bedItem)
       ? [{ id: "plan" as const, label: "Set leaving date", onAction: showDateControl }]
       : []),
-    ...(hasStay && saveBlocker
+    ...(hasStay && (saveBlocker || (admission && onSetBarrier && stayDays !== null))
       ? [
           {
             id: "blocker" as const,
-            label: bedItem?.blockReason ? "Update held-up reason" : "Record held-up reason",
+            label: whyAnswer.length > 0 ? "Change why not leaving" : "Record why not leaving",
             expanded: quickBlockerOpen,
             onAction: openBlockerEditor,
           },
@@ -941,7 +918,13 @@ export function WardBedDossierDrawer({
     ) : null;
   const readyTool =
     boardTools && isOccupied && bedItem?.admissionId ? (
-      <WardBedBoardTool which="ready" unit={unit} admissionId={bedItem.admissionId} tools={boardTools} />
+      <WardBedBoardTool
+        which="ready"
+        unit={unit}
+        admissionId={bedItem.admissionId}
+        tools={boardTools}
+        linkedReason={whyNotLeavingDelayReason(whyStored)}
+      />
     ) : null;
   const personRows = (
     <>
@@ -1088,10 +1071,6 @@ export function WardBedDossierDrawer({
             }
             timeline={timeline}
             now={now}
-            quickBlockerOpen={quickBlockerOpen}
-            selectedBlocker={selectedBlocker}
-            setSelectedBlocker={setSelectedBlocker}
-            blockerSelectRef={blockerSelectRef}
             drawerLeavingDestination={drawerLeavingDestination}
             setDrawerLeavingDestination={setDrawerLeavingDestination}
             leavePaper={
@@ -1102,18 +1081,11 @@ export function WardBedDossierDrawer({
                 </>
               ) : null
             }
-            blockerSave={blockerSave}
+            whyPicker={whyPicker}
             onSetObservation={onSetObservation}
             observationToken={observationToken}
             planRows={holdUpRow}
-            planNote={
-              prepNote || barrierEditor ? (
-                <>
-                  {prepNote}
-                  {barrierEditor}
-                </>
-              ) : null
-            }
+            planNote={prepNote}
             planCriteria={
               criteriaCard || checklistCard ? (
                 <>
@@ -1372,16 +1344,8 @@ export function WardBedDossierDrawer({
                     {holdUpRow}
                   </dl>
                   {prepNote ? <div className={styles.cardInner}>{prepNote}</div> : null}
-                  {barrierEditor ? <div className={styles.cardInner}>{barrierEditor}</div> : null}
+                  {whyPicker}
                   {readyTool}
-                  <BlockerEditor
-                    save={blockerSave}
-                    blockReason={bedItem?.blockReason}
-                    open={quickBlockerOpen}
-                    selected={selectedBlocker}
-                    setSelected={setSelectedBlocker}
-                    selectRef={blockerSelectRef}
-                  />
                 </Section>
                 {isOccupied && bedItem?.admissionId ? (
                   <Section title="Going to">

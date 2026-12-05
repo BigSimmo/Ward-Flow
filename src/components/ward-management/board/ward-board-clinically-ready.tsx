@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button, DateField, Field, isoDateAsTyped, parseTypedDate } from "@/components/wf";
 import {
@@ -53,6 +53,8 @@ export function ClinicallyReadyControl({
   raise,
   dispatchAndReport,
   nameFor,
+  linkedReason,
+  reasonLink,
 }: {
   occupant: Occupant;
   arrivedAt: Instant | null;
@@ -62,12 +64,21 @@ export function ClinicallyReadyControl({
   raise: WardRaise;
   dispatchAndReport: (record: () => ReturnType<WardCommandDispatch>, success: string, who?: string) => void;
   nameFor: (admissionId: string) => string;
+  /**
+   * A2 / CP 23a (Josh, 5 Dec 2026): when given, the reason is the one "Why are they not leaving?"
+   * answer, shown read-only (null: that answer is not on the delay list yet), not a second list.
+   */
+  linkedReason?: DelayedDischargeReason | null;
+  /** Where that answer is changed, beside the read-only reason (the board links to the bed record). */
+  reasonLink?: ReactNode;
 }) {
   const recorded = occupant.clinicallyReady;
   const recordedDay = recorded ? perthIsoDay(calendarDateOf(recorded.since, dayZero)) : "";
   const [day, setDay] = useState(recordedDay);
   const [typed, setTyped] = useState(isoDateAsTyped(recordedDay));
-  const [reason, setReason] = useState<DelayedDischargeReason | "">(recorded?.reason ?? "");
+  const [chosenReason, setReason] = useState<DelayedDischargeReason | "">(recorded?.reason ?? "");
+  const linked = linkedReason !== undefined;
+  const reason: DelayedDischargeReason | "" = linked ? (linkedReason ?? "") : chosenReason;
   const recordedChase = recorded?.chaseBy !== undefined ? perthIsoDay(calendarDateOf(recorded.chaseBy, dayZero)) : "";
   const [owner, setOwner] = useState<DelayOwner | "">(recorded?.owner ?? "");
   const [chaseDay, setChaseDay] = useState(recordedChase);
@@ -150,16 +161,23 @@ export function ClinicallyReadyControl({
           onRawTextChange={setTyped}
         />
       </Field>
-      <div>
-        <span className={styles.readyReasonLabel}>Why not gone</span>
-        <ChoiceChips
-          label="Why not gone"
-          items={REASON_CHOICES}
-          value={reason}
-          onChange={setReason}
-          testId="ward-board-ready-reason"
-        />
-      </div>
+      {linked ? (
+        <p className={styles.personLine} data-testid="ward-board-ready-reason-linked">
+          <span className={styles.readyReasonLabel}>Why not gone</span>{" "}
+          {reason !== "" ? reason : "Record why they are not leaving first."} {reasonLink}
+        </p>
+      ) : (
+        <div>
+          <span className={styles.readyReasonLabel}>Why not gone</span>
+          <ChoiceChips
+            label="Why not gone"
+            items={REASON_CHOICES}
+            value={reason}
+            onChange={setReason}
+            testId="ward-board-ready-reason"
+          />
+        </div>
+      )}
       {reason !== "" ? (
         <div>
           <span className={styles.readyReasonLabel}>Who chases it</span>

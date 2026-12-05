@@ -8,10 +8,8 @@ import { type BedItem } from "./ward-bed-tone";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
-import { BlockerEditor, type BlockerSave } from "./ward-bed-blocker-editor";
 import { StatusGlyph, type WfTone } from "@/components/wf";
 import type { Observation } from "@/components/ward-management/ward-observation";
-import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import { ChoiceChips, FactTile, NotLeftNotice, Row, shortLegal } from "./ward-bed-dossier-bits";
 
 // The phone bed record's body, split out of `ward/ward-bed-dossier-drawer.tsx` to keep both under the
@@ -51,14 +49,10 @@ interface PhoneBedSheetProps {
   expectedPlan: ReactNode;
   timeline: { at: number; tone: WfTone; label: string }[];
   now: number;
-  quickBlockerOpen: boolean;
-  selectedBlocker: BedReleaseBlocker | "";
-  setSelectedBlocker: (blocker: BedReleaseBlocker | "") => void;
-  blockerSelectRef: React.RefObject<HTMLDivElement | null>;
   drawerLeavingDestination: LeavingDestination | "";
   setDrawerLeavingDestination: (dest: LeavingDestination) => void;
-  /** The blocker save; its `submit` is absent where this desk may not record one. */
-  blockerSave: BlockerSave;
+  /** A2 / CP 23a: the one "Why are they not leaving?" picker, built once by the drawer for both layouts. */
+  whyPicker?: ReactNode;
   onSetObservation?: (
     admissionId: string,
     observation: Observation,
@@ -111,13 +105,9 @@ export function PhoneBedSheet({
   expectedPlan,
   timeline,
   now,
-  quickBlockerOpen,
-  selectedBlocker,
-  setSelectedBlocker,
-  blockerSelectRef,
   drawerLeavingDestination,
   setDrawerLeavingDestination,
-  blockerSave,
+  whyPicker,
   planRows,
   planNote,
   planCriteria,
@@ -251,15 +241,8 @@ export function PhoneBedSheet({
         {planRows}
       </dl>
       {planNote}
+      {whyPicker}
       {readyTool}
-      <BlockerEditor
-        save={blockerSave}
-        blockReason={bedItem?.blockReason}
-        open={quickBlockerOpen}
-        selected={selectedBlocker}
-        setSelected={setSelectedBlocker}
-        selectRef={blockerSelectRef}
-      />
       {isOccupied && admissionId ? (
         <>
           <h3 className={styles.phoneSec}>Going to</h3>

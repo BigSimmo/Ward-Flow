@@ -120,7 +120,7 @@ describe("bed dossier inbound bed", () => {
         />
       </WardFlowProvider>,
     );
-    expect(queryBedStep(/Record held-up reason/)).toBeNull();
+    expect(queryBedStep(/Record why not leaving/)).toBeNull();
     expect(queryBedStep(/Mark at an ED/)).toBeNull();
   });
 
@@ -150,7 +150,7 @@ describe("bed dossier inbound bed", () => {
       </WardFlowProvider>,
     );
     // Redesign (31 Oct 2026): steps past the first two sit under More, so they are found wherever they are.
-    expect(getBedStep(/Record held-up reason/)).toBeInTheDocument();
+    expect(getBedStep(/Record why not leaving/)).toBeInTheDocument();
     expect(getBedStep(/Mark at an ED/)).toBeInTheDocument();
   });
 });

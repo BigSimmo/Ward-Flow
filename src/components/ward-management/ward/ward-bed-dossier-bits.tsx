@@ -1,5 +1,6 @@
 "use client";
 
+import { whyNotLeavingWord } from "@/components/ward-management/ward-why-not-leaving";
 import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
 import { ChevronDown } from "lucide-react";
@@ -256,7 +257,8 @@ export function stayStatus(
   expectedPlan: string,
 ): { tone: WfTone; word: string; text: string } | null {
   if (!bedItem?.admissionId) return null;
-  if (bedItem.blockReason) return { tone: "danger", word: "Held up", text: `Held up: ${bedItem.blockReason}.` };
+  if (bedItem.blockReason)
+    return { tone: "danger", word: "Held up", text: `Held up: ${whyNotLeavingWord(bedItem.blockReason)}.` };
   if (bedItem.awayAtEdHours != null)
     return {
       tone: "warning",
