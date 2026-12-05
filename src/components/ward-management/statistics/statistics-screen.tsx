@@ -106,7 +106,7 @@ const StatisticsMapView = dynamic(
   },
 );
 import styles from "./statistics-v6.module.css";
-import { AlertsWeeklyReportGroup } from "../alerts/alerts-weekly-report-group";
+import { StatisticsWeeklyReportNote } from "./statistics-weekly-report-note";
 import { weeklyReportReminderDue } from "../alerts/weekly-report-reminder";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { StatisticsCapacityChart } from "./statistics-capacity-chart";
@@ -213,7 +213,7 @@ function ExecutiveStatisticsScreen() {
   const weeklyReportDue = weeklyReportReminderDue("executive", now, dayZero);
   return (
     <>
-      {weeklyReportDue ? <AlertsWeeklyReportGroup /> : null}
+      {weeklyReportDue ? <StatisticsWeeklyReportNote /> : null}
       <StatisticsSummaryView
         model={{
           executive: true,
