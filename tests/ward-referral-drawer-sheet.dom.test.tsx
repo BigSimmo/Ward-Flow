@@ -299,9 +299,12 @@ describe("referral slide-out, option B", () => {
     const band = screen.getByLabelText("Age band");
     expect(band).toHaveValue("Adult");
     expect(screen.getByTestId("ward-referral-age-band-note")).toHaveTextContent("Youth service may accept up to 24");
+    // 24d: the age shows beside the band, and a band the date of birth does not give is flagged.
+    expect(screen.getByTestId("ward-referral-age-band-check")).toHaveTextContent(/^Age 2\d from the date of birth\.$/);
     fireEvent.change(band, { target: { value: "Youth" } });
     expect(band).toHaveValue("Youth");
     expect(screen.queryByTestId("ward-referral-age-band-note")).toBeNull();
+    expect(screen.getByTestId("ward-referral-age-band-check")).toHaveTextContent("is the Adult band. Check the band.");
   });
 });
 
