@@ -3,7 +3,7 @@
  * on `/bedchart/statistics`: `service:<name>`, `ward:<id>`, `ed:<id>` or `team:<slug>`. No value means
  * the whole network. The old per-place addresses redirect here (`statistics-scope-redirect.ts`).
  */
-export type StatisticsScopeKind = "service" | "ward" | "ed" | "team";
+type StatisticsScopeKind = "service" | "ward" | "ed" | "team";
 export type StatisticsScope = { kind: StatisticsScopeKind; id: string };
 
 const KINDS: readonly StatisticsScopeKind[] = ["service", "ward", "ed", "team"];

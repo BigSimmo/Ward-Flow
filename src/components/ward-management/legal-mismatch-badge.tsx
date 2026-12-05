@@ -55,7 +55,7 @@ export function StatusesDifferBadge({
 }
 
 /** The same mark from an already-decided yes/no (a stay's own journey against its patient record). */
-export function StatusesDifferChip({ id, differs }: { id: string; differs: boolean }) {
+function StatusesDifferChip({ id, differs }: { id: string; differs: boolean }) {
   if (!differs) return null;
   return (
     <span data-testid={`ward-statuses-differ-chip-${id}`}>

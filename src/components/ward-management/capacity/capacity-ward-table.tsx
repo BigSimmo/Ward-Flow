@@ -35,7 +35,9 @@ export function CapacityWardTable({
   return (
     <div className={styles.wardTableWrap} data-testid="capacity-ward-table">
       <table className={cx(tableClasses.table, styles.wardTable)}>
-        <caption className="sr-only">Every ward: bed type, ready, in use, leaving today and coming today</caption>
+        <caption className="sr-only">
+          Every ward: bed type, ready (and any being made ready), in use, leaving today and coming today
+        </caption>
         <thead>
           <tr>
             <th scope="col" className={tableClasses.th}>
@@ -77,6 +79,13 @@ export function CapacityWardTable({
                 </td>
                 <td className={tableClasses.num}>
                   {ward.ready} <span className={styles.muted}>of {ward.unit.beds}</span>
+                  {/* D-179 item 8: a bed being made ready is not Ready, so the table says how many are. */}
+                  {ward.beingMadeReady > 0 ? (
+                    <span className={cx(styles.muted, styles.wardTableNoWrap)}>
+                      {" "}
+                      · {ward.beingMadeReady} being made ready
+                    </span>
+                  ) : null}
                 </td>
                 <td className={tableClasses.num}>{inUse}%</td>
                 <td className={tableClasses.num}>{extras.get(ward.unit.id)?.dischargesToday ?? 0}</td>
