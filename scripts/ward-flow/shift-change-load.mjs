@@ -9,7 +9,11 @@
 //
 //   WARD_TEST_DATABASE_URL=postgresql://...@127.0.0.1:55432/db node scripts/ward-flow/shift-change-load.mjs
 //     [--desks 100] [--savers 10] [--seconds 120] [--save-every 10] [--mib 1.5] [--incremental]
-//     [--max-read-503s 20] [--warm-up 5] [--seed 1618] [--out path.json]
+//     [--max-read-503s 20] [--warm-up 5] [--seed 1618] [--storms 3] [--out path.json]
+//
+// To compare two builds like with like, run both with the same flags, desks, seed and storm count, and
+// compare the storm p50 and p95 (`reconnectStormMs`) and each storm's own figures (`reconnectStorms`):
+// one storm is too noisy to compare, and a reconnect right after a save is warm or cold by timing.
 //
 // The database URL must be loopback (it is migrated and written to). Never point it at a hosted database.
 import { fork } from "node:child_process";
@@ -34,6 +38,7 @@ const { values } = parseArgs({
     "max-read-503s": { type: "string", default: "20" },
     "warm-up": { type: "string", default: "0" },
     seed: { type: "string", default: "1618" },
+    storms: { type: "string", default: "3" },
     out: { type: "string" },
   },
 });
@@ -49,6 +54,8 @@ if (!Number.isSafeInteger(maxRead503s) || maxRead503s < 1) throw new Error("Inva
 const warmUp = Number(values["warm-up"]);
 const seed = Number(values.seed);
 if (!Number.isFinite(warmUp) || warmUp < 0 || !Number.isSafeInteger(seed)) throw new Error("Invalid warm-up or seed");
+const stormCount = Number(values.storms);
+if (!Number.isSafeInteger(stormCount) || stormCount < 1 || stormCount > 20) throw new Error("Invalid storm count");
 
 function seededRandom(index) {
   let state = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
@@ -127,6 +134,7 @@ const stats = {
   deltas: [],
   fullReads: [],
   storm: [],
+  stormEach: Array.from({ length: stormCount }, () => []),
   saves: [],
   readErrors: 0,
   read503s: 0,
@@ -151,21 +159,27 @@ const warmed =
 if (warmUp > 0) await pause(warmUp * 1000);
 const units = ["rph-adult-secure"];
 const until = Date.now() + seconds * 1000;
-const stormAt = Date.now() + (seconds * 1000) / 2;
+// Several reconnect storms, evenly spread, so the figure is a spread and not one noisy sample.
+const startedAt = Date.now();
+const stormTimes = Array.from(
+  { length: stormCount },
+  (_, i) => startedAt + ((i + 1) * seconds * 1000) / (stormCount + 1),
+);
 const endedEarly = () => stats.read503s >= maxRead503s;
 
 async function poller(index) {
   await pause((index * POLL_MS) / desks);
   let { revision = null, context = null, basis = null } = warmed[index] ?? {};
   let fullAt = warmed[index] ? Date.now() : 0;
-  let stormed = false;
+  let stormsDone = 0;
   while (Date.now() < until && !endedEarly()) {
     try {
-      // Halfway through, every desk does what the browser's `online` handler does: read at once.
-      if (!stormed && Date.now() >= stormAt) {
-        stormed = true;
+      // At each storm time, every desk does what the browser's `online` handler does: read at once.
+      if (stormsDone < stormCount && Date.now() >= stormTimes[stormsDone]) {
         const result = await read(index);
         stats.storm.push(result.ms);
+        stats.stormEach[stormsDone].push(result.ms);
+        stormsDone += 1;
         ({ revision, context, basis } = result);
         fullAt = Date.now();
       } else {
@@ -250,6 +264,7 @@ const report = {
   incremental: values.incremental,
   warmUp,
   seed,
+  storms: stormCount,
   endedEarly: endedEarly(),
   readsPerSecond: Math.round((reads / elapsed) * 10) / 10,
   pollMs: summary(stats.polls),
@@ -258,6 +273,7 @@ const report = {
   deltaMs: summary(stats.deltas),
   fullReadMs: summary(stats.fullReads),
   reconnectStormMs: summary(stats.storm),
+  reconnectStorms: stats.stormEach.map(summary),
   saveMs: summary(stats.saves),
   readErrors: stats.readErrors,
   read503s: stats.read503s,

@@ -1196,9 +1196,7 @@ button.taskLabel[aria-pressed="true"] {
    own line. Only the phone row renders these spans. */
 .phoneMetaLine {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 46.4375rem) {

@@ -245,7 +245,9 @@ export function DecidedSection({
                 <th scope="col">Referral</th>
                 <th scope="col">Outcome</th>
                 <th scope="col">Detail</th>
-                <th scope="col">Waited</th>
+                <th scope="col" className={a.durationCol}>
+                  Waited
+                </th>
                 <th scope="col">Decided</th>
                 <th scope="col">
                   <span className="sr-only">Next step</span>
@@ -286,7 +288,7 @@ export function DecidedSection({
                         cancelledTestId={`ward-referral-board-decided-cancelled-${referral.id}`}
                       />
                     </td>
-                    <td>{decidedWaitLabel(referral, sender.referralFor(referral))}</td>
+                    <td className={a.durationCol}>{decidedWaitLabel(referral, sender.referralFor(referral))}</td>
                     <td>
                       {presentationDecidedAt(referral, sender.referralFor(referral)) !== undefined
                         ? formatInstantWithDay(presentationDecidedAt(referral, sender.referralFor(referral))!, now)

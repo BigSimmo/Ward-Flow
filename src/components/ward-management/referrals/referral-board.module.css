@@ -2113,3 +2113,8 @@ ul:has(.decidedActions) > .decidedItem > .decidedActions {
     white-space: nowrap;
   }
 }
+
+/* Josh, 5 Dec 2026: duration columns read against the right edge. */
+.durationCol {
+  text-align: right;
+}

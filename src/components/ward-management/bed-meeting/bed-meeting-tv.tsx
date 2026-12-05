@@ -283,8 +283,8 @@ function Footer({ scope, scenario, now }: { scope: string; scenario: string; now
 /** People waiting somewhere, longest first: initials, where, stage and how long they have waited. */
 /** The ED TV names fewer people and wards than the other lists: under its tiles, its two-line rows at
  *  24 px (DA-22) would run past a 1080p screen. The rest are counted, not lost. */
-const ED_TV_PEOPLE_ROWS = 5;
-const ED_TV_WARD_ROWS = 6;
+const ED_TV_PEOPLE_ROWS = 4;
+const ED_TV_WARD_ROWS = 5;
 
 function JourneyList({
   rows,
