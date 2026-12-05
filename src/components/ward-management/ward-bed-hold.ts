@@ -125,8 +125,10 @@ export function pullHoldSummary(pullExpiresAt: Instant | undefined, now: Instant
  * and the reducer both read this one rule.
  */
 export const BED_STILL_HELD_CONFIRM_LABEL = "I have checked with the receiving ward that the bed is still held";
-export const BED_STILL_HELD_REQUIRED_REASON =
-  "The pull time limit has passed. Tick that you have checked the bed is still held, then record the booking.";
+/** The form's reason the booking waits: its own note above already says the limit has passed. */
+export const BED_STILL_HELD_TICK_REASON = "Tick that you have checked the bed is still held, then record the booking.";
+/** The engine's refusal, for a booking sent without the confirmation. */
+export const BED_STILL_HELD_REQUIRED_REASON = `The pull time limit has passed. ${BED_STILL_HELD_TICK_REASON}`;
 
 /** True when a booking needs the person's "bed still held" confirmation: the pull limit has passed. */
 export function transportBookingNeedsHoldConfirmation(

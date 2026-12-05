@@ -45,7 +45,7 @@ import {
 import { Button, Checkbox, Field, Select, StatusGlyph, TextInput } from "@/components/wf";
 import {
   BED_STILL_HELD_CONFIRM_LABEL,
-  BED_STILL_HELD_REQUIRED_REASON,
+  BED_STILL_HELD_TICK_REASON,
   bedHoldLapsed,
 } from "@/components/ward-management/ward-bed-hold";
 import { cadNumberProblem } from "@/components/ward-management/ward-cad-number";
@@ -416,7 +416,7 @@ export function TransportBookingForm({
   const blocked =
     blockedReason ??
     (paused ? TRANSFER_PAUSED_TEXT : undefined) ??
-    (holdLapsed && !heldConfirmed ? BED_STILL_HELD_REQUIRED_REASON : undefined) ??
+    (holdLapsed && !heldConfirmed ? BED_STILL_HELD_TICK_REASON : undefined) ??
     // R-MOVE-13: a typed time that cannot be read is named at the field and in the foot, never as "enter the estimated time".
     (timeProblem ? `Before booking, correct the estimated time.` : undefined) ??
     transportAnswersBlockedReason(answers, now) ??
