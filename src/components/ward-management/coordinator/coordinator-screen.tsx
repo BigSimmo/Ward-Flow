@@ -161,7 +161,7 @@ const REFUSED_MARKER_EXPLANATION =
  *   but its card names the oldest alert to place;
  * - Today's review and Alerts history sit under one "More" menu at the end of the list tabs.
  */
-/** Today's review and Night view under one "More" menu at the end of Home's list tabs. */
+/** Today's review under the "More" menu at the end of Home's list tabs (Night view went at C-03, D-375). */
 function HomeListMoreMenu({ plain = false, refused = 0 }: { plain?: boolean; refused?: number }) {
   // Optional, so Home still renders where no app router is mounted (the preview and the screen tests).
   const router = useOptionalRouter();
@@ -180,8 +180,7 @@ function HomeListMoreMenu({ plain = false, refused = 0 }: { plain?: boolean; ref
           meta: refused > 0 ? `${refused} refused` : undefined,
           onSelect: () => router?.push("/bedchart/governance?tab=review"),
         },
-        // Feature plan item 29: the overnight page, with the same figures as the day screens.
-        { id: "night", label: "Night view", onSelect: () => router?.push("/bedchart/night") },
+        // C-03 (5 Dec 2026, D-375): Night view removed; its figures are Home's, Waiting's, Capacity's and On-call's own.
         // Simplification mock-up (area 2 item 6): "Alerts history" cut; Alerts is one tap from the bell.
       ]}
       trigger={(props) => (

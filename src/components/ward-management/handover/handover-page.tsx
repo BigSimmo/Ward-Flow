@@ -687,6 +687,8 @@ export function HandoverPage() {
   ]);
 
   /* sign-off checks */
+  // H-38 (5 Dec 2026): the open Act now rows by name, listed first in the sign-off.
+  const openActNow = rows.filter((row) => groupOf(row, now, cutoff) === "act").map((row) => row.name);
   const signChecks = handoverSignOffChecks({
     rows,
     wards,
@@ -737,6 +739,7 @@ export function HandoverPage() {
         title={`${formatInstantWithDay(shiftAt, now)} handover`}
         subtitle={`${shiftInfo.label} · ${scopeLabel}`}
         checks={signChecks}
+        openActNow={openActNow}
         signedAt={signedAt}
         signedBy={signedBy}
         viewerRole={routeRole}
@@ -764,6 +767,7 @@ export function HandoverPage() {
         title={`${formatInstantWithDay(shiftAt, now)} handover`}
         subtitle={`${shiftInfo.label} · ${scopeLabel}`}
         checks={signChecks}
+        openActNow={openActNow}
         signedAt={signedAt}
         signedBy={signedBy}
         viewerRole={routeRole}

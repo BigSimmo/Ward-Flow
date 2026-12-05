@@ -2842,3 +2842,10 @@ details[open] > summary > .phoneFoldChevron {
   font-size: var(--wf-fs-13);
   font-variant-numeric: tabular-nums;
 }
+
+/* Review fix (5 Dec 2026): the Referrals page's answer drawer is narrow whatever the screen is, so its
+   columns stack at every width. */
+[data-stacked="true"] .answerGrid,
+[data-stacked="true"] .splitGrid {
+  grid-template-columns: minmax(0, 1fr);
+}

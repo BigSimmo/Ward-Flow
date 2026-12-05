@@ -178,7 +178,8 @@ describe("an ED's own Statistics page reads its stripped copy (D-80)", () => {
     renderAs({ role: "coordinator", scope: { kind: "statewide" } }, whole);
     expect(screen.getByTestId("ward-stat-ed-comparison")).toBeTruthy();
     expect(screen.getByTestId("ward-statistics-ed-all-eds")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /change ed/iu })).toBeTruthy();
+    // G-01 (5 Dec 2026, D-375): the ED's own "Change ED" menu is the one scope picker beside Share now.
+    expect(screen.queryByRole("button", { name: /change ed/iu })).toBeNull();
   });
 });
 

@@ -70,8 +70,11 @@ export function snoozeUntilFor(preset: SnoozePresetId, now: Instant): Instant {
 }
 
 /** Whether a snooze to `until` is allowed: act-now rows may not be hidden past the cap. */
-export function snoozeAllowed(until: Instant, now: Instant, actNow: boolean): boolean {
+export function snoozeAllowed(until: Instant, now: Instant, actNow: boolean, shiftCap = false): boolean {
   if (until <= now) return false;
+  // Clinical hazard H-36 (5 Dec 2026): a silent-ward or leave-bed reminder is review level, so the red
+  // cap never applied and it could be parked for a day. It now returns by the end of the shift.
+  if (shiftCap && until > shiftEndAfter(now)) return false;
   return !actNow || until - now <= RED_ROW_SNOOZE_CAP_MINUTES;
 }
 

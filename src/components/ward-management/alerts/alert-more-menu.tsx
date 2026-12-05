@@ -32,6 +32,8 @@ type MoreMenuProps = {
   seen: boolean;
   snoozed: boolean;
   actNow: boolean;
+  /** H-36: a reminder row that may be snoozed to the end of the shift at most. */
+  shiftCap?: boolean;
   escalationApplies: boolean;
   isEscalated: boolean;
   onAcknowledge: () => void;
@@ -153,6 +155,7 @@ function MoreMenu({
   seen,
   snoozed,
   actNow,
+  shiftCap,
   escalationApplies,
   isEscalated,
   movement,
@@ -222,6 +225,7 @@ function MoreMenu({
       >
         <SnoozePicker
           actNow={actNow}
+          shiftCap={shiftCap}
           now={now}
           onSnooze={(until, reason) => onSnooze(until, reason)}
           close={() => setSnoozeOpen(false)}

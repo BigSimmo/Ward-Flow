@@ -84,7 +84,9 @@ describe("CoordinatorScreen", () => {
     expect(screen.queryByRole("menuitem", { name: "Registers" })).not.toBeInTheDocument();
     // r10 (simplification area 2 item 6): "Alerts history" is cut; Alerts is one tap from the bell.
     expect(screen.queryByRole("menuitem", { name: "Alerts history" })).not.toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Night view" })).toBeInTheDocument();
+    // C-03 (5 Dec 2026, D-375): Night view is removed; Today's review is the menu's one item.
+    expect(screen.queryByRole("menuitem", { name: "Night view" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
     expect(dueWindowLabel(60)).toBe("1h");
     expect(dueWindowLabel(240)).toBe("4h");
   });

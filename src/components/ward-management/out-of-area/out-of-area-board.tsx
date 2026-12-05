@@ -110,7 +110,13 @@ import {
 import { HomeBedsCard, ReadyCard, ShiftCard, type ReadyRow, type ShiftReturnRow } from "./out-of-area-side";
 import styles from "./out-of-area-board.module.css";
 import pageTop from "../page-top-hero.module.css";
-import { isOnOrder, stayLegalShort, stayLegalStatus } from "@/components/ward-management/ward-stay-legal";
+import { StatusesDifferChip } from "@/components/ward-management/legal-mismatch-badge";
+import {
+  isOnOrder,
+  stayLegalShort,
+  stayLegalStatus,
+  stayLegalStatusesDifferBothRecorded,
+} from "@/components/ward-management/ward-stay-legal";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { instantFromEstimatedTimeInputs } from "@/components/ward-management/ward-transport-checks";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
@@ -1220,6 +1226,15 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
                                           {legalOf(entry)}
                                           <span aria-hidden="true"> ·</span>
                                         </span>{" "}
+                                        {/* H-32 (5 Dec 2026): the stay and the patient record disagree. */}
+                                        <StatusesDifferChip
+                                          id={entry.admission.id}
+                                          differs={stayLegalStatusesDifferBothRecorded(entry.admission, {
+                                            movements,
+                                            patients,
+                                            referrals,
+                                          })}
+                                        />{" "}
                                       </>
                                     ) : null}
                                     <span className={styles.umrnPair}>

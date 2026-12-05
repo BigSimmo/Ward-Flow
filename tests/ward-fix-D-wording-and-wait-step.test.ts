@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { edJourneyState, edJourneyWords } from "@/components/ward-management/ed/ed-bed-search-step";
 import { GLOSSARY } from "@/components/ward-management/help/ward-help-content";
 import { DESK_JOBS } from "@/components/ward-management/help/ward-help-howto-desks";
-import { nightEdWaits } from "@/components/ward-management/night-view-figures";
 import { STOP_TRANSPORT_REASONS } from "@/components/ward-management/ward-change-reasons";
 import {
   EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE,
@@ -18,14 +17,12 @@ import {
   examinationOutcomeLabel,
   examinationOutcomeShort,
 } from "@/components/ward-management/ward-legal-forms";
-import type { Movement } from "@/components/ward-management/ward-model";
 import {
   ED_ELEVATED_PRESSURE_WAIT_MINUTES,
   ED_SEVERE_PRESSURE_WAIT_MINUTES,
   LONG_WAIT_MINUTES,
   VERY_LONG_WAIT_MINUTES,
 } from "@/components/ward-management/ward-operational-defaults";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { TRANSPORT_EXCEPTION_GAP_LABELS } from "@/components/ward-management/ward-transport-checks";
 
 /**
@@ -120,21 +117,5 @@ describe("3.1: the ED wait step reads the journey", () => {
     expect(edJourneyWords("accepted")).toBe("Accepted, awaiting bed");
     expect(edJourneyWords("asked")).toBe("Waiting on a ward");
     expect(edJourneyWords("not_asked")).toBeUndefined();
-  });
-
-  it("counts, on the night view, the people at a step whose action is already recorded", () => {
-    const keira = seedWardFlowState().movements.find((movement) => movement.id === "WF-003")!;
-    const atStep1: Movement = { ...keira, openedAt: NOW_ANCHOR - ED_ELEVATED_PRESSURE_WAIT_MINUTES - 1 };
-    const notAsked: Movement = {
-      ...atStep1,
-      id: "WF-D-NOT-ASKED",
-      acceptedUnitId: undefined,
-      stage: "destination_review",
-    };
-    const waits = nightEdWaits([atStep1, notAsked], NOW_ANCHOR);
-    const step1 = waits.steps.find((step) => step.step === 1)!;
-    expect(step1.count).toBe(2);
-    expect(step1.actionDoneCount).toBe(1);
-    for (const step of waits.steps) expect(step.actionDoneCount).toBeLessThanOrEqual(step.count);
   });
 });

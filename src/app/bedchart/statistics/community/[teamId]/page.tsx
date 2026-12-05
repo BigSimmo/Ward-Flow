@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+
+import { StatisticsScopeRedirect } from "@/components/ward-management/statistics/statistics-scope-redirect";
 import { notFound } from "next/navigation";
 
 import { StatisticsCommunityScreen } from "@/components/ward-management/statistics/statistics-community-screen";
@@ -30,5 +32,9 @@ export default async function StatisticsCommunityPage({ params }: { params: Prom
   const teamId = safeDecodeURIComponent((await params).teamId);
   // DA-32: an address that names no community team shows "Page not found", not a page reporting success.
   if (!communityTeamById(teamId)) notFound();
-  return <StatisticsCommunityScreen teamId={teamId} />;
+  return (
+    <StatisticsScopeRedirect scope={{ kind: "team", id: teamId }}>
+      <StatisticsCommunityScreen teamId={teamId} />
+    </StatisticsScopeRedirect>
+  );
 }
