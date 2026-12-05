@@ -390,7 +390,10 @@ export function createSharedHandler({
       if (!poll || last === undefined) {
         lastActivity.delete(session.sessionId);
         lastActivity.set(session.sessionId, at);
-        if (lastActivity.size > IDLE_ENTRIES) lastActivity.delete(lastActivity.keys().next().value);
+        if (lastActivity.size > IDLE_ENTRIES) {
+          const oldest = lastActivity.keys().next().value;
+          if (oldest !== undefined) lastActivity.delete(oldest);
+        }
       }
       return null;
     };

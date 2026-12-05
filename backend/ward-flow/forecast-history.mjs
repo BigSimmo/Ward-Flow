@@ -45,8 +45,6 @@ export function forecastReasonRole(role) {
   return FORECAST_REASON_ROLES.includes(role) ? role : null;
 }
 
-/** A demo day is this many minutes (matches ward-clock.ts). */
-const MINUTES_PER_DAY = 24 * 60;
 /** A bed gap or forecast count above this is not a real figure for any desk. */
 const MAX_BED_COUNT = 5_000;
 const INT_MIN = -2147483648;
@@ -78,9 +76,10 @@ export function forecastHistoryInput(body) {
       !whole(tomorrow.high) ||
       !(tomorrow.low <= tomorrow.likely && tomorrow.likely <= tomorrow.high) ||
       // S9: the server cannot yet rework the forecast itself, so it refuses a snapshot whose own
-      // numbers cannot be true: a day that is not the day of its own time, or a bed count no network holds.
+      // numbers cannot be true: a negative time, or a bed count no network holds. The day is not
+      // checked against the time: the browser counts days from its own day 0, and a stored input
+      // from an earlier build may not line up with it.
       snapshot.at < 0 ||
-      snapshot.day !== Math.floor(snapshot.at / MINUTES_PER_DAY) ||
       [snapshot.nowGap, tomorrow.low, tomorrow.likely, tomorrow.high].some((count) => Math.abs(count) > MAX_BED_COUNT)
     )
       return null;

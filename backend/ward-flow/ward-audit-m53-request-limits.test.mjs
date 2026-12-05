@@ -164,7 +164,7 @@ const readHandler = (overrides = {}, store = {}) => {
       audit: async () => [],
       ...store,
     },
-    authenticate: async (_token, { session } = {}) => {
+    authenticate: async (_token, /** @type {{ session?: object }} */ { session } = {}) => {
       if (session) Object.assign(session, { sessionId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" });
       return coordinator;
     },
@@ -255,6 +255,7 @@ test("S6 idle: the TV header exempts only a role that may use the TV board", asy
       {
         idleMinutes: 15,
         viewer: async (...args) => {
+          /** @type {any} */
           const view = await bootstrapViewer(...args);
           return { ...view, access: { ...view.access, role } };
         },

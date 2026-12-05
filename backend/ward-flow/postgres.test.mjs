@@ -325,11 +325,17 @@ test("real PostgreSQL: shared commands, last-bed contention, retry, audit and re
       assert.equal(result.body.snapshot.revision, 2);
       const audit = await storeA.audit();
       assert.equal(audit.filter((row) => row.outcome === "accepted" && row.action === "PULL_PATIENT").length, 1);
-      assert.equal(
-        audit.find((row) => row.action === "PULL_PATIENT" && row.outcome === "accepted").actor_id,
-        winner.actor,
-      );
-      const facts = audit.find((row) => row.action === "PULL_PATIENT" && row.outcome === "accepted").changes.facts;
+      // P6: the Activity page no longer carries the actor or the change detail; the stored row does.
+      assert.ok(audit.every((row) => !("actor_id" in row) && !("changes" in row)));
+      const stored = (
+        await pool.query(
+          "SELECT actor_id, changes FROM ward_flow.audit WHERE workspace_id=$1 AND action='PULL_PATIENT' AND outcome='accepted'",
+          [workspaceId],
+        )
+      ).rows;
+      assert.equal(stored.length, 1);
+      assert.equal(stored[0].actor_id, winner.actor);
+      const facts = stored[0].changes.facts;
       assert.equal(facts.units.before.find((unit) => unit.id === unitId).allocatable.value, 1);
       assert.equal(facts.units.after.find((unit) => unit.id === unitId).allocatable.value, 0);
     });
@@ -357,7 +363,10 @@ test("real PostgreSQL: shared commands, last-bed contention, retry, audit and re
         pool.query("UPDATE ward_flow.workspaces SET data_mode='live' WHERE id=$1", [workspaceId]),
         /data mode cannot be changed/,
       );
-      assert.ok((await storeA.audit()).every((row) => row.data_mode === "prototype"));
+      const storedModes = await pool.query("SELECT data_mode FROM ward_flow.audit WHERE workspace_id=$1", [
+        workspaceId,
+      ]);
+      assert.ok(storedModes.rows.length > 0 && storedModes.rows.every((row) => row.data_mode === "prototype"));
       const receipts = await pool.query("SELECT data_mode FROM ward_flow.commands WHERE workspace_id=$1", [
         workspaceId,
       ]);
@@ -1364,7 +1373,8 @@ test(
     await owner.query(`CREATE DATABASE ${database}`);
     const pool = new Pool({ connectionString: target.href, max: 4 });
     let at = new Date("2026-10-07T10:00:00Z");
-    const store = createWorkspaceStore(pool, { workspaceId: randomUUID(), engine, clock: () => at });
+    const workspaceId = randomUUID();
+    const store = createWorkspaceStore(pool, { workspaceId, engine, clock: () => at });
     const [lead, second, nurse, admin, coordinator] = Array.from({ length: 5 }, () => randomUUID());
     const later = new Date("2027-01-01T00:00:00Z");
     try {
@@ -1589,7 +1599,12 @@ test(
       assert.ok(adminAudit.length > 0);
       assert.ok(adminAudit.every((row) => row.action.startsWith("ACCESS_")));
       // Which patient was opened, and why, is the statewide coordinator's to read.
-      assert.ok((await store.audit()).some((row) => row.action === "BREAK_GLASS" && row.changes.pattern === true));
+      assert.ok((await store.audit()).some((row) => row.action === "BREAK_GLASS"));
+      const breakGlass = await pool.query(
+        "SELECT changes FROM ward_flow.audit WHERE workspace_id=$1 AND action='BREAK_GLASS'",
+        [workspaceId],
+      );
+      assert.ok(breakGlass.rows.some((row) => row.changes.pattern === true));
       assert.equal((await store.listAccess(adminView)).body.memberships.length, 3);
       assert.equal((await store.listAccess(nurseView)).status, 403);
 
@@ -3223,9 +3238,9 @@ test(
       const otherWorkspace = createWorkspaceStore(pool, { workspaceId: randomUUID(), engine, clock: () => at });
       assert.equal(await otherWorkspace.receipt(actorId, commandId, view), null);
       const own = await store.auditPage(view);
-      assert.equal(own.events.find((row) => row.action === "SET_BED_CLOSED").ownCommandId, commandId);
+      assert.equal(own.events.find((row) => row.action === "SET_BED_CLOSED")?.ownCommandId, commandId);
       const other = await store.auditPage(await store.viewer(otherActor, { bootstrap: true }));
-      assert.equal(other.events.find((row) => row.action === "SET_BED_CLOSED").ownCommandId, undefined);
+      assert.equal(other.events.find((row) => row.action === "SET_BED_CLOSED")?.ownCommandId, undefined);
     } finally {
       await pool.end();
     }
