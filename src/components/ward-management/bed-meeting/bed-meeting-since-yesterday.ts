@@ -18,9 +18,3 @@ export function sinceYesterday(admissions: readonly SinceYesterdayAdmission[], n
     left: admissions.filter((a) => within(a.leftAt)).length,
   };
 }
-
-/** "Since yesterday: 4 arrived, 3 left", or "Since yesterday: no arrivals or discharges recorded". */
-export function sinceYesterdayText({ arrived, left }: SinceYesterday): string {
-  if (arrived === 0 && left === 0) return "Last 24 hours: no arrivals or discharges recorded";
-  return `Last 24 hours: ${arrived} ${arrived === 1 ? "arrival" : "arrivals"}, ${left} ${left === 1 ? "discharge" : "discharges"}`;
-}

@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  sinceYesterday,
-  sinceYesterdayText,
-} from "@/components/ward-management/bed-meeting/bed-meeting-since-yesterday";
+import { sinceYesterday } from "@/components/ward-management/bed-meeting/bed-meeting-since-yesterday";
 import { dischargeGoalCounts, dischargeGoalText } from "@/components/ward-management/discharges/discharge-goal-counts";
 import { drawerFootStatus } from "@/components/ward-management/referrals/referral-drawer-foot-status";
 
@@ -22,8 +19,6 @@ describe("D-339 smalls: counts from recorded times only", () => {
       NOW,
     );
     expect(counts).toEqual({ arrived: 1, left: 2 });
-    expect(sinceYesterdayText(counts)).toBe("Last 24 hours: 1 arrival, 2 discharges");
-    expect(sinceYesterdayText({ arrived: 0, left: 0 })).toBe("Last 24 hours: no arrivals or discharges recorded");
   });
 
   it("counts left by 11:00 today and dates met", () => {

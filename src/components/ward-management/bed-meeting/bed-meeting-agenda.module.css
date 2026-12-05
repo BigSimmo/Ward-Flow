@@ -16,15 +16,34 @@
 }
 
 /* The four lists, two by two on a laptop or larger, so the agenda fits about one screen. */
-/* C14-3: one quiet line above the lists. */
+/* C14-3: the last 24 hours as two figures above the lists. */
 .sinceStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--wf-s-1) var(--wf-s-4);
   margin: 0 0 var(--wf-s-3);
-  padding: var(--wf-s-2) var(--wf-s-3);
-  border-left: 3px solid var(--wf-line-ctl);
+  padding: var(--wf-s-2) var(--wf-s-4);
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-sm);
   background: var(--wf-surface-2);
   color: var(--wf-ink-2);
-  font-size: var(--wf-fs-13);
+  font-size: var(--wf-fs-14);
   font-variant-numeric: tabular-nums;
+}
+
+.sinceStrip strong {
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-16);
+  font-weight: 700;
+}
+
+.sinceLabel {
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .sections {
@@ -213,7 +232,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: var(--wf-fs-15);
+  font-size: var(--wf-fs-16);
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--wf-ink-1);

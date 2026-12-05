@@ -91,7 +91,7 @@ import {
   MeetingSummary,
   useMeetingRun,
 } from "./bed-meeting-run";
-import { sinceYesterday, sinceYesterdayText } from "./bed-meeting-since-yesterday";
+import { sinceYesterday } from "./bed-meeting-since-yesterday";
 import styles from "./bed-meeting-agenda.module.css";
 import { AgendaGroupFilterControl, toggleGroup } from "./bed-meeting-group-filter";
 import {
@@ -288,6 +288,7 @@ function BedMeetingAgenda() {
     overdue: fullSummary.overdue.filter(actionInGroups),
     open: fullSummary.open.filter(actionInGroups),
   };
+  const since = sinceYesterday(scopedAdmissions, now);
   const unitName = (unitId: string | undefined) => units.find((unit) => unit.id === unitId)?.name;
   // A double click must close one action only. The list shifts up as an action closes, so a second
   // click lands on the next row, often another person's (Audit 7 NB-02). One Done per short pause.
@@ -783,7 +784,13 @@ function BedMeetingAgenda() {
 
       {/* C14-3 (D-339 smalls): what changed overnight, from recorded arrival and departure times. */}
       <p className={styles.sinceStrip} data-testid="bed-meeting-since-yesterday">
-        {sinceYesterdayText(sinceYesterday(scopedAdmissions, now))}
+        <span className={styles.sinceLabel}>Last 24 hours</span>
+        <span>
+          <strong>{since.arrived}</strong> {since.arrived === 1 ? "arrival" : "arrivals"}
+        </span>
+        <span>
+          <strong>{since.left}</strong> {since.left === 1 ? "discharge" : "discharges"}
+        </span>
       </p>
 
       <div className={styles.sections}>
