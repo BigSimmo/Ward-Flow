@@ -79,7 +79,6 @@ import {
   useIsPhone,
   useOptionalToast,
   type ToastInput,
-  folderTabClasses,
 } from "@/components/wf";
 
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -126,7 +125,7 @@ import { SettingsReferenceCard } from "./settings-reference-card";
 import { SettingsRestoreDialog, type RestoreScope } from "./settings-restore-dialog";
 import { SettingsReviewDialog } from "./settings-review-dialog";
 import { rulesAwayFromDefault, surgeConfiguration } from "./settings-rule-catalogue";
-import { ChangedOnlySwitch, RuleLastSave, SettingsRulesPane } from "./settings-rules-pane";
+import { RuleLastSave, SettingsRulesPane } from "./settings-rules-pane";
 import {
   SECTION_ICONS,
   SECTION_LABELS,
