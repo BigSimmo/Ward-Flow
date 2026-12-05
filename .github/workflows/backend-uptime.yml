@@ -205,9 +205,20 @@ jobs:
       - name: Warn when live is more than 2 days behind main
         if: ${{ !inputs.test_alert }}
         id: livecheck
+        env:
+          RELEASE_PAUSED: ${{ vars.WARD_RELEASE_PAUSED }}
         run: |
-          # Oldest commit on main that live does not have yet.
-          oldest=$(gh api "repos/$GH_REPO/compare/live...main" --jq '.commits[0].commit.committer.date // empty' 2>/dev/null) || oldest=""
+          # While releases are paused on purpose, live is meant to sit still: say nothing.
+          case "${RELEASE_PAUSED:-}" in
+            "" | false) ;;
+            *) echo "::notice::Live-behind check skipped: releases are paused (WARD_RELEASE_PAUSED is set)."; exit 0 ;;
+          esac
+          # Oldest commit on main that live does not have yet. A failed compare is not "nothing behind":
+          # leave any open issue alone so a broken API call never looks like a recovery.
+          if ! oldest=$(gh api "repos/$GH_REPO/compare/live...main" --jq '.commits[0].commit.committer.date // empty' 2>/dev/null); then
+            echo "::notice::Live-behind check skipped: the compare request failed, so live's position is not known."
+            exit 0
+          fi
           open=$(gh issue list --label live-behind --state open --json number --jq '.[0].number // empty')
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           age_s=0

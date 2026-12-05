@@ -19,6 +19,8 @@ import {
   type DateFieldProps,
 } from "@/components/wf";
 
+const PAST = { twoDigitYear: "past" } as const;
+
 describe("kit typed date box (DD/MM/YYYY)", () => {
   it("retains controlled unfinished text through hiding and clears it only on explicit reset", () => {
     function Harness() {
@@ -269,19 +271,31 @@ describe("default error words under the kit date and time boxes", () => {
   it("reads a two-digit year as the latest past one, and shows it in full on leaving the box", () => {
     const year = new Date().getFullYear();
     const yy = String(year % 100).padStart(2, "0");
-    expect(parseTypedDate("5/5/90")).toBe("1990-05-05");
-    expect(parseTypedDate("05-05-90")).toBe("1990-05-05");
-    expect(parseTypedDate("5.5.00")).toBe("2000-05-05");
-    expect(parseTypedDate(`1/1/${yy}`)).toBe(`${year}-01-01`);
+    expect(parseTypedDate("5/5/90", PAST)).toBe("1990-05-05");
+    expect(parseTypedDate("05-05-90", PAST)).toBe("1990-05-05");
+    expect(parseTypedDate("5.5.00", PAST)).toBe("2000-05-05");
+    expect(parseTypedDate(`1/1/${yy}`, PAST)).toBe(`${year}-01-01`);
     const nextYear = String((year + 1) % 100).padStart(2, "0");
-    expect(parseTypedDate(`1/1/${nextYear}`)).toBe(`${year - 99}-01-01`);
-    expect(parseTypedDate("29/02/90")).toBeNull();
-    render(<Pair />);
-    const date = screen.getByRole("textbox", { name: "Date" });
+    expect(parseTypedDate(`1/1/${nextYear}`, PAST)).toBe(`${year - 99}-01-01`);
+    expect(parseTypedDate("29/02/90", PAST)).toBeNull();
+    render(<DateField aria-label="Born" twoDigitYear="past" value="" onValueChange={() => {}} />);
+    const date = screen.getByRole("textbox", { name: "Born" });
     fireEvent.change(date, { target: { value: "5/5/90" } });
     fireEvent.blur(date);
     expect(date).toHaveValue("05/05/1990");
     expect(screen.queryByText(DATE_FIELD_ERROR)).toBeNull();
+  });
+
+  it("refuses a two-digit year unless the field opts in, since a date may lie ahead", () => {
+    expect(parseTypedDate("5/5/90")).toBeNull();
+    expect(parseTypedDate("1/1/27")).toBeNull();
+    expect(parseTypedDate("5/5/1990")).toBe("1990-05-05");
+    render(<Pair />);
+    const date = screen.getByRole("textbox", { name: "Date" });
+    fireEvent.change(date, { target: { value: "5/5/90" } });
+    fireEvent.blur(date);
+    expect(date).toHaveValue("5/5/90");
+    expect(screen.getByText(DATE_FIELD_ERROR)).toBeInTheDocument();
   });
 
   it("marks an unfinished date in a date-and-time pair on leaving the date box", () => {

@@ -62,7 +62,9 @@ export function offlineCanOpen(
  * general note.
  */
 export function offlineLinkNotice(link?: Element | null): string {
-  const label = (link?.getAttribute("aria-label") ?? link?.textContent ?? "").replace(/\s+/g, " ").trim();
+  // The aria-label first; else the text with a trailing count ("Alerts 3") taken off.
+  const named = link?.getAttribute("aria-label")?.trim();
+  const label = (named || (link?.textContent ?? "").replace(/(?:\s+\d+)+\s*$/u, "")).replace(/\s+/g, " ").trim();
   if (!label || label.length > 40) return WARD_OFFLINE_LINK_NOTICE;
   return `Can't open ${label} while offline. Try again once you're back online.`;
 }

@@ -19,14 +19,29 @@ describe("Site codes on tap (P11)", () => {
     const code = screen.getByTestId("ward-code-peek");
     expect(code).toHaveAttribute("title", "North Metropolitan Health Service");
     expect(container.querySelector("a button")).toBeNull();
-    await user.click(code);
+    await user.pointer({ keys: "[TouchA]", target: code });
     expect(onRow).not.toHaveBeenCalled();
     expect(screen.getByTestId("ward-code-peek-text")).toHaveTextContent("North Metropolitan Health Service");
     expect(code).toHaveAttribute("aria-describedby", screen.getByTestId("ward-code-peek-text").id);
     await user.keyboard("{Escape}");
     expect(screen.queryByTestId("ward-code-peek-text")).toBeNull();
-    await user.click(code);
-    await user.click(code);
+    await user.pointer({ keys: "[TouchA]", target: code });
+    await user.pointer({ keys: "[TouchA]", target: code });
     expect(screen.queryByTestId("ward-code-peek-text")).toBeNull();
+  });
+
+  it("leaves a mouse click alone: no bubble, and the row still gets the press", async () => {
+    const user = userEvent.setup();
+    const onRow = vi.fn();
+    render(
+      <div onClick={onRow}>
+        <SpelledCodes text="Sent to NMHS" />
+      </div>,
+    );
+    const code = screen.getByTestId("ward-code-peek");
+    await user.click(code);
+    expect(onRow).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("ward-code-peek-text")).toBeNull();
+    expect(code).toHaveAttribute("title", "North Metropolitan Health Service");
   });
 });

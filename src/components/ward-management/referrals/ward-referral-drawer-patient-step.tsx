@@ -294,6 +294,7 @@ export function ReferralPatientStep({
                       The draft still holds YYYY-MM-DD, as Add a patient's does. */}
                   <DateField
                     id={`${sectionId}-np-dob`}
+                    twoDigitYear="past"
                     value={newPatient.dateOfBirth}
                     rawText={newPatientDateText}
                     onRawTextChange={setNewPatientDateText}

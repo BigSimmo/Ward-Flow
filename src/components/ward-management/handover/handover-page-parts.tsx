@@ -135,7 +135,10 @@ export function HandoverChoiceMenu({
     (open: boolean) => {
       if (!open) setQuery("");
       // A laptop opens on the search so typing narrows at once; a phone would raise its keyboard.
-      else if (!isPhone) setTimeout(() => searchRef.current?.focus({ preventScroll: true }), 0);
+      // Two frames on, so the menu's own focus of its first item has already happened.
+      else if (!isPhone) {
+        requestAnimationFrame(() => requestAnimationFrame(() => searchRef.current?.focus({ preventScroll: true })));
+      }
     },
     [isPhone],
   );
@@ -144,7 +147,11 @@ export function HandoverChoiceMenu({
     (choice) => choice.kind === "heading" || words.every((word) => choice.label.toLowerCase().includes(word)),
   );
   // A heading with no choice left under it goes too.
-  const visible = shown.filter((choice, index) => choice.kind !== "heading" || shown[index + 1]?.kind === undefined);
+  const visible = shown.filter((choice, index) => {
+    if (choice.kind !== "heading") return true;
+    const next = shown[index + 1];
+    return next !== undefined && next.kind === undefined;
+  });
   const matching = visible.filter((choice) => choice.kind !== "heading").length;
   const searchItems: MenuItem[] = searchable
     ? [
