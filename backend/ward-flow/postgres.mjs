@@ -2,6 +2,7 @@
 import { archiveAfterCommit, commandTimer } from "./after-commit.mjs";
 import { createHash } from "node:crypto";
 import { executiveReply } from "./executive-reply.mjs";
+import { executiveReportKey } from "./executive-report-key.mjs";
 import {
   ADMISSION_ARCHIVE_MIGRATION,
   ARCHIVE_MIGRATION,
@@ -261,15 +262,7 @@ export function createWorkspaceStore(
     if (typeof context.accessContext !== "string") return null;
     const now = pollNow(at);
     const report = executiveReplies.get(
-      JSON.stringify([
-        stamp,
-        executiveBasis.generation,
-        executiveBasis.archived,
-        now,
-        view.actorId,
-        context.accessContext,
-        accessUntil,
-      ]),
+      executiveReportKey(stamp, executiveBasis.generation, executiveBasis.archived, now, view.access),
     );
     if (!report) return null;
     const cut = executiveBasis.archived > ARCHIVE_READ_LIMIT;
@@ -297,15 +290,7 @@ export function createWorkspaceStore(
     const now = engine.worldNow(row.payload, at);
     const key =
       typeof stamp === "string"
-        ? JSON.stringify([
-            stamp,
-            row.payload.state.worldGeneration,
-            row.archived,
-            now,
-            view.actorId,
-            context.accessContext,
-            accessUntil,
-          ])
+        ? executiveReportKey(stamp, row.payload.state.worldGeneration, row.archived, now, view.access)
         : null;
     let report = key ? executiveReplies.get(key) : undefined;
     if (!report) {

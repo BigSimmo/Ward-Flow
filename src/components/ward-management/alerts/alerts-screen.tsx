@@ -101,6 +101,7 @@ import {
   AlertsNoticesGroup,
   useDueReminderCount,
 } from "./alerts-tab-panels";
+import { weeklyReportReminderDue } from "./weekly-report-reminder";
 import {
   AlertsViewTabs,
   FeedbackLine,
@@ -582,7 +583,9 @@ function AlertsWorkspace() {
   // AL2: the Open view's filters, each counted as its group's heading counts it.
   const forecastDesk = access.role === "coordinator" || access.role === "bed_manager";
   const forecastCount = useForecastAlerts(now).length;
-  const dueReminders = useDueReminderCount(now);
+  // The weekly report reminder counts with the reminders (Monday 08:00 Perth, executives and coordinators).
+  const weeklyReportDue = weeklyReportReminderDue(access.role, now, state.dayZero);
+  const dueReminders = useDueReminderCount(now) + (weeklyReportDue ? 1 : 0);
   const lens = useOpenFilter(quietWard, {
     act: actCount,
     wait: waitEntries.length,
@@ -1182,6 +1185,7 @@ function AlertsWorkspace() {
       umrnLookup={umrnLookup}
       showReminders={lens.shows("reminders")}
       showNotices={lens.shows("notices")}
+      weeklyReport={weeklyReportDue}
     />
   );
   // AL2 (Josh, 3 Nov 2026): Open counts what the headline counts; Cleared has no count; Broadcasts
