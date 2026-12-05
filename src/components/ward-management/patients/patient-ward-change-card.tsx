@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { CalendarDays, DoorOpen, Stethoscope, UserRoundX } from "lucide-react";
-import { Button, Card, CardHead, Segmented, Sheet, StatusGlyph, useIsPhone } from "@/components/wf";
+import { Button, Card, CardHead, cx, Segmented, Sheet, StatusGlyph, useIsPhone } from "@/components/wf";
 import {
   MINUTES_PER_DAY,
   perthDayLabel,
@@ -302,23 +302,25 @@ export function PatientWardChangeCard({
           )}
         </>
       ) : null}
-      {form === "leave" && isPhone ? <span className={styles.phFieldLabel}>Kind of leave</span> : null}
       {form === "leave" ? (
-        <div className={styles.kindRow} role="group" aria-label="Kind of leave">
-          {(Object.keys(KIND_LABELS) as LeaveKind[]).map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={styles.kindChoice}
-              aria-pressed={kind === option}
-              disabled={pending}
-              onClick={() => {
-                if (!pending) setKind(option);
-              }}
-            >
-              {KIND_LABELS[option]}
-            </button>
-          ))}
+        <div className={styles.fieldGroup}>
+          <span className={styles.fieldLabel}>Kind of leave</span>
+          <div className={styles.kindRow} role="group" aria-label="Kind of leave">
+            {(Object.keys(KIND_LABELS) as LeaveKind[]).map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={styles.kindChoice}
+                aria-pressed={kind === option}
+                disabled={pending}
+                onClick={() => {
+                  if (!pending) setKind(option);
+                }}
+              >
+                {KIND_LABELS[option]}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
       {phonePresets ? (
@@ -378,39 +380,42 @@ export function PatientWardChangeCard({
               ))}
             </select>
           </label>
-          <label className={styles.changeField}>
-            <span>{leaveTime ? "Expected back time" : "Expected discharge time"}</span>
-            {/* Typed in a plain box, 24-hour or am/pm (D-254), never the browser's time picker (Josh, 3 Nov 2026). */}
-            <input
-              type="text"
-              inputMode="text"
-              autoCapitalize="none"
-              autoComplete="off"
-              placeholder="HH:MM"
-              value={time}
-              disabled={pending}
-              onChange={(event) => {
-                if (!pending) setTime(event.target.value);
-              }}
-            />
-          </label>
-          <p className={styles.changeHint} aria-live="polite">
-            {parsed === undefined
-              ? "Type the time, like 2:30 pm or 14:30"
-              : future
-                ? formatInstantWithDay(parsed, now)
-                : form === "discharge"
-                  ? `${formatInstantWithDay(parsed, now)}. That time has passed.`
-                  : "That time has already passed"}
-          </p>
+          <div className={styles.timeCell}>
+            <label className={styles.changeField}>
+              <span>{leaveTime ? "Expected back time" : "Expected discharge time"}</span>
+              {/* Typed in a plain box, 24-hour or am/pm (D-254), never the browser's time picker (Josh, 3 Nov 2026). */}
+              <input
+                type="text"
+                inputMode="text"
+                autoCapitalize="none"
+                autoComplete="off"
+                placeholder="HH:MM"
+                value={time}
+                disabled={pending}
+                onChange={(event) => {
+                  if (!pending) setTime(event.target.value);
+                }}
+              />
+            </label>
+            <p className={styles.changeHint} aria-live="polite">
+              {parsed === undefined
+                ? "Type the time, like 2:30 pm or 14:30"
+                : future
+                  ? formatInstantWithDay(parsed, now)
+                  : form === "discharge"
+                    ? `${formatInstantWithDay(parsed, now)}. That time has passed.`
+                    : "That time has already passed"}
+            </p>
+          </div>
         </>
       )}
       {form === "leave" ? (
-        <div className={styles.changeField} data-testid="ward-patient-leave-span">
+        <div className={cx(styles.changeField, styles.fieldGroup)} data-testid="ward-patient-leave-span">
           <span>Length of leave</span>
           <Segmented
             label="Length of leave"
-            size="sm"
+            size="md"
+            className={styles.spanSeg}
             value={span}
             onChange={(next) => {
               if (!pending) setSpanChoice(next);
