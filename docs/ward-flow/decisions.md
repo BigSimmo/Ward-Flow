@@ -367,6 +367,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-351](#d-351-triage-form-suggestions-removed-for-the-tga-exclusions-5-december-2026)                                                                                   | Triage form suggestions removed for the TGA exclusions                                                        | Active                                           |
 | [D-352](#d-352-twelve-screen-changes-approved-and-handover-ready-renamed-ready-to-move-4-december-2026)                                                                  | Twelve screen changes approved, and "Handover ready" renamed "Ready to move"                                  | Active                                           |
 | [D-353](#d-353-escort-type-everywhere-start-leave-link-opens-once-28-day-triage-value-retired-5-december-2026)                                                           | Escort type everywhere, Start leave link opens once, 28-day triage value retired                              | Active                                           |
+| [D-358](#d-358-unit-tests-run-in-eight-shards-5-december-2026)                                                                                                           | Unit tests run in eight shards                                                                                | Active                                           |
 
 ---
 
@@ -3711,4 +3712,12 @@ The next free number is D-351.
 - **28-day value:** "triage follow-up hint after discharge within 28 days" leaves the clinical values register, because PR 1784 removed the hint (D-351). The triage risk chip "Recent discharge (28 days)" is separate and unchanged.
 - Small visible fixes under Josh's 5 December rule (wording, or copying the master design exactly) ship without a mock-up and are shown before and after on the review page.
 
-The next free number is D-354.
+D-354, D-355, D-356 and D-357 are claimed by open PR #1787.
+
+## D-358. Unit tests run in eight shards (5 December 2026)
+
+- **Date:** 5 December 2026, about 05:15 UTC. **Decided by:** Josh, on the card asking whether to split the CI checks into more parallel parts ("Yes, split to 8 parts"). This is his yes for this one guard-file change.
+- **Decision:** the unit tests run in eight shards instead of four (`.github/workflows/ward-flow.yml`), so each pull request's checks finish sooner. The unit shards were the whole critical path at about 20 minutes each. Coverage still merges every shard's blob, and main's reuse check now expects eight shards.
+- **Boundary:** only `Ward Flow required` is a required check, so the shard job names may change. No test is skipped and no floor is lowered.
+
+The next free number is D-359.
