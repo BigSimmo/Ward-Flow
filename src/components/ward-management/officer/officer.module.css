@@ -2320,7 +2320,14 @@
   align-items: start;
 }
 
+.bookingSide {
+  grid-column: 2;
+  grid-row: 1;
+}
+
 .bookingMain {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   gap: var(--wf-s-3);
@@ -2330,6 +2337,13 @@
 @media (max-width: 900px) {
   .bookingGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One column: the providers lead, as on a phone, and the form follows. */
+  .bookingSide,
+  .bookingMain {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 

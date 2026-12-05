@@ -110,9 +110,12 @@ export function HandoverChoiceMenu({
   onChange,
   align,
   testId,
+  filterLabel,
 }: {
   label: string;
   context?: string;
+  /** Adds the kit's search field to the menu (U47), named by this. */
+  filterLabel?: string;
   value: string;
   choices: readonly HandoverChoice[];
   onChange: (value: string) => void;
@@ -136,6 +139,7 @@ export function HandoverChoiceMenu({
       label={label}
       align={align}
       items={items}
+      filterLabel={filterLabel}
       trigger={(props) => (
         <Button
           {...props}
@@ -246,6 +250,7 @@ export function HandoverScopeControl({
       choices={choices}
       onChange={onChange}
       testId="ward-handover-scope-select"
+      filterLabel="Find a place"
     />
   );
 }
