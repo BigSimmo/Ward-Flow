@@ -212,7 +212,7 @@ export function BedStack({
 }) {
   const segments: StackSegment[] = [
     { id: "used", value: used - pulled, fill: "data-1", label: "Occupied" },
-    { id: "pulled", value: pulled, fill: "data-2", label: "Pulled" },
+    { id: "pulled", value: pulled, fill: "data-1", hatch: true, label: "Pulled" },
     { id: "closed", value: closed, fill: "closed", label: "Closed" },
     { id: "ready", value: ready, fill: "ready", label: "Ready" },
     { id: "rest", value: Math.max(0, beds - used - closed - ready), fill: "track", label: "Other" },
