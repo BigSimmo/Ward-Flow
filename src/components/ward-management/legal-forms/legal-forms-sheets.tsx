@@ -521,7 +521,7 @@ export function RecordFormSheet({
           </Field>
         ) : null}
         <div className={styles.fieldPair}>
-          <Field label="Time on form" id={timeId} error={problemFor(timeId)}>
+          <Field label="Time on form" hint="HH:MM or am/pm" id={timeId} error={problemFor(timeId)}>
             {/* The HH:MM placeholder says it is a typed time (24-hour or am/pm, D-254), so no clock icon. */}
             <TextInput
               placeholder="HH:MM"
@@ -734,7 +734,7 @@ function ExtendSheetContent({
                 onValueChange={(date) => setExpiryState({ targetId: target.id, value: expiryValue, date })}
               />
             </Field>
-            <Field label="New end time" id={`${baseId}-legal-forms-renew-expiry`}>
+            <Field label="New end time" hint="HH:MM or am/pm" id={`${baseId}-legal-forms-renew-expiry`}>
               <TextInput
                 data-testid="ward-legal-forms-renew-expiry"
                 icon={Clock}

@@ -277,11 +277,11 @@ describe("bookTransportBlockedReason", () => {
   it.each(["pulled", "handover_ready"] as const)("requires a current pull for a new booking at %s", (stage) => {
     const hold = movement({ stage, pullExpiresAt: 640 });
     expect(bookTransportBlockedReason(hold, undefined, 640)).toBeUndefined();
-    expect(bookTransportBlockedReason(hold, undefined, 641)).toMatch(/review the reservation/);
+    expect(bookTransportBlockedReason(hold, undefined, 641)).toMatch(/Extend pull/);
     expect(bookTransportBlockedReason({ ...hold, pullExpiresAt: undefined }, undefined, 641)).toBeUndefined();
     expect(bookTransportBlockedReason({ ...hold, transport: job() }, undefined, 641)).toMatch(/already has transport/);
     expect(bookTransportBlockedReason({ ...hold, transport: { ...job(), cancelledAt: 639 } }, undefined, 641)).toMatch(
-      /review the reservation/,
+      /Extend pull/,
     );
     expect(
       bookTransportBlockedReason({ ...hold, transport: { ...job(), cancelledAt: 639 } }, undefined, 640),

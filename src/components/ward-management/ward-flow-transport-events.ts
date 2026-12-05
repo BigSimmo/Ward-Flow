@@ -1001,7 +1001,7 @@ export function reduceTransportEvent(
         return reject(
           state,
           event,
-          "The pull time limit has passed. Ask the receiving ward or bed coordinator to review the reservation before booking transport.",
+          "The pull time limit has passed. Ask the receiving ward or bed coordinator to use Extend pull before booking transport.",
         );
       }
       // The job id counts prior cancellations from `unwinds` (append-only), so a re-booking after a

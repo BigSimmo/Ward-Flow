@@ -626,7 +626,7 @@ function TimeField({
   now?: Instant;
 }) {
   return (
-    <Field label={label}>
+    <Field label={label} hint="HH:MM or am/pm">
       <div className={now === undefined ? undefined : styles.timeRow}>
         <TextInput
           value={time.text}

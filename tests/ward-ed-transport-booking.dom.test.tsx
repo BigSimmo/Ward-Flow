@@ -166,7 +166,7 @@ describe("booking transport from the sending emergency department", () => {
     renderEdFor(movement, { extendExpiredPull: false });
     const toggle = () => screen.getByTestId(`ward-ed-book-transport-toggle-${movement.id}`);
     expect(toggle()).toHaveAttribute("aria-disabled", "true");
-    expect(toggle()).toHaveAccessibleDescription(/receiving ward or bed coordinator to review the reservation/);
+    expect(toggle()).toHaveAccessibleDescription(/receiving ward or bed coordinator to use Extend pull/);
     fireEvent.click(toggle());
     expect(screen.queryByTestId(`ward-ed-book-transport-${movement.id}`)).toBeNull();
     expect(screen.getByTestId("transport-probe")).toHaveTextContent("no-transport|rejections=0");
@@ -204,7 +204,7 @@ describe("booking transport from the sending emergency department", () => {
     rerender(desk(NOW_ANCHOR + 61));
     expect(dialog()).toBeInTheDocument();
     expect(save()).toHaveAttribute("aria-disabled", "true");
-    expect(save()).toHaveAccessibleDescription(/receiving ward or bed coordinator to review the reservation/);
+    expect(save()).toHaveAccessibleDescription(/receiving ward or bed coordinator to use Extend pull/);
     expect(within(dialog()).getByText(/before booking transport/, { selector: 'p[role="status"]' })).toBeVisible();
     expect(screen.getByTestId(`ward-ed-transport-cad-number-${id}`)).toHaveValue("CAD-9911");
     expect(reason()).toHaveValue("treating_team_confirmed");

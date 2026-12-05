@@ -86,7 +86,7 @@ function TimeBox({
   testId: string;
 }) {
   return (
-    <Field label={label}>
+    <Field label={label} hint="HH:MM or am/pm">
       <div className={styles.timeRow}>
         <TextInput
           value={time.text}

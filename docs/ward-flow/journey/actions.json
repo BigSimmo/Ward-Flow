@@ -2319,7 +2319,7 @@
       },
       {
         "when": "Guard: a finite recorded pull limit is earlier than the finite booking minute",
-        "message": "The pull time limit has passed. Ask the receiving ward or bed coordinator to review the reservation before booking transport.",
+        "message": "The pull time limit has passed. Ask the receiving ward or bed coordinator to use Extend pull before booking transport.",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
           "line": 1000

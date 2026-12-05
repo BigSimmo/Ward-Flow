@@ -181,11 +181,6 @@ export const bedReleaseStateLabels: Record<BedReleaseState, string> = {
  *  a member of `bedReleaseStateLabels` above: being stuck is not one of the three stages, it sits
  *  on top of one, and a screen renders both — "Confirmed" and "Blocked" together are the whole
  *  point of the change. Named once here so no screen types the word itself. */
-/**
- * D-333 item 1: the one network row for people who fit a ward that only lacks a free bed. Its id
- * keeps the no-eligible-bed prefix, so Alerts and the badge count it with that category.
- */
-
 export const BED_RELEASE_BLOCKED_LABEL = "Held up";
 
 /**

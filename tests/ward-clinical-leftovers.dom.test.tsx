@@ -78,7 +78,7 @@ describe("Needs transport names the paperwork gap in the one rule's words", () =
     expect(button()).toBeEnabled();
     view.rerender(card(NOW_ANCHOR + 1, movement));
     expect(button()).toHaveAttribute("aria-disabled", "true");
-    expect(button()).toHaveAccessibleDescription(/receiving ward or bed coordinator to review the reservation/);
+    expect(button()).toHaveAccessibleDescription(/receiving ward or bed coordinator to use Extend pull/);
     fireEvent.click(button());
     expect(onLog).not.toHaveBeenCalled();
     view.rerender(card(NOW_ANCHOR + 1, { ...movement, pullExpiresAt: NOW_ANCHOR + 61 }));

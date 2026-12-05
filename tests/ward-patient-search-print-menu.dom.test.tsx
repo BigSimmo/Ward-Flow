@@ -110,7 +110,7 @@ describe("Patients Print menu", () => {
     expect(sheet).toHaveTextContent("BedChart prototype · Synthetic data only");
     // Item 39 (30 Nov 2026 rulings): the sheet prints alone, so it carries its own "printed by, when" footer.
     expect(within(sheet).getByTestId("ward-print-footer")).toHaveTextContent(
-      /Printed by .+ at \d{2}:\d{2} board time/u,
+      /Printed by .+ at \d{1,2}:\d{2} (am|pm) board time/u,
     );
 
     const groups = [...sheet.querySelectorAll<HTMLElement>("[data-census-print-group]")];

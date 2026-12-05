@@ -228,7 +228,7 @@ describe("community admitted table — transport booking and cancel", () => {
       expect(field("transport-escort-no")).not.toBeChecked();
       const save = fillTransportBooking(movementId, "paper_sighted");
       fireEvent.change(field("transport-estimated-time"), { target: { value: "" } });
-      const holdAdvice = /receiving ward or bed coordinator to review the reservation/;
+      const holdAdvice = /receiving ward or bed coordinator to use Extend pull/;
       setNow(NOW_ANCHOR + 60);
       expect(save).not.toHaveAttribute("aria-disabled");
       setNow(NOW_ANCHOR + 61);

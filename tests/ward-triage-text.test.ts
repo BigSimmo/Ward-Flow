@@ -132,9 +132,11 @@ describe("reviewed time", () => {
   });
 
   it("rejects a short format, a date that does not exist and a future time, in plain words", () => {
-    expect(checkReviewTime("06/11 09:42", now).message).toBe("Use DD/MM/YYYY HH:MM, for example 06/11/2026 09:42.");
+    expect(checkReviewTime("06/11 09:42", now).message).toBe(
+      "Use DD/MM/YYYY and a time, for example 06/11/2026 9:42 am.",
+    );
     expect(checkReviewTime("31/11/2026 09:42", now).message).toBe(
-      "That date or time does not exist. Use DD/MM/YYYY HH:MM.",
+      "That date or time does not exist. Use DD/MM/YYYY and a time.",
     );
     expect(checkReviewTime("06/11/2026 24:00", now).ok).toBe(false);
     expect(checkReviewTime("06/11/2030 09:42", now)).toEqual({

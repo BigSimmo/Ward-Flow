@@ -131,7 +131,7 @@ describe("BOOK_TRANSPORT", () => {
     const original = fixture.state.movements.find((movement) => movement.id === fixture.movementId)!;
     expect(original.pullExpiresAt).toBeLessThan(NOW);
     const refused = book({}, fixture);
-    expect(refused.rejections.at(-1)?.reason).toMatch(/review the reservation/);
+    expect(refused.rejections.at(-1)?.reason).toMatch(/Extend pull/);
     expect(refused.movements).toEqual(fixture.state.movements);
     const booked = book({ now: original.pullExpiresAt }, fixture);
     expect(booked.rejections).toEqual([]);
@@ -173,7 +173,7 @@ describe("BOOK_TRANSPORT", () => {
     expect(movementOf(cancelled)).toMatchObject({ stage: "handover_ready" });
     expect(movementOf(cancelled).transport).toBeUndefined();
     const refused = book({ now: expiredAt }, { state: cancelled, movementId });
-    expect(refused.rejections.at(-1)?.reason).toMatch(/review the reservation/);
+    expect(refused.rejections.at(-1)?.reason).toMatch(/Extend pull/);
     expect(movementOf(refused).transport).toBeUndefined();
 
     const beyondCap = expiredAt + PULL_HOLD_MAX_TOTAL_MINUTES;
@@ -186,7 +186,7 @@ describe("BOOK_TRANSPORT", () => {
     });
     expect(capped.rejections.at(-1)?.reason).toMatch(/past .*hours from the pull/);
     expect(book({ now: beyondCap }, { state: cancelled, movementId }).rejections.at(-1)?.reason).toMatch(
-      /receiving ward or bed coordinator to review the reservation/,
+      /receiving ward or bed coordinator to use Extend pull/,
     );
 
     const extended = wardFlowReducer(cancelled, {

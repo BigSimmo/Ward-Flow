@@ -116,7 +116,6 @@ export function networkServiceRows(unitRows: UnitRow[]) {
       ready,
       pulled: sum((row) => row.states.pulled),
       closed,
-      headroom: ready + closed,
       over: rows.filter((row) => row.rate >= BED_ALERT_THRESHOLD_PERCENT).length,
       share: beds > 0 ? inUse / beds : 0,
       hospitals: sites.length > 0 ? sites.join(", ") : "Regional units",
@@ -234,10 +233,6 @@ export function ServiceOccupancyCard({
           <b>{entry.closed}</b>
           {BED_STATE_LABELS.closed}
         </span>
-        <span>
-          <b>{entry.headroom}</b>
-          Ready or closed beds
-        </span>
       </span>
       <span className={styles.serviceSites}>{entry.hospitals}</span>
     </>
@@ -300,7 +295,6 @@ export function ServiceOccupancyCard({
                     { value: entry.ready, label: BED_STATE_LABELS.ready.toLowerCase() },
                     { value: entry.pulled, label: BED_STATE_LABELS.pulled.toLowerCase() },
                     { value: entry.closed, label: BED_STATE_LABELS.closed.toLowerCase() },
-                    { value: entry.headroom, label: "ready or closed beds" },
                   ]}
                 />
               </Tile>
@@ -612,7 +606,6 @@ export function ExecutiveNetworkOverviewCards({
         ready: beds.ready,
         pulled: beds.pulled,
         closed: beds.closed,
-        headroom: beds.ready + beds.closed,
         over: service.wardsOverOccupancyLine,
         share: beds.total > 0 ? beds.inUse / beds.total : 0,
         hospitals: sites.length ? sites.join(", ") : "Regional units",

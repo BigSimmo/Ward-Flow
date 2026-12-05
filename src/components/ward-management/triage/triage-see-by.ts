@@ -7,7 +7,8 @@ import { MONTH_SHORT } from "@/components/ward-management/ward-month-names";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 
 import type { Tier } from "./triage-record";
-import { checkReviewTime } from "./triage-risk-text";
+import { formatInstant } from "@/components/ward-management/ward-clock";
+import { checkReviewTime, parseReviewStamp } from "./triage-risk-text";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -24,16 +25,16 @@ const WINDOW: Readonly<Partial<Record<Tier, number>>> = {
 const MONTHS = MONTH_SHORT;
 
 /**
- * "DD/MM/YYYY HH:MM" as a wall-clock time held in UTC fields, or null when it is not a whole, real
+ * "DD/MM/YYYY" and a 24-hour or am/pm time as a wall-clock time held in UTC fields, or null when it is not a whole, real
  * date and time. UTC has no daylight saving, so the same review gives the same see-by time on every
  * device, whatever its timezone.
  */
 function parseStamp(text: string): Date | null {
-  const match = text.trim().match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/);
-  if (!match) return null;
-  const [day, month, year, hour, minute] = match.slice(1).map(Number);
+  const parsed = parseReviewStamp(text);
+  if (!parsed) return null;
+  const { day, month, year, hour, minute } = parsed;
   const date = new Date(Date.UTC(year, month - 1, day, hour, minute));
-  if (hour > 23 || minute > 59 || date.getUTCDate() !== day || date.getUTCMonth() !== month - 1) return null;
+  if (date.getUTCDate() !== day || date.getUTCMonth() !== month - 1) return null;
   return date;
 }
 
@@ -43,9 +44,9 @@ const sameDay = (a: Date, b: Date) =>
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export type SeeBy = {
-  /** "12:42 today", "09:15 tomorrow", "Mon 23 Nov 10:42" or "Now". */
+  /** "12:42 pm today", "9:15 am tomorrow", "Mon 23 Nov 10:42 am" or "Now". */
   when: string;
-  /** "B, within 2 hours of review at 10:42". */
+  /** "B, within 2 hours of review at 10:42 am". */
   basis: string;
   /** True while the tier's window is still unsigned in the values register (clinical check pack C6). */
   unsigned: boolean;
@@ -80,8 +81,7 @@ export function seeBy(urgency: Tier | null, reviewed: string, today: Date, long:
   if (!start) return null;
   if (now !== undefined && !checkReviewTime(reviewed, now).ok) return null;
   const at = new Date(start.getTime() + window);
-  const two = (n: number) => String(n).padStart(2, "0");
-  const clock = `${two(at.getUTCHours())}:${two(at.getUTCMinutes())}`;
+  const clock = formatInstant(at.getUTCHours() * 60 + at.getUTCMinutes());
   // `today` is the board's wall clock as a local Date; carry its fields into the same UTC frame.
   const todayWall = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
   const tomorrow = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + 1));
@@ -90,7 +90,7 @@ export function seeBy(urgency: Tier | null, reviewed: string, today: Date, long:
     : sameDay(at, tomorrow)
       ? `${clock} tomorrow`
       : `${WEEKDAYS[at.getUTCDay()]} ${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]} ${clock}`;
-  const reviewedClock = `${two(start.getUTCHours())}:${two(start.getUTCMinutes())}`;
+  const reviewedClock = formatInstant(start.getUTCHours() * 60 + start.getUTCMinutes());
   return {
     when: day,
     basis: `${urgency}, ${long.toLowerCase()} of review at ${reviewedClock}`,
