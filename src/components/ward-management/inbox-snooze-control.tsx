@@ -38,11 +38,14 @@ import styles from "./inbox-snooze-control.module.css";
 export function InboxSnoozeControl({
   subject,
   actNow,
+  shiftCap = false,
   now,
   onSnooze,
   size = "sm",
   variant = "ghost",
 }: {
+  /** H-36: a reminder row that may be snoozed to the end of the shift at most. */
+  shiftCap?: boolean;
   /** Names the row for assistive technology ("Bed pull expired, Jane Citizen"). */
   subject: string;
   actNow: boolean;
@@ -67,7 +70,13 @@ export function InboxSnoozeControl({
           Snooze
         </Button>
         <PhoneSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Snooze" description={subject}>
-          <SnoozePicker actNow={actNow} now={now} onSnooze={onSnooze} close={() => setSheetOpen(false)} />
+          <SnoozePicker
+            actNow={actNow}
+            shiftCap={shiftCap}
+            now={now}
+            onSnooze={onSnooze}
+            close={() => setSheetOpen(false)}
+          />
         </PhoneSheet>
       </>
     );
@@ -83,7 +92,7 @@ export function InboxSnoozeControl({
         </Button>
       )}
     >
-      {(close) => <SnoozePicker actNow={actNow} now={now} onSnooze={onSnooze} close={close} />}
+      {(close) => <SnoozePicker actNow={actNow} shiftCap={shiftCap} now={now} onSnooze={onSnooze} close={close} />}
     </Popover>
   );
 }
@@ -101,12 +110,15 @@ let lastSnoozeReason: InboxSnoozeReason | undefined;
  */
 export function SnoozePicker({
   actNow,
+  shiftCap = false,
   now,
   onSnooze,
   close,
   inset = true,
 }: {
   actNow: boolean;
+  /** H-36: end of shift at most, for the silent-ward and leave-bed reminders. */
+  shiftCap?: boolean;
   now: Instant;
   onSnooze: (until: Instant, reason: InboxSnoozeReason) => void;
   close: () => void;
@@ -117,12 +129,14 @@ export function SnoozePicker({
   const reasonId = useId();
   const presets = SNOOZE_PRESETS.map((preset) => {
     const until = snoozeUntilFor(preset.id, now);
-    return { ...preset, until, allowed: snoozeAllowed(until, now, actNow) };
+    return { ...preset, until, allowed: snoozeAllowed(until, now, actNow, shiftCap) };
   });
   const firstAllowed = presets.find((preset) => preset.allowed)?.id;
   const [chosenPreset, setChosenPreset] = useState<string | undefined>(undefined);
   const selected = presets.find((preset) => preset.id === (chosenPreset ?? firstAllowed) && preset.allowed);
-  const capReason = `Act now: ${splitDuration(RED_ROW_SNOOZE_CAP_MINUTES)} at most`;
+  const capReason = shiftCap
+    ? "Reminder: end of shift at most"
+    : `Act now: ${splitDuration(RED_ROW_SNOOZE_CAP_MINUTES)} at most`;
   const capped = presets.some((preset) => !preset.allowed);
   return (
     <div className={styles.body} data-inset={inset ? undefined : "none"}>

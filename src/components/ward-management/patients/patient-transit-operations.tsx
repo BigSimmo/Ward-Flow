@@ -47,6 +47,7 @@ import {
   type CancelTransportReason,
   changeReasonLabels,
 } from "../ward-change-reasons";
+import { cancelMoveStepBack } from "./cancel-move";
 import { MovementWorkspaceCockpit } from "../movements/movement-workspace-cockpit";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
@@ -368,6 +369,8 @@ export function PatientTransitOperations({
   const canAttemptBooking =
     open && (movement.stage === "pulled" || movement.stage === "handover_ready") && !activeJob && bookOffered;
   const noTransport = movement.transportNeed?.needed === false && !activeJob;
+  // A7 mock-up: from Ready to move, Cancel move cancels the booking and steps back to Bed pulled.
+  const cancelsWholeMove = movement.stage === "handover_ready" && routeRole === "coordinator";
   // A9-12 (Audit 9, 13 Nov 2026): the cancel the release hint names, here on the patient page. The
   // coordinator and the ED may cancel any job the engine would (CANCEL_TRANSPORT); other desks ask.
   const canCancelTransport =
@@ -1267,7 +1270,7 @@ export function PatientTransitOperations({
           <div className={styles.cardBody}>
             {canCancelTransport && (
               <details data-testid="ward-patient-cancel-transport">
-                <summary>Cancel transport</summary>
+                <summary>{cancelsWholeMove ? "Cancel move" : "Cancel transport"}</summary>
                 <ChipGroup label="Reason for cancelling">
                   {CANCEL_TRANSPORT_REASONS.map((r) => (
                     <FilterChip key={r} pressed={cancelReason === r} onPressedChange={() => setCancelReason(r)}>
@@ -1277,6 +1280,7 @@ export function PatientTransitOperations({
                 </ChipGroup>
                 <p className={styles.deckHint} id={`${baseId}-cancel-transport-who`}>
                   For {identity}. The bed stays pulled.
+                  {cancelsWholeMove ? " The move goes back to Bed pulled." : ""}
                 </p>
                 <button
                   type="button"
@@ -1295,7 +1299,7 @@ export function PatientTransitOperations({
                     runStep(
                       { type: "CANCEL_TRANSPORT", role: routeRole, now, movementId: movement.id, reason: cancelReason },
                       {
-                        success: "Transport cancelled",
+                        success: cancelsWholeMove ? "Move cancelled" : "Transport cancelled",
                         who: patientName,
                         undo: (at) => ({
                           type: "UNDO_RELEASE_STEP",
@@ -1305,10 +1309,11 @@ export function PatientTransitOperations({
                         }),
                       },
                     );
+                    if (cancelsWholeMove) dispatch(cancelMoveStepBack(routeRole, now, movement.id, cancelReason));
                     setCancelReason("");
                   }}
                 >
-                  Cancel transport
+                  {cancelsWholeMove ? "Cancel move" : "Cancel transport"}
                 </button>
               </details>
             )}
