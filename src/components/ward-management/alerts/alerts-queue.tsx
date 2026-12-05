@@ -91,14 +91,20 @@ function stateLine(entry: QueueEntry, now: Instant): string | undefined {
   return undefined;
 }
 
+/**
+ * Psychology audit P22 (D-373): an act-now alert is "past its limit" when the engine's own words say it
+ * is overdue, or a legal form has ended. Only these get the full tint and the filled button.
+ */
+export function pastLimit(entry: QueueEntry): boolean {
+  return (
+    entry.group === "act" && (extractOverdue(entry.item.detail) !== null || legalTypedEnd(entry.item) !== undefined)
+  );
+}
+
 function RowAction({ entry, handlers, size = "sm" }: { entry: QueueEntry; handlers: QueueHandlers; size?: "sm" }) {
-  // Only the first-in-line row's action is filled; with no first in line, the row keeps its usual look.
+  // Only a row past its limit has a filled action (P22); with no first in line, the row keeps its usual look.
   const variant =
-    handlers.firstInLineId === undefined
-      ? undefined
-      : handlers.firstInLineId === entry.item.id
-        ? ("pri" as const)
-        : ("sec" as const);
+    handlers.firstInLineId === undefined ? undefined : pastLimit(entry) ? ("pri" as const) : ("sec" as const);
   if (entry.snooze) {
     return (
       <Button
@@ -146,6 +152,7 @@ function rowData(entry: QueueEntry, handlers: QueueHandlers) {
     "data-highlighted": entry.highlighted ? "true" : undefined,
     "data-dim": entry.dimmed ? "true" : undefined,
     "data-act": entry.group === "act" && !entry.snooze ? "true" : undefined,
+    "data-past-limit": entry.group === "act" && !entry.snooze && pastLimit(entry) ? "true" : undefined,
     "data-snoozed": entry.snooze ? "true" : undefined,
     "data-testid": entry.snooze ? `ward-alerts-snoozed-${entry.item.id}` : undefined,
   };
