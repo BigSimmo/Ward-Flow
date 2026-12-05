@@ -344,13 +344,9 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
         </CardHead>
         <div className={styles.cardBody}>
           {sendingWard ? (
-            <dl className={styles.factGrid} data-columns="2" data-testid="ward-referral-drawer-sending-ward">
-              {/* Audit four 109: the source stays in view as a read-only From line; no toggle, no typed team. */}
-              <div>
-                <dt>From</dt>
-                <dd>{sendingWard.name}</dd>
-              </div>
-            </dl>
+            <p className={styles.sendingWardName} data-testid="ward-referral-drawer-sending-ward">
+              {sendingWard.name}
+            </p>
           ) : senderMissing ? (
             <p className={styles.asideText} data-testid="ward-referral-drawer-no-sending-ward">
               {NO_SENDING_WARD}
@@ -532,39 +528,6 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
             </fieldset>
           )}
         </div>
-        {community ? null : (
-          <ReferralFold
-            title="ATS category"
-            holds="The ED triage category. It does not change BedChart urgency."
-            added={atsCategory === undefined ? 0 : 1}
-            testId="ward-referral-fold-ats"
-          >
-            <div className={styles.fieldGrid}>
-              {/* The fold head names the field, so the select carries its own name (aria-label). */}
-              <div className={styles.formField}>
-                <SelectBox>
-                  <select
-                    id={`${sectionId}-atsCategory`}
-                    data-testid="ward-referral-drawer-atsCategory"
-                    className={styles.fieldSelect}
-                    aria-label="ATS category"
-                    value={atsCategory ?? ""}
-                    onChange={(event) =>
-                      setAtsCategory(ATS_CATEGORIES.find((category) => String(category) === event.target.value))
-                    }
-                  >
-                    <option value="">ATS not recorded</option>
-                    {ATS_CATEGORIES.map((category) => (
-                      <option key={category} value={category}>
-                        ATS {category}
-                      </option>
-                    ))}
-                  </select>
-                </SelectBox>
-              </div>
-            </div>
-          </ReferralFold>
-        )}
       </section>
       {community ? (
         <DocumentationPanel
@@ -631,12 +594,42 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
         </div>
         <ReferralFold
           title="More clinical detail"
-          holds="Provisional diagnosis and the patient story"
-          added={(provisionalDiag ? 1 : 0) + (clinicalSummary.trim() ? 1 : 0)}
+          holds={community ? "Diagnosis and story" : "ATS, diagnosis and story"}
+          added={
+            (atsCategory === undefined || community ? 0 : 1) +
+            (provisionalDiag ? 1 : 0) +
+            (clinicalSummary.trim() ? 1 : 0)
+          }
           invalid={attempted.referral && !!storyError()}
           testId="ward-referral-fold-clinical"
         >
           <div className={styles.fieldGrid}>
+            {community ? null : (
+              <Field
+                label="ATS category"
+                htmlFor={`${sectionId}-atsCategory`}
+                hint="ED triage. It does not change BedChart urgency."
+              >
+                <SelectBox>
+                  <select
+                    id={`${sectionId}-atsCategory`}
+                    data-testid="ward-referral-drawer-atsCategory"
+                    className={styles.fieldSelect}
+                    value={atsCategory ?? ""}
+                    onChange={(event) =>
+                      setAtsCategory(ATS_CATEGORIES.find((category) => String(category) === event.target.value))
+                    }
+                  >
+                    <option value="">ATS not recorded</option>
+                    {ATS_CATEGORIES.map((category) => (
+                      <option key={category} value={category}>
+                        ATS {category}
+                      </option>
+                    ))}
+                  </select>
+                </SelectBox>
+              </Field>
+            )}
             <Field label="Provisional diagnosis" htmlFor={`${sectionId}-refDiagSelect`}>
               <SelectBox>
                 <select

@@ -52,6 +52,7 @@ describe("the browser's single-key shortcut preference", () => {
         </WardFlowProvider>
       </ToastProvider>,
     );
+    fireEvent.click(screen.getByTestId("ward-settings-jump-display"));
     const toggle = screen.getByRole("switch", { name: "Single-key shortcuts" });
     expect(toggle).toBeChecked();
     expect(isGlobalSearchShortcut(new KeyboardEvent("keydown", { key: "/" }))).toBe(true);

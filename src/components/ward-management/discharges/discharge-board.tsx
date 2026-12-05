@@ -1554,6 +1554,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               <DischargeDayChart
                 days={chartDays}
                 layout="rows"
+                fold
                 selected={highlight?.kind === "day" ? highlight.day : null}
                 onSelect={(day) => highlightOn({ kind: "day", day })}
                 onClear={() => setHighlight(null)}
@@ -1607,6 +1608,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           <div className={`${pageStyles.flowCharts} ${releaseList.chartsBottom}`}>
             <DischargeDayChart
               days={chartDays}
+              fold
               selected={highlight?.kind === "day" ? highlight.day : null}
               onSelect={(day) => highlightOn({ kind: "day", day })}
               onClear={() => setHighlight(null)}

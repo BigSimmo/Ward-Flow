@@ -141,11 +141,6 @@
 .handoverTable [class*="a2Next"] button[aria-haspopup="menu"]:not([popover] button) {
   width: 40px;
 }
-.overTarget {
-  display: block;
-  color: var(--wf-danger-ink);
-  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-}
 .checks {
   display: block;
 }

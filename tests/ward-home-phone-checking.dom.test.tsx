@@ -32,10 +32,16 @@ describe("phone Home Checking line", () => {
     // Batch 4 item 24 (D-142): the line ends with a pointer to the old outage packs, when any.
     // Root-cause fix 3.3: packs never printed are counted and worded apart from packs over 24h old.
     const line = screen.getByTestId("home-next-checking");
-    expect(line.textContent).toMatch(
+    // Fix round 2: each part has a long and a phone-short text; the long one is what wider boxes show.
+    const longText = (el: HTMLElement) => {
+      const clone = el.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('[class*="shortText"]').forEach((node) => node.remove());
+      return clone.textContent ?? "";
+    };
+    expect(longText(line)).toMatch(
       /^Checking: [1-9]\d* stale bed counts?, 0 wards not reporting(, \d+ downtime packs? never printed)?(, \d+ over 24h old)?$/,
     );
-    expect(screen.getByTestId("home-next-old-packs")).toHaveTextContent(/^\d+ downtime packs? never printed$/);
+    expect(longText(screen.getByTestId("home-next-old-packs"))).toMatch(/^\d+ downtime packs? never printed$/);
     expect(screen.getAllByTestId("home-next-checking")).toHaveLength(1);
     expect(line.closest("[data-wf-hero-next]")).not.toBeNull();
     expect(screen.queryByTestId("wf-checking-foot")).not.toBeInTheDocument();

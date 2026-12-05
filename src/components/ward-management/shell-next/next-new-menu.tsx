@@ -8,7 +8,6 @@
  * gets the kit Sheet from the bottom with the same two rows. Loaded on first use, so a phone's first
  * load does not carry it (`next-bar-controls.tsx`).
  */
-import { BedSingle, ClipboardList, Clock3, Inbox, type LucideIcon } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -22,31 +21,20 @@ import {
 
 import { Icon, OverlayPortal, Sheet } from "@/components/wf";
 
+import {
+  NEW_CHOICES,
+  NEW_SHEET_DESCRIPTION,
+  TRIAGE_REFERRAL_KINDS,
+  type NewChoice,
+  type NewMenuKind,
+} from "./next-new-choices";
 import { NEW_MENU_ID } from "./next-new-menu-id";
 import styles from "./next-new-menu.module.css";
 
-export type NewMenuKind = "triage" | "referral" | "delay" | "bed";
-
-type NewChoice = { kind: NewMenuKind; icon: LucideIcon; title: string; line: string };
-
-/** The kinds a desk that triages and refers is offered (the default menu). */
-export const TRIAGE_REFERRAL_KINDS: readonly NewMenuKind[] = ["triage", "referral"];
-
-/** U20 (Q6, Josh 30 Nov 2026): the same words as the phone's + sheet for a delay and a bed. */
-const ALL_CHOICES: readonly NewChoice[] = [
-  {
-    kind: "triage",
-    icon: ClipboardList,
-    title: "Triage",
-    line: "Mental health triage and risk assessment (SMHMR900 and SMHMR905)",
-  },
-  { kind: "referral", icon: Inbox, title: "Referral", line: "Refer to a ward, community team or ED" },
-  { kind: "delay", icon: Clock3, title: "Record a delay", line: "Choose the patient, then the reason" },
-  { kind: "bed", icon: BedSingle, title: "Update a bed", line: "Open or close a bed" },
-];
+export type { NewMenuKind, NewChoice };
 
 function choicesFor(kinds: readonly NewMenuKind[]): NewChoice[] {
-  return ALL_CHOICES.filter((choice) => kinds.includes(choice.kind));
+  return NEW_CHOICES.filter((choice) => kinds.includes(choice.kind));
 }
 
 type NewMenuProps = {
@@ -255,7 +243,7 @@ export function NewMenu({ trigger, phone, onClose, onChoose, initial, kinds = TR
       open
       onClose={() => onClose(true)}
       title="New"
-      description={kinds === TRIAGE_REFERRAL_KINDS ? "Start a triage or a referral" : "Record a delay or update a bed"}
+      description={NEW_SHEET_DESCRIPTION}
       mobileBreakpoint="phone"
       returnFocusRef={triggerRef}
       testId="ward-new-sheet"

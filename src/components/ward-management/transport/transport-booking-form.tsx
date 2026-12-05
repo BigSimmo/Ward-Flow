@@ -487,59 +487,63 @@ export function TransportBookingForm({
       </div>
 
       {/* The person is named by the screen around the form (popup title, sheet or panel). */}
-      {providerPickedBeside ? null : (
-        <Field label="Who is collecting" id={did("provider")}>
-          <Select
-            data-testid={tid("provider")}
-            disabled={pending}
-            value={answers.provider ?? ""}
-            onChange={(event) => {
-              const next = event.target.value;
-              set({
-                provider: BOOKABLE_TRANSPORT_PROVIDERS.includes(next as TravelMode) ? (next as TravelMode) : undefined,
-              });
-            }}
-          >
-            {/* Nobody chosen, first and selected: never a provider standing in for a choice not made. */}
-            <option value="">Not chosen</option>
-            {BOOKABLE_TRANSPORT_PROVIDERS.map((provider) => (
-              <option key={provider} value={provider}>
-                {provider}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      )}
+      <div className={styles.pair} data-single={providerPickedBeside || undefined}>
+        {providerPickedBeside ? null : (
+          <Field label="Who is collecting" id={did("provider")}>
+            <Select
+              data-testid={tid("provider")}
+              disabled={pending}
+              value={answers.provider ?? ""}
+              onChange={(event) => {
+                const next = event.target.value;
+                set({
+                  provider: BOOKABLE_TRANSPORT_PROVIDERS.includes(next as TravelMode)
+                    ? (next as TravelMode)
+                    : undefined,
+                });
+              }}
+            >
+              {/* Nobody chosen, first and selected: never a provider standing in for a choice not made. */}
+              <option value="">Not chosen</option>
+              {BOOKABLE_TRANSPORT_PROVIDERS.map((provider) => (
+                <option key={provider} value={provider}>
+                  {provider}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
 
-      {/* The box never blocks Save: a ward escort or family has no dispatch call, and a dispatched
+        {/* The box never blocks Save: a ward escort or family has no dispatch call, and a dispatched
           service may give its number later (CAD to follow, Josh, 27 Oct 2026). */}
-      <Field
-        label="CAD transport number"
-        id={did("cad")}
-        error={cadProblem ? <span data-testid={tid("cad-problem")}>{cadNumberSentence(cadProblem)}</span> : undefined}
-        // F-106 (A14-P2): "CAD to follow" takes the help line's place instead of adding a line under
-        // the box, so choosing who collects does not push the questions below it down.
-        help={
-          transportCadToFollow(answers) ? (
-            <span className={styles.warn} data-testid={tid("cad-to-follow")}>
-              <StatusGlyph tone="warning" size={9} />
-              No CAD number yet: CAD to follow.
-            </span>
-          ) : (
-            "Read it off the call with the provider."
-          )
-        }
-      >
-        <TextInput
-          data-testid={tid("cad")}
-          className={styles.mono}
-          autoComplete="off"
-          placeholder="CAD number"
-          disabled={pending}
-          value={answers.cadNumber}
-          onChange={(event) => set({ cadNumber: event.target.value })}
-        />
-      </Field>
+        <Field
+          label="CAD transport number"
+          id={did("cad")}
+          error={cadProblem ? <span data-testid={tid("cad-problem")}>{cadNumberSentence(cadProblem)}</span> : undefined}
+          // F-106 (A14-P2): "CAD to follow" takes the help line's place instead of adding a line under
+          // the box, so choosing who collects does not push the questions below it down.
+          help={
+            transportCadToFollow(answers) ? (
+              <span className={styles.warn} data-testid={tid("cad-to-follow")}>
+                <StatusGlyph tone="warning" size={9} />
+                No CAD number yet: CAD to follow.
+              </span>
+            ) : (
+              "Read it off the call with the provider."
+            )
+          }
+        >
+          <TextInput
+            data-testid={tid("cad")}
+            className={styles.mono}
+            autoComplete="off"
+            placeholder="CAD number"
+            disabled={pending}
+            value={answers.cadNumber}
+            onChange={(event) => set({ cadNumber: event.target.value })}
+          />
+        </Field>
+      </div>
 
       <div className={styles.timeRow}>
         <div className={styles.timeCol}>
@@ -580,6 +584,12 @@ export function TransportBookingForm({
               );
             })}
           </div>
+          {dayAsked ? null : (
+            <p className={styles.note} data-testid={tid("day", "worked-out")}>
+              <span className={styles.dayLabel}>Day</span>
+              {transportDayIsWorkedOut(answers.estimatedTime, now) ? "Today" : "Worked out from the time"}
+            </p>
+          )}
         </div>
         {dayAsked ? (
           <fieldset className={styles.question} data-testid={tid("day")} disabled={pending}>
@@ -601,14 +611,7 @@ export function TransportBookingForm({
             </span>
             <p className={styles.note}>That time has passed today.</p>
           </fieldset>
-        ) : (
-          <div className={styles.question} data-testid={tid("day", "worked-out")}>
-            <span className={styles.legend}>Day</span>
-            <p className={styles.note}>
-              {transportDayIsWorkedOut(answers.estimatedTime, now) ? "Today" : "Worked out from the time"}
-            </p>
-          </div>
-        )}
+        ) : null}
       </div>
       {quotedEtaNeedsReview(estimatedAt, now) ? (
         <p className={styles.warn} role="status">

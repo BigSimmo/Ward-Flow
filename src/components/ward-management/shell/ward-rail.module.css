@@ -1549,9 +1549,12 @@
   --rail-sel-edge: color-mix(in srgb, var(--wf-accent) 18%, transparent);
   --rail-warn-tint: color-mix(in srgb, var(--wf-warning) 14%, var(--wf-surface));
   --rail-warn-edge: color-mix(in srgb, var(--wf-warning) 28%, transparent);
-  background: color-mix(in srgb, var(--wf-surface) 94%, transparent);
-  -webkit-backdrop-filter: blur(28px) saturate(1.8);
-  backdrop-filter: blur(28px) saturate(1.8);
+  /* R1 review fix: solid raised surface, so the rail's own labels behind it never ghost through. */
+  background-color: var(--wf-raised, var(--wf-surface));
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--wf-e3);
   color: var(--wf-ink-1);
   font-family: var(--wf-font);
 }

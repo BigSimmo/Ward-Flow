@@ -274,7 +274,9 @@ export function AlertsHero({
                 testId: "ward-alerts-figure-act",
               },
               { id: "wait", value: waitEntries.length, label: "waiting", testId: "ward-alerts-figure-wait" },
-              ...(oldestRaised !== undefined
+              // R5 (5 Dec 2026): when the Next alert is the oldest, its age sits beside it already, so the
+              // figure only appears when it tells something else (each fact once).
+              ...(oldestRaised !== undefined && oldestRaised !== nextFrom
                 ? [
                     {
                       id: "oldest",

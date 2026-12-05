@@ -76,6 +76,7 @@ describe("settings: the one Alerts switch", () => {
   it("says when the browser cannot notify, and stays off", async () => {
     vi.stubGlobal("Notification", undefined);
     renderSettings();
+    fireEvent.click(screen.getByTestId("ward-settings-jump-alerts"));
     const row = openAlerts();
     expect(row).toHaveTextContent("Not available in this browser");
     await act(async () => {
@@ -88,6 +89,7 @@ describe("settings: the one Alerts switch", () => {
   it("respects a denied permission without turning on", async () => {
     vi.stubGlobal("Notification", { permission: "default", requestPermission: vi.fn(async () => "denied") });
     renderSettings();
+    fireEvent.click(screen.getByTestId("ward-settings-jump-alerts"));
     const row = openAlerts();
     await act(async () => {
       fireEvent.click(within(row).getByRole("switch", { name: SWITCH }));
@@ -100,6 +102,7 @@ describe("settings: the one Alerts switch", () => {
   it("turns on when the browser grants permission, and off again", async () => {
     vi.stubGlobal("Notification", { permission: "default", requestPermission: vi.fn(async () => "granted") });
     renderSettings();
+    fireEvent.click(screen.getByTestId("ward-settings-jump-alerts"));
     const row = openAlerts();
     await act(async () => {
       fireEvent.click(within(row).getByRole("switch", { name: SWITCH }));
@@ -118,12 +121,14 @@ describe("settings: the one Alerts switch", () => {
     window.localStorage.setItem(ACT_NOW_NOTIFICATIONS_STORAGE_KEY, "true");
     vi.stubGlobal("Notification", { permission: "granted", requestPermission: vi.fn() });
     renderSettings();
+    fireEvent.click(screen.getByTestId("ward-settings-jump-alerts"));
     expect(within(openAlerts()).getByRole("switch", { name: SWITCH })).toBeChecked();
   });
 
   it("a test alert shows in BedChart even when the browser cannot notify", () => {
     vi.stubGlobal("Notification", undefined);
     renderSettings();
+    fireEvent.click(screen.getByTestId("ward-settings-jump-alerts"));
     fireEvent.click(screen.getByRole("button", { name: "Send a test alert" }));
     expect(screen.getByText("Test alert shown here. Nothing needs doing.")).toBeInTheDocument();
   });
@@ -136,6 +141,7 @@ describe("settings: the one Alerts switch", () => {
     Object.assign(FakeNotification, { permission: "granted", requestPermission: vi.fn() });
     vi.stubGlobal("Notification", FakeNotification);
     renderSettings();
+    fireEvent.click(screen.getByTestId("ward-settings-jump-alerts"));
     fireEvent.click(screen.getByRole("button", { name: "Send a test alert" }));
     expect(shown).toHaveBeenCalledWith("BedChart test alert", "Synthetic test. Nothing needs doing.");
     expect(screen.getByText("Test alert shown here and in the browser.")).toBeInTheDocument();

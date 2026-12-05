@@ -689,13 +689,13 @@ describe("AddPatientForm — Q004 registration workspace", () => {
 // v6 (AddPatient.png): Gender, triage category and legal status are segmented controls (radios),
 // and the Indigenous status, health service and presenting complaint fields carry the mockup labels.
 describe("AddPatientForm — third-edition upgrade, the Gender control", () => {
-  it("opens with no gender chosen and omits the gender key entirely on submit", async () => {
+  it("opens on Not recorded (D-341) and omits the gender key entirely on submit", async () => {
     renderForm();
-    // Josh's rule: nothing is pre-selected. Every option, "Not recorded" included, starts unchosen.
+    // D-341 (3 Dec 2026): Gender opens on "Not recorded"; every other option starts unchosen.
     const genderRadios = within(screen.getByRole("radiogroup", { name: "Gender" })).getAllByRole("radio");
     expect(genderRadios.length).toBeGreaterThan(1);
     for (const radio of genderRadios) {
-      expect(radio).toHaveAttribute("aria-checked", "false");
+      expect(radio).toHaveAttribute("aria-checked", radio.textContent === "Not recorded" ? "true" : "false");
     }
 
     fillDraft();
@@ -828,7 +828,7 @@ describe("AddPatientForm safety regressions", () => {
     for (const label of [/Record number|UMRN/i, "Given name", "Family name", "Date of birth"]) {
       expect(screen.getByLabelText(label)).toHaveValue("");
     }
-    expect(genderRadio("Not recorded")).toHaveAttribute("aria-checked", "false");
+    expect(genderRadio("Not recorded")).toHaveAttribute("aria-checked", "true");
     expect(genderRadio("Female")).toHaveAttribute("aria-checked", "false");
     expectNoIndigenousAnswer();
     expect(screen.getByLabelText("Street address")).toHaveValue("");
@@ -877,7 +877,7 @@ describe("AddPatientForm safety regressions", () => {
   // 16 Nov live walk: the Sex hint reads in full on a row of its own.
   it("gives the sex choices a row of their own with the full hint", () => {
     renderForm();
-    expect(screen.getByText("Wards need it to accept")).toBeInTheDocument();
+    expect(screen.getByText("Used for ward acceptance")).toBeInTheDocument();
   });
 
   // RF7 (Josh, 3 Nov 2026): the folded details reach the record; blanks are left unrecorded.

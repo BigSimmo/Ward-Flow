@@ -40,6 +40,7 @@ export function SettingsDisplayPane({
   onCharacterShortcutsChange,
   phoneQuick = false,
   onRestore,
+  onEditBottomBar,
 }: {
   theme: ThemeChoice;
   onThemeChange: (next: ThemeChoice) => void;
@@ -55,6 +56,8 @@ export function SettingsDisplayPane({
   phoneQuick?: boolean;
   /** Opens the restore dialog for this browser only. The rules are restored from the Rules tab (audit two #44). */
   onRestore: () => void;
+  /** R3 navigation tidy (5 Dec 2026): the phone's bottom bar editor, moved here from Menu and Customise. */
+  onEditBottomBar?: () => void;
 }) {
   return (
     <Card aria-labelledby="display-title">
@@ -99,6 +102,13 @@ export function SettingsDisplayPane({
       <SettingRow setting="high-contrast" title="High contrast" sub="Stronger edges and ink">
         <RowSwitch name="High contrast" checked={highContrast} onCheckedChange={onHighContrastChange} />
       </SettingRow>
+      {phoneQuick && onEditBottomBar ? (
+        <SettingRow setting="bottom-bar" title="Bottom bar" sub="Choose what each spot opens">
+          <Button variant="sec" onClick={onEditBottomBar} aria-haspopup="dialog" data-testid="ward-settings-edit-bar">
+            Edit
+          </Button>
+        </SettingRow>
+      ) : null}
       {/* Audit (31 Oct 2026): one restore, which puts back every setting this card and the alerts
                 card keep in this browser, so no preference is left behind. */}
       <SettingRow

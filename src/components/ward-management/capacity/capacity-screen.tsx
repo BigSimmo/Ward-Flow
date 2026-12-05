@@ -138,6 +138,16 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
   const shownChosenTab: PageTab = chosenTab === "wards" && !isPhone ? "overview" : chosenTab;
   const shownTab: PageTab = tab === "wards" && !isPhone ? "overview" : tab;
   const [highlight, setHighlight] = useState<Highlight | null>(null);
+  // R2b (5 Dec 2026): a phone opens on the Wards tab (the bed map, with its ready beds), once.
+  // A link that opens a pop-up on load keeps the Overview, and the person's own later choice stands.
+  const [phoneStarted, setPhoneStarted] = useState(false);
+  if (isPhone && !phoneStarted) {
+    setPhoneStarted(true);
+    if (openOnLoad === undefined) {
+      setTab("wards");
+      setChosenTab("wards");
+    }
+  }
   // Site bed manager: another site's ward has no drawer here (its ward page and Discharge board are
   // not this desk's to open), so choosing one shows its row in Other sites instead.
   const [focusUnitId, setFocusUnitId] = useState<string | undefined>(undefined);

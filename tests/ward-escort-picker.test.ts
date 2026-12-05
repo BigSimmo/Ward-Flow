@@ -20,8 +20,8 @@ describe("escort words (item 14)", () => {
 
 describe("handover Transport cell escort words (5 Dec 2026)", () => {
   it("shows the escort type, and stays plain for old or no-escort bookings", () => {
-    expect(handoverEscortWords({ escort: true, escortType: "police" })).toBe("police escort");
-    expect(handoverEscortWords({ escort: true })).toBe("escort");
-    expect(handoverEscortWords({ escort: false })).toBe("no escort");
+    expect(handoverEscortWords({ escort: true, escortType: "police" })).toBe("Police escort");
+    expect(handoverEscortWords({ escort: true })).toBe("Escort required");
+    expect(handoverEscortWords({ escort: false })).toBe("No escort");
   });
 });
