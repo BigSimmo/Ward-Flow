@@ -115,7 +115,7 @@ import {
   isOnOrder,
   stayLegalShort,
   stayLegalStatus,
-  stayLegalStatusesDiffer,
+  stayLegalStatusesDifferBothRecorded,
 } from "@/components/ward-management/ward-stay-legal";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { instantFromEstimatedTimeInputs } from "@/components/ward-management/ward-transport-checks";
@@ -1229,7 +1229,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
                                         {/* H-32 (5 Dec 2026): the stay and the patient record disagree. */}
                                         <StatusesDifferChip
                                           id={entry.admission.id}
-                                          differs={stayLegalStatusesDiffer(entry.admission, {
+                                          differs={stayLegalStatusesDifferBothRecorded(entry.admission, {
                                             movements,
                                             patients,
                                             referrals,

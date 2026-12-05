@@ -9,7 +9,7 @@ import {
   LEGAL_STATUSES_DIFFER,
   legalChangedSinceBooking,
   legalChangedSincePull,
-  legalStatusesDiffer,
+  legalStatusesDifferBothRecorded,
   LEGAL_MISMATCH_CHIP,
   LEGAL_MISMATCH_WARNING,
 } from "@/components/ward-management/ward-stay-legal";
@@ -39,8 +39,9 @@ export function LegalMismatchBadge({
 /**
  * Clinical hazard H-32 (5 Dec 2026): the "Statuses differ" mark, shown wherever a legal status is
  * listed, not only on the patient page and the TV wall. The journey's status and the patient record's
- * status each hold a value; when they differ this mark replaces trust in a single value. Same rule
- * as the patient page (`legalStatusesDiffer`, D-210 item 5). Amber, display only; nothing blocks.
+ * status each hold a value; when they differ this mark replaces trust in a single value. On lists it
+ * needs both recorded and different (`legalStatusesDifferBothRecorded`), so a patient record with no
+ * status yet does not mark every row. Amber, display only; nothing blocks.
  */
 export function StatusesDifferBadge({
   movement,
@@ -50,7 +51,7 @@ export function StatusesDifferBadge({
   patient: Pick<Patient, "legalStatus"> | undefined;
 }) {
   if (!movement || movement.closure) return null;
-  return <StatusesDifferChip id={movement.id} differs={legalStatusesDiffer(movement, patient)} />;
+  return <StatusesDifferChip id={movement.id} differs={legalStatusesDifferBothRecorded(movement, patient)} />;
 }
 
 /** The same mark from an already-decided yes/no (a stay's own journey against its patient record). */

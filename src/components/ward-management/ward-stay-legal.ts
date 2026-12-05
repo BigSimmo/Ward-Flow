@@ -54,6 +54,24 @@ export function legalStatusesDiffer(
   return movement !== undefined && patient !== undefined && movement.legalStatus !== patient.legalStatus;
 }
 
+/**
+ * The same mark on LISTS (Movements, Out of area; review fix, 5 Dec 2026). A list row carries the
+ * mark only when BOTH sources hold a recorded status and the two genuinely differ. A patient record
+ * with no status yet is not a difference worth a mark on every row (it showed on about 20 of 22
+ * Movements rows); the patient page still shows its one-side-recorded case through
+ * `legalStatusesDiffer`, which D-210 ruling 5 keeps.
+ */
+export function legalStatusesDifferBothRecorded(
+  movement: Pick<Movement, "legalStatus"> | undefined,
+  patient: Pick<Patient, "legalStatus"> | undefined,
+): boolean {
+  if (!movement || !patient) return false;
+  const recorded = (status: string | undefined) => classifyLegalStatus(status) !== "not_recorded";
+  return (
+    recorded(movement.legalStatus) && recorded(patient.legalStatus) && movement.legalStatus !== patient.legalStatus
+  );
+}
+
 /** The patient page's words for the mark. */
 export const LEGAL_STATUSES_DIFFER = "These two legal statuses differ. Check which is current.";
 
@@ -127,6 +145,14 @@ export function hasCurrentLegalMismatch(
 /** Whether the stay's own journey and its patient record differ, read as the patient page reads them. */
 export function stayLegalStatusesDiffer(admission: Admission, source: StayLegalSource): boolean {
   return legalStatusesDiffer(stayMovement(admission, source), resolveSubjectPatient(admission, source).patient);
+}
+
+/** The list-row reading of the same (both recorded and different), for the Out of area table. */
+export function stayLegalStatusesDifferBothRecorded(admission: Admission, source: StayLegalSource): boolean {
+  return legalStatusesDifferBothRecorded(
+    stayMovement(admission, source),
+    resolveSubjectPatient(admission, source).patient,
+  );
 }
 
 /** On an order: a recorded status that is not voluntary (`legalStatusIsOnOrder`). Not recorded is not assumed either way. */
