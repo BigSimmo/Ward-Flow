@@ -742,7 +742,6 @@
   gap: var(--space-1);
 }
 
-
 .split {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -837,7 +836,6 @@
   color: var(--wf-warning-ink);
 }
 
-
 /* Wide screens: the list sits on the left and stays in view; the section reads in one column. */
 @media (min-width: 64rem) {
   .split {
@@ -874,7 +872,6 @@
   flex-direction: column;
   gap: var(--wf-s-3);
 }
-
 
 /* The Alerts warning dot shows on the narrow tab row, where the status lines are hidden. */
 @media (min-width: 64rem) {
