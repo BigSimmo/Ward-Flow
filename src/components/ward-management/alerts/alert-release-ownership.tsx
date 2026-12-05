@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
@@ -72,7 +73,7 @@ function ReleaseOwnershipControl({
             tone: "warning",
             title:
               outcome.status === "refused"
-                ? `Not recorded: ${outcome.message ?? "The action was refused."}`
+                ? `Not recorded: ${refusalReasonText(outcome.message ?? "The action was refused.")}`
                 : (outcome.message ?? SAVE_NOT_CONFIRMED),
           });
       };

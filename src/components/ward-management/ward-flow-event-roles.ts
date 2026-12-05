@@ -552,6 +552,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   RECORD_WARD_DIAGNOSIS: ["ward", "coordinator"],
   // Feature 14 (Josh, 9 Nov 2026): the ward or coordinator ticks a weekend discharge as reviewed.
   MARK_WEEKEND_DISCHARGE_REVIEWED: ["ward", "coordinator"],
+  // 22d (Josh, 4 Dec 2026): the ward, the coordinator or the bed manager records a delayed discharge escalated.
+  MARK_STAY_ESCALATED: ["ward", "coordinator", "bed_manager"],
   // Item 4 (11 Nov 2026): the ward or the coordinator records when the Chief Psychiatrist was notified.
   RECORD_CHIEF_PSYCHIATRIST_NOTIFIED: ["ward", "coordinator"],
   SET_DISCHARGE_BARRIER: ["ward", "coordinator"],

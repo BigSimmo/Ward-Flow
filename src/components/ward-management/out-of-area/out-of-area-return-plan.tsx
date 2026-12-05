@@ -557,7 +557,7 @@ export function ReturnPlan({
                   onChange={(event) => onDraft({ cadNumber: event.target.value })}
                 />
               </Field>
-              <Field label="Depart" layout="row" className={styles.fieldRow} error={departError}>
+              <Field label="Depart" hint="HH:MM or am/pm" layout="row" className={styles.fieldRow} error={departError}>
                 <TextInput
                   icon={Clock}
                   inputMode="text"

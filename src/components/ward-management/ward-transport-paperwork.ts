@@ -41,8 +41,9 @@ const REQUIREMENTS: readonly PackRequirement[] = ["required", "unknown", "not_re
 const SITES: readonly TransportSites[] = ["same_site", "different_site", "not_known"];
 
 /**
- * The paperwork table. Not signed (D-189 item 8(b)): every row is today's behaviour, and the site
- * relation changes nothing yet. Josh signs the real table at a later sitting (Q28).
+ * The paperwork table. Not signed (D-189 item 8(b)); Josh signs the real table at a later sitting
+ * (Q28). One site rule is ruled (K15, Josh 4 Dec 2026): a move inside one site skips the order check.
+ * Other rows are today's behaviour: a voluntary transfer needs no order, anything else does.
  */
 export const TRANSPORT_PAPERWORK: {
   status: "not signed";
@@ -53,7 +54,11 @@ export const TRANSPORT_PAPERWORK: {
   status: "not signed",
   acceptedOrderCodes: ["4A", "4C"],
   rows: REQUIREMENTS.flatMap((requirement) =>
-    SITES.map((sites) => ({ requirement, sites, orderNeeded: requirement !== "not_required" })),
+    SITES.map((sites) => ({
+      requirement,
+      sites,
+      orderNeeded: requirement !== "not_required" && sites !== "same_site",
+    })),
   ),
 };
 

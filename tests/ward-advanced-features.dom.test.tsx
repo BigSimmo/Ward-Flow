@@ -90,8 +90,9 @@ describe("Ward Flow Advanced Clinical Features DOM Suite", () => {
       const initialKind = kind.value;
       fireEvent.change(kind, { target: { value: kind.options[1]!.value } });
       fireEvent.change(within(dialog).getByLabelText("Select a file to record its details"), {
-        target: { files: [new File(["synthetic"], "synthetic-draft.pdf", { type: "application/pdf" })] },
+        target: { files: [new File(["%PDF-1.7 synthetic"], "synthetic-draft.pdf", { type: "application/pdf" })] },
       });
+      await waitFor(() => expect(screen.getByText(/Details ready to record/)).toBeTruthy());
       expect(recordPrimary().getAttribute("aria-disabled")).toBeNull();
       fireEvent.keyDown(document.activeElement!, { key: "Escape" });
       expect(screen.queryByRole("dialog", { name: /Record document details/i }) === null).toBe(true);
@@ -152,7 +153,7 @@ describe("Ward Flow Advanced Clinical Features DOM Suite", () => {
       expect(screen.getByText(/RFDS-9912/i)).toBeDefined();
     });
 
-    it("records selected document metadata for the Officer Console without claiming to upload contents", () => {
+    it("records selected document metadata for the Officer Console without claiming to upload contents", async () => {
       render(
         <WardFlowProvider initialNow={NOW_ANCHOR}>
           <PatientNowScreen movementId="WF-004" />
@@ -171,8 +172,9 @@ describe("Ward Flow Advanced Clinical Features DOM Suite", () => {
       // Submit form
       expect(recordPrimary()).toHaveAttribute("aria-disabled", "true");
       fireEvent.change(within(dialog).getByLabelText("Select a file to record its details"), {
-        target: { files: [new File(["synthetic"], "synthetic-transfer.pdf", { type: "application/pdf" })] },
+        target: { files: [new File(["%PDF-1.7 synthetic"], "synthetic-transfer.pdf", { type: "application/pdf" })] },
       });
+      await waitFor(() => expect(screen.getByText(/Details ready to record/)).toBeTruthy());
       // The document type opens blank: with a file but no type, Record stays unavailable.
       expect(recordPrimary()).toHaveAttribute("aria-disabled", "true");
       fireEvent.change(within(dialog).getByRole("combobox"), { target: { value: "Form 4A Transport order" } });

@@ -124,6 +124,10 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
     why: "Stream B's pull form: fields and Pull the bed sit in one form.",
   },
   "referrals/upload-forms-modal.tsx": { cover: "popup" },
+  "referrals/withdraw-referral-acceptance.tsx": {
+    cover: "popup",
+    why: "The reason is chosen in a dialog that opens on a tap (D-334).",
+  },
   "referrals/use-referral-match-state.tsx": { cover: "held" },
   "referrals/use-referral-command-completion.ts": {
     cover: "popup",

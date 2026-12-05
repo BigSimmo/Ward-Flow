@@ -131,8 +131,13 @@ describe("BOOK_TRANSPORT", () => {
     const original = fixture.state.movements.find((movement) => movement.id === fixture.movementId)!;
     expect(original.pullExpiresAt).toBeLessThan(NOW);
     const refused = book({}, fixture);
-    expect(refused.rejections.at(-1)?.reason).toMatch(/review the reservation/);
+    expect(refused.rejections.at(-1)?.reason).toMatch(/checked the bed is still held/);
     expect(refused.movements).toEqual(fixture.state.movements);
+    // Josh, 5 Dec 2026: a person's "bed still held" confirmation lets a lapsed pull be booked.
+    const confirmed = book({ bedStillHeldConfirmed: true }, fixture);
+    expect(confirmed.rejections).toEqual([]);
+    expect(confirmed.movements.find((movement) => movement.id === fixture.movementId)?.transport).toBeDefined();
+    expect(book({ bedStillHeldConfirmed: false }, fixture).rejections.at(-1)?.reason).toMatch(/still held/);
     const booked = book({ now: original.pullExpiresAt }, fixture);
     expect(booked.rejections).toEqual([]);
     expect(booked.movements.find((movement) => movement.id === fixture.movementId)?.transport?.bookedAt).toBe(
@@ -173,7 +178,7 @@ describe("BOOK_TRANSPORT", () => {
     expect(movementOf(cancelled)).toMatchObject({ stage: "handover_ready" });
     expect(movementOf(cancelled).transport).toBeUndefined();
     const refused = book({ now: expiredAt }, { state: cancelled, movementId });
-    expect(refused.rejections.at(-1)?.reason).toMatch(/review the reservation/);
+    expect(refused.rejections.at(-1)?.reason).toMatch(/checked the bed is still held/);
     expect(movementOf(refused).transport).toBeUndefined();
 
     const beyondCap = expiredAt + PULL_HOLD_MAX_TOTAL_MINUTES;
@@ -186,8 +191,12 @@ describe("BOOK_TRANSPORT", () => {
     });
     expect(capped.rejections.at(-1)?.reason).toMatch(/past .*hours from the pull/);
     expect(book({ now: beyondCap }, { state: cancelled, movementId }).rejections.at(-1)?.reason).toMatch(
-      /receiving ward or bed coordinator to review the reservation/,
+      /checked the bed is still held/,
     );
+    // No extension is left, yet a person who confirms the bed is still held can still book.
+    const lapsedBooked = book({ now: beyondCap, bedStillHeldConfirmed: true }, { state: cancelled, movementId });
+    expect(lapsedBooked.rejections).toEqual([]);
+    expect(movementOf(lapsedBooked).transport).toBeDefined();
 
     const extended = wardFlowReducer(cancelled, {
       type: "EXTEND_PULL",

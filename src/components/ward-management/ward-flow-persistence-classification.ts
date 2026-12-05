@@ -346,6 +346,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "RECORD_WARD_DIAGNOSIS",
   // Feature 14: an admission id, a unit id and instants. No typed text.
   "MARK_WEEKEND_DISCHARGE_REVIEWED",
+  // 22d: an admission id and one role from a closed list. No typed text.
+  "MARK_STAY_ESCALATED",
   // Item 4 (11 Nov 2026): an admission id, a unit id and instants (the notified time is a typed clock
   // time read to an instant, never free text). No typed text.
   "RECORD_CHIEF_PSYCHIATRIST_NOTIFIED",

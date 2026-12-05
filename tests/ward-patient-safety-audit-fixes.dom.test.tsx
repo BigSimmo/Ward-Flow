@@ -68,6 +68,15 @@ describe("Record details says each fact once", () => {
     expect(pane.queryByText("1988-03-14")).not.toBeInTheDocument();
   });
 
+  it("27b: shows 'none' and 'not asked yet' as recorded carer answers", () => {
+    for (const answer of ["No carer or support person", "Not asked yet"]) {
+      const pane = renderDetails(open, { ...patient, supportPersonName: undefined, supportPersonRole: answer });
+      expect(pane.getByText("Support person")).toBeInTheDocument();
+      expect(pane.getByText(answer)).toBeInTheDocument();
+      cleanup();
+    }
+  });
+
   it("shows an admin detail recorded without its companion field (Note 3)", () => {
     const pane = renderDetails(open, {
       ...patient,

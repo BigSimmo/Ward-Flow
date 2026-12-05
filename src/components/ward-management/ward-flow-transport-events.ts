@@ -30,6 +30,7 @@ import {
   type Notice,
   type Unit,
 } from "@/components/ward-management/ward-model";
+import { BED_STILL_HELD_REQUIRED_REASON } from "@/components/ward-management/ward-bed-hold";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { COLLECTION_IDENTITY_REFUSAL } from "./ward-transport-collection-events";
 import { transportExceptionRecord } from "@/components/ward-management/ward-transport-checks";
@@ -1003,14 +1004,17 @@ export function reduceTransportEvent(
           `${event.type} was raised acting as ED ${event.actingPlaceId} but movement origin is ${movement.originEdId ?? "a community team"}; only the origin ED can book or record transport for its own movement`,
         );
       }
-      // The booking minute (including a valid offline entry time) may equal the recorded limit.
+      // Josh, 5 Dec 2026: a pull past its limit is bookable once a person confirms the bed is still
+      // held (`bedStillHeldConfirmed`); nothing releases it on its own (D-336). The booking minute
+      // (including a valid offline entry time) may equal the recorded limit.
       const pullExpiresAt = finiteInstant(movement.pullExpiresAt);
-      if (pullExpiresAt !== null && finiteInstant(event.now) !== null && event.now > pullExpiresAt) {
-        return reject(
-          state,
-          event,
-          "The pull time limit has passed. Ask the receiving ward or bed coordinator to review the reservation before booking transport.",
-        );
+      if (
+        pullExpiresAt !== null &&
+        finiteInstant(event.now) !== null &&
+        event.now > pullExpiresAt &&
+        event.bedStillHeldConfirmed !== true
+      ) {
+        return reject(state, event, BED_STILL_HELD_REQUIRED_REASON);
       }
       // The job id counts prior cancellations from `unwinds` (append-only), so a re-booking after a
       // no-bed-held cancellation never reuses an earlier job's id. Deterministic; with no prior

@@ -102,10 +102,10 @@ describe("act-now notifications", () => {
     expect(newActNowItems(new Set(["a", "c"]), current)).toEqual([]);
   });
 
-  it("words a notification with the alert title only, never a patient", () => {
+  it("words a notification with a count only, never a title or a patient", () => {
     expect(actNowNotificationText([item("a", "danger", "Referral decision overdue")])).toEqual({
       title: "BedChart: act now",
-      body: "Referral decision overdue. Synthetic demo data.",
+      body: "1 new act-now alert. Synthetic demo data.",
     });
     expect(actNowNotificationText([item("a", "danger"), item("b", "danger")]).body).toBe(
       "2 new act-now alerts. Synthetic demo data.",
@@ -124,7 +124,11 @@ describe("act-now notifications", () => {
     expect(granted.shown).toEqual([
       {
         title: "BedChart: act now",
-        options: { body: "Bed pull expiring. Synthetic demo data.", tag: "ward-flow-act-now" },
+        options: {
+          body: "1 new act-now alert. Synthetic demo data.",
+          tag: "ward-flow-act-now",
+          requireInteraction: true,
+        },
       },
     ]);
   });

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Dialog, Radio } from "@/components/wf";
+import { Dialog, Radio, StateLine } from "@/components/wf";
+import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
+import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import { STEP_BACK_REASONS, stepBackReasonLabels, type StepBackReason } from "@/components/ward-management/ward-model";
 import styles from "./withdraw-referral-acceptance.module.css";
 
@@ -17,11 +19,14 @@ export function WithdrawReferralAcceptanceDialog({
 }: {
   wardName: string;
   heldBedNumber: number | undefined;
-  onWithdraw: (reason: StepBackReason) => void;
+  /** Returns the save's result, so the dialog closes only once it is accepted and shows a refusal. */
+  onWithdraw: (reason: StepBackReason) => ReturnType<WardCommandDispatch> | undefined;
   onClose: () => void;
   testId: string;
 }) {
   const [reason, setReason] = useState<StepBackReason | undefined>(undefined);
+  // 5 Dec 2026 audit: a refused save (a bed journey started meanwhile) is shown, never a silent close.
+  const save = useWardFormSave(`${testId}-withdraw`);
   return (
     <Dialog
       open
@@ -41,9 +46,8 @@ export function WithdrawReferralAcceptanceDialog({
         testId: `${testId}-confirm`,
         disabledReason: reason === undefined ? REASON_UNCHOSEN : undefined,
         onAction: () => {
-          if (reason === undefined) return;
-          onWithdraw(reason);
-          onClose();
+          if (reason === undefined || save.pending) return;
+          save.submit(() => onWithdraw(reason), onClose);
         },
       }}
     >
@@ -61,6 +65,7 @@ export function WithdrawReferralAcceptanceDialog({
           />
         ))}
       </fieldset>
+      {save.error ? <StateLine kind="error" compact title={save.error} data-testid={`${testId}-failure`} /> : null}
     </Dialog>
   );
 }

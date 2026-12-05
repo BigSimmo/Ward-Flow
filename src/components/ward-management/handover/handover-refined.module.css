@@ -1677,3 +1677,12 @@ button.sinceLine:focus-visible {
   color: var(--wf-ink-2);
   font: 400 var(--wf-fs-13) / 20px var(--wf-font);
 }
+
+/* Josh, 5 Dec 2026: duration columns (Waiting) read against the right edge on every screen. */
+html .sheetTable :is(th, td)[data-end] {
+  text-align: right;
+}
+
+html .sheetTable td[data-end] .two {
+  align-items: flex-end;
+}

@@ -108,6 +108,9 @@ function answerBooking(prefix: "ed" | "community") {
   );
   // D-187 item 10: no medical clearance is recorded on this synthetic record, so a reason is asked.
   fireEvent.change(field(prefix, "transport-legal-reason"), { target: { value: "paper_sighted" } });
+  // Josh, 5 Dec 2026: the seeded pull has lapsed at this clock, so a person confirms the bed is still held.
+  const stillHeld = screen.queryByRole("checkbox", { name: /bed is still held/ });
+  if (stillHeld) fireEvent.click(stillHeld);
 }
 
 describe.each(["ed", "community"] as const)("%s transport answers survive close attempts", (prefix) => {

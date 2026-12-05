@@ -19,6 +19,8 @@ import { formatInstant, formatInstantWithDay, type Instant } from "@/components/
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import { activeActNowItems } from "@/components/ward-management/ward-act-now-items";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
+import { stayEscalationHandler } from "./handover-stay-escalation";
+import { useHandoverCopy } from "./use-handover-copy";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
@@ -90,9 +92,7 @@ import {
   isActNow,
   isActOrUrgent,
   isFlaggedUrgent,
-  isbarText,
   pillTest,
-  summaryText,
   toHandoverRow,
   toHandoverWard,
   handoverStatusLabel,
@@ -608,25 +608,17 @@ export function HandoverPage() {
 
   /* copy */
   const shiftLine = `${shiftInfo.label.toLowerCase()}, ${formatInstantWithDay(shiftAt, now)}`;
-  const copySummary = useCallback(() => {
-    const text = summaryText(groups, scopeLabel, shiftLine, now, now, zone, dayZero);
-    void copyTextToClipboard(text).then(
-      () => {
-        setCopied(true);
-        announceToWardShell(`Summary copied, ${rows.length} synthetic patients.`);
-      },
-      () => announceToWardShell("Copy was blocked by the browser."),
-    );
-  }, [groups, scopeLabel, shiftLine, now, zone, dayZero, rows.length]);
-  const copyIsbar = useCallback(
-    (row: HandoverRow) => {
-      void copyTextToClipboard(isbarText(row, now, readyBeds, dayZero)).then(
-        () => announceToWardShell(`ISBAR for ${row.name} copied.`),
-        () => announceToWardShell("Copy was blocked by the browser."),
-      );
-    },
-    [now, readyBeds, dayZero],
-  );
+  const { copySummary, copyIsbar } = useHandoverCopy({
+    groups,
+    scopeLabel,
+    shiftLine,
+    now,
+    zone,
+    dayZero,
+    rowCount: rows.length,
+    readyBeds,
+    setCopied,
+  });
 
   /* keyboard */
   const showSignOffRef = useRef(showSignOff);
@@ -1366,7 +1358,7 @@ export function HandoverPage() {
           <thead>
             <tr>
               {screenColumns.map((column) => (
-                <th key={column.id} scope="col">
+                <th key={column.id} scope="col" data-end={column.end || undefined}>
                   {column.header}
                 </th>
               ))}
@@ -1422,7 +1414,9 @@ export function HandoverPage() {
                           }}
                         >
                           {screenColumns.map((column) => (
-                            <td key={column.id}>{column.cell(row, ctx)}</td>
+                            <td key={column.id} data-end={column.end || undefined}>
+                              {column.cell(row, ctx)}
+                            </td>
                           ))}
                         </tr>
                       );
@@ -1519,6 +1513,7 @@ export function HandoverPage() {
           now={now}
           nameFor={(admission) => resolveAdmissionPatient(admission, patients, referrals).name}
           wardFor={(unitId) => wardOf(unitId)?.name ?? "Ward not recorded"}
+          onEscalate={stayEscalationHandler(runStep, routeRole, now)}
         />
       </TabPanel>
     );

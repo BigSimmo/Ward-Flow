@@ -5,6 +5,7 @@ import {
   dischargeChoiceBlockedReason,
   transportLegalFormNotice,
 } from "@/components/ward-management/ed/ed-blocked-reasons";
+import { originSiteCode } from "@/components/ward-management/ward-movement-origin";
 import { communityTeamOptions } from "@/components/ward-management/referrals/referral-destination-options";
 import { PLANNED_ADMISSION_LEGAL_STATUSES } from "@/components/ward-management/ward-admissions";
 import { expectFlagKindFor } from "@/components/ward-management/ward-derivations";
@@ -64,6 +65,9 @@ function edMovement(status: LegalStatus): Movement {
     closure: undefined,
     transport: undefined,
     edOutcome: undefined,
+    // K15 (Josh, 4 Dec 2026): a move inside one site needs no order, so this journey goes to another site.
+    acceptedUnitId: undefined,
+    referredUnitIds: [UNITS.find((unit) => unit.siteCode !== (originSiteCode(base) ?? ""))?.id ?? ""],
   };
 }
 

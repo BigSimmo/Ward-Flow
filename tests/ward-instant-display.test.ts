@@ -158,6 +158,18 @@ const MAY_ASSERT_TODAY = new Map([
     'Print attribution (F-109, A14-23, 13 Nov 2026): the clock is followed by "board time" and the day words from formatInstantWithDay, so the line still names the day.',
   ],
   [
+    "at.getUTCHours(",
+    'Triage see-by time (item 13, 5 Dec 2026): the clock is always followed by "today" or "tomorrow", or preceded by the weekday and date, so it names the day.',
+  ],
+  [
+    "start.getUTCHours(",
+    "Triage see-by basis (item 13, 5 Dec 2026): the reviewed clock is shown bare only when the review was today; on any other day the weekday and date come first.",
+  ],
+  [
+    "hour * 60 + minute",
+    'Triage reviewed-time text (M18, item 13, 5 Dec 2026): the clock follows the full "DD/MM/YYYY" date in the same string, so it names the day.',
+  ],
+  [
     "selectedPatient.openedAtInstant",
     "Patient search Latest timeline: the clock sits in the time column and withDay adds the day from formatInstantWithDay to the event text beside it, so the row still names the day.",
   ],

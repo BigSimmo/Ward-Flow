@@ -3,6 +3,7 @@
 // shell-next (Josh, 31 Oct 2026): the top of the phone Menu, the rail's capacity card for the desk's
 // own place.
 
+import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
@@ -64,7 +65,7 @@ export function NextPhoneMenuTop({
   );
   const rows = deskCapacityRows(access, units, admissions ?? [], bedReleases, bedAlerts);
   const overLine = overLineLabel(rows, bedAlerts.services);
-  const readyBeds = counts.capacity?.value ?? bedAlerts.totalFreeBeds;
+  const readyWords = readyBedsWords(counts.capacity, bedAlerts.totalFreeBeds);
   const note = cardScopeNote(rows, access, service);
   // Josh, 16 Nov 2026: with no clock in any header, the phone Menu opens on the time and the
   // handover countdown, as the tablet Menu does. Executive and access admin hold no shift.
@@ -136,7 +137,7 @@ export function NextPhoneMenuTop({
         </span>
       ))}
       <span className={parts.capacityReady}>
-        <b>{readyBeds}</b> {readyBeds === 1 ? "bed" : "beds"} ready now, {note}
+        <b>{readyWords.figure}</b> {readyWords.noun}, {note}
       </span>
     </>
   );

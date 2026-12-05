@@ -30,6 +30,14 @@ const RISKS_UNTOUCHED_LABEL = "None ticked on the referral";
 /** Shown while the risk section is unanswered, and the reason Send waits. */
 export const RISK_ANSWER_NEEDED = 'Tick the risks that apply, or choose "No known risks".';
 
+/**
+ * 5 Dec 2026 (Josh): a referral sent with no risk answer (queued offline, or from a tab opened
+ * before the rule) is refused with this prompt: tick the risks, or "No known risks", and send
+ * again. It is never a silent bounce, and the draft stays so the person can resend it.
+ */
+export const RISK_ANSWER_REFUSED =
+  'This referral was not sent. Tick the risks that apply, or choose "No known risks", then send it again.';
+
 /** True when a draft's risk record holds an explicit answer: one tick, or "No known risks". */
 export function riskAnswered(draft: Readonly<Record<string, boolean>>): boolean {
   return draft[NO_KNOWN_RISKS_KEY] === true || Object.keys(RISK_FLAG_LABELS).some((flag) => draft[flag] === true);

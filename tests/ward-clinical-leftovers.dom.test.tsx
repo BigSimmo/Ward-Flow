@@ -56,7 +56,7 @@ function heldBedWithoutOrder(): Movement {
 }
 
 describe("Needs transport names the paperwork gap in the one rule's words", () => {
-  it("keeps an expired pull visible and prevents recording transport until renewed", () => {
+  it("keeps an expired pull visible and still lets recording start, with a note that the bed hold is confirmed in the form (Josh, 5 Dec 2026)", () => {
     const movement = { ...heldBedWithoutOrder(), pullExpiresAt: NOW_ANCHOR };
     const onLog = vi.fn();
     const card = (now: number, record: Movement) => (
@@ -77,13 +77,13 @@ describe("Needs transport names the paperwork gap in the one rule's words", () =
     const button = () => screen.getByTestId(`ward-officer-log-booking-${movement.id}`);
     expect(button()).toBeEnabled();
     view.rerender(card(NOW_ANCHOR + 1, movement));
-    expect(button()).toHaveAttribute("aria-disabled", "true");
-    expect(button()).toHaveAccessibleDescription(/receiving ward or bed coordinator to review the reservation/);
-    fireEvent.click(button());
-    expect(onLog).not.toHaveBeenCalled();
-    view.rerender(card(NOW_ANCHOR + 1, { ...movement, pullExpiresAt: NOW_ANCHOR + 61 }));
+    expect(button()).not.toHaveAttribute("aria-disabled");
+    expect(button()).toHaveAccessibleDescription(/Pull time limit passed. You confirm the bed is still held/);
     fireEvent.click(button());
     expect(onLog).toHaveBeenCalledWith(movement.id);
+    // A current pull carries no such note.
+    view.rerender(card(NOW_ANCHOR + 1, { ...movement, pullExpiresAt: NOW_ANCHOR + 61 }));
+    expect(button()).not.toHaveAccessibleDescription(/Pull time limit passed/);
   });
 
   it("shows the transport order label, never a form number", () => {

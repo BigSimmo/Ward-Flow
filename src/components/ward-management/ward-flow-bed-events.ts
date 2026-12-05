@@ -683,7 +683,10 @@ export function reduceBedEvent(
         // Audit 2 E-11: once the patient has left, `confirmedAt` is the departure time the
         // Discharges board shows, so making the bed ready never rewrites it.
         confirmedAt: release.state === "discharged" ? release.confirmedAt : event.now,
+        // 42a: the time a vacated bed was first marked ready; taking the mark back clears it.
+        readyAt: release.state === "discharged" && !event.preparing ? (release.readyAt ?? event.now) : undefined,
       };
+      if (prepared.readyAt === undefined) delete prepared.readyAt;
       decision.outcome = "accepted";
       decision.reasonCode = "none";
       return replaceBedRelease(state, release.id, prepared);
@@ -862,8 +865,13 @@ export function reduceBedEvent(
         if (ready.owner !== undefined && !isDelayOwner(ready.owner)) {
           return reject(state, event, "SET_CLINICALLY_READY owner must be chosen from DELAY_OWNERS");
         }
+        // 5 Dec 2026 audit: only a changed chase-by day is checked, so an Update of the reason or
+        // owner still saves when the saved chase-by day has since passed.
         if (
           ready.chaseBy !== undefined &&
+          (admission.delayedDischargeChaseBy === null ||
+            admission.delayedDischargeChaseBy === undefined ||
+            dayOf(ready.chaseBy) !== dayOf(admission.delayedDischargeChaseBy)) &&
           (!Number.isSafeInteger(ready.chaseBy) || dayOf(ready.chaseBy) < dayOf(event.now))
         ) {
           return reject(state, event, "SET_CLINICALLY_READY chase-by date must be today or later");

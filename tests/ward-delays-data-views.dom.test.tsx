@@ -157,7 +157,10 @@ describe("the Delays board's data views", () => {
     const byId = new Map<string, (typeof ROWS)[number]>(ROWS.map((row) => [row.movement.id, row]));
     const waitBands: string[] = [];
     const inTransit: string[] = [];
-    let group: string[] | undefined;
+    // 5 Dec 2026 audit: a flagged person in transit stays in the pinned group at the top (D-343 only
+    // said to count them separately), so they are not in the transit group below the wait bands.
+    const pinned: string[] = [];
+    let group: string[] | undefined = pinned;
     for (const node of waiting().querySelectorAll('[data-testid^="delays-band-"], [data-testid^="delays-select-"]')) {
       const testId = node.getAttribute("data-testid") ?? "";
       if (testId.startsWith("delays-band-")) {
@@ -171,7 +174,9 @@ describe("the Delays board's data views", () => {
       const waits = groupIds.map((id) => byId.get(id)!.waited);
       expect(waits, "the group does not list the longest wait first").toEqual([...waits].sort((a, b) => b - a));
     }
-    const transitIds = OPEN.filter(isEdInTransit).map((movement) => movement.id);
+    const transitIds = OPEN.filter(isEdInTransit)
+      .map((movement) => movement.id)
+      .filter((id) => !pinned.includes(id));
     expect(transitIds.length, "the seed has nobody in transit").toBeGreaterThan(0);
     expect([...inTransit].sort()).toEqual(transitIds.sort());
     expect(ids.slice(-transitIds.length), "the transit group follows the wait bands").toEqual(inTransit);

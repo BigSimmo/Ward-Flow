@@ -93,7 +93,15 @@ const INDIGENOUS_ITEMS: ChoiceItem<IndigenousStatusChoice>[] = ABORIGINAL_OR_TOR
 /** The listed answers for the chosen (not typed) details. Blank is "not recorded". */
 const CHOICES = {
   maritalStatus: ["Never married", "Married", "De facto", "Separated", "Divorced", "Widowed", "Not stated"],
-  supportPersonRole: ["Nominated person", "Carer", "Close family member", "Other personal support person"],
+  // 27b (Josh approved 4 Dec 2026): "None" and "Not asked yet" are answers too, so a blank is never read as either.
+  supportPersonRole: [
+    "Nominated person",
+    "Carer",
+    "Close family member",
+    "Other personal support person",
+    "No carer or support person",
+    "Not asked yet",
+  ],
   healthFund: ["Public (no private cover)", "Private health insurance", "DVA", "Not stated"],
   interpreterRequired: ["Yes", "No"],
   advanceHealthDirective: ["Yes, sighted", "Yes, not sighted", "No", "Not known"],

@@ -50,9 +50,9 @@ describe("restrictive-practice recovery integrity", () => {
     expect(isValidStoredWardFlowState(state)).toBe(true);
     episode.lateEndEntry = { reason: LATE_POST_DOWNTIME_ENTRY, recordedAt: episode.recordedAt };
     expect(isValidStoredWardFlowState(state)).toBe(false);
-    episode.endedAt = episode.recordedAt - 1440;
+    episode.endedAt = episode.recordedAt - 1400;
     expect(isValidStoredWardFlowState(state)).toBe(false);
-    episode.endedAt -= 2;
+    episode.endedAt = episode.recordedAt - 1470;
     // A corrected device clock can move backwards after the start was recorded.
     episode.lateEndEntry.recordedAt -= 1;
     expect(isValidStoredWardFlowState(state)).toBe(true);
@@ -64,6 +64,27 @@ describe("restrictive-practice recovery integrity", () => {
       restored.state.units.find((candidate) => candidate.id === unit.id)?.restrictivePractice?.episodes[0],
     ).toEqual(episode);
   });
+  it("requires the reason for a late end as it does for a late start (5 Dec 2026 audit)", () => {
+    const { state, unit } = fixture();
+    const episode = unit.restrictivePractice!.episodes[0]!;
+    episode.startedAt = episode.recordedAt - 1500;
+    episode.lateStartReason = LATE_POST_DOWNTIME_ENTRY;
+    episode.endedAt = episode.recordedAt - 1470;
+    episode.endRecordedAt = episode.recordedAt;
+    expect(isValidStoredWardFlowState(state), "a late end with no reason").toBe(false);
+    episode.lateEndEntry = { reason: LATE_POST_DOWNTIME_ENTRY, recordedAt: episode.recordedAt };
+    expect(isValidStoredWardFlowState(state)).toBe(true);
+    // A current end carries no reason; one at the 24 hour boundary may carry either.
+    episode.endedAt = episode.recordedAt - 100;
+    expect(isValidStoredWardFlowState(state), "a current end with a reason").toBe(false);
+    delete episode.lateEndEntry;
+    expect(isValidStoredWardFlowState(state)).toBe(true);
+    episode.endedAt = episode.recordedAt - 1440 - 3;
+    expect(isValidStoredWardFlowState(state), "boundary, no reason").toBe(true);
+    episode.lateEndEntry = { reason: LATE_POST_DOWNTIME_ENTRY, recordedAt: episode.recordedAt };
+    expect(isValidStoredWardFlowState(state), "boundary, reason").toBe(true);
+  });
+
   it("refuses duplicate episode IDs, including an ended and open episode sharing an ID", () => {
     const { state, unit, record } = fixture();
     unit.restrictivePractice!.episodes = [{ ...record.episodes[0], endedAt: NOW_ANCHOR - 5 }, record.episodes[0]];

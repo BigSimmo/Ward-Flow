@@ -367,6 +367,10 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-351](#d-351-triage-form-suggestions-removed-for-the-tga-exclusions-5-december-2026)                                                                                   | Triage form suggestions removed for the TGA exclusions                                                        | Active                                           |
 | [D-352](#d-352-twelve-screen-changes-approved-and-handover-ready-renamed-ready-to-move-4-december-2026)                                                                  | Twelve screen changes approved, and "Handover ready" renamed "Ready to move"                                  | Active                                           |
 | [D-353](#d-353-escort-type-everywhere-start-leave-link-opens-once-28-day-triage-value-retired-5-december-2026)                                                           | Escort type everywhere, Start leave link opens once, 28-day triage value retired                              | Active                                           |
+| [D-354](#d-354-legal-form-bug-fixes-from-the-13-november-trace-4-december-2026)                                                                                          | Legal-form bug fixes from the 13 November trace                                                               | Active                                           |
+| [D-355](#d-355-rulings-from-the-audit-of-recent-changes-4-and-5-december-2026)                                                                                           | Rulings from the audit of recent changes                                                                      | Active                                           |
+| [D-356](#d-356-approved-build-queue-items-built-5-december-2026)                                                                                                         | Approved build queue items built                                                                              | Active                                           |
+| [D-357](#d-357-duration-columns-right-align-and-the-archive-plan-grows-5-december-2026)                                                                                  | Duration columns right-align, and the archive plan grows                                                      | Active                                           |
 | [D-358](#d-358-unit-tests-run-in-eight-shards-5-december-2026)                                                                                                           | Unit tests run in eight shards                                                                                | Active                                           |
 
 ---
@@ -3712,7 +3716,40 @@ The next free number is D-351.
 - **28-day value:** "triage follow-up hint after discharge within 28 days" leaves the clinical values register, because PR 1784 removed the hint (D-351). The triage risk chip "Recent discharge (28 days)" is separate and unchanged.
 - Small visible fixes under Josh's 5 December rule (wording, or copying the master design exactly) ship without a mock-up and are shown before and after on the review page.
 
-D-354, D-355, D-356 and D-357 are claimed by open PR #1787.
+## D-354. Legal-form bug fixes from the 13 November trace (4 December 2026)
+
+- **Date:** 4 December 2026, about 7:33 am AWST on 5 December (23:33 UTC). **Decided by:** Josh, on decision cards in the thread "Create the master fix plan".
+- **Same-site moves (K15):** a move inside one hospital skips the transport order check.
+- **Demo code (L1):** only wrong codes are paused. The right code still opens after ten wrong tries from one address.
+- **Forms pack:** the "Referral or order" slot also accepts Form 3B and Form 6A, not 4C (4C belongs to the Transport order slot).
+- **Built without a ruling:** Tools Reset now runs the full clear-down of the device's demo state (K8); Esc closes Record a form and the Tools sheet (A12-08, Record a form was already fixed). Synthetic data only.
+
+## D-355. Rulings from the audit of recent changes (4 and 5 December 2026)
+
+- **Date:** 4 December 2026, 11:30 to 11:40 pm UTC, and 5 December 00:50 UTC. **Decided by:** Josh, on decision cards.
+- **Booking after a lapsed pull ("Allow after a confirm"):** transport can be booked after the pull time limit once a person ticks "I have checked with the receiving ward that the bed is still held". The booking carries that confirmation (`bedStillHeldConfirmed`). Nothing releases the bed on its own (D-336 stands).
+- **Suburb wording ("Reword"):** the referral drawer says "From suburb …", a lookup, not advice.
+- **Also yes:** a referral with no risk answer is refused with a plain "tick the risks and send it again" prompt; a flagged person in transit stays pinned under Act now; "Needs a decision" counts 72 hours from the referral time until a ward answers, and triage does not stop it; a 5-minute tolerance applies at the 24-hour late-entry boundary (D-345 unchanged), and a late seclusion or restraint end needs its reason on load as a late start does; the chase-by day is checked only when it changes; a refused Withdraw acceptance shows its reason; the CTO end box clears after Record CTO; "Extend pull" and "Record booking" are the only names for those actions; Statistics headroom counts ready beds only, and Compare says "Wards well above average occupancy"; the ward card is "Movements"; the pull sheet uses the word-list risk phrases; "Still in ED" is "Waiting in ED" in the Ward tool messages; the movement link no longer sends `taskAction=refer`.
+- **CTO follow-up ("Keep one window"):** the single signed 7-day follow-up window stays for everyone. Being on a CTO adds checklist items only.
+- **26 November rulings ("Accept all three as built"):** unknown urgency sends as "Not recorded" after a confirm screen; the weekend "Reviewed" mark means this desk looked this weekend; a full referral needs an explicit risk answer. No build. Synthetic data only.
+
+## D-356. Approved build queue items built (5 December 2026)
+
+- **Date:** 5 December 2026. **Decided by:** Josh, on decision cards in the thread "Create the master fix plan" (5 December, 22:56 to 23:32 UTC on 4 December).
+- **Alerts (L17-5):** a desk is pushed a red row that newly enters its place, even if the row was already red elsewhere, and giving cover pushes the covered ward's red rows to the covering desk at once. Only the new rows are sent.
+- **Reliability (top 10 of the 27 lower items):** refusals in plain words; a read notice stays as "Withdrawn" after Undo; crash screens warn that reloading may lose unsaved work; undone overrides leave Today's review; Undo toasts say a sent phone alert cannot be recalled; the paused Live chip shows when it was paused; a clear message when a save cannot keep its reload copy. Two (Leave site prompt, settings clear failure) were already built. The other 17 are dropped.
+- **G6 and G15:** beds ready reads "Unknown" when no wards have loaded; invented phone numbers carry a "Sample" tag.
+- **Statistics:** one bed-state colour set across all charts. The capacity alert line was already fixed at 85%.
+- **Attachments:** a chosen file is checked by its first bytes (PDF, PNG or JPEG), limited to 2 MB, and can be previewed before it is kept.
+- **Removed:** `clamp-text`, `row-link` and `ward-bed-count-marker` with their tests; the Ward page Refer link's unused category.
+- **Also built:** the 19 November wording and time-hint leftovers, the Capacity pill overlap, MECH-10 (Undo pull survives a reload) and MECH-11 pull-side time check, a waiting request seeded on the Example ward, Josh named as hazard log holder (D-347), and resilience and admin smalls (act-now desktop notices stay and show a count only, left-by-11:00 and dates-met counts, the last-24-hours strip on the bed meeting agenda, "Not saved yet", training "this tab only", trainer guide and quick cards). Synthetic data only.
+- **Long-stay figures ("Keep 24 h, 21 days, 3 roles", 5 December 2026, 11:37 am AWST):** Josh confirmed the clinical practice audit's figures for the new prompts: a passed expected date counts as no plan after 24 hours (17d); long stays band at 21 days (22a); a stay past the 72-hour point is escalated to the Bed manager, Executive or Coordinator (22d). Prompts only, never a block. He also approved recording the four ClampText and RowLink test cases removed with that dead code in `diff-integrity.json`.
+
+## D-357. Duration columns right-align, and the archive plan grows (5 December 2026)
+
+- **Date:** 5 December 2026, about 9:35 am AWST (01:35 UTC). **Decided by:** Josh, on two decision cards.
+- **Alignment:** duration columns right-align on every screen (Delays Waited and Last update, Handover Waiting, Referrals Waited), as Patients already did.
+- **Archive plan:** the snapshot archive also moves departed stays and patients out of the live snapshot. At synthetic base-case volumes the live world passes the 8 MiB limit in about 10 months (9.9 MiB at one year, 28 at three, 45 at five). The build stays parked until before real data.
 
 ## D-358. Unit tests run in eight shards (5 December 2026)
 

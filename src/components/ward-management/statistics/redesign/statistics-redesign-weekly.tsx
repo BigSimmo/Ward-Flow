@@ -14,6 +14,7 @@ import type { PilotFigures } from "@/components/ward-management/reports/pilot-me
 import { countInSentence, PeopleNotListed } from "@/components/ward-management/statistics/statistics-small-numbers";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { READMISSION_WINDOW_DAYS } from "@/components/ward-management/ward-readmission";
+import { splitDuration } from "@/components/ward-management/ward-clock";
 
 import {
   Bars,
@@ -81,6 +82,8 @@ export type WeeklyBodyProps = {
   printLines: ReactNode;
   /** Feature 29: arrivals in the week carrying the 28 day readmission flag. Operational desks only. */
   readmissions?: { arrivals: number; readmitted: number };
+  /** 42a: beds marked ready in the week, from leaving to ready. Operational desks only. */
+  turnaround?: { count: number; typicalMinutes: number | null; longestMinutes: number | null };
   /** Feature 42: the delayed discharge grid, under the week's pressure figures. Operational desks only. */
   heatmap?: ReactNode;
   /** Item 5: the "Delayed bed days by reason" card, operational view only. */
@@ -178,6 +181,20 @@ export function WeeklyBody(props: WeeklyBodyProps) {
             sub: `of ${plural(props.readmissions.arrivals, "stay", "stays")} started in the week`,
             value: props.readmissions.readmitted,
             testId: "ward-weekly-readmitted",
+          },
+        ]
+      : []),
+    ...(props.turnaround && props.turnaround.typicalMinutes !== null
+      ? [
+          {
+            name: "Bed ready after the person left",
+            sub: `typical · ${plural(props.turnaround.count, "bed", "beds")} marked ready${
+              props.turnaround.longestMinutes === null
+                ? ""
+                : ` · longest ${splitDuration(props.turnaround.longestMinutes)}`
+            }`,
+            value: splitDuration(props.turnaround.typicalMinutes),
+            testId: "ward-weekly-bed-turnaround",
           },
         ]
       : []),

@@ -1,10 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { LongStaySummary } from "@/components/ward-management/handover/long-stay-summary";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
-import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
+import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { longStaySummaries } from "@/components/ward-management/ward-stranded";
 
 const seeded = seedWardFlowState();
@@ -64,7 +65,10 @@ describe("Top 25 item 20: long stay and delayed discharge summary", () => {
     const onTrack: Admission = { ...planned, id: "ADM-ONTRACK", expectedDischargeAt: now + day };
     const summaries = longStaySummaries([planned, onTrack], now, []);
     expect(summaries.map((summary) => summary.flag.admissionId)).toEqual(["ADM-PLANNED"]);
-    expect(summaries[0]!.flag.reasons).toEqual([]);
+    // 17d: 78 hours past the date, so the passed date is no plan; before 24 hours it carries no reason.
+    expect(summaries[0]!.flag.reasons).toEqual(["date-passed"]);
+    const justPast: Admission = { ...waiting, id: "ADM-JUST", blockReason: null, expectedDischargeAt: now - 60 };
+    expect(longStaySummaries([justPast], now, [])[0]!.flag.reasons).toEqual([]);
     expect(summaries[0]!.escalationReached).toBe(true);
   });
 
@@ -83,5 +87,79 @@ describe("Top 25 item 20: long stay and delayed discharge summary", () => {
     expect(within(card).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("Escalation point reached")).toBeTruthy();
     expect(screen.getByText(/once one is recorded/)).toBeTruthy();
+  });
+});
+
+describe("22d: one tap records a delayed discharge escalated to a role", () => {
+  it("offers three roles, and a tap hands back the stay and the role", () => {
+    const taps: string[] = [];
+    render(
+      <LongStaySummary
+        admissions={[waiting]}
+        bedReleases={[]}
+        now={now}
+        nameFor={() => "Person"}
+        wardFor={() => "Test ward"}
+        onEscalate={(admission, to) => taps.push(`${admission.id}:${to}`)}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Bed manager" }));
+    expect(taps).toEqual(["ADM-WAIT:bed_manager"]);
+    expect(screen.getAllByRole("button")).toHaveLength(3);
+  });
+
+  it("shows who it went to once recorded, and no buttons", () => {
+    const done: Admission = { ...waiting, stayEscalations: [{ at: now - 30, by: "ward", to: "executive" }] };
+    render(
+      <LongStaySummary
+        admissions={[done]}
+        bedReleases={[]}
+        now={now}
+        nameFor={() => "Person"}
+        wardFor={() => "Test ward"}
+        onEscalate={() => {}}
+      />,
+    );
+    expect(screen.getByTestId("ward-long-stay-escalated-ADM-WAIT")).toHaveTextContent("Escalated to executive");
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("offers nothing to a desk that may not record it", () => {
+    render(
+      <LongStaySummary admissions={[waiting]} bedReleases={[]} now={now} nameFor={() => "P"} wardFor={() => "W"} />,
+    );
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("the engine records it once per expected date, only past the escalation point, and refuses other wards", () => {
+    let state = seedWardFlowState();
+    const stay = state.admissions.find((admission) => admission.state === "occupied")!;
+    const event = (changes: Record<string, unknown>) =>
+      ({
+        type: "MARK_STAY_ESCALATED",
+        role: "coordinator",
+        now,
+        admissionId: stay.id,
+        escalatedTo: "bed_manager",
+        ...changes,
+      }) as WardFlowEvent;
+    state = {
+      ...state,
+      admissions: state.admissions.map((a) =>
+        a.id === stay.id ? { ...a, expectedDischargeAt: now - (escalateHours + 6) * 60 } : a,
+      ),
+    };
+    const before = state.rejections.length;
+    const early = wardFlowReducer(state, event({ now: now - (escalateHours + 6) * 60 + 10 }));
+    expect(early.rejections.length).toBe(before + 1);
+    const wrongWard = wardFlowReducer(state, event({ role: "ward", actingUnitId: "not-this-ward" }));
+    expect(wrongWard.rejections.length).toBe(before + 1);
+    const recorded = wardFlowReducer(state, event({}));
+    expect(recorded.rejections.length).toBe(before);
+    expect(recorded.admissions.find((a) => a.id === stay.id)!.stayEscalations).toEqual([
+      { at: now, by: "coordinator", to: "bed_manager" },
+    ]);
+    const twice = wardFlowReducer(recorded, event({ now: now + 5 }));
+    expect(twice.rejections.length).toBe(before + 1);
   });
 });

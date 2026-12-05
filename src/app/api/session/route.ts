@@ -103,8 +103,7 @@ export async function POST(request: NextRequest) {
     if (process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true") return answer(400, "Sign in with your account.");
     const address = edgeAddress(request.headers);
     const reserved = reserveDemoTry(address, now);
-    if (!reserved) return answer(429, "Too many tries. Wait 10 minutes, then try again.");
-    // The code is checked before the cap across all addresses, so the right code still opens the door.
+    // The code is checked before any limit applies, so the right code still opens the door (L1).
     if (!(await demoCodeMatches(body.demoCode))) {
       if (reserved.overCap) return answer(429, "Too many tries. Wait 10 minutes, then try again.");
       return answer(401, "That demo code is not right. Check it and try again.");

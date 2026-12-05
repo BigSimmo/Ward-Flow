@@ -22,6 +22,8 @@ export function drawerFootStatus(f: {
   itemsTotal: number;
   /** FORM-REF: gaps that warn in Before you send and never stop Send. */
   warningCount: number;
+  /** Something is typed that no one else can see yet (a draft lives in this tab only). */
+  dirty?: boolean;
 }): { tone: WfTone; first: string; second: string; alert?: boolean } {
   if (f.view === "inbox") {
     return {
@@ -61,13 +63,15 @@ export function drawerFootStatus(f: {
       second,
     };
   }
+  const progress =
+    f.itemsLeft > 0 ? "" : f.warningCount ? `All required items in · ${f.warningCount} not recorded` : "All items in";
   return {
     tone: f.itemsLeft ? "neutral" : f.warningCount ? "warning" : "success",
     // Audit 11 Oct 2026: the same unit as Ready to send, so "4 of 9" and this line agree.
     // Audit three #40: while items are still needed the stepper and the checklist say how many, so
-    // the foot names only who it goes to.
-    first:
-      f.itemsLeft > 0 ? "" : f.warningCount ? `All required items in · ${f.warningCount} not recorded` : "All items in",
+    // the foot names only who it goes to. D-339 smalls (55): half-typed work says "Not saved yet",
+    // because it stays in this tab and does not follow the person to another device.
+    first: [progress, f.dirty ? "Not saved yet" : ""].filter(Boolean).join(" · "),
     second,
   };
 }

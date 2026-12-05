@@ -54,7 +54,7 @@ async function showWorkedExamples(page: Page): Promise<void> {
   await expect(sheet).toBeVisible();
   await sheet.getByRole("button", { name: /Open demo controls$/u }).click();
   const toggle = sheet
-    .getByRole("region", { name: "Scenario and clock" })
+    .getByRole("region", { name: "Demo controls", exact: true })
     .getByTestId("ward-tools-demo-worked-examples-toggle");
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await toggle.click();

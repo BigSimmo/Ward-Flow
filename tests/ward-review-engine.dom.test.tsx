@@ -140,7 +140,9 @@ describe("review caller regressions", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /^More$/ }).at(-1)!);
     fireEvent.click(screen.getByRole("menuitem", { name: /^Raise ward referral/ }));
     expect(routing.dispatch.mock.calls.filter(([event]) => event.type === "RECEIVE_REFERRAL")).toEqual([]);
-    expect(routing.push).toHaveBeenCalledWith(expect.stringMatching(/^\/bedchart\/referrals\/new\?category=ward/));
+    expect(routing.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/bedchart\/referrals\/new\?(patientId=[^&]+&)?site=/),
+    );
   });
   it("opens the operational board and holds an accepted any-ward arm without reaccepting it", () => {
     routing.query = "tab=board";

@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, ChevronDown, Inbox } from "lucide-react";
@@ -203,7 +204,9 @@ export function ToolFeed({ onNavigate }: { onNavigate: () => void }) {
         return;
       }
       if (mounted.current)
-        setStatus(`Not recorded: ${result?.message ?? "the save is not confirmed"}. The message still waits.`);
+        setStatus(
+          `Not recorded: ${result?.message ? refusalReasonText(result.message) : "the save is not confirmed"}. The message still waits.`,
+        );
       if (awaitConfirmation && result?.status === "failed" && result.confirmation) {
         void result.confirmation.then(
           (confirmed) => (confirmed.commandId === result.commandId ? answer(confirmed, false) : notConfirmed()),

@@ -196,6 +196,16 @@ type SheetRow = {
  * Redesign (approved by Josh, 31 Oct 2026): on screen one table shows at a time, chosen by tabs; the
  * print copy still holds all four. Service rows read as group headers and ready counts are marked green.
  */
+/**
+ * D-346 (5 Dec 2026 audit): "Tap a ward to see who is in each bed" is said only when every ward on
+ * the list has a bed list. A mixed list says which wards do, never promising a list that is not there.
+ */
+export function bedHintFor(wards: readonly { bedList?: readonly unknown[] }[]): string {
+  return wards.every((ward) => (ward.bedList?.length ?? 0) > 0)
+    ? "Tap a ward to see who is in each bed."
+    : "Tap a ward to see its counts. Wards with a bed list also show who is in each bed.";
+}
+
 export function DowntimePackScreen() {
   const zone = useClockZoneLabel();
   const now = useWardFlowClock();
@@ -1052,7 +1062,7 @@ export function DowntimePackScreen() {
             ) : null}
             {shownSection === "beds" && bedRows.length > 0 ? (
               <p className={styles.phoneNote} data-testid="ward-downtime-phone-bed-hint">
-                Tap a ward to see who is in each bed.
+                {bedHintFor(groups.flatMap((group) => group.wards))}
               </p>
             ) : null}
             {shownSection === "ed" && edPopulation ? <p className={styles.phoneNote}>{edPopulation}</p> : null}

@@ -1,6 +1,6 @@
 import { numberedBedPlacementRefusal } from "./ward-bed-numbers";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
-import { RISK_ANSWER_NEEDED } from "./referral-risk-flags";
+import { RISK_ANSWER_REFUSED } from "./referral-risk-flags";
 import { referralIntakeError, referrerPhoneError } from "./referrals/referral-submission";
 import { alternativeListPosition, alternativesConsideredError } from "./referrals/referral-alternatives";
 import { type AuditDecision } from "./ward-audit";
@@ -694,7 +694,7 @@ export function reduceReferralAnswerEvent(
           return reject(state, event, "RECEIVE_REFERRAL alternatives to admission belong to a ward bed request");
       }
       if (event.intake !== undefined && event.intake.riskFlags.length === 0 && event.intake.noKnownRisks !== true) {
-        return reject(state, event, `RECEIVE_REFERRAL: ${RISK_ANSWER_NEEDED}`);
+        return reject(state, event, `RECEIVE_REFERRAL: ${RISK_ANSWER_REFUSED}`);
       }
       const sequence = state.frontDoorReferralSequence + 1;
       const created: Referral = {
@@ -1395,10 +1395,6 @@ export function reduceReferralAnswerEvent(
     }
 
     /**
-     * The coordinator undoes a ward's "yes" (rulings E and F). See `WITHDRAW_ACCEPTANCE` in
-     * `ward-flow-events.ts`.
-     */
-    /**
      * D-334 (Josh, 2 Dec 2026): the coordinator takes back a ward's "yes" on a referral that has no
      * bed journey (a ward-to-ward transfer, for example), after the 5-minute Undo has run out. The
      * answer goes back to waiting and a bed held for it is released in the same act. A referral
@@ -1468,6 +1464,10 @@ export function reduceReferralAnswerEvent(
       return appendNotices(next, notices);
     }
 
+    /**
+     * The coordinator undoes a ward's "yes" (rulings E and F). See `WITHDRAW_ACCEPTANCE` in
+     * `ward-flow-events.ts`.
+     */
     case "WITHDRAW_ACCEPTANCE": {
       const movement = findMovement(state, event.movementId);
       if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);

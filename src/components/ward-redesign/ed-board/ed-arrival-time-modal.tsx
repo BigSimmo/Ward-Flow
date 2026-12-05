@@ -7,6 +7,7 @@
 // until a button is pressed (D-71), and a button that lands past midnight sets the day to Tomorrow.
 // Everything else is today's file.
 
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useEffect, useId, useRef, useState } from "react";
 import { CircleAlert, Clock, ShieldCheck, X } from "lucide-react";
 import {
@@ -135,7 +136,7 @@ function ArrivalTimeModalContent({ isOpen, onClose, movement, role = "coordinato
       pending.current = false;
       setSaving(false);
       if (outcome?.status === "accepted" && (outcome.isCurrent?.() ?? true)) onClose();
-      else setSaveError(outcome?.message ?? SAVE_NOT_CONFIRMED);
+      else setSaveError(outcome?.message ? refusalReasonText(outcome.message) : SAVE_NOT_CONFIRMED);
     };
     try {
       const result = dispatch({

@@ -70,6 +70,8 @@ export const SAVE_PROBLEMS = {
   ],
   /** The shared workspace cannot be reached, so changes are switched off. */
   connectionUnavailable: ["Connection unavailable, so changes are switched off.", "Press Retry, or check the network."],
+  /** R10: the save could not write its reload record, so it was never sent. */
+  recoveryNotRecorded: unsent("This browser could not keep a safe copy for reload"),
   /** A queued action dropped because an earlier one was refused or lost. */
   queuedCancelled: unsent("This queued action was cancelled"),
   /** A queued action dropped because the board could not be read back. */

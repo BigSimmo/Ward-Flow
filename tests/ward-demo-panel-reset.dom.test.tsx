@@ -233,4 +233,39 @@ describe("Demo clock Pause", () => {
     expect(within(panel()).getByTestId("ward-tools-demo-pause")).toHaveTextContent("Pause");
     expect(within(panel()).queryByTestId("ward-tools-demo-paused")).toBeNull();
   });
+
+  it("K8: runs the provider's full clear-down before the reset on this device's own demo", () => {
+    const clear = vi.fn();
+    function Spy({ children }: { children: ReactNode }) {
+      const value = useWardFlow();
+      return <WardFlowOverride value={{ ...value, clearDemoDeviceState: clear }}>{children}</WardFlowOverride>;
+    }
+    renderPanel((child) => <Spy>{child}</Spy>);
+    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    expect(clear).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset demo" }));
+    expect(clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("K8: leaves the clear-down to the server on the shared workspace", () => {
+    const clear = vi.fn();
+    function Shared({ children }: { children: ReactNode }) {
+      const value = useWardFlow();
+      return (
+        <WardFlowOverride
+          value={{
+            ...value,
+            clearDemoDeviceState: clear,
+            shared: { status: "ready", error: null, ...value.shared, enabled: true },
+          }}
+        >
+          {children}
+        </WardFlowOverride>
+      );
+    }
+    renderPanel((child) => <Shared>{child}</Shared>);
+    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset demo" }));
+    expect(clear).not.toHaveBeenCalled();
+  });
 });

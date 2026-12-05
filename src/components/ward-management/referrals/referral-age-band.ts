@@ -29,3 +29,19 @@ export function referralAgeBand(
   if (age >= OLDER_ADULT_AGE_BAND_FROM_YEARS) return { band: "Older adult" };
   return age <= YOUTH_SERVICE_NOTE_UP_TO_YEARS ? { band: "Adult", note: YOUTH_UP_TO_24_NOTE } : { band: "Adult" };
 }
+
+/**
+ * 24d (Josh approved 4 Dec 2026): the age beside the chosen band, and a plain warning when the
+ * chosen band is not the one the date of birth gives. A prompt only: the band stays editable and
+ * age never blocks. Null when the record holds no usable date of birth.
+ */
+export function ageBandCheck(
+  dateOfBirth: string | undefined,
+  demoDay: Date,
+  chosen: Cohort | "",
+): { age: number; recordBand: Cohort; mismatch: boolean } | null {
+  const opening = referralAgeBand(dateOfBirth, demoDay);
+  if (!opening) return null;
+  const age = patientAgeYears({ dateOfBirth: dateOfBirth ?? "" }, demoDay);
+  return { age, recordBand: opening.band, mismatch: chosen !== "" && chosen !== opening.band };
+}
