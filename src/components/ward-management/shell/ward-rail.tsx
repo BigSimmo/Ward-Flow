@@ -733,11 +733,20 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
               <span className={styles.shiftSub}>
                 {personaName} · {currentPersona.role}
               </span>
+              {/* P32: one fixed slot, so the rail rows below never move between pages. It names the desk
+                  being viewed, or else how far through the shift it is. */}
               {viewing ? (
                 <span className={styles.shiftViewing} data-testid="ward-rail-viewing-desk">
                   {viewing}
                 </span>
-              ) : null}
+              ) : (
+                <span className={styles.shiftSlot} data-testid="ward-rail-shift-progress">
+                  {shiftProgress.percent}% through the shift
+                  <span className={styles.shiftTrack} aria-hidden="true">
+                    <span className={styles.shiftTrackFill} style={{ width: `${shiftProgress.percent}%` }} />
+                  </span>
+                </span>
+              )}
             </span>
           </div>
           {/* A7 (overall review, 20 Oct 2026): the demo clock shows in the top bar only

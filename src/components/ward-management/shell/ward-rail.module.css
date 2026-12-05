@@ -384,11 +384,41 @@
 
 /* Overall review (20 Oct 2026): a desk page opened by its link says whose desk it is and as whom
    it is viewed, so the person above is not mistaken for that desk's own staff. */
+.shiftViewing,
+.shiftSlot {
+  display: block;
+  /* P32: the slot is always two lines tall ("Viewing RPH ED as Bed coordinator" wraps to two),
+     so the card keeps one height and the rows below stay put. */
+  min-height: calc(2 * var(--wf-lh-11));
+}
+
 .shiftViewing {
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
   font-weight: 600;
   line-height: var(--wf-lh-11);
+}
+
+.shiftSlot {
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-11);
+}
+
+.shiftTrack {
+  display: block;
+  height: 0.25rem;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--wf-accent-tint);
+}
+
+.shiftTrackFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wf-accent-ink);
 }
 
 .shiftTimerLink {
