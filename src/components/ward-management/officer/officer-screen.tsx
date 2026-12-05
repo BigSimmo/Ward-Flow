@@ -1224,7 +1224,11 @@ export function OfficerScreen() {
                                     {officerListPatientName(movement)}
                                   </strong>
                                   {isPhone && transport.escortRequired ? (
-                                    <ShieldCheck size={14} className={styles.phEscort} aria-label="Escort required" />
+                                    <ShieldCheck
+                                      size={14}
+                                      className={styles.phEscort}
+                                      aria-label={escortText(transport)}
+                                    />
                                   ) : null}
                                   <span className={styles.jobUmrn}>{umrnFor(movement)}</span>
                                 </button>

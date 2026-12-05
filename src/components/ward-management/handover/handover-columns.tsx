@@ -18,6 +18,7 @@ import {
   nextStep,
   obsLong,
   obsShort,
+  handoverEscortWords,
   handoverStatusLabel,
   type HandoverRow,
 } from "./handover-model";
@@ -253,13 +254,12 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
     cell: (row) =>
       row.transport ? (
         <span className={styles.trunc}>
-          {row.transport.leg ?? "Booked"}, {row.transport.escort ? "escort" : "no escort"}
+          {row.transport.leg ?? "Booked"}, {handoverEscortWords(row.transport)}
         </span>
       ) : (
         <span className={styles.off}>Not booked</span>
       ),
-    paper: (row) =>
-      row.transport ? `${row.transport.leg ?? "Booked"}, ${row.transport.escort ? "escort" : "no escort"}` : "",
+    paper: (row) => (row.transport ? `${row.transport.leg ?? "Booked"}, ${handoverEscortWords(row.transport)}` : ""),
   },
 ];
 

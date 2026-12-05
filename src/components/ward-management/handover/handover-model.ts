@@ -37,6 +37,7 @@ import type {
   Unit,
 } from "@/components/ward-management/ward-model";
 import { bedIsOccupied, daysInBed, type Admission } from "@/components/ward-management/ward-admissions";
+import { escortText, type EscortType } from "@/components/ward-management/ward-model-movement-parts";
 import { edById } from "@/components/ward-management/ward-sites";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
@@ -210,6 +211,14 @@ export const HANDOVER_ME = "Bed coordinator";
 /** Urgent first; otherwise "Constant" for a level that takes observation staff (fix plan item 10). */
 export type HandoverObs = "Standard" | "Urgent" | "Constant";
 
+/** The escort in the Transport cell: "nurse escort" with its type, "escort" for an old booking, "no escort". */
+export function handoverEscortWords(transport: { escort: boolean; escortType?: EscortType }): string {
+  if (!transport.escort) return "no escort";
+  return transport.escortType === undefined
+    ? "escort"
+    : escortText({ escortRequired: true, escortType: transport.escortType }).toLowerCase();
+}
+
 export type HandoverRow = {
   movement: Movement;
   id: string;
@@ -249,7 +258,7 @@ export type HandoverRow = {
   asked: { unitId: string; name: string }[];
   declines: { unitId: string; name: string; reason: string; at: Instant }[];
   pullExpiresAt?: Instant;
-  transport?: { provider: string; escort: boolean; leg?: string };
+  transport?: { provider: string; escort: boolean; escortType?: EscortType; leg?: string };
   escalated: boolean;
   urgent: boolean;
   eta?: Instant;
@@ -361,6 +370,7 @@ export function toHandoverRow(
         ? {
             provider: movement.transport.provider,
             escort: movement.transport.escortRequired,
+            escortType: movement.transport.escortType,
             leg: "Stopped",
           }
         : movement.transport === undefined || leg === "Cancelled"
@@ -368,6 +378,7 @@ export function toHandoverRow(
           : {
               provider: movement.transport.provider,
               escort: movement.transport.escortRequired,
+              escortType: movement.transport.escortType,
               leg: movement.transport.cancelledAt !== undefined ? "Stopped" : leg,
             },
     escalated: movement.escalation !== undefined,

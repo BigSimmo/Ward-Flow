@@ -366,6 +366,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-350](#d-350-wording-fixes-approved-and-the-rollback-check-fix-4-december-2026)                                                                                        | Wording fixes approved, and the rollback check fix                                                            | Active                                           |
 | [D-351](#d-351-triage-form-suggestions-removed-for-the-tga-exclusions-5-december-2026)                                                                                   | Triage form suggestions removed for the TGA exclusions                                                        | Active                                           |
 | [D-352](#d-352-twelve-screen-changes-approved-and-handover-ready-renamed-ready-to-move-4-december-2026)                                                                  | Twelve screen changes approved, and "Handover ready" renamed "Ready to move"                                  | Active                                           |
+| [D-353](#d-353-escort-type-everywhere-start-leave-link-opens-once-28-day-triage-value-retired-5-december-2026)                                                           | Escort type everywhere, Start leave link opens once, 28-day triage value retired                              | Active                                           |
 
 ---
 
@@ -3702,7 +3703,13 @@ The next free number is D-351.
 - **Twelve screen changes ("Approve all"):** an ED row that every ward has declined says "Coordinator deciding" once and moves Refer to a ward into the row menu (item 5, L11-4); the coordinator shortlist names a bed stuck being made ready past the ward's cleaning reminder, in plain text (item 12); the referral card's To check list shows one-to-one nursing against staffed, as a fact that never blocks (item 13); a full ward's wait list shows the person's place, "next in line" or "N ahead" (item 16); the ED drawer says who was asked and who has not answered, and leaves out an unknown asked time (L11-5); the ED row menu is full width and left-aligned at 1280 wide (L11-10); Find a bed opened for a patient sets age group and gender from that patient and never carries legal status over (L11-2, D-309); transport asks which escort is needed rather than yes or no (item 14); recording leave asks whether the carer was told (item 15); leave can start from the bed drawer (L11-3); a browser too old to run BedChart says so plainly; and the offline banner in the local demo leaves out other people's changes (MECH-14).
 - **Rename ("Yes, rename everywhere"):** the stage "Handover ready" is now "Ready to move" in every label, button, message, help page and glossary entry. Stored values and event names (`handover_ready`, `HANDOVER_READY`) are unchanged, so saved records still read. Synthetic data only.
 
-The next free number is D-353.
+## D-353. Escort type everywhere, Start leave link opens once, 28-day triage value retired (5 December 2026)
+
+- **Date:** 4 December 2026, about 23:30 UTC (7:30 am AWST on 5 December). **Decided by:** Josh, on the recent-changes audit cards ("escort type everywhere YES", "Start leave re-open fix YES") and the PR 1784 audit row (retire the value with the hint).
+- **Escort type:** wherever a booked escort shows (Handover transport column, panel and paper copy, ED timeline, Movements note, workspace chip, people sheet, Officer icon names) it names the type chosen at booking, such as "nurse and security escort". Old bookings with no type still read "escort" or "Escort required". The out-of-area return plan stores only yes or no, so it says "Escort required · type chosen when the booking is recorded"; no new clinical field was added.
+- **Start leave link:** the Patient page opens Start leave once from `?leave=1`, then removes the parameter, so a return visit no longer re-opens the form.
+- **28-day value:** "triage follow-up hint after discharge within 28 days" leaves the clinical values register, because PR 1784 removed the hint (D-351). The triage risk chip "Recent discharge (28 days)" is separate and unchanged.
+- Small visible fixes under Josh's 5 December rule (wording, or copying the master design exactly) ship without a mock-up and are shown before and after on the review page.
 
 ## D-357. Legal-form bug fixes from the 13 November trace (4 December 2026)
 
