@@ -50,6 +50,7 @@ import { useEnteredLateField } from "@/components/ward-management/ward-entered-l
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { arrivalGaps } from "@/components/ward-management/ward-transport-checks";
 import type { TransportExceptionReason } from "@/components/ward-management/ward-model";
+import { overnightLeaveCount, overnightLeaveNote } from "@/components/ward-management/ward-model-leave";
 import {
   FLOW_TABS,
   boardArrivalAllowed,
@@ -849,6 +850,7 @@ export function WardBoard({
       key: "onLeave",
       label: CAPACITY_FIGURE_LABELS.onLeave,
       value: dayLists.onLeave.length,
+      note: overnightLeaveNote(overnightLeaveCount(dayLists.onLeave)),
       rows: stayRows(leaveStays(dayLists.onLeave)),
     },
   ];

@@ -14,7 +14,8 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import { readyBedsNow, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { edWaitStep, type EdWaitStep } from "@/components/ward-management/ward-ed-wait-steps";
-import type { BedRelease, Movement, Referral, Site, Unit } from "@/components/ward-management/ward-model";
+import type { BedRelease, LeaveBed, Movement, Referral, Site, Unit } from "@/components/ward-management/ward-model";
+import { overnightLeaveCount } from "@/components/ward-management/ward-model-leave";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model-vocabulary";
 import {
   ED_ELEVATED_PRESSURE_WAIT_MINUTES,
@@ -81,6 +82,25 @@ export function nightReadyBeds(
     wards,
     wardsWithNone: rows.length - wards.length,
   };
+}
+
+export type NightLeave = {
+  /** People on approved leave, as Home's "On leave" counts them (absent without leave is not leave). */
+  total: number;
+  /** Of those, the ones whose leave is Overnight (Josh, 5 Dec 2026). */
+  overnight: number;
+};
+
+/**
+ * On leave tonight: the held beds of approved leave in the chosen service (all wards when none), split
+ * Day and Overnight. The same list `capacityBreakdown` counts as `onLeave`; nothing is counted twice.
+ */
+export function nightLeave(units: readonly Unit[], leaveBeds: readonly LeaveBed[], service: string | null): NightLeave {
+  const inScope = new Set(
+    units.filter((unit) => service === null || unitHealthService(unit) === service).map((unit) => unit.id),
+  );
+  const onLeave = leaveBeds.filter((bed) => inScope.has(bed.unitId) && !bed.absentWithoutLeave);
+  return { total: onLeave.length, overnight: overnightLeaveCount(onLeave) };
 }
 
 /**

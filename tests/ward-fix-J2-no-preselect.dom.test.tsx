@@ -51,7 +51,7 @@ describe("A9-15: Start leave starts empty", () => {
     fireEvent.click(within(card).getByRole("button", { name: "Medical trip" }));
     fireEvent.click(within(card).getByRole("button", { name: "Record leave" }));
     // Item 15: the carer tick is last, unticked unless the nurse ticks it.
-    expect(onRecordLeave).toHaveBeenCalledWith(expect.any(Number), "medical_trip", undefined, false);
+    expect(onRecordLeave).toHaveBeenCalledWith(expect.any(Number), "medical_trip", undefined, false, "overnight");
   });
 
   it("does not say a return time was typed, since it may be chosen from a list", () => {
@@ -86,5 +86,25 @@ describe("A9-09: the fit to travel card says only what the app does", () => {
     const cell = status.cells.find((candidate) => candidate.key === "clearance")!;
     expect(cell.value).toBe("Not recorded");
     expect(cell.sub).toBe("Not yet stated by the treating team");
+  });
+
+  it("sets Day or Overnight from the return time, and keeps the nurse's own choice", () => {
+    const { card, onRecordLeave } = renderLeave();
+    const span = within(card).getByRole("radiogroup", { name: "Length of leave" });
+    const pressed = () =>
+      within(span)
+        .getAllByRole("radio")
+        .find((radio) => radio.getAttribute("aria-checked") === "true")?.textContent;
+    expect(pressed()).toBe("Day leave");
+    // Tomorrow is a later day, so Overnight is chosen for the nurse.
+    fireEvent.change(within(card).getByLabelText("Day"), { target: { value: "1" } });
+    fireEvent.change(within(card).getByLabelText("Expected back time"), { target: { value: "09:30" } });
+    expect(pressed()).toBe("Overnight");
+    // Choosing Day sticks, even though the return is tomorrow.
+    fireEvent.click(within(span).getByRole("radio", { name: "Day leave" }));
+    expect(pressed()).toBe("Day leave");
+    fireEvent.click(within(card).getByRole("button", { name: "Off-ward leave" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Record leave" }));
+    expect(onRecordLeave).toHaveBeenCalledWith(expect.any(Number), "off_ward", undefined, false, "day");
   });
 });
