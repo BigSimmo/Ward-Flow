@@ -1617,6 +1617,16 @@ test.describe("@mockup Role switcher — the loop", () => {
       await expect(page.getByTestId("ward-coordinator")).toBeVisible({ timeout: 15_000 });
       await page.waitForLoadState("networkidle");
       const shortlist = page.getByRole("complementary", { name: "Placement", exact: true });
+      // The coordinator reopens Placement for the last selected patient on return (see the walk
+      // above); close it first, or its drawer covers the rail link pickQueueRow needs.
+      const reopened = await shortlist
+        .waitFor({ state: "visible", timeout: 3_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (reopened) {
+        await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+        await expect(shortlist).toHaveCount(0);
+      }
       await pickQueueRow(homeFlowCard(page), "WF-315");
       await openShortlistSections(shortlist);
       await shortlist.getByTestId(`ward-shortlist-candidate-${unitId}`).click();

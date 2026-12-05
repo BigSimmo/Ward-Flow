@@ -314,7 +314,7 @@ async function startBackend({ databaseUrl, authOrigin, appOrigin, engineUrl }) {
     WARD_SUPABASE_URL: SUPABASE_ORIGIN,
     WARD_SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
   });
-  const store = await createBackend(config, {
+  const backendParts = await createBackend(config, {
     // The portable pool insists on TLS; a throwaway loopback cluster has none. The runtime-role
     // check is the real one.
     database: {
@@ -333,12 +333,14 @@ async function startBackend({ databaseUrl, authOrigin, appOrigin, engineUrl }) {
     },
     engine: () => import(engineUrl).then(pinnedClockEngine),
   });
+  const store = backendParts;
+  const shared = backendParts.sharedStore;
   // Give each role desk its one membership, as the first bootstrap coordinator would.
-  const lead = await store.viewer(accounts[0].id, { bootstrap: true });
+  const lead = await shared.viewer(accounts[0].id, { bootstrap: true });
   // The first read creates the workspace the memberships belong to.
-  await store.read(accounts[0].id, lead);
+  await shared.read(accounts[0].id, lead);
   for (const desk of ROLE_DESKS) {
-    const granted = await store.grantAccess(lead, {
+    const granted = await shared.grantAccess(lead, {
       actorId: desk.id,
       role: desk.role,
       scope: desk.scope,
