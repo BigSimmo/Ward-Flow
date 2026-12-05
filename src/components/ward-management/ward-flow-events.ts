@@ -28,7 +28,11 @@ import type {
 } from "./ward-model-vocabulary";
 import type { UndoBedMeetingActionEvent } from "./ward-bed-meeting-undo-event-type";
 import type { Tier1UndoEvent } from "./ward-tier1-undo-event-types";
-import type { PatientCollectedEvent, RecordTransportCadEvent } from "./ward-transport-collection-events";
+import type {
+  PatientCollectedEvent,
+  RecordOrderSightedEvent,
+  RecordTransportCadEvent,
+} from "./ward-transport-collection-events";
 import type { MarkTransportCollectedEvent } from "./ward-left-ward";
 import type { ReferralInformationNeed } from "@/components/ward-management/referrals/referral-information-needs";
 import type {
@@ -534,6 +538,7 @@ export type WardFlowEvent =
   | { type: "TRANSPORT_EN_ROUTE"; role: WardFlowRole; now: Instant; movementId: string }
   | PatientCollectedEvent
   | RecordTransportCadEvent
+  | RecordOrderSightedEvent
   | {
       type: "PATIENT_ARRIVED";
       role: WardFlowRole;

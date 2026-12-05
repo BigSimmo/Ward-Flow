@@ -718,6 +718,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     RECORD_ED_MEDICAL_DETERIORATION: false,
     RECORD_MOVEMENT_MEDICAL_CLEARANCE: false,
     UPLOAD_PATIENT_FORM: false,
+    // H-31: records who sighted an uploaded transport order; refuses nobody.
+    RECORD_ORDER_SIGHTED: false,
     RECORD_LEGAL_FORM_WRITTEN: false,
     RECORD_LEGAL_FORM_CODE: false,
     RECORD_ED_PRESENTATION: false,

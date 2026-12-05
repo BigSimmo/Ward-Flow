@@ -563,6 +563,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   RECORD_ED_MEDICAL_DETERIORATION: ["ed", "coordinator"],
   RECORD_MOVEMENT_MEDICAL_CLEARANCE: ["ed", "coordinator"],
   UPLOAD_PATIENT_FORM: ["coordinator", "ed", "ward", "community", "officer"],
+  // H-31 (Josh, 5 Dec 2026, mock-up): whoever may upload the order may record that they sighted it.
+  RECORD_ORDER_SIGHTED: ["coordinator", "ed", "ward", "community", "officer"],
   // WT-03 (Josh, 26 Oct 2026): the ward records the next form for a person admitted to its bed.
   RECORD_LEGAL_FORM_WRITTEN: ["ed", "coordinator", "ward"],
   // Q124 (Josh, 1 Nov 2026): the ED Form dropdown records the form with its written time left blank.

@@ -126,6 +126,8 @@ export const HUMAN_ONLY_TEXT_FIELDS: readonly string[] = [
   "uploadedForms[].formName",
   "uploadedForms[].fileName",
   "secondSignOff.name",
+  // H-31 (5 Dec 2026): who sighted an uploaded transport order, as typed.
+  "uploadedForms[].sighted.name",
   "initials",
   "who",
   "^supportNotifications[].reason",

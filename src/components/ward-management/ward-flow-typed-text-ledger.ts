@@ -27,6 +27,7 @@ type TypedTextEventType =
   | "RECORD_TRANSPORT_CAD"
   | "SET_ARRIVAL_DETAILS"
   | "UPLOAD_PATIENT_FORM"
+  | "RECORD_ORDER_SIGHTED"
   | "DISPATCH_BROADCAST_ALERT"
   | "BOOK_PLANNED_ADMISSION"
   | "RECORD_SUPPORT_NOTIFICATION"
@@ -78,6 +79,8 @@ const NOT_TYPED_KEYS: { readonly [T in TypedTextEventType]: readonly string[] } 
   RECORD_TRANSPORT_CAD: ["movementId", "actingUnitId"],
   SET_ARRIVAL_DETAILS: ["actingUnitId", "movementId", "arrivalMode"],
   UPLOAD_PATIENT_FORM: ["movementId", "fileType"],
+  // H-31: `name` is typed; the ids name the journey and its uploaded order.
+  RECORD_ORDER_SIGHTED: ["movementId", "formId"],
   DISPATCH_BROADCAST_ALERT: ["severity", "category", "targetScope", "kind", "targetUnitIds"],
   // `overrideReason` is checked against `OVERRIDE_REASONS`; `actingUnitId` is the ward's own id.
   BOOK_PLANNED_ADMISSION: [

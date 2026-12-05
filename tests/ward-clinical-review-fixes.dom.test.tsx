@@ -90,7 +90,8 @@ describe("R3: the check-in drawer's Transport order fact reads the one rule", ()
         </WardFlowProvider>,
       );
       const label = within(view.baseElement).getByText("Transport order");
-      const expected = transportOrderFactWords(movement, seed.units);
+      // H-31: the drawer reads with its clock, so a sighted order says who sighted it.
+      const expected = transportOrderFactWords(movement, seed.units, NOW_ANCHOR);
       expect(label.parentElement, movement.id).toHaveTextContent(expected);
       answers.add(expected.split(" · ")[0]!);
       view.unmount();

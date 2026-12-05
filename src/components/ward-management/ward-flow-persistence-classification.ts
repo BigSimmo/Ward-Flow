@@ -105,6 +105,8 @@ export const WARD_FLOW_TYPED_TEXT_EVENT_TYPES: ReadonlySet<WardFlowEvent["type"]
   // The hearing date and time are typed strings stored as typed (pattern-checked, like a typed date
   // of birth on ADD_PATIENT), so the event is on this list.
   "RECORD_TRIBUNAL_HEARING",
+  // H-31 (5 Dec 2026): the name or initials of the person who sighted a transport order is typed.
+  "RECORD_ORDER_SIGHTED",
 ]);
 
 /**

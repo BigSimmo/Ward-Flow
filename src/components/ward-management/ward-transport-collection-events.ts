@@ -41,3 +41,20 @@ export type RecordTransportCadEvent = {
   /** Same claim as `BOOK_TRANSPORT.actingUnitId`: a ward names itself as the sending ward. */
   actingUnitId?: string;
 };
+
+/**
+ * H-31 (Josh, 5 Dec 2026: "Yes, mock-up first"): a person records that they sighted an uploaded
+ * transport or transfer order. The engine keeps the caller's role, the name or initials typed and the
+ * time on that uploaded order, and the order check then reads "Sighted by <name> at <time>". The
+ * name is typed text, so a session that records one is never saved to browser storage.
+ */
+export type RecordOrderSightedEvent = {
+  type: "RECORD_ORDER_SIGHTED";
+  role: WardFlowRole;
+  now: Instant;
+  movementId: string;
+  /** The uploaded order's own id (`MovementUploadedForm.id`). */
+  formId: string;
+  /** The name or initials of the person who sighted the order, as typed. */
+  name: string;
+};

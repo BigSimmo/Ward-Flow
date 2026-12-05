@@ -225,7 +225,17 @@ export type MovementUploadedForm = {
   uploadedAt: Instant;
   uploadedBy: WardFlowRole;
   uploadedByRole?: WardFlowRole;
+  /**
+   * H-31 (Josh, 5 Dec 2026): who sighted this uploaded transport or transfer order and when, as
+   * `RECORD_ORDER_SIGHTED` records it. Absent until someone records it. The name is typed text.
+   */
+  sighted?: OrderSighting;
 };
+
+/** H-31: the role the person was signed in as, the name or initials they typed, and the time. */
+export type OrderSighting = { role: WardFlowRole; name: string; at: Instant };
+/** The longest sighting name kept, the same limit as an override's second sign-off. */
+export const ORDER_SIGHTING_NAME_MAX = 60;
 
 /**
  * Phase 7 (spec "The front door"): the bed-facing counterpart of `Sex`, and a CONSTRAINT on who
