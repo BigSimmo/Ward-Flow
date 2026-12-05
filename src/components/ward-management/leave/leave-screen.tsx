@@ -96,19 +96,18 @@ export function LeaveScreen() {
     dayZero,
     dispatch,
     rejections,
-  } =
-    useWardFlowSelect(
-      "dispatch",
-      "rejections",
-      "leaveBeds",
-      "units",
-      "admissions",
-      "bedReleases",
-      "movements",
-      "referrals",
-      "resolvePatientIdentity",
-      "dayZero",
-    );
+  } = useWardFlowSelect(
+    "dispatch",
+    "rejections",
+    "leaveBeds",
+    "units",
+    "admissions",
+    "bedReleases",
+    "movements",
+    "referrals",
+    "resolvePatientIdentity",
+    "dayZero",
+  );
   const now = useWardFlowClock();
   const routeRole = useRouteRole();
   const mayEndLeave = useRoleGate()("END_LEAVE_BED").allowed;

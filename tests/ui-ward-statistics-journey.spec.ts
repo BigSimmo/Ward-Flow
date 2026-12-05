@@ -135,7 +135,7 @@ test.describe("@mockup the statistics screens are reachable and readable on a ph
       } else {
         await page.goto(destination.href, { waitUntil: "load" });
       }
-      await expect(page).toHaveURL(new RegExp(`${destination.href.replace(/[?]/gu, "\\?")}$`));
+      await expect(page).toHaveURL(new RegExp(`${destination.href.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}$`));
       await page.waitForLoadState("networkidle");
       await waitForStreamToSettle(page);
 
