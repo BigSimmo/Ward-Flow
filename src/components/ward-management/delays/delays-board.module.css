@@ -640,7 +640,7 @@ button.stat:hover .statV {
   /* B-7 (5 Dec 2026): Waited is right-aligned, so it only needs the figure and the bar under it; the
      width it gave up (6rem) goes to Held up by, so the figure sits near the person, not across a gap. */
   .colW {
-    width: 9rem;
+    width: 11rem;
   }
 
   .colT {
@@ -648,7 +648,7 @@ button.stat:hover .statV {
   }
 
   .colP {
-    width: 19.5rem;
+    width: 16rem;
   }
 
   .colB {
