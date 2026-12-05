@@ -12,10 +12,15 @@ import type { Movement } from "./ward-model";
  *   `declines` entry, so the seeded decline figures the statistics tests pin stay as they were.
  *   D-229 (stress test D1a-E-1): the live referral is added too, as the reducer's waitlist answer
  *   keeps it, so the ED board and person page show the wait list the ward shows.
+ * - WF-010, already asked of Geraldton Adult Secure, is also asked of Royal Perth Adult Secure and
+ *   nobody there has answered, so the Example ward desk has one waiting request to accept or decline
+ *   (staff test, Josh 4 Dec 2026, D-347). Only `referredUnitIds` grows; no decline, wait-list mark or
+ *   answer is added, so the seeded decline and wait-list figures stay as they were.
  * - At Peel ED, WF-020's registrar has seen the person and WF-319's review is asked for.
  */
 const WAITLIST_UNIT_ID = "rph-adult-secure";
 const WAITLIST_MOVEMENT_IDS = ["WF-017", "WF-022"] as const;
+const WAITING_REQUEST_MOVEMENT_ID = "WF-010";
 const REGISTRAR_SEEN_ID = "WF-020";
 const REVIEW_ASKED_ID = "WF-319";
 
@@ -40,6 +45,15 @@ export function applyWaitlistDemoOverlay<T extends { movements: Movement[] }>(st
           { unitId: WAITLIST_UNIT_ID, at, answer: "waitlisted" },
         ],
       };
+    }
+    if (
+      movement.id === WAITING_REQUEST_MOVEMENT_ID &&
+      movement.stage === "destination_review" &&
+      movement.cohort === "Adult" &&
+      movement.referredUnitIds.length > 0 &&
+      !movement.referredUnitIds.includes(WAITLIST_UNIT_ID)
+    ) {
+      return { ...movement, referredUnitIds: [...movement.referredUnitIds, WAITLIST_UNIT_ID] };
     }
     if (movement.examination || movement.psychReview) return movement;
     if (movement.id === REGISTRAR_SEEN_ID && movement.openedAt < now - 150)
