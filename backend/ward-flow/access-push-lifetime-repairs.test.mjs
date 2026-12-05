@@ -278,6 +278,13 @@ test(
         reason: "busy",
       });
       assert.equal(cover.status, 200);
+      // Granting cover now announces the covered ward's red row at once (L17-5). Let that settle and
+      // clear it, so this test still starts from one injected outbox row.
+      for (let tries = 0; f.sent.length === 0 && tries < 100; tries++) await new Promise((r) => setTimeout(r, 20));
+      assert.ok(f.sent.length > 0, "cover queued the covered ward's red row");
+      await new Promise((r) => setTimeout(r, 100));
+      await f.pool.query("DELETE FROM ward_flow.push_deliveries");
+      f.sent.length = 0;
       await f.pool.query("INSERT INTO ward_flow.push_deliveries(subscription_id,item_id) VALUES($1,$2)", [
         f.activeDevice,
         item.id,
@@ -323,6 +330,13 @@ test(
         reason: "busy",
       });
       assert.equal(cover.status, 200);
+      // Granting cover now announces the covered ward's red row at once (L17-5). Let that settle and
+      // clear it, so this test still starts from one injected outbox row.
+      for (let tries = 0; f.sent.length === 0 && tries < 100; tries++) await new Promise((r) => setTimeout(r, 20));
+      assert.ok(f.sent.length > 0, "cover queued the covered ward's red row");
+      await new Promise((r) => setTimeout(r, 100));
+      await f.pool.query("DELETE FROM ward_flow.push_deliveries");
+      f.sent.length = 0;
       await f.pool.query("INSERT INTO ward_flow.push_deliveries(subscription_id,item_id) VALUES($1,$2)", [
         f.activeDevice,
         item.id,
