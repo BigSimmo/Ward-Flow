@@ -953,7 +953,8 @@
     display: grid;
     grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
     align-items: center;
-    gap: var(--wf-s-2) var(--wf-s-3);
+    /* No gap: a gap breaks each row's hairline in two at the column join. */
+    gap: 0;
     margin: 0;
     font-size: var(--wf-fs-13);
     line-height: var(--wf-lh-13);

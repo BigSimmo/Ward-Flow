@@ -825,7 +825,7 @@ export function WardBedDossierDrawer({
       ? [
           {
             id: "blocker" as const,
-            label: whyAnswer.length > 0 ? "Change why not leaving" : "Record why not leaving",
+            label: whyAnswer.length > 0 ? "Change reason" : "Record reason",
             expanded: quickBlockerOpen,
             onAction: openBlockerEditor,
           },

@@ -88,7 +88,7 @@ describe("discharge prep on the ward screen", () => {
     expect(screen.getByTestId("ward-drawer-discharge-prep")).toHaveTextContent(/Discharge due within 24 hours/);
     // A2 / CP 23a (5 Dec 2026): one "Why are they not leaving?" list; a long-stay word saves as the barrier.
     const drawerEl = screen.getByTestId("bed-telemetry-drawer");
-    fireEvent.click(getBedStep(/^(Record|Change) why not leaving$/, drawerEl));
+    fireEvent.click(getBedStep(/^(Record|Change) reason$/, drawerEl));
     chooseChip("Why are they not leaving?", "NDIS", drawerEl);
     expect(flow!.admissions.find((admission) => admission.id === admissionId)?.dischargeBarrier).toBe("NDIS");
     // One list: no second hold-up or long-stay list beside it.

@@ -88,7 +88,7 @@ function asPhone() {
 function openEditor() {
   const tab = screen.queryByRole("tab", { name: "Leaving" });
   if (tab) fireEvent.click(tab);
-  fireEvent.click(getBedStep(/^(Record|Change) why not leaving$/));
+  fireEvent.click(getBedStep(/^(Record|Change) reason$/));
 }
 
 afterEach(() => {
@@ -107,12 +107,12 @@ describe.each([
   it("offers no blocker control where this desk has no handler", () => {
     setup();
     render(drawer(bed()));
-    expect(queryBedStep(/^(Record|Change) why not leaving$/)).toBeNull();
+    expect(queryBedStep(/^(Record|Change) reason$/)).toBeNull();
     cleanup();
     render(drawer(bed("Awaiting clean")));
     const tab = screen.queryByRole("tab", { name: "Leaving" });
     if (tab) fireEvent.click(tab);
-    expect(queryBedStep(/^(Record|Change) why not leaving$/)).toBeNull();
+    expect(queryBedStep(/^(Record|Change) reason$/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Clear the reason" })).toBeNull();
     expect(screen.queryByTestId("ward-why-not-leaving-picker")).toBeNull();
   });
@@ -219,7 +219,7 @@ async function recordBlockerOnScreen(control: ReturnType<typeof commands>) {
   fireEvent.click(occupied.at(-1)!);
   const drawerEl = await screen.findByTestId("bed-telemetry-drawer");
   fireEvent.click(within(drawerEl).getByRole("tab", { name: "Leaving" }));
-  fireEvent.click(getBedStep("Record why not leaving", drawerEl));
+  fireEvent.click(getBedStep("Record reason", drawerEl));
   // A16-06: "Awaiting clean" is an empty-bed reason (draft split), so it is not offered here.
   chooseChip("Why are they not leaving?", "Awaiting pharmacy", drawerEl);
   expect(control.record).toHaveBeenCalledTimes(1);
