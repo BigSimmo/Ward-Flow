@@ -572,6 +572,17 @@ export const CLINICAL_VALUES = {
     value: 7,
     unit: "days",
   },
+  longStayNetworkCount: {
+    // 22a (D-347, Josh, 4 Dec 2026): the network figure on Statistics counts stays past this many days.
+    // A count only: it never shades a tile, prompts anyone or bands a stay (see `STAY_BANDS`).
+    status: "signed",
+    signedBy: "Josh (product owner)",
+    signedOn: "2026-12-04",
+    name: "Stay counted in the network long-stay figure on Statistics, past",
+    group: "Discharge, leave and absence",
+    value: 21,
+    unit: "days",
+  },
   noExpectedDatePrompt: {
     // D-339 item 4 (Josh, 1 Dec 2026): a prompt only, never a hard stop, anywhere.
     ...SIGNED_BY_JOSH_1_DEC,

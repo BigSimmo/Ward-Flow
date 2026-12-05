@@ -224,6 +224,9 @@ const CLINICAL_VALUE_NOTES = {
   longStayPrompt: {
     source: "Ward board long stay line; no decision recorded for the Top 25 dossier",
   },
+  longStayNetworkCount: {
+    source: "D-347 (Josh, 4 Dec 2026), finding 22a: a count on Statistics, never a band or a prompt",
+  },
   noExpectedDatePrompt: {
     source: "D-339 item 4 (Josh, 1 Dec 2026): prompted after two days, never blocked",
   },
