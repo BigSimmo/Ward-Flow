@@ -147,7 +147,7 @@ export function FormsPack({ movement, now, who }: { movement: Movement; now: Ins
           const sighted = slot.key === "order" && form ? transportOrderSightedWords(movement, now) : undefined;
           return (
             <div key={slot.key} className={styles.slot} data-missing={form ? undefined : "true"}>
-              <StatusGlyph tone={form ? "success" : "neutral"} size={10} />
+              <StatusGlyph tone={form && !(slot.key === "order" && !sighted) ? "success" : "neutral"} size={10} />
               <span className={styles.slotText}>
                 <strong>{slotTitle(slot, form)}</strong>
                 <span>
@@ -157,7 +157,9 @@ export function FormsPack({ movement, now, who }: { movement: Movement; now: Ins
                     </span>
                   ) : form ? (
                     <>
-                      <span className={styles.mono}>{formatInstantWithDay(form.uploadedAt, now)}</span> ·{" "}
+                      {slot.key === "order"
+                        ? `Uploaded ${formatInstantWithDay(form.uploadedAt, now)} · not yet sighted · `
+                        : `${formatInstantWithDay(form.uploadedAt, now)} · `}
                       {uploadedFileLabel(form)}
                     </>
                   ) : slot.key === "legal" && booked ? (
