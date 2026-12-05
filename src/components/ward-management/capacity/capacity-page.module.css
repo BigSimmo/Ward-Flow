@@ -3467,7 +3467,6 @@ button.railFoot {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   align-items: start;
   gap: var(--wf-s-4);
-  margin-block: var(--wf-s-4);
 }
 @media (max-width: 900px) {
   .needsMe {
