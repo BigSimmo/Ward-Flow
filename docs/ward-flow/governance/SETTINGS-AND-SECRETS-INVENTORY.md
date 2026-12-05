@@ -93,15 +93,16 @@ that is not in a table below, so the list cannot fall behind the code.
 
 ## GitHub repository secrets and variables
 
-| Setting                              | Secret | Purpose                                                     | Used by workflow                          | Checked on service |
-| ------------------------------------ | ------ | ----------------------------------------------------------- | ----------------------------------------- | ------------------ |
-| `WARD_FLOW_UPTIME_TOKEN`             | Yes    | Must equal the backend's value                              | `backend-uptime.yml`                      |                    |
-| `WARD_FLOW_ALERT_PUSH_URL`           | No     | Optional phone alert to Josh only; skipped if unset (D-338) | `backend-uptime.yml`, `daily-release.yml` |                    |
-| `WARD_FLOW_MONITOR_EMAIL`            | Yes    | Synthetic monitor account sign-in                           | `backend-uptime.yml`                      |                    |
-| `WARD_FLOW_MONITOR_PASSWORD`         | Yes    | Synthetic monitor account sign-in                           | `backend-uptime.yml`                      |                    |
-| `WARD_FLOW_SUPABASE_PUBLISHABLE_KEY` | No     | Publishable key for the monitor's sign-in                   | `backend-uptime.yml`                      |                    |
-| `WARD_SUPABASE_PRUNE_DATABASE_URL`   | Yes    | Receipt pruner connection                                   | `prune-receipts.yml`                      |                    |
-| `WARD_RELEASE_PAUSED` (variable)     | No     | Pauses the daily release                                    | `daily-release.yml`                       |                    |
+| Setting                              | Secret | Purpose                                                                                                                   | Used by workflow                          | Checked on service |
+| ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------ |
+| `WARD_FLOW_UPTIME_TOKEN`             | Yes    | Must equal the backend's value                                                                                            | `backend-uptime.yml`                      |                    |
+| `WARD_FLOW_ALERT_PUSH_URL`           | No     | Optional phone alert to Josh only; skipped if unset (D-338)                                                               | `backend-uptime.yml`, `daily-release.yml` |                    |
+| `WARD_FLOW_DEADMAN_PING_URL`         | No     | Optional outside dead-man check ping (for example Healthchecks.io); alerts Josh when pings stop; skipped if unset (D-391) | `backend-uptime.yml`                      |                    |
+| `WARD_FLOW_MONITOR_EMAIL`            | Yes    | Synthetic monitor account sign-in                                                                                         | `backend-uptime.yml`                      |                    |
+| `WARD_FLOW_MONITOR_PASSWORD`         | Yes    | Synthetic monitor account sign-in                                                                                         | `backend-uptime.yml`                      |                    |
+| `WARD_FLOW_SUPABASE_PUBLISHABLE_KEY` | No     | Publishable key for the monitor's sign-in                                                                                 | `backend-uptime.yml`                      |                    |
+| `WARD_SUPABASE_PRUNE_DATABASE_URL`   | Yes    | Receipt pruner connection                                                                                                 | `prune-receipts.yml`                      |                    |
+| `WARD_RELEASE_PAUSED` (variable)     | No     | Pauses the daily release                                                                                                  | `daily-release.yml`                       |                    |
 
 ## Set by the platform or used only locally and in CI
 
