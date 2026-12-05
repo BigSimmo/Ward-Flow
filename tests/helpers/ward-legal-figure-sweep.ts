@@ -1,5 +1,7 @@
 // Closing the loop, package D (24 Oct 2026).
 import { PULL_HOLD_EXTENSION_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import { STAY_ESCALATION_TARGETS } from "@/components/ward-management/ward-flow-stay-escalation-events";
 import { buildOnCallDirectory } from "@/components/ward-management/on-call/on-call-directory";
 import { defaultHandoverShift, handoverAt } from "@/components/ward-management/handover/handover-model";
 import {
@@ -1300,6 +1302,23 @@ function candidatesForMovements(
           leaveBedId: leaveBed.id,
           actingUnitId: leaveBed.unitId,
           expectedReturn: now + 60,
+        }));
+    case "MARK_STAY_ESCALATED":
+      // D-356 (5 Dec 2026): a stay past its expected date plus the signed escalation hours may be
+      // marked as escalated. The event carries its own moment, so each occupied stay with an
+      // expected date gets one just past its escalation point; the mark is a fact, with no dueAt.
+      return state.admissions
+        .filter((admission) => admission.state === "occupied" && admission.expectedDischargeAt !== null)
+        .map((admission) => ({
+          type,
+          role,
+          now: Math.max(
+            now,
+            admission.expectedDischargeAt! + CLINICAL_VALUES.delayedDischargeEscalation.value * 60 + 1,
+          ),
+          ...(role === "ward" ? { actingUnitId: admission.unitId } : {}),
+          admissionId: admission.id,
+          escalatedTo: STAY_ESCALATION_TARGETS[0],
         }));
     case "RECORD_ABSENT_WITHOUT_LEAVE":
       // D-38. One candidate per occupied stay, unconditioned: the reducer refuses a second absence,

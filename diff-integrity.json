@@ -1478,7 +1478,7 @@
       "path": "tests/wf-design-lane-a-parts.dom.test.tsx",
       "before": 6,
       "after": 2,
-      "reason": "The four removed cases tested ClampText and RowLink, which Josh approved deleting as dead code with their tests (D-359). Josh approved recording this reduction on a decision card, 5 Dec 2026.",
+      "reason": "The four removed cases tested ClampText and RowLink, which Josh approved deleting as dead code with their tests (D-356). Josh approved recording this reduction on a decision card, 5 Dec 2026.",
       "approvedOn": "2026-12-05"
     }
   ]

@@ -799,11 +799,6 @@ export type Admission = {
     readonly blocker: BedReleaseBlocker;
   }>;
   /**
-   * Feature 14 (Josh, 9 Nov 2026): the weekend discharge review ticks, append-only. Each keys to the
-   * weekend it was for (`weekendStart`, that weekend's first midnight), so a new week starts unticked.
-   * Records that a desk looked; never that the person may or should leave. Absent until the first.
-   */
-  /**
    * 22d (Josh, 4 Dec 2026): delayed discharge escalations, append-only: who recorded it, to which
    * role, and when. Records that a person escalated; never required and it changes no plan.
    */
@@ -812,6 +807,11 @@ export type Admission = {
     readonly by: WardFlowRole;
     readonly to: "bed_manager" | "executive" | "coordinator";
   }>;
+  /**
+   * Feature 14 (Josh, 9 Nov 2026): the weekend discharge review ticks, append-only. Each keys to the
+   * weekend it was for (`weekendStart`, that weekend's first midnight), so a new week starts unticked.
+   * Records that a desk looked; never that the person may or should leave. Absent until the first.
+   */
   weekendDischargeReviews?: ReadonlyArray<{
     readonly weekendStart: Instant;
     readonly at: Instant;

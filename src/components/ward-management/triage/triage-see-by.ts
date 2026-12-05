@@ -90,7 +90,10 @@ export function seeBy(urgency: Tier | null, reviewed: string, today: Date, long:
     : sameDay(at, tomorrow)
       ? `${clock} tomorrow`
       : `${WEEKDAYS[at.getUTCDay()]} ${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]} ${clock}`;
-  const reviewedClock = formatInstant(start.getUTCHours() * 60 + start.getUTCMinutes());
+  const startClock = formatInstant(start.getUTCHours() * 60 + start.getUTCMinutes());
+  const reviewedClock = sameDay(start, todayWall)
+    ? startClock
+    : `${WEEKDAYS[start.getUTCDay()]} ${start.getUTCDate()} ${MONTHS[start.getUTCMonth()]} ${startClock}`;
   return {
     when: day,
     basis: `${urgency}, ${long.toLowerCase()} of review at ${reviewedClock}`,
