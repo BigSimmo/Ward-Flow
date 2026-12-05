@@ -54,8 +54,30 @@ describe("Handover scope control", () => {
     await user.click(trigger);
     const menu = screen.getByRole("menu", { name: "Show" });
     expect(within(menu).getByRole("menuitemradio", { name: "Statewide" })).toHaveAttribute("aria-checked", "true");
-    const groups = Array.from(menu.querySelectorAll('[role="presentation"]')).map((node) => node.textContent);
+    const groups = Array.from(menu.querySelectorAll('[role="presentation"]'))
+      .filter((node) => !node.querySelector("input"))
+      .map((node) => node.textContent);
     expect(groups).toEqual(["Service", "Ward", "Emergency department", "Community team"]);
+  });
+
+  it("has a search box inside the Show menu that narrows the places and clears on close (U47)", async () => {
+    const user = userEvent.setup();
+    renderHandover();
+    await user.click(screen.getByRole("button", { name: "Show: Statewide" }));
+    const menu = screen.getByRole("menu", { name: "Show" });
+    const search = within(menu).getByRole("searchbox", { name: "Find a place" });
+    const before = within(menu).getAllByRole("menuitemradio").length;
+    expect(before).toBeGreaterThan(12);
+    await user.type(search, "emergency");
+    const after = within(menu).getAllByRole("menuitemradio");
+    expect(after.length).toBeLessThan(before);
+    expect(after.every((item) => /emergency/i.test(item.textContent ?? ""))).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(search).toHaveValue("");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu", { name: "Show" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Show: Statewide" }));
+    expect(within(screen.getByRole("menu", { name: "Show" })).getByRole("searchbox")).toHaveValue("");
   });
 
   it("names the scope and states the real open count at mount", () => {

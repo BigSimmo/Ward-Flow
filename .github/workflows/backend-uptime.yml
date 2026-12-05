@@ -201,6 +201,39 @@ jobs:
             gh issue comment "$open" --body "@$OWNER The sweep is running again ($run)."
             gh issue close "$open"
           fi
+      # R7 (D-391): the daily release should keep live within a day of main; over 2 days raises one issue.
+      - name: Warn when live is more than 2 days behind main
+        if: ${{ !inputs.test_alert }}
+        id: livecheck
+        env:
+          RELEASE_PAUSED: ${{ vars.WARD_RELEASE_PAUSED }}
+        run: |
+          # While releases are paused on purpose, live is meant to sit still: say nothing.
+          case "${RELEASE_PAUSED:-}" in
+            "" | false) ;;
+            *) echo "::notice::Live-behind check skipped: releases are paused (WARD_RELEASE_PAUSED is set)."; exit 0 ;;
+          esac
+          # Oldest commit on main that live does not have yet. A failed compare is not "nothing behind":
+          # leave any open issue alone so a broken API call never looks like a recovery.
+          if ! oldest=$(gh api "repos/$GH_REPO/compare/live...main" --jq '.commits[0].commit.committer.date // empty' 2>/dev/null); then
+            echo "::notice::Live-behind check skipped: the compare request failed, so live's position is not known."
+            exit 0
+          fi
+          open=$(gh issue list --label live-behind --state open --json number --jq '.[0].number // empty')
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          age_s=0
+          if [ -n "$oldest" ] && then_s=$(date -d "$oldest" +%s 2>/dev/null); then age_s=$(( $(date +%s) - then_s )); fi
+          if [ "$age_s" -gt 172800 ]; then
+            echo "::warning::live is more than 2 days behind main (oldest unreleased commit $oldest)."
+            if [ -z "$open" ]; then
+              gh label create live-behind --color FBCA04 --description "live is over 2 days behind main" --force
+              gh issue create --label live-behind --title "The live site is more than 2 days behind main" --body "@$OWNER The daily release has not moved \`live\` for over 2 days; the oldest change waiting is from $oldest ($run). Check the daily release workflow. This issue closes itself when live catches up."
+              echo "alert=Ward Flow: live is over 2 days behind main." >> "$GITHUB_OUTPUT"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue comment "$open" --body "@$OWNER live is within 2 days of main again ($run)."
+            gh issue close "$open"
+          fi
       - name: Check the signed-in site (06:00 to 22:00 Perth only)
         # D-338: the signed-in site sleeps when idle, so it is only asked in staffed hours.
         if: ${{ !inputs.test_alert }}
@@ -336,10 +369,21 @@ jobs:
         if: ${{ always() && !inputs.test_alert }}
         env:
           PUSH_URL: ${{ secrets.WARD_FLOW_ALERT_PUSH_URL }}
-          MESSAGE: ${{ steps.raise.outputs.alert }}${{ steps.sweepcheck.outputs.alert }}${{ steps.site.outputs.alert }}
+          MESSAGE: ${{ steps.raise.outputs.alert }}${{ steps.sweepcheck.outputs.alert }}${{ steps.livecheck.outputs.alert }}${{ steps.site.outputs.alert }}
         run: |
           [ -n "$MESSAGE" ] || exit 0
           if [ -z "$PUSH_URL" ]; then echo "::notice::Phone alert not sent: WARD_FLOW_ALERT_PUSH_URL is not set."; exit 0; fi
           echo "::add-mask::$PUSH_URL"
           curl --silent --max-time 15 --output /dev/null --header "Title: Ward Flow alert" --data "$MESSAGE" "$PUSH_URL" \
             || echo "::warning::The phone alert did not send."
+      # RL-B-F2 (D-391): an outside dead-man check (for example a free Healthchecks.io check) expects a
+      # ping from every run and tells Josh when the pings stop, so a silent monitor is noticed outside
+      # GitHub. The ping carries no data. Unset, this step is skipped cleanly.
+      - name: Tell the outside dead-man check this run happened
+        if: ${{ always() && !inputs.test_alert }}
+        env:
+          DEADMAN_URL: ${{ secrets.WARD_FLOW_DEADMAN_PING_URL }}
+        run: |
+          [ -n "$DEADMAN_URL" ] || { echo "::notice::Dead-man ping not sent: WARD_FLOW_DEADMAN_PING_URL is not set."; exit 0; }
+          echo "::add-mask::$DEADMAN_URL"
+          curl --silent --max-time 15 --retry 2 --output /dev/null "$DEADMAN_URL" || echo "::warning::The dead-man ping did not send."

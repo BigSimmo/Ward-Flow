@@ -56,10 +56,23 @@ export function offlineCanOpen(
   return fetched.size > 1;
 }
 
-function pushOfflineNote(toast: ReturnType<typeof useOptionalToast>) {
+/**
+ * Friction S4 (30 Nov 2026, Josh D-373): the note names the page that cannot open. The label is the
+ * link's own words (its `aria-label`, else its text); a link with none, or a long one, gets the
+ * general note.
+ */
+export function offlineLinkNotice(link?: Element | null): string {
+  // The aria-label first; else the text with a trailing count ("Alerts 3") taken off.
+  const named = link?.getAttribute("aria-label")?.trim();
+  const label = (named || (link?.textContent ?? "").replace(/(?:\s+\d+)+\s*$/u, "")).replace(/\s+/g, " ").trim();
+  if (!label || label.length > 40) return WARD_OFFLINE_LINK_NOTICE;
+  return `You're offline. ${label} opens once you're back online.`;
+}
+
+function pushOfflineNote(toast: ReturnType<typeof useOptionalToast>, link?: Element | null) {
   toast?.push({
     tone: "info",
-    title: WARD_OFFLINE_LINK_NOTICE,
+    title: offlineLinkNotice(link),
     body: "This page keeps working.",
     skipOfflineNote: true,
   });
@@ -174,7 +187,7 @@ export function WardOfflineLinks() {
       if (offlineCanOpen(target, url, performance.getEntriesByType("resource"), performance.now())) return;
       event.preventDefault();
       event.stopPropagation();
-      pushOfflineNote(toast);
+      pushOfflineNote(toast, target);
       // The server was away (A4-05): check again, so the next tap goes through once it answers.
       if (navigator.onLine !== false)
         void serverAnswers().then((answers) => {
