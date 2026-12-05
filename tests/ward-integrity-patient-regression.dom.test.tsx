@@ -214,7 +214,7 @@ describe("patient record save identity and confirmation", () => {
     expect(screen.queryByLabelText("Expected back time")).toBeNull();
   });
 
-  it("keeps the ward-change form open and locked while a Gone to ED save is pending", async () => {
+  it("keeps the ward-change form open and locked while a Away at an ED save is pending", async () => {
     const control: { calls: WardFlowEvent[]; finish?: (outcome: WardCommandOutcome) => void } = { calls: [] };
     function Stay() {
       const flow = useWardFlow();
@@ -252,11 +252,11 @@ describe("patient record save identity and confirmation", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Start leave" }));
     fireEvent.change(screen.getByLabelText("Expected back time"), { target: { value: "23:59" } });
-    fireEvent.click(screen.getByRole("button", { name: "Gone to ED" }));
+    fireEvent.click(screen.getByRole("button", { name: "Away at an ED" }));
     expect(control.calls.map((event) => event.type)).toEqual(["RECORD_AWAY_AT_EMERGENCY_DEPARTMENT"]);
     expect(screen.getByLabelText("Expected back time")).toHaveValue("23:59");
     expect(screen.getByLabelText("Expected back time")).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Gone to ED" }));
+    fireEvent.click(screen.getByRole("button", { name: "Away at an ED" }));
     fireEvent.click(screen.getByRole("button", { name: "Record leave" }));
     expect(control.calls).toHaveLength(1);
     await act(async () =>
@@ -266,7 +266,7 @@ describe("patient record save identity and confirmation", () => {
     expect(screen.getAllByRole("alert").some((node) => node.textContent?.includes("Synthetic interrupted save"))).toBe(
       true,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Gone to ED" }));
+    fireEvent.click(screen.getByRole("button", { name: "Away at an ED" }));
     expect(control.calls).toHaveLength(2);
     await act(async () => control.finish!({ commandId: "synthetic-accepted", status: "accepted" }));
     expect(screen.queryByLabelText("Expected back time")).toBeNull();

@@ -102,9 +102,32 @@ const BANNED: readonly Banned[] = [
   { id: "review the reservation", pattern: /\breview the reservation\b/i, instead: "Extend pull" },
   { id: "Renew an expired bed hold", pattern: /\bRenew an expired bed hold\b/i, instead: "Extend pull" },
   { id: "Mark as Booked", pattern: /\bMark as Booked\b/i, instead: "Record booking" },
+  // Leftovers (5 Dec 2026; D-329 and the 1 Dec four-audits rulings): one name for the movement link, the
+  // state office, the ED trip and the first stage. Saved contact values keep the office's old words.
+  { id: "Open journey", pattern: /\bOpen journey\b/, instead: "Open movement" },
+  {
+    id: "State bed coordination desk",
+    pattern: /\bState bed coordination desk\b/i,
+    instead: "State bed desk",
+    skip: /^src\/components\/ward-management\/(ward-movements|ward-change-reasons)\.ts$/,
+  },
+  {
+    id: "State Mental Health Bed Desk Coordinator",
+    pattern: /\bState Mental Health Bed Desk Coordinator\b/i,
+    instead: "State bed desk",
+  },
+  {
+    id: "Gone to an ED",
+    pattern: /\bGone to (an )?ED\b/i,
+    instead: "Away at an ED",
+    // Help keeps the old words only as a search keyword.
+    skip: /^src\/components\/ward-management\/help\/ward-help-howto-more-late\.ts$/,
+  },
+  { id: "Away at ED", pattern: /\bAway at ED\b/, instead: "Away at an ED" },
+  { id: "Placement requested", pattern: /\bPlacement requested\b/, instead: "Referred" },
   // "stuck" in staff text (a whitespace-led word, or a leading "Stuck: ..."); ids and test ids never match.
   { id: "stuck", pattern: /(?<=\s)stuck\b|^Stuck(?=[:\s])/i, instead: "held up" },
-  { id: "minutes for a long duration", pattern: /\b\d{3} minutes\b/, instead: "4h" },
+  { id: "minutes for a long duration", pattern: /\b\d{3} minutes\b/, instead: "4 h" },
   { id: "demo night", pattern: /\bdemo night\b/i, instead: "on the board" },
   // #1476 review (5 Nov 2026): the §6 "Nobody, not No one" rule, now kept by this test.
   // Josh, 16 Nov 2026: the app is now BedChart. The approved redesign mock-up pages keep their

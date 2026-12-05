@@ -74,7 +74,7 @@ const QUESTIONS: readonly QuestionDefinition[] = [
   },
   {
     id: "aed",
-    heading: "Away at ED",
+    heading: "Away at an ED",
     phrases: /^(?:away at (?:the )?ed|at ed|back at (?:the )?ed|in ed from (?:a )?ward)$/,
     test: (row) => row.awayAtEd,
   },

@@ -850,7 +850,7 @@ function AlertsWorkspace() {
           category: broadcastCategory,
           ...audienceState.target,
           durationMinutes: broadcastDurationMinutes,
-          dispatchedByName: coordDesk ? "State Mental Health Bed Desk Coordinator" : deskRoleLabel,
+          dispatchedByName: coordDesk ? "State bed desk" : deskRoleLabel,
           kind: broadcastType === "bed_call" ? "bed_call" : "directive",
           ...(critical ? { criticalReason: broadcastCriticalReason.trim() } : {}),
         }),

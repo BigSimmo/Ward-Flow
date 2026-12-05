@@ -235,7 +235,7 @@ export function deriveEdWarning(
     return {
       code: "black",
       label: "Critical Bed Block",
-      message: `Severe ED access block: longest wait ${splitDuration(longestWaitMinutes)}, ${pastAccessTargetCount} ${pastTargetWords}, ${freeInpatientBeds} free beds in service. Thresholds are ${OPERATIONAL_DEFAULT_LABEL}.`,
+      message: `Severe ED access block: longest wait ${splitDuration(longestWaitMinutes)}, ${pastAccessTargetCount} ${pastTargetWords}, ${freeInpatientBeds} Ready beds in service. Thresholds are ${OPERATIONAL_DEFAULT_LABEL}.`,
     };
   }
 
@@ -266,7 +266,7 @@ export function deriveEdWarning(
   return {
     code: "green",
     label: "Flow Manageable",
-    message: `${waitingCount} waiting in ED (under ${ED_ELEVATED_PRESSURE_WAIT_MINUTES / 60}h, ${OPERATIONAL_DEFAULT_LABEL}). Flow manageable.`,
+    message: `${waitingCount} waiting in ED (under ${splitDuration(ED_ELEVATED_PRESSURE_WAIT_MINUTES)}, ${OPERATIONAL_DEFAULT_LABEL}). Flow manageable.`,
   };
 }
 
@@ -291,7 +291,7 @@ export function evaluateCompoundEscalation(
       level: "black",
       protocolTier: "Level 4 (No beds)",
       title: `${service}: no beds`,
-      description: `Critical access block: ${remainingBeds} free beds (${remainingPercent}% capacity) with ${edSummary.totalWaiting} waiting in ED (${edSummary.totalPastAccessTarget} past target).`,
+      description: `Critical access block: ${remainingBeds} Ready beds (${remainingPercent}% capacity) with ${edSummary.totalWaiting} waiting in ED (${edSummary.totalPastAccessTarget} past target).`,
       actionRequired: true,
     };
   }
@@ -302,7 +302,7 @@ export function evaluateCompoundEscalation(
       level: "red",
       protocolTier: "Level 3 (Red Escalation)",
       title: `${service} Capacity Escalation Level 3`,
-      description: `Surge alert: ${remainingBeds} free beds (${remainingPercent}% capacity) with ${edSummary.totalWaiting} waiting in ED (${edSummary.totalPastAccessTarget} past target). Proactive discharge and inter-site transfer required.`,
+      description: `Surge alert: ${remainingBeds} Ready beds (${remainingPercent}% capacity) with ${edSummary.totalWaiting} waiting in ED (${edSummary.totalPastAccessTarget} past target). Proactive discharge and inter-site transfer required.`,
       actionRequired: true,
     };
   }
@@ -313,7 +313,7 @@ export function evaluateCompoundEscalation(
       level: "yellow",
       protocolTier: "Level 2 (Amber Alert)",
       title: `${service} Capacity Alert Level 2`,
-      description: `Capacity constrained: ${remainingBeds} free beds (${remainingPercent}% capacity), ${edSummary.totalWaiting} waiting in ED. Review pending discharges and expedited reviews.`,
+      description: `Capacity constrained: ${remainingBeds} Ready beds (${remainingPercent}% capacity), ${edSummary.totalWaiting} waiting in ED. Review pending discharges and expedited reviews.`,
       actionRequired: false,
     };
   }
@@ -322,7 +322,7 @@ export function evaluateCompoundEscalation(
     level: "green",
     protocolTier: "Level 1 (Standard)",
     title: `${service}: usual`,
-    description: `Bed flow stable: ${remainingBeds} free beds (${remainingPercent}% capacity), ED flow manageable.`,
+    description: `Bed flow stable: ${remainingBeds} Ready beds (${remainingPercent}% capacity), ED flow manageable.`,
     actionRequired: false,
   };
 }

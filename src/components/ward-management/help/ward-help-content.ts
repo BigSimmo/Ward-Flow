@@ -649,7 +649,7 @@ const PAGE_HELP: readonly PageHelp[] = [
       {
         question: "How do I record leave or a trip to an ED?",
         answer:
-          "Open the patient and use Record a change: Start leave or Gone to ED. The bed stays with them. Record return when they are back.",
+          "Open the patient and use Record a change: Start leave or Away at an ED. The bed stays with them. Record return when they are back.",
       },
       {
         question: "How do I ask the referrer for more information?",
@@ -671,7 +671,7 @@ const PAGE_HELP: readonly PageHelp[] = [
       {
         question: "How do I record that a patient has left?",
         answer:
-          "Choose their bed, choose where they are going, then Record discharge. A trip to an ED is Gone to an ED instead, which keeps the bed.",
+          "Choose their bed, choose where they are going, then Record discharge. A trip to an ED is Away at an ED instead, which keeps the bed.",
       },
       {
         question: "What does Past date mean on a bed?",

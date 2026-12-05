@@ -58,7 +58,7 @@ const CarerCallbackCard = dynamic(
 );
 
 /** Redesign: the record's buttons are the kit's, so the panel matches the rest of the page. */
-// Long labels ("Gone to an ED" and others) wrap inside the panel
+// Long labels ("Away at an ED" and others) wrap inside the panel
 // instead of running past its edge (QA 31 Oct 2026).
 const SEC_BUTTON = cx(buttonClass({ variant: "sec" }), redesign.detailButtonWrap);
 /** The foot's buttons: one filled primary across the drawer, then equal-height quiet ones. */
@@ -522,7 +522,7 @@ export function WardBoardDetailPanel({
                             });
                           }}
                         >
-                          Gone to an ED
+                          Away at an ED
                         </button>
                       ) : (
                         <button

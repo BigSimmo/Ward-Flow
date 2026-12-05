@@ -10,7 +10,7 @@
 //   2. a step through `useUndoableStep` (23 screens): the ward board's departure confirm;
 //   3. a command through `useWardCommandCompletion` (the ward screen's lists): Pull the bed;
 //   4. a plain `raise` with only the provider's repeat-tap guard (`dispatchAndReport`): the ward
-//      board's Gone to an ED.
+//      board's Away at an ED.
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRef, type ReactNode } from "react";
@@ -168,7 +168,7 @@ describe("one intent sends one command (M9, #1576)", () => {
     expect(server.sent[0]!.event.type).toBe("PULL_PATIENT");
   });
 
-  it("family 4, a plain raise: a double tap on Gone to an ED sends one command, and Retry reuses its ID", async () => {
+  it("family 4, a plain raise: a double tap on Away at an ED sends one command, and Retry reuses its ID", async () => {
     const seed = seedWardFlowState();
     const unitId = seed.admissions.find((admission) => admission.state === "occupied")!.unitId;
     const server = createDeskServer({ state: seed });
@@ -178,7 +178,7 @@ describe("one intent sends one command (M9, #1576)", () => {
       .find((item) => item.getAttribute("data-bed-kind") === "occupied")!;
     fireEvent.click(within(tile).getByRole("button"));
     // The tile's own button records it at once, with no confirm.
-    const gone = screen.getByRole("button", { name: "Gone to an ED" });
+    const gone = screen.getByRole("button", { name: "Away at an ED" });
 
     await expectOneCommandThroughRetry(server, () => doubleTap(gone));
     expect(server.sent[0]!.event.type).toBe("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT");
