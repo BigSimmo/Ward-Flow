@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { OverlayPortal } from "@/components/wf";
 import { resolveTipPosition } from "@/components/wf/tooltip";
-import tip from "@/components/wf/info-tip.module.css";
+import { INFO_TIP_BUBBLE_CLASS } from "@/components/wf/info-tip";
 
 /**
  * P11 (final cross-check, 5 Dec 2026): a site or service code showed its full name on hover only, so a
@@ -92,7 +92,7 @@ export function WardCodePeek({ code, name }: { code: string; name: string }) {
             id={id}
             role="note"
             data-testid="ward-code-peek-text"
-            className={tip.tip}
+            className={INFO_TIP_BUBBLE_CLASS}
             style={{
               position: "fixed",
               left: position?.left ?? 0,
