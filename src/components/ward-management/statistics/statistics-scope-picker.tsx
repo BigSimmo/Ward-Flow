@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { ListPicker, type ListPickerOption } from "@/components/wf";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
@@ -10,7 +10,6 @@ import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model-vocabulary";
-import { useOptionalRouter } from "./statistics-nav";
 import { parseStatisticsScope, statisticsScopeHref, statisticsScopeValue } from "./statistics-scope";
 import { statisticsPlacesFromWards, statisticsScopeAllowed, type StatisticsOpenable } from "./statistics-scope-access";
 import type { PlaceLookup } from "@/components/ward-management/ward-role-access";
@@ -33,6 +32,15 @@ function useOptionalSearchParams(): URLSearchParams {
  * community team, with search. It replaces the Compare, Services, Wards, EDs and Teams tabs, the
  * Browse card's way in to a place, and each place page's own "Change ..." menu.
  */
+/** The router, or null outside the app router (a screen rendered on its own in a test or preview). */
+function useOptionalRouter(): ReturnType<typeof useRouter> | null {
+  try {
+    return useRouter();
+  } catch {
+    return null;
+  }
+}
+
 export function StatisticsScopePicker() {
   const control = useExecutiveStatisticsControl();
   const access = useEffectiveWardAccess();

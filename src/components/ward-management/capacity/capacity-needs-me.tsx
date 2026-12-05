@@ -169,7 +169,7 @@ export function CapacityNeedsMe({ now, edWaiting }: { now: Instant; edWaiting: S
             ) : null}
           </>
         ) : (
-          <p className={styles.railEmpty}>No one is waiting in the site&apos;s ED for a bed.</p>
+          <p className={styles.railEmpty}>Nobody is waiting in the site&apos;s ED for a bed.</p>
         )}
       </Card>
     </div>

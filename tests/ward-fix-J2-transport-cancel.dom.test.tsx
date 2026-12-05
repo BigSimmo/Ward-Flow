@@ -32,6 +32,7 @@ function Deck() {
       <output data-testid="cancelled">
         {movement.transport && movement.transport.cancelledAt === undefined ? "booked" : "cancelled"}
       </output>
+      <output data-testid="stage">{movement.stage}</output>
     </>
   );
 }
@@ -47,17 +48,20 @@ describe("A9-12: cancel transport from the patient page", () => {
     );
     expect(screen.getByTestId("cancelled")).toHaveTextContent("booked");
     const control = screen.getByTestId("ward-patient-cancel-transport");
-    const button = within(control).getByRole("button", { name: "Cancel transport" });
+    // A7 (D-375): at Ready to move the coordinator's control reads "Cancel move" and also steps the
+    // move back to Bed pulled; the cancellation itself is the same CANCEL_TRANSPORT.
+    const button = within(control).getByRole("button", { name: "Cancel move" });
     // No reason is chosen for the coordinator: the button waits for one.
     expect(button).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(button);
     expect(screen.getByTestId("cancelled")).toHaveTextContent("booked");
 
     fireEvent.click(within(control).getByRole("button", { name: changeReasonLabels[CANCEL_TRANSPORT_REASONS[0]] }));
-    fireEvent.click(within(control).getByRole("button", { name: "Cancel transport" }));
+    fireEvent.click(within(control).getByRole("button", { name: "Cancel move" }));
     // CANCEL_TRANSPORT removes the job, so the movement holds no live booking afterwards.
     await waitFor(() => expect(screen.getByTestId("cancelled")).toHaveTextContent("cancelled"));
     expect(screen.queryByTestId("ward-patient-cancel-transport")).toBeNull();
+    expect(screen.getByTestId("stage")).toHaveTextContent("pulled");
     expect(screen.getByTestId("why").textContent).toBe("");
   });
 });

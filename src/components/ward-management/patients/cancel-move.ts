@@ -10,14 +10,17 @@ const STEP_BACK_FOR_CANCEL: Record<CancelTransportReason, StepBackReason> = {
   job_created_in_error: "recorded_in_error",
 };
 
-/** The second half of "Cancel move": step the move back to Bed pulled (the booking is cancelled first). */
-export function cancelMoveStepBack(role: WardFlowRole, now: number, movementId: string, reason: CancelTransportReason) {
-  return {
-    type: "STEP_BACK_STAGE" as const,
-    role,
-    now,
-    movementId,
-    to: "pulled" as const,
-    reason: STEP_BACK_FOR_CANCEL[reason],
-  };
+/** The step-back reason "Cancel move" records for a cancel reason (A7, D-375). */
+export function stepBackReasonForCancel(reason: CancelTransportReason): StepBackReason {
+  return STEP_BACK_FOR_CANCEL[reason];
+}
+
+/** The rest of the STEP_BACK_STAGE that "Cancel move" raises; the caller writes the literal type. */
+export function cancelMoveStepBackFields(
+  role: WardFlowRole,
+  now: number,
+  movementId: string,
+  reason: CancelTransportReason,
+) {
+  return { role, now, movementId, to: "pulled" as const, reason: stepBackReasonForCancel(reason) };
 }

@@ -41,7 +41,7 @@ function AnswerDrawerUnavailable({ onClose }: { onClose: () => void }) {
     <StateLine
       kind="error"
       compact
-      title="This answer card did not load"
+      title="This answer card did not load. Close it and try again."
       action={{ label: "Close and try again", onAction: onClose }}
     />
   );

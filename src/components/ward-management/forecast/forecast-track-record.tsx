@@ -126,7 +126,7 @@ export function ForecastTrackRecordTiles({
           <h3 className={styles.groupHead}>Expected against what happened</h3>
           {historyStale ? (
             <p className={styles.caption} role="status" data-testid="ward-statistics-forecast-stale">
-              The shared record could not be refreshed. This is the last one read.
+              The shared record could not be refreshed. This is the last one read. Check again shortly.
             </p>
           ) : null}
           {record.days.length === 0 ? (

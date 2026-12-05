@@ -82,7 +82,8 @@ const ROUTES = [
   ["/triage/new", "triage-start"],
   ["/ward/rph-adult-secure", "ward-unit-screen"],
   ["/ward/rph-adult-secure/answer", "ward-unit-screen"],
-  ["/wards", "ward-index", "/hub?tab=wards"],
+  // C-02 (5 Dec 2026, D-375): All wards folded into Capacity's bed map; the old address forwards there.
+  ["/wards", "ward-capacity-screen", "/capacity"],
 ] as const;
 
 /** A phone shows the list's own index page where a desktop opens the Statistics Browse card (`StatisticsIndexRoute`). */
@@ -238,8 +239,9 @@ const DESK_SWEEPS = [
     access: { role: "bed_manager", scope: { kind: "site", siteCode: "FSH" } },
     routes: [
       ["/capacity", "ward-capacity-screen"],
-      // Find (r10): the old index pages hand over to their Find tab; /hub opens on People.
-      ["/wards", "ward-index", "/hub?tab=wards"],
+      // C-02 (D-375): All wards forwards to Capacity; the ward list stays in Find's Wards tab.
+      ["/wards", "ward-capacity-screen", "/capacity"],
+      ["/hub?tab=wards", "ward-index"],
       ["/hub", "ward-patient-search"],
       ["/ward/fsh-adult-secure", "ward-unit-screen"],
       ["/board/fsh-adult-secure", "ward-unit-screen", "/ward/fsh-adult-secure?view=grid"],
@@ -334,7 +336,7 @@ async function openShell(page: Page, route: string, screenId: string) {
 test("axe: the header search palette with results open has no serious or critical violation", async ({
   page,
 }, testInfo) => {
-  await openShell(page, "/wards", "ward-index");
+  await openShell(page, "/hub?tab=wards", "ward-index");
   const input = page.getByTestId("ward-global-search-input");
   await input.click();
   await input.fill("a");
@@ -410,7 +412,7 @@ test.describe("dark theme", () => {
   }
 
   test("axe dark: the header search palette with results open", async ({ page }, testInfo) => {
-    await openDark(page, "/wards", "ward-index");
+    await openDark(page, "/hub?tab=wards", "ward-index");
     const input = page.getByTestId("ward-global-search-input");
     await input.click();
     await input.fill("a");
@@ -428,7 +430,7 @@ test.describe("dark theme", () => {
   });
 
   test("axe dark: the Tools sheet, or the phone Menu sheet, when open", async ({ page }, testInfo) => {
-    await openDark(page, "/wards", "ward-index");
+    await openDark(page, "/hub?tab=wards", "ward-index");
     if (isPhoneLayout(page)) {
       await page.getByTestId("ward-bar-phone-menu").click();
       await expect(page.getByTestId("ward-phone-menu")).toBeVisible();
@@ -462,7 +464,8 @@ test.describe("layout shift", () => {
     ["/transport/officer", "ward-officer-screen"],
     ["/waiting", "ward-delays-page"],
     ["/ward/rph-adult-secure", "ward-unit-screen"],
-    ["/wards", "ward-index"],
+    // C-02 (D-375): the ward list lives in Find's Wards tab now that /wards forwards to Capacity.
+    ["/hub?tab=wards", "ward-index"],
   ] as const;
   const SHIFT_BUDGET = 0.1;
   const TOURS_SEEN = "coordinator,ward,ed,community,officer,bed_manager,executive,admin";

@@ -199,10 +199,10 @@ describe("PR15 recorded facts and unavailable data", () => {
   it("changes community team using the internal router", () => {
     renderFlow(<StatisticsCommunityScreen teamId={COMMUNITY_TEAM_PAGES[0].id} />);
     const next = COMMUNITY_TEAM_PAGES[1].id;
-    // v6 (7 Oct 2026): the team is changed from the hero's Change team menu.
-    fireEvent.click(screen.getByRole("button", { name: /Change team/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: COMMUNITY_TEAM_PAGES[1].name }));
-    expect(push).toHaveBeenCalledExactlyOnceWith(communityStatisticsHref(next));
+    // G-01 (D-375): the hero's Change team menu gave way to the Statistics scope picker; the hero
+    // keeps its stepper, an internal link to the next team's page.
+    const step = screen.getByRole("link", { name: new RegExp(`^Next .*: ${COMMUNITY_TEAM_PAGES[1].name}$`) });
+    expect(step).toHaveAttribute("href", communityStatisticsHref(next));
   });
 
   it("names the synthetic directory without asserting live network coverage", () => {

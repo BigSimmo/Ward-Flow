@@ -13,6 +13,7 @@ import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { designationSummary, wardCategory } from "@/components/ward-management/ward-bed-designation";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { occupancyPercent } from "@/components/ward-management/statistics/statistics-occupancy";
 import type { BedMapWard } from "./bed-map";
 import type { WardExtra } from "./capacity-bed-map-cards";
 import styles from "./capacity-page.module.css";
@@ -33,7 +34,7 @@ export function CapacityWardTable({
         movement.acceptedUnitId === unitId,
     ).length;
   return (
-    <div className={styles.wardTableWrap} data-testid="capacity-ward-table">
+    <div className={styles.wardTableWrap} data-testid="capacity-ward-table" data-ward-primitive="table">
       <table className={cx(tableClasses.table, styles.wardTable)}>
         <caption className="sr-only">
           Every ward: bed type, ready (and any being made ready), in use, leaving today and coming today
@@ -66,7 +67,7 @@ export function CapacityWardTable({
         <tbody>
           {wards.map((ward) => {
             const href = `/bedchart/ward/${ward.unit.id}`;
-            const inUse = ward.unit.beds ? Math.round(((ward.occupied + ward.pulled) / ward.unit.beds) * 100) : 0;
+            const inUse = occupancyPercent({ beds: ward.unit.beds, inUse: ward.occupied + ward.pulled });
             return (
               <tr key={ward.unit.id}>
                 <th scope="row" className={styles.wardTableName}>

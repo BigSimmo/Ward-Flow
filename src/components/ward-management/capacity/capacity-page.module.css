@@ -3477,10 +3477,15 @@ button.railFoot {
 /* C-02 mock-up (5 Dec 2026): the bed map's Table view (All wards' table, on Capacity). */
 .wardTableWrap {
   overflow-x: auto;
+  overflow-y: hidden;
   padding: 0 var(--wf-s-4) var(--wf-s-4);
 }
 .wardTable {
   width: 100%;
+  /* Measured 5 Dec 2026 (C-02, D-375): min-content 736px, max-content 910px at 1440. Below 47rem the
+     table scrolls sideways in its card rather than crushing the ward names; pinned in
+     tests/ui-ward-table-thresholds.spec.ts. */
+  min-width: 47rem;
 }
 .wardTableName {
   text-align: start;

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { seedWardFlowState, wardFlowReducer } from "../src/components/ward-management/ward-flow-reducer";
-import { cancelMoveStepBack } from "../src/components/ward-management/patients/cancel-move";
+import { stepBackReasonForCancel } from "../src/components/ward-management/patients/cancel-move";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 describe("Cancel move", () => {
@@ -24,7 +24,14 @@ describe("Cancel move", () => {
     const booking = target!.transport;
     const now = NOW_ANCHOR;
 
-    state = wardFlowReducer(state, cancelMoveStepBack("coordinator", now, id, "patient_not_ready"));
+    state = wardFlowReducer(state, {
+      type: "STEP_BACK_STAGE",
+      role: "coordinator",
+      now,
+      movementId: id,
+      to: "pulled",
+      reason: stepBackReasonForCancel("patient_not_ready"),
+    });
     state = wardFlowReducer(state, {
       type: "CANCEL_TRANSPORT",
       role: "coordinator",
