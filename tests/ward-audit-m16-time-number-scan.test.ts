@@ -427,6 +427,12 @@ const ALLOWED: readonly Allowed[] = [
     n: 1,
     why: "software: a refresh late by 5 minutes shows the stale notice",
   },
+  {
+    file: "alerts/alerts-desks-no-phone.tsx",
+    expr: "5 * 60_000",
+    n: 1,
+    why: "software: how often the no-phone line is read again while the screen is open; not a clinical value",
+  },
   { file: "ward-sites.ts", expr: "10 * 60", n: 1, why: "the demo clock anchor (10:42), a made-up time" },
   {
     file: "ward/ward-beds-matrix.tsx",

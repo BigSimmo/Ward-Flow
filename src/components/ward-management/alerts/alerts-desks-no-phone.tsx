@@ -19,9 +19,7 @@ import styles from "./alerts.module.css";
 type Desk = { role: string; scope: unknown; listening: boolean };
 
 /** How often the line is read again while the screen is open. A desk's phone changes rarely. */
-const MS_PER_MINUTE = 60_000;
-const REREAD_MINUTES = 5;
-const REREAD_MS = REREAD_MINUTES * MS_PER_MINUTE;
+const REREAD_MS = 5 * 60_000;
 
 /** The ward desks and ED desks with no phone listening, named as the app names them, in a stable order. */
 export function desksWithoutPhone(desks: readonly Desk[], units: readonly Pick<Unit, "id" | "name">[]): string[] {
