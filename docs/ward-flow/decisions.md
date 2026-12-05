@@ -372,6 +372,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-356](#d-356-approved-build-queue-items-built-5-december-2026)                                                                                                         | Approved build queue items built                                                                              | Active                                           |
 | [D-357](#d-357-duration-columns-right-align-and-the-archive-plan-grows-5-december-2026)                                                                                  | Duration columns right-align, and the archive plan grows                                                      | Active                                           |
 | [D-358](#d-358-unit-tests-run-in-eight-shards-5-december-2026)                                                                                                           | Unit tests run in eight shards                                                                                | Active                                           |
+| [D-373](#d-373-build-every-never-ruled-audit-row-5-december-2026)                                                                                                        | Build every never-ruled audit row                                                                             | Active                                           |
 
 ---
 
@@ -3758,3 +3759,13 @@ The next free number is D-351.
 - **Boundary:** only `Ward Flow required` is a required check, so the shard job names may change. No test is skipped and no floor is lowered.
 
 The next free number is D-359.
+
+## D-373. Build every never-ruled audit row (5 December 2026)
+
+- **Date:** 5 December 2026, 2:03 pm AWST (06:03 UTC). **Decided by:** Josh, in the thread "Build the 72 newly ruled audit items": "Please can you go ahead and build all of this for me now", answering the 72 rows the 60-audit review found with no ruling (review page, batches in the 5 December master plan folder).
+- **What:** every one of those rows is built rather than parked. Small keyboard, wording, engine and security fixes go straight in (this PR). New layouts and anything clinical (the unlisted hazards with a visible change, bed counters, merged Undo events, one "why not leaving" list, bed manager Home, one-step cancel, Capacity and All wards, Night view, the twelve Statistics routes, psychology groups B to D) get a real-app mock-up, an independent review against the master design, and Josh's approval first. Rows Josh had already answered on 5 December (37c, 24b, 17b, Day or Overnight leave, s105) stay with the leftovers thread.
+- **Limits:** the backup job's encryption key and login stay deferred until Josh says otherwise (1 December ruling); the new audit-table migration (P7) is a proposal file only and is not applied. Synthetic data only.
+
+D-359 is reserved for the design rounds thread, noted in PR #1790. D-360 is reserved for the design rounds thread, noted in PR #1790. D-361 is reserved for the design rounds thread, noted in PR #1790. D-362 is reserved for the design rounds thread, noted in PR #1790. D-363 is reserved for the leftovers thread, noted in PR #1790. D-364 is reserved for the leftovers thread, noted in PR #1790. D-365 is reserved for the leftovers thread, noted in PR #1790. D-366 is reserved for the leftovers thread, noted in PR #1790. D-367 is reserved for the leftovers thread, noted in PR #1790. D-368 is reserved for the leftovers thread, noted in PR #1790. D-369 is reserved for the leftovers thread, noted in PR #1790. D-370 is reserved for the leftovers thread, noted in PR #1790. D-371 is reserved for the upgrades thread, noted in PR #1790. D-372 is reserved for the upgrades thread, noted in PR #1790. D-374 to D-385 are reserved for this thread.
+
+The next free number is D-386.
