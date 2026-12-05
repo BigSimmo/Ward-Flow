@@ -247,7 +247,7 @@ completed run and required-job verdict, complete bounded history and unambiguous
 proves unit, coverage, browser, release, production-build and backend work independently. A missing
 legal sweep alone does not discard the rest (D-166): when every shard ran the rest of the unit suite
 and the coverage merge passed on this tree, the reuse check writes `sweep_only=true`, main reuses
-that coverage, and the four unit shards run only the legal-figure sweep files
+that coverage, and the eight unit shards run only the legal-figure sweep files
 (`WARD_GATE_ONLY_LEGAL_SWEEP=1`), without coverage blobs or a module cache save. Ward Flow required
 accepts that split only on a main push with a successful reuse check. Otherwise unit and coverage
 outputs stay coupled, so a fresh merge always receives fresh shard blobs.

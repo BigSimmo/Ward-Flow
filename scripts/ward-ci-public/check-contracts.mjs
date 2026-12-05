@@ -731,7 +731,7 @@ function requireWorkflow(source, action) {
     jobs.get("coverage"),
     /node node_modules\/vitest\/vitest.mjs run --merge-reports="\$WARD_SHARD_BLOBS" --coverage\n/u,
   );
-  assert.match(jobs.get("coverage"), /WARD_SHARD_COUNT: "4"/u);
+  assert.match(jobs.get("coverage"), /WARD_SHARD_COUNT: "8"/u);
   // D-166: only a sweep-only main run (main reused the merged pull request's coverage) drops the blobs.
   assert.match(
     step("unit", "Run reconciled unit suite shard").text,
@@ -757,7 +757,7 @@ function requireWorkflow(source, action) {
   );
   assert.match(jobs.get("unit"), /if-no-files-found: error/u);
   for (const [job, key, variable, count] of [
-    ["unit", "shard", "WARD_GATE_SHARD", 4],
+    ["unit", "shard", "WARD_GATE_SHARD", 8],
     ["browser", "group", "WARD_JOURNEY_GROUP", 2],
   ]) {
     assert.match(jobs.get(job), /fail-fast: false/u);
@@ -1167,7 +1167,7 @@ for (const [before, after] of [
   ],
   ["    types: [opened, synchronize, reopened, ready_for_review]", "    types: [opened, synchronize, reopened]"],
   ["&& github.event.pull_request.draft != true }}", "}}"],
-  ["shard: [1, 2, 3, 4]", "shard: [1, 2, 3]"],
+  ["shard: [1, 2, 3, 4, 5, 6, 7, 8]", "shard: [1, 2, 3, 4, 5, 6, 7]"],
   ["group: [1, 2]", "group: [1]"],
   ['          WARD_JOURNEY_SHARDS: "2"\n', '          WARD_JOURNEY_SHARDS: "3"\n'],
   ["            browser: webkit\n", "            browser: chromium\n"],

@@ -87,7 +87,7 @@ export function LongStaySummary({
                   : `Escalation point: ${formatInstantWithDay(summary.escalationAt, now)}, ${summary.escalateAfterHours} hours after the expected discharge date${summary.hoursPastExpected !== undefined ? `. ${summary.hoursPastExpected} hours past that date now.` : "."}`}
               </p>
               {summary.escalationReached ? (
-                <EscalationLine admission={admission} onEscalate={onEscalate} now={now} />
+                <EscalationLine admission={admission} name={nameFor(admission)} onEscalate={onEscalate} now={now} />
               ) : null}
             </li>
           );
@@ -100,10 +100,13 @@ export function LongStaySummary({
 /** 22d: who the delayed discharge was escalated to and when, or one tap to record it. */
 function EscalationLine({
   admission,
+  name,
   onEscalate,
   now,
 }: {
   admission: Admission;
+  /** The person's name, so each group's accessible label tells the groups apart. */
+  name: string;
   onEscalate?: (admission: Admission, to: StayEscalationTarget) => void;
   now: Instant;
 }) {
@@ -118,7 +121,7 @@ function EscalationLine({
   }
   if (!onEscalate) return null;
   return (
-    <div className={styles.top} role="group" aria-label="Record who this was escalated to">
+    <div className={styles.top} role="group" aria-label={`Record who this was escalated to, ${name}`}>
       <span className={styles.detail}>Escalated to</span>
       {STAY_ESCALATION_TARGETS.map((target) => (
         <Button

@@ -371,6 +371,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-355](#d-355-rulings-from-the-audit-of-recent-changes-4-and-5-december-2026)                                                                                           | Rulings from the audit of recent changes                                                                      | Active                                           |
 | [D-356](#d-356-approved-build-queue-items-built-5-december-2026)                                                                                                         | Approved build queue items built                                                                              | Active                                           |
 | [D-357](#d-357-duration-columns-right-align-and-the-archive-plan-grows-5-december-2026)                                                                                  | Duration columns right-align, and the archive plan grows                                                      | Active                                           |
+| [D-358](#d-358-unit-tests-run-in-eight-shards-5-december-2026)                                                                                                           | Unit tests run in eight shards                                                                                | Active                                           |
 
 ---
 
@@ -3750,4 +3751,10 @@ The next free number is D-351.
 - **Alignment:** duration columns right-align on every screen (Delays Waited and Last update, Handover Waiting, Referrals Waited), as Patients already did.
 - **Archive plan:** the snapshot archive also moves departed stays and patients out of the live snapshot. At synthetic base-case volumes the live world passes the 8 MiB limit in about 10 months (9.9 MiB at one year, 28 at three, 45 at five). The build stays parked until before real data.
 
-The next free number is D-358.
+## D-358. Unit tests run in eight shards (5 December 2026)
+
+- **Date:** 5 December 2026, about 05:15 UTC. **Decided by:** Josh, on the card asking whether to split the CI checks into more parallel parts ("Yes, split to 8 parts"). This is his yes for this one guard-file change.
+- **Decision:** the unit tests run in eight shards instead of four (`.github/workflows/ward-flow.yml`), so each pull request's checks finish sooner. The unit shards were the whole critical path at about 20 minutes each. Coverage still merges every shard's blob, and main's reuse check now expects eight shards.
+- **Boundary:** only `Ward Flow required` is a required check, so the shard job names may change. No test is skipped and no floor is lowered.
+
+The next free number is D-359.
