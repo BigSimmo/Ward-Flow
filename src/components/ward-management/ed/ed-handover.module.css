@@ -615,7 +615,7 @@
     width: 120px;
   }
   .handoverTable[data-columns="handover"] col[data-col="Presentation"] {
-    width: 128px;
+    width: 116px;
   }
   .handoverTable[data-columns="handover"] td[class*="a2Wait"],
   .handoverTable[data-columns="handover"] td [class*="a2Wait"],
@@ -624,16 +624,18 @@
     white-space: normal;
   }
   .handoverTable[data-columns="handover"] col[data-col="Form"] {
-    width: 124px;
+    width: 112px;
   }
   .handoverTable[data-columns="handover"] col[data-col="Checks"] {
-    width: 132px;
+    width: 120px;
   }
   .handoverTable[data-columns="handover"] col[data-col="Referral"] {
     width: auto;
   }
+  /* C-5 (5 Dec 2026): Next is wide enough for "Record booking" on one line plus the More button, so the
+     button's left edge is never clipped by the cell; Presentation, Form and Checks give the room. */
   .handoverTable[data-columns="handover"] col[data-col="Next"] {
-    width: 156px;
+    width: 190px;
   }
   .handoverTable[data-columns="handover"] th,
   .handoverTable[data-columns="handover"] td {
@@ -646,9 +648,9 @@
   .handoverTable[data-columns="handover"] [class*="a2Next"] button:not([aria-haspopup="menu"], [popover] button) {
     height: auto;
     min-height: 40px;
-    max-width: 110px;
+    max-width: none;
     padding-block: 4px;
-    white-space: normal;
+    white-space: nowrap;
     line-height: 1.2;
     text-align: center;
   }

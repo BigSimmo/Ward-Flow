@@ -150,33 +150,34 @@ export function WardOffersTable({
                       // so it reads as "wait list", never as a decline.
                       const listed = waitlistStands(movement, unitId);
                       const no = declined.has(unitId) && !listed;
+                      // Offered-to-wards look check (5 Dec 2026): the pill keeps the short word ("wait list");
+                      // the place in line and the next expected discharge sit as muted text under it.
+                      const ahead = listed ? waitListAhead(movements, unitId, movement.id) : undefined;
                       return (
-                        <span key={unitId} className={cx(styles.offerChip, no && styles.offerChipNo)}>
-                          <StatusGlyph tone={no ? "closed" : "neutral"} size={8} />
-                          {wardName(unitId)}
-                          {listed ? (
+                        <span key={unitId} className={styles.offerWard}>
+                          <span className={cx(styles.offerChip, no && styles.offerChipNo)}>
+                            <StatusGlyph tone={no ? "closed" : "neutral"} size={8} />
+                            {wardName(unitId)}
+                            {listed ? <span className={styles.offerSent}>wait list</span> : null}
+                            <span className="sr-only">
+                              {no ? ", declined" : listed ? ", on its wait list" : ", awaiting answer"}
+                            </span>
+                            {(() => {
+                              const wait = waits.find((entry) => entry.unitId === unitId);
+                              return wait ? (
+                                <NoReplyTimer wait={wait} testId={`ward-offer-timer-${movement.id}-${unitId}`} />
+                              ) : null;
+                            })()}
+                          </span>
+                          {ahead !== undefined ? (
                             <span
-                              className={styles.offerSent}
+                              className={styles.offerWardNote}
                               data-testid={`ward-offer-wait-place-${movement.id}-${unitId}`}
                             >
-                              {(() => {
-                                // 0.5 (approved 1 Dec 2026): the place on that ward's wait list (its own
-                                // oldest-first order) and when it next expects a discharge. Ranks no one.
-                                const ahead = waitListAhead(movements, unitId, movement.id);
-                                if (ahead === undefined) return "wait list";
-                                return `wait list, ${ahead === 0 ? "next in line" : `${ahead} ahead`}, ${nextDischargeWords(admissions, unitId, now)}`;
-                              })()}
+                              {ahead === 0 ? "Next in line" : `${ahead} ahead`},{" "}
+                              {nextDischargeWords(admissions, unitId, now)}
                             </span>
                           ) : null}
-                          <span className="sr-only">
-                            {no ? ", declined" : listed ? ", on its wait list" : ", awaiting answer"}
-                          </span>
-                          {(() => {
-                            const wait = waits.find((entry) => entry.unitId === unitId);
-                            return wait ? (
-                              <NoReplyTimer wait={wait} testId={`ward-offer-timer-${movement.id}-${unitId}`} />
-                            ) : null;
-                          })()}
                         </span>
                       );
                     })}
