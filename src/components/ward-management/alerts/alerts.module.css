@@ -2094,11 +2094,11 @@ button.check[aria-pressed="true"] {
   }
 }
 
-/* P39: the quiet "seen" tick on a desktop alert row, left of the row's action. Ink 3 until the
+/* P39: the quiet "seen" tick on a desktop alert row, left of the row's action. Ink 2 until the
    pointer or focus is on it, then the accent, so the row stays clean at rest. */
 .seenTick {
   margin-right: var(--wf-s-1);
-  color: var(--wf-ink-3);
+  color: var(--wf-ink-2);
 }
 
 .seenTick:hover,

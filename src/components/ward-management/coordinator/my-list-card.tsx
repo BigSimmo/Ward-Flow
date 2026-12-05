@@ -29,6 +29,7 @@ import { withSendingTeam } from "@/components/ward-management/referrals/referral
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
+import { changeReasonLabels } from "@/components/ward-management/ward-change-reasons";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
@@ -157,13 +158,22 @@ function alertAge(
   return { age, ageNote };
 }
 
+/** P38: an alert about a flagged-urgent movement says why it was flagged, so a mis-tap is seen on the row. */
+function useFlagLine(movementId: string | undefined): string | undefined {
+  const movements = useOptionalWardFlowSelect("movements")?.movements;
+  const movement = movementId ? movements?.find((m) => m.id === movementId) : undefined;
+  if (!movement?.flaggedUrgent) return undefined;
+  return movement.urgentFlag ? `Flagged urgent: ${changeReasonLabels[movement.urgentFlag.reason]}` : "Flagged urgent";
+}
+
 function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
   const where = alertWhere(entry);
   const owner = isYours(entry) ? undefined : `With ${ownerShort(entry.owner)}`;
   const state = entry.seen ? `Acknowledged ${formatInstantWithDay(entry.seen.at, now)}` : undefined;
-  const extra = [owner, state].filter(Boolean).join(" · ") || undefined;
+  const flagLine = useFlagLine(entry.item.movementId || undefined);
+  const extra = [flagLine, owner, state].filter(Boolean).join(" · ") || undefined;
   const { age, ageNote } = alertAge(entry, now, dayZero);
   return (
     <HomeRow
