@@ -1706,6 +1706,11 @@ section:first-child > .keysGroup {
     flex-wrap: wrap;
   }
 
+  /* Look-check (5 Dec 2026): the sort note sat flush against the Export button in the tab strip. */
+  .toolbarNote:not(:last-child) {
+    margin-inline-end: var(--wf-s-3);
+  }
+
   .search {
     flex: 0 1 13rem;
     min-width: 8rem;
@@ -2107,9 +2112,12 @@ ul:has(.decidedActions) > .decidedItem > .decidedActions {
   transform: none;
 }
 
-/* Mock-up U48 (30 Nov 2026): on a tablet the wait stays on one line, never three. */
-@media (min-width: 46.5rem) and (max-width: 64rem) {
-  .numCell.numCell[data-testid^="ward-referral-board-wait-"] {
+/* Mock-up U48 (30 Nov 2026): the wait stays on one line, never three. Look-check (5 Dec 2026): with the
+   detail panel open at 1280 "due in 21 h 30 min" left "min" alone, so this holds on every desktop width. */
+@media (min-width: 46.5rem) {
+  .numCell.numCell[data-testid^="ward-referral-board-wait-"],
+  .numCell.numCell[data-testid^="ward-referral-board-wait-"] .wait,
+  .numCell.numCell[data-testid^="ward-referral-board-wait-"] .wait > span {
     white-space: nowrap;
   }
 }

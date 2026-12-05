@@ -257,8 +257,8 @@ function TeamsIndexView({
             label="Team figures"
             items={[
               { id: "with-date", value: shown(withDateTotal), label: "with a date" },
-              { id: "active", value: activeCount, label: "teams that have someone in a bed" },
-              { id: "due", value: shown(dueOutWeekTotal), label: "discharges due within 7 days" },
+              { id: "active", value: activeCount, label: "teams with patients" },
+              { id: "due", value: shown(dueOutWeekTotal), label: "due in 7 days" },
             ]}
           />
         ),

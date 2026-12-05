@@ -19,6 +19,16 @@ function mediaBlock(css: string, query: string, from = 0): string {
   return css.slice(start, end);
 }
 
+/** The first `@media <query> {` block that also holds `needle` (a later block may repeat the query). */
+function mediaBlockWith(css: string, query: string, needle: string): string {
+  let from = 0;
+  for (;;) {
+    const block = mediaBlock(css, query, from);
+    if (block.includes(needle)) return block;
+    from = css.indexOf(`@media ${query} {`, from) + 1;
+  }
+}
+
 /** The declarations of `selector { … }` inside a block. */
 function rule(block: string, selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -31,7 +41,7 @@ describe("A5-07 Waiting: the wait figure is never cut", () => {
   const css = read(`${wm}/delays/delays-board.module.css`);
 
   it("the table's wait cell wraps its label under the figure instead of clipping it", () => {
-    const table = mediaBlock(css, "(min-width: 46.5rem)");
+    const table = mediaBlockWith(css, "(min-width: 46.5rem)", ".tbl .cWait .wt > .lg");
     expect(rule(table, ".tbl .cWait")).toMatch(/white-space:\s*normal/u);
     const wait = rule(table, ".tbl .cWait .wt");
     expect(wait).toMatch(/flex:\s*0 1 auto/u);
@@ -42,9 +52,9 @@ describe("A5-07 Waiting: the wait figure is never cut", () => {
     expect(label).toMatch(/white-space:\s*normal/u);
   });
 
-  it("the phone row's wait shrinks to its 6rem column, so a long in-transit label wraps", () => {
-    // The phone row's column rules live in the later phone block that sets the 6rem time column.
-    const at = css.indexOf("grid-template-columns: auto minmax(0, 1fr) 6rem;");
+  it("the phone row's wait shrinks to its 7rem column, so a long in-transit label wraps", () => {
+    // The phone row's column rules live in the later phone block that sets the time column (7rem since 5 Dec).
+    const at = css.indexOf("grid-template-columns: auto minmax(0, 1fr) 7rem;");
     expect(at).toBeGreaterThan(-1);
     const phone = css.slice(css.lastIndexOf("@media (max-width: 46.4375rem) {", at));
     expect(rule(phone, ".r .wt")).toMatch(/flex:\s*0 1 auto/u);
