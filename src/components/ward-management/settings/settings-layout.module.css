@@ -742,13 +742,6 @@
   gap: var(--space-1);
 }
 
-/* Settings redesign (5 Dec 2026 mock-up) ---------------------------------------------------------
-   The band names the page like every other page. Under it, a section list and the chosen section in
-   one readable column. Each list entry carries its section's status, so the band needs no strip. */
-.pageHero [data-wf-hero-title] {
-  font-size: 1.375rem;
-  letter-spacing: -0.01em;
-}
 
 .split {
   display: grid;
@@ -844,13 +837,6 @@
   color: var(--wf-warning-ink);
 }
 
-.paneTitle {
-  margin: 0;
-  color: var(--wf-ink-1);
-  font-size: var(--wf-fs-18, 1.125rem);
-  font-weight: 600;
-  letter-spacing: -0.005em;
-}
 
 /* Wide screens: the list sits on the left and stays in view; the section reads in one column. */
 @media (min-width: 64rem) {
@@ -889,10 +875,6 @@
   gap: var(--wf-s-3);
 }
 
-.topLineLead {
-  color: var(--wf-ink-1);
-  font-weight: 600;
-}
 
 /* The Alerts warning dot shows on the narrow tab row, where the status lines are hidden. */
 @media (min-width: 64rem) {
