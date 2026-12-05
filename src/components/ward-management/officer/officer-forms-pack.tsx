@@ -168,26 +168,28 @@ export function FormsPack({ movement, now, who }: { movement: Movement; now: Ins
                 </span>
               </span>
               <OfficerOnly>
-                {slot.key === "order" && form && !sighted ? (
+                <span className={styles.slotActions}>
+                  {slot.key === "order" && form && !sighted ? (
+                    <Button
+                      variant="sec"
+                      size="sm"
+                      data-testid={`ward-officer-record-sighted-${movement.id}`}
+                      aria-label={`Record transport order sighted for ${who}`}
+                      onClick={() => setSighting(form)}
+                    >
+                      Record sighted
+                    </Button>
+                  ) : null}
                   <Button
-                    variant="sec"
+                    variant={form ? "ghost" : "sec"}
                     size="sm"
-                    data-testid={`ward-officer-record-sighted-${movement.id}`}
-                    aria-label={`Record transport order sighted for ${who}`}
-                    onClick={() => setSighting(form)}
+                    icon={form ? undefined : Upload}
+                    aria-label={`${form ? "Replace" : "Upload"} ${slot.label.toLowerCase()} for ${who}`}
+                    onClick={() => setUploading(slot.key)}
                   >
-                    Record sighted
+                    {form ? "Replace" : "Upload"}
                   </Button>
-                ) : null}
-                <Button
-                  variant={form ? "ghost" : "sec"}
-                  size="sm"
-                  icon={form ? undefined : Upload}
-                  aria-label={`${form ? "Replace" : "Upload"} ${slot.label.toLowerCase()} for ${who}`}
-                  onClick={() => setUploading(slot.key)}
-                >
-                  {form ? "Replace" : "Upload"}
-                </Button>
+                </span>
               </OfficerOnly>
             </div>
           );

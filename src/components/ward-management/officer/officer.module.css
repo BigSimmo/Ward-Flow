@@ -891,6 +891,20 @@
   border-bottom: 1px solid var(--wf-line);
 }
 
+.slotActions {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+}
+
+@media (max-width: 46.4375rem) {
+  /* Phone: the buttons drop under the text, so the title and meta keep the full row. */
+  .slotActions {
+    grid-column: 2 / -1;
+    flex-wrap: wrap;
+  }
+}
+
 .slotText {
   display: flex;
   flex-direction: column;
