@@ -753,6 +753,7 @@
   display: flex;
   gap: var(--wf-s-1);
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
   border-bottom: 1px solid var(--wf-line);
   padding-bottom: var(--wf-s-1);
