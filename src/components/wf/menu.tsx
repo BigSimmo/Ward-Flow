@@ -2,12 +2,10 @@
 
 import {
   Fragment,
-  isValidElement,
   useCallback,
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -18,7 +16,6 @@ import { Check, type LucideIcon } from "lucide-react";
 import { cx, present } from "./cx";
 import { Icon } from "./icon";
 import { Kbd } from "./primitives";
-import { SearchField } from "./search-field";
 import styles from "./overlay.module.css";
 
 export type MenuItem =
@@ -219,44 +216,6 @@ export function useOutsidePress(open: boolean, anchorRef: RefObject<HTMLElement 
   }, [open, anchorRef, onClose]);
 }
 
-/** The plain text of a label, read through elements, arrays and numbers; "" when it has none. */
-function labelText(node: ReactNode): string {
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(labelText).join("");
-  if (isValidElement(node)) return labelText((node.props as { children?: ReactNode }).children);
-  return "";
-}
-
-/**
- * Keeps the choices whose label holds every typed word (headings are not matched); headings with
- * no choice left drop out. A choice whose label has no readable text stays visible.
- */
-function filterMenuItems(items: MenuItem[], query: string): MenuItem[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return items;
-  const out: MenuItem[] = [];
-  let heading: MenuItem | undefined;
-  let pending: MenuItem[] = [];
-  const flush = () => {
-    if (pending.length > 0) out.push(...(heading ? [heading] : []), ...pending);
-    pending = [];
-  };
-  for (const item of items) {
-    if (item.kind === "heading") {
-      flush();
-      heading = item;
-    } else if (item.kind === "separator") {
-      flush();
-      heading = undefined;
-    } else {
-      const text = labelText(item.label).toLowerCase();
-      if (text === "" || words.every((word) => text.includes(word))) pending.push(item);
-    }
-  }
-  flush();
-  return out;
-}
-
 export type MenuProps = {
   /** Accessible name of the menu. */
   label: string;
@@ -266,12 +225,6 @@ export type MenuProps = {
   align?: "start" | "end";
   className?: string;
   onOpenChange?: (open: boolean) => void;
-  /**
-   * Puts the kit's search field above a long menu (U47: the handover Show menu has about 100 rows).
-   * The value is the field's spoken name ("Find a place"). Typing keeps the choices whose words match
-   * every typed word; headings with no choice left drop out.
-   */
-  filterLabel?: string;
 };
 
 /**
@@ -279,22 +232,8 @@ export type MenuProps = {
  * to the trigger, Tab closes. Items are real buttons with `role="menuitem"`, or
  * `menuitemcheckbox` / `menuitemradio` with `aria-checked` when they carry `checked`.
  */
-export function Menu({
-  label,
-  items: allItems,
-  trigger,
-  align = "start",
-  className,
-  onOpenChange,
-  filterLabel,
-}: MenuProps) {
+export function Menu({ label, items, trigger, align = "start", className, onOpenChange }: MenuProps) {
   const menuId = useId();
-  const [query, setQuery] = useState("");
-  const searchRef = useRef<HTMLInputElement>(null);
-  const items = useMemo(
-    () => filterMenuItems(allItems, filterLabel === undefined ? "" : query),
-    [allItems, filterLabel, query],
-  );
   const [open, setOpenState] = useState(false);
   const [active, setActive] = useState(0);
   const anchorRef = useRef<HTMLSpanElement>(null);
@@ -311,7 +250,6 @@ export function Menu({
 
   const setOpen = useCallback(
     (next: boolean) => {
-      if (!next) setQuery("");
       setOpenState(next);
       onOpenChange?.(next);
     },
@@ -334,8 +272,6 @@ export function Menu({
     if (!open) return;
     // The panel is already fitted to the window, so only the panel itself scrolls to the item, never
     // the page behind it (a plain focus() could slide a clipped page sideways).
-    // Typing in the search field resets the active row to 0; focus must stay in the field then.
-    if (searchRef.current && document.activeElement === searchRef.current) return;
     const item = itemRefs.current[active];
     item?.focus({ preventScroll: true });
     item?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
@@ -393,11 +329,6 @@ export function Menu({
     } else if (event.key.length === 1 && /\S/.test(event.key)) {
       // Typeahead keys stay in the menu so page shortcuts (Shift+T, /, [) do not fire too.
       event.stopPropagation();
-      // With a search field, a typed letter goes there (the key lands in the field it now has focus).
-      if (filterLabel !== undefined && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        searchRef.current?.focus();
-        return;
-      }
       const char = event.key.toLowerCase();
       for (let step = 1; step <= count; step += 1) {
         const position = (active + step) % count;
@@ -466,22 +397,6 @@ export function Menu({
     );
   };
 
-  const menuBody = menuSections.map((section) =>
-    section.kind === "separator" ? (
-      <div key={section.id} role="separator" className={styles.separator} />
-    ) : section.heading ? (
-      // A heading names its items as a group, so screen readers announce it inside the menu.
-      <div key={section.heading.id} role="group" aria-labelledby={`${menuId}-${section.heading.id}`}>
-        <div id={`${menuId}-${section.heading.id}`} role="presentation" className={styles.heading}>
-          {section.heading.label}
-        </div>
-        {section.items.map(renderItem)}
-      </div>
-    ) : (
-      <Fragment key={section.items[0]?.id}>{section.items.map(renderItem)}</Fragment>
-    ),
-  );
-
   return (
     <span ref={anchorRef} className={cx(styles.anchor, className)}>
       {trigger({
@@ -493,65 +408,31 @@ export function Menu({
         onKeyDown: onTriggerKeyDown,
       })}
       {open ? (
-        filterLabel === undefined ? (
-          // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- roving tab stop: arrow keys bubble up from the focused tab, option or item
-          <div
-            ref={menuPanelRef}
-            id={menuId}
-            role="menu"
-            aria-label={label}
-            className={cx(styles.glass, styles.panel, align === "end" ? styles.end : styles.start)}
-            onKeyDown={onMenuKeyDown}
-          >
-            {menuBody}
-          </div>
-        ) : (
-          <div
-            ref={menuPanelRef}
-            className={cx(styles.glass, styles.panel, align === "end" ? styles.end : styles.start)}
-          >
-            <div className={styles.menuSearch}>
-              <SearchField
-                label={filterLabel}
-                placeholder={filterLabel}
-                value={query}
-                onValueChange={(next) => {
-                  setQuery(next);
-                  setActive(0);
-                }}
-                inputRef={searchRef}
-                onKeyDown={(event) => {
-                  event.stopPropagation();
-                  if (event.key === "ArrowDown") {
-                    event.preventDefault();
-                    setActive(0);
-                    itemRefs.current[0]?.focus({ preventScroll: true });
-                  } else if (event.key === "Escape" && query === "") {
-                    event.preventDefault();
-                    close(true);
-                  } else if (event.key === "Tab" && event.shiftKey) {
-                    event.preventDefault();
-                    close(true);
-                  } else if (event.key === "Tab") {
-                    // As in the list: park focus on the trigger so the Tab step carries on from it.
-                    menuPanelRef.current?.setAttribute("inert", "");
-                    triggerRef.current?.focus({ preventScroll: true });
-                    close(false);
-                  }
-                }}
-              />
-            </div>
-            {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- roving tab stop: arrow keys bubble up from the focused item */}
-            <div id={menuId} role="menu" aria-label={label} onKeyDown={onMenuKeyDown}>
-              {menuBody}
-              {actionableCount === 0 ? (
-                <p className={styles.menuNoMatch} role="status">
-                  Nothing matches.
-                </p>
-              ) : null}
-            </div>
-          </div>
-        )
+        // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- roving tab stop: arrow keys bubble up from the focused tab, option or item
+        <div
+          ref={menuPanelRef}
+          id={menuId}
+          role="menu"
+          aria-label={label}
+          className={cx(styles.glass, styles.panel, align === "end" ? styles.end : styles.start)}
+          onKeyDown={onMenuKeyDown}
+        >
+          {menuSections.map((section) =>
+            section.kind === "separator" ? (
+              <div key={section.id} role="separator" className={styles.separator} />
+            ) : section.heading ? (
+              // A heading names its items as a group, so screen readers announce it inside the menu.
+              <div key={section.heading.id} role="group" aria-labelledby={`${menuId}-${section.heading.id}`}>
+                <div id={`${menuId}-${section.heading.id}`} role="presentation" className={styles.heading}>
+                  {section.heading.label}
+                </div>
+                {section.items.map(renderItem)}
+              </div>
+            ) : (
+              <Fragment key={section.items[0]?.id}>{section.items.map(renderItem)}</Fragment>
+            ),
+          )}
+        </div>
       ) : null}
     </span>
   );
