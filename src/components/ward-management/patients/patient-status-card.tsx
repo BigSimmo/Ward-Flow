@@ -22,10 +22,7 @@ import { isOwnStay } from "./patient-now-adapter";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import type { EventLogEntry } from "@/components/ward-management/ward-event-log";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
-import {
-  bedHold,
-  PULL_NO_LIMIT_RECORDED,
-} from "@/components/ward-management/ward-bed-hold";
+import { bedHold, PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
 import { arrivalTiming, arrivalTimingWords } from "@/components/ward-management/ward-arrival-timing";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
@@ -366,20 +363,19 @@ function transportCell(
     // Design parts item 6: the lock line under Log booking says what it waits for, so the row's own
     // line keeps its hint rather than saying it twice.
     sub: "Book by phone, then log it",
-    action:
-      ready
-        ? {
-            kind: "button",
-            label: "Record booking",
-            icon: Ambulance,
-            onClick: () => {
-              onBook();
-            },
-            event: "BOOK_TRANSPORT",
-          }
-        : // UX review 24 Oct 2026: the Bed cell already holds Ask wards or Pull the bed, so this cell
-          // keeps its own action, greyed with the reason, rather than repeating the bed's.
-          { kind: "unavailable", label: "Record booking", reason: `Needs ${waitingFor}` },
+    action: ready
+      ? {
+          kind: "button",
+          label: "Record booking",
+          icon: Ambulance,
+          onClick: () => {
+            onBook();
+          },
+          event: "BOOK_TRANSPORT",
+        }
+      : // UX review 24 Oct 2026: the Bed cell already holds Ask wards or Pull the bed, so this cell
+        // keeps its own action, greyed with the reason, rather than repeating the bed's.
+        { kind: "unavailable", label: "Record booking", reason: `Needs ${waitingFor}` },
   };
 }
 

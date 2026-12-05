@@ -13,7 +13,9 @@ afterEach(cleanup);
 
 const TEST_ID = "withdraw-test";
 
-async function openAndConfirm(onWithdraw: (reason: StepBackReason) => WardCommandOutcome | Promise<WardCommandOutcome>) {
+async function openAndConfirm(
+  onWithdraw: (reason: StepBackReason) => WardCommandOutcome | Promise<WardCommandOutcome>,
+) {
   render(<WithdrawReferralAcceptance wardName="Ward A" heldBedNumber={3} onWithdraw={onWithdraw} testId={TEST_ID} />);
   fireEvent.click(screen.getByTestId(TEST_ID));
   const dialog = await screen.findByTestId(`${TEST_ID}-dialog`);

@@ -1,4 +1,5 @@
 import { MINUTES_PER_DAY, type Instant } from "../ward-clock";
+import { LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES } from "../ward-operational-defaults";
 import type { WardFlowRole } from "../ward-flow-roles";
 
 /**
@@ -30,13 +31,6 @@ export type RestrictivePracticeLateEntryReason = typeof LATE_POST_DOWNTIME_ENTRY
 export function isLateRestrictivePracticeEntry(at: Instant, now: Instant): boolean {
   return at < now - MINUTES_PER_DAY;
 }
-
-/**
- * D-345, 5 Dec 2026 audit: the screen decides "late" on the device clock and the server on its own,
- * so a time right at 24 hours could be refused with a confusing message. Within this many minutes of
- * the 24 hour boundary either answer is accepted.
- */
-export const LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES = 5;
 
 /** "late": reason needed. "current": no reason. "boundary": within the tolerance, either is accepted. */
 export function restrictivePracticeLateness(at: Instant, now: Instant): "late" | "current" | "boundary" {

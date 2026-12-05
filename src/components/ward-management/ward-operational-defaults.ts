@@ -37,6 +37,12 @@ export interface OperationalDefault {
 /** How long a recorded decision or bed move can be undone (v10 Undo toasts). A software safety
  *  window, not a clinical or legal limit. */
 export const UNDO_WINDOW_MINUTES = 5;
+
+/**
+ * D-345, 5 Dec 2026 audit (Josh's 5 minutes): the tolerance at the 24 hour boundary for a late
+ * seclusion or restraint entry, so a device and a server that disagree by minutes still agree.
+ */
+export const LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES = 5;
 /** How long an Ask wards alert stays on a ward's screen, and the window in which a ward already
  *  asked the same question is skipped (M6, Josh 3 Nov 2026). An alert setting, not a clinical limit. */
 export const ASK_WARDS_MINUTES = 4 * MINUTES_PER_HOUR;

@@ -1067,10 +1067,7 @@ export const NEEDS_DECISION_AFTER_MINUTES = OVERDUE_AFTER_ANY_TIER_MINUTES;
  * ward answers (accepts or declines). Triage does not stop this clock, unlike the referral clock
  * `referralClocks` keeps for the overdue tier.
  */
-export function referralNeedsDecision(
-  referral: Pick<Referral, "raisedAt" | "destinations">,
-  now: Instant,
-): boolean {
+export function referralNeedsDecision(referral: Pick<Referral, "raisedAt" | "destinations">, now: Instant): boolean {
   const answered = (referral.destinations ?? []).some(
     (destination) => destination.state === "accepted" || destination.state === "declined",
   );

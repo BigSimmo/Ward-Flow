@@ -445,7 +445,11 @@ const unit = z
                     (episode.endRecordedAt === undefined ||
                       (episode.endedAt !== undefined &&
                         episode.endedAt <= episode.endRecordedAt &&
-                        lateReasonMatches(episode.endedAt, episode.endRecordedAt, episode.lateEndEntry !== undefined))) &&
+                        lateReasonMatches(
+                          episode.endedAt,
+                          episode.endRecordedAt,
+                          episode.lateEndEntry !== undefined,
+                        ))) &&
                     (episode.lateEndEntry === undefined ||
                       (episode.endedAt !== undefined &&
                         restrictivePracticeLateness(episode.endedAt, episode.lateEndEntry.recordedAt) !== "current")),

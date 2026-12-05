@@ -179,7 +179,9 @@ describe("polished patient dossier tabs", () => {
     // One name for the date box; the time box says "End time, for example ..." on its own.
     expect(community.getAllByRole("textbox", { name: /End time on the form/ })).toHaveLength(1);
     fireEvent.change(dateBox, { target: { value: "01/01/2090" } });
-    fireEvent.change(community.getByRole("textbox", { name: /^End time, for example/ }), { target: { value: "10:00" } });
+    fireEvent.change(community.getByRole("textbox", { name: /^End time, for example/ }), {
+      target: { value: "10:00" },
+    });
     fireEvent.click(community.getByRole("button", { name: "Record CTO" }));
     fireEvent.click(community.getByRole("button", { name: "Record ended" }));
     expect(community.getByRole("textbox", { name: "End time on the form, if written (optional)" })).toHaveValue("");

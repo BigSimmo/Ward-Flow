@@ -285,12 +285,11 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                   value: stayDays === null ? "Not arrived" : `${stayDays}d`,
                   time: bedStateLabel(admission),
                   onSelect: patientId !== null ? () => openDossier(patientId) : undefined,
-                  action:
-                    canBook
-                      ? { label: "Record booking", onAction: () => openTransportBook(admission.movementId!) }
-                      : ownBooking
-                        ? { label: "Cancel booking", onAction: () => openTransportCancel(admission.movementId!) }
-                        : undefined,
+                  action: canBook
+                    ? { label: "Record booking", onAction: () => openTransportBook(admission.movementId!) }
+                    : ownBooking
+                      ? { label: "Cancel booking", onAction: () => openTransportCancel(admission.movementId!) }
+                      : undefined,
                   note:
                     transport === undefined
                       ? acceptedNote

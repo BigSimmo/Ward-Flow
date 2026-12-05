@@ -182,9 +182,16 @@ describe("SET_CLINICALLY_READY", () => {
         admissionId: admission.id,
         ready: ready as never,
       });
-    const kept = update({ since: today - DAY, reason: "Accommodation / Housing", owner: "social_work", chaseBy: today + 2 * DAY });
+    const kept = update({
+      since: today - DAY,
+      reason: "Accommodation / Housing",
+      owner: "social_work",
+      chaseBy: today + 2 * DAY,
+    });
     expect(kept.rejections).toHaveLength(set.rejections.length);
-    expect(kept.admissions.find((row) => row.id === admission.id)!.delayedDischargeReason).toBe("Accommodation / Housing");
+    expect(kept.admissions.find((row) => row.id === admission.id)!.delayedDischargeReason).toBe(
+      "Accommodation / Housing",
+    );
     const changed = update({ since: today - DAY, reason: "NDIS", chaseBy: today + DAY });
     expect(changed.rejections.length).toBe(set.rejections.length + 1);
   });

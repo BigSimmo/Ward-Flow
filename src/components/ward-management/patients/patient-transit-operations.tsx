@@ -93,10 +93,7 @@ import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
-import {
-  pullHoldStatusLine,
-  pullHoldSummary,
-} from "@/components/ward-management/ward-bed-hold";
+import { pullHoldStatusLine, pullHoldSummary } from "@/components/ward-management/ward-bed-hold";
 import { canExtendPullAtStage } from "@/components/ward-management/ward-bed-hold-extension";
 import { historyLineWording } from "@/components/ward-management/ward-history-lines";
 import { observationEditingToken } from "@/components/ward-management/ward-flow-observation-events";
