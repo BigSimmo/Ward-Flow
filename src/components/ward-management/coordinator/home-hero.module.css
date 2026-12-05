@@ -388,6 +388,13 @@
   color: var(--wf-hero-ink-2);
 }
 
+/* PR 1794 release gate: the overdue pointer is a button, so it keeps the 24 px touch target (WCAG 2.5.8). */
+button.actLine {
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+
 /* Ruling 4 (D-191): "In use" with the amber dot that replaced the words "at risk". */
 .figGlyphLabel {
   display: inline-flex;
