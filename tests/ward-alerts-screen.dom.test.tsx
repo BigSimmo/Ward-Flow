@@ -11,7 +11,7 @@ import {
   type InboxItem,
 } from "@/components/ward-management/ward-derivations";
 import { INBOX_CATEGORIES, seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { activeTaskItems, taskItems } from "@/components/ward-management/ward-act-now-items";
+import { activeTaskItems, bedAgreedPullInboxItems, taskItems } from "@/components/ward-management/ward-act-now-items";
 import { wardPlannedAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { wardMovements } from "@/components/ward-management/ward-movements";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -239,6 +239,8 @@ describe("the Alerts screen reports on every condition it watches, firing or not
       // D-221: a late arrival (WF-015 on the seed) and a diverted journey are act now rows.
       countInCategory("arrival_late") +
       countInCategory("transport_diverted") +
+      // K9 (Josh, 5 Dec 2026): a ward's yes to Ask wards with no bed pulled is an act now row.
+      bedAgreedPullInboxItems(seedWardFlowState()).length +
       // Planned admissions past their expected arrival (stream D) also draw a row.
       buildActionInbox([], NOW, allUnits(), { plannedAdmissions: wardPlannedAdmissions }).length +
       // L1 (site review, 12 Oct 2026): the arrival and discharge notification rows the Tasks badge

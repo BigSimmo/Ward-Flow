@@ -143,6 +143,11 @@ export const INBOX_CATEGORIES = {
    *  Leaves when a ward answers, the bed is pulled or the alert is stood down. Remainder is the
    *  movement id. */
   pull_now_overdue: { idPrefix: "pull-now-overdue-", kind: "fact" },
+  /** K9 (Josh, 5 Dec 2026): a ward's yes to Ask wards is a movement-level answer (stage
+   *  accepted_awaiting_bed). Act now for the coordinator until the bed is pulled, from
+   *  `bedAgreedPullInboxItems` (`ward-act-now-items.ts`). Never a second row for a referral already
+   *  listed as "Accepted, bed not pulled". Remainder is the movement id. */
+  bed_agreed_pull: { idPrefix: "bed-agreed-pull-", kind: "fact" },
   /** R-HOME-10: the 4 hour no-reply reminder, from `silentWardReminderInboxItems`. Amber. Remainder is
    *  the referral id. Leaves when the silent place answers or the referral is withdrawn. */
   silent_ward_reminder: { idPrefix: "silent-ward-reminder-", kind: "fact" },

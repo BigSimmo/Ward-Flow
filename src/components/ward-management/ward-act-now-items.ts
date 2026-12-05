@@ -12,7 +12,7 @@
  * act now is the red subset of the same active list, so the figures cannot drift apart again.
  * `tests/ward-shared-figures.test.ts` pins that they agree on the seed.
  */
-import { BellRing, CircleAlert, ClipboardList } from "lucide-react";
+import { BedSingle, BellRing, CircleAlert, ClipboardList } from "lucide-react";
 
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import {
@@ -54,6 +54,7 @@ import {
   SILENT_WARD_ANOTHER_WARD_SUGGESTION,
   SILENT_WARD_SECOND_REMINDER_MINUTES,
 } from "@/components/ward-management/ward-operational-defaults";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import { partitionSnoozed } from "@/components/ward-management/ward-inbox-snooze";
 import { rememberLastCall } from "@/components/ward-management/ward-last-call";
@@ -127,6 +128,7 @@ function deriveTaskItems(source: TaskSource, now: Instant): InboxItem[] {
     ...admittedLegalInboxItems(source, now),
     ...decisionTargetInboxItems(open, now, source.configuration),
     ...overduePullNowInboxItems(source, now),
+    ...bedAgreedPullInboxItems(source),
     ...duplicateBedRequestInboxItems(source),
     ...heldBedElsewhereInboxItems(source),
     ...bedMeetingActionInboxItems(source, now),
@@ -163,6 +165,40 @@ export function admittedLegalInboxItems(
       since: dueAt,
     };
   });
+}
+
+/**
+ * K9 (Josh, 5 Dec 2026, "Yes, add an Act now row"): a ward's yes to Ask wards is a movement-level
+ * answer. One Act now row (the same tone as "Accepted, bed not pulled": act now is the danger tone, `tests/ward-shared-figures.test.ts`) per open movement at "bed agreed" with no bed pulled, for the
+ * coordinator, who pulls it (as Home's Flow card says). Not "past limit": there is no time on it. A
+ * movement whose referral already has the "Accepted, bed not pulled" row (a pull that was undone)
+ * gets no second row. It leaves when the bed is pulled, the journey closes or the ward is changed.
+ */
+export function bedAgreedPullInboxItems(source: Pick<TaskSource, "movements" | "units" | "referrals">): InboxItem[] {
+  const listedByReferral = new Set(
+    acceptedReferralsAwaitingPull(source.referrals ?? [], source.units, source.movements).flatMap((entry) =>
+      entry.movementId === undefined ? [] : [entry.movementId],
+    ),
+  );
+  return source.movements
+    .filter(
+      (movement) =>
+        !movement.closure && movement.stage === "accepted_awaiting_bed" && !listedByReferral.has(movement.id),
+    )
+    .map((movement) => {
+      const ward = source.units.find((unit) => unit.id === movement.acceptedUnitId)?.name ?? "The ward";
+      return {
+        id: `${INBOX_CATEGORIES.bed_agreed_pull.idPrefix}${movement.id}`,
+        kind: INBOX_CATEGORIES.bed_agreed_pull.kind,
+        tone: "danger" as const,
+        icon: BedSingle,
+        title: "Bed agreed: pull the bed",
+        detail: `${ward} said yes. Pull the bed.`,
+        owner: PULL_NOW_OWNER,
+        movementId: movement.id,
+        since: movement.acceptedAt ?? movement.stageChanges.at(-1)?.at ?? movement.openedAt,
+      };
+    });
 }
 
 /** The bed coordinator's words for an overdue Pull now: `inboxOwnerRoles` places them on the coordinator. */
@@ -479,7 +515,9 @@ export function inboxItemsForRole(
     return items.filter(
       (item) =>
         !item.id.startsWith(INBOX_CATEGORIES.duplicate_bed_request.idPrefix) &&
-        !item.id.startsWith(INBOX_CATEGORIES.bed_held_elsewhere.idPrefix),
+        !item.id.startsWith(INBOX_CATEGORIES.bed_held_elsewhere.idPrefix) &&
+        // K9: only the coordinator and the accepting ward pull a bed, so this row stays with the coordinator.
+        !item.id.startsWith(INBOX_CATEGORIES.bed_agreed_pull.idPrefix),
     );
   return items.filter((item) => inboxOwnerRoles(item.owner, wardNames).includes(role));
 }
