@@ -11,7 +11,9 @@ export const WEEKLY_REPORT_READY_TITLE = "This week's report is ready";
 export const WEEKLY_REPORT_HREF = "/bedchart/statistics/weekly";
 
 const MONDAY = 1;
-const READY_FROM_MINUTE = 8 * 60;
+const MINUTES_PER_HOUR = 60;
+const READY_FROM_HOUR = 8;
+const READY_FROM_MINUTE = READY_FROM_HOUR * MINUTES_PER_HOUR;
 
 /** Executives (and the admin desk, which reads as one) and coordinators. Nobody else is told. */
 const WEEKLY_REPORT_ROLES: readonly WardAccessRole[] = ["executive", "admin", "coordinator"];
