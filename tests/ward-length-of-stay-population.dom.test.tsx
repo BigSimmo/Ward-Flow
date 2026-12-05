@@ -165,6 +165,13 @@ describe("the Length of stay card covers the ward page's stay chart (owner polis
     expect(within(card).queryByRole("radio", { name: "Days" })).toBeNull();
   });
 
+  it("22a: counts the stays at the 21 day long-stay band beside the median", () => {
+    renderWith(THREE);
+    const card = screen.getByTestId("statistics-ward-stays-chart");
+    expect(within(card).getByTestId("ward-stat-long-band")).toHaveTextContent("1");
+    expect(within(card).getByTestId("ward-stat-long-band").closest("p")).toHaveTextContent("21 days or more");
+  });
+
   it("is on the phone page too, so the ward page's #ward-stay link lands on it there", () => {
     installMatchMediaStub(true);
     try {

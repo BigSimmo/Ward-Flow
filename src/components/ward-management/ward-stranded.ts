@@ -39,6 +39,14 @@ export const NO_EXPECTED_DATE_PROMPT_HOURS = CLINICAL_VALUES.noExpectedDatePromp
  * expected discharge date. The ward board, Home, the bed meeting agenda and the TV "No date set"
  * list all read this one rule.
  */
+/** 22a (Josh approved 4 Dec 2026): the 21 day long-stay band. Display only: a count, never a target. */
+export const LONG_STAY_BAND_DAYS = CLINICAL_VALUES.longStayBand.value;
+
+/** How many of these whole-day stays are at or past the long-stay band. */
+export function countStaysAtLongBand(daysInBedList: readonly number[]): number {
+  return daysInBedList.filter((days) => Number.isFinite(days) && days >= LONG_STAY_BAND_DAYS).length;
+}
+
 /**
  * 17d (Josh approved 4 Dec 2026): an expected discharge date that has passed by this many hours,
  * with no newer date, is no plan. A prompt to record a new date; nothing is blocked.

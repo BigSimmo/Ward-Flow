@@ -57,6 +57,7 @@ import { readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { unitCapacity } from "@/components/ward-management/ward-derivations";
 import type { LeaveBed, Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
+import { countStaysAtLongBand, LONG_STAY_BAND_DAYS } from "@/components/ward-management/ward-stranded";
 import { medianDays, wardStatistics } from "@/components/ward-management/ward-statistics";
 
 import { countAxisMax } from "./statistics-axis";
@@ -784,6 +785,8 @@ function StayCard({
     : null;
   const inBeds = inBedDays ? inBedDays.length : bandTotal;
   const median = inBedDays ? medianDays(inBedDays) : null;
+  // 22a: stays at the 21 day long-stay line, read from the same days as the median.
+  const longBand = inBedDays ? countStaysAtLongBand(inBedDays) : null;
   const dayRows =
     inBedDays && inBedDays.length > 0
       ? STAY_DAY_BUCKETS.map((bucket) => ({
@@ -832,6 +835,13 @@ function StayCard({
             <b data-testid="ward-stat-stay-median">
               {median} {dayWord(median)}
             </b>
+            {longBand === null ? null : (
+              <>
+                {" · "}
+                {LONG_STAY_BAND_DAYS} days or more{" "}
+                <b data-testid="ward-stat-long-band">{longBand}</b>
+              </>
+            )}
           </p>
         )}
         {choice === "days" && dayRows ? (
