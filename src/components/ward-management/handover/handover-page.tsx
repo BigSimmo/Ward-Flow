@@ -1368,7 +1368,7 @@ export function HandoverPage() {
           <thead>
             <tr>
               {screenColumns.map((column) => (
-                <th key={column.id} scope="col">
+                <th key={column.id} scope="col" data-end={column.end || undefined}>
                   {column.header}
                 </th>
               ))}
@@ -1424,7 +1424,9 @@ export function HandoverPage() {
                           }}
                         >
                           {screenColumns.map((column) => (
-                            <td key={column.id}>{column.cell(row, ctx)}</td>
+                            <td key={column.id} data-end={column.end || undefined}>
+                              {column.cell(row, ctx)}
+                            </td>
                           ))}
                         </tr>
                       );
