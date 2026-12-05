@@ -13,6 +13,7 @@ import { useState, type ReactNode } from "react";
 import { Check, Copy, Phone } from "lucide-react";
 
 import { buttonClass } from "@/components/wf";
+import { SyntheticMark } from "@/components/wf/synthetic-mark";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 
 export function DemoPhoneNumber({
@@ -57,6 +58,8 @@ export function DemoPhoneNumber({
         <span className={numberClassName}>{label ?? number}</span>
         {said === "copied" ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
       </button>
+      {/* G15 (30 Nov 2026 friction review): an invented number says so, so it is never taken for a real line. */}
+      <SyntheticMark short />
       {/* An intrinsic element, so the announced-figure guard reads this live region. */}
       <span className="sr-only" role="status">
         {said === "copied"
