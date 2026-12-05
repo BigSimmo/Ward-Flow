@@ -1012,7 +1012,6 @@ export function AddPatientForm() {
                   <DateField
                     key={dateBoxGeneration}
                     data-testid="ward-add-patient-date-of-birth"
-                    twoDigitYear="past"
                     aria-required="true"
                     className={styles.mono}
                     value={draft.dateOfBirth}
