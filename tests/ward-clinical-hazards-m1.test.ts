@@ -29,7 +29,7 @@ describe("Clinical hazards (5 Dec 2026)", () => {
         { stage: "pulled", pullExpiresAt: NOW + 60, ...extended, stageChanges: [{ at: NOW - 200, to: "pulled" }] },
         NOW,
       ),
-    ).toMatch(/extended · first pulled at /);
+    ).toMatch(/extended\s·\sfirst pulled at /);
   });
 
   it("H-30: a status change after the booking or the pull is flagged; one before is not", () => {

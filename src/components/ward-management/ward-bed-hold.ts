@@ -120,10 +120,13 @@ export function pullHoldStatusLine(
   const { pullExpiresAt, pullExtensions } = movement;
   if (pullExpiresAt === undefined) return pulledWithoutLimitLabel(movement);
   const first = firstPulledLine(movement, now);
-  const firstText = first ? ` · ${first}` : "";
+  // Review fix (5 Dec 2026): a "·" never starts a wrapped line. It is glued to the word before it, and
+  // "first pulled at ..." follows "extended" with a no-break gap.
+  const NB = "\u00a0";
+  const firstText = first ? `${NB}·${NB}${first}` : "";
   if (bedHoldLapsed(pullExpiresAt, now))
     return `Pull time limit passed. The bed stays pulled until released or given a new limit.${first ? ` Extended; ${first}.` : ""}`;
-  return `Bed pulled · ${splitDuration(pullExpiresAt - now)} left · Pull time limit ${formatInstantWithDay(pullExpiresAt, now)}${pullExtensions?.length ? " · extended" : ""}${firstText}`;
+  return `Bed pulled${NB}· ${splitDuration(pullExpiresAt - now)} left${NB}· Pull time limit ${formatInstantWithDay(pullExpiresAt, now)}${pullExtensions?.length ? `${NB}· extended` : ""}${firstText}`;
 }
 
 /** True when the hold has lapsed: the one bed-hold condition that belongs in Act now. */

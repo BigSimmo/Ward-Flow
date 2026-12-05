@@ -103,6 +103,13 @@
     --wf-folder-gap: var(--wf-s-3);
   }
 
+  /* Review fix (5 Dec 2026, H-11): the note row ("3 of 7 shown ... Clear") sat in a 40px row with a
+     blank band under it. Clear keeps its 40px tap face, but its box overlaps the row's spare room,
+     so the row takes the text's height. */
+  .tabs [data-testid="ward-referral-highlight-note"] ~ button {
+    margin-block: calc(var(--wf-s-2) * -1);
+  }
+
   /* 16 Nov live walk: the phone top ran past half the screen. The same parts, closer together:
      12px between the rows (was 16px) and 8px under the headline (was 12px). Every control keeps its
      40px face; nothing is left out. */
