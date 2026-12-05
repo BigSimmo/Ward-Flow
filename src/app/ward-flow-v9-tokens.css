@@ -750,7 +750,7 @@ tr[data-dim="true"] > :is(td, th) :is(a, b, strong, em, span, time, abbr, small,
   --wf-print-paper: #fff;
   --wf-print-muted: #5b6573;
   --wf-print-blank: #8a94a0;
-  --wf-print-line: #b8c2cc;
+  --wf-print-line: #4b5563;
   --wf-print-on-band: #fff;
   --wf-print-navy: #1f4d7a;
   --wf-print-band: #245a8c;
