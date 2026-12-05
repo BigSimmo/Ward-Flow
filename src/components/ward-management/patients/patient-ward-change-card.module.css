@@ -19,7 +19,8 @@
 .changeForm {
   display: grid;
   /* One shared width (28rem): two half columns plus the gap, so every right edge lines up. */
-  grid-template-columns: repeat(2, minmax(0, calc((28rem - var(--wf-s-3)) / 2)));
+  /* Josh 5 Dec 2026: compact Day and return-time boxes; the choice tracks keep their own width. */
+  grid-template-columns: repeat(2, minmax(0, calc((22rem - var(--wf-s-3)) / 2)));
   justify-content: start;
   align-items: start;
   gap: var(--wf-s-4) var(--wf-s-3);
@@ -60,7 +61,7 @@
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
-  max-width: 28rem;
+  max-width: 22rem;
   padding: 3px;
   border: 1px solid var(--wf-line-2);
   border-radius: var(--wf-r-track);
@@ -85,8 +86,9 @@
 .kindRow.kindRow > .kindChoice {
   flex: 1 1 0;
   align-self: stretch;
-  height: 40px;
-  min-height: 40px;
+  height: 34px;
+  min-height: 34px;
+  font-weight: 500;
   border: 0;
   border-radius: var(--wf-r-seg-item);
   background: transparent;
@@ -98,8 +100,15 @@
   }
 }
 
-.kindChoice[aria-pressed="true"],
+/* Kind of leave is quieter than Length of leave (Josh 5 Dec 2026): a raised white thumb, not a fill. */
 .kindRow.kindRow > .kindChoice[aria-pressed="true"] {
+  background: var(--wf-surface);
+  color: var(--wf-accent-ink);
+  font-weight: 600;
+  box-shadow: var(--wf-e-sel);
+}
+
+.kindChoice[aria-pressed="true"] {
   border-color: var(--wf-pri-edge);
   background: linear-gradient(180deg, var(--wf-pri-1), var(--wf-pri-2));
   color: var(--wf-on-accent);
@@ -119,6 +128,8 @@
 
 .changeField select,
 .changeField input {
+  height: 40px;
+  min-height: 40px;
   box-sizing: border-box;
   width: 100%;
   padding: 0 var(--wf-s-3);
@@ -402,5 +413,19 @@
 
   .embedded .refusal {
     padding: 0 var(--wf-s-4) var(--wf-s-3);
+  }
+}
+
+/* Phone and small tablet: fields and the kind track keep a full tap height. */
+@media (max-width: 46.4375rem) {
+  .changeField select,
+  .changeField input {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .kindRow.kindRow > .kindChoice {
+    height: 40px;
+    min-height: 40px;
   }
 }
