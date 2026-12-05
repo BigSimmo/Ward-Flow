@@ -74,7 +74,6 @@ interface PhoneBedSheetProps {
   /** WT-02: the paper an involuntary stay needs first; while shown, "Record discharge" waits. */
   leavePaper?: ReactNode;
   /** The expected leaving line as plain words, for the not-left notice. */
-  notLeftPlan: string;
   /** Redesign: the desktop's Going out and Observation tiles, so both layouts show the same four facts. */
   goingOut: string;
   observationShort: string;
@@ -115,7 +114,6 @@ export function PhoneBedSheet({
   readyNote,
   safetyNote,
   leavePaper,
-  notLeftPlan,
   goingOut,
   observationShort,
   observationControl,
@@ -212,7 +210,7 @@ export function PhoneBedSheet({
         <FactTile label="Observation" value={observationShort} />
       </div>
       {observationControl}
-      <NotLeftNotice bedItem={bedItem} expectedPlan={notLeftPlan} isOccupied={isOccupied} />
+      <NotLeftNotice bedItem={bedItem} isOccupied={isOccupied} />
       {safetyNote}
       {/* Audit two B5: the desktop drawer's facts in its order (Now, then Leaving), built once
           by the drawer. #30: no Observation row; the level is the fact tile above. */}
@@ -235,7 +233,9 @@ export function PhoneBedSheet({
         Leaving
       </h3>
       <dl className={styles.phoneKv}>
-        <Row label="Expected">{expectedPlan}</Row>
+        <Row label="Expected" wide>
+          {expectedPlan}
+        </Row>
         <Row label="Confirmed">{confirmation}</Row>
         {dateMoves ? <Row label="Date moves">{dateMoves}</Row> : null}
         {planRows}

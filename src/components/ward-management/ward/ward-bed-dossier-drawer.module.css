@@ -973,6 +973,17 @@
     grid-column: 1 / -1;
   }
 
+  /* A wide row's label takes the full row too, so the hairline between rows stays whole. */
+  .phoneKv .kvDt:has(+ .kvWide) {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+
+  .phoneKv .kvDt:has(+ .kvWide) + .kvWide {
+    border-top: 0;
+    padding-top: var(--wf-s-1);
+  }
+
   .phoneKv .kvWide .select {
     font-size: var(--wf-fs-16);
   }

@@ -820,7 +820,8 @@ export function WardBedDossierDrawer({
     ...(dateEditor && bedItem && hasNoLeavingDate(bedItem)
       ? [{ id: "plan" as const, label: "Set leaving date", onAction: showDateControl }]
       : []),
-    ...(hasStay && (saveBlocker || (admission && onSetBarrier && stayDays !== null))
+    // The picker is already open above, so its footer opener steps aside (the same control once).
+    ...(hasStay && !whyPickerShown && (saveBlocker || (admission && onSetBarrier && stayDays !== null))
       ? [
           {
             id: "blocker" as const,
@@ -1103,7 +1104,6 @@ export function WardBedDossierDrawer({
             sentJourney={sentJourneyControls}
             readyNote={readyNote}
             safetyNote={under18Notice}
-            notLeftPlan={expectedPlan}
             goingOut={goingOut}
             observationShort={observationShort}
             observationControl={observationControl}
@@ -1124,7 +1124,7 @@ export function WardBedDossierDrawer({
   // WH1 (Josh, 3 Nov 2026): a hero head in the Capacity drawer's style. One large figure (the stay
   // day), a soft pill for where the stay is, the three facts a nurse checks first, the reason they
   // have not left, and the plan to leave as recorded steps.
-  const status = isOccupied ? stayStatus(bedItem, expectedPlan) : null;
+  const status = isOccupied ? stayStatus(bedItem) : null;
   const stayDay = stayDays === null ? null : stayDayNumber(admission, now);
   const stayFigure = stayDay === null ? "Not recorded" : `Day ${stayDay}`;
   const stepNow =
