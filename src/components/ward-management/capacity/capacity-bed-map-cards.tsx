@@ -263,19 +263,6 @@ export function BedMapCards({
         className={styles.mapHead}
         title="Bed map"
         meta={`${bedMapFiltersOn(filters) ? `${wardCount} of ${totalWards}` : wardCount} ${(bedMapFiltersOn(filters) ? totalWards : wardCount) === 1 ? "ward" : "wards"} · as at ${formatInstant(now)}`}
-        // Audit three #17: on a tablet or computer the highlight chips sit in the head, beside Find a bed.
-        aside={
-          highlightsInCard && !isPhone ? (
-            <BedMapHighlights
-              className={styles.headHighlights}
-              inScope={bedMapFiltersOn(filters) ? inFilteredSet : undefined}
-              scopeTotal={wardCount}
-              model={model}
-              highlight={highlight}
-              onHighlight={onHighlight}
-            />
-          ) : undefined
-        }
         action={
           <>
             {findBed ? (
@@ -292,17 +279,21 @@ export function BedMapCards({
           </>
         }
       />
-      {highlightsInCard && isPhone ? (
-        <BedMapHighlights
-          className={styles.highlights}
-          inScope={bedMapFiltersOn(filters) ? inFilteredSet : undefined}
-          scopeTotal={wardCount}
-          model={model}
-          highlight={highlight}
-          onHighlight={onHighlight}
-        />
-      ) : null}
-      <BedMapFilterRow filters={filters} onChange={setFilters} />
+      {/* One compact line (B-4): the highlight chips and the Age, Bed and Gender filters share a
+          wrapping row under the head, so the header is no heavier than the chips alone were. */}
+      <div className={styles.mapControls}>
+        {highlightsInCard ? (
+          <BedMapHighlights
+            className={styles.highlights}
+            inScope={bedMapFiltersOn(filters) ? inFilteredSet : undefined}
+            scopeTotal={wardCount}
+            model={model}
+            highlight={highlight}
+            onHighlight={onHighlight}
+          />
+        ) : null}
+        <BedMapFilterRow filters={filters} onChange={setFilters} />
+      </div>
       {/* The key sits at the top of the map, not the foot (wave 4, notes item 5). */}
       <div className={styles.mapKeyRow}>
         <BedSquaresKey label="Bed map key" className={styles.mapKey} />

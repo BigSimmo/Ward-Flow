@@ -1,7 +1,7 @@
 # 5 Dec 2026: never-ruled audit mock-ups approved (D-375)
 
 - `/bedchart`: 630.0 → 633.5 KB (measured 633.0 KB).
-- `/bedchart/referrals`: 622.4 → 626.7 KB (measured 626.2 KB).
+- `/bedchart/referrals`: 623.5 → 624.4 KB (measured 623.9 KB after main's own raise to 623.5, D-361).
 - `/bedchart/ed`: 579.0 → 582.7 KB (measured 582.2 KB).
 - `/bedchart/ward/rph-adult-secure`: 675.0 → 679.0 KB (measured 678.5 KB).
 - `/bedchart/movements/WF-001`: 660.2 → 662.3 KB (measured 661.8 KB).
