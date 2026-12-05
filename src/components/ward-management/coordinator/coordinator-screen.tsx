@@ -784,10 +784,17 @@ export function CoordinatorScreen() {
         }`}
       </span>
       {/* Fix round 2 (5 Dec 2026): a phone gets the same fact in words that fit, never cut mid-word. */}
+      {/* H-0187: the short site code carries its full name, as every code on Home does. */}
       <span className={heroStyles.shortText}>
-        {`Oldest: Tier ${oldestOverdue.urgency}, ${oldestOverdue.originSiteCode ?? originPlace(oldestOverdue)}, ${splitDuration(
-          Math.max(0, now - oldestOverdue.raisedAt),
-        )}${overdueCount > 1 ? ` (${overdueCount} overdue)` : ""}`}
+        {`Oldest: Tier ${oldestOverdue.urgency}, `}
+        {oldestOverdue.originSiteCode ? (
+          <abbr title={originPlace(oldestOverdue)}>{oldestOverdue.originSiteCode}</abbr>
+        ) : (
+          originPlace(oldestOverdue)
+        )}
+        {`, ${splitDuration(Math.max(0, now - oldestOverdue.raisedAt))}${
+          overdueCount > 1 ? ` (${overdueCount} overdue)` : ""
+        }`}
       </span>
     </button>
   ) : null;
