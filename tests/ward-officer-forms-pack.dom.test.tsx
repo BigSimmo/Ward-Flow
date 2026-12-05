@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -47,7 +47,7 @@ describe("transport forms pack", () => {
     expect(packOutstanding(job(undefined))).toBe(true);
   });
 
-  it("records a Form 4A upload on the selected job and counts it", () => {
+  it("records a Form 4A upload on the selected job and counts it", async () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <OfficerScreen />
@@ -63,8 +63,11 @@ describe("transport forms pack", () => {
 
     fireEvent.click(within(pack).getByRole("button", { name: /^Upload transport order/ }));
     const dialog = screen.getByRole("dialog", { name: /Upload Form 4A/ });
-    const file = new File(["x"], "form-4a.pdf", { type: "application/pdf" });
+    const file = new File(["%PDF-1.7 x"], "form-4a.pdf", { type: "application/pdf" });
     fireEvent.change(within(dialog).getByLabelText("Form file"), { target: { files: [file] } });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     fireEvent.click(within(dialog).getByRole("button", { name: "Add to pack" }));
 
     expect(screen.queryByRole("dialog", { name: /Upload Form 4A/ })).toBeNull();
@@ -123,8 +126,11 @@ describe("transport forms pack", () => {
     const dialog = screen.getByRole("dialog", { name: /Upload Form 4A/ });
     // Form-friction 230: the reason prints under the button, not only in a tooltip.
     expect(within(dialog).getByText("Choose a file first.")).toBeVisible();
-    const file = new File(["x"], "form-4a.pdf", { type: "application/pdf" });
+    const file = new File(["%PDF-1.7 x"], "form-4a.pdf", { type: "application/pdf" });
     fireEvent.change(within(dialog).getByLabelText("Form file"), { target: { files: [file] } });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     fireEvent.click(within(dialog).getByRole("button", { name: "Add to pack" }));
     // Form-friction 231: a refused upload does not close the dialog silently.
     expect(await within(dialog).findByTestId("ward-officer-pack-upload-error")).toHaveTextContent(

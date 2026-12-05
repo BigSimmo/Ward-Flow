@@ -6,8 +6,9 @@ import { Button, DateTimeField, StatusGlyph, type ErrorSummaryItem } from "@/com
 import type { ProfileLookup } from "@/components/ward-management/settings/settings-profile";
 import { uploadedFileTypeOf } from "../ward-uploaded-file";
 import { useWardDataMode } from "../ward-shared-access";
+import { checkChosenFile } from "../ward-file-check";
+import { blobFromBase64, FilePreviewButton } from "../ward-file-preview";
 import {
-  CHART_MAX_BYTES,
   CHART_MIME_TYPES,
   type FollowableChartKind,
   type ReferralChart,
@@ -149,6 +150,13 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+const CHART_MIME_OF: Record<"PDF" | "PNG" | "JPEG", ReferralChart["mimeType"]> = {
+  PDF: "application/pdf",
+  PNG: "image/png",
+  JPEG: "image/jpeg",
+};
+const mimeTypeOfChart = (type: keyof typeof CHART_MIME_OF) => CHART_MIME_OF[type];
+
 function ChartUpload({
   kind,
   label,
@@ -187,12 +195,11 @@ function ChartUpload({
     if (!selected) return;
     const current = ++generation.current;
     setError(null);
-    if (
-      !CHART_MIME_TYPES.some((type) => type === selected.type) ||
-      selected.size <= 0 ||
-      selected.size > CHART_MAX_BYTES
-    ) {
-      setError("Choose a nonempty PDF, PNG or JPEG up to 2 MB.");
+    // Checked on the file's real first bytes as well as its name, with the size limit in plain words.
+    const checked = await checkChosenFile(selected);
+    if (current !== generation.current) return;
+    if (!checked.ok) {
+      setError(checked.message);
       if (inputRef.current) inputRef.current.value = "";
       return;
     }
@@ -205,7 +212,7 @@ function ChartUpload({
         // H-0049: the file's own name never leaves this form. A real file name can carry a
         // patient's name, so the chart keeps only its type ("PDF", "PNG" or "JPEG").
         name: uploadedFileTypeOf(selected.name, selected.type),
-        mimeType: selected.type as ReferralChart["mimeType"],
+        mimeType: mimeTypeOfChart(checked.fileType),
         sizeBytes: selected.size,
         base64: bytesToBase64(bytes),
       });
@@ -272,6 +279,15 @@ function ChartUpload({
           <span className={styles.removeSpacer} aria-hidden="true" />
         )}
       </div>
+      {file?.base64 ? (
+        <div className={styles.previewRow}>
+          <FilePreviewButton
+            className={styles.patientChipBtn}
+            label="Preview"
+            getBlob={() => (file.base64 ? blobFromBase64(file.base64, file.mimeType) : null)}
+          />
+        </div>
+      ) : null}
       {onToFollow && !file ? (
         <label className={styles.toFollow}>
           <input

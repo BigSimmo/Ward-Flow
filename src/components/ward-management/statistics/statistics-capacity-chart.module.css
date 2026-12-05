@@ -280,19 +280,19 @@
 }
 
 .ready {
-  background: var(--wf-data-1);
+  background: var(--wf-data-ready);
 }
 
 .pulled {
-  background: repeating-linear-gradient(135deg, var(--wf-data-2) 0 2px, var(--wf-track) 2px 4px);
+  background: repeating-linear-gradient(135deg, var(--wf-data-1) 0 2px, var(--wf-track) 2px 4px);
 }
 
 .held {
-  background: var(--wf-data-2);
+  background: var(--wf-data-closed);
 }
 
 .occupied {
-  background: var(--wf-data-3);
+  background: var(--wf-data-1);
 }
 
 .readyCount {
@@ -527,7 +527,7 @@
 }
 
 .row[data-dim="true"] .ready {
-  background: color-mix(in srgb, var(--wf-data-1) 30%, var(--wf-track));
+  background: color-mix(in srgb, var(--wf-data-ready) 30%, var(--wf-track));
 }
 
 .row[data-dim="true"] :is(.held, .occupied) {
