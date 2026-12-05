@@ -1662,7 +1662,9 @@ test.describe("@mockup Role switcher — the loop", () => {
     await expect(incoming).toBeVisible();
     await incoming.getByTestId("ward-decline-toggle-WF-315").click();
     const declineForm = page.getByTestId("ward-decline-form-WF-315");
-    await declineForm.getByRole("radio").first().check();
+    // A real decline reason: "No suitable bed" (the first radio) wait-lists the ward instead of
+    // declining (MECH-4), so the referral would stay live.
+    await declineForm.getByRole("radio", { name: /Locked bed unavailable/ }).check();
     await declineForm.getByRole("button", { name: "Confirm decline" }).click();
     await expect(page.getByTestId("ward-incoming-WF-315")).toHaveCount(0);
 
