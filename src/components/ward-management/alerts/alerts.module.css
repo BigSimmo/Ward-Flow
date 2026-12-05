@@ -2093,3 +2093,16 @@ button.check[aria-pressed="true"] {
     gap: var(--wf-s-3);
   }
 }
+
+/* P39: the quiet "seen" tick on a desktop alert row, left of the row's action. Ink 3 until the
+   pointer or focus is on it, then the accent, so the row stays clean at rest. */
+.seenTick {
+  margin-right: var(--wf-s-1);
+  color: var(--wf-ink-3);
+}
+
+.seenTick:hover,
+.seenTick:focus-visible {
+  color: var(--wf-accent-ink);
+  background: var(--wf-accent-tint);
+}
