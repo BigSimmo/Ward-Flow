@@ -369,6 +369,11 @@ const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> =
     why: "a clock time for the roll-up (D-17), not a threshold",
   },
   { file: "ward-operational-defaults.ts", name: "UNDO_WINDOW_MINUTES", why: "software undo window" },
+  {
+    file: "ward-operational-defaults.ts",
+    name: "LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES",
+    why: "device and server clock tolerance at the 24 hour late-entry boundary (D-345), not a clinical limit",
+  },
   { file: "ward-operational-defaults.ts", name: "ED_TREND_SPAN_MINUTES", why: "chart window" },
   { file: "ward-operational-defaults.ts", name: "ED_TREND_STEP_MINUTES", why: "chart step" },
   { file: "ward-operational-defaults.ts", name: "SNOOZE_MAX_MINUTES", why: "software snooze bound" },

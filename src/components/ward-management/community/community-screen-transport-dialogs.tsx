@@ -22,7 +22,6 @@ import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-ma
 import { useWardFormSave, type WardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { useWardModalFocus } from "@/components/ward-management/ward-modal-focus";
 import { useTransportBookingClose } from "@/components/ward-management/transport/use-transport-booking-close";
-import { transportBookingHoldRefusal } from "@/components/ward-management/ward-bed-hold";
 import styles from "./community-screen-transport-dialogs.module.css";
 import type { CommunityScreenView } from "./community-screen";
 
@@ -84,7 +83,6 @@ export function CommunityScreenTransportBookDialog({ view }: { view: CommunitySc
   );
   if (transportBookFor === undefined) return null;
   const movement = movements.find((candidate) => candidate.id === transportBookFor);
-  const holdRefusal = movement && transportBookingHoldRefusal(movement, now);
   // The patient's name, surname first as every record shows it. The movement id is never a person's name.
   const patientName = movement ? resolveSubjectPatient(movement, umrnLookup).formalName : "the patient";
   return (
@@ -112,19 +110,9 @@ export function CommunityScreenTransportBookDialog({ view }: { view: CommunitySc
           patientName={patientName}
           now={now}
           testIds={{ prefix: "ward-community", suffix: transportBookFor }}
-          blockedReason={holdRefusal}
-          note={
-            holdRefusal ? (
-              <p className={styles.hint} role="status">
-                {holdRefusal}
-              </p>
-            ) : undefined
-          }
           pending={save.pending}
           error={save.error}
-          onSubmit={(booking) => {
-            if (!holdRefusal) submitBookTransport(transportBookFor, booking, save.submit);
-          }}
+          onSubmit={(booking) => submitBookTransport(transportBookFor, booking, save.submit)}
           onCancel={requestClose}
         />
       </div>

@@ -93,7 +93,8 @@ export function ClinicallyReadyControl({
   const chaseNotADay = chaseTyped.replace(/\D/gu, "").length >= 8 && parseTypedDate(chaseTyped) === null;
   const chaseError = chaseNotADay
     ? "Type a real date."
-    : chaseBy !== null && dayOf(chaseBy) < dayOf(now)
+    : // Only a changed day is checked: the saved one may have passed since it was recorded.
+      chaseBy !== null && chaseDay !== recordedChase && dayOf(chaseBy) < dayOf(now)
       ? "Choose today or a later day."
       : null;
   const since = day === "" ? null : dayInstant(day, dayZero);

@@ -361,3 +361,29 @@ describe("the one transport booking form", () => {
     expect(screen.getByTestId(id("provider"))).toHaveFocus();
   });
 });
+
+describe("a lapsed pull (Josh, 5 Dec 2026)", () => {
+  const LAPSED = { ...INVOLUNTARY, pullExpiresAt: NOW - 30 };
+
+  it("asks for a bed-still-held tick before recording, then books with that confirmation", () => {
+    const onSubmit = vi.fn();
+    render(<Harness record={LAPSED} onSubmit={onSubmit} />);
+    answerTheCall();
+    expect(screen.getByTestId(id("hold-confirm"))).toHaveTextContent("The pull time limit has passed");
+    fireEvent.click(screen.getByTestId(id("confirm")));
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /bed is still held/ }));
+    fireEvent.click(screen.getByTestId(id("confirm")));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ bedStillHeldConfirmed: true }));
+  });
+
+  it("shows no tick and sends no confirmation while the pull is current", () => {
+    const onSubmit = vi.fn();
+    render(<Harness record={INVOLUNTARY} onSubmit={onSubmit} />);
+    answerTheCall();
+    expect(screen.queryByTestId(id("hold-confirm"))).toBeNull();
+    fireEvent.click(screen.getByTestId(id("confirm")));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0]![0]).not.toHaveProperty("bedStillHeldConfirmed");
+  });
+});

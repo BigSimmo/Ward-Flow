@@ -21,3 +21,10 @@
   font-size: var(--wf-fs-14);
   line-height: var(--wf-lh-14);
 }
+
+/* A refused save is said in the dialog, which stays open (5 Dec 2026 audit). */
+.error {
+  margin: var(--wf-s-2) 0 0;
+  color: var(--wf-danger-ink);
+  font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}

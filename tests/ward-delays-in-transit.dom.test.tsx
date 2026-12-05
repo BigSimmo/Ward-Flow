@@ -59,6 +59,40 @@ describe("Waiting names the people in transit beside its waiting count", () => {
     }
   });
 
+  it("keeps a flagged person in transit pinned under needs attention (5 Dec 2026 audit)", () => {
+    const open = seedWardFlowState().movements.filter(isOpen);
+    const transit = open.find((m) => waitingSplit([m]).notWaiting.in_transit === 1)!;
+    // A legal form already past its end is a severe cause, so this person is flagged.
+    const flagged = {
+      ...transit,
+      legalForm: { ...(transit.legalForm ?? { code: "4A" }), dueAt: NOW_ANCHOR - 10 },
+    } as typeof transit;
+    const waiting = open.filter((m) => waitingSplit([m]).waiting === 1);
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <DelaysScreen movements={[...waiting, flagged]} />
+      </WardFlowProvider>,
+    );
+    const rows = screen.getAllByTestId(`delays-select-${flagged.id}`);
+    expect(rows).toHaveLength(1);
+    // Pinned: after the Act now header and before the first wait band, so not in a band of its own.
+    const order = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-testid^="delays-band-"], [data-testid="delays-attention-group"], [data-testid^="delays-row-"]',
+      ),
+    ].map((node) => node.dataset.testid);
+    const at = (id: string) => order.indexOf(id);
+    expect(at("delays-attention-group")).toBeGreaterThanOrEqual(0);
+    expect(at(`delays-row-${flagged.id}`)).toBeGreaterThan(at("delays-attention-group"));
+    const firstBand = order.findIndex((id) => id?.startsWith("delays-band-"));
+    expect(at(`delays-row-${flagged.id}`)).toBeLessThan(firstBand);
+    expect(screen.queryByTestId("delays-band-transit")).toBeNull();
+    // The headline still counts them as in transit, not as waiting in ED.
+    expect(
+      within(screen.getByTestId("delays-hero")).getByRole("group", { name: "Filter by the headline counts" }),
+    ).toHaveTextContent("1 in transit");
+  });
+
   it("shows nothing extra when everybody on the list is waiting", () => {
     const open = seedWardFlowState().movements.filter(isOpen);
     const waiting = open.filter((m) => waitingSplit([m]).waiting === 1);

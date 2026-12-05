@@ -1078,6 +1078,12 @@ export type WardFlowEvent =
        */
       escortRequired: boolean;
       /**
+       * Josh, 5 Dec 2026: a person confirmed the bed is still held. Needed only when the pull time
+       * limit has passed; the booking form asks for the tick and sets it. Nothing releases a pull
+       * on its own (D-336).
+       */
+      bedStillHeldConfirmed?: boolean;
+      /**
        * THE CLAIM A `ward` BOOKER MAKES ABOUT ITSELF — owner ruling WLQ-11 (2026-09-15), added so
        * `CANCEL_TRANSPORT` can later tell the booking ward from any other. Same claim-not-proof
        * discipline as `actingUnitId` everywhere else in this file: read from the ward screen's own

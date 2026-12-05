@@ -33,8 +33,21 @@
  * - Deliberately not a `<form>`: Enter inside a field must not submit a half-answered booking.
  * - The host keeps the answers until its save is accepted, and passes `pending` and `error` back.
  */
-import { useEffect, useLayoutEffect, useRef, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { Button, Field, Select, StatusGlyph, TextInput } from "@/components/wf";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
+import { Button, Checkbox, Field, Select, StatusGlyph, TextInput } from "@/components/wf";
+import {
+  BED_STILL_HELD_CONFIRM_LABEL,
+  BED_STILL_HELD_TICK_REASON,
+  bedHoldLapsed,
+} from "@/components/ward-management/ward-bed-hold";
 import { cadNumberProblem } from "@/components/ward-management/ward-cad-number";
 import { dayOf, formatInstantWithDay, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
@@ -96,6 +109,8 @@ export type TransportBookingSubmission = {
   /** Absent when no estimated time was given; it warns (card 3). */
   estimatedAt?: Instant;
   exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason };
+  /** Set when the pull time limit had passed and the person confirmed the bed is still held. */
+  bedStillHeldConfirmed?: boolean;
 };
 
 /** The parts of the form a test or another control can find. */
@@ -112,6 +127,7 @@ export type TransportBookingPart =
   | "day"
   | "presets"
   | "hold"
+  | "hold-confirm"
   | "left"
   | "confirm"
   | "cancel"
@@ -137,6 +153,7 @@ const DEFAULT_PART_NAMES: Record<TransportBookingPart, string> = {
   day: "transport-estimated-day",
   presets: "transport-eta-presets",
   hold: "transport-eta-hold",
+  "hold-confirm": "transport-bed-still-held",
   left: "book-transport-left",
   confirm: "book-transport-confirm",
   cancel: "book-transport-cancel",
@@ -393,9 +410,13 @@ export function TransportBookingForm({
       ? undefined
       : holdEndsBeforeEta(record as Pick<Movement, "pullExpiresAt">, estimatedAt);
   const timeProblem = estimatedTimeProblem(answers.estimatedTime);
+  // Josh, 5 Dec 2026: a lapsed pull is bookable once a person confirms the bed is still held.
+  const [heldConfirmed, setHeldConfirmed] = useState(false);
+  const holdLapsed = record !== undefined && bedHoldLapsed(record.pullExpiresAt, now);
   const blocked =
     blockedReason ??
     (paused ? TRANSFER_PAUSED_TEXT : undefined) ??
+    (holdLapsed && !heldConfirmed ? BED_STILL_HELD_TICK_REASON : undefined) ??
     // R-MOVE-13: a typed time that cannot be read is named at the field and in the foot, never as "enter the estimated time".
     (timeProblem ? `Before booking, correct the estimated time.` : undefined) ??
     transportAnswersBlockedReason(answers, now) ??
@@ -708,6 +729,20 @@ export function TransportBookingForm({
         </Field>
       ) : null}
 
+      {holdLapsed ? (
+        <div data-testid={tid("hold-confirm")}>
+          <p className={styles.warn} role="status">
+            The pull time limit has passed. The bed stays pulled until someone releases it.
+          </p>
+          <Checkbox
+            disabled={pending}
+            checked={heldConfirmed}
+            onChange={(event) => setHeldConfirmed(event.target.checked)}
+            label={<span>{BED_STILL_HELD_CONFIRM_LABEL}</span>}
+          />
+        </div>
+      ) : null}
+
       {/* The footer order the app uses: Cancel, then the primary at the end. */}
       <div className={styles.actions}>
         {onCancel ? (
@@ -728,7 +763,7 @@ export function TransportBookingForm({
               if (blockedReason === undefined && leftNames.length > 0) goToFirstLeft();
               return;
             }
-            onSubmit(submission);
+            onSubmit(holdLapsed ? { ...submission, bedStillHeldConfirmed: true } : submission);
           }}
         >
           Record booking
