@@ -1009,3 +1009,32 @@
     page-break-after: avoid;
   }
 }
+
+/* ----- Ctrl+P on a page with no print sheet (friction S6, 30 Nov 2026): each headline figure keeps its label -----
+   The Hero's counts are buttons on a few pages, and the global print rule drops every button, and
+   a nowrap label is clipped or lost beside its number. On paper each count prints as plain text
+   with its full label in dark ink. Print only: nothing here changes the screen. */
+@media print {
+  [data-wf-hero] [class*="statToggle"] {
+    display: revert !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    color: var(--wf-print-ink, #000) !important;
+    text-align: start !important;
+  }
+
+  [data-wf-hero] [class*="label"] {
+    display: inline !important;
+    overflow: visible !important;
+    white-space: normal !important;
+    -webkit-line-clamp: unset !important;
+    line-clamp: none !important;
+    color: var(--wf-print-ink, #000) !important;
+  }
+
+  [data-wf-hero] [class*="statChevron"] {
+    display: none !important;
+  }
+}
