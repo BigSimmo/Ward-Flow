@@ -364,6 +364,8 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-348](#d-348-mental-health-delay-reasons-the-mental-health-act-rows-and-the-release-guards-held-for-a-summary-4-december-2026)                                         | Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary            | Active                                           |
 | [D-349](#d-349-release-guard-and-shared-device-help-decisions-4-december-2026)                                                                                           | Release guard and shared-device Help decisions                                                                | Active                                           |
 | [D-350](#d-350-wording-fixes-approved-and-the-rollback-check-fix-4-december-2026)                                                                                        | Wording fixes approved, and the rollback check fix                                                            | Active                                           |
+| [D-351](#d-351-triage-form-suggestions-removed-for-the-tga-exclusions-5-december-2026)                                                                                   | Triage form suggestions removed for the TGA exclusions                                                        | Active                                           |
+| [D-352](#d-352-twelve-screen-changes-approved-and-handover-ready-renamed-ready-to-move-4-december-2026)                                                                  | Twelve screen changes approved, and "Handover ready" renamed "Ready to move"                                  | Active                                           |
 
 ---
 
@@ -3686,3 +3688,18 @@ The next free number is D-350.
 - **Also recorded:** the regulatory page now names exclusion items 14G and 14J, the rule that every feature must meet them, the TGA guidance of 16 March 2026, and the triage form's suggestion chips as the adviser's first question (D-347). Synthetic data only.
 
 The next free number is D-351.
+
+## D-351. Triage form suggestions removed for the TGA exclusions (5 December 2026)
+
+- **Date:** 5 December 2026, about 6:19 am AWST (22:19 UTC, 4 December). **Decided by:** Josh, on two decision cards in the thread "Run the four remaining audits".
+- **Removed ("Remove them"):** the triage form's "Suggested from mental state" buttons (risk factors offered from mental state phrases) and "Suggested from risk flags" buttons (problems offered from marked risk), and the follow-up line "Consider a follow-up contact within 72 hours. You choose."
+- **Also removed ("Remove them too"):** the urgency hint "Hint: flags include … Consider A or B. You choose." and the review hint "Urgency A/B: consider the earliest risk review. You choose."
+- **Why:** audit 15 (TGA status, 4 December) found that the TGA excludes software for hospital bed management (item 14G) and clinical workflow (item 14J), but every feature must meet the exclusion, and the TGA's own "not excluded" example is admissions software that gives "recommendations and suggestions". The clinician still picks every risk, problem, urgency and follow-up from the same lists. `tests/ward-never-build-drift-guard.test.ts` keeps the wording from coming back. Synthetic data only.
+
+## D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026)
+
+- **Date:** 4 December 2026, about 5:10 am AWST on 5 December (21:10 UTC). **Decided by:** Josh, on two decision cards in the project chat, after a before-and-after review of each change at 390, 820, 1280 and 1440 wide in light and dark.
+- **Twelve screen changes ("Approve all"):** an ED row that every ward has declined says "Coordinator deciding" once and moves Refer to a ward into the row menu (item 5, L11-4); the coordinator shortlist names a bed stuck being made ready past the ward's cleaning reminder, in plain text (item 12); the referral card's To check list shows one-to-one nursing against staffed, as a fact that never blocks (item 13); a full ward's wait list shows the person's place, "next in line" or "N ahead" (item 16); the ED drawer says who was asked and who has not answered, and leaves out an unknown asked time (L11-5); the ED row menu is full width and left-aligned at 1280 wide (L11-10); Find a bed opened for a patient sets age group and gender from that patient and never carries legal status over (L11-2, D-309); transport asks which escort is needed rather than yes or no (item 14); recording leave asks whether the carer was told (item 15); leave can start from the bed drawer (L11-3); a browser too old to run BedChart says so plainly; and the offline banner in the local demo leaves out other people's changes (MECH-14).
+- **Rename ("Yes, rename everywhere"):** the stage "Handover ready" is now "Ready to move" in every label, button, message, help page and glossary entry. Stored values and event names (`handover_ready`, `HANDOVER_READY`) are unchanged, so saved records still read. Synthetic data only.
+
+The next free number is D-353.

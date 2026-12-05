@@ -29,7 +29,7 @@ export function PopStateError({ page }: { page: ReactNode }) {
         error={error}
         retry={() => setRetried(true)}
         title="This ward screen could not be shown"
-        description="Try again keeps what is on this screen. Reloading the page may restore the last saved data; anything you have not saved may be lost."
+        description="Try again opens this screen again. Reloading may restore the last saved synthetic data; anything not yet saved may be lost."
         logLabel="Unhandled runtime error captured by the BedChart boundary:"
         testId="ward-flow-error-boundary"
         showDetail={false}

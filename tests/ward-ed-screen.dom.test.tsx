@@ -1300,7 +1300,7 @@ describe("emergency department — repeat examination (owner item 7)", () => {
       target: { value: "14:30" },
     });
     // Item 44 (30 Nov 2026 rulings): the time is still to come today, so the day is worked out.
-    // D-187 item 10: no medical clearance is recorded, so booking and handover ready ask for a reason.
+    // D-187 item 10: no medical clearance is recorded, so booking and ready to move ask for a reason.
     fireEvent.change(screen.getByTestId(`ward-ed-transport-legal-reason-${revokedId}`), {
       target: { value: "paper_sighted" },
     });
@@ -1310,7 +1310,7 @@ describe("emergency department — repeat examination (owner item 7)", () => {
     fireEvent.change(screen.getByTestId(`ward-ed-handover-check-${revokedId}-reason`), {
       target: { value: "paper_sighted" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Mark handover ready, record reason" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready to move, record reason" }));
 
     fireEvent.click(screen.getByTestId(`ward-ed-examine-toggle-${revokedId}`));
     fireEvent.click(screen.getByRole("radio", { name: "No order made, does not proceed" }));

@@ -125,7 +125,7 @@ export interface PatientStatus {
   /** A checklist in place of the three cells (absent without leave). */
   rows?: StatusRow[];
   /**
-   * Audit A4-9: the next step once every gate is clear (Mark handover ready). It takes the page's
+   * Audit A4-9: the next step once every gate is clear (Mark ready to move). It takes the page's
    * one primary only when no gate holds it, and on a phone it is pinned in the action bar.
    */
   next?: StatusAction;
@@ -188,7 +188,7 @@ export interface PatientStatusContext {
   onEndCto: () => void;
   /** Why the next forward step would be refused (the held ward no longer suits), or undefined. */
   handoverRefusal?: string;
-  /** Audit A4-9: records handover ready once every gate is clear. */
+  /** Audit A4-9: records ready to move once every gate is clear. */
   onHandoverReady?: () => void;
   /** Feature 11: why the route's role may not dispatch this event ("Ward only"), or undefined. */
   roleLimit?: RoleLimit;
@@ -733,7 +733,7 @@ function statusFor(
         const onHandoverReady = ctx.onHandoverReady;
         status.next = {
           kind: "button",
-          label: "Mark handover ready",
+          label: "Mark ready to move",
           onClick: () => onHandoverReady(),
           event: "HANDOVER_READY",
         };
@@ -1274,12 +1274,12 @@ export function PatientStatusCard({
     context.movement ? sender.movementFor(context.movement) : undefined,
     acceptedPlacementAllowed,
   );
-  // F-57 (A5-18): Mark handover ready takes its own button away (the card moves on to the journey),
+  // F-57 (A5-18): Mark ready to move takes its own button away (the card moves on to the journey),
   // which dropped focus to the start of the page. Once the card has changed, focus goes to the control
   // that took its place, else the card's verdict.
   const cardRef = useRef<HTMLElement>(null);
   const cardStep = `${mode}:${status.verdict}`;
-  // The card's step when Mark handover ready was pressed; a refused step keeps the card, and focus.
+  // The card's step when Mark ready to move was pressed; a refused step keeps the card, and focus.
   const [handoverFrom, setHandoverFrom] = useState<string | null>(null);
   if (status.next?.kind === "button" && status.next.event === "HANDOVER_READY") {
     const markReady = status.next.onClick;
@@ -1367,7 +1367,7 @@ export function PatientStatusCard({
               </span>
             </span>
           ) : null}
-          {/* Qodo review (13 Oct 2026): with every gate clear, the next step (Mark handover ready)
+          {/* Qodo review (13 Oct 2026): with every gate clear, the next step (Mark ready to move)
               is the card's one primary on desktop too; on a phone it is pinned in the bar. */}
           {!isPhone && primaryKey === undefined && status.next && !quietActions ? (
             <span className={styles.headAction} data-testid="ward-patient-status-next">

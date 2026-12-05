@@ -74,7 +74,7 @@ afterEach(() => stageFor.clear());
 describe("FM-11: a pulled tile says who the bed is for and the journey's stage", () => {
   it("words the state line from the journey's own stage label, then the hold", () => {
     expect(pulledTileNote("moving", "2 h 10 min left")).toBe("Pulled · moving · 2 h 10 min left");
-    expect(pulledTileNote("handover_ready", "2 h 10 min left")).toBe("Pulled · handover ready · 2 h 10 min left");
+    expect(pulledTileNote("handover_ready", "2 h 10 min left")).toBe("Pulled · ready to move · 2 h 10 min left");
     // R-MOVE-1: a diverted journey's bed says so, whatever its stage.
     expect(pulledTileNote("moving", undefined, true)).toBe("Pulled · diverted");
     // Still at the pulled stage: "Pulled" says it all, never "Pulled · pulled".
@@ -114,11 +114,11 @@ describe("FM-11: a pulled tile says who the bed is for and the journey's stage",
     expect(within(tile).getByText("For")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("says handover ready at that stage", () => {
+  it("says ready to move at that stage", () => {
     const [{ movement }] = seededPulls("bty-adult-secure");
     stageFor.set(movement.id, "handover_ready");
     const [tile] = pulledTiles("bty-adult-secure");
-    expect(tile.textContent).toMatch(/Pulled · handover ready/);
+    expect(tile.textContent).toMatch(/Pulled · ready to move/);
   });
 
   it("puts no For line on an occupied or free bed", () => {

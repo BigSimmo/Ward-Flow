@@ -37,29 +37,29 @@ word in the in-app Help glossary is on this list.
 The stage words are Home's set, everywhere a stage is named in one word (Josh, 5 November 2026, design audit
 card 6; first stage renamed **No ward yet**, D-220, 14 November 2026): **No ward yet**, **Bed agreed**,
 **Ready to move**, **Moving**. The detailed steps below are only
-sub-labels under those four, in order: **Referred**, **Review**, **Accepted**, **Pulled**, **Handover ready**,
+sub-labels under those four, in order: **Referred**, **Review**, **Accepted**, **Pulled**, **Ready to move**,
 **Moving**, **Arrived**.
 
 | Stage (Home's set) | Detailed steps under it          |
 | ------------------ | -------------------------------- |
 | **No ward yet**    | Referred, Review                 |
 | **Bed agreed**     | Accepted, Pulled                 |
-| **Ready to move**  | Handover ready                   |
+| **Ready to move**  | Ready to move                    |
 | **Moving**         | Moving, then Arrived on the ward |
 
-| Say                | Means                                                                                    | Do not say                    |
-| ------------------ | ---------------------------------------------------------------------------------------- | ----------------------------- |
-| **Movement**       | One patient's move to a bed, from the request to arrival.                                | journey                       |
-| **Referred**       | A destination has been asked for, and nothing has answered yet.                          |                               |
-| **Review**         | At least one unit is weighing up whether it can take the patient.                        |                               |
-| **Accepted**       | A unit has agreed in principle, and no bed is pulled yet.                                |                               |
-| **Handover ready** | The bed and paperwork are ready. Only the physical move is left.                         |                               |
-| **Moving**         | The patient has been collected and the move is under way.                                |                               |
-| **Arrived**        | The patient has arrived, and this leg of the movement is complete.                       |                               |
-| waiting list       | Patients still waiting for a bed: "on the waiting list". "Waitlisted" is fine as a verb. | the waitlist, a waitlist      |
-| Declined           | A ward said no to a referral.                                                            | rejected, refused (for wards) |
-| **Out of area**    | A patient in a bed outside their home health service. No hyphen in headings or labels.   |                               |
-| **Act now**        | Something due now or overdue. Lists that have it keep it in its own Act now group.       |                               |
+| Say               | Means                                                                                    | Do not say                    |
+| ----------------- | ---------------------------------------------------------------------------------------- | ----------------------------- |
+| **Movement**      | One patient's move to a bed, from the request to arrival.                                | journey                       |
+| **Referred**      | A destination has been asked for, and nothing has answered yet.                          |                               |
+| **Review**        | At least one unit is weighing up whether it can take the patient.                        |                               |
+| **Accepted**      | A unit has agreed in principle, and no bed is pulled yet.                                |                               |
+| **Ready to move** | The bed and paperwork are ready. Only the physical move is left.                         | handover ready                |
+| **Moving**        | The patient has been collected and the move is under way.                                |                               |
+| **Arrived**       | The patient has arrived, and this leg of the movement is complete.                       |                               |
+| waiting list      | Patients still waiting for a bed: "on the waiting list". "Waitlisted" is fine as a verb. | the waitlist, a waitlist      |
+| Declined          | A ward said no to a referral.                                                            | rejected, refused (for wards) |
+| **Out of area**   | A patient in a bed outside their home health service. No hyphen in headings or labels.   |                               |
+| **Act now**       | Something due now or overdue. Lists that have it keep it in its own Act now group.       |                               |
 
 ## Figure names (D-220, 14 November 2026)
 

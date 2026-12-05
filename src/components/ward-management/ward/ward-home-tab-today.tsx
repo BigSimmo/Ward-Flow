@@ -29,7 +29,7 @@ function formalParts(name: string): { last: string; given: string } | null {
 }
 
 /**
- * FM-11 (Ward notes item 9): a pulled bed's state line, "Pulled · moving" or "Pulled · handover ready",
+ * FM-11 (Ward notes item 9): a pulled bed's state line, "Pulled · moving" or "Pulled · ready to move",
  * then its hold time (Audit A1-3). The stage word is the journey's own short label (`stageCopy`), in
  * lower case after "Pulled"; a journey still at the pulled stage adds nothing to "Pulled".
  */

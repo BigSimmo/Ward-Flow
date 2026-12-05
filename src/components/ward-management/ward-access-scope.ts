@@ -584,6 +584,7 @@ function countsOnlyMovement(movement: Movement): Movement {
         "id",
         "provider",
         "escortRequired",
+        "escortType",
         "transportLegalStatus",
         "estimatedAt",
         "acceptedAt",

@@ -1141,7 +1141,7 @@ export function createWorkspaceStore(
     reviewIdsFor,
     breakGlassReviewRefusal,
   });
-  const { evaluatePush, queueCoverGrowth, deliver, deliverOnce } = createPushDelivery({
+  const { evaluatePush, deliver, deliverOnce } = createPushDelivery({
     pool,
     workspaceId,
     engine,
@@ -1187,7 +1187,7 @@ export function createWorkspaceStore(
     unusedBefore,
     MAX_TERM,
   };
-  const accessMethods = accessStore({ ...accessStoreArgs, queueCoverPush: push ? queueCoverGrowth : null, deliver });
+  const accessMethods = accessStore(accessStoreArgs);
   const { auditPage, ...recordViewMethods } = recordViewsStore({
     pool,
     workspaceId,
@@ -1530,7 +1530,7 @@ export function createWorkspaceStore(
             return {
               status: 422,
               body: {
-                error: "That request was already used for a different change. Check the board before repeating it.",
+                error: "This save was already used for a different change. Reload the board and try again.",
                 snapshot: await snapshot(row, at, view, undefined, client),
               },
             };

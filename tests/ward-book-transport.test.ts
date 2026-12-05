@@ -155,7 +155,7 @@ describe("BOOK_TRANSPORT", () => {
     expect(booked.movements.find((movement) => movement.id === fixture.movementId)?.transport).toBeDefined();
   });
 
-  it("keeps an existing job intact and requires renewal to rebook after cancellation at handover ready", () => {
+  it("keeps an existing job intact and requires renewal to rebook after cancellation at ready to move", () => {
     const { state, movementId } = heldBedMovement();
     const movementOf = (world: WardFlowState) => world.movements.find((movement) => movement.id === movementId)!;
     const booked = book({}, { state, movementId });

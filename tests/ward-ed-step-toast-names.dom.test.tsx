@@ -20,7 +20,7 @@ const render = ((...args: Parameters<typeof rtlRender>) => {
 afterEach(cleanup);
 
 /**
- * Coordinator request (1 Nov 2026): two identical "Marked handover ready" toasts side by side left
+ * Coordinator request (1 Nov 2026): two identical "Marked ready to move" toasts side by side left
  * Undo free to take back the wrong person's step. Each ED step toast now names its person, surname
  * first, in both the recorded and the undone wording.
  */
@@ -28,7 +28,7 @@ describe("ED step toasts name the person", () => {
   it("words the step and its undo with the person's name", () => {
     const who = "SYNTHETIC, Test";
     expect(edStepSaid({ type: "HANDOVER_READY", role: "ed", now: 0, movementId: "m" } as never, who)).toBe(
-      "Marked handover ready for SYNTHETIC, Test",
+      "Marked ready to move for SYNTHETIC, Test",
     );
     expect(edStepUndone(who)).toBe("Undone for SYNTHETIC, Test. Back as it was.");
   });

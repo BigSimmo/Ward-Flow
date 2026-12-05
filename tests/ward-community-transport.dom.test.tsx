@@ -175,7 +175,7 @@ function fillTransportBooking(movementId: string, fitReason: string | null) {
   fireEvent.change(within(dialog).getByTestId(`ward-community-transport-provider-${movementId}`), {
     target: { value: TRANSPORT_PROVIDERS[1]! },
   });
-  fireEvent.click(within(dialog).getByTestId(`ward-community-transport-escort-yes-${movementId}`));
+  fireEvent.click(within(dialog).getByTestId(`ward-community-transport-escort-nurse-${movementId}`));
   fireEvent.change(within(dialog).getByTestId(`ward-community-transport-cad-${movementId}`), {
     target: { value: "CAD-7788" },
   });
@@ -224,7 +224,7 @@ describe("community admitted table — transport booking and cancel", () => {
       const field = (part: string) => within(dialog()).getByTestId(`ward-community-${part}-${movementId}`);
       expect(field("transport-legal-voluntary")).not.toBeChecked();
       expect(field("transport-legal-involuntary")).not.toBeChecked();
-      expect(field("transport-escort-yes")).not.toBeChecked();
+      expect(field("transport-escort-nurse")).not.toBeChecked();
       expect(field("transport-escort-no")).not.toBeChecked();
       const save = fillTransportBooking(movementId, "paper_sighted");
       fireEvent.change(field("transport-estimated-time"), { target: { value: "" } });

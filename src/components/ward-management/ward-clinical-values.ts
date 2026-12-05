@@ -812,13 +812,6 @@ export const CLINICAL_VALUES = {
     value: 7,
     unit: "days",
   },
-  triageRecentDischarge: {
-    status: "synthetic",
-    name: "Triage follow-up hint shows after a hospital discharge within",
-    group: "Triage urgency",
-    value: 28,
-    unit: "days",
-  },
   triageReviewRiskSoon: {
     status: "synthetic",
     name: "Triage review risk by choice",

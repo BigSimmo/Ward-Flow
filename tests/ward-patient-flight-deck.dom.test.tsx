@@ -88,23 +88,23 @@ describe("unified Patient Now clinical flight deck", () => {
     expect(screen.getByTestId("live-bed-count")).toHaveTextContent(String(ready - 1));
     fireEvent.click(screen.getByRole("button", { name: "Record transport booking" }));
     // A34: the one transport booking form. Escort opens unanswered.
-    expect(screen.getByRole("radio", { name: "Escort required" })).not.toBeChecked();
-    expect(screen.getByRole("radio", { name: "No escort required" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Nurse" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "None" })).not.toBeChecked();
     // Redesign (Josh, 31 Oct 2026): the label no longer repeats the person's name.
     fireEvent.change(screen.getByLabelText("Who is collecting"), { target: { value: "Ambulance (St John)" } });
     fireEvent.change(screen.getByLabelText("CAD transport number"), { target: { value: "CAD-SYNTHETIC-42" } });
     fireEvent.click(within(screen.getByRole("group", { name: "Quick times" })).getByRole("button", { name: "+30m" }));
     fireEvent.click(screen.getByRole("radio", { name: "Involuntary" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Escort required" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Nurse" }));
     // D-189 item 9(e): fit to travel is not recorded, so booking and handover ask for a reason.
     fireEvent.change(screen.getByRole("combobox", { name: "Reason" }), { target: { value: "urgent_to_follow" } });
     fireEvent.click(screen.getByTestId("ward-transit-book-transport-confirm-WF-012"));
     expect(screen.getByTestId("live-cad")).toHaveTextContent("CAD-SYNTHETIC-42");
-    fireEvent.click(screen.getByRole("button", { name: "Mark handover ready · sending team" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready to move · sending team" }));
     fireEvent.change(screen.getByTestId("ward-patient-handover-check-reason"), {
       target: { value: "urgent_to_follow" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Mark handover ready, record reason" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready to move, record reason" }));
     expect(screen.getByRole("button", { name: "Mark moving · patient collected" })).toHaveAttribute(
       "aria-disabled",
       "true",

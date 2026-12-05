@@ -236,7 +236,7 @@ export function PatientTransitOperations({
   const [booking, setBooking] = useState(false);
   const [collectCheck, setCollectCheck] = useState(false);
   const [handoverCheck, setHandoverCheck] = useState(false);
-  // One raise for Mark handover ready, with the fit to travel reason when one was asked (D-187 item 10).
+  // One raise for Mark ready to move, with the fit to travel reason when one was asked (D-187 item 10).
   const readyHandover = (exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason }) => {
     noteAttempt();
     dispatch({
@@ -586,7 +586,9 @@ export function PatientTransitOperations({
           <button
             type="button"
             className={styles.secondary}
-            onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
+            // L11-2: the finder starts at this patient's age group and gender, never legal status (D-309).
+            // The finder reads only the age group and gender from the movement (L11-2, D-309).
+            onClick={(event) => requestToolsTool("bed-finder", event.currentTarget, movement)}
             data-testid="ward-ask-find-elsewhere"
           >
             Find a bed elsewhere
@@ -1076,13 +1078,13 @@ export function PatientTransitOperations({
                 readyHandover();
               }}
             >
-              Mark handover ready · sending team
+              Mark ready to move · sending team
             </button>
           )}
           <TransportExceptionDialog
             open={handoverCheck}
             who={identity}
-            action="Mark handover ready"
+            action="Mark ready to move"
             gaps={handoverReadyGaps(movement)}
             onClose={() => setHandoverCheck(false)}
             onConfirm={(reason) => {

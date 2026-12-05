@@ -306,7 +306,6 @@ const CLINICAL_VALUE_NOTES = {
   triageFollowUpSoon: { source: TRIAGE_FOLLOW_UP_SOURCE },
   triageFollowUpHint: { source: TRIAGE_FOLLOW_UP_SOURCE },
   triageFollowUpWeek: { source: TRIAGE_FOLLOW_UP_SOURCE },
-  triageRecentDischarge: { source: TRIAGE_FOLLOW_UP_SOURCE },
   triageReviewRiskSoon: { source: TRIAGE_FOLLOW_UP_SOURCE },
   triageReviewRiskMid: { source: TRIAGE_FOLLOW_UP_SOURCE },
   triageReviewRiskWeek: { source: TRIAGE_FOLLOW_UP_SOURCE },

@@ -50,7 +50,8 @@ describe("A9-15: Start leave starts empty", () => {
     expect(within(card).getByRole("button", { name: "Record leave" })).toBeDisabled();
     fireEvent.click(within(card).getByRole("button", { name: "Medical trip" }));
     fireEvent.click(within(card).getByRole("button", { name: "Record leave" }));
-    expect(onRecordLeave).toHaveBeenCalledWith(expect.any(Number), "medical_trip", undefined);
+    // Item 15: the carer tick is last, unticked unless the nurse ticks it.
+    expect(onRecordLeave).toHaveBeenCalledWith(expect.any(Number), "medical_trip", undefined, false);
   });
 
   it("does not say a return time was typed, since it may be chosen from a list", () => {

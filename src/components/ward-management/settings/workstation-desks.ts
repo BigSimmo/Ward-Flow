@@ -246,7 +246,7 @@ const DESK_ACTIONS: readonly { event: WardFlowEvent["type"]; label: string }[] =
   { event: "RECORD_EXAMINATION", label: "Record an examination" },
   { event: "RECORD_MEDICAL_CLEARANCE", label: "Record medical clearance" },
   { event: "RECORD_LEGAL_FORM_RECEIVED", label: "Record a legal form received" },
-  { event: "HANDOVER_READY", label: "Mark handover ready" },
+  { event: "HANDOVER_READY", label: "Mark ready to move" },
   { event: "BOOK_TRANSPORT", label: "Book transport" },
   { event: "TRANSPORT_ACCEPTED", label: "Accept a transport job" },
   { event: "PATIENT_COLLECTED", label: "Mark a patient collected" },

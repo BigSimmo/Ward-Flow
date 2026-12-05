@@ -56,10 +56,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
           <h1 ref={headingRef} tabIndex={-1} role="alert" className="ge-title">
             Something went wrong
           </h1>
-          <p className="ge-text">
-            The application failed to load. Try again keeps what is on this screen. Reloading the page may lose anything
-            you have not saved.
-          </p>
+          <p className="ge-text">The application failed to load. Try again, or reload the page.</p>
           {error.digest && <p className="ge-ref">Error reference: {error.digest}</p>}
           <div className="ge-actions">
             <button type="button" className="ge-btn ge-pri" onClick={() => retry()}>

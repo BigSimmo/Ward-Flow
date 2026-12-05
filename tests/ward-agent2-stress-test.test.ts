@@ -316,7 +316,7 @@ describe("Agent 2 Stress Test Suite", () => {
       estimatedAt: 150,
     });
 
-    // Handover ready
+    // Ready to move
     state = wardFlowReducer(state, {
       type: "HANDOVER_READY",
       role: "ed",

@@ -71,7 +71,7 @@ journeys that matter most:
 2. **From the ED to a ward bed.** Placement requested, wards asked, a ward accepts in principle,
    the bed is pulled and held (default hold 4 hours, set in Settings), transport is booked by
    logging the phone call (CAD number, voluntary or involuntary, estimated time — all required),
-   handover ready, crew collects, ward marks arrived, patient is on the ward.
+   ready to move, crew collects, ward marks arrived, patient is on the ward.
 3. **When it goes wrong.** A ward declines, an acceptance is withdrawn, the held bed is given back,
    transport is cancelled or stopped after collection, or the bed search is abandoned. Three
    bed-eligibility checks are **non-overridable**: `authorisation` (authorized destination for

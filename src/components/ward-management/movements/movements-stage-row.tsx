@@ -23,6 +23,7 @@ import { useEffect, useId, useRef } from "react";
 import { edById } from "@/components/ward-management/ward-sites";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import { escortBadge } from "@/components/ward-management/ward-model-movement-parts";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
@@ -281,7 +282,7 @@ export function StageRow({
   if (leg && legState) {
     const stateLabel =
       legState === "Requested" ? "Requested" : (LEG_STATE_LABEL[legState as MovementLegState] ?? legState);
-    routeSub = `${stateLabel}, ${leg.provider}${leg.escortRequired ? " · escort" : ""}`;
+    routeSub = `${stateLabel}, ${leg.provider}${leg.escortRequired ? ` · ${escortBadge(leg).toLowerCase()}` : ""}`;
   } else if (movement.acceptedUnitId) {
     routeSub =
       movement.stage === "accepted_awaiting_bed"

@@ -88,7 +88,7 @@ function createMemoryStore(clock = () => FIXED_CLOCK, initialWorld = seedWorld(c
           return {
             status: 422,
             body: {
-              error: "That request was already used for a different change. Check the board before repeating it.",
+              error: "This save was already used for a different change. Reload the board and try again.",
               snapshot: toSnapshot(at),
             },
           };

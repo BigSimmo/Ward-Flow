@@ -28,6 +28,7 @@ import {
 import {
   TRANSPORT_EXCEPTION_GAPS,
   TRANSPORT_EXCEPTION_REASONS,
+  type EscortType,
   type Movement,
   type MovementUploadedForm,
   type TransportException,
@@ -64,7 +65,7 @@ export const TRANSFER_PAUSED_TEXT = "Onward transfer is paused until re-clearanc
 /** The step an exception was recorded at, in words: one label per step, never "Booked" for all. */
 export const TRANSPORT_EXCEPTION_STEP_LABELS: Record<TransportException["step"], string> = {
   booked: "Booked",
-  handover_ready: "Handover ready",
+  handover_ready: "Ready to move",
   collected: "Collected",
   arrived: "Arrived",
 };
@@ -212,13 +213,13 @@ export function collectionGaps(
 }
 
 /**
- * D-187 item 10 (Q31): fit to travel at booking and at Mark handover ready. Without medical
+ * D-187 item 10 (Q31): fit to travel at booking and at Mark ready to move. Without medical
  * clearance recorded the screen asks for a reason every time; neither step is blocked, and the
  * engine accepts the press without one (D-189 item 9(e)).
  */
 
 /**
- * The checks open at Mark handover ready: fit to travel, for a journey with a live transport job.
+ * The checks open at Mark ready to move: fit to travel, for a journey with a live transport job.
  * A journey with no transport job is asked at arrival instead (`arrivalGaps`), so it is not asked
  * twice, and the reason is kept on the job it describes.
  */
@@ -335,6 +336,8 @@ export function instantFromEtaText(value: string, now: Instant): number | undefi
 export type TransportBookingAnswers = {
   provider: TransportProvider | undefined;
   escortRequired: boolean | undefined;
+  /** Item 14: who escorts when `escortRequired` is true. The picker sets both together. */
+  escortType?: EscortType;
   cadNumber: string;
   transportLegalStatus: TransportLegalStatus | undefined;
   estimatedTime: string;

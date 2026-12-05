@@ -189,6 +189,10 @@ Run a selected project through `npm run test:e2e -- tests/ui-ward-responsive-aud
 (or `--project=webkit-ward-responsive`). Availability and a Chromium result do not prove execution
 in another engine. Phone WebKit in the release gate is emulation, not physical Safari/PWA acceptance.
 
+## Supported browsers
+
+Approved by Josh, 4 December 2026. The oldest browsers BedChart supports: Chrome and Edge 111, Safari 16.4, Firefox 128. A browser below these sees a plain note under the header ("This browser is too old for BedChart...") and is never blocked. The check is in `src/components/ward-management/shell/ward-browser-floor.ts`: it looks for `color-mix()` (Chrome and Edge 111) and regex look-behind (Safari 16.4), and reads only the Firefox version number. To see the note, stub `CSS.supports` to return false in a Playwright `addInitScript`, or open any page with `?oldBrowser=1` outside a production build.
+
 ## Appearance verification
 
 The former `ui-style-contract`, `ui-visual-baseline` and visual-artifact specs were removed from this

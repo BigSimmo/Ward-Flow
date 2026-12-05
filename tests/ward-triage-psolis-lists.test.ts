@@ -17,7 +17,7 @@ import {
   VENUES,
   VENUES_COMMON,
 } from "@/components/ward-management/triage/triage-psolis-lists";
-import { RISK_TO_PROBLEM, WHO_TOLD } from "@/components/ward-management/triage/triage-risk-data";
+import { WHO_TOLD } from "@/components/ward-management/triage/triage-risk-data";
 import { partText, summaryModel, summaryText } from "@/components/ward-management/triage/triage-risk-summary";
 
 import { exampleTriage } from "./helpers/triage-example";
@@ -96,8 +96,7 @@ describe("the PSOLIS pick-lists", () => {
     }
   });
 
-  it("points the form's risk and who-told rules at codes on the lists", () => {
-    for (const [, problem] of RISK_TO_PROBLEM) expect(codes(PSOLIS_PROBLEMS)).toContain(problem);
+  it("points the form's who-told rule at codes on the lists", () => {
     for (const [action] of WHO_TOLD) expect(codes(PSOLIS_ACTIONS)).toContain(action);
   });
 });

@@ -124,7 +124,6 @@ describe("C11: a site bed manager's own wards open on Capacity", () => {
       return service !== undefined && wardServiceOrder.indexOf(service) >= 2;
     });
     expect(unit, "the seed must hold a ward in a service after the first two").toBeDefined();
-    const service = siteByCode(unit!.siteCode)!.service;
     act(() => {
       setWardFeatureFlagOnDevice("role-access", true);
       setWardAccess({ role: "bed_manager", scope: { kind: "site", siteCode: unit!.siteCode } });
@@ -134,7 +133,8 @@ describe("C11: a site bed manager's own wards open on Capacity", () => {
         <CapacityScreen />
       </WardFlowProvider>,
     );
-    const group = screen.getByRole("region", { name: `${service} bed map` });
+    // L11-8: a site bed manager's map group is titled by the site, and holds that service's wards.
+    const group = screen.getByRole("region", { name: `${unit!.siteCode} site bed map` });
     expect(within(group).getAllByRole("button", { expanded: true }).length).toBeGreaterThan(0);
   });
 });

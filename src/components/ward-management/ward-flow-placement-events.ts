@@ -245,11 +245,7 @@ export function reducePlacementEvent(
          * from a ward's self-report and `allocatable.source` cannot tell a pull from a correction.
          * An arrival is still always recorded (`PATIENT_ARRIVED`).
          */
-        return reject(
-          state,
-          event,
-          `no Ready bed remains at ${unit.name} (allocatable ${unit.allocatable.value}, physically empty ${unit.empty.value})`,
-        );
+        return reject(state, event, `no Ready bed remains at ${unit.name} (Ready ${Math.max(0, pullReady)})`);
       }
       /*
        * D-181 item 5 (Josh, 13 Nov 2026): a bed still being made ready may still be pulled. It is

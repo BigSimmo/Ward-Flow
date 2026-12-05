@@ -73,9 +73,12 @@ import {
   type TransportBookingAnswers,
 } from "@/components/ward-management/ward-transport-checks";
 import {
+  ESCORT_TYPES,
+  ESCORT_TYPE_LABELS,
   TRANSPORT_EXCEPTION_REASONS,
   BOOKABLE_TRANSPORT_PROVIDERS,
   TRANSPORT_LEGAL_STATUSES,
+  type EscortType,
   type Movement,
   type TransportExceptionGap,
   type TransportExceptionReason,
@@ -104,6 +107,7 @@ export { BLANK_TRANSPORT_BOOKING } from "@/components/ward-management/ward-trans
 export type TransportBookingSubmission = {
   provider: TransportProvider;
   escortRequired: boolean;
+  escortType?: EscortType;
   cadNumber: string;
   transportLegalStatus: TransportLegalStatus;
   /** Absent when no estimated time was given; it warns (card 3). */
@@ -198,9 +202,14 @@ const ANSWER_PARTS: Record<TransportAnswer, [name: string, part: TransportBookin
  * calls blocked is a state the reducer would reject.
  */
 const ESCORT_ANSWERS = [
-  { value: true, label: "Escort required" },
-  { value: false, label: "No escort required" },
-] as const;
+  { key: "none", label: "None", escortRequired: false, escortType: undefined },
+  ...ESCORT_TYPES.map((type) => ({
+    key: type,
+    label: ESCORT_TYPE_LABELS[type],
+    escortRequired: true as boolean,
+    escortType: type as EscortType | undefined,
+  })),
+];
 
 const LEGAL_LABELS: Record<TransportLegalStatus, string> = { voluntary: "Voluntary", involuntary: "Involuntary" };
 
@@ -277,7 +286,7 @@ export function transportBookingSubmission(
   record: LegalNowRecord | undefined,
   now: Instant,
 ): TransportBookingSubmission | undefined {
-  const { provider, escortRequired, cadNumber, transportLegalStatus, estimatedTime } = answers;
+  const { provider, escortRequired, escortType, cadNumber, transportLegalStatus, estimatedTime } = answers;
   // Item 44 (30 Nov 2026 rulings): the day is worked out from the time unless it has passed today.
   const estimatedAt = instantFromEstimatedTimeInputs(estimatedTime, transportBookingDay(answers, now), now);
   // W32 (Josh's card 3, 5 Nov 2026): the estimated time warns; a typed time must be readable. Who is
@@ -297,6 +306,7 @@ export function transportBookingSubmission(
   return {
     provider,
     escortRequired,
+    ...(escortRequired && escortType !== undefined ? { escortType } : {}),
     cadNumber: cadNumber.trim(),
     transportLegalStatus,
     ...(estimatedAt === undefined ? {} : { estimatedAt }),
@@ -628,7 +638,7 @@ export function TransportBookingForm({
 
       <fieldset className={styles.question} data-testid={tid("escort")} disabled={pending}>
         <legend className={styles.legend}>
-          Escort needed?<span className="sr-only"> For {patientName}.</span>
+          Escort<span className="sr-only"> For {patientName}.</span>
         </legend>
         {/* D-332 item 7: the referral's tick, in words only. Never selects an answer. */}
         {escortFlagged ? (
@@ -638,15 +648,20 @@ export function TransportBookingForm({
         ) : null}
         <span className={styles.choice}>
           {ESCORT_ANSWERS.map((answer) => (
-            <label key={answer.label} className={styles.choiceItem}>
+            <label key={answer.key} className={styles.choiceItem}>
               <input
                 type="radio"
                 name={`${did("escort")}`}
-                data-testid={tid("escort", answer.value ? "yes" : "no")}
-                value={answer.value ? "yes" : "no"}
-                // `=== answer.value`, never truthiness: an unanswered draft must check neither box.
-                checked={answers.escortRequired === answer.value}
-                onChange={() => set({ escortRequired: answer.value })}
+                data-testid={tid("escort", answer.key === "none" ? "no" : answer.key)}
+                value={answer.key}
+                // Never truthiness: an unanswered draft must check no box. An old booking's plain
+                // "escort" (no type) checks none of the types either.
+                checked={
+                  answers.escortRequired === answer.escortRequired &&
+                  answers.escortRequired !== undefined &&
+                  answers.escortType === answer.escortType
+                }
+                onChange={() => set({ escortRequired: answer.escortRequired, escortType: answer.escortType })}
               />
               <span>{answer.label}</span>
             </label>

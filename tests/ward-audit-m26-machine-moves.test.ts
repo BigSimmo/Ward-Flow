@@ -136,7 +136,7 @@ function buildSnapshots(): Record<string, WardFlowState[]> {
     },
     "book transport",
   );
-  const s7 = step(s6, { type: "HANDOVER_READY", role: "ed", now: t(70), movementId: MOVEMENT_ID }, "handover ready");
+  const s7 = step(s6, { type: "HANDOVER_READY", role: "ed", now: t(70), movementId: MOVEMENT_ID }, "ready to move");
   const s8 = step(
     s7,
     { type: "TRANSPORT_ACCEPTED", role: "officer", now: t(80), movementId: MOVEMENT_ID },

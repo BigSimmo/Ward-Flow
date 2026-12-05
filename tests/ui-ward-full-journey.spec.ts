@@ -527,7 +527,7 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await expect(handoverButton).not.toHaveAttribute("aria-disabled", "true");
     if ((await unfoldEd.getAttribute("aria-expanded")) !== "true") await unfoldEd.click();
     await handoverButton.click();
-    await expectNoReloadSince(page, "booking transport and marking handover ready");
+    await expectNoReloadSince(page, "booking transport and marking ready to move");
 
     await switchView(page, (drawer) => drawer.getByTestId("workstation-open-officer"), "ward-officer-screen");
     await expectNoReloadSince(page, "ED -> officer");

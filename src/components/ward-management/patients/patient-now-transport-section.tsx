@@ -56,7 +56,7 @@ export type PatientTransportSectionContext = {
   transportPending: boolean;
   transportSaveError: string | undefined;
   displayCadNumber: string | undefined;
-  displayEscort: boolean | undefined;
+  displayEscort: string | undefined;
   displayEta: string | undefined;
   displayLegalStatus: string;
   displayProvider: "Not recorded" | TransportProvider;
@@ -224,8 +224,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
           <div className={styles.transportFact}>
             <span className={styles.transportFactLabel}>Authority / Escort</span>
             <span className={styles.transportFactValue} data-testid="ward-patient-transport-authority">
-              {displayLegalStatus}{" "}
-              {displayEscort === undefined ? "· Escort not recorded" : displayEscort ? "· Escort req." : "· No escort"}
+              {displayLegalStatus} {displayEscort === undefined ? "· Escort not recorded" : `· ${displayEscort}`}
             </span>
           </div>
           {liveMovement.transport &&

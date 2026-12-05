@@ -10,6 +10,7 @@ import type {
   PlannedAdmissionReason,
 } from "@/components/ward-management/ward-admissions";
 import type { AdminDetailField, Gender, PatientId } from "@/components/ward-management/ward-patients";
+import type { EscortType } from "@/components/ward-management/ward-model-movement-parts";
 import type { ArchivePatientEvent } from "./ward-patient-archive";
 import type { DischargeReasonEvent } from "./ward-delayed-discharge";
 import type { PatientCarePlanEvent } from "./ward-patient-care-plan-events";
@@ -526,7 +527,7 @@ export type WardFlowEvent =
        * in `docs/ward-flow/fields-with-no-producer-2026-09-01.md`.
        */
       provider?: TransportProvider;
-      /** D-187 item 10: handover ready with fit to travel not recorded, and why. Never required. */
+      /** D-187 item 10: ready to move with fit to travel not recorded, and why. Never required. */
       exception?: TransportExceptionInput;
     }
   | { type: "TRANSPORT_ACCEPTED"; role: WardFlowRole; now: Instant; movementId: string }
@@ -1078,6 +1079,8 @@ export type WardFlowEvent =
        * pre-filled answer is the same defect moved into the UI where it looks like a default.
        */
       escortRequired: boolean;
+      /** Item 14: who escorts. Only with `escortRequired: true`; absent for no escort and for old callers. */
+      escortType?: EscortType;
       /**
        * Josh, 5 Dec 2026: a person confirmed the bed is still held. Needed only when the pull time
        * limit has passed; the booking form asks for the tick and sets it. Nothing releases a pull
@@ -1451,6 +1454,8 @@ export type WardFlowEvent =
        * not asked, `false` when it was left unticked. The reducer stores it as given.
        */
       psychiatristAuthorised?: boolean;
+      /** Item 15: the advisory tick that the carer or nominated person was told. Never a gate. */
+      carerTold?: boolean;
     }
   | {
       /**
@@ -2868,7 +2873,7 @@ export type WardFlowEvent =
   | {
       /**
        * Takes back the newest ED board step on this movement or referral: arrived in the
-       * department, examination, medical clearance, transport need or handover ready.
+       * department, examination, medical clearance, transport need or ready to move.
        */
       type: "UNDO_ED_STEP";
       role: WardFlowRole;

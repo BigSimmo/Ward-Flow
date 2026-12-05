@@ -392,11 +392,18 @@ export function reduceReferralAnswerEvent(
     }
 
     case "RECEIVE_REFERRAL": {
+      // MECH-7 (4 Dec 2026): a referral sent twice is refused in staff words, so it is not retyped as new.
+      if (
+        event.submissionId !== undefined &&
+        typeof event.submissionId === "string" &&
+        state.referrals.some((referral) => referral.submissionId === event.submissionId)
+      ) {
+        return reject(state, event, "This referral was already sent. Check the Referrals board.");
+      }
       if (
         event.submissionId !== undefined &&
         (typeof event.submissionId !== "string" ||
-          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.submissionId) ||
-          state.referrals.some((referral) => referral.submissionId === event.submissionId))
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.submissionId))
       ) {
         return reject(state, event, "RECEIVE_REFERRAL submission id must be a unique opaque UUID");
       }

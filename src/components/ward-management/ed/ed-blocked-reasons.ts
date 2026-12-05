@@ -325,17 +325,17 @@ export function handoverBlockedReason(movement: Movement, who?: string): string 
     return `${who ?? "This patient"} was diverted. Release the pulled bed instead.`;
   if (movement.stage === "moving") return `${who ?? "This patient"} is already on the way.`;
   // Mirrors the reducer's `noTransportNeeded` exception (`HANDOVER_READY`): a movement with no
-  // transport job may still be marked handover-ready when a "no transport needed" answer is
+  // transport job may still be marked ready to move when a "no transport needed" answer is
   // recorded (`transportNeed.needed === false`, or a job whose own `needed` is false), so it must
   // not be told to book transport first.
   const noTransportNeeded = movement.transportNeed?.needed === false || movement.transport?.needed === false;
   if (!movement.transport && !noTransportNeeded && movement.stage === "pulled") {
     // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
-    return `${who ?? "This patient"} has no transport booked — book it first, then mark the handover ready.`;
+    return `${who ?? "This patient"} has no transport booked — book it first, then mark ready to move.`;
   }
   // Blocker review (26 Oct 2026): already ready is not "no bed pulled yet", so it is named as it is.
   if (movement.stage === "handover_ready") {
-    return `${who ?? "This patient"} is already marked handover ready.`;
+    return `${who ?? "This patient"} is already marked ready to move.`;
   }
   if (movement.stage !== "pulled") {
     // Q270 (Josh, 2 Nov 2026): plain words, not the stage code read out as a sentence.

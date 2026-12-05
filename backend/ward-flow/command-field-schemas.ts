@@ -102,6 +102,7 @@ export const commandFieldSchemas = {
     provider: text,
     escortRequired: flag,
     bedStillHeldConfirmed: flag.optional(),
+    escortType: text.optional(),
     actingUnitId: text.optional(),
     actingPlaceId: text.optional(),
     // Legacy bookings may omit CAD until the provider gives it.

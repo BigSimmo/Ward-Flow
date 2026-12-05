@@ -70,7 +70,7 @@ describe("the application shell boundary", () => {
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("You're offline");
     expect(screen.getByRole("alert").textContent).toContain("reload by itself when the connection returns");
-    expect(screen.queryByText(/unexpected error occurred in the application shell/)).toBeNull();
+    expect(screen.queryByText(/Something went wrong on this page/)).toBeNull();
     expect(reload).not.toHaveBeenCalled();
 
     goOnline();
@@ -94,7 +94,7 @@ describe("the application shell boundary", () => {
     render(<AppShellErrorBoundary error={new Error("boom")} retry={vi.fn()} />);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Something went wrong");
-    expect(screen.getByText(/unexpected error occurred in the application shell/)).toBeTruthy();
+    expect(screen.getByText(/Something went wrong on this page/)).toBeTruthy();
 
     goOnline();
     expect(reload).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe("the ward flow boundary panel", () => {
   const props = {
     retry: vi.fn(),
     title: "This ward screen could not be shown",
-    description: "Try again keeps the same prototype state.",
+    description: "Try again opens this screen again.",
     logLabel: "ward:",
     testId: "ward-flow-error-boundary",
   };

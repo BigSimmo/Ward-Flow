@@ -159,7 +159,7 @@ describe("Record booking (A4-7, A4-6, A4-2, A4-5)", () => {
   });
 });
 
-describe("Mark handover ready once 3 of 3 are clear (A4-9)", () => {
+describe("Mark ready to move once 3 of 3 are clear (A4-9)", () => {
   const ready = {
     id: "WF-X",
     stage: "pulled",
@@ -189,13 +189,13 @@ describe("Mark handover ready once 3 of 3 are clear (A4-9)", () => {
   it("offers the next step only when every gate is clear, greyed with a reason for a role that cannot", () => {
     const status = buildPatientStatus("held", context);
     expect(status.verdict).toBe("Ready to move");
-    expect(status.next).toMatchObject({ kind: "button", label: "Mark handover ready" });
+    expect(status.next).toMatchObject({ kind: "button", label: "Mark ready to move" });
     expect(
       buildPatientStatus("held", { ...context, movement: { ...ready, medicalClearance: undefined } }).next,
     ).toBeUndefined();
     expect(buildPatientStatus("held", { ...context, roleLimit: () => "ED only" }).next).toEqual({
       kind: "unavailable",
-      label: "Mark handover ready",
+      label: "Mark ready to move",
       reason: "ED only",
     });
     // A step this desk can never take is left out (F-54), and named in a WhoDoesThis line instead.
@@ -206,7 +206,7 @@ describe("Mark handover ready once 3 of 3 are clear (A4-9)", () => {
     asPhone();
     render(<PatientStatusCard mode="held" context={context} />);
     const bar = screen.getByTestId("ward-patient-phone-action-bar");
-    fireEvent.click(within(bar).getByRole("button", { name: "Mark handover ready" }));
+    fireEvent.click(within(bar).getByRole("button", { name: "Mark ready to move" }));
     expect(onHandoverReady).toHaveBeenCalledTimes(1);
   });
 
@@ -216,7 +216,7 @@ describe("Mark handover ready once 3 of 3 are clear (A4-9)", () => {
     const never = render(<PatientStatusCard mode="held" context={{ ...context, roleLimit: () => null }} />);
     expect(never.container.querySelector("[data-touch-reason]")).toBeNull();
     expect(never.container.querySelector("[data-wf-reason]")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Mark handover ready" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark ready to move" })).toBeNull();
     never.unmount();
     const notYet = render(
       <PatientStatusCard

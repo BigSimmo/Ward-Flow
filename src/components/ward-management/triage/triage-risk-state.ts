@@ -6,7 +6,6 @@
  * saved preferences are not ported. Synthetic data only.
  */
 import {
-  ACUTE_FLAGS,
   AREA_NAME,
   AREAS,
   FACTOR_NAME,
@@ -292,9 +291,6 @@ export function sinceLastText(state: TriageState): string {
   ];
   return parts.filter(Boolean).join(" ");
 }
-
-export const acuteFlagNames = (state: TriageState) =>
-  ACUTE_FLAGS.filter((k) => state.f[k] === "y").map((k) => FACTOR_NAME[k].toLowerCase());
 
 /** Whether a domain's line or chips hold a phrase, in whichever layout is showing. */
 function mseHas(state: TriageState, domain: string, phrase: string): boolean {

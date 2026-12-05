@@ -256,6 +256,15 @@
     "urgent_to_follow"
    ]
   },
+  "ESCORT_TYPES": {
+   "file": "ward-model-movement-parts.ts",
+   "members": [
+    "nurse",
+    "security",
+    "nurse_and_security",
+    "police"
+   ]
+  },
   "MOVEMENT_REFERRAL_ABSENCE_REASONS": {
    "file": "ward-model-movement-parts.ts",
    "members": [
