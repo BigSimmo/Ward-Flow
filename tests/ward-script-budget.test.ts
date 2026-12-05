@@ -12,6 +12,7 @@ import {
   overBudget,
   pageAssets,
   REPORT_ROUTES,
+  reportOnlyRoutes,
   reportSizes,
   routeKb,
   scriptSources,
@@ -387,6 +388,21 @@ describe("report-only sizes", () => {
       expect(unreadable.sharedScriptKb).toBeUndefined();
       expect(formatReport(unreadable)).not.toContain("shared shell");
     });
+  });
+
+  it("reports the Alerts, On-call, Patient and ED routes without budgeting them (R14)", () => {
+    const routes = reportOnlyRoutes(scriptBudget);
+    for (const route of ["/bedchart/alerts", "/bedchart/on-call", "/bedchart/people/PT-001", "/bedchart/ed/peel-ed"]) {
+      expect(routes).toContain(route);
+      expect(Object.keys(scriptBudget.budgets)).not.toContain(route);
+    }
+    expect(routes).toEqual(expect.arrayContaining([...REPORT_ROUTES]));
+    // Junk and already-budgeted rows are ignored, and a row never becomes a limit.
+    expect(reportOnlyRoutes({ budgets: { "/a": 1 }, reportOnly: { routes: ["/a", "/b", 3, "x"] } })).toEqual([
+      ...REPORT_ROUTES,
+      "/b",
+    ]);
+    expect(reportOnlyRoutes({ budgets: {} })).toEqual([...REPORT_ROUTES]);
   });
 
   it("reports the heavy unbudgeted triage page", () => {

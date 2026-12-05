@@ -10,5 +10,9 @@
     "/bedchart/ed/arm-ed": 718.1,
     "/bedchart/bed-meeting": 623.9,
     "/bedchart/statistics": 679.0
+  },
+  "reportOnly": {
+    "$comment": "Measured and printed in build output, never judged: no row here can fail a build. Added 5 December 2026 (R14, Josh's yes). Setting a limit is Josh's decision, from a measured baseline.",
+    "routes": ["/bedchart/alerts", "/bedchart/on-call", "/bedchart/people/PT-001", "/bedchart/ed/peel-ed"]
   }
 }
