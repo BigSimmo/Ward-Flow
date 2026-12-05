@@ -168,7 +168,6 @@ describe("clinical values file", () => {
       triageFollowUpSoon: 24,
       triageFollowUpHint: 72,
       triageFollowUpWeek: 7,
-      triageRecentDischarge: 28,
       triageReviewRiskSoon: 24,
       triageReviewRiskMid: 72,
       triageReviewRiskWeek: 7,

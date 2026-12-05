@@ -364,6 +364,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-348](#d-348-mental-health-delay-reasons-the-mental-health-act-rows-and-the-release-guards-held-for-a-summary-4-december-2026)                                         | Mental-health delay reasons, the Mental Health Act rows, and the release guards held for a summary            | Active                                           |
 | [D-349](#d-349-release-guard-and-shared-device-help-decisions-4-december-2026)                                                                                           | Release guard and shared-device Help decisions                                                                | Active                                           |
 | [D-350](#d-350-wording-fixes-approved-and-the-rollback-check-fix-4-december-2026)                                                                                        | Wording fixes approved, and the rollback check fix                                                            | Active                                           |
+| [D-351](#d-351-triage-form-suggestions-removed-for-the-tga-exclusions-5-december-2026)                                                                                   | Triage form suggestions removed for the TGA exclusions                                                        | Active                                           |
 | [D-352](#d-352-twelve-screen-changes-approved-and-handover-ready-renamed-ready-to-move-4-december-2026)                                                                  | Twelve screen changes approved, and "Handover ready" renamed "Ready to move"                                  | Active                                           |
 
 ---
@@ -3688,7 +3689,12 @@ The next free number is D-350.
 
 The next free number is D-351.
 
-D-351 is claimed by open PR #1784.
+## D-351. Triage form suggestions removed for the TGA exclusions (5 December 2026)
+
+- **Date:** 5 December 2026, about 6:19 am AWST (22:19 UTC, 4 December). **Decided by:** Josh, on two decision cards in the thread "Run the four remaining audits".
+- **Removed ("Remove them"):** the triage form's "Suggested from mental state" buttons (risk factors offered from mental state phrases) and "Suggested from risk flags" buttons (problems offered from marked risk), and the follow-up line "Consider a follow-up contact within 72 hours. You choose."
+- **Also removed ("Remove them too"):** the urgency hint "Hint: flags include … Consider A or B. You choose." and the review hint "Urgency A/B: consider the earliest risk review. You choose."
+- **Why:** audit 15 (TGA status, 4 December) found that the TGA excludes software for hospital bed management (item 14G) and clinical workflow (item 14J), but every feature must meet the exclusion, and the TGA's own "not excluded" example is admissions software that gives "recommendations and suggestions". The clinician still picks every risk, problem, urgency and follow-up from the same lists. `tests/ward-never-build-drift-guard.test.ts` keeps the wording from coming back. Synthetic data only.
 
 ## D-352. Twelve screen changes approved, and "Handover ready" renamed "Ready to move" (4 December 2026)
 

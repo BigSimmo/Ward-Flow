@@ -1,6 +1,6 @@
 # Regulatory classification: is Ward Flow a medical device?
 
-_Created 2026-11-10, updated 2026-12-04 (audit 15, D-347) - audit item M62 (source A42), real-data gate (D-111 item 8, audit item 42); drafted on branch `claude/project-thread-bnphlk` (from `main` `29352cd0`); Documentation owns._
+_Created 2026-11-10, updated 2026-12-04 (audit 15, D-347) and 2026-12-05 (triage suggestions removed, D-351) - audit item M62 (source A42), real-data gate (D-111 item 8, audit item 42); drafted on branch `claude/project-thread-bnphlk` (from `main` `29352cd0`); Documentation owns._
 
 **Status:** the drafter's reasoning, for a qualified regulatory adviser to test. **It is not a
 regulatory opinion.** A written view from a qualified adviser costs money, so it needs Josh's
@@ -53,11 +53,10 @@ common forms of drift.
    answers are administration of a health facility (14G). Showing each desk the referrals, answers and
    transport steps waiting on it is clinical workflow (14J). Typed form details are shown as typed, not
    calculated (D-70, D-93). People make every placement decision. On this reading most of Ward
-   Flow fits the exclusions. **One feature may not:** the triage form's suggestion chips
-   ("Suggested from mental state", "Suggested from risk flags") offer items from what was typed,
-   which is close to the TGA's "recommendations and suggestions" example. Whether to keep or
-   remove them is Josh's clinical call after advice, and it is the adviser's first question
-   (section 4).
+   Flow fits the exclusions. The triage form's suggestion chips ("Suggested from mental state",
+   "Suggested from risk flags") and its urgency and follow-up hints were close to the TGA's
+   "recommendations and suggestions" example, so Josh had them removed on 5 December 2026
+   (D-351). The clinician picks every risk, problem, urgency and follow-up from fixed lists.
 4. **Not relying on the clinical decision support exemption.** If any part were found to support a
    clinical recommendation, the clinical decision support software exemption (Therapeutic Goods
    (Medical Devices) Regulations 2002, Schedule 4, to confirm) could apply, but it brings duties
@@ -76,14 +75,14 @@ never-build list or guarded, but the adviser should confirm the list is complete
 | Calculating Mental Health Act periods or expiry           | Calculates a legal and clinical outcome | D-93; ruling guard tests                        |
 | Re-ordering the ED queue by anything but wait order       | Triage-like prioritisation              | D-71 item 3, D-32                               |
 | Alerts that tell staff what clinical action to take       | Could be treatment-directing            | Fixed alert text only                           |
+| Suggesting a risk, problem, urgency or follow-up          | Recommends a clinical answer            | D-351; drift guard test                         |
 | Marketing or training material claiming clinical benefit  | Intended purpose includes claims        | **No guard.** Review all wording before a pilot |
 
 ## 4. Questions for the adviser
 
-1. **First question:** do the triage form's suggestion chips ("Suggested from mental state",
-   "Suggested from risk flags", which add an item only when a person clicks one) take Ward Flow
-   outside items 14G and 14J, given that every feature must meet the exclusion? Does the triage
-   form and its safety plan builder as a whole count as decision support?
+1. **First question:** with its suggestions removed (D-351), does the triage form, with its
+   urgency tiers, see-by time and safety plan builder, still count as decision support, or
+   as managing individual patient care outside item 14G?
 2. Does the signed intended purpose statement fall within item 14G or 14J?
 3. Do the typed legal form times, shown as typed with no countdown (D-93), change that?
 4. Do "Distance only, not suitability" road times (D-71 item 6) or the neutral fit line (D-110)
