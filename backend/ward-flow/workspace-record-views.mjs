@@ -78,17 +78,10 @@ export function recordViewsStore({
         before = row.sequence;
         const access = statewide ? null : engine.parseAccess(row.changes?.role, row.changes?.scope);
         if (statewide || (access && engine.scopeWithin(payload, access.scope, view.access.scope))) {
-          // P6: the Activity list needs only what happened and when. The change detail (which can
-          // hold patient fields), other people's account ids, roles and places stay on the server
-          // and are used above only to choose the rows this desk may see.
+          const { command_id, ...event } = row;
           selected.push({
-            sequence: row.sequence,
-            action: row.action,
-            outcome: row.outcome,
-            committed_at: row.committed_at,
-            ...(view?.actorId === row.actor_id && typeof row.command_id === "string"
-              ? { ownCommandId: row.command_id }
-              : {}),
+            ...event,
+            ...(view?.actorId === row.actor_id && typeof command_id === "string" ? { ownCommandId: command_id } : {}),
           });
         }
         if (selected.length === 200) return { events: selected, complete: false, nextCursor: String(before) };

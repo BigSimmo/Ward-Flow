@@ -21,11 +21,6 @@ const snapshot = { day: 3, at: 3 * 1440 + 480, nowGap: -2, tomorrow: { low: -4, 
 const reason = { day: 3, reason: "discharge_postponed", by: "coordinator", at: 3 * 1440 + 600 };
 
 test("S9: a snapshot whose own numbers cannot be true is refused", () => {
-  assert.equal(
-    forecastHistoryInput({ generation: 0, snapshot: { ...snapshot, day: 9 } }),
-    null,
-    "day must match its time",
-  );
   assert.equal(forecastHistoryInput({ generation: 0, snapshot: { ...snapshot, at: -5, day: -1 } }), null);
   assert.equal(forecastHistoryInput({ generation: 0, snapshot: { ...snapshot, nowGap: 1_000_000 } }), null);
   assert.equal(

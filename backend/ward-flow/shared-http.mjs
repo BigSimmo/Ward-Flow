@@ -298,7 +298,8 @@ export function createSharedHandler({
         headers: {
           ...headers,
           "access-control-allow-methods": "GET, POST, OPTIONS",
-          "access-control-allow-headers": "Authorization, Content-Type, X-Ward-Working-As, X-Ward-Screen",
+          "access-control-allow-headers":
+            "Authorization, Content-Type, X-Ward-Working-As, X-Ward-Screen, X-Ward-Active",
           "access-control-max-age": "600",
         },
       });
