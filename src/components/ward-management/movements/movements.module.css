@@ -342,6 +342,9 @@
   margin-left: auto;
 }
 
+.wlFoot[hidden] {
+  display: none;
+}
 .wlFoot {
   display: flex;
   align-items: center;

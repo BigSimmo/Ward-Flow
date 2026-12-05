@@ -742,6 +742,9 @@ export function MovementsScreen() {
           },
         };
   const worklistListTotal = boardTab === "resolved" ? shownClosedToday.length : stageMovements.length;
+  // Review fix (5 Dec 2026): a search nothing matches says so once, in the list ("No movement matches ...
+  // Clear search"); the column heads and the "0 match" foot are not drawn over an empty list.
+  const searchNoMatch = matchesSearch !== null && worklistListTotal === 0;
   const worklistFootText = matchesSearch
     ? `${worklistListTotal} match “${search.trim()}”`
     : boardTab === "resolved"
@@ -1396,16 +1399,18 @@ export function MovementsScreen() {
                   guide only; each row names its own cells for assistive technology. Simplification
                   mock-up: five columns. The tier badge sits beside the patient, and "What happens next"
                   leads with the next step and carries the hold-up as its quiet line. */}
-              <div className={cx(flow.grid, flow.columns)} aria-hidden="true">
-                <span>Tier</span>
-                <span>Patient</span>
-                <span>Route</span>
-                <span>{boardTab === "resolved" ? "Outcome" : "Why waiting"}</span>
-                <span>Legal</span>
-                <span className={flow.columnEnd}>{boardTab === "resolved" ? "Took" : "Waited"}</span>
-                <span className={flow.columnEnd}>{boardTab === "resolved" ? "Closed" : "Next step"}</span>
-                <span />
-              </div>
+              {searchNoMatch ? null : (
+                <div className={cx(flow.grid, flow.columns)} aria-hidden="true">
+                  <span>Tier</span>
+                  <span>Patient</span>
+                  <span>Route</span>
+                  <span>{boardTab === "resolved" ? "Outcome" : "Why waiting"}</span>
+                  <span>Legal</span>
+                  <span className={flow.columnEnd}>{boardTab === "resolved" ? "Took" : "Waited"}</span>
+                  <span className={flow.columnEnd}>{boardTab === "resolved" ? "Closed" : "Next step"}</span>
+                  <span />
+                </div>
+              )}
 
               {boardTab === "every" ? (
                 <div role="tabpanel" id="movements-pane-every" aria-labelledby="movements-tab-every">
@@ -1510,7 +1515,10 @@ export function MovementsScreen() {
                         })
                       : null}
 
-                    {listOrder === "wait" && shownByWait.length === 0 && stageFilterLabel !== null && matchesSearch === null ? (
+                    {listOrder === "wait" &&
+                    shownByWait.length === 0 &&
+                    stageFilterLabel !== null &&
+                    matchesSearch === null ? (
                       <p className={styles.absent}>
                         No open movement is at {stageFilterLabel} right now{inServiceSuffix(service)}.
                       </p>
@@ -1559,7 +1567,7 @@ export function MovementsScreen() {
                 </div>
               )}
 
-              <div className={styles.wlFoot}>
+              <div className={styles.wlFoot} hidden={searchNoMatch}>
                 <span className={styles.wlFootText}>{worklistFootText}</span>
                 {matchesSearch === null && (hiddenRowCount > 0 || showAll) ? (
                   <button
