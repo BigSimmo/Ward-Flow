@@ -228,7 +228,8 @@ const CLINICAL_VALUE_NOTES = {
     source: "D-339 item 4 (Josh, 1 Dec 2026): prompted after two days, never blocked",
   },
   passedDateNotAPlan: {
-    source: "17d, 1 Dec 2026 practice audit, approved by Josh 4 Dec 2026: a passed date is no plan once a day has passed",
+    source:
+      "17d, 1 Dec 2026 practice audit, approved by Josh 4 Dec 2026: a passed date is no plan once a day has passed",
   },
   longStayBand: {
     source: "22a, 1 Dec 2026 practice audit, approved by Josh 4 Dec 2026: 21 days; WA's own definition not confirmed",

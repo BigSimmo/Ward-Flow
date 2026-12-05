@@ -838,8 +838,7 @@ function StayCard({
             {longBand === null ? null : (
               <>
                 {" · "}
-                {LONG_STAY_BAND_DAYS} days or more{" "}
-                <b data-testid="ward-stat-long-band">{longBand}</b>
+                {LONG_STAY_BAND_DAYS} days or more <b data-testid="ward-stat-long-band">{longBand}</b>
               </>
             )}
           </p>

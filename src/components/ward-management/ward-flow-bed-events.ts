@@ -684,8 +684,7 @@ export function reduceBedEvent(
         // Discharges board shows, so making the bed ready never rewrites it.
         confirmedAt: release.state === "discharged" ? release.confirmedAt : event.now,
         // 42a: the time a vacated bed was first marked ready; taking the mark back clears it.
-        readyAt:
-          release.state === "discharged" && !event.preparing ? (release.readyAt ?? event.now) : undefined,
+        readyAt: release.state === "discharged" && !event.preparing ? (release.readyAt ?? event.now) : undefined,
       };
       if (prepared.readyAt === undefined) delete prepared.readyAt;
       decision.outcome = "accepted";

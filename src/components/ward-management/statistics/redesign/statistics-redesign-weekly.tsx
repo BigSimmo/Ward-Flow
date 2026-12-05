@@ -189,7 +189,9 @@ export function WeeklyBody(props: WeeklyBodyProps) {
           {
             name: "Bed ready after the person left",
             sub: `typical · ${plural(props.turnaround.count, "bed", "beds")} marked ready${
-              props.turnaround.longestMinutes === null ? "" : ` · longest ${splitDuration(props.turnaround.longestMinutes)}`
+              props.turnaround.longestMinutes === null
+                ? ""
+                : ` · longest ${splitDuration(props.turnaround.longestMinutes)}`
             }`,
             value: splitDuration(props.turnaround.typicalMinutes),
             testId: "ward-weekly-bed-turnaround",
