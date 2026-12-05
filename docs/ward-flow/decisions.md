@@ -366,6 +366,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-350](#d-350-wording-fixes-approved-and-the-rollback-check-fix-4-december-2026)                                                                                        | Wording fixes approved, and the rollback check fix                                                            | Active                                           |
 | [D-351](#d-351-triage-form-suggestions-removed-for-the-tga-exclusions-5-december-2026)                                                                                   | Triage form suggestions removed for the TGA exclusions                                                        | Active                                           |
 | [D-352](#d-352-twelve-screen-changes-approved-and-handover-ready-renamed-ready-to-move-4-december-2026)                                                                  | Twelve screen changes approved, and "Handover ready" renamed "Ready to move"                                  | Active                                           |
+| [D-353](#d-353-escort-type-everywhere-start-leave-link-opens-once-28-day-triage-value-retired-5-december-2026)                                                           | Escort type everywhere, Start leave link opens once, 28-day triage value retired                              | Active                                           |
 
 ---
 
