@@ -3702,4 +3702,8 @@ Reading of A8 in the 3 December audit execution plan, under Josh's instruction q
 
 Josh answered “Yes to both” when asked to approve the D-339 phone “Bed by bed” layout in PR #1776 and raise the minimum number of discovered unit test files from 1,400 to 1,500. Tapping a ward in the phone downtime pack opens its bed list. The suite had reached 2,802 files. The PR may merge after its checks pass.
 
+## D-371. Upgrade Next, Sentry and Playwright and set the 2023 browser floor (5 December 2026)
+
+Approved in Josh's 5 December master fix plan as minor upgrades. Next goes to 16.5.0, `@sentry/core` to 11.23 and Playwright to 1.65.2, which pins CI's Chromium to revision 1255. The browser list moves from "last 2 versions" to the 2023 floor that Next 16 and Tailwind 4 need anyway: Chrome and Edge 111, Safari and iPhone Safari 16.4, Firefox 128. The older-Safari CI run touches a workflow guard file, so it waits for Josh's own yes and is not part of this change.
+
 The next free number is D-347.
