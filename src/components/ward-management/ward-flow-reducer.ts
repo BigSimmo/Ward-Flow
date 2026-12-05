@@ -581,6 +581,7 @@ export {
   INBOX_CATEGORIES,
   inboxItemKindOf,
   inboxItemIsActNow,
+  inboxItemSnoozeCapsAtShiftEnd,
   reduceInboxEvent,
 } from "./ward-inbox-reducer";
 

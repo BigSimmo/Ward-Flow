@@ -105,7 +105,6 @@ import { useRovingTileGrid } from "./use-roving-tile-grid";
 export {
   canSubmitDecline,
   canSubmitOverride,
-  DECLINE_SUBMIT_UNAVAILABLE_REASON,
   OVERRIDE_SUBMIT_UNAVAILABLE_REASON,
   wardActNowCount,
   type WardFlowTab,

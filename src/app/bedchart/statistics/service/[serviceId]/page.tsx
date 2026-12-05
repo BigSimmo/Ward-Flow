@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+
+import { StatisticsScopeRedirect } from "@/components/ward-management/statistics/statistics-scope-redirect";
 import { notFound, redirect } from "next/navigation";
 
 import { serviceStatisticsHref } from "@/components/ward-management/shell/ward-facade";
@@ -43,5 +45,9 @@ export default async function StatisticsServicePage({ params }: { params: Promis
   if (named !== undefined && named !== serviceId) redirect(serviceStatisticsHref(named));
   // DA-32: a name that is no health service shows "Page not found", not a page reporting success.
   if (!isKnownHealthService(serviceId)) notFound();
-  return <StatisticsServiceScreen serviceId={serviceId} />;
+  return (
+    <StatisticsScopeRedirect scope={{ kind: "service", id: serviceId }}>
+      <StatisticsServiceScreen serviceId={serviceId} />
+    </StatisticsScopeRedirect>
+  );
 }

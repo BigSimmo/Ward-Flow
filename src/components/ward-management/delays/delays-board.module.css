@@ -637,16 +637,22 @@ button.stat:hover .statV {
    room Person does not need, and Last update fits "10 h 00 min ago" on one line. Below this width the
    widths above stand. */
 @media (min-width: 74rem) {
+  /* B-7 (5 Dec 2026): Waited is right-aligned, so it only needs the figure and the bar under it; the
+     width it gave up (6rem) goes to Held up by, so the figure sits near the person, not across a gap. */
   .colW {
-    width: 15rem;
+    width: 11rem;
   }
 
   .colT {
     width: 3rem;
   }
 
+  .colP {
+    width: 16rem;
+  }
+
   .colB {
-    width: 11rem;
+    width: auto;
   }
 
   .colL {

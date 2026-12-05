@@ -448,10 +448,11 @@
 .effectCell {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  /* Settings redesign mock-up: the live effect reads straight after its stepper, not at the far edge. */
+  align-items: flex-start;
   gap: 2px;
   min-width: 0;
-  text-align: right;
+  text-align: left;
 }
 
 .effectLine {
@@ -1103,6 +1104,30 @@
 
 /* Row icons are bare glyphs, never in a circle. */
 .phoneAreaIcon {
+  color: currentColor;
+}
+
+/* Round 5: each area's icon sits on a soft tile, so the list reads at a glance. */
+.phoneAreaTile {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  margin-inline-end: -4px;
+  border-radius: 9px;
+  background: var(--wf-accent-tint);
+  color: var(--wf-accent-ink);
+}
+
+.tile_alerts {
+  background: color-mix(in srgb, var(--wf-warning-ink) 20%, transparent);
+  color: var(--wf-warning-ink);
+}
+
+.tile_access,
+.tile_demo,
+.tile_data {
+  background: color-mix(in srgb, var(--wf-ink-3) 18%, transparent);
   color: var(--wf-ink-2);
 }
 

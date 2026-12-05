@@ -26,6 +26,12 @@ export function howToHref(
   if (go.startsWith("settings#")) return `/bedchart/settings#${go.slice("settings#".length)}`;
   // Audit two #124: Governance opened on one tab (`governance?tab=audit`), for a desk that opens it.
   if (go.startsWith("governance?")) return ROLE_SCREENS[role].governance ? `/bedchart/${go}` : undefined;
+  // C-02 (5 Dec 2026, D-375): All wards hands over to Capacity for a desk that may open it, so its walk
+  // round plays where the same ward list still lives: Find's Wards tab. A desk off Find keeps the old page.
+  if (go === "wards" && ROLE_SCREENS[role].wards && ROLE_SCREENS[role].hub) {
+    const find = railEntries().find((candidate) => candidate.id === "hub");
+    if (find) return `${find.href}?tab=wards`;
+  }
   const entry = railEntries().find((candidate) => candidate.id === go);
   const screen = entry ? screenForPath(entry.href)?.screen : undefined;
   if (!entry || !screen || !ROLE_SCREENS[role][screen]) return undefined;

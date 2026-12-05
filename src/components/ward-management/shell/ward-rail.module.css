@@ -1550,8 +1550,17 @@
   --rail-warn-tint: color-mix(in srgb, var(--wf-warning) 14%, var(--wf-surface));
   --rail-warn-edge: color-mix(in srgb, var(--wf-warning) 28%, transparent);
   /* R1 review fix: solid raised surface, so the rail's own labels behind it never ghost through. */
-  background-color: var(--wf-raised, var(--wf-surface));
-  background-image: none;
+  background-color: light-dark(var(--wf-surface-2), var(--wf-raised, var(--wf-surface)));
+  /* Still solid (no ghosting), with the old sheet's soft grey-to-white fall so the white cards keep their lift.
+     In dark surface-2 and raised are a few levels apart, so it stays as it was. */
+  /* A-2: light is a steady grey tint top to bottom (as the old sheet was), so the white cards stay raised
+     all the way down; dark keeps surface-2 fading to raised. */
+  background-image: linear-gradient(
+    180deg,
+    light-dark(color-mix(in srgb, var(--wf-canvas) 45%, var(--wf-raised, var(--wf-surface))), var(--wf-surface-2)),
+    light-dark(var(--wf-surface-2), var(--wf-raised, var(--wf-surface))) 60%,
+    light-dark(var(--wf-surface-2), var(--wf-raised, var(--wf-surface)))
+  );
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: var(--wf-e3);
@@ -2641,4 +2650,30 @@
   .rail[data-rail="open"]:not([data-tablet]) .countdownTwin {
     display: none;
   }
+}
+
+/* Settings redesign round 2: the way on to Settings, Display from the quick theme switch. */
+.appearanceMore {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  border-top: 1px solid var(--wf-line-2);
+  margin-top: 0.125rem;
+  padding-top: 0.5rem;
+  color: var(--wf-accent-ink);
+  font-size: var(--wf-fs-13);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.appearanceMore:hover {
+  text-decoration: underline;
+}
+
+.appearanceMore:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--wf-r-sm, 6px);
 }

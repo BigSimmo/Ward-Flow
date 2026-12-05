@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { StatisticsIndexRoute } from "@/components/ward-management/statistics/statistics-index-route";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "All wards — Statistics — BedChart",
@@ -13,5 +13,6 @@ export const metadata: Metadata = {
  * prototype appears here without a change to this file.
  */
 export default function WardStatisticsWardsPage() {
-  return <StatisticsIndexRoute segment="wards" />;
+  // G-01 (5 Dec 2026, D-375): the index is the network page's Browse card on this list.
+  redirect("/bedchart/statistics?browse=wards");
 }

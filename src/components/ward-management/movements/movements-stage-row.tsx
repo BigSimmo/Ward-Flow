@@ -16,7 +16,11 @@ import {
 import { legalStatusFull, legalStatusShort } from "@/components/ward-management/ward-legal-forms";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { standingSuffix, typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
-import { LegalMismatchBadge } from "@/components/ward-management/legal-mismatch-badge";
+import {
+  LegalMismatchBadge,
+  LegalStatusChangedBadge,
+  StatusesDifferBadge,
+} from "@/components/ward-management/legal-mismatch-badge";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { WardChipLevel } from "@/components/ward-management/ward-chip";
 import { useEffect, useId, useRef } from "react";
@@ -450,6 +454,8 @@ export function StageRow({
         <span className={flow.sub} title={routeSub}>
           {routeSub}
         </span>
+        {/* H-30 (5 Dec 2026): legal status changed after the transport was booked, or the bed pulled. */}
+        <LegalStatusChangedBadge movement={movement} on={movement.transport ? "transport" : "bed"} />
       </span>
       <span className={flow.cell}>
         {closureState ? (
@@ -481,6 +487,8 @@ export function StageRow({
         </span>
         {/* R-LEGAL-4 (Josh, 14 Nov 2026): a recorded legal mismatch as a chip on the list. */}
         <LegalMismatchBadge movement={movement} />
+        {/* H-32 (5 Dec 2026): the journey and the patient record hold different legal statuses. */}
+        <StatusesDifferBadge movement={movement} patient={patientInfo.patient} />
         {legalText ? (
           <span className={cx(flow.sub, legalRow.legalLine)} data-tone={legalTagTone}>
             {dueAt !== undefined && legalTagTone ? (

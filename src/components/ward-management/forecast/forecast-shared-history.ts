@@ -31,6 +31,8 @@ export type SharedForecastHistory =
       reasons: ForecastMissReasonEntry[];
       reasonWriteVersion?: 1;
       reasonVersions?: Record<string, string>;
+      /** LIVE-2: a later read failed, so this is the last read that worked. */
+      stale?: true;
     };
 
 export type ForecastReasonSaveOutcome =
@@ -171,7 +173,15 @@ export function useSharedForecastHistory(generation: number) {
           take(sharedForecastReply(reply, generation));
         },
         () => {
-          if (!read && startedVersion === historyRevision(call, identity)) take(LOCAL);
+          if (startedVersion !== historyRevision(call, identity)) return;
+          if (!read) take(LOCAL);
+          else if (live)
+            // LIVE-2: a failed later read keeps what is held, and now says so.
+            setHeld((current) =>
+              current?.call === call && current.value.status === "shared" && !current.value.stale
+                ? { ...current, value: { ...current.value, stale: true as const } }
+                : current,
+            );
         },
       );
     };

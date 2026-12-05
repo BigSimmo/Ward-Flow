@@ -17,7 +17,6 @@
     "ui-ward-search.spec.ts": 16.6,
     "ui-ward-forced-colors.spec.ts": 14.2,
     "ui-ward-management.spec.ts": 14.0,
-    "ui-ward-capacity-morning-moved.spec.ts": 2.8,
-    "ui-ward-statistics-compare.spec.ts": 1.9
+    "ui-ward-capacity-morning-moved.spec.ts": 2.8
   }
 }

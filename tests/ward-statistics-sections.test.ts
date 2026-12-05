@@ -127,7 +127,8 @@ describe("the statistics section list", () => {
    * because in each case the audience is already on that page: five health services, the referral
    * form's own list of community teams, and (since D-91, Josh, 31 Oct 2026) the one unit finder.
    */
-  const CHOOSERS_ON_THE_HUB_PAGE = new Set(["service", "community", "units"]);
+  // G-01 (5 Dec 2026, D-375): Compare is Browse, Wards on the hub's own address, so it joins the exempt choosers.
+  const CHOOSERS_ON_THE_HUB_PAGE = new Set(["service", "community", "units", "compare"]);
 
   it("keeps every section that is not a hub-page chooser under a sub-path of the hub", () => {
     const subPathSections = STATISTICS_SECTIONS.filter((candidate) => !CHOOSERS_ON_THE_HUB_PAGE.has(candidate.id));
@@ -144,11 +145,12 @@ describe("the section hrefs resolve to routes that exist", () => {
   it("puts the hub, the overview and the comparisons hrefs at the routes this plan built", () => {
     expect(STATISTICS_HOME_HREF).toBe("/bedchart/statistics");
     expect(STATISTICS_OVERVIEW_HREF).toBe("/bedchart/statistics/overview");
-    expect(STATISTICS_COMPARE_HREF).toBe("/bedchart/statistics/compare");
+    expect(STATISTICS_COMPARE_HREF).toBe("/bedchart/statistics?browse=wards");
   });
 
   it("has a page.tsx on disk for the hub and for both static section routes", () => {
-    for (const routePath of [STATISTICS_HOME_HREF, STATISTICS_OVERVIEW_HREF, STATISTICS_COMPARE_HREF]) {
+    // Compare's own address stays on disk as a redirect to Browse, Wards (G-01, D-375).
+    for (const routePath of [STATISTICS_HOME_HREF, STATISTICS_OVERVIEW_HREF, "/bedchart/statistics/compare"]) {
       expect({ routePath, exists: existsSync(routeFile(routePath)) }).toEqual({ routePath, exists: true });
     }
   });
@@ -176,7 +178,7 @@ describe("the section hrefs resolve to routes that exist", () => {
     const perService = statisticsSectionById("service");
     // A literal, not `${STATISTICS_HOME_HREF}#${STATISTICS_SERVICE_CHOOSER_ID}` — an expectation
     // rebuilt from the same constants the source composes agrees with any value they produce.
-    expect(perService?.href).toBe("/bedchart/statistics/services#browse");
+    expect(perService?.href).toBe("/bedchart/statistics?browse=services#browse");
     expect(perService?.href).toBe(STATISTICS_SERVICE_CHOOSER_HREF);
     expect(STATISTICS_SERVICE_CHOOSER_ID).toBe("choose-a-health-service");
     expect(existsSync(routeFile(STATISTICS_HOME_HREF))).toBe(true);
@@ -192,7 +194,7 @@ describe("the section hrefs resolve to routes that exist", () => {
     const perUnit = statisticsSectionById("units");
     // A literal, not `${STATISTICS_HOME_HREF}#${STATISTICS_UNIT_CHOOSER_ID}` — an expectation
     // rebuilt from the same constants the source composes agrees with any value they produce.
-    expect(perUnit?.href).toBe("/bedchart/statistics/wards#browse");
+    expect(perUnit?.href).toBe("/bedchart/statistics?browse=wards#browse");
     expect(perUnit?.href).toBe(STATISTICS_UNIT_CHOOSER_HREF);
     expect(STATISTICS_UNIT_CHOOSER_ID).toBe("choose-a-unit");
     expect(existsSync(routeFile(STATISTICS_HOME_HREF))).toBe(true);
@@ -276,7 +278,7 @@ describe("the per-unit route paths are written as literals, for the route scan",
    */
   it("points the community chooser at the anchor, not at the top of the hub", () => {
     // Audit two (#118): each chooser link opens Network's Browse card on its own segment.
-    expect(STATISTICS_COMMUNITY_CHOOSER_HREF).toBe("/bedchart/statistics/teams#browse");
+    expect(STATISTICS_COMMUNITY_CHOOSER_HREF).toBe("/bedchart/statistics?browse=teams#browse");
     expect(STATISTICS_COMMUNITY_CHOOSER_HREF).not.toBe(STATISTICS_HOME_HREF);
   });
 
@@ -466,7 +468,7 @@ describe("every statistics route path is written as a literal, where the scan ca
     for (const declaration of [
       'export const STATISTICS_HOME_HREF = "/bedchart/statistics";',
       'export const STATISTICS_OVERVIEW_HREF = "/bedchart/statistics/overview";',
-      'export const STATISTICS_COMPARE_HREF = "/bedchart/statistics/compare";',
+      'export const STATISTICS_COMPARE_HREF = "/bedchart/statistics?browse=wards";',
     ]) {
       expect(SECTIONS_SOURCE).toContain(declaration);
     }

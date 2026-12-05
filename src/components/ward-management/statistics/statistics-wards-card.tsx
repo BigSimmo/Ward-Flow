@@ -109,8 +109,11 @@ export function StatisticsWardsCard({
   const browse = useBrowseLead() !== null;
   const firstRows = browse ? BROWSE_ROWS : PRESSURE_ROWS;
   const visibleWards = wardShowAll ? filteredAndSortedWards : filteredAndSortedWards.slice(0, firstRows);
-  // Compare is linked only for a desk that may open it (access audit, 31 Oct 2026).
-  const canCompare = useCanOpenHref()(STATISTICS_COMPARE_HREF);
+  // Compare is linked only for a desk that may open it (access audit, 31 Oct 2026). Since G-01
+  // (D-375) it opens the network's ward list, so a site's own board (siteName) does not link it:
+  // a bed manager's statistics stay on their own site.
+  const canOpenCompare = useCanOpenHref()(STATISTICS_COMPARE_HREF);
+  const canCompare = canOpenCompare && !siteName;
 
   // The redesign's Wards and Hospitals switch (Q135): the same rows, grouped under each hospital.
   const [groupBy, setGroupBy] = useState<"wards" | "hospitals">("wards");

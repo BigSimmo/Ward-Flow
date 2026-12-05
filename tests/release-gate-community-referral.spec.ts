@@ -409,7 +409,7 @@ test("Community referral: a community team refers from its own desk, the ward it
   // The worklist search reads the origin as the board names it: exactly this journey matches.
   const board = page.getByTestId("ward-movements-page");
   await board.getByRole("searchbox", { name: "Find movements by name, UMRN or ED" }).fill(`${teamName} (community)`);
-  await expect(board.getByText(/^1 of \d+ match, highlighted$/u).first()).toBeVisible();
+  await expect(board.getByText(/^1 match “/u).first()).toBeVisible();
   await expectAccessible(page, testInfo, "movements board with the community journey");
   await expectNoReloadSince(page, "opening the movements board");
 

@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { ChartColumn, ChevronDown, ChevronUp } from "lucide-react";
 import { Button, Card } from "@/components/wf";
 import styles from "./discharge-flow-charts.module.css";
@@ -27,6 +27,20 @@ export type DischargeDay = {
 
 const GRID_LINES = 4;
 
+/** From 80rem (1280px) the side column has room, so the folded chart opens by default there. */
+const WIDE_QUERY = "(min-width: 80rem)";
+function subscribeWide(notify: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => undefined;
+  const list = window.matchMedia(WIDE_QUERY);
+  list.addEventListener("change", notify);
+  return () => list.removeEventListener("change", notify);
+}
+function wideSnapshot() {
+  return (
+    typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(WIDE_QUERY).matches
+  );
+}
+
 export function DischargeDayChart({
   days,
   selected,
@@ -43,12 +57,14 @@ export function DischargeDayChart({
   layout?: "columns" | "rows";
   /**
    * R5 (5 Dec 2026): on the page, not in the phone sheet, the chart starts folded to its title and
-   * one line (Overdue and Today). A chosen day keeps it open, so the highlight is never hidden.
+   * one line (Overdue and Today), except the side column from 1280px, which starts open. A chosen day keeps it open, so the highlight is never hidden.
    */
   fold?: boolean;
 }) {
-  const [opened, setOpened] = useState(false);
-  const open = !fold || opened || selected !== null;
+  // null: no choice made yet, so the screen width decides (side column open from 1280px, folded below).
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const wide = useSyncExternalStore(subscribeWide, wideSnapshot, () => false);
+  const open = !fold || selected !== null || (chosen ?? (layout === "rows" && wide));
   const bodyId = useId();
   const totals = days.map((day) => day.expected + day.blocked);
   const headingId = useId();
@@ -118,7 +134,7 @@ export function DischargeDayChart({
             onClick={() => {
               // Hiding with a day picked clears the pick, so the highlight never outlives the chart.
               if (open && selected !== null) onClear();
-              setOpened(!open);
+              setChosen(!open);
             }}
           >
             {open ? "Hide" : "Show"}

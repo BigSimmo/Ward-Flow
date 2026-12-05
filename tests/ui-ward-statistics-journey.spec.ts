@@ -54,7 +54,8 @@ const DESTINATIONS = [
   // "Across all services" (Overview) left this list on 21 Oct 2026 (D-77, change 9): its address
   // now redirects to the hub, and the phone "More figures" row opens a sheet on the hub itself.
   {
-    // Statistics A (10 Oct 2026): Services opens its own index page, not the hub's chooser.
+    // Statistics A (10 Oct 2026): Services opens its own index page, not the hub's chooser. G-01 (5 Dec
+    // 2026, D-375): that page is the one Statistics address's Browse list (`?browse=services`).
     name: "Every health service",
     linkText: "Services",
     marker: "ward-statistics-services-index",
@@ -62,16 +63,19 @@ const DESTINATIONS = [
     navLabel: "Services",
     /** Device audit follow-up (11 Oct 2026): the phone Summary's "Services" row under More figures. */
     phoneEntry: { nav: "More figures", link: /^Services/u },
-    href: "/bedchart/statistics/services",
+    href: "/bedchart/statistics?browse=services",
     figure: undefined,
   },
 ] as const;
 
-/** Deep screens, reached from their chooser rather than from the hub. */
+/**
+ * Deep screens, reached from their chooser rather than from the hub. G-01 (5 Dec 2026, D-375): a place
+ * is the one Statistics address with `?scope=` (`statistics-scope.ts`), not a path of its own.
+ */
 const DEEP = [
-  { path: "/bedchart/statistics/ward/rph-adult-secure", marker: "ward-statistics-ward-screen" },
+  { path: "/bedchart/statistics?scope=ward%3Arph-adult-secure", marker: "ward-statistics-ward-screen" },
   // v10 phone (11 Oct 2026): the department's wait table is a list of rows on the phone.
-  { path: "/bedchart/statistics/ed/rph-ed", marker: "ward-statistics-ed-phone" },
+  { path: "/bedchart/statistics?scope=ed%3Arph-ed", marker: "ward-statistics-ed-phone" },
 ] as const;
 
 /**
@@ -109,7 +113,7 @@ test.describe("@mockup the statistics screens are reachable and readable on a ph
     // FLOOR. A hub with no links passes every "clicked through successfully" assertion below by
     // never entering the loop, and an empty DESTINATIONS list would do the same.
     expect(DESTINATIONS.length, "no destinations to walk").toBeGreaterThan(0);
-    const linkCount = await page.locator('nav a[href*="/statistics/"]').count();
+    const linkCount = await page.locator('nav a[href*="/statistics"]').count();
     expect(linkCount, "the statistics hub renders no section links at all").toBeGreaterThanOrEqual(DESTINATIONS.length);
 
     await expectNoPageOverflow(page, "the hub");
@@ -131,7 +135,7 @@ test.describe("@mockup the statistics screens are reachable and readable on a ph
       } else {
         await page.goto(destination.href, { waitUntil: "load" });
       }
-      await expect(page).toHaveURL(new RegExp(`${destination.href}$`));
+      await expect(page).toHaveURL(new RegExp(`${destination.href.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}$`));
       await page.waitForLoadState("networkidle");
       await waitForStreamToSettle(page);
 
@@ -178,7 +182,7 @@ test.describe("@mockup the statistics screens are reachable and readable on a ph
      * checked at 769px, the narrowest width that still draws the table.
      */
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto("/bedchart/statistics/ed/rph-ed", { waitUntil: "load" });
+    await page.goto("/bedchart/statistics?scope=ed%3Arph-ed", { waitUntil: "load" });
     await page.waitForLoadState("networkidle");
     await waitForStreamToSettle(page);
     await expect(page.getByTestId("ward-statistics-ed-phone")).toBeVisible({ timeout: 15_000 });
@@ -218,7 +222,7 @@ test.describe("@mockup the statistics screens are reachable and readable on a ph
 // These dynamic page families had no browser coverage. Exercise their actual scoped controls.
 test.describe("@mockup page-specific statistics insights", () => {
   test("service capacity stays in scope and its graph opens ward statistics", async ({ page }) => {
-    await page.goto("/bedchart/statistics/service/North%20Metro", { waitUntil: "networkidle" });
+    await page.goto("/bedchart/statistics?scope=service%3ANorth+Metro", { waitUntil: "networkidle" });
     const capacity = page.getByTestId("ward-statistics-capacity-chart");
     await expect(capacity).toContainText("in North Metro");
     await expect(capacity.getByLabel("Health service filter")).toHaveCount(0);
@@ -239,7 +243,7 @@ test.describe("@mockup page-specific statistics insights", () => {
   });
   test("community handover and searchable comparison preserve team context on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/bedchart/statistics/community/bentley", { waitUntil: "networkidle" });
+    await page.goto("/bedchart/statistics?scope=team%3Abentley", { waitUntil: "networkidle" });
     // v10 phone (11 Oct 2026): the phone shows the team's own summary list; the handover chart and
     // the searchable comparison are the tablet and desktop cards, checked at 769px below.
     await expect(page.getByTestId("ward-statistics-community-phone")).toBeVisible();
@@ -264,7 +268,7 @@ test.describe("@mockup page-specific statistics insights", () => {
 
 test("@mockup ward bed figures stay visible and the chart data view preserves records", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/bedchart/statistics/ward/scgh-adult-open", { waitUntil: "networkidle" });
+  await page.goto("/bedchart/statistics?scope=ward%3Ascgh-adult-open", { waitUntil: "networkidle" });
   // v10 phone (11 Oct 2026): the phone keeps the bed figures in its own Beds group; the tiles
   // card and the stay chart's Chart and Data switch are the tablet and desktop view, at 769px.
   await expect(page.getByTestId("ward-statistics-ward-phone-beds")).toBeVisible();

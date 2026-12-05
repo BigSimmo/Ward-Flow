@@ -97,14 +97,8 @@ import { DowntimePackScreen } from "@/components/ward-management/reports/downtim
 import { PatientChronologyScreen } from "@/components/ward-management/reports/patient-chronology-screen";
 import { AboutDemoScreen } from "@/components/ward-management/about/about-demo-screen";
 import { PrivacyTrackerScreen } from "@/components/ward-management/privacy/privacy-tracker-screen";
-import { NightViewScreen } from "@/components/ward-management/night/night-view-screen";
 import { WeeklyReportScreen } from "@/components/ward-management/reports/weekly-report-screen";
-import { StatisticsServicesIndexScreen } from "@/components/ward-management/statistics/statistics-services-index";
-import { StatisticsWardsIndexScreen } from "@/components/ward-management/statistics/statistics-wards-index";
-import { StatisticsEdsIndexScreen } from "@/components/ward-management/statistics/statistics-eds-index";
-import { StatisticsTeamsIndexScreen } from "@/components/ward-management/statistics/statistics-teams-index";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
-import { StatisticsCompareScreen } from "@/components/ward-management/statistics/statistics-compare-screen";
 import { StatisticsEdScreen } from "@/components/ward-management/statistics/statistics-ed-screen";
 import { StatisticsOverviewScreen } from "@/components/ward-management/statistics/statistics-overview-screen";
 import { StatisticsServiceScreen } from "@/components/ward-management/statistics/statistics-service-screen";
@@ -194,28 +188,13 @@ const ROUTE_RENDERERS: ReadonlyMap<string, { concrete: string; render: () => Rea
   ],
   ["/bedchart/reports/downtime", { concrete: "/bedchart/reports/downtime", render: () => <DowntimePackScreen /> }],
   // /bedchart/review is a redirect to Governance's Review tab (audit four, 28 Nov 2026), so it has no entry.
-  ["/bedchart/night", { concrete: "/bedchart/night", render: () => <NightViewScreen /> }],
+  // /bedchart/night is a redirect to Home (C-03, D-375: Night view removed), so it has no entry.
   ["/bedchart/about", { concrete: "/bedchart/about", render: () => <AboutDemoScreen /> }],
   ["/bedchart/privacy", { concrete: "/bedchart/privacy", render: () => <PrivacyTrackerScreen /> }],
   ["/bedchart/statistics/weekly", { concrete: "/bedchart/statistics/weekly", render: () => <WeeklyReportScreen /> }],
-  [
-    "/bedchart/statistics/services",
-    { concrete: "/bedchart/statistics/services", render: () => <StatisticsServicesIndexScreen /> },
-  ],
-  [
-    "/bedchart/statistics/wards",
-    { concrete: "/bedchart/statistics/wards", render: () => <StatisticsWardsIndexScreen /> },
-  ],
-  ["/bedchart/statistics/eds", { concrete: "/bedchart/statistics/eds", render: () => <StatisticsEdsIndexScreen /> }],
-  [
-    "/bedchart/statistics/teams",
-    { concrete: "/bedchart/statistics/teams", render: () => <StatisticsTeamsIndexScreen /> },
-  ],
+  // G-01 (5 Dec 2026, D-375): /statistics/services, /wards, /eds, /teams and /compare redirect to Statistics'
+  // Browse card (`?browse=`), so they have no entry; those lists render under the one /bedchart/statistics entry.
   ["/bedchart/statistics", { concrete: "/bedchart/statistics", render: () => <StatisticsScreen /> }],
-  [
-    "/bedchart/statistics/compare",
-    { concrete: "/bedchart/statistics/compare", render: () => <StatisticsCompareScreen /> },
-  ],
   [
     "/bedchart/statistics/ed/[edId]",
     { concrete: `/bedchart/statistics/ed/${ed.id}`, render: () => <StatisticsEdScreen edId={ed.id} /> },
