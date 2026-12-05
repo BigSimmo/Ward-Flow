@@ -29,19 +29,30 @@ import styles from "./form.module.css";
  *     </Field>
  */
 
-/** "31/10/2026" (or 31-10-2026, 31.10.2026, 31102026) as "2026-10-31"; null when not a real day. */
+/**
+ * "31/10/2026" (or 31-10-2026, 31.10.2026, 31102026, 2026-10-31) as "2026-10-31"; null when not a real
+ * day. Friction S10 (D-373): a two-digit year ("5/5/90") is the most recent such year that is not
+ * in a future year, so a birth date reads in the past ("90" is 1990, and next year's "27" is 1927).
+ */
 export function parseTypedDate(text: string): string | null {
   const trimmed = text.trim();
   // S10: "1990-01-01" (year first, four digits) cannot be read two ways, so it is accepted and
-  // rewritten to DD/MM/YYYY when the person leaves the box. A two-digit year is still refused.
+  // rewritten to DD/MM/YYYY when the person leaves the box.
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/u.exec(trimmed);
   const match = iso
     ? [iso[0], iso[3], iso[2], iso[1]]
     : (/^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s](\d{4})$/u.exec(trimmed) ?? /^(\d{2})(\d{2})(\d{4})$/u.exec(trimmed));
-  if (!match) return null;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
+  const short = match ? null : /^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s](\d{2})$/u.exec(trimmed);
+  if (!match && !short) return null;
+  const parts = (match ?? short)!;
+  const day = Number(parts[1]);
+  const month = Number(parts[2]);
+  let year = Number(parts[3]);
+  if (short) {
+    const thisYear = new Date().getFullYear();
+    year += Math.floor(thisYear / 100) * 100;
+    if (year > thisYear) year -= 100;
+  }
   if (month < 1 || month > 12 || day < 1 || year < 1900 || year > 2999) return null;
   // A day past the month's end (31/02) would roll over; refuse it rather than move it.
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();

@@ -69,7 +69,8 @@ describe("kit typed date box (DD/MM/YYYY)", () => {
     expect(parseTypedDate("13/13/2026")).toBeNull();
     expect(parseTypedDate("10/31/2026")).toBeNull();
     expect(parseTypedDate("2026-10-31")).toBe("2026-10-31");
-    expect(parseTypedDate("31/10/26")).toBeNull();
+    expect(parseTypedDate("1990-01-01")).toBe("1990-01-01");
+    expect(parseTypedDate("31/10/2026x")).toBeNull();
     expect(isoDateAsTyped("2026-10-31")).toBe("31/10/2026");
     expect(isoDateAsTyped("")).toBe("");
   });
@@ -244,7 +245,7 @@ describe("default error words under the kit date and time boxes", () => {
   it("marks an unfinished date on leaving the box, and clears it once typing resumes", () => {
     render(<Pair />);
     const date = screen.getByRole("textbox", { name: "Date" });
-    for (const unfinished of ["1/1/26", "1/1", "31/10/202"]) {
+    for (const unfinished of ["1/1/2", "1/1", "31/10/202"]) {
       fireEvent.change(date, { target: { value: unfinished } });
       expect(screen.queryByText(DATE_FIELD_ERROR)).toBeNull();
       expect(date).not.toHaveAttribute("aria-invalid", "true");
@@ -264,10 +265,29 @@ describe("default error words under the kit date and time boxes", () => {
     expect(date).not.toHaveAttribute("aria-invalid", "true");
   });
 
+  // Friction S10 (D-373): a two-digit year is read as the most recent such year that is not in the future.
+  it("reads a two-digit year as the latest past one, and shows it in full on leaving the box", () => {
+    const year = new Date().getFullYear();
+    const yy = String(year % 100).padStart(2, "0");
+    expect(parseTypedDate("5/5/90")).toBe("1990-05-05");
+    expect(parseTypedDate("05-05-90")).toBe("1990-05-05");
+    expect(parseTypedDate("5.5.00")).toBe("2000-05-05");
+    expect(parseTypedDate(`1/1/${yy}`)).toBe(`${year}-01-01`);
+    const nextYear = String((year + 1) % 100).padStart(2, "0");
+    expect(parseTypedDate(`1/1/${nextYear}`)).toBe(`${year - 99}-01-01`);
+    expect(parseTypedDate("29/02/90")).toBeNull();
+    render(<Pair />);
+    const date = screen.getByRole("textbox", { name: "Date" });
+    fireEvent.change(date, { target: { value: "5/5/90" } });
+    fireEvent.blur(date);
+    expect(date).toHaveValue("05/05/1990");
+    expect(screen.queryByText(DATE_FIELD_ERROR)).toBeNull();
+  });
+
   it("marks an unfinished date in a date-and-time pair on leaving the date box", () => {
     render(<DateTimeField label="Written" data-testid="pair" />);
     const date = screen.getByTestId("pair-date");
-    fireEvent.change(date, { target: { value: "1/1/26" } });
+    fireEvent.change(date, { target: { value: "1/1/202" } });
     expect(screen.queryByText(DATE_FIELD_ERROR)).toBeNull();
     fireEvent.blur(date);
     expect(screen.getByText(DATE_FIELD_ERROR)).toBeInTheDocument();
