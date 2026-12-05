@@ -2334,6 +2334,6 @@ html .drawerFootRow > :has(> [data-wf-reason]) {
     min-height: 0;
   }
   .workTable .recordButton::after {
-    inset: -15px 0;
+    inset: -1rem 0;
   }
 }

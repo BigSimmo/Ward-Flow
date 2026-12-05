@@ -572,7 +572,7 @@
   font-size: var(--wf-fs-12);
   color: var(--wf-ink-3);
 }
-/* Under 1400px the three switches take their own full line under the chips, tight enough to share it. */
+/* From 746px up the three switches take their own full line under the chips, tight enough to share it (labels hide visually below 1400px). */
 @media (min-width: 746px) {
   .mapFilters {
     flex: 1 0 100%;
