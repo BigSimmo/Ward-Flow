@@ -32,3 +32,15 @@
 .quiet {
   color: var(--wf-ink-3);
 }
+
+/* P25: the other alert, one quiet text button in the accent ink the kit uses for links. */
+.alsoOpen {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wf-accent-ink);
+  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

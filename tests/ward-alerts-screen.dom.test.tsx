@@ -260,7 +260,9 @@ describe("the Alerts screen reports on every condition it watches, firing or not
      * the page id is still in the document. **A floor that measures the FIXTURE and not the DOM is
      * not a floor.** Found by an adversarial read.
      */
-    const renderedRows = container.querySelectorAll("li[data-tone]");
+    // P25 (D-373): an alert folded under its record's lead row is one "Also" button, so rows plus
+    // those buttons still add up to every alert in the fixture.
+    const renderedRows = container.querySelectorAll("li[data-tone], [data-testid='ward-alerts-linked-also'] button");
     expect(
       renderedRows.length,
       "the screen drew no alert row at all, so every assertion in this file is over a page with no " + "alerts on it",
