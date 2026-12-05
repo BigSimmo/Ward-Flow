@@ -180,11 +180,17 @@ export function SettingsRulesPane({
         </p>
       ) : null}
       {statusInHero ? null : (
-        <>
+        // Round 5: the rules' state, the save rule and the last save sit together on one quiet card line.
+        <div className={rx.statusRow}>
           {readOnlyWords !== null ? null : (
             // The Help tour's "Save rule changes" step points here while nothing is unsaved: the save bar
             // itself shows only once a rule changes (Simplify Settings, Josh, 8 Nov 2026).
             <p className={cx(styles.scopeLine, rx.scopeWords)} data-testid="ward-settings-save-bar">
+              <strong className={rx.rulesState}>
+                <StatusGlyph tone="success" size={8} />
+                {awayFromDefault === 0 ? "All at default" : `${awayFromDefault} changed from default`}
+                {` · ${isSurge ? "Surge" : "Standard"}`}
+              </strong>
               <strong>Changes wait for Save.</strong>
               <span>Each save is recorded in the audit.</span>
             </p>
@@ -218,8 +224,29 @@ export function SettingsRulesPane({
               </Button>
             ) : null}
           </div>
-        </>
+        </div>
       )}
+      {/* Round 5 (D-386): on a computer the rules' state sits in the band's strip, so the Rules
+          section keeps only Restore defaults at the top, on the right. */}
+      {statusInHero && (onRestore || awayFromDefault > 0 || changedOnly) ? (
+        <div className={rx.restoreRow}>
+          {awayFromDefault > 0 || changedOnly ? (
+            <span data-setting="changed-only">
+              <ChangedOnlySwitch
+                checked={changedOnly}
+                onChange={setChangedOnly}
+                awayFromDefault={awayFromDefault}
+                compact
+              />
+            </span>
+          ) : null}
+          {onRestore ? (
+            <Button variant="sec" size="sm" onClick={onRestore} aria-haspopup="dialog" data-testid="btn-restore-rules">
+              Restore defaults…
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {changedOnly && awayFromDefault === 0 ? (
         <p className={rx.calmLine} role="status">
@@ -228,7 +255,7 @@ export function SettingsRulesPane({
         </p>
       ) : null}
 
-      <div className={cx(styles.columns, changedOnly && rx.changedOnly)}>
+      <div className={cx(rx.ruleStack, changedOnly && rx.changedOnly)}>
         <div className={styles.column}>
           <Card aria-labelledby="timings-title" data-setting="surge" data-rule-card>
             <CardHead
@@ -493,7 +520,7 @@ export function RuleLastSave({
 }
 
 /** Show changed only: the rules away from their default, with how many there are. */
-export function ChangedOnlySwitch({
+function ChangedOnlySwitch({
   checked,
   onChange,
   awayFromDefault,
