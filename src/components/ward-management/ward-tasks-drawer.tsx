@@ -56,7 +56,7 @@ import type { WardChromeRole } from "@/components/ward-management/ward-chrome-ro
 import { decisionTargetReading } from "./ward-decision-targets";
 import { alertActionFor, alertGroupOf, resolveAlertSubject } from "./alerts/alerts-model";
 import { DUE_SORT_OPTIONS, sortDueFirst, type DueSortMode } from "./ward-due-sort";
-import { inboxItemIsActNow } from "./ward-inbox-reducer";
+import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "./ward-inbox-reducer";
 import {
   activeSnooze,
   currentInboxOwner,
@@ -1014,6 +1014,7 @@ export function WardTasksDrawer({
               <InboxSnoozeControl
                 subject={`${item.title}, ${patient?.formalName ?? "patient not linked"}`}
                 actNow={inboxItemIsActNow(item.id)}
+                shiftCap={inboxItemSnoozeCapsAtShiftEnd(item.id)}
                 now={now}
                 onSnooze={(until, reason) => {
                   const snooze = () => {

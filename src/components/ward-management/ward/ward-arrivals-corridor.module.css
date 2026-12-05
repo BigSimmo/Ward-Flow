@@ -209,8 +209,18 @@
   transition: filter 0.14s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.btnCorridorPull:hover {
+.btnCorridorPull:hover:not(:disabled, [aria-disabled="true"]) {
   filter: brightness(1.06);
+}
+
+/* H-37 (5 Dec 2026): a pulled-bed release this desk cannot take looks locked, not pressable. */
+.btnCorridorPull:is(:disabled, [aria-disabled="true"]) {
+  border: 1px dashed var(--line-strong, var(--line));
+  background: var(--surface-2);
+  box-shadow: none;
+  color: var(--disabled);
+  cursor: not-allowed;
+  filter: none;
 }
 
 .btnCorridorPull:focus-visible {

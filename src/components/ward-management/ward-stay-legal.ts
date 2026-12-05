@@ -71,6 +71,38 @@ export const LEGAL_MISMATCH_WARNING = "Legal status does not match this ward. Ch
  */
 export const LEGAL_MISMATCH_CHIP = "Legal mismatch";
 
+/**
+ * Clinical hazard H-30 (5 Dec 2026): changing a journey's legal status edits the journey only, so a
+ * booking made, or a bed pulled, before the change keeps the old status behind it. These read the
+ * journey's own recorded changes (`statusChanges`, each with its time) against the time of the
+ * booking or the pull. Display only; nothing is blocked (D-16) and nothing is written.
+ */
+export const LEGAL_STATUS_CHANGED_CHIP = "Legal status changed";
+export const LEGAL_STATUS_CHANGED_TRANSPORT =
+  "Legal status changed after this transport was booked. Check the booking.";
+export const LEGAL_STATUS_CHANGED_BED =
+  "Legal status changed after this bed was pulled. Check the bed and the paperwork.";
+
+function legalChangedAfter(movement: Pick<Movement, "statusChanges">, at: number | undefined): boolean {
+  return at !== undefined && (movement.statusChanges ?? []).some((change) => change.at > at);
+}
+
+/** An open transport booking made before the latest legal status change. */
+export function legalChangedSinceBooking(movement: Pick<Movement, "statusChanges" | "transport" | "closure">): boolean {
+  const job = movement.transport;
+  if (!job || movement.closure || job.cancelledAt !== undefined || job.arrivedAt !== undefined) return false;
+  return legalChangedAfter(movement, job.bookedAt);
+}
+
+/** A held (pulled) bed whose person arrived at a new legal status after the pull. */
+export function legalChangedSincePull(
+  movement: Pick<Movement, "statusChanges" | "stage" | "closure" | "stageChanges">,
+): boolean {
+  if (movement.stage !== "pulled" || movement.closure) return false;
+  const pull = movement.stageChanges?.findLast((change) => change.to === "pulled");
+  return legalChangedAfter(movement, pull?.at);
+}
+
 /** The open journeys accepted for one ward whose recorded legal mismatch still stands (R-LEGAL-4). */
 export function currentLegalMismatchesFor(movements: readonly Movement[], unitId: string): Movement[] {
   return movements.filter((movement) => movement.acceptedUnitId === unitId && hasCurrentLegalMismatch(movement));

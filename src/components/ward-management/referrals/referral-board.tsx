@@ -396,9 +396,13 @@ export function ReferralBoard({
    * Audit round 2 (A2-14): on the phone a chip FILTERS. Dimming greyed the overdue row's act-now
    * marker and left the match below the fold. Desktop keeps highlight-and-dim (Josh, 13 Oct 2026),
    * but an overdue (act-now) row is never dimmed on either.
+   * Clinical hazard H-11 (5 Dec 2026): the phone filter no longer drops an overdue row either. It stays
+   * listed, with its own overdue marker, so a person who has waited longest is never filtered out.
    */
   const phoneFiltered = phoneLayout && anyHighlight;
-  const listedQueued = phoneFiltered ? queued.filter(isHighlighted) : queued;
+  const listedQueued = phoneFiltered
+    ? queued.filter((referral) => isHighlighted(referral) || isOverdue(referral, now))
+    : queued;
 
   // Export (feature 44): the whole queue (highlights only dim on a desktop), never names; the
   // builder loads on the click.
@@ -975,9 +979,9 @@ export function ReferralBoard({
           {anyHighlight ? (
             <span data-testid="ward-referral-highlight-note">
               <b>
-                {highlightedCount} of {queued.length}
+                {phoneFiltered ? listedQueued.length : highlightedCount} of {queued.length}
               </b>{" "}
-              {phoneFiltered ? "shown" : "highlighted · all rows stay"}
+              {phoneFiltered ? "shown · overdue rows stay" : "highlighted · all rows stay"}
             </span>
           ) : null}
           <Button variant="ghost" size="sm" onClick={clearHighlights}>
