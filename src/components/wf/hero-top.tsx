@@ -117,6 +117,8 @@ function HeroFigure({ item }: { item: HeroFigureItem }) {
           aria-pressed={item.pressed}
           data-testid={item.linkTestId}
           data-wf-fig-label=""
+          // S6: the label is a button only on screen; on paper it is the figure's name, so it prints.
+          data-print-show=""
           {...named}
         >
           {item.label}

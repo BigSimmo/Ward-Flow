@@ -1760,7 +1760,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 755,
-          "sha256": "3f7ec0251932493fa895539b9dc6750d22d26141fec425bb500464323b913bde"
+          "sha256": "c465c1111f7cfcbc83b06189e6e3d7ec5438f9947b8937d73b74fb48df26d2b5"
         },
         {
           "path": "src/components/ward-management/delays/delays-screen.tsx",
@@ -2049,7 +2049,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 735,
-          "sha256": "3f7ec0251932493fa895539b9dc6750d22d26141fec425bb500464323b913bde"
+          "sha256": "c465c1111f7cfcbc83b06189e6e3d7ec5438f9947b8937d73b74fb48df26d2b5"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -5059,7 +5059,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 695,
-          "sha256": "3f7ec0251932493fa895539b9dc6750d22d26141fec425bb500464323b913bde"
+          "sha256": "c465c1111f7cfcbc83b06189e6e3d7ec5438f9947b8937d73b74fb48df26d2b5"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -7523,7 +7523,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 848,
-          "sha256": "3f7ec0251932493fa895539b9dc6750d22d26141fec425bb500464323b913bde"
+          "sha256": "c465c1111f7cfcbc83b06189e6e3d7ec5438f9947b8937d73b74fb48df26d2b5"
         },
         {
           "path": "src/components/ward-management/alerts/ward-broadcast-reducer.ts",
@@ -7651,7 +7651,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 858,
-          "sha256": "3f7ec0251932493fa895539b9dc6750d22d26141fec425bb500464323b913bde"
+          "sha256": "c465c1111f7cfcbc83b06189e6e3d7ec5438f9947b8937d73b74fb48df26d2b5"
         },
         {
           "path": "src/components/ward-management/shell/ward-broadcast-banner.tsx",

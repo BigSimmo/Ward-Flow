@@ -187,7 +187,8 @@ export const UNDONE_STEP_LABELS: Partial<Record<string, string>> = {
 };
 export const reviewLabels = { reviewed: "Reviewed", "follow-up-required": "Follow-up required" } as const;
 export const display = (value: string | number | boolean | null | undefined) =>
-  value === null || value === undefined
+  // H-04: a blank (empty or spaces-only) text is not a fact, so it reads like null: "Not recorded".
+  value === null || value === undefined || (typeof value === "string" && value.trim() === "")
     ? "Not recorded"
     : typeof value === "boolean"
       ? value

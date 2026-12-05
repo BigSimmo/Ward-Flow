@@ -32,8 +32,12 @@ import styles from "./form.module.css";
 /** "31/10/2026" (or 31-10-2026, 31.10.2026, 31102026) as "2026-10-31"; null when not a real day. */
 export function parseTypedDate(text: string): string | null {
   const trimmed = text.trim();
-  const match =
-    /^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s](\d{4})$/u.exec(trimmed) ?? /^(\d{2})(\d{2})(\d{4})$/u.exec(trimmed);
+  // S10: "1990-01-01" (year first, four digits) cannot be read two ways, so it is accepted and
+  // rewritten to DD/MM/YYYY when the person leaves the box. A two-digit year is still refused.
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/u.exec(trimmed);
+  const match = iso
+    ? [iso[0], iso[3], iso[2], iso[1]]
+    : (/^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s](\d{4})$/u.exec(trimmed) ?? /^(\d{2})(\d{2})(\d{4})$/u.exec(trimmed));
   if (!match) return null;
   const day = Number(match[1]);
   const month = Number(match[2]);
@@ -124,6 +128,13 @@ export function DateField({
         aria-describedby={cx(describedBy, errorId) || undefined}
         onBlur={(event) => {
           setLeft(true);
+          // S10: a day typed another way (1990-01-01) is shown the way the form writes it.
+          const parsed = parseTypedDate(typed);
+          if (parsed !== null && isoDateAsTyped(parsed) !== typed) {
+            const written = isoDateAsTyped(parsed);
+            setTyped(written);
+            onRawTextChange?.(written);
+          }
           onBlur?.(event);
         }}
         onChange={(event) => {

@@ -68,7 +68,8 @@ describe("kit typed date box (DD/MM/YYYY)", () => {
     expect(parseTypedDate("31/02/2026")).toBeNull();
     expect(parseTypedDate("13/13/2026")).toBeNull();
     expect(parseTypedDate("10/31/2026")).toBeNull();
-    expect(parseTypedDate("2026-10-31")).toBeNull();
+    expect(parseTypedDate("2026-10-31")).toBe("2026-10-31");
+    expect(parseTypedDate("31/10/26")).toBeNull();
     expect(isoDateAsTyped("2026-10-31")).toBe("31/10/2026");
     expect(isoDateAsTyped("")).toBe("");
   });
