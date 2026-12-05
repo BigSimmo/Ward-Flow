@@ -483,6 +483,26 @@ export function applyStepUndo<S extends object>(state: S, record: StepUndo): S {
 /** What a notice reads when an Undo takes back the step that raised it, after someone had read it. */
 export const WITHDRAWN_NOTICE_PREFIX = "Withdrawn: ";
 
+/** R7 (1 Dec audit): said on an Undo toast when the step raised notices, which can send a phone alert. */
+export const PHONE_ALERT_NOT_RECALLED = "A phone alert already sent cannot be recalled by Undo.";
+
+/** True when the step or decision for this subject raised notices (so a phone alert may have gone out). */
+export function undoRaisedNotices(
+  records: readonly UndoRecord[] | undefined,
+  undoType: string,
+  subjectId: string,
+): boolean {
+  if (undoType === "UNDO_REFERRAL_DECISION") {
+    const record = (records ?? []).find((row) => row.kind === "referral-decision" && row.referralId === subjectId);
+    return record?.kind === "referral-decision" && record.noticeIds.length > 0;
+  }
+  if (!(UNDO_STEP_TYPES as readonly string[]).includes(undoType)) return false;
+  const record = stepUndoFor(records, undoType as UndoStepType, subjectId);
+  return (record?.changes ?? []).some(
+    (change) => change.slice === "notices" && (change.mode !== "append" || change.rows.length > 0),
+  );
+}
+
 /**
  * R-low: an Undo drops a notice nobody has read, but a notice already read stays, marked withdrawn,
  * so a reader who saw it is not left wondering where it went. Keeps its read stamp, so it adds no

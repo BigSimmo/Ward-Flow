@@ -14,8 +14,10 @@ import { undoWindowEnds, undoWindowUntil, untilToastTitle } from "./ward-undo-un
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { roleLimitReason } from "@/components/ward-management/ward-role-permissions";
 import {
+  PHONE_ALERT_NOT_RECALLED,
   UNDO_STEP_TYPES,
   stepUndoFor,
+  undoRaisedNotices,
   undoRecordSeqFor,
   type UndoStepType,
 } from "@/components/ward-management/ward-undo";
@@ -322,6 +324,14 @@ export function useUndoableStep({
               // (shared design parts item 4): as one clock time, "Bed pulled · Undo until 14:47".
               // Audit four #10: every Undo toast names its person, "<Act> for <person>".
               title: stepToastTitle(pending.success, pending.who),
+              // R7: a step that raised notices may have sent a phone alert, which Undo cannot recall.
+              ...(undoRaisedNotices(
+                pending.outcome ? pending.outcome.undoRecords : undoRecords,
+                undoType,
+                watch.subjectId,
+              )
+                ? { body: PHONE_ALERT_NOT_RECALLED }
+                : {}),
               undo: {
                 until: undoWindowUntil(undoAt),
                 durationMs: pending.undoToastMs ?? UNDO_WINDOW_TOAST_MS,

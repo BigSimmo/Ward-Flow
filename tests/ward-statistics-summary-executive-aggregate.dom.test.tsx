@@ -237,7 +237,7 @@ describe("Summary's executive aggregate view", () => {
   it("delegates pause to the current report host", () => {
     const togglePause = vi.fn();
     summary(structuredClone(base), true, togglePause);
-    fireEvent.click(screen.getByRole("button", { name: /Paused, pause demo updates/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Paused.*, pause demo updates/ }));
     expect(togglePause).toHaveBeenCalledOnce();
     expect(guard.operational).not.toHaveBeenCalled();
   });

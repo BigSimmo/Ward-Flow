@@ -326,7 +326,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
       }
       case "override":
         text = `Override for ${subjectLabel(event.event, patientOf)}`;
-        sub = `Reason: ${overrideReason(event.event)}.${event.reviewed ? " Reviewed." : ""}`;
+        sub = `Reason: ${overrideReason(event.event)}.${event.undone ? " Undone." : event.reviewed ? " Reviewed." : ""}`;
         break;
       case "stopped":
         text = `The app stopped: ${refusedActionText(event.rejection.attempted)}`;
