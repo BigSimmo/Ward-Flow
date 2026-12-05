@@ -2,6 +2,7 @@
 
 import {
   Fragment,
+  isValidElement,
   useCallback,
   useEffect,
   useId,
@@ -218,7 +219,18 @@ export function useOutsidePress(open: boolean, anchorRef: RefObject<HTMLElement 
   }, [open, anchorRef, onClose]);
 }
 
-/** Keeps the choices whose label, and their heading's, hold every typed word; empty headings drop out. */
+/** The plain text of a label, read through elements, arrays and numbers; "" when it has none. */
+function labelText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(labelText).join("");
+  if (isValidElement(node)) return labelText((node.props as { children?: ReactNode }).children);
+  return "";
+}
+
+/**
+ * Keeps the choices whose label holds every typed word (headings are not matched); headings with
+ * no choice left drop out. A choice whose label has no readable text stays visible.
+ */
 function filterMenuItems(items: MenuItem[], query: string): MenuItem[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return items;
@@ -237,8 +249,8 @@ function filterMenuItems(items: MenuItem[], query: string): MenuItem[] {
       flush();
       heading = undefined;
     } else {
-      const text = (typeof item.label === "string" ? item.label : "").toLowerCase();
-      if (words.every((word) => text.includes(word))) pending.push(item);
+      const text = labelText(item.label).toLowerCase();
+      if (text === "" || words.every((word) => text.includes(word))) pending.push(item);
     }
   }
   flush();
@@ -322,6 +334,8 @@ export function Menu({
     if (!open) return;
     // The panel is already fitted to the window, so only the panel itself scrolls to the item, never
     // the page behind it (a plain focus() could slide a clipped page sideways).
+    // Typing in the search field resets the active row to 0; focus must stay in the field then.
+    if (searchRef.current && document.activeElement === searchRef.current) return;
     const item = itemRefs.current[active];
     item?.focus({ preventScroll: true });
     item?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
@@ -518,6 +532,11 @@ export function Menu({
                   } else if (event.key === "Tab" && event.shiftKey) {
                     event.preventDefault();
                     close(true);
+                  } else if (event.key === "Tab") {
+                    // As in the list: park focus on the trigger so the Tab step carries on from it.
+                    menuPanelRef.current?.setAttribute("inert", "");
+                    triggerRef.current?.focus({ preventScroll: true });
+                    close(false);
                   }
                 }}
               />

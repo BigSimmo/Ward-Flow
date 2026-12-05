@@ -235,6 +235,39 @@ test("S6 idle: real use (a record opening or any non-poll read) keeps a sign-in 
   }
 });
 
+test("S6 idle: a poll sent with real-input activity keeps a sign-in alive; a bare poll does not", async () => {
+  let clock = 1_000_000;
+  const handler = readHandler({ now: () => clock }, { idleMinutes: 15 });
+  assert.equal((await handler(get())).status, 200);
+  for (let i = 0; i < 4; i++) {
+    clock += 20 * 60_000;
+    assert.equal((await handler(get("?since=1", { "x-ward-active": "1" }))).status, 200, `active poll ${i + 1}`);
+  }
+  clock += 31 * 60_000;
+  assert.equal((await handler(get("?since=1"))).status, 401, "bare polls after 31 quiet minutes");
+});
+
+test("S6 idle: the TV header exempts only a role that may use the TV board", async () => {
+  const run = async (role) => {
+    let clock = 1_000_000;
+    const handler = readHandler(
+      { now: () => clock },
+      {
+        idleMinutes: 15,
+        viewer: async (...args) => {
+          const view = await bootstrapViewer(...args);
+          return { ...view, access: { ...view.access, role } };
+        },
+      },
+    );
+    assert.equal((await handler(get())).status, 200);
+    clock += 40 * 60_000;
+    return (await handler(get("?since=1", { "x-ward-screen": "tv" }))).status;
+  };
+  assert.equal(await run("coordinator"), 200, "a TV board role is not timed");
+  assert.equal(await run("admin"), 401, "another role naming the TV screen is still timed");
+});
+
 test("S6 idle: a store with no idle time set never times out", async () => {
   let clock = 1_000_000;
   const handler = readHandler({ now: () => clock });

@@ -365,26 +365,39 @@ export function createSharedHandler({
       }
     }
     // S6: an idle sign-in is ended here too, not only by the browser's lock. Sign-out and turning
-    // phone alerts off still go through, and the TV board (left running by design) is not timed.
+    // phone alerts off still go through. The TV board (left running by design) is not timed, but
+    // only for a role that may use it: that is known after the role lookup, so a request naming
+    // the TV screen is checked again there. A background poll counts as use only when the browser
+    // says real input (pointer, key, scroll, touch) happened since its last request, so a person
+    // reading or typing for a long time is not signed out under their unsaved work.
     const idleMinutes = store.idleMinutes;
-    if (Number.isFinite(idleMinutes) && typeof session.sessionId === "string") {
+    const idleCheck = () => {
+      if (!Number.isFinite(idleMinutes) || typeof session.sessionId !== "string") return null;
       const at = now();
-      const exempt = path === "/v1/workspace/push-unsubscribe" || path === "/v1/workspace/sign-out";
-      const tv = request.headers.get(SCREEN) === "tv";
+      if (path === "/v1/workspace/push-unsubscribe" || path === "/v1/workspace/sign-out") return null;
       const poll =
-        request.method === "GET" && path === "/v1/workspace" && new URL(request.url).searchParams.has("since");
+        request.method === "GET" &&
+        path === "/v1/workspace" &&
+        new URL(request.url).searchParams.has("since") &&
+        request.headers.get("x-ward-active") !== "1";
       const last = lastActivity.get(session.sessionId);
-      if (!exempt && !tv && last !== undefined && at - last > idleMinutes * 60_000 + IDLE_GRACE_MS)
+      if (last !== undefined && at - last > idleMinutes * 60_000 + IDLE_GRACE_MS)
         return reply(
           401,
           { code: "signed-out", error: "Signed out after a period of no use. Sign in again to carry on." },
           "idle_timeout",
         );
-      if (!exempt && !tv && (!poll || last === undefined)) {
+      if (!poll || last === undefined) {
         lastActivity.delete(session.sessionId);
         lastActivity.set(session.sessionId, at);
         if (lastActivity.size > IDLE_ENTRIES) lastActivity.delete(lastActivity.keys().next().value);
       }
+      return null;
+    };
+    const tvHeader = request.headers.get(SCREEN) === "tv";
+    if (!tvHeader) {
+      const idle = idleCheck();
+      if (idle) return idle;
     }
     // S5: reads are limited per account, far above polling. Signing out and turning phone alerts
     // off are never refused, so nobody is stuck signed in or kept receiving alerts.
@@ -445,6 +458,11 @@ export function createSharedHandler({
         // as working the role, or a signed-out phone could keep an unused role on for good.
         ...(path === "/v1/workspace/push-unsubscribe" ? { touch: false } : {}),
       });
+      // A TV screen header exempts the idle check only for a role that may use the TV board.
+      if (tvHeader && !(view.status === "ok" && TV_BOARD_ROLES.has(view.access.role))) {
+        const idle = idleCheck();
+        if (idle) return idle;
+      }
       // M4: turning phone alerts off needs only the signed-in account, never an active push role:
       // a user whose role expired/was revoked (403), needs disambiguation (409), or switched to
       // admin/executive (422) must still unregister this device and stay under the 10-device cap.

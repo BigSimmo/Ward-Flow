@@ -14,11 +14,15 @@ const ALGORITHMS = Object.freeze({
 const JWKS_TTL_MS = 10 * 60_000;
 const JWKS_RETRY_MS = 60_000;
 /** Allowed forward clock skew on `iat`, so slight NTP drift does not reject a fresh sign-in. */
+export const CLOCK_SKEW_MS = 300_000;
 /** Supabase `amr` methods that mean a person proved who they are (S10, 30 Nov 2026 audit). */
 const REAL_SIGN_IN_METHODS = new Set([
   "password",
   "otp",
   "magiclink",
+  "recovery",
+  "invite",
+  "email/signup",
   "oauth",
   "phone",
   "totp",
@@ -28,8 +32,6 @@ const REAL_SIGN_IN_METHODS = new Set([
   "mfa/webauthn",
   "webauthn",
 ]);
-
-export const CLOCK_SKEW_MS = 300_000;
 /** A token Supabase confirmed is reused for this long (never past its own expiry). */
 const CONFIRMED_TTL_MS = 60_000;
 const CONFIRMED_MAX = 1_000;

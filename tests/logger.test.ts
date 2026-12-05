@@ -111,6 +111,11 @@ describe("sentryForwardable (P11)", () => {
     });
   });
 
+  it("drops an email-like value", () => {
+    const out = sentryForwardable("ward.client_error", { route: "/ward", role: "someone@example.test" });
+    expect(out.context).toEqual({ route: "/ward" });
+  });
+
   it("replaces a free-text message", () => {
     expect(sentryForwardable("Failed for Synthetic Person on ward 4", { status: 1 }).message).toBe("ward.log");
   });

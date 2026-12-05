@@ -7,6 +7,7 @@ import {
 import { BED_PREPARATION_NOTES, BED_RELEASE_BLOCKERS } from "../src/components/ward-management/ward-change-reasons";
 import type { BedRelease } from "../src/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
+import { derivedBedReleases } from "../src/components/ward-management/ward-discharge-dates";
 
 const ORIGINAL_DATE = NOW_ANCHOR + 60;
 const MOVED_DATE = NOW_ANCHOR + 3 * 1440;
@@ -196,5 +197,46 @@ describe("a recorded discharge date creates the expected release when none exist
     // The one pending release is created beside the completed one, which keeps its own date.
     expect(changed.bedReleases.find((release) => release.id === historical.id)!.expectedAt).toBe(ORIGINAL_DATE);
     expect(changed.bedReleases.filter((release) => release.state !== "discharged")).toHaveLength(1);
+  });
+
+  it("counts each expected release once: a stay with a seeded release gets no second, and the board's own derivation is separate", () => {
+    const seed = seedWardFlowState();
+    const pending = (state: WardFlowState, admissionId: string) =>
+      state.bedReleases.filter((release) => release.admissionId === admissionId && release.state !== "discharged");
+    // One seeded stay that already has a pending release, and one occupied stay with a date but none.
+    const withRelease = seed.admissions.find((stay) => pending(seed, stay.id).length === 1)!;
+    const without = seed.admissions.find(
+      (stay) => stay.state === "occupied" && stay.expectedDischargeAt !== null && pending(seed, stay.id).length === 0,
+    );
+    const total = (state: WardFlowState) =>
+      state.bedReleases.filter((release) => release.state !== "discharged").length;
+    const move = (state: WardFlowState, stay: typeof withRelease, at: number) =>
+      wardFlowReducer(state, {
+        type: "UPDATE_EXPECTED_DISCHARGE",
+        role: "coordinator",
+        now: NOW_ANCHOR,
+        admissionId: stay.id,
+        expectedDischargeAt: at,
+      });
+    const moved = move(seed, withRelease, later);
+    expect(pending(moved, withRelease.id)).toHaveLength(1);
+    expect(total(moved)).toBe(total(seed));
+    if (without) {
+      const created = move(seed, without, later);
+      expect(pending(created, without.id)).toHaveLength(1);
+      expect(total(created)).toBe(total(seed) + 1);
+      expect(
+        total(
+          move(
+            created,
+            created.admissions.find((stay) => stay.id === without.id)!,
+            later + 60,
+          ),
+        ),
+      ).toBe(total(created));
+    }
+    // The board derives its own releases from the stays alone: one forward release per stay.
+    const derived = derivedBedReleases(moved.admissions, NOW_ANCHOR);
+    expect(derived.filter((release) => release.admissionId === withRelease.id)).toHaveLength(1);
   });
 });

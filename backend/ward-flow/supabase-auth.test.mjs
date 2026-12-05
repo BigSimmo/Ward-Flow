@@ -644,6 +644,8 @@ test("S10: only a real sign-in method counts as a recent sign-in, not a token re
     old * 1000,
   );
   assert.equal(await read([{ method: "token_refresh", timestamp: fresh }]), undefined);
+  for (const method of ["recovery", "invite", "email/signup"])
+    assert.equal(await read([{ method, timestamp: fresh }]), fresh * 1000, `${method} is a real sign-in`);
   assert.equal(
     await read([
       { method: "password", timestamp: old },

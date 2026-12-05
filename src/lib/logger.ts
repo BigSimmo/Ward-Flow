@@ -92,7 +92,7 @@ const SENTRY_LOG_FIELDS = new Set([
   "status",
   "event",
 ]);
-const SENTRY_FIELD_VALUE = /^[A-Za-z0-9._:/@ -]{1,80}$/;
+const SENTRY_FIELD_VALUE = /^[A-Za-z0-9._:/ -]{1,80}$/;
 const SENTRY_MESSAGE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
 
 /** Allow-listed, closed-shape fields only; a message that is not a fixed event name is replaced. */

@@ -66,6 +66,44 @@ describe("Menu filterLabel (U47)", () => {
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement?.textContent).toBe("Alpha Ward");
   });
+
+  it("keeps focus in the search field when typing after arrowing to a later choice", async () => {
+    render(<Harness filterLabel="Find a place" />);
+    await userEvent.click(screen.getByRole("button", { name: "Show" }));
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("Charlie ED");
+    await userEvent.keyboard("w");
+    const field = screen.getByRole("searchbox", { name: "Find a place" });
+    expect(document.activeElement).toBe(field);
+    await userEvent.keyboard("a");
+    expect(document.activeElement).toBe(field);
+    expect((field as HTMLInputElement).value).toBe("wa");
+  });
+
+  it("closes on a plain Tab from the search field and keeps choices whose label is an element", async () => {
+    const items: MenuItem[] = [
+      { id: "a", label: "Alpha Ward", onSelect: vi.fn() },
+      { id: "b", label: <strong>Bravo Ward</strong>, onSelect: vi.fn() },
+    ];
+    render(
+      <Menu
+        label="Show"
+        items={items}
+        filterLabel="Find a place"
+        trigger={(props) => (
+          <button type="button" {...props}>
+            Show
+          </button>
+        )}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Show" }));
+    const field = screen.getByRole("searchbox", { name: "Find a place" });
+    await userEvent.type(field, "bravo");
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Bravo Ward"]);
+    await userEvent.keyboard("{Tab}");
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
 });
 
 function Grid() {
