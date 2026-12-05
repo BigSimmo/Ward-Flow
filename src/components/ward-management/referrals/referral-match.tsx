@@ -88,7 +88,7 @@ import { AskMoreWardsCard } from "./ask-more-wards-card";
 import { MatchRow } from "./referral-match-rows";
 import { useReferralMatchState } from "./use-referral-match-state";
 import { renderNotABedPhoneReview, renderNotABedPanel } from "./referral-match-not-a-bed";
-import { Disclosure, FoldedHistory } from "./folded-history";
+import { Disclosure, FoldedHistory, ReviewAndCorrections } from "./folded-history";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -938,6 +938,8 @@ export function ReferralMatchView({
     pick && (tier2Candidates.includes(pick) || staleCandidates.includes(pick))
       ? turnaroundForUnit(pick.unit.id)
       : undefined;
+  // P16: the flag is one of the rare actions folded into "Review and corrections".
+  const flagShown = answers("ward") && pick !== undefined && pickTurnaround !== undefined;
   // R-BEDS-9 (AK-P-10): every fitting ward, never a shortlist, in the network's fixed order.
   const fitsShown = tier1Candidates;
 
@@ -958,6 +960,8 @@ export function ReferralMatchView({
               : "Review";
     const tone = kind === "yes" ? "success" : kind === "nobed" || kind === "stale" ? "warning" : "neutral";
     const checked = pick?.unit.id === c.unit.id;
+    const fitNow = placementFit(c.verdict);
+    const recordable = kind === "review" && fitNow.kind !== "not_suitable" && fitNow.overridable;
     return (
       <button
         key={c.unit.id}
@@ -967,7 +971,11 @@ export function ReferralMatchView({
         className={ph.cand}
         data-kind={kind}
         data-testid={`ward-referral-match-phone-cand-${c.unit.id}`}
-        onClick={() => setPhonePick(c.unit.id)}
+        onClick={() => {
+          setPhonePick(c.unit.id);
+          // P17: choosing a ward that needs a reason opens its reason form at once.
+          if (recordable) setOverrideUnitId(c.unit.id);
+        }}
       >
         <span className={checked ? `${ph.rad} ${ph.radOn}` : ph.rad} aria-hidden="true" />
         <span className={ph.who}>
@@ -985,6 +993,12 @@ export function ReferralMatchView({
         <span className={ph.lab}>
           <StatusGlyph tone={tone} size={9} />
           {label}
+          {/* P17 (D-373): a ward that needs a recorded reason says how to give one: choose it. */}
+          {recordable ? (
+            <span className={ph.recordReason} data-testid={`ward-referral-match-record-reason-${c.unit.id}`}>
+              Record reason
+            </span>
+          ) : null}
         </span>
       </button>
     );
@@ -1266,23 +1280,6 @@ export function ReferralMatchView({
             {group("Needs a recorded reason", reasonCandidates, "review")}
             {group("Not suitable", unsuitableCandidates, "review")}
             <AskMoreWardsCard ask={askMore} />
-            {pick && pickTurnaround ? (
-              <div className={styles.unitActionStatusWrap}>
-                <Button
-                  variant="sec"
-                  size="md"
-                  disabledReason={pickTurnaround.disabledReason}
-                  onClick={() => handleFlagTurnaround(pick.unit.id)}
-                >
-                  Flag turnaround priority
-                </Button>
-                <p className={ph.matchHint}>
-                  {pickTurnaround.recordedSource
-                    ? `Turnaround preference recorded for ${pickTurnaround.recordedSource === "cld" ? "criteria led discharge" : "confirmed departure"}; placement still needs confirmation.`
-                    : `Records a preference for ${pick.unit.name} only; placement and transport still need confirmation.`}
-                </p>
-              </div>
-            ) : null}
             {pick && (pickGenderForm || overrideOpen) ? (
               <ul className={ph.pickForm}>
                 <MatchRow
@@ -1329,7 +1326,26 @@ export function ReferralMatchView({
           <DecidedBy allowed={answers("ed")} who="the emergency department">
             {edControls}
           </DecidedBy>
-          {wholeWithdrawControl}
+          <ReviewAndCorrections count={(flagShown ? 1 : 0) + (withdrawDetails ? 1 : 0)}>
+            {flagShown && pick && pickTurnaround ? (
+              <div className={styles.unitActionStatusWrap}>
+                <Button
+                  variant="sec"
+                  size="md"
+                  disabledReason={pickTurnaround.disabledReason}
+                  onClick={() => handleFlagTurnaround(pick.unit.id)}
+                >
+                  Flag turnaround priority
+                </Button>
+                <p className={ph.matchHint}>
+                  {pickTurnaround.recordedSource
+                    ? `Turnaround preference recorded for ${pickTurnaround.recordedSource === "cld" ? "criteria led discharge" : "confirmed departure"}; placement still needs confirmation.`
+                    : `Records a preference for ${pick.unit.name} only; placement and transport still need confirmation.`}
+                </p>
+              </div>
+            ) : null}
+            {wholeWithdrawControl}
+          </ReviewAndCorrections>
         </>
       )}
 

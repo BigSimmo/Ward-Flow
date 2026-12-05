@@ -6,6 +6,7 @@ import { HistoryFoldContext } from "./folded-history-context";
 
 import { ReferralHistoryAndCorrections } from "./referral-history-corrections";
 
+import ph from "./referral-match-phone.module.css";
 import styles from "./referral-page.module.css";
 
 /**
@@ -45,5 +46,26 @@ export function FoldedHistory(props: ComponentProps<typeof ReferralHistoryAndCor
         </div>
       ) : null}
     </>
+  );
+}
+
+/**
+ * Psychology audit P16 (30 Nov 2026, D-373): the rare actions under the decision (Flag turnaround
+ * priority, Record referrer cancellation) sit in one closed group with their count, so Ask wards
+ * stands alone on first view. Every control stays and works as before. Nothing is drawn for none.
+ */
+export function ReviewAndCorrections({ count, children }: { count: number; children: ReactNode }) {
+  if (count === 0) return null;
+  return (
+    <Disclosure>
+      <details data-testid="ward-referral-match-review-group">
+        <summary>
+          <span>
+            Review and corrections <span className={ph.k}>{count}</span>
+          </span>
+        </summary>
+        {children}
+      </details>
+    </Disclosure>
   );
 }
