@@ -1805,7 +1805,7 @@ export function createWorkspaceStore(
       });
       if (archived === "archived") archivedKnown = null;
       if (archived !== "none") commandTiming.lap("archiveAfter");
-      if (response.status === 200) warmBoard(actorId, view);
+      if (response.status === 200) warmBoard(actorId, view, response.body?.replayed === true);
       // P011 slice A: only a slow command is logged, with step timings and no patient data.
       const timing = commandTiming.fields(event.type, response.status);
       if (timing.totalMs >= slowCommandMs) log(timing);

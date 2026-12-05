@@ -65,14 +65,14 @@ function sendingWardOf(movement: Movement, records: BookingRecords, referral: Re
   return source?.unitId ?? referral?.originUnitId ?? (movement as { originUnitId?: string }).originUnitId;
 }
 
+/** Josh, 5 Dec 2026: a lapsed pull still books once a person confirms the bed is still held. */
+const HOLD_LAPSED_ROW_NOTE = "Pull time limit passed. You confirm the bed is still held when you record.";
+
 /**
  * The place this desk books `movement` as, or `undefined` when the journey is not this desk's to book.
  * Only the sending ward or sending community team may book (the reducer refuses anyone else), and an
  * ED desk books only the journeys that start in its own ED.
  */
-/** Josh, 5 Dec 2026: a lapsed pull still books once a person confirms the bed is still held. */
-const HOLD_LAPSED_ROW_NOTE = "Pull time limit passed. You confirm the bed is still held when you record.";
-
 export function actingFor(access: WardAccess, movement: Movement, records: BookingRecords): BookingActing | undefined {
   const scope = access.scope;
   if (access.role === "coordinator") return {};

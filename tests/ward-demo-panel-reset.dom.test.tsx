@@ -234,7 +234,7 @@ describe("Demo clock Pause", () => {
     expect(within(panel()).queryByTestId("ward-tools-demo-paused")).toBeNull();
   });
 
-  it("K8: runs the provider's full clear-down before the reset on this device's own demo", () => {
+  it("K8: runs the provider's full clear-down once the reset is accepted on this device's own demo", () => {
     const clear = vi.fn();
     function Spy({ children }: { children: ReactNode }) {
       const value = useWardFlow();
