@@ -1402,6 +1402,7 @@ export class SharedWorkspaceClient {
   pushSubscribe = (subscription: push.PushSubscriptionShape) => push.pushSubscribe(this.ask, subscription);
   pushStatus = (endpoint: string) => push.pushStatus(this.ask, endpoint);
   pushUnsubscribe = (endpoint: string) => push.pushUnsubscribe(this.ask, endpoint);
+  pushDesks = () => push.pushDesks(this.ask);
   /** D-80: log an opening best-effort; true only once its H-0731 detail was adopted. */
   async logRecordView(patientId: string, surface: RecordViewSurface): Promise<boolean> {
     if (this.view.executiveSnapshot || !this.view.snapshot) return false;

@@ -1141,7 +1141,7 @@ export function createWorkspaceStore(
     reviewIdsFor,
     breakGlassReviewRefusal,
   });
-  const { evaluatePush, deliver, deliverOnce } = createPushDelivery({
+  const { evaluatePush, deliver, deliverOnce, deskListening } = createPushDelivery({
     pool,
     workspaceId,
     engine,
@@ -1207,7 +1207,7 @@ export function createWorkspaceStore(
       if (!Number.isInteger(version) || version < MINIMUM_RUNTIME_MIGRATION || version > LATEST_MIGRATION)
         throw new Error("Shared schema unavailable");
     },
-    ...pushStore({ pool, workspaceId, push, schemaVersion, transaction, lock }),
+    ...pushStore({ pool, workspaceId, push, schemaVersion, transaction, lock, deskListening }),
     /**
      * The timer trigger calls this. Time alone can turn a row red (a wait passing its target), so
      * it re-evaluates; then it sends whatever is due, including retries and deliveries an earlier
