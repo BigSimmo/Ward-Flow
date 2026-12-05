@@ -71,7 +71,7 @@ describe("Community gateway — the A-Z rail marks an empty letter accessibly-di
     const activeElementBefore = document.activeElement;
     fireEvent.click(emptyButton);
     expect(document.activeElement).toBe(activeElementBefore);
-    expect(screen.queryAllByRole("heading", { level: 3 }).some((heading) => document.activeElement === heading)).toBe(
+    expect(screen.queryAllByRole("heading", { level: 2 }).some((heading) => document.activeElement === heading)).toBe(
       false,
     );
   });
@@ -90,7 +90,7 @@ describe("Community gateway — the A-Z rail marks an empty letter accessibly-di
     expect(enabledButton).toBeEnabled();
 
     fireEvent.click(enabledButton);
-    const heading = screen.getByRole("heading", { level: 3, name: enabledLetter });
+    const heading = screen.getByRole("heading", { level: 2, name: enabledLetter });
     expect(document.activeElement).toBe(heading);
   });
 });
