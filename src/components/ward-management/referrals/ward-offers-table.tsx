@@ -24,6 +24,7 @@ import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
 import styles from "./referral-page.module.css";
+import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
 /**
  * The ward offers sent straight from Home, as a table instead of loose lines: patient, the ward
@@ -70,7 +71,7 @@ export function WardOffersTable({
   const wardCode = (unitId: string) => placeShortCode(unitId, units);
   // Note 11 (Josh, 9 Nov 2026): the list's state before its rows. Offers are oldest first, so the
   // first one is the longest wait; the bar on each row compares against it (no threshold, no colour).
-  const sentAt = (movement: Movement) => movement.referredAt ?? movement.openedAt;
+  const sentAt = (movement: Movement) => queueWaitStartedAt(movement);
   const longest = Math.max(1, now - sentAt(offers[0]));
   const declinedTotal = offers.reduce(
     (sum, movement) =>

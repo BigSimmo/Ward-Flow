@@ -475,3 +475,15 @@ describe("the urgent flag is a highlight, not an order", () => {
     );
   });
 });
+
+// L15-2 (Josh, 1 Dec 2026, answer 4): one start for every "waiting since" figure. After a
+// re-referral the wait runs from the latest decision, not the first referral.
+describe("queueWaitStartedAt after a re-referral", () => {
+  it("starts from the latest decision, then the first referral, then when it opened", () => {
+    const base = movementById("WF-001");
+    const first: Movement = { ...base, openedAt: 100, referredAt: 200, referralDecisionOpenedAt: undefined };
+    expect(queueWaitStartedAt(first)).toBe(200);
+    expect(queueWaitStartedAt({ ...first, referralDecisionOpenedAt: 900 })).toBe(900);
+    expect(queueWaitStartedAt({ ...first, referredAt: undefined })).toBe(100);
+  });
+});
