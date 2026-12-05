@@ -113,9 +113,6 @@ export function NightViewScreen() {
   const promisedRows = useFold(promised, "night-promised-list");
   const bedRows = useFold(beds.wards, "night-beds-list");
   const movingRows = useFold(onTheWay, "night-moving-list");
-  // P28 (psychology audit, mock-up): the hero leads with the status, and the highest Step with anyone
-  // waiting is set in bold. No new red.
-  const worstStep = [...waits.steps].reverse().find((step) => step.count > 0);
   const contacts = useMemo(() => nightContacts(network.sites, minuteOfDay(now)), [network.sites, now]);
   const unitName = (id: string | undefined) => units.find((unit) => unit.id === id)?.name;
 
@@ -166,11 +163,7 @@ export function NightViewScreen() {
             <HeroAct
               tone="calm"
               testId="night-hero-act"
-              title={
-                worstStep
-                  ? `${worstStep.count} waiting at ${worstStep.label} · hand over to the day team`
-                  : "Nobody is waiting at a Step · hand over to the day team"
-              }
+              title="Hand over to the day team"
               action={{
                 label: "Open handover",
                 phoneLabel: "Handover",
@@ -285,14 +278,9 @@ export function NightViewScreen() {
               </Link>
             }
           />
-          <ul className={styles.rows} data-has-worst={worstStep ? "" : undefined}>
+          <ul className={styles.rows}>
             {waits.steps.map((step) => (
-              <li
-                key={step.step}
-                className={styles.row}
-                data-testid={`night-step-${step.step}`}
-                data-worst={worstStep?.step === step.step ? "" : undefined}
-              >
+              <li key={step.step} className={styles.row} data-testid={`night-step-${step.step}`}>
                 <span className={styles.rowMain}>
                   <span className={styles.rowTitle}>{step.label}</span>
                   {/* 3.1: no "Ask wards" when everyone at this step already has it recorded. */}

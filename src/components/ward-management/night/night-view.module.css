@@ -131,14 +131,3 @@ a.rowTitle {
     inset: -10px 0;
   }
 }
-
-/* P28: the highest Step with anyone waiting reads first, in weight only. */
-.rows[data-has-worst] > .row:not([data-worst]) .rowTitle {
-  font-weight: 500;
-  color: var(--wf-ink-2);
-}
-
-.row[data-worst] .rowTitle,
-.row[data-worst] .count b {
-  font-weight: 700;
-}
