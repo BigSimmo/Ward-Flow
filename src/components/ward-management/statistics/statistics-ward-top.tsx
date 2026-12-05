@@ -22,7 +22,6 @@ import type { StatisticsHeroTop } from "./statistics-hero";
 import { NO_BEDS_TEXT } from "./statistics-occupancy";
 import { statisticsCountText, type StatisticsCount } from "./statistics-small-numbers";
 import { setStatisticsSamples } from "./statistics-samples";
-import { ChangeWard } from "./statistics-ward-change-ward";
 import type { WardDetailModel } from "./statistics-wards-index";
 import top from "./statistics-ward-top.module.css";
 
@@ -80,7 +79,7 @@ function WardStayBand({ strip }: { strip: WardStayStrip }) {
   );
 }
 
-/** Previous, Change ward and next, as chips: stepping wards is this page's main job. */
+/** Previous and next, as chips (the Scope picker is the way to any ward): stepping wards is this page's main job. */
 function wardSteps(model: WardDetailModel): HeroChipItem[] {
   const { openUnits, unit } = model;
   const index = openUnits.findIndex((each) => each.id === unit.id);
@@ -100,7 +99,6 @@ function wardSteps(model: WardDetailModel): HeroChipItem[] {
           >
             <ChevronLeft size={16} strokeWidth={1.8} aria-hidden="true" />
           </Link>
-          <ChangeWard units={openUnits} currentId={unit.id} className={heroChipClassName} plain />
           <Link
             href={wardStatisticsHref(next.id)}
             className={cx(heroChipClassName, top.square)}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Suspense } from "react";
 import { ChevronDown, ChevronLeft, Clock, Ellipsis } from "lucide-react";
 
 import {
@@ -32,6 +33,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { statisticsHeldToOwnPlace } from "@/components/ward-management/ward-role-access";
 import { useStatisticsSamples, setStatisticsSamples } from "./statistics-samples";
 import { StatisticsShareMenu, useShareMenuHosted } from "./statistics-share";
+import { StatisticsScopePicker } from "./statistics-scope-picker";
 import styles from "./statistics-nav.module.css";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -307,8 +309,11 @@ function StatisticsFolderTabs({
   const router = useOptionalRouter();
   // Final look (26 Nov 2026): a phone shows the same three tabs as a desktop, on a unit's page too
   // (Network is current there, as on a desktop); the unit lists open from More.
-  const shown = items.filter((item) => !UNIT_SECTIONS.includes(item.id));
-  const rest = isPhone ? items.filter((item) => !shown.includes(item)) : [];
+  // G-01 mock-up (5 Dec 2026): two tabs, Statistics and Weekly. Compare and the four unit lists are
+  // the scope picker beside Share; nothing is left for a phone's More menu.
+  const shown = items.filter((item) => !UNIT_SECTIONS.includes(item.id) && item.id !== "compare");
+  const rest: NavItem[] = [];
+  void isPhone;
   // A unit's own page and the old index addresses belong to Network now (its Browse card).
   const value = shown.some((item) => item.id === activeSection) ? activeSection : "hub";
   return (
@@ -318,6 +323,9 @@ function StatisticsFolderTabs({
       testId={testId}
       more={
         <>
+          <Suspense fallback={null}>
+            <StatisticsScopePicker />
+          </Suspense>
           <StatisticsShareMenu />
           {rest.length === 0 ? null : (
             <EarlyMenu
