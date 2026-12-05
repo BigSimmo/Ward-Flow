@@ -69,7 +69,8 @@ import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { HIGH_ACUITY_STAFFING_REFUSAL, OVERRIDE_REASON_REQUIRED } from "@/components/ward-management/ward-flow-reducer";
 import { type DeclineReason, EXTRA_TRAVEL_HOLD_MINUTES, type Rejection } from "@/components/ward-management/ward-model";
 import { WARD_OFFLINE_SAVED_NOTE } from "@/components/ward-management/ward-offline-copy";
-import { UNDO_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { UNDO_TOAST_MS, UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { undoWindowUntil, untilToastTitle } from "@/components/ward-management/ward-undo-until";
 import {
   bedPullUndoFields,
   type BedPullUndoTarget,
@@ -549,12 +550,15 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     const undoLimit = roleLimitReason(routeRole, "UNDO_DEPARTURE");
     toast.push({
       tone: "success",
-      title: successText,
+      // K2 (friction challenge): as the pull toast, "… · Undo until 14:47", kept the whole window, so a
+      // keyboard user has time to reach Undo.
+      title: undoLimit ? successText : untilToastTitle(successText),
       ...(undoLimit
         ? { body: `Undo: ${undoLimit}` }
         : {
             undo: {
-              durationMs: UNDO_TOAST_MS,
+              until: undoWindowUntil(nowRef.current),
+              durationMs: UNDO_WINDOW_TOAST_MS,
               onUndo: () => {
                 if (wardUndoBlocked(check.outcome, warnToast)) return false;
                 return completeCommand(

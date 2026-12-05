@@ -220,7 +220,10 @@ describe("the ward screen's Discharged step names its patient and never guesses 
     expect(screen.getByTestId("named-state")).toHaveTextContent("departed|transferred-to-another-psychiatric-ward");
     expect(screen.getByTestId("others").textContent, "no other occupant of the ward moved").toBe(othersBefore);
     expect(
-      screen.getByText(`Recorded: ${name} has left the ward (transferred to another psychiatric ward).`),
+      // K2: the toast now names the Undo window ("… · Undo until 14:47"), so it has no closing full stop.
+      screen.getByText((text) =>
+        text.startsWith(`Recorded: ${name} has left the ward (transferred to another psychiatric ward)`),
+      ),
     ).toBeInTheDocument();
     expect(document.querySelector(`[data-admission-id="${release.admissionId}"]`)).toBeNull();
   });

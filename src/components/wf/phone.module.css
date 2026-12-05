@@ -831,6 +831,16 @@
   inset: -5px;
 }
 
+/* U42 (friction review, 30 Nov 2026): a phone-width row action keeps the 48px hit area whatever the
+   pointer reports (a narrow window or an emulated phone is not always "coarse"). The face stays 36px. */
+@media (max-width: 46.4375rem) {
+  .rowAction::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
+
 /* 48px targets on touch through a hit area, not a bigger face (v9 section 5). */
 @media (pointer: coarse) {
   .rowAction::after,

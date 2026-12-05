@@ -215,6 +215,8 @@ export function QueuedSection({
                           className={a.rowSelect}
                           data-testid={`ward-referral-board-select-${referral.id}`}
                           aria-pressed={selected}
+                          // K8: the name is cut to one line, so the title keeps the whole of it.
+                          title={nameFor(patientInfo.formalName, patientInfo.umrn)}
                           onPointerDown={holdLiveRowPress}
                           onClick={(event) => {
                             event.stopPropagation();
@@ -398,7 +400,9 @@ export function QueuedSection({
                     </span>
                     <span className={a.cardMain}>
                       <span className={a.cardName}>
-                        <strong>{nameFor(patientInfo.formalName, patientInfo.umrn)}</strong>
+                        <strong className={a.cardNameText} title={nameFor(patientInfo.formalName, patientInfo.umrn)}>
+                          {nameFor(patientInfo.formalName, patientInfo.umrn)}
+                        </strong>
                         <ReadmissionFlag
                           flag={referralReadmissionFlag(referral, readmissionIndex)}
                           expandable={false}

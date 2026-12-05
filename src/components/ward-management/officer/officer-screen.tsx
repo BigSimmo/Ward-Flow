@@ -1440,7 +1440,15 @@ export function OfficerScreen() {
               raise={booking.raise}
               acting={booking.acting.get(bookingMovement.id) ?? {}}
               onClose={closeJob}
-              onSaved={(name) => (clearJob(), showToast(`Transport booking recorded for ${name}`))}
+              onSaved={(name) => {
+                clearJob();
+                showToast(`Transport booking recorded for ${name}`);
+                // K5: focus goes to the booked job's row (it now sits among the jobs), not the page top.
+                const bookedId = bookingMovement.id;
+                requestAnimationFrame(() =>
+                  document.querySelector<HTMLElement>(`[data-testid="ward-officer-select-${bookedId}"]`)?.focus(),
+                );
+              }}
             />
           ) : null}
           {!bookingMovement && selectedJob && selectedJob.transport ? (
