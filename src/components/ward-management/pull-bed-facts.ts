@@ -97,6 +97,17 @@ export function acceptedDecisionAt({ referral, unitId }: AcceptedAwaitingPull): 
   )?.decidedAt;
 }
 
+/** When the accepting ward was asked: its arm's own ask time, else the referral's raised time. */
+export function acceptedAskedAt({ referral, unitId }: AcceptedAwaitingPull): Instant | undefined {
+  const arm = referral.destinations.find(
+    (a) =>
+      a.state === "accepted" &&
+      a.destination.kind === "psychiatric_ward" &&
+      (a.acceptedUnitId ?? a.destination.unitId) === unitId,
+  );
+  return arm?.referredAt ?? referral.raisedAt;
+}
+
 /** A bed just pulled from the form: what its kept row and its Undo need. */
 export type PulledBed = RecordedBedPull & {
   entry: AcceptedAwaitingPull;

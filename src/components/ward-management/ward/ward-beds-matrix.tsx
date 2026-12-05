@@ -470,7 +470,11 @@ export function WardBedsMatrix({
           bedNumber,
           person: bed.patientAlias ?? null,
           title: atEd ? "Away at an ED" : isAwol ? "Absent without leave" : "On leave",
-          badge: atEd ? (bed.awayAtEdHours! >= 4 ? "Still at ED" : "Away at an ED") : bed.statusText || "On leave",
+          badge: atEd
+            ? bed.awayAtEdHours! >= 4
+              ? "Still away at an ED"
+              : "Away at an ED"
+            : bed.statusText || "On leave",
           badgeTone: tone,
           tag: atEd && bed.awayAtEdHours! >= 4 ? "Left earlier" : "Just left",
           desc: atEd
