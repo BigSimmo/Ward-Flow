@@ -9,7 +9,7 @@ describe("Site codes on tap (P11)", () => {
     const user = userEvent.setup();
     const onRow = vi.fn();
     const { container } = render(
-      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the row press is what the tap must not reach
+      // The row press is what the tap must not reach
       <div onClick={onRow}>
         <a href="#row">
           <SpelledCodes text="Sent to NMHS" />
