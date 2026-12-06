@@ -263,6 +263,8 @@ function handleGuardedPopState(event: PopStateEvent): void {
     suppressNextPopState = false;
     // A legacy/hash entry may make an index ambiguous. Never leave the retained form under
     // a different URL or router state, even if the compensating cursor was inexact.
+    // A drawer-close approval must not outlive a step that was taken as this compensation.
+    traversalApprovedOnce = false;
     restoreSourceEntry(window.location.href !== sourceEntry?.url);
     event.stopImmediatePropagation();
     window.dispatchEvent(new Event(WARD_HISTORY_TRAVERSAL_CANCELLED));

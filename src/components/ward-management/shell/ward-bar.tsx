@@ -730,6 +730,7 @@ export function WardBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       const closing = closingViaHistoryRef.current;
       closingViaHistoryRef.current = null;
       queuedOpenRef.current = null;
+      if (closing !== null) withdrawDrawerCloseTraversal();
       if (closing !== null) setOpenPanel(closing.id);
     }
     function onPopState() {

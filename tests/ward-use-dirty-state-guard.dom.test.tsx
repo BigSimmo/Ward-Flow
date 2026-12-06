@@ -523,6 +523,8 @@ describe("useDirtyStateGuard", () => {
     // The approval was used up: a real Back off the page still asks.
     window.dispatchEvent(new PopStateEvent("popstate", { state: { __NA: true, __wfHistoryIndex: index - 2 } }));
     expect(confirmSpy).toHaveBeenCalledOnce();
+    // Settle the compensating step the cancelled Back asked for.
+    window.dispatchEvent(new PopStateEvent("popstate", { state: { __NA: true, __wfHistoryIndex: index - 1 } }));
     unmount();
   });
 
