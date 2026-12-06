@@ -4799,6 +4799,13 @@
   font-family: var(--wf-mono);
 }
 
+/* D10 review fix: the person line wraps (Record gender may sit on it) instead of clipping. */
+.phoneSheetPairs dd.phoneSheetWrap {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+
 /* ---------- ED page (device audit 11 Oct 2026, owner pick A2) ---------- */
 
 /* Wide screens: the board and one sticky Needs you rail side by side. */
