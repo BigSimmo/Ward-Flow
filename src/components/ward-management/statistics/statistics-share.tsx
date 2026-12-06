@@ -24,6 +24,8 @@ type ShareEntry = {
   label: string;
   order: number;
   disabled: boolean;
+  /** Why an item is greyed, said at its right (D13: "Export bed chart" on a phone). */
+  meta?: string;
   /** The page always carries Share (Network: its views change which outputs exist, the menu stays). */
   pinned: boolean;
 };
@@ -65,7 +67,15 @@ export function StatisticsShareProvider({ children }: { children: ReactNode }) {
  * leaves its own button out; false (keep the button) on a single-output page or outside the layout.
  */
 export function useShareOutput(
-  output: { id: string; kind: ShareKind; label: string; order?: number; disabled?: boolean; pinned?: boolean } | null,
+  output: {
+    id: string;
+    kind: ShareKind;
+    label: string;
+    order?: number;
+    disabled?: boolean;
+    pinned?: boolean;
+    meta?: string;
+  } | null,
   run: () => void,
 ): boolean {
   const registry = useContext(ShareContext);
@@ -79,11 +89,12 @@ export function useShareOutput(
   const order = output?.order ?? 0;
   const disabled = output?.disabled ?? false;
   const pinned = output?.pinned ?? false;
+  const meta = output?.meta;
   const register = registry?.register;
   useEffect(() => {
     if (!register || id === undefined || kind === undefined || label === undefined) return;
-    return register({ id, kind, label, order, disabled, pinned }, () => runRef.current());
-  }, [register, id, kind, label, order, disabled, pinned]);
+    return register({ id, kind, label, order, disabled, pinned, meta }, () => runRef.current());
+  }, [register, id, kind, label, order, disabled, pinned, meta]);
   if (!registry || id === undefined) return false;
   return registry.hosts > 0 && registry.entries.some((entry) => entry.id === id);
 }
@@ -115,6 +126,7 @@ export function StatisticsShareMenu() {
       label: entry.label,
       icon: KIND_ICON[entry.kind],
       disabled: entry.disabled,
+      meta: entry.meta,
       onSelect: () => {
         if (!entry.disabled) registry.run(entry.id);
       },
@@ -149,4 +161,17 @@ export function StatisticsShareMenu() {
       )}
     />
   );
+}
+
+/**
+ * D13 (friction challenge): the bed chart is drawn only on a wider screen, so its export would be
+ * missing from the Share menu on a phone with no hint why. A phone keeps the item, greyed, with the
+ * reason beside it, so the menu lists the same items at every width.
+ */
+export function StatisticsPhoneChartExport() {
+  useShareOutput(
+    { id: "capacity-chart", kind: "csv", label: "Export bed chart", order: 1, disabled: true, meta: "Wider screen" },
+    () => undefined,
+  );
+  return null;
 }

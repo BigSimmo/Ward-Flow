@@ -1793,6 +1793,9 @@ describe("ReferralMatchView — RB7 correction notes (build plan item 27, 2026-0
 
     const historyTextBefore = screen.getByTestId("ward-referral-history-text").textContent;
     const note = "The escort arrived at 14:05, not 14:00 as first written.";
+    // D15: until a correction exists the block is one "Add correction" link; it opens the note.
+    const openCorrection = screen.queryByTestId("ward-referral-add-correction-open");
+    if (openCorrection) fireEvent.click(openCorrection);
     const textarea = screen.getByTestId("ward-referral-correction-note") as HTMLTextAreaElement;
 
     fireEvent.change(textarea, { target: { value: note } });

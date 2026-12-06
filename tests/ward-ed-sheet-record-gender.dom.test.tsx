@@ -46,7 +46,7 @@ describe("Record gender in the ED row sheet", () => {
       const id = row.dataset.testid!.replace("ward-ed-patient-", "");
       fireEvent.click(within(row).getByTestId(/^ward-ed-row-name-/));
       const sheet = screen.getByRole("dialog");
-      expect(within(sheet).getByTestId(`ward-ed-sheet-gender-${id}`)).toHaveTextContent("Not yet recorded");
+      expect(within(sheet).getByTestId(`ward-ed-sheet-gender-${id}`)).toHaveTextContent("Gender not yet recorded");
       const select = within(sheet).getByTestId(`ward-ed-sheet-record-gender-${id}`) as HTMLSelectElement;
       expect(select.value).toBe("");
       const submit = within(sheet).getByTestId(`ward-ed-sheet-record-gender-submit-${id}`);

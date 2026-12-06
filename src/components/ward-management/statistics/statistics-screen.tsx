@@ -110,6 +110,7 @@ import { StatisticsWeeklyReportNote } from "./statistics-weekly-report-note";
 import { weeklyReportReminderDue } from "../weekly-report-reminder";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { StatisticsCapacityChart } from "./statistics-capacity-chart";
+import { StatisticsPhoneChartExport } from "./statistics-share";
 import { StatisticsHero, useStatisticsLive } from "./statistics-hero";
 import type { StatisticsExport } from "./statistics-csv";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
@@ -906,6 +907,7 @@ function StatisticsSummaryView({
   if (isPhone) {
     return (
       <>
+        <StatisticsPhoneChartExport />
         <StatisticsSummaryPhone
           // Bed manager: the phone hero names its site, as the desktop eyebrow does.
           eyebrow={siteName ? `Statistics · ${siteName}` : undefined}

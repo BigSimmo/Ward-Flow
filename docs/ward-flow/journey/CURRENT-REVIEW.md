@@ -392,3 +392,11 @@ Josh approved these fixes on 6 December 2026 (D-394: K2, K5, S10, and dropping t
 | `src/components/ward-management/patients/add-patient.tsx`                 | S10: date of birth reads two-digit years as past years, like the shared date field                                                              |
 | `src/components/ward-management/movements/movement-workspace-cockpit.tsx` | L18-3: "No ward asked yet." becomes the one stage-1 name, "No ward yet."                                                                        |
 | `src/components/ward-management/board/ward-board-clinically-ready.tsx`    | Delay-reason ask (D-395): the ready-date form leaves out "Record why they are not leaving first" while the ask is showing; Josh's yes at 09:29Z |
+
+## 6 December 2026 — last friction items (D-396)
+
+Josh approved the ten friction mock-ups (D3 to D17) on 6 December 2026 (D-396), then gave his explicit yes on a decision card for this review at 14:41Z, before the journey-reviewed file ships. The changed file was compared with main `98fda6d5d`. Every cited line was mapped through the diff, and all of them only moved; no cited statement changed. Only this file had its whole-file digest refreshed:
+
+| File                                                                        | Change                                                                          |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `src/components/ward-management/referrals/referral-history-corrections.tsx` | D15: Corrections folds into one "Add correction" link until a correction exists |

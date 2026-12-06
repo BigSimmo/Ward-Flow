@@ -577,6 +577,10 @@ export function GovernancePhone({
             {selected.category !== "review" ? (
               <div className={thirdEdition.stackGap}>
                 <h3 className={thirdEdition.phoneDecisionHead}>Your review</h3>
+                {/* D14: the same one line as the desktop drawer says what each answer means. */}
+                <p className={thirdEdition.reviewHint} data-testid="ward-governance-review-hint">
+                  Reviewed means nothing more is needed. Follow-up keeps it on the list to look at again.
+                </p>
                 {history.length > 0 ? <p className={thirdEdition.quiet}>You can undo a review.</p> : null}
               </div>
             ) : (

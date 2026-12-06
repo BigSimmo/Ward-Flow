@@ -81,7 +81,7 @@ export function canShowTask(
 function PlayMark({ label }: { label?: boolean }) {
   return (
     <>
-      <span className={s.play} aria-hidden="true">
+      <span className={s.play} aria-hidden="true" title="Show me can walk you through this">
         <Play aria-hidden="true" strokeWidth={0} />
       </span>
       {label ? <span className="sr-only">Show me available</span> : null}
@@ -527,10 +527,9 @@ export function HelpTasks({
                     <span className={s.tileTitle}>{task.title}</span>
                     <span className={s.tileAction}>
                       {can ? (
-                        <>
-                          <PlayMark />
-                          Show me
-                        </>
+                        // D17 (friction challenge): the small play mark says Show me can walk this job;
+                        // words appear only where it cannot ("Read how").
+                        <PlayMark label />
                       ) : (
                         <>
                           Read how

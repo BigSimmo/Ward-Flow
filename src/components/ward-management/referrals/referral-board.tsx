@@ -774,17 +774,27 @@ export function ReferralBoard({
         })()}
         {/* v10 phone: the facts read as a two by two grid, so the needs get their own cell. */}
         {/* Hidden above the phone by CSS, so screen readers meet it only where it shows. */}
-        <div className={a.stripPhone}>
-          <dt>Bed and transport</dt>
-          <dd>
-            {(() => {
-              const summary = sender.referralFor(r);
-              if (summary === null) return "Destination details unavailable";
-              if (summary !== undefined) return "Destination details are restricted";
-              return needWords(r).join(", ") || "No bed or transport needs recorded";
-            })()}
-          </dd>
-        </div>
+        {/* D15 (friction challenge): "Bed and transport" is drawn only for a referral that asks for a bed;
+            another kind (an ED review, a community follow-up) says "Transport" when that is all it needs,
+            and draws no cell when it needs nothing. */}
+        {(() => {
+          const summary = sender.referralFor(r);
+          const asksForBed = wardArm(r) !== undefined;
+          const words = needWords(r);
+          if (summary === undefined && !asksForBed && words.length === 0) return null;
+          return (
+            <div className={a.stripPhone}>
+              <dt>{summary === undefined && !asksForBed ? "Needs" : "Bed and transport"}</dt>
+              <dd>
+                {summary === null
+                  ? "Destination details unavailable"
+                  : summary !== undefined
+                    ? "Destination details are restricted"
+                    : words.join(", ") || "No bed or transport needs recorded"}
+              </dd>
+            </div>
+          );
+        })()}
       </dl>
     </>
   );
