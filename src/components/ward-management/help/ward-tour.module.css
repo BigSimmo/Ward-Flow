@@ -7,7 +7,7 @@
 
 /* Round 3: at night the lit control needs a deeper dim than the kit's modal scrim (0.56) to stand out. */
 .layer {
-  --wf-tour-dim: light-dark(var(--wf-scrim-strong), rgba(0, 0, 0, 0.68));
+  --wf-tour-dim: var(--wf-scrim-tour);
 }
 
 .dim {
