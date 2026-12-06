@@ -276,13 +276,7 @@ export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: 
 }
 
 /** The phone sheet's notice: why the person has not left yet, as the desktop hero's line says it. */
-export function NotLeftNotice({
-  bedItem,
-  isOccupied,
-}: {
-  bedItem: BedItem | undefined;
-  isOccupied: boolean;
-}) {
+export function NotLeftNotice({ bedItem, isOccupied }: { bedItem: BedItem | undefined; isOccupied: boolean }) {
   const status = isOccupied ? stayStatus(bedItem) : null;
   if (!status) return null;
   return (
