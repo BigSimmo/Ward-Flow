@@ -31,3 +31,8 @@
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: -2px;
 }
+
+/* D11 (friction challenge): a figure's detail reads one short line at a time. */
+.subLine {
+  display: block;
+}

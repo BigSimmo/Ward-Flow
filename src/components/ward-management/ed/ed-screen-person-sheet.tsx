@@ -214,18 +214,14 @@ export function renderEdPersonSheet(
           Where their time went
         </Button>
       </section>
+      {/* D10 (friction challenge): cohort, sex and gender are one labelled line, not two rows. Sex and
+          gender stay two facts (never one read as the other), each said once. */}
       <dl className={styles.phoneSheetPairs}>
         <div>
-          <dt>Cohort</dt>
-          <dd>
-            {movement.cohort} · {movement.sex}
-          </dd>
-        </div>
-        <div>
-          <dt>Gender</dt>
-          <dd data-testid={`ward-ed-sheet-gender-${movement.id}`}>
-            {movement.gender ?? "Not yet recorded"}
-            {/* R-LEGAL-6 (D-234, Josh 14 Nov 2026): record it where it reads "Not yet recorded". */}
+          <dt>Person</dt>
+          <dd className={styles.phoneSheetWrap} data-testid={`ward-ed-sheet-gender-${movement.id}`}>
+            {movement.cohort} · Sex {movement.sex} · Gender {movement.gender ?? "not yet recorded"}
+            {/* R-LEGAL-6 (D-234, Josh 14 Nov 2026): record it where it reads "not yet recorded". */}
             {movement.gender === undefined && !movement.closure ? (
               <EdRecordGender
                 movement={movement}

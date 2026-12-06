@@ -483,7 +483,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
 
   const tabs = [
     { id: "details" as const, label: "Details" },
-    { id: "forms" as const, label: "Forms", count: packOpen > 0 ? packOpen : undefined },
+    { id: "forms" as const, label: "Forms" },
     { id: "activity" as const, label: "Activity", count: activity.length > 0 ? activity.length : undefined },
   ];
 
@@ -527,10 +527,20 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
         <button type="button" className={styles.formsLine} onClick={() => setDetailTab("forms")}>
           <StatusGlyph tone="warning" size={8} />
           <span>
-            <b>
-              {packOpen} {packOpen === 1 ? "form" : "forms"} to upload
-            </b>{" "}
-            {transport.collectedAt === undefined ? "before collection" : "still outstanding"}
+            {/* D6 (friction challenge): this banner is the one prompt (the Forms tab carries no second count).
+                After collection it reads "still to upload", not a stale warning. */}
+            {transport.collectedAt === undefined ? (
+              <>
+                <b>
+                  {packOpen} {packOpen === 1 ? "form" : "forms"} to upload
+                </b>{" "}
+                before collection
+              </>
+            ) : (
+              <b>
+                {packOpen} {packOpen === 1 ? "form" : "forms"} still to upload
+              </b>
+            )}
           </span>
           <span className={styles.formsLineGo}>View</span>
         </button>

@@ -83,6 +83,8 @@ describe("referral corrections", () => {
 
   it("lets the coordinator add one, recorded in its own name", () => {
     setup();
+    // D15: until one exists the block is one small "Add correction" link; it opens the note.
+    fireEvent.click(screen.getByTestId("ward-referral-add-correction-open"));
     fireEvent.change(screen.getByTestId("ward-referral-correction-note"), { target: { value: "Synthetic note." } });
     fireEvent.click(screen.getByTestId("ward-referral-add-correction"));
     expect(screen.getByTestId("by")).toHaveTextContent("coordinator");

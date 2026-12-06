@@ -340,15 +340,19 @@ export function EventDetail({
       footProps={{ "data-testid": "ward-governance-decision-record" }}
       foot={
         <>
-          <Button
-            variant="pri"
-            disabledReason={reviewReason}
-            reasonDisplay="tooltip"
-            onClick={() => onReview("reviewed")}
-          >
-            Reviewed
-          </Button>
+          {/* D14 (friction challenge): the two answers say what each one means, in one line. */}
+          <p className={thirdEdition.reviewHint} data-testid="ward-governance-review-hint">
+            Reviewed means nothing more is needed. Follow-up keeps it on the list to look at again.
+          </p>
           <DrawerFootRow>
+            <Button
+              variant="pri"
+              disabledReason={reviewReason}
+              reasonDisplay="tooltip"
+              onClick={() => onReview("reviewed")}
+            >
+              Reviewed
+            </Button>
             <Button
               disabledReason={reviewReason}
               reasonDisplay="tooltip"
