@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 import {
+  approveDrawerCloseTraversal,
   useDirtyStateGuard,
   navigateWithDirtyGuard,
   WARD_HISTORY_TRAVERSAL_CANCELLED,
@@ -509,6 +510,22 @@ describe("useDirtyStateGuard", () => {
     unmount();
     window.removeEventListener(WARD_HISTORY_TRAVERSAL_CANCELLED, cancelled);
   });
+  it("lets a shell drawer's own close step Back over a dirty page form, once (X loop, 7 Dec 2026)", () => {
+    window.history.replaceState({ __NA: true }, "", "/bedchart/board");
+    const index = window.history.state.__wfHistoryIndex as number;
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const goSpy = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
+    const { unmount } = renderHook(() => useDirtyStateGuard({ isDirty: true, confirmMessage: "Discard?" }));
+    approveDrawerCloseTraversal();
+    window.dispatchEvent(new PopStateEvent("popstate", { state: { __NA: true, __wfHistoryIndex: index - 1 } }));
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(goSpy).not.toHaveBeenCalled();
+    // The approval was used up: a real Back off the page still asks.
+    window.dispatchEvent(new PopStateEvent("popstate", { state: { __NA: true, __wfHistoryIndex: index - 2 } }));
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    unmount();
+  });
+
   it.each(["Discard", "Keep draft and close"])(
     "honours the referral's explicit %s before a synchronous history close",
     (choice) => {

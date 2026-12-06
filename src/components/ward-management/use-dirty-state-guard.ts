@@ -152,6 +152,21 @@ let unloadApproved = false;
 /** Set after Leave without saving, for the one repeated Back or Forward step that follows. */
 let traversalApprovedOnce = false;
 let navigationApprovedOnce = false;
+
+/**
+ * A shell drawer closing steps Back over its own history entry, which sits on top of the page the
+ * drawer opened over. That Back stays on the same page, so no form's unsaved-changes guard may undo it:
+ * an undone Back put the drawer straight back, and its X looped forever over a dirty form (Josh, 7 Dec
+ * 2026, New referral over Triage and risk). Approves that one traversal; `withdrawDrawerCloseTraversal`
+ * clears it if the Back never lands.
+ */
+export function approveDrawerCloseTraversal(): void {
+  traversalApprovedOnce = true;
+}
+
+export function withdrawDrawerCloseTraversal(): void {
+  traversalApprovedOnce = false;
+}
 /** The link a confirmed click is replaying, so every guard lets that one click through. */
 let replayingLinkClick: HTMLAnchorElement | null = null;
 

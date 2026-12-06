@@ -279,6 +279,7 @@ function TeamsIndexView({
         <PhoneBody testId="ward-statistics-teams-phone">
           <TextInput
             type="search"
+            autoComplete="off"
             icon={Search}
             boxClassName={phone.search}
             aria-label="Find a team"

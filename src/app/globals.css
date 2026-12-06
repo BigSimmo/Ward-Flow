@@ -2336,3 +2336,19 @@ svg.lucide {
   overflow-wrap: anywhere;
   min-width: 0;
 }
+
+/* Browser autofill (iOS Safari's yellow fill) must not paint a bare input inside a rounded field box
+   (Josh, 7 Dec 2026). Safari: an inset shadow in the field box's own colour (`--wf-field-fill`, set by
+   the kit's field) covers the fill. Chromium: an endless transition also holds it off. A screen that
+   wants its own autofill look (the sign-in page) still sets it. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--wf-field-fill, var(--wf-surface)) inset;
+  box-shadow: 0 0 0 1000px var(--wf-field-fill, var(--wf-surface)) inset;
+  -webkit-text-fill-color: var(--wf-ink-1);
+  caret-color: var(--wf-ink-1);
+  transition:
+    background-color 600000s 0s,
+    color 600000s 0s;
+}

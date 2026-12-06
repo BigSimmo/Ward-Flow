@@ -22,7 +22,11 @@ import { Sheet } from "@/components/wf/sheet";
 import { canRestoreFocusTo, hasOpenSheet, isTopmostSheet, popSheet, pushSheet } from "@/components/wf/sheet-focus";
 import { publishLiveClock, useIsPhone, useWfBandActive, cycleTabWithin, focusIsLost } from "@/components/wf";
 import { formatInstant } from "@/components/ward-management/ward-clock";
-import { WARD_HISTORY_TRAVERSAL_CANCELLED } from "@/components/ward-management/use-dirty-state-guard";
+import {
+  approveDrawerCloseTraversal,
+  WARD_HISTORY_TRAVERSAL_CANCELLED,
+  withdrawDrawerCloseTraversal,
+} from "@/components/ward-management/use-dirty-state-guard";
 import { waitingInEds } from "@/components/ward-management/ward-shared-figures";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { WardGlobalSearch } from "@/components/ward-management/ward-global-search-lazy";
@@ -516,11 +520,14 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
         closingViaHistoryRef.current = closing;
         setOpenPanel((current) => (current === id ? null : current));
         if (announce) announceToWardShell("Closed.");
+        // The Back stays on the page under the drawer, so a dirty form there must not undo it.
+        approveDrawerCloseTraversal();
         window.history.back();
         // A Back that never lands (the browser dropped it) must not leave the bar refusing taps.
         window.setTimeout(() => {
           if (closingViaHistoryRef.current !== closing) return;
           closingViaHistoryRef.current = null;
+          withdrawDrawerCloseTraversal();
           const queued = queuedOpenRef.current;
           queuedOpenRef.current = null;
           if (queued) popoverStepsRef.current?.open(queued);

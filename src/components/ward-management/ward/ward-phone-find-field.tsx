@@ -34,6 +34,7 @@ export function WardPhoneFindField({
     <TextInput
       ref={inputRef}
       type="search"
+      autoComplete="off"
       icon={Search}
       boxClassName={styles.box}
       aria-label="Find a bed or person on this ward"
