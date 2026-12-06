@@ -485,9 +485,11 @@ export function HandoverSignOffPanel({
       <div className={styles.signDialogBody} data-testid="ward-handover-sign-off">
         <SignOffChecks checks={checks} openActNow={openActNow} />
         {signedAt !== null ? (
-          <div className={styles.signed} data-testid="ward-handover-sign-off-visible-status" role="status">
+          <div className={styles.signed} data-testid="ward-handover-sign-off-visible-status">
             <StatusGlyph tone="success" size={9} />
-            Signed off at {formatInstantWithDay(signedAt, now)} as {signerLabel.toLowerCase()}. Recorded in History.
+            <span role="status">
+              Signed off at {formatInstantWithDay(signedAt, now)} as {signerLabel.toLowerCase()}. Recorded in History.
+            </span>
             <span className={styles.signedCounts} data-testid="ward-handover-sign-off-counts">
               {checks.filter((check) => check.done).length} of {checks.length} checks clear
             </span>
@@ -515,9 +517,11 @@ export function HandoverSignOffPanel({
       </div>
       {signedAt !== null ? (
         <div className={styles.section}>
-          <div className={styles.signed} data-testid="ward-handover-sign-off-visible-status" role="status">
+          <div className={styles.signed} data-testid="ward-handover-sign-off-visible-status">
             <StatusGlyph tone="success" size={9} />
-            Signed off at {formatInstantWithDay(signedAt, now)} as {signerLabel.toLowerCase()}. Recorded in History.
+            <span role="status">
+              Signed off at {formatInstantWithDay(signedAt, now)} as {signerLabel.toLowerCase()}. Recorded in History.
+            </span>
             <span className={styles.signedCounts} data-testid="ward-handover-sign-off-counts">
               {checks.filter((check) => check.done).length} of {checks.length} checks clear
             </span>

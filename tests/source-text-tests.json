@@ -190,6 +190,7 @@
     "tests/ward-phone-menu-scroll-fade.test.ts",
     "tests/ward-placement-action-sizes.test.ts",
     "tests/ward-policy-scope.test.ts",
+    "tests/ward-print-hero-labels.test.ts",
     "tests/ward-print-hides-overlays.test.ts",
     "tests/ward-print-page-breaks.test.ts",
     "tests/ward-print-page-foot.test.ts",

@@ -48,6 +48,7 @@ import {
 } from "../../src/components/ward-management/ward-change-reasons";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { numberedBedKindRefusal } from "@/components/ward-management/ward-bed-designation";
+import { TRANSPORT_PAPERWORK, uploadedTransportOrder } from "@/components/ward-management/ward-transport-paperwork";
 import { ABSENCE_STEPS, SUPPORT_SERVICE_TYPES } from "@/components/ward-management/ward-model";
 import { EVENT_ROLE, type WardFlowEvent } from "../../src/components/ward-management/ward-flow-events";
 import { undoStepTypeFor } from "../../src/components/ward-management/ward-undo";
@@ -3295,6 +3296,38 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
     ).toEqual([]);
     accepted.add("RECORD_TRANSPORT_CAD");
     offenders.push(...offendingFormsIn(cadAdded, `RECORD_TRANSPORT_CAD(${code})`));
+    // H-31: uploading the transport order and then recording who sighted it, which the sweep must
+    // see accepted. Branches off the booked state so the chain below is unchanged.
+    const orderUploaded = wardFlowReducer(cadAdded, {
+      type: "UPLOAD_PATIENT_FORM",
+      role: EVENT_ROLE.UPLOAD_PATIENT_FORM[0],
+      now: NOW_ANCHOR,
+      movementId: forCancel.movementId,
+      formName: `Form ${TRANSPORT_PAPERWORK.acceptedOrderCodes[0]} transport order`,
+      fileType: "PDF",
+      sizeBytes: 512,
+    });
+    const uploadedOrder = uploadedTransportOrder(
+      orderUploaded.movements.find((candidate) => candidate.id === forCancel.movementId) ?? { uploadedForms: [] },
+    );
+    expect(
+      uploadedOrder,
+      `Uploading a transport order for Form ${code} was refused: ${orderUploaded.rejections.at(-1)?.reason}`,
+    ).toBeDefined();
+    const orderSighted = wardFlowReducer(orderUploaded, {
+      type: "RECORD_ORDER_SIGHTED",
+      role: EVENT_ROLE.RECORD_ORDER_SIGHTED[0],
+      now: NOW_ANCHOR,
+      movementId: forCancel.movementId,
+      formId: uploadedOrder?.id ?? "",
+      name: "J. Citizen",
+    });
+    expect(
+      orderSighted.rejections,
+      `RECORD_ORDER_SIGHTED for Form ${code} was refused: ${orderSighted.rejections.at(-1)?.reason}`,
+    ).toEqual([]);
+    accepted.add("RECORD_ORDER_SIGHTED");
+    offenders.push(...offendingFormsIn(orderSighted, `RECORD_ORDER_SIGHTED(${code})`));
     const readyForHandover = wardFlowReducer(cadAdded, {
       type: "HANDOVER_READY",
       role: EVENT_ROLE.HANDOVER_READY[0],

@@ -12,6 +12,7 @@ import {
   holdUpReasonsFor,
 } from "@/components/ward-management/ward-change-reasons";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { WHY_NOT_LEAVING } from "@/components/ward-management/ward-why-not-leaving";
 
 /**
  * A16-06 (root cause R5; the split approved by Josh 13 Nov 2026, and the two lists signed as
@@ -63,10 +64,13 @@ describe("A16-06: a hold-up reason belongs to an occupied bed, an empty bed or e
   });
 
   it("offers only the occupied-bed reasons in the Record held-up reason dialog and the bed drawer", () => {
-    for (const file of ["board/ward-board-blocker-dialog.tsx", "ward/ward-bed-blocker-editor.tsx"]) {
-      const source = readFileSync(join(WARD_DIR, file), "utf8");
-      expect(source, file).toContain('holdUpReasonsFor("occupied")');
-      expect(source, file).not.toMatch(/BED_RELEASE_BLOCKERS\.map/);
-    }
+    const source = readFileSync(join(WARD_DIR, "board/ward-board-blocker-dialog.tsx"), "utf8");
+    expect(source).toContain('holdUpReasonsFor("occupied")');
+    expect(source).not.toMatch(/BED_RELEASE_BLOCKERS\.map/);
+    // The bed drawer now asks through the one "Why are they not leaving?" list (A2, D-392): it never
+    // offers an empty bed's hold-up for a person.
+    const drawerHoldUps = WHY_NOT_LEAVING.flatMap((choice) => (choice.blocker ? [choice.blocker] : []));
+    expect(drawerHoldUps.length).toBeGreaterThan(0);
+    for (const blocker of drawerHoldUps) expect(holdUpReasonsFor("occupied"), blocker).toContain(blocker);
   });
 });

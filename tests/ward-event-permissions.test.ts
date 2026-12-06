@@ -495,7 +495,7 @@ describe("who may raise which event", () => {
     UPLOAD_PATIENT_FORM: ["coordinator", "ed", "ward", "community", "officer"],
     // H-31 (Josh, 5 Dec 2026, mock-up): the same desks that upload the order.
     // D-392 (Josh, 6 Dec 2026): the sending ED or ward and the transport officer.
-    RECORD_ORDER_SIGHTED: ["ed", "ward", "officer"],
+    RECORD_ORDER_SIGHTED: ["ed", "ward", "officer", "coordinator"],
     // A1-5 (13 Oct 2026): ED and coordinator. WT-03 (Josh, 26 Oct 2026): also the ward, only for a
     // person admitted to its own bed (engine and scope checks).
     RECORD_LEGAL_FORM_WRITTEN: ["ed", "coordinator", "ward"],

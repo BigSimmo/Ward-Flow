@@ -1021,7 +1021,7 @@
     background: none !important;
     box-shadow: none !important;
     padding: 0 !important;
-    color: var(--wf-print-ink, #000) !important;
+    color: var(--wf-print-ink) !important;
     text-align: start !important;
   }
 
@@ -1031,7 +1031,7 @@
     white-space: normal !important;
     -webkit-line-clamp: unset !important;
     line-clamp: none !important;
-    color: var(--wf-print-ink, #000) !important;
+    color: var(--wf-print-ink) !important;
   }
 
   [data-wf-hero] [class*="statChevron"] {
