@@ -110,6 +110,7 @@
   min-height: var(--wf-h-sm);
 }
 
+/* "Sighted" hugs its label like "Add CAD number", and is the 44px touch size on a phone. */
 .mono {
   font-family: var(--wf-mono);
   font-variant-numeric: tabular-nums;

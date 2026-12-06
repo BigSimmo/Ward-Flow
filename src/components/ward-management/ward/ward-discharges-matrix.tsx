@@ -16,13 +16,6 @@ import {
 import { SuburbTeamPanel } from "./suburb-team-panel";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 
-/**
- * Owner ruling R7 (2026-09-06): the ward records one waiting-on value, the one that will take
- * longest. The flag form that used to say this is gone. The discharges list still has to say it,
- * or a single recorded value reads as the ward's only answer.
- */
-const WAITING_ON_LONGEST = "One only — the one that will take longest. A ward is often waiting on several.";
-
 interface WardDischargesMatrixProps {
   unit: Unit;
   releasesCountedToday: BedRelease[];
@@ -109,7 +102,6 @@ export function WardDischargesMatrix({
       {(subTab === "all" || subTab === "scheduled") && (
         <div className={styles.dischargeStream}>
           <div className={styles.streamHeading}>Planned today ({releasesCountedToday.length})</div>
-          <p data-testid="ward-waiting-on-longest">{WAITING_ON_LONGEST}</p>
           {releasesCountedToday.length === 0 ? (
             <p className={styles.placeholder}>None planned today.</p>
           ) : (

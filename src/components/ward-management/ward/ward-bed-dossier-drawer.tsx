@@ -254,6 +254,8 @@ export function WardBedDossierDrawer({
   const [pickInConfirm, setPickInConfirm] = useState(false);
   const historyRef = useRef<HTMLElement | null>(null);
   const [quickBlockerOpen, setQuickBlockerOpen] = useState(false);
+  // The delay-reason question is up in the picker: the ready form drops its "record why first" line.
+  const [askingWhy, setAskingWhy] = useState(false);
   const [shownBed, setShownBed] = useState(selectedBed);
   // Audit 1, Josh 20 Oct (CS-07): leaving and going to an ED each ask once before they are recorded.
   const [confirmStep, setConfirmStep] = useState<"leave" | "ed" | null>(null);
@@ -453,6 +455,7 @@ export function WardBedDossierDrawer({
       boardTools={boardTools}
       unitId={unit.id}
       groupRef={blockerSelectRef}
+      onAsking={setAskingWhy}
     />
   ) : null;
   // The picker below already shows the answer while it is open, so the summary row steps aside
@@ -932,6 +935,7 @@ export function WardBedDossierDrawer({
         admissionId={bedItem.admissionId}
         tools={boardTools}
         linkedReason={whyNotLeavingDelayReason(whyStored)}
+        askingWhy={askingWhy}
       />
     ) : null;
   const personRows = (

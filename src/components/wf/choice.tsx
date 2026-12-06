@@ -437,9 +437,25 @@ export function AppliedFilter({
 }
 
 /** Wraps chips in a labelled group. */
-export function ChipGroup({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+export function ChipGroup({
+  label,
+  labelledBy,
+  children,
+  className,
+}: {
+  label: string;
+  /** The id of a visible label; it names the group in place of `label`. */
+  labelledBy?: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div role="group" aria-label={label} className={cx(styles.chips, className)}>
+    <div
+      role="group"
+      aria-label={labelledBy ? undefined : label}
+      aria-labelledby={labelledBy}
+      className={cx(styles.chips, className)}
+    >
       {children}
     </div>
   );

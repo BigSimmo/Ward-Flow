@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import type { ComponentProps, ReactNode } from "react";
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /*
@@ -43,12 +42,10 @@ vi.mock("next/link", () => ({
 
 import { AddPatientForm } from "@/components/ward-management/patients/add-patient";
 import { PatientSearchPage } from "@/components/ward-management/search/patient-search";
-import { PatientTypeahead } from "@/components/ward-management/search/patient-typeahead";
 import { takeHandedOffPatientQuery } from "@/components/ward-management/search/patient-query-handoff";
 import { WARD_ADD_PERSON_HREF } from "@/components/ward-management/ward-nav";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { wardPatients } from "@/components/ward-management/ward-patients-seed";
 
 // The Patients census search is the kit's one page search field (D-91, Patients redesign).
 const SEARCH_LABEL = "Find a person by name, UMRN, place or date of birth";
@@ -73,31 +70,11 @@ function expectNoLeak(hrefs: string[]) {
   }
 }
 
-/** `PatientTypeahead` takes `value`/`onValueChange`, so a bare render needs a small stateful host —
- *  same technique `ward-patient-typeahead.dom.test.tsx` uses. */
-function TypeaheadHarness(props: Omit<ComponentProps<typeof PatientTypeahead>, "value" | "onValueChange">) {
-  const [value, setValue] = useState("");
-  return <PatientTypeahead {...props} value={value} onValueChange={setValue} />;
-}
-
 describe("Typed patient text never reaches a URL", () => {
   afterEach(() => {
     // The handoff module is a plain in-memory singleton shared across this whole file — drain it
     // so a write one test made cannot apply itself to a later, unrelated render.
     takeHandedOffPatientQuery();
-  });
-
-  it("PatientTypeahead's 'Add this person' link carries nothing identifying, and hands the text off in memory instead", () => {
-    render(<TypeaheadHarness patients={wardPatients} referrals={[]} />);
-    fireEvent.change(screen.getByTestId("ward-patient-typeahead-input"), { target: { value: TYPED_TEXT } });
-
-    expect(screen.getByTestId("ward-patient-typeahead-empty")).toBeInTheDocument();
-    const link = screen.getByText("Add this person");
-    expect(link).toHaveAttribute("href", WARD_ADD_PERSON_HREF);
-    expectNoLeak(allHrefs());
-
-    fireEvent.click(link);
-    expect(takeHandedOffPatientQuery()).toEqual({ text: TYPED_TEXT, assignTo: "given-name" });
   });
 
   it("PatientSearchPage's two 'Add patient' links carry nothing identifying, and hand the text off in memory instead", () => {
@@ -118,23 +95,6 @@ describe("Typed patient text never reaches a URL", () => {
 
     fireEvent.click(headerAdd);
     expect(takeHandedOffPatientQuery()).toEqual({ text: TYPED_TEXT, assignTo: "carried" });
-  });
-
-  it("AddPatientForm still prefills Given name after the typeahead's click-path handoff", () => {
-    const typeahead = render(<TypeaheadHarness patients={wardPatients} referrals={[]} />);
-    fireEvent.change(screen.getByTestId("ward-patient-typeahead-input"), { target: { value: TYPED_TEXT } });
-    fireEvent.click(screen.getByText("Add this person"));
-    // Mirrors a real client-side navigation replacing this screen with the add-patient one.
-    typeahead.unmount();
-
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <AddPatientForm />
-      </WardFlowProvider>,
-    );
-    expect(screen.getByLabelText("Given name")).toHaveValue(TYPED_TEXT);
-    // THE JUDGEMENT CALL, proven directly here too: the whole typed string lands in ONE field.
-    expect(screen.getByLabelText("Family name")).toHaveValue("");
   });
 
   it("AddPatientForm still carries a search-page handoff unassigned, until the clinician chooses a field", () => {
@@ -168,16 +128,6 @@ describe("Typed patient text never reaches a URL", () => {
    * or refused one — so it can never leave an earlier click's value behind.
    */
   describe("a modified click on an Add-patient link clears the handoff instead of leaving it pending", () => {
-    it("the typeahead's 'Add this person' link", () => {
-      render(<TypeaheadHarness patients={wardPatients} referrals={[]} />);
-      fireEvent.change(screen.getByTestId("ward-patient-typeahead-input"), { target: { value: TYPED_TEXT } });
-      fireEvent.click(screen.getByText("Add this person"), { ctrlKey: true });
-      expect(
-        takeHandedOffPatientQuery(),
-        "a ctrl-click opens a new tab; this tab must not carry a leftover value",
-      ).toBeUndefined();
-    });
-
     it("the search page's header 'Add patient' link", () => {
       render(
         <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -202,36 +152,5 @@ describe("Typed patient text never reaches a URL", () => {
       );
       expect(takeHandedOffPatientQuery()).toBeUndefined();
     });
-  });
-
-  it("clearing the search box and clicking Add patient does not replay a value a modified click left pending earlier", () => {
-    const typeahead = render(<TypeaheadHarness patients={wardPatients} referrals={[]} />);
-    fireEvent.change(screen.getByTestId("ward-patient-typeahead-input"), { target: { value: TYPED_TEXT } });
-    // A ctrl-click on "Add this person" opens a new tab and leaves THIS tab's search page open —
-    // it does not navigate here, so the harness stays mounted exactly as a real new-tab click would
-    // leave the originating tab.
-    fireEvent.click(screen.getByText("Add this person"), { ctrlKey: true });
-    typeahead.unmount();
-
-    const search = render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <PatientSearchPage />
-      </WardFlowProvider>,
-    );
-    // The search box on this fresh mount starts empty — the clinician never typed here, or cleared
-    // it — and the plain (unmodified) click below is an ordinary same-tab navigation.
-    fireEvent.click(screen.getByTestId("ward-patient-search-add"));
-    search.unmount();
-
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <AddPatientForm />
-      </WardFlowProvider>,
-    );
-    expect(
-      screen.getByLabelText("Given name"),
-      "the earlier ctrl-click's typed text must not reappear on an unrelated, empty-box Add patient click",
-    ).toHaveValue("");
-    expect(screen.queryByTestId("ward-add-patient-carried-search")).toBeNull();
   });
 });

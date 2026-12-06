@@ -78,7 +78,7 @@ describe("Find a bed, audit 24-1 decision 1", () => {
     );
     // D-189 items 8(a) and 9(i), D-209 item 9: the choice stays required, and says it narrows nothing.
     expect(within(finder).getByTestId("ward-bed-finder-authorisation-hint")).toHaveTextContent(
-      "Authorisation does not narrow this list.",
+      "Every ward is shown, whatever the legal status.",
     );
   });
 

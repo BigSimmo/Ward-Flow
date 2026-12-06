@@ -157,6 +157,12 @@ describe("the one transport booking form", () => {
     expect(screen.getByTestId(id("day", "today"))).toHaveFocus();
   });
 
+  it("keeps the Go to link out of the Tab run so the provider is the first stop (K5)", () => {
+    render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
+    const goTo = within(screen.getByTestId(id("left"))).getByRole("button", { name: /^Go to / });
+    expect(goTo).toHaveAttribute("tabindex", "-1");
+  });
+
   it("names the person once around it, says Escort, and puts Cancel before Save", () => {
     const onCancel = vi.fn();
     render(

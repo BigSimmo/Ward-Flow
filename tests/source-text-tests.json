@@ -230,7 +230,6 @@
     "tests/ward-screen-verification-lib.test.ts",
     "tests/ward-seclusion-room-targets.test.ts",
     "tests/ward-segmented-overlaps.test.ts",
-    "tests/ward-service-colors.test.ts",
     "tests/ward-settings-stepper-targets.test.ts",
     "tests/ward-shared-clock.test.ts",
     "tests/ward-shell-eager-imports.test.ts",

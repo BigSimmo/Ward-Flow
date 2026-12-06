@@ -1,0 +1,10 @@
+/* H-31 (D-395): the Sighted button hugs its label, and meets the phone tap target. */
+.sightedButton.sightedButton {
+  align-self: flex-start;
+}
+
+@media (max-width: 600px) {
+  .sightedButton.sightedButton {
+    min-height: var(--wf-touch);
+  }
+}

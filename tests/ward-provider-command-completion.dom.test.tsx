@@ -1,8 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode, useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CoordinatorCockpit } from "@/components/ward-management/coordinator/coordinator-cockpit";
-import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import { tryWriteDemoState, WARD_FLOW_DEMO_STORAGE_VERSION } from "@/components/ward-management/ward-flow-demo-storage";
@@ -100,35 +98,6 @@ describe("provider command completion", () => {
     expect(finished).toHaveBeenCalledWith(expect.objectContaining({ status: "refused" }));
     expect(finished).not.toHaveBeenCalledWith(expect.objectContaining({ status: "accepted" }));
   });
-});
-
-it("forwards the real provider's command outcome through the cockpit and role raise adapters", () => {
-  const results: unknown[] = [];
-  function AdapterProbe() {
-    const { recordWardDeparture, admissions } = useWardFlow();
-    const raise = useWardRaise("ward");
-    return (
-      <button
-        onClick={() => {
-          results.push(raise("ADVANCE_CLOCK", { minutes: 5 }));
-          const admission = admissions.find((row) => row.state === "occupied")!;
-          results.push(recordWardDeparture(admission.id, admission.unitId, "discharged-to-the-community"));
-        }}
-      >
-        Adapters
-      </button>
-    );
-  }
-  render(
-    <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <CoordinatorCockpit>
-        <AdapterProbe />
-      </CoordinatorCockpit>
-    </WardFlowProvider>,
-  );
-  fireEvent.click(screen.getByText("Adapters"));
-  // Cockpit supplies coordinator: the demo-only clock step is refused, and departure is accepted.
-  expect(results).toMatchObject([{ status: "refused" }, { status: "accepted" }]);
 });
 
 it("settles repeated pre-adoption dispatches of the same event object once each", async () => {

@@ -320,7 +320,6 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-screen-refusal-surface.dom.test.tsx`** (185 lines) — ward screen surfaces a refused action to the ward user
 - **`tests/ward-screen.dom.test.tsx`** (472 lines) — ward screen restriction notice
 - **`tests/ward-search-refusals.test.ts`** (39 lines) — what search refuses, in the standard's own words
-- **`tests/ward-service-colors.test.ts`** (75 lines) — WA Health Services Color Key & Brand Specification
 - **`tests/ward-service-scope.test.ts`** (605 lines) — unitHealthService / edHealthService — the base rule (§2: a unit or ED belongs to its site's service)
 - **`tests/ward-settings-configuration.dom.test.tsx`** (156 lines) — settings screen configuration draft
 - **`tests/ward-shortlist-road-distance.dom.test.tsx`** (104 lines) — road distance on the shortlist
@@ -596,7 +595,6 @@ first-describe wording, is the reliable part. Back to [the code map index](READM
 - **`tests/ward-patient-search.dom.test.tsx`** (1111 lines) — PatientSearchPage
 - **`tests/ward-patient-search.test.ts`** (343 lines) — searchMovements
 - **`tests/ward-patient-transport-section.dom.test.tsx`** (190 lines) — Patient Transport & Transfer Coordination section
-- **`tests/ward-patient-typeahead.dom.test.tsx`** (284 lines) — test fixtures
 - **`tests/ward-patient-typed-text-not-in-url.dom.test.tsx`** (229 lines) — Typed patient text never reaches a URL
 - **`tests/ward-register-inpatient-form-codes.test.ts`** (102 lines) — ward register MHA authorities
 

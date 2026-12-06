@@ -160,18 +160,6 @@ const DECLARED_UNREACHABLE: readonly { module: string; why: string }[] = [
     why: "audit four r10 (Josh, 28 Nov 2026): Statistics opens units from the shared browse slot (statistics-browse-slot.tsx) and no longer mounts the Open a unit card. Kept with its tests until Josh decides whether to delete it",
   },
   {
-    module: "src/components/ward-management/capacity/capacity-shift-checks.tsx",
-    why: "wave 4 redesign (D-191 item 8, Josh 13 Nov 2026): the shorter Capacity Overview keeps one rail (Held up · by tomorrow, then Forecast), so the shift checks card is no longer on the page. Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/capacity/capacity-closed-beds-review.tsx",
-    why: "wave 4 redesign (D-191 items 7 and 8, Josh 13 Nov 2026): closed beds are shown in the bed squares and the shorter Overview drops the separate review card. Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/capacity/capacity-intake-windows-card.tsx",
-    why: "wave 4 redesign (D-191 item 8, Josh 13 Nov 2026): the shorter Capacity Overview drops the intake windows card. Kept with its tests until Josh decides whether to delete it",
-  },
-  {
     module: "src/components/ward-management/ward-management-console.tsx",
     why: "the movement page renders PatientNowScreen and only imported this module for its WardMovementNotFound re-export, which pulled the movement cockpit into every movement page's first load. #1467 (5 Nov 2026) imports the not-found view directly, so WardPatientWorkspace is reached by no route, as it already was in practice. Kept with its tests until Josh decides whether to delete it",
   },
@@ -192,32 +180,12 @@ const DECLARED_UNREACHABLE: readonly { module: string; why: string }[] = [
     why: "the Help redesign round 2 (1 Nov 2026, #1242) replaced it with the one smart search and the Reference tab (ward-help-find.tsx, ward-help-reference-tabs.tsx). Kept with its tests until Josh decides whether to delete it",
   },
   {
-    module: "src/components/ward-management/search/patient-typeahead.tsx",
-    why: "the Patients redesign (31 Oct 2026, 091fed75e) replaced it in patient-search.tsx with the page's own search, and the New referral drawer (#1175) keeps its keys in its own list (audit A-4). Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/board/ward-board-toast.tsx",
-    why: "notices part A (Phase 2, 31 Oct 2026) moved every screen to the shared action-toast hooks; the wrapper is kept, with its own test, until notices part B (#1124) decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/ward/ward-page-action-toast.tsx",
-    why: "notices part A (Phase 2, 31 Oct 2026) moved every screen to the shared action-toast hooks; the wrapper is kept, with its own test, until notices part B (#1124) decides whether to delete it",
-  },
-  {
     module: "src/components/ward-management/statistics/statistics-overview-screen.tsx",
     why: "its route became a redirect on 21 Oct 2026 (D-77, change 9): Summary and Overview are one Network page, and Overview's unique cards moved to statistics-network-cards.tsx. Deleting the screen and its tests needs Josh's yes on the dead-code check",
   },
   {
     module: "src/components/ward-management/statistics/hospital-capacity-matrix.tsx",
     why: "Beds by ward, whose one route use was the Overview page; Network leaves it out because Where the pressure is already lists every ward (D-77, change 9, 21 Oct 2026). Goes with the Overview screen if Josh approves its deletion",
-  },
-  {
-    module: "src/components/ward-management/coordinator/coordinator-cockpit.tsx",
-    why: "added by #269 but unmounted on 13 Oct 2026: the coordinator page renders CoordinatorScreen; whether the cockpit returns (and forces the coordinator role) is an open owner question",
-  },
-  {
-    module: "src/components/ward-management/patients/person-by-umrn.tsx",
-    why: "a UMRN in /people/ is no longer resolved (D-39, PR #280); patient links use the person id and an unknown id gets the plain not-found",
   },
   /*
    * 🔴 **THE SECOND-EDITION CHROME — RETIRED, 2026-09-11, IN THE SAME CHANGE THAT MOUNTED THE

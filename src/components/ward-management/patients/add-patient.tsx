@@ -1014,6 +1014,7 @@ export function AddPatientForm() {
                     data-testid="ward-add-patient-date-of-birth"
                     aria-required="true"
                     className={styles.mono}
+                    twoDigitYear="past"
                     value={draft.dateOfBirth}
                     rawText={dateOfBirthText}
                     onRawTextChange={setDateOfBirthText}

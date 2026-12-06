@@ -17,6 +17,11 @@ import type { TransportBookingSubmission } from "@/components/ward-management/tr
 import type { WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/ward-cad-number";
+import {
+  transportOrderSightedWords,
+  uploadedTransportOrder,
+} from "@/components/ward-management/ward-transport-paperwork";
+import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { clockOn } from "./patient-now-records";
 import styles from "./patient-now.module.css";
 import { Ambulance } from "lucide-react";
@@ -26,6 +31,7 @@ import type { Movement, Rejection, TransportProvider } from "@/components/ward-m
 import type { PatientMode } from "./patient-mode";
 import type { RoleGate } from "@/components/ward-management/ward-role-gate";
 import dynamic from "next/dynamic";
+import { useEffect, useRef } from "react";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 
@@ -37,7 +43,71 @@ const loadBookingForm = () => import("@/components/ward-management/transport/tra
 const loadCadToFollow = () => import("@/components/ward-management/transport/transport-cad-to-follow");
 const TransportBookingForm = dynamic(withLoadRetry(() => loadBookingForm().then((m) => m.TransportBookingForm)));
 const TransportCadToFollow = dynamic(withLoadRetry(() => loadCadToFollow().then((m) => m.TransportCadToFollow)));
-preloadWhenIdle(loadBookingForm, loadCadToFollow);
+const loadOrderSighted = () => import("@/components/ward-management/transport-order-sighted");
+const TransportOrderSighted = dynamic(withLoadRetry(() => loadOrderSighted().then((m) => m.TransportOrderSighted)));
+preloadWhenIdle(loadBookingForm, loadCadToFollow, loadOrderSighted);
+
+/** Keeps "10:07 am" together: a line never breaks between the time and am or pm. */
+const keepTimes = (text: string) => text.replace(/(\d) (am|pm)\b/gu, "$1\u00a0$2");
+
+/** The transport order row: its state, and the one-tap Sighted for the sending ED or ward. */
+function TransportOrderFact({
+  movementId,
+  order,
+  now,
+  sightedWords,
+  canSight,
+  role,
+}: {
+  movementId: string;
+  order: NonNullable<ReturnType<typeof uploadedTransportOrder>>;
+  now: Parameters<typeof formatInstantWithDay>[1];
+  sightedWords: string | undefined;
+  canSight: boolean;
+  role: WardFlowRole;
+}) {
+  // The Sighted button goes once the tap is saved; focus moves to the state line that says so.
+  const stateRef = useRef<HTMLSpanElement>(null);
+  const focusState = useRef(false);
+  useEffect(() => {
+    if (focusState.current && sightedWords) {
+      stateRef.current?.focus();
+      focusState.current = false;
+    }
+  }, [sightedWords]);
+  return (
+    <div className={styles.transportFact} data-testid="ward-patient-transport-order">
+      <span className={styles.transportFactLabel}>Transport order</span>
+      <span
+        ref={stateRef}
+        role="status"
+        tabIndex={-1}
+        className={styles.transportFactValue}
+        data-testid="ward-patient-transport-order-state"
+      >
+        {sightedWords ? (
+          keepTimes(sightedWords)
+        ) : (
+          <>
+            <StatusGlyph tone="warning" size={9} />{" "}
+            {keepTimes(`Uploaded ${formatInstantWithDay(order.uploadedAt, now)}, not yet sighted`)}
+          </>
+        )}
+      </span>
+      {!sightedWords && canSight ? (
+        <TransportOrderSighted
+          movementId={movementId}
+          formId={order.id}
+          role={role}
+          testId="ward-patient-record-sighted"
+          onRecorded={() => {
+            focusState.current = true;
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
 
 /** The test ids the patient page's tests and release gate already use. */
 const PATIENT_PART_NAMES = {
@@ -114,6 +184,10 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
   // Desks-R3-10: a ward books only as the sending ward; for a person sent from ED the server
   // always refuses it, so the ward is not offered the form.
   const canBook = !(routeRole === "ward" && transportActingUnitId === undefined);
+  // H-31 (D-392): the sending ED, or the sending ward, records that it sighted the uploaded order.
+  const order = liveMovement ? uploadedTransportOrder(liveMovement) : undefined;
+  const sightedWords = order && liveMovement ? transportOrderSightedWords(liveMovement, now) : undefined;
+  const canSight = canBook && (routeRole === "ed" || routeRole === "ward") && gate("RECORD_ORDER_SIGHTED").allowed;
   return (mode === "held" || mode === "transit") && liveMovement ? (
     <section
       className={`${styles.sec} ${styles.transportSec}`}
@@ -269,6 +343,16 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
                 testId="ward-patient-cad-to-follow"
               />
             </div>
+          ) : null}
+          {order ? (
+            <TransportOrderFact
+              movementId={liveMovement.id}
+              order={order}
+              now={now}
+              sightedWords={sightedWords}
+              canSight={canSight}
+              role={routeRole}
+            />
           ) : null}
           {(liveMovement.transport?.exceptions ?? []).map((exception) => (
             <div

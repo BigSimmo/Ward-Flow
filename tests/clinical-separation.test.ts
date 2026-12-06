@@ -74,10 +74,6 @@ const ALLOWED_SCRIPT_PSYCHSIFT_LINES = new Map<string, RegExp>([
 
 const ALLOWED_HEALTH_WA_PATTERNS = new Map<string, RegExp>([
   ["src/components/ward-management/front-door/front-door-parts.tsx", /placeholder="name@health\.wa\.gov\.au"/u],
-  [
-    "src/components/ward-management/ward-service-colors.ts",
-    /sourceStylesheet:\s*"https:\/\/(?:emhs|nmhs|smhs|wacountry|cahs|www)\.health\.wa\.gov\.au\/~\/media\/DOHWA\/css\/(?:EMHS|NMHS|SMHS|WACHS|CAHS|DOH)\.css"/u,
-  ],
 ]);
 
 const PSYCHSIFT_SUPABASE_REF_PATTERN = /sjrfecxgysukkwxsowpy/i;

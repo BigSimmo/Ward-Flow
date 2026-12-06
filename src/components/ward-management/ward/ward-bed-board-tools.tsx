@@ -34,6 +34,7 @@ export function WardBedBoardTool({
   admissionId,
   tools,
   linkedReason,
+  askingWhy,
 }: {
   which: Which;
   unit: Unit;
@@ -41,6 +42,8 @@ export function WardBedBoardTool({
   tools: WardBedBoardTools;
   /** A2 / CP 23a: the reason comes from the one "Why are they not leaving?" answer, shown read-only. */
   linkedReason?: DelayedDischargeReason | null;
+  /** The picker is asking for the reason right now, so the read-only line does not say to record it first. */
+  askingWhy?: boolean;
 }) {
   const { admissions, dayZero, leaveBeds, resolvePatientIdentity } = useWardFlowSelect(
     "admissions",
@@ -104,6 +107,7 @@ export function WardBedBoardTool({
         dispatchAndReport={report}
         nameFor={nameFor}
         linkedReason={linkedReason}
+        askingWhy={askingWhy}
       />
     </div>
   );

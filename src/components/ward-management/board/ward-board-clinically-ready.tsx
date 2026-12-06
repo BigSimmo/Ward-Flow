@@ -55,6 +55,7 @@ export function ClinicallyReadyControl({
   nameFor,
   linkedReason,
   reasonLink,
+  askingWhy,
 }: {
   occupant: Occupant;
   arrivedAt: Instant | null;
@@ -71,6 +72,8 @@ export function ClinicallyReadyControl({
   linkedReason?: DelayedDischargeReason | null;
   /** Where that answer is changed, beside the read-only reason (the board links to the bed record). */
   reasonLink?: ReactNode;
+  /** The reason is being asked for beside this form, so the "record why first" line stays out. */
+  askingWhy?: boolean;
 }) {
   const recorded = occupant.clinicallyReady;
   const recordedDay = recorded ? perthIsoDay(calendarDateOf(recorded.since, dayZero)) : "";
@@ -161,7 +164,7 @@ export function ClinicallyReadyControl({
           onRawTextChange={setTyped}
         />
       </Field>
-      {linked ? (
+      {linked && reason === "" && askingWhy ? null : linked ? (
         <p className={styles.personLine} data-testid="ward-board-ready-reason-linked">
           <span className={styles.readyReasonLabel}>Why not gone</span>{" "}
           {reason !== "" ? reason : "Record why they are not leaving first."} {reasonLink}

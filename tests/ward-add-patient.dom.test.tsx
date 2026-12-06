@@ -233,6 +233,18 @@ describe("AddPatientForm", () => {
     expect(await screen.findByTestId("toast")).toHaveTextContent("Newcomer, Testable added, UM999999");
   });
 
+  // Friction S10 (D-394): the birth date reads "5/5/90" and "1990-01-01" like the shared date field.
+  it("reads a two-digit year as a past birth year and accepts a year-first date", () => {
+    renderForm();
+    const box = screen.getByLabelText("Date of birth");
+    fireEvent.change(box, { target: { value: "5/5/90" } });
+    fireEvent.blur(box);
+    expect(box).toHaveValue("05/05/1990");
+    fireEvent.change(box, { target: { value: "1990-01-01" } });
+    fireEvent.blur(box);
+    expect(box).toHaveValue("01/01/1990");
+  });
+
   // Untested-537 INV-DISPLAY-014: Add patient carries the synthetic-data footer like every other page.
   it("carries the synthetic-data footer", () => {
     renderForm();

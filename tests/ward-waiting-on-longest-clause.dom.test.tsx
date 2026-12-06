@@ -48,29 +48,13 @@ describe("the waiting-on clause on the discharges list", () => {
     expect(BED_RELEASE_WAITING_ON).toContain("Awaiting transport");
   });
 
-  it("says the recorded one is the LONGEST, so a reader does not read it as the only one", () => {
-    renderWard();
-    const hint = screen.getByTestId("ward-waiting-on-longest");
-    expect(hint).toHaveTextContent(/the one that will take longest/i);
-    expect(hint).toHaveTextContent(/often waiting on several/i);
-  });
-
-  it("declares the clause once and renders that same sentence", () => {
+  it("no longer shows the stale 'One only' hint on the discharges list (D-394)", () => {
     const source = readFileSync("src/components/ward-management/ward/ward-discharges-matrix.tsx", "utf8");
-    const declarations = source.match(/const WAITING_ON_LONGEST\b/gu) ?? [];
-    const uses = source.match(/\{WAITING_ON_LONGEST\}/gu) ?? [];
-    expect(declarations, "the clause is declared more than once, so the wording can drift").toHaveLength(1);
-    expect(uses, "the clause is declared and never shown").toHaveLength(1);
+    expect(source).not.toMatch(/WAITING_ON_LONGEST|One only/u);
 
     renderWard();
-    expect(screen.getAllByText(/the one that will take longest/i)).toHaveLength(1);
-  });
-
-  it("keeps the clause on the discharges list, not on the decisions queue", () => {
-    renderWard();
-    const hint = screen.getByTestId("ward-waiting-on-longest");
-    expect(hint.closest("#tab-out")).not.toBeNull();
-    expect(document.getElementById("tab-return")?.textContent ?? "").not.toMatch(/the one that will take longest/i);
+    expect(screen.queryByTestId("ward-waiting-on-longest")).not.toBeInTheDocument();
+    expect(screen.queryByText(/the one that will take longest/i)).not.toBeInTheDocument();
     cleanup();
   });
 });
