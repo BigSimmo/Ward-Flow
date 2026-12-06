@@ -3,7 +3,7 @@ import { useEffect } from "react";
 /** How long after a dismissal a stray click is still swallowed. */
 export const SWALLOW_CLICK_MS = 350;
 /** How near the closing control a repeat click must land to count as the same double tap. */
-export const SWALLOW_REPEAT_RADIUS_PX = 24;
+const SWALLOW_REPEAT_RADIUS_PX = 24;
 
 const INTERACTIVE = "a,button,input,select,textarea,label,summary,[role=button],[role=menuitem],[role=link],[tabindex]";
 const POPUP_TRIGGER = "[aria-haspopup],[aria-expanded]";
