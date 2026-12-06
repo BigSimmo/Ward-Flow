@@ -20,6 +20,7 @@ import {
 } from "react";
 
 import { Icon, OverlayPortal, Sheet } from "@/components/wf";
+import { swallowClickAfterPress } from "@/components/wf/sheet";
 
 import {
   NEW_CHOICES,
@@ -28,7 +29,6 @@ import {
   type NewChoice,
   type NewMenuKind,
 } from "./next-new-choices";
-import { swallowClickAfterPress } from "@/components/wf/menu";
 import { NEW_MENU_ID } from "./next-new-menu-id";
 import styles from "./next-new-menu.module.css";
 

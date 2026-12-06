@@ -10,7 +10,6 @@ import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell
 import { goToPageForShortcut, resetGoToShortcut } from "@/components/ward-management/shell/ward-goto-shortcuts";
 import { navigateWithDirtyGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
-import { swallowClickAfterPress } from "@/components/wf/menu";
 import {
   ArrowRight,
   ChevronDown,
@@ -28,7 +27,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { useIsActiveRailEntry } from "@/components/ward-management/hub/find-active-tab";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Sheet } from "@/components/wf/sheet";
+import { Sheet, swallowClickAfterPress } from "@/components/wf/sheet";
 import { Tooltip } from "@/components/wf/tooltip";
 import { InfoTip } from "@/components/wf/info-tip";
 import { NETWORK_SCOPE_WORD } from "@/components/ward-management/figures/figure-scope-words";

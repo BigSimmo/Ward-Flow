@@ -16,7 +16,9 @@ import { OverlayPortal } from "./overlay-root";
 import { cn } from "@/components/ui-primitives";
 import styles from "./sheet.module.css";
 import { handleModalKeyDown, openingFocusTarget } from "./use-modal-focus";
-import { useSwallowRepeatClickAfterClose } from "./swallow-click";
+import { swallowClickAfterPress, useSwallowRepeatClickAfterClose } from "./swallow-click";
+/** Re-exported for the shell's own popovers: they reach it through this approved, already-loaded leaf (ward-flow-seam). */
+export { swallowClickAfterPress };
 import {
   canRestoreFocusTo,
   overlayOpener,
