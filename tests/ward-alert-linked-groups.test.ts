@@ -3,7 +3,7 @@
 // stays reachable inside the item.
 import { describe, expect, it } from "vitest";
 
-import { groupLinkedAlerts, linkedRecordKey } from "@/components/ward-management/alerts/alert-linked-groups";
+import { groupLinkedAlerts, linkedRecordKey } from "@/components/ward-management/ward-alert-linked-groups";
 import { alertGroupOf, isQueueItem } from "@/components/ward-management/alerts/alerts-model";
 import { taskItems } from "@/components/ward-management/ward-act-now-items";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";

@@ -8,11 +8,11 @@ import { useState, type ReactNode } from "react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { Button, Menu, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
 
-import { alertKindOf, minutesText, shownAgeFrom } from "./alerts-model";
-import type { LinkedQueueItem } from "./alert-linked-groups";
-import type { QueueEntry } from "./alerts-queue";
+import { alertKindOf, minutesText, shownAgeFrom } from "@/components/ward-management/alerts/alerts-model";
+import type { LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
+import type { QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import { usePrinting } from "@/components/ward-management/use-printing";
-import styles from "./alerts-screen-parts.module.css";
+import styles from "@/components/ward-management/alerts/alerts-screen-parts.module.css";
 
 /**
  * The owner highlight as one menu instead of a row of chips that ran off the panel. A desk whose

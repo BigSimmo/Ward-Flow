@@ -41,6 +41,19 @@ describe("one why-not-leaving list (A2 / CP 23a, Josh 5 Dec 2026)", () => {
     expect(new Set(blockers)).toEqual(new Set(BED_RELEASE_BLOCKERS.filter((word) => word !== "Awaiting clean")));
   });
 
+  it("offers the two Discharges waiting-on words and records each as the stay's hold-up (Josh, 5 Dec 2026)", () => {
+    for (const word of ["Awaiting ward round", "Awaiting legal or Mental Health Act process"]) {
+      const choice = whyNotLeavingChoice(word)!;
+      expect(choice).toEqual({ word, barrier: null, blocker: word });
+      expect(BED_RELEASE_BLOCKERS).toContain(word);
+      expect(WHY_NOT_LEAVING_KEPT_WORD[word]).toBe(word);
+      expect(WHY_NOT_LEAVING_NOT_OFFERED[word]).toBeUndefined();
+      expect(whyNotLeavingChoicesFor({ barrier: false, blocker: true }).map((c) => c.word)).toContain(word);
+      expect(whyNotLeavingWrites(choice, { dischargeBarrier: "NDIS" }, both)).toEqual({ blocker: word, barrier: null });
+      expect(whyNotLeavingAnswer({ blockReason: word })).toEqual([word]);
+    }
+  });
+
   it("shows the kept word for a synonym, and an old value off every list as stored", () => {
     expect(whyNotLeavingAnswer({ blockReason: "Awaiting accommodation" })).toEqual(["Accommodation / Housing"]);
     expect(

@@ -4,7 +4,7 @@
 // of taking a full-width line of its own. Yours is a filter chip, so it lists the other owners.
 
 import { ownerShort, type QueueEntry } from "./alerts-queue";
-import { OwnerMenu } from "./alerts-queue-groups";
+import { OwnerMenu } from "@/components/ward-management/ward-alerts-queue-groups";
 
 export function PhoneOwnerMenu({
   owners,

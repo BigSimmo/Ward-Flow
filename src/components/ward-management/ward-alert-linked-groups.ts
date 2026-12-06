@@ -1,4 +1,8 @@
-import { admissionIdOfInboxId, movementIdOfInboxId, personIdOfInboxId } from "./alerts-model";
+import {
+  admissionIdOfInboxId,
+  movementIdOfInboxId,
+  personIdOfInboxId,
+} from "@/components/ward-management/alerts/alerts-model";
 
 /**
  * Closing-the-loop features (24 Oct 2026, package E): "Group duplicate alerts".

@@ -46,9 +46,9 @@ import {
 } from "@/components/ward-management/referrals/referral-commitments-model";
 
 import { AcceptedPullRows, type useAcceptedPull } from "./accepted-pull-rows";
-import { LinkedAlertItem } from "@/components/ward-management/alerts/alert-linked-group";
-import { groupLinkedAlerts } from "@/components/ward-management/alerts/alert-linked-groups";
-import { groupSameKind, KindGroup } from "@/components/ward-management/alerts/alerts-queue-groups";
+import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
+import { groupLinkedAlerts } from "@/components/ward-management/ward-alert-linked-groups";
+import { groupSameKind, KindGroup } from "@/components/ward-management/ward-alerts-queue-groups";
 import { HomeRow, PhoneRow } from "./home-rows";
 import styles from "./home-list.module.css";
 import { originPlace, shortPlace } from "@/components/ward-management/origin-place";

@@ -275,9 +275,7 @@ function OrderSightedDialog({
       </Field>
       <p className={styles.modalLead}>Records your desk, your name and the time on this order.</p>
       {save.error ? (
-        <p role="alert" data-testid="ward-officer-sighted-error">
-          {save.error}
-        </p>
+        <StateLine kind="error" compact title={save.error} data-testid="ward-officer-sighted-error" />
       ) : null}
     </Dialog>
   );

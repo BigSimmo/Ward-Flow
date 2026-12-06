@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 import { Link2 } from "lucide-react";
 
-import type { QueueEntry } from "./alerts-queue";
-import type { LinkedQueueItem } from "./alert-linked-groups";
-import styles from "./alert-linked-group.module.css";
+import type { QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
+import type { LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
+import styles from "./ward-alert-linked-group.module.css";
 
 /**
  * Closing-the-loop (package E): one grouped item for alerts that name the same record. See

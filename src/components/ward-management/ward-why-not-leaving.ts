@@ -53,18 +53,23 @@ export const WHY_NOT_LEAVING: readonly WhyNotLeavingChoice[] = [
   { word: "Awaiting transport", barrier: null, blocker: "Awaiting transport" },
   { word: "Awaiting receiving-service acceptance", barrier: null, blocker: "Awaiting receiving-service acceptance" },
   { word: "Funding or plan decision pending", barrier: null, blocker: "Funding or plan decision pending" },
+  // Josh, 5 Dec 2026, one picker: add both. The two Discharges waiting-on words, so that list can go read-only.
+  { word: "Awaiting ward round", barrier: null, blocker: "Awaiting ward round" },
+  {
+    word: "Awaiting legal or Mental Health Act process",
+    barrier: null,
+    blocker: "Awaiting legal or Mental Health Act process",
+  },
   { word: "Several", barrier: "Several", blocker: null },
 ];
 
 /**
  * Words on the four lists that the picker does not offer, and why. They keep their own home.
- * "Awaiting clean" is an empty bed's hold-up (D-181 item 6), not a reason a person stays. The
- * three Discharges "waiting on" words with no pair stay on that list until Josh rules (questions).
+ * "Awaiting clean" is an empty bed's hold-up (D-181 item 6), not a reason a person stays. The two
+ * Discharges "waiting on" words with no pair were added to the picker on Josh's ruling (5 Dec 2026).
  */
 export const WHY_NOT_LEAVING_NOT_OFFERED: Readonly<Record<string, string>> = {
   "Awaiting clean": "Empty bed only (D-181 item 6)",
-  "Awaiting ward round": "Discharges waiting-on only",
-  "Awaiting legal or Mental Health Act process": "Discharges waiting-on only",
   "Nothing outstanding": "The empty answer: Clear",
 };
 
@@ -84,6 +89,8 @@ export const WHY_NOT_LEAVING_KEPT_WORD: Readonly<Record<string, string>> = {
   "Awaiting transport": "Awaiting transport",
   "Awaiting receiving-service acceptance": "Awaiting receiving-service acceptance",
   "Funding or plan decision pending": "Funding or plan decision pending",
+  "Awaiting ward round": "Awaiting ward round",
+  "Awaiting legal or Mental Health Act process": "Awaiting legal or Mental Health Act process",
 };
 
 /** Every word on the four source lists, for the tests that pin the mapping. */

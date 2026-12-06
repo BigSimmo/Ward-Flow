@@ -10,8 +10,10 @@ import { typedTextOf } from "../src/components/ward-management/ward-flow-typed-t
 import { WARD_FLOW_TYPED_TEXT_EVENT_TYPES } from "../src/components/ward-management/ward-flow-persistence-classification";
 import { transportOrderFactWords } from "../src/components/ward-management/ward-transport-checks";
 import {
+  transportOrderOnFile,
   transportOrderSightedWords,
   uploadedTransportOrder,
+  uploadedTransportOrderUnsighted,
 } from "../src/components/ward-management/ward-transport-paperwork";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
@@ -50,12 +52,21 @@ describe("H-31 order sighted: the demo seed", () => {
     expect(uploadedTransportOrder(movement(seed, "WF-025"))?.id).toBe("FORM-WF-025-1");
   });
 
-  it("the crew's order fact says who sighted it in place of Recorded", () => {
+  it("the crew's order fact says who sighted it, or Uploaded, not sighted (D-392), and still passes", () => {
     const seed = seedWardFlowState();
     expect(transportOrderFactWords(movement(seed, "WF-006"), seed.units, NOW)).toBe(
       "Sighted by K. Marsh at 10:22 am · rule not signed",
     );
     expect(transportOrderFactWords(movement(seed, "WF-025"), seed.units, NOW)).toBe("Recorded · rule not signed");
+  });
+
+  it("an order known only from an unsighted upload reads Uploaded, not sighted, and still passes (D-392)", () => {
+    const seed = seedWardFlowState();
+    const uploadOnly = { ...movement(seed, "WF-025"), legalForm: undefined };
+    expect(uploadedTransportOrderUnsighted(uploadOnly)).toBe(true);
+    expect(transportOrderOnFile(uploadOnly)).toBe(true);
+    expect(transportOrderFactWords(uploadOnly, seed.units, NOW)).toMatch(/^Uploaded, not sighted/);
+    expect(uploadedTransportOrderUnsighted(movement(seed, "WF-006"))).toBe(false);
   });
 });
 
@@ -89,8 +100,9 @@ describe("H-31 order sighted: the engine", () => {
     expect(next.movements).toEqual(seed.movements);
   });
 
-  it("is open to the desks that may upload the order, and no others", () => {
-    expect(EVENT_ROLE.RECORD_ORDER_SIGHTED).toEqual(EVENT_ROLE.UPLOAD_PATIENT_FORM);
+  it("is open to the sending ED or ward and the transport officer, and no others", () => {
+    // D-392 (Josh, 6 Dec 2026): the sending ED or ward and the transport officer only.
+    expect(EVENT_ROLE.RECORD_ORDER_SIGHTED).toEqual(["ed", "ward", "officer"]);
     const seed = seedWardFlowState();
     const refused = sight(seed, { role: "executive" });
     expect(uploadedTransportOrder(movement(refused, "WF-025"))?.sighted).toBeUndefined();

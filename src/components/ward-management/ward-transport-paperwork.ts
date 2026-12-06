@@ -126,6 +126,18 @@ export function uploadedTransportOrder(movement: Pick<Movement, "uploadedForms">
 }
 
 /**
+ * D-392 (Josh, 6 Dec 2026): true when the order on file is only an upload nobody has recorded as
+ * sighted (no accepted order code is recorded). The check still passes; the words say "Uploaded, not sighted".
+ */
+export function uploadedTransportOrderUnsighted(movement: Pick<Movement, "legalForm" | "uploadedForms">): boolean {
+  const position = currentLegalPosition(movement);
+  const recorded = position.ended ? undefined : position.form?.code;
+  if (recorded !== undefined && TRANSPORT_PAPERWORK.acceptedOrderCodes.includes(recorded)) return false;
+  const order = uploadedTransportOrder(movement);
+  return order !== undefined && !order.sighted;
+}
+
+/**
  * H-31 (Josh, 5 Dec 2026): the order check in words once a person records that they sighted the
  * latest uploaded order: "Sighted by J. Citizen at 3:42 pm". Undefined while nobody has. It says who
  * and when; it does not change whether the check passes (the paperwork rule above decides that).

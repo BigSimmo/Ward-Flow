@@ -25,6 +25,7 @@ import {
   transportOrderEndedWords,
   transportOrderOnFile,
   transportOrderSightedWords,
+  uploadedTransportOrderUnsighted,
 } from "@/components/ward-management/ward-transport-paperwork";
 import {
   TRANSPORT_EXCEPTION_GAPS,
@@ -192,7 +193,13 @@ export function transportOrderFactWords(
   const onFile = transportOrderOnFile(movement);
   // H-31 (Josh, 5 Dec 2026): a sighted upload says who sighted it and when, in place of "Recorded".
   const sighted = onFile && now !== undefined ? transportOrderSightedWords(movement, now) : undefined;
-  const value = transportOrderGap(movement, units) ? "Not recorded" : onFile ? (sighted ?? "Recorded") : "Not needed";
+  // D-392 (Josh, 6 Dec 2026): an uploaded order nobody has sighted still passes, and says so.
+  const unsighted = onFile && !sighted && uploadedTransportOrderUnsighted(movement);
+  const value = transportOrderGap(movement, units)
+    ? "Not recorded"
+    : onFile
+      ? (sighted ?? (unsighted ? "Uploaded, not sighted" : "Recorded"))
+      : "Not needed";
   // D-332 item 8: a recorded order whose typed end time has passed says so, information only.
   const ended = onFile && now !== undefined ? transportOrderEndedWords(movement, now, dayZero) : undefined;
   return ended

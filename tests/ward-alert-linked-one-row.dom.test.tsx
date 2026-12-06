@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { LinkedAlertItem } from "@/components/ward-management/alerts/alert-linked-group";
+import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
 import type { QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 
 const entry = (id: string, title: string, tone: string, detail = ""): QueueEntry =>
