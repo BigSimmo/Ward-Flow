@@ -19,15 +19,16 @@ export function TransportOrderSighted({
   movementId,
   formId,
   role,
-  who,
   testId,
+  onRecorded,
 }: {
   movementId: string;
   /** The latest uploaded order's own id. */
   formId: string;
   role: WardFlowRole;
-  who: string;
   testId: string;
+  /** Called once the tap is accepted, before this button goes, so focus can move to the state line. */
+  onRecorded?: () => void;
 }) {
   const raise = useWardRaise(role);
   const save = useWardFormSave(`${movementId}:${formId}:${role}:order-sighted`);
@@ -39,12 +40,12 @@ export function TransportOrderSighted({
         size="sm"
         variant="sec"
         data-testid={testId}
-        aria-label={`Record transport order sighted for ${who}`}
+        className={styles.sightedButton}
         disabledReason={save.pending ? "Saving" : undefined}
         onClick={() =>
           save.submit(
             () => raise("RECORD_ORDER_SIGHTED", { movementId, formId, name }),
-            () => undefined,
+            () => onRecorded?.(),
           )
         }
       >

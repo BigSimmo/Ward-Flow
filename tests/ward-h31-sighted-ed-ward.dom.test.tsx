@@ -51,6 +51,18 @@ describe("H-31: Sighted on the patient's Transport sheet", () => {
       /^Sighted by ED at \d{1,2}:\d{2} (am|pm)/,
     );
     expect(screen.queryByTestId("ward-patient-record-sighted")).toBeNull();
+    const state = screen.getByTestId("ward-patient-transport-order-state");
+    expect(state).toHaveAttribute("role", "status");
+    expect(state).toHaveFocus();
+  });
+
+  it("the button is named by its visible word and the pending time stays together", async () => {
+    route.path = "/bedchart/ed/rgh-ed";
+    openSheet("WF-025");
+    const button = await screen.findByTestId("ward-patient-record-sighted");
+    expect(button).not.toHaveAttribute("aria-label");
+    expect(screen.getByRole("button", { name: "Sighted" })).toBe(button);
+    expect(screen.getByTestId("ward-patient-transport-order-state").textContent).toMatch(/\d\u00a0(am|pm)/);
   });
 
   it("an already sighted order says who and when, with no Sighted button", () => {

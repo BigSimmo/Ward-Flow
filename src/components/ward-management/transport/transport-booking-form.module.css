@@ -110,6 +110,17 @@
   min-height: var(--wf-h-sm);
 }
 
+/* "Sighted" hugs its label like "Add CAD number", and is the 44px touch size on a phone. */
+.sightedButton.sightedButton {
+  align-self: flex-start;
+}
+
+@media (max-width: 600px) {
+  .sightedButton.sightedButton {
+    min-height: var(--wf-touch);
+  }
+}
+
 .mono {
   font-family: var(--wf-mono);
   font-variant-numeric: tabular-nums;
