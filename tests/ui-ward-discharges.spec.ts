@@ -137,6 +137,12 @@ async function clickRailLink(page: Page, href: string) {
   await link.click();
 }
 
+/** Navigation tidy (D-359): All wards left More; Find holds the wards as its Wards tab. */
+async function openWardsViaFind(page: Page) {
+  await clickRailLink(page, "/bedchart/hub");
+  await page.locator('a[href="/bedchart/hub?tab=wards"]:visible').first().click();
+}
+
 async function goBackToWard(page: Page) {
   // ⚠️ **RETARGETED.** The rail's own fixed "Ward — Dabakarn" example-unit link is gone
   // from the owner-requested grouped rail (`shell/ward-rail.tsx`'s `RAIL_GROUPS`, 2026-09-13) —
@@ -144,7 +150,7 @@ async function goBackToWard(page: Page) {
   // link to any one unit. Reaching this specific ward from the rail is therefore two real clicks
   // now, through the index `ward-index.tsx` already provides for exactly this purpose
   // (`data-testid="ward-index-link-${unit.id}"`, one per ward).
-  await clickRailLink(page, "/bedchart/wards");
+  await openWardsViaFind(page);
   await expect(page.getByTestId("ward-index")).toBeVisible({ timeout: 15_000 });
   await page.getByTestId(`ward-index-link-${UNIT_ID}`).click();
   await expect(page.getByTestId("ward-unit-screen")).toBeVisible({ timeout: 15_000 });
@@ -273,7 +279,7 @@ test.describe("@mockup Ward discharges — a bed release's whole lifecycle reach
     // rerun on 27 Oct 2026.
     const unitName = seedWardFlowState().units.find((unit) => unit.id === UNIT_ID)?.name;
     expect(unitName, `fixture assumption: ${UNIT_ID} is a seeded unit`).toBeDefined();
-    await clickRailLink(page, "/bedchart/wards");
+    await openWardsViaFind(page);
     await expect(page.getByTestId("ward-index")).toBeVisible({ timeout: 15_000 });
     // The ward card's name opens its side panel. Simplification 26 Nov 2026 folded the Bed board into
     // the Ward page as its Grid view of Every bed (`/bedchart/board/<unit>` now redirects there), so

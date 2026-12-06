@@ -1643,12 +1643,6 @@
     line-height: 20px;
     letter-spacing: -0.015em;
     max-width: 100%;
-    /* Group 3 check (5 Dec 2026): a long page title wraps to a second line rather than ending in an ellipsis. */
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 
   .scopeBadgeContainer {

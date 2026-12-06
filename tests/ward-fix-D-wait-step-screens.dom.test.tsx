@@ -11,27 +11,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-// The night view's step rows are drawn from `nightEdWaits`; this lets one test mark every person at
-// Step 1 as already asked, which the seed never does. The real counting is tested in
-// `tests/ward-fix-D-wording-and-wait-step.test.ts`.
-const night = vi.hoisted(() => ({ allAskedAtStep1: false }));
-vi.mock("@/components/ward-management/night-view-figures", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/components/ward-management/night-view-figures")>();
-  return {
-    ...actual,
-    nightEdWaits: (...args: Parameters<typeof actual.nightEdWaits>) => {
-      const waits = actual.nightEdWaits(...args);
-      if (!night.allAskedAtStep1) return waits;
-      return {
-        ...waits,
-        steps: waits.steps.map((step) => (step.step === 1 ? { ...step, actionDoneCount: step.count } : step)),
-      };
-    },
-  };
-});
-
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
-import { NightViewScreen } from "@/components/ward-management/night/night-view-screen";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -39,12 +19,11 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 /**
  * Package D, 3.1 (K6, Josh 13 Nov 2026): the ED wait step reads the journey. Once the step's own
  * action is recorded (a ward asked, or accepted), the ED board shows the journey's words in place of
- * the suggested next step and offers no "Who to call"; the night view drops a step's suggestion when
- * everyone at that step already has it recorded. Thresholds and wording are unchanged. Synthetic data.
+ * the suggested next step and offers no "Who to call". (The Night view's own copy of this went with the
+ * Night view, C-03, D-375; the counting is tested in `ward-fix-D-wording-and-wait-step.test.ts`.) Thresholds and wording are unchanged. Synthetic data.
  */
 afterEach(() => {
   cleanup();
-  night.allAskedAtStep1 = false;
 });
 
 function renderEd(edId: string) {
@@ -115,29 +94,5 @@ describe("3.1 the ED board hides the prompt and the call only behind a recorded 
     // Both kinds are on the seeded boards, so neither branch passes by never being drawn.
     expect(done).toBeGreaterThan(0);
     expect(owed).toBeGreaterThan(0);
-  });
-});
-
-describe("3.1 the night view drops a step's suggestion once everyone there has it recorded", () => {
-  it("shows the suggestion while anyone at the step still needs it", () => {
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <NightViewScreen />
-      </WardFlowProvider>,
-    );
-    expect(screen.getByTestId("night-step-1")).toHaveTextContent("Next escalation step: Ask wards with a free bed");
-  });
-
-  it("hides it when every person at the step has it recorded, and keeps the count", () => {
-    night.allAskedAtStep1 = true;
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <NightViewScreen />
-      </WardFlowProvider>,
-    );
-    const step1 = screen.getByTestId("night-step-1");
-    expect(step1).not.toHaveTextContent("Next escalation step");
-    expect(within(step1).getByText(/waiting/u)).toBeInTheDocument();
-    expect(screen.getByTestId("night-step-2")).toHaveTextContent("Next escalation step");
   });
 });

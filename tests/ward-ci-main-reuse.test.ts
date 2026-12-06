@@ -116,8 +116,8 @@ function evidence(overrides: Record<string, unknown> = {}) {
 describe("main-push reuse decision", () => {
   it("reads the shard and group counts the workflow declares", () => {
     expect(counts).toEqual({
-      "unit shard": 4,
-      "legal-figure sweep": 4,
+      "unit shard": 8,
+      "legal-figure sweep": 8,
       "browser group": 2,
       coverage: 1,
       "production build": 1,
@@ -341,17 +341,17 @@ describe("main-push reuse decision", () => {
         greenJobs().filter((job) => job.name !== "Ward Flow unit shard 3"),
         counts,
       ),
-    ).toMatch(/3 of 4 unit shard/u);
+    ).toMatch(/7 of 8 unit shard/u);
     expect(
       runEvidenceGap(
         greenJobs().filter((job) => job.name !== "Ward Flow browser journeys 2"),
         counts,
       ),
     ).toMatch(/1 of 2 browser group/u);
-    // A run recorded under the old six-shard, three-group layout proves a different split: run fresh.
+    // A run recorded under a ten-shard layout proves a different split: run fresh.
     const oldLayout = [
       ...greenJobs(),
-      ...[5, 6].map((shard) =>
+      ...[9, 10].map((shard) =>
         passedJob(
           `Ward Flow unit shard ${shard}`,
           "Run reconciled unit suite shard",
@@ -359,7 +359,7 @@ describe("main-push reuse decision", () => {
         ),
       ),
     ];
-    expect(runEvidenceGap(oldLayout, counts)).toMatch(/6 of 4 unit shard/u);
+    expect(runEvidenceGap(oldLayout, counts)).toMatch(/10 of 8 unit shard/u);
     const jobs = greenJobs().map((job) =>
       job.name === "Ward Flow required" ? { ...job, conclusion: "failure" } : job,
     );

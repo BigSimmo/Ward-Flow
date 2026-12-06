@@ -183,6 +183,16 @@ type SheetRow = {
 };
 
 /**
+ * D-346 (5 Dec 2026 audit): "Tap a ward to see who is in each bed" is said only when every ward on
+ * the list has a bed list. A mixed list says which wards do, never promising a list that is not there.
+ */
+export function bedHintFor(wards: readonly { bedList?: readonly unknown[] }[]): string {
+  return wards.every((ward) => (ward.bedList?.length ?? 0) > 0)
+    ? "Tap a ward to see who is in each bed."
+    : "Tap a ward to see its counts. Wards with a bed list also show who is in each bed.";
+}
+
+/**
  * DOWNTIME PACK — a frozen snapshot of beds, the ED queue, moves under way and legal forms, for
  * paper use while the system is unavailable. The pack is frozen between takes: the shell retakes it
  * every hour and at each shift change, and "New snapshot" takes another at once. The last one is
@@ -196,16 +206,6 @@ type SheetRow = {
  * Redesign (approved by Josh, 31 Oct 2026): on screen one table shows at a time, chosen by tabs; the
  * print copy still holds all four. Service rows read as group headers and ready counts are marked green.
  */
-/**
- * D-346 (5 Dec 2026 audit): "Tap a ward to see who is in each bed" is said only when every ward on
- * the list has a bed list. A mixed list says which wards do, never promising a list that is not there.
- */
-export function bedHintFor(wards: readonly { bedList?: readonly unknown[] }[]): string {
-  return wards.every((ward) => (ward.bedList?.length ?? 0) > 0)
-    ? "Tap a ward to see who is in each bed."
-    : "Tap a ward to see its counts. Wards with a bed list also show who is in each bed.";
-}
-
 export function DowntimePackScreen() {
   const zone = useClockZoneLabel();
   const now = useWardFlowClock();
@@ -471,6 +471,8 @@ export function DowntimePackScreen() {
       eyebrow={<SrOnly>Downtime pack · synthetic data</SrOnly>}
       title={
         <>
+          {/* S7: on paper the page's own name leads, so the frozen time is not the only big line. */}
+          <span className={styles.printOnlyInline}>Downtime pack · </span>
           <span data-testid="ward-downtime-frozen">{frozenTitle}</span>
           {isPhone ? null : (
             <>

@@ -98,8 +98,9 @@ export function createPushDelivery({
     const byRole = (await schemaVersion()) >= ACCESS_COVER_MIGRATION;
     // L17-5: a desk's place can grow with no new red row network-wide (a movement moves into its
     // ward), so a role-held desk is still checked. A reset world starts a new baseline, and a sweep
-    // (the same world as `before`) cannot change any place, so neither needs the desk pass.
-    const placeMayChange = byRole && !reset && before !== world;
+    // (the same world as `before`) cannot change any place, so neither needs the desk pass. With no
+    // alert of any kind now, no desk can newly hold a row, so the paged pass is skipped as well.
+    const placeMayChange = byRole && !reset && before !== world && current.length > 0;
     if (!fresh.length && !placeMayChange) return false;
     // An item that left and came back red is announced again, as the open-tab notifier does.
     const queued = !fresh.length

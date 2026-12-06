@@ -120,9 +120,11 @@ const CLAIMS = [
     // tests/ward-capacity-mismatch-figure.dom.test.tsx; require it by name.
     // 2026-11-10: twenty-eight. D-126 (ranked lists, #1593) adds
     // tests/ward-capacity-mismatch-fit-order.test.ts; require it by name.
+    // 2026-12-05: twenty-nine. Capacity filters (D-359, #1794) add
+    // tests/ward-capacity-bed-map-filters.test.ts; require it by name.
     claim:
-      "tests/ward-capacity-* was FOURTEEN files when the plan claimed fifteen; twenty-eight now for unrelated " +
-      "reasons (D9 added one on 2026-09-12, the WF-27 controls test one on 2026-09-16, C1 service-scope on 2026-09-17, Ward capacity-confirmation form on 2026-10-01, capacity review on 2026-10-06, v10 Capacity table view on 2026-10-10, one CSS-text pin retired on 2026-10-18, scroll-performance regression on 2026-10-24, bed-map links on 2026-10-27, refresh receipt and scroll-motion regressions on 2026-11-02, two forecast-detail tests on 2026-11-04, demo world-generation on 2026-11-05, mismatch drawer figure on 2026-11-08, mismatch fit order on 2026-11-10), which does not make the plan's figure right",
+      "tests/ward-capacity-* was FOURTEEN files when the plan claimed fifteen; twenty-nine now for unrelated " +
+      "reasons (D9 added one on 2026-09-12, the WF-27 controls test one on 2026-09-16, C1 service-scope on 2026-09-17, Ward capacity-confirmation form on 2026-10-01, capacity review on 2026-10-06, v10 Capacity table view on 2026-10-10, one CSS-text pin retired on 2026-10-18, scroll-performance regression on 2026-10-24, bed-map links on 2026-10-27, refresh receipt and scroll-motion regressions on 2026-11-02, two forecast-detail tests on 2026-11-04, demo world-generation on 2026-11-05, mismatch drawer figure on 2026-11-08, mismatch fit order on 2026-11-10, bed-map filters on 2026-12-05), which does not make the plan's figure right",
     check: () => {
       const n = existsSync(p("tests"))
         ? readdirSync(p("tests")).filter((f) => f.startsWith("ward-capacity")).length
@@ -142,10 +144,11 @@ const CLAIMS = [
       const worldGeneration = existsSync(p("tests/ward-capacity-world-generation.dom.test.tsx"));
       const mismatchFigure = existsSync(p("tests/ward-capacity-mismatch-figure.dom.test.tsx"));
       const mismatchFitOrder = existsSync(p("tests/ward-capacity-mismatch-fit-order.test.ts"));
+      const bedMapFilters = existsSync(p("tests/ward-capacity-bed-map-filters.test.ts"));
       // Every half, so this cannot pass by a DIFFERENT file arriving or a named one being renamed.
       return {
         ok:
-          n === 28 &&
+          n === 29 &&
           absorbed &&
           controls &&
           serviceScope &&
@@ -160,8 +163,9 @@ const CLAIMS = [
           heatMapRoving &&
           worldGeneration &&
           mismatchFigure &&
-          mismatchFitOrder,
-        saw: `${n} files, D9 addition ${absorbed ? "present" : "ABSENT"}, WF-27 addition ${controls ? "present" : "ABSENT"}, C1 addition ${serviceScope ? "present" : "ABSENT"}, capacity-confirmation form addition ${capacityForm ? "present" : "ABSENT"}, review addition ${review ? "present" : "ABSENT"}, table-view addition ${tableView ? "present" : "ABSENT"}, scroll-performance addition ${scrollPerformance ? "present" : "ABSENT"}, bed-map links addition ${bedMapLinks ? "present" : "ABSENT"}, refresh receipt addition ${refreshSave ? "present" : "ABSENT"}, scroll-motion addition ${scrollMotion ? "present" : "ABSENT"}, day-bars focus addition ${dayBarsFocus ? "present" : "ABSENT"}, heat-map roving addition ${heatMapRoving ? "present" : "ABSENT"}, world-generation addition ${worldGeneration ? "present" : "ABSENT"}, mismatch-figure addition ${mismatchFigure ? "present" : "ABSENT"}, mismatch fit-order addition ${mismatchFitOrder ? "present" : "ABSENT"}`,
+          mismatchFitOrder &&
+          bedMapFilters,
+        saw: `${n} files, D9 addition ${absorbed ? "present" : "ABSENT"}, WF-27 addition ${controls ? "present" : "ABSENT"}, C1 addition ${serviceScope ? "present" : "ABSENT"}, capacity-confirmation form addition ${capacityForm ? "present" : "ABSENT"}, review addition ${review ? "present" : "ABSENT"}, table-view addition ${tableView ? "present" : "ABSENT"}, scroll-performance addition ${scrollPerformance ? "present" : "ABSENT"}, bed-map links addition ${bedMapLinks ? "present" : "ABSENT"}, refresh receipt addition ${refreshSave ? "present" : "ABSENT"}, scroll-motion addition ${scrollMotion ? "present" : "ABSENT"}, day-bars focus addition ${dayBarsFocus ? "present" : "ABSENT"}, heat-map roving addition ${heatMapRoving ? "present" : "ABSENT"}, world-generation addition ${worldGeneration ? "present" : "ABSENT"}, mismatch-figure addition ${mismatchFigure ? "present" : "ABSENT"}, mismatch fit-order addition ${mismatchFitOrder ? "present" : "ABSENT"}, bed-map filters addition ${bedMapFilters ? "present" : "ABSENT"}`,
       };
     },
   },

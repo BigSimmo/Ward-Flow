@@ -143,6 +143,7 @@ describe("the one Alerts switch (S7, 3 Nov 2026)", () => {
         </WardFlowProvider>
       </ToastProvider>,
     );
+    fireEvent.click(screen.getByTestId("ward-settings-jump-alerts"));
     const row = screen.getByTestId("setting-device-alerts-row");
     expect(row).toHaveTextContent("New act-now alerts on this device");
     expect(within(row).getByRole("switch", { name: "Alerts on this device" })).not.toHaveAttribute("aria-disabled");

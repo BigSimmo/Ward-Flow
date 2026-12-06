@@ -81,7 +81,7 @@ export function tourGreeting(role: TourRole): string {
 
 const PERSONA: TourTarget = { sel: '[data-testid="ward-rail-persona-trigger"]' };
 const ROLE_MENU: TourTarget = { sel: '[data-testid="ward-rail-role-menu"]' };
-const RAIL_HELP: TourTarget = { sel: '[data-testid="ward-rail-help"]' };
+const RAIL_HELP: TourTarget = { sel: '[data-testid="ward-bar-help-trigger"]' };
 const PRIMARY: TourTarget = { sel: '[data-testid="ward-bar-primary-action"]' };
 /** The screen's hero card, the first labelled section in the page's main region. */
 const HERO_SEL = "#main-content section[aria-labelledby]";

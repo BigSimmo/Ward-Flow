@@ -144,6 +144,10 @@ const rel = (path: string) => relative(ROOT, path).replaceAll("\\", "/");
  */
 const DECLARED_UNREACHABLE: readonly { module: string; why: string }[] = [
   {
+    module: "src/components/ward-management/statistics/statistics-compare-screen.tsx",
+    why: "G-01 (Josh, 5 Dec 2026, D-375): Statistics is one page with a scope picker; Compare was the Wards table sorted by one measure, so /bedchart/statistics/compare opens Browse, Wards. Kept with its tests until Josh decides whether to delete it",
+  },
+  {
     module: "src/components/ward-management/hub/hub-screen.tsx",
     why: "audit four r10 (Josh, 28 Nov 2026): /bedchart/hub now renders FindScreen (hub/find-screen.tsx), the four-tab Find page, so HubScreen is reached by no route. Kept with its tests until Josh decides whether to delete it",
   },

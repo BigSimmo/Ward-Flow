@@ -6,26 +6,21 @@ import { CoordinatorScreen } from "@/components/ward-management/coordinator/coor
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 
-describe("Home hero gives one answer with its parts (R-HOME-1)", () => {
-  it("adds up, and the act now line repeats the same Act now count", () => {
+describe("Home hero gives one answer, said once (R-HOME-1, R3 U39)", () => {
+  it("keeps the total and leaves the parts to the Act now and Referrals to decide heads", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <CoordinatorScreen />
       </WardFlowProvider>,
     );
     const answer = screen.getByTestId("hero-next-answer").textContent ?? "";
-    // Controls 1 (C003): the title keeps only the total; the parts are said once, in the lines under it.
-    const titled = /^(\d+) needs? you$/u.exec(answer);
-    expect(titled, answer).not.toBeNull();
-    const total = Number(titled![1]);
-    const detail = screen.getByTestId("hero-next-detail").textContent ?? "";
-    const actParts = /^(\d+) act now/u.exec(detail);
-    expect(actParts, detail).not.toBeNull();
-    const act = Number(actParts![1]);
-    const decideLine = screen.queryByTestId("hero-overdue-referral") ?? screen.getByTestId("hero-decide-line");
-    const decideParts = /^(\d+) to decide/u.exec(decideLine.textContent ?? "");
-    expect(decideParts, decideLine.textContent ?? "").not.toBeNull();
-    const decide = Number(decideParts![1]);
-    expect(total).toBe(act + decide);
+    // Controls 1 (C003): the title keeps only the total.
+    expect(answer).toMatch(/^\d+ needs? you$/u);
+    // R3 (5 Dec 2026): "N act now: ..." and "N to decide" repeated the list heads under the hero.
+    expect(screen.queryByTestId("hero-next-detail")).toBeNull();
+    expect(screen.queryByTestId("hero-decide-line")).toBeNull();
+    // The overdue pointer, when there is one, names one referral and never repeats a count first.
+    const overdue = screen.queryByTestId("hero-overdue-referral");
+    if (overdue) expect(overdue.textContent ?? "").toMatch(/^Oldest overdue: Tier /u);
   });
 });

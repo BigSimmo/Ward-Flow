@@ -883,7 +883,7 @@
 }
 
 /* Up to about 2700 px only the first delay cause fits under the ED waits; a 4K TV has room for all. */
-@container (min-width: 60rem) and (max-width: 170rem) {
+@container (min-width: 90rem) and (max-width: 170rem) {
   .panels[data-layout="meeting"]:has(> [data-area="brief"]) [data-fit="full"] {
     display: none;
   }
@@ -1034,15 +1034,16 @@
     row-gap: calc(var(--tv-gap) * 0.4);
   }
 
-  /* The Brief keeps its 1920 reading size (25 px lines, 20 px labels) on a smaller screen instead of
-   * shrinking with the width (group 3 check, 5 Dec 2026); the rest of the screen is tightened to pay for it. */
+  /* Laptop widths: the Brief reads at normal card body size under the card headings. The larger TV
+   * type is the 1920 layout's own rules, outside this container query (B-6, R-1). */
   .panel[data-area="brief"] dd {
-    font-size: max(calc(var(--tv-row) * 1.15), calc(var(--wf-fs-20) * 1.25));
-    line-height: 1.2;
+    font-size: calc(var(--tv-row) * 1.15);
+    line-height: 1.35;
   }
 
   .panel[data-area="brief"] dt {
-    font-size: max(var(--wf-fs-12), calc(var(--tv-row) * 0.7), var(--wf-fs-20));
+    /* 12 px floor (O-15.1): --tv-row floors at 15 px, so 0.7 × 15 px is 10.5 px without max(). */
+    font-size: max(var(--wf-fs-12), calc(var(--tv-row) * 0.7));
   }
 }
 

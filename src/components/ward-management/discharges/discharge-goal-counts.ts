@@ -27,7 +27,8 @@ export function dischargeGoalCounts(records: readonly DischargeGoalRecord[], now
     leftToday: today.length,
     leftByEleven: today.filter((r) => minuteOfDay(r.leftAt as Instant) <= LEFT_BY_MINUTE).length,
     datesConsidered: judged.length,
-    datesMet: judged.filter((r) => (r.leftAt as Instant) <= (r.expectedDischargeAt as Instant)).length,
+    // An expected date is a day, not an instant: leaving any time that day meets it.
+    datesMet: judged.filter((r) => dayOf(r.leftAt as Instant) <= dayOf(r.expectedDischargeAt as Instant)).length,
   };
 }
 

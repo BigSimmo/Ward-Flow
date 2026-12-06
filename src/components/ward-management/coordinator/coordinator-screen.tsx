@@ -88,7 +88,6 @@ import { BedsGapCard, HomePlacementDrawer, HomeReleaseSheet, MyListCard } from "
 import list from "./home-list.module.css";
 import flowStyles from "./home-flow.module.css";
 import { HomePinnedCard } from "./home-pinned-card";
-import { homeActNowParts } from "./home-act-now-words";
 import { HomeSinceBanner } from "./home-since-banner-lazy";
 import { HomeOutageCatchUp } from "./home-outage-catch-up-lazy";
 import { oldPackCounts, oldPackWords, wardsWithOldPack } from "@/components/ward-management/ward-downtime-pack-prints";
@@ -162,7 +161,7 @@ const REFUSED_MARKER_EXPLANATION =
  *   but its card names the oldest alert to place;
  * - Today's review and Alerts history sit under one "More" menu at the end of the list tabs.
  */
-/** Today's review and Night view under one "More" menu at the end of Home's list tabs. */
+/** Today's review under the "More" menu at the end of Home's list tabs (Night view went at C-03, D-375). */
 function HomeListMoreMenu({ plain = false, refused = 0 }: { plain?: boolean; refused?: number }) {
   // Optional, so Home still renders where no app router is mounted (the preview and the screen tests).
   const router = useOptionalRouter();
@@ -181,8 +180,7 @@ function HomeListMoreMenu({ plain = false, refused = 0 }: { plain?: boolean; ref
           meta: refused > 0 ? `${refused} refused` : undefined,
           onSelect: () => router?.push("/bedchart/governance?tab=review"),
         },
-        // Feature plan item 29: the overnight page, with the same figures as the day screens.
-        { id: "night", label: "Night view", onSelect: () => router?.push("/bedchart/night") },
+        // C-03 (5 Dec 2026, D-375): Night view removed; its figures are Home's, Waiting's, Capacity's and On-call's own.
         // Simplification mock-up (area 2 item 6): "Alerts history" cut; Alerts is one tap from the bell.
       ]}
       trigger={(props) => (
@@ -766,26 +764,39 @@ export function CoordinatorScreen() {
     .filter((referral) => isReferralOverdue(referral, now))
     .sort((a, b) => a.raisedAt - b.raisedAt)[0];
   const overdueCount = referralQueue.filter((referral) => isReferralOverdue(referral, now)).length;
-  // R-HOME-1: one line for the referrals to decide; it names the oldest overdue one and opens it (R-HOME-4).
-  const decideLine =
-    referralQueue.length === 0 ? null : oldestOverdue ? (
-      <button
-        type="button"
-        className={heroStyles.actLine}
-        data-testid="hero-overdue-referral"
-        onClick={() => selectReferral(oldestOverdue.id)}
-      >
-        {`${referralQueue.length} to decide, ${overdueCount} overdue: Tier ${oldestOverdue.urgency} from ${originPlace(
-          oldestOverdue,
-        )}, ${splitDuration(Math.max(0, now - oldestOverdue.raisedAt))}, target ${targetHoursText(
-          OVERDUE_AFTER_MINUTES_BY_TIER[oldestOverdue.urgency],
-        )}`}
-      </button>
-    ) : (
-      <span className={heroStyles.actLine} data-testid="hero-decide-line">{`${referralQueue.length} to decide`}</span>
-    );
-  const actParts = nextActCount > 0 ? homeActNowParts(nextActCount, toPull.length, nextScope).detail : undefined;
-  const actDetail = nextActCount > 0 ? `${nextActCount} act now${actParts ? `: ${actParts}` : ""}` : undefined;
+  // R-HOME-4: one line naming the oldest overdue referral to decide, its tier and wait, opening it.
+  // R3 navigation tidy (5 Dec 2026, U39): the hero keeps the total and Open next only. "N act now: ..."
+  // and "N to decide" were said again by the Act now and Referrals to decide heads right under the hero,
+  // so they are gone; the overdue pointer stays because it names one referral the heads do not.
+  const decideLine = oldestOverdue ? (
+    <button
+      type="button"
+      className={heroStyles.actLine}
+      data-testid="hero-overdue-referral"
+      onClick={() => selectReferral(oldestOverdue.id)}
+    >
+      <span className={heroStyles.longText}>
+        {`Oldest overdue: Tier ${oldestOverdue.urgency} from ${originPlace(oldestOverdue)}, ${splitDuration(
+          Math.max(0, now - oldestOverdue.raisedAt),
+        )}, target ${targetHoursText(OVERDUE_AFTER_MINUTES_BY_TIER[oldestOverdue.urgency])}${
+          overdueCount > 1 ? ` (${overdueCount} overdue)` : ""
+        }`}
+      </span>
+      {/* Fix round 2 (5 Dec 2026): a phone gets the same fact in words that fit, never cut mid-word. */}
+      {/* H-0187: the short site code carries its full name, as every code on Home does. */}
+      <span className={heroStyles.shortText}>
+        {`Oldest: Tier ${oldestOverdue.urgency}, `}
+        {oldestOverdue.originSiteCode ? (
+          <abbr title={originPlace(oldestOverdue)}>{oldestOverdue.originSiteCode}</abbr>
+        ) : (
+          originPlace(oldestOverdue)
+        )}
+        {`, ${splitDuration(Math.max(0, now - oldestOverdue.raisedAt))}${
+          overdueCount > 1 ? ` (${overdueCount} overdue)` : ""
+        }`}
+      </span>
+    </button>
+  ) : null;
   // Josh, 4 Nov 2026 (2i question 5): the Checking line sits under the step whenever a bed count is
   // stale or a ward is not reporting (every size since the sticky header redesign, 9 Nov 2026).
   // Batch 4 item 24 (Josh approved the drawing 11 Nov 2026, D-142): a pointer to the wards whose
@@ -805,20 +816,34 @@ export function CoordinatorScreen() {
   const packPointer =
     packWords !== "" ? (
       <Link href="/bedchart/reports/downtime" className={catchUpStyles.pointer} data-testid="home-next-old-packs">
-        {packWords}
+        <span className={heroStyles.longText}>{packWords}</span>
+        <span className={heroStyles.shortText}>
+          {packWords.replace(/downtime /gu, "").replace("never printed", "not printed")}
+        </span>
       </Link>
     ) : null;
   const checkingLine =
     bedChecks || packPointer ? (
       <span data-testid="home-next-checking">
-        Checking{nextScope}:{" "}
+        <span className={heroStyles.longText}>Checking{nextScope}: </span>
         {bedChecks ? (
           <>
-            {staleBedCounts} stale bed {staleBedCounts === 1 ? "count" : "counts"}, {wardsNotReporting}{" "}
-            {wardsNotReporting === 1 ? "ward" : "wards"} not reporting
+            <span className={heroStyles.longText}>
+              {staleBedCounts} stale bed {staleBedCounts === 1 ? "count" : "counts"}, {wardsNotReporting}{" "}
+              {wardsNotReporting === 1 ? "ward" : "wards"} not reporting
+            </span>
+            <span className={heroStyles.shortText}>
+              {[
+                staleBedCounts > 0 ? `${staleBedCounts} stale ${staleBedCounts === 1 ? "count" : "counts"}` : "",
+                wardsNotReporting > 0 ? `${wardsNotReporting} not reporting` : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
           </>
         ) : null}
-        {bedChecks && packPointer ? ", " : null}
+        <span className={heroStyles.longText}>{bedChecks && packPointer ? ", " : null}</span>
+        <span className={heroStyles.shortText}>{bedChecks && packPointer ? " · " : null}</span>
         {packPointer}
       </span>
     ) : undefined;
@@ -946,13 +971,8 @@ export function CoordinatorScreen() {
                   title={heroNext.answer}
                   titleTestId="hero-next-answer"
                   sub={
-                    actDetail || checkingLine || decideLine ? (
+                    checkingLine || decideLine ? (
                       <>
-                        {actDetail ? (
-                          <span className={heroStyles.actLine} data-testid="hero-next-detail">
-                            {actDetail}
-                          </span>
-                        ) : null}
                         {decideLine}
                         {checkingLine ? <span className={heroStyles.actLine}>{checkingLine}</span> : null}
                       </>

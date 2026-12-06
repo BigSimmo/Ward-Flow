@@ -1761,8 +1761,8 @@
       },
       {
         "path": "src/components/ward-management/patients/add-patient.tsx",
-        "line": 81,
-        "sha256": "f14b591f2abcccc2104d716bf929a177a6eb9e3b1458ef50d7fa65d708e66f1b"
+        "line": 80,
+        "sha256": "3d0736f196bc2745ee698f560061d5749fc1e6afa6dee714d19ae9278aaf8c3d"
       },
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -1861,8 +1861,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-reducer.ts",
-        "line": 1230,
-        "sha256": "6ca618dba49736f1a10ef5aea9b2ef8e35dbac5b135f055f952f5cf4190266f4"
+        "line": 1231,
+        "sha256": "58352edb377ba0cef2a833cb109e28a9d735177abd766282c5bff8f3ff8d7145"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -1892,7 +1892,7 @@
       {
         "path": "src/components/ward-management/ward-inbox-reducer.ts",
         "line": 61,
-        "sha256": "612b02aa48ac97ed8602c306ecf157885a1e478262ccd7079a53315326c3dfc0"
+        "sha256": "3ac069c4d571d7ba196d80bf6db8f763f795dca66940b57e5bad0781bef40ffc"
       },
       {
         "path": "src/components/ward-management/ward-model-leave.ts",

@@ -407,6 +407,7 @@ const REDIRECT_TARGETS: Readonly<Record<string, WardScreenId>> = {
  */
 export function screenForPath(pathname: string): ScreenAddress | undefined {
   const trimmed = pathname.split(/[?#]/)[0]?.replace(/\/+$/, "") ?? "";
+  const browse = new URLSearchParams(pathname.split("#")[0]?.split("?")[1] ?? "").get("browse");
   if (trimmed !== BASE && !trimmed.startsWith(`${BASE}/`)) return undefined;
   const parts = trimmed
     .slice(BASE.length)
@@ -475,7 +476,12 @@ export function screenForPath(pathname: string): ScreenAddress | undefined {
       if (second === "downtime") return { screen: "downtime" };
       return undefined;
     case "statistics": {
-      if (second === undefined) return { screen: "statistics" };
+      // G-01 (5 Dec 2026, D-375): `?browse=wards|eds|services|teams` is the old index address, so it keeps
+      // that address's rule (a site bed manager opens Wards only; a place desk none).
+      if (second === undefined)
+        return STATISTICS_BROWSE_SECTIONS.includes(browse ?? "")
+          ? { screen: "statistics", statisticsSection: browse! }
+          : { screen: "statistics" };
       if (second === "ward" && third !== undefined)
         return { screen: "statistics", statisticsSection: "ward", unitId: third };
       if (second === "ed" && third !== undefined) return { screen: "statistics", statisticsSection: "ed", edId: third };
@@ -489,6 +495,8 @@ export function screenForPath(pathname: string): ScreenAddress | undefined {
       return undefined;
   }
 }
+
+const STATISTICS_BROWSE_SECTIONS: readonly string[] = ["wards", "eds", "services", "teams"];
 
 /** The statistics sections a bed manager may open: its own site's wards, as counts. */
 const BED_MANAGER_STATISTICS = new Set(["overview", "weekly", "wards", "ward"]);

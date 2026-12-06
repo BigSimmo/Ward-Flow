@@ -29,15 +29,33 @@ import styles from "./form.module.css";
  *     </Field>
  */
 
-/** "31/10/2026" (or 31-10-2026, 31.10.2026, 31102026) as "2026-10-31"; null when not a real day. */
-export function parseTypedDate(text: string): string | null {
+/**
+ * "31/10/2026" (or 31-10-2026, 31.10.2026, 31102026, 2026-10-31) as "2026-10-31"; null when not a real
+ * day. Friction S10 (D-373): with `twoDigitYear: "past"` a two-digit year ("5/5/90") is the most recent
+ * such year that is not in a future year, so a birth date reads in the past ("90" is 1990, and next
+ * year's "27" is 1927). Without it a two-digit year is refused, because a date that may lie ahead
+ * (a review day, a legal-form time) cannot be guessed to be in the past.
+ */
+export function parseTypedDate(text: string, options: { twoDigitYear?: "past" } = {}): string | null {
   const trimmed = text.trim();
-  const match =
-    /^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s](\d{4})$/u.exec(trimmed) ?? /^(\d{2})(\d{2})(\d{4})$/u.exec(trimmed);
-  if (!match) return null;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
+  // S10: "1990-01-01" (year first, four digits) cannot be read two ways, so it is accepted and
+  // rewritten to DD/MM/YYYY when the person leaves the box.
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/u.exec(trimmed);
+  const match = iso
+    ? [iso[0], iso[3], iso[2], iso[1]]
+    : (/^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s](\d{4})$/u.exec(trimmed) ?? /^(\d{2})(\d{2})(\d{4})$/u.exec(trimmed));
+  const short =
+    match || options.twoDigitYear !== "past" ? null : /^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s](\d{2})$/u.exec(trimmed);
+  if (!match && !short) return null;
+  const parts = (match ?? short)!;
+  const day = Number(parts[1]);
+  const month = Number(parts[2]);
+  let year = Number(parts[3]);
+  if (short) {
+    const thisYear = new Date().getFullYear();
+    year += thisYear - (thisYear % 100); // the current century
+    if (year > thisYear) year -= 100;
+  }
   if (month < 1 || month > 12 || day < 1 || year < 1900 || year > 2999) return null;
   // A day past the month's end (31/02) would roll over; refuse it rather than move it.
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -61,8 +79,8 @@ function looksFinished(text: string): boolean {
  * the person has left the box, any unfinished text ("1/1/26", "1/1"). While typing, only a finished
  * entry counts, so "31/10" is not flagged mid-way (F-139, PR E review, 13 Nov 2026).
  */
-function dateTextWrong(text: string, left: boolean): boolean {
-  if (parseTypedDate(text) !== null) return false;
+function dateTextWrong(text: string, left: boolean, twoDigitYear?: "past"): boolean {
+  if (parseTypedDate(text, { twoDigitYear }) !== null) return false;
   return looksFinished(text) || (left && text.trim() !== "");
 }
 
@@ -75,6 +93,11 @@ export type DateFieldProps = Omit<TextInputProps, "value" | "defaultValue" | "on
    * leaves the message to the caller (a pair that draws one line for both boxes).
    */
   errorText?: ReactNode | false;
+  /**
+   * `"past"` reads "5/5/90" as the latest past year (1990), for a birth date. Leave it off for a date
+   * that may lie ahead: a two-digit year is then refused rather than guessed.
+   */
+  twoDigitYear?: "past";
   /** YYYY-MM-DD, or "" for none. */
   value: string;
   /** Called with YYYY-MM-DD when the typed text is a real day, otherwise with "". */
@@ -90,6 +113,7 @@ export function DateField({
   onValueChange,
   rawText,
   onRawTextChange,
+  twoDigitYear,
   invalid,
   placeholder = "DD/MM/YYYY",
   errorText = DATE_FIELD_ERROR,
@@ -106,9 +130,10 @@ export function DateField({
   const [lastValue, setLastValue] = useState(value);
   if (value !== lastValue) {
     setLastValue(value);
-    if (rawText === undefined && value !== (parseTypedDate(typed) ?? "")) setTyped(isoDateAsTyped(value));
+    if (rawText === undefined && value !== (parseTypedDate(typed, { twoDigitYear }) ?? ""))
+      setTyped(isoDateAsTyped(value));
   }
-  const wrong = dateTextWrong(typed, left);
+  const wrong = dateTextWrong(typed, left, twoDigitYear);
   const { errorId, line } = useControlError(wrong && errorText !== false ? errorText : null);
   return (
     <>
@@ -124,6 +149,13 @@ export function DateField({
         aria-describedby={cx(describedBy, errorId) || undefined}
         onBlur={(event) => {
           setLeft(true);
+          // S10: a day typed another way (1990-01-01) is shown the way the form writes it.
+          const parsed = parseTypedDate(typed, { twoDigitYear });
+          if (parsed !== null && isoDateAsTyped(parsed) !== typed) {
+            const written = isoDateAsTyped(parsed);
+            setTyped(written);
+            onRawTextChange?.(written);
+          }
           onBlur?.(event);
         }}
         onChange={(event) => {
@@ -131,7 +163,7 @@ export function DateField({
           setLeft(false);
           setTyped(text);
           onRawTextChange?.(text);
-          onValueChange(parseTypedDate(text) ?? "");
+          onValueChange(parseTypedDate(text, { twoDigitYear }) ?? "");
         }}
       />
       {line}

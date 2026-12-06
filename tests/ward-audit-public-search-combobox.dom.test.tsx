@@ -59,3 +59,33 @@ it("marks its '/' hint as the bar's search shortcut, so the executive bar hides 
   expect(hint).toHaveTextContent("/");
   expect(hint).toHaveAttribute("data-ward-search-shortcut");
 });
+
+// Q1 (D-373): with the "/" shortcut switched off in Settings, the hint names Ctrl K alone.
+it("leaves the '/' key out of its hint while the '/' shortcut is off", () => {
+  installMatchMediaStub(false);
+  window.localStorage.setItem("ward-flow-character-shortcuts", "off");
+  try {
+    render(
+      <WardPublicSearch
+        accessLifetime="synthetic-search"
+        canOpenHref={() => true}
+        catalogue={{
+          wards: [],
+          emergencyDepartments: [],
+          teams: [],
+          services: [],
+          catalogue: { sites: [] },
+          openableEmergencyDepartmentIds: [],
+          openableCommunityTeamIds: [],
+          openableServiceIds: [],
+        }}
+      />,
+    );
+    const kbds = [...document.querySelectorAll("kbd")].map((node) => node.textContent);
+    expect(kbds).not.toContain("/");
+    expect(kbds).toContain("Ctrl K");
+    expect(document.body.textContent).toContain("Press Ctrl K to search from anywhere.");
+  } finally {
+    window.localStorage.removeItem("ward-flow-character-shortcuts");
+  }
+});

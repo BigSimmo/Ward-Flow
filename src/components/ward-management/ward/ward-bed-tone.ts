@@ -79,6 +79,8 @@ export interface BedItem {
   stayAdmissionId?: string;
   /** On a free bed held for an accepted referral (`heldBedNumber`): the person it is held for. */
   heldFor?: string;
+  /** H-30 (5 Dec 2026): the person this bed is held for changed legal status after the pull. */
+  heldLegalChanged?: boolean;
   /** A4-24: a free bed vacated and still being made ready; not offered until someone taps Ready. */
   preparing?: boolean;
   age?: number | null;
@@ -123,7 +125,7 @@ export interface BedItem {
  * for a free bed.
  */
 export function bedGlyphTone(bed: BedItem): WfTone | null {
-  if (bed.status === "ready") return bed.preparing ? "neutral" : "success";
+  if (bed.status === "ready") return bed.preparing ? "neutral" : bed.heldLegalChanged ? "warning" : "success";
   if (bed.status === "closed") return "closed";
   // Audit A3-1 (13 Oct 2026): a missing person is act now, never a neutral "On leave".
   if (bed.status === "leave" && bed.statusText === "Absent without leave") return "danger";

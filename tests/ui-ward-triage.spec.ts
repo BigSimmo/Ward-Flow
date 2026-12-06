@@ -98,7 +98,8 @@ test.describe("@mockup triage and risk", () => {
     await expect(newButton).toHaveAttribute("aria-haspopup", "menu");
     await newButton.click();
     const menu = page.getByRole("menu", { name: "New" });
-    await expect(menu.getByRole("menuitem")).toHaveCount(2);
+    // Navigation tidy (D-359): one New menu with the same five starts on every desk that may use them.
+    await expect(menu.getByRole("menuitem")).toHaveCount(5);
     await expect(page.getByTestId("ward-new-triage")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);

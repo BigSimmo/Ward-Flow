@@ -448,10 +448,11 @@
 .effectCell {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  /* Settings redesign mock-up: the live effect reads straight after its stepper, not at the far edge. */
+  align-items: flex-start;
   gap: 2px;
   min-width: 0;
-  text-align: right;
+  text-align: left;
 }
 
 .effectLine {
@@ -659,6 +660,12 @@
   overflow: hidden;
 }
 
+.cardNote > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
 .cardNote {
   display: flex;
   align-items: center;
@@ -683,6 +690,95 @@
 
 .inlineLink:hover {
   text-decoration: underline;
+}
+
+/* About card (5 Dec 2026 fix): each place About opens is a whole-row link, as the phone New sheet's
+   rows: an accent icon tile, a title over one quiet line, and a chevron. Rows sit on the card's lines. */
+.aboutLinks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aboutLinks > li + li {
+  border-top: 1px solid var(--wf-line);
+}
+
+.aboutLinks:not(:empty) {
+  border-top: 1px solid var(--wf-line);
+}
+
+.aboutLink {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-3);
+  min-height: 3.5rem;
+  padding: 10px var(--wf-s-4);
+  color: var(--wf-ink-1);
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .aboutLink:hover {
+    background: var(--wf-hover);
+  }
+
+  .aboutLink:hover .aboutLinkChevron {
+    color: var(--wf-accent-ink);
+    transform: translateX(2px);
+  }
+}
+
+.aboutLink:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: -2px;
+}
+
+.aboutLinkTile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--wf-r-md);
+  background: var(--wf-accent-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wf-accent) 22%, transparent);
+  color: var(--wf-accent-ink);
+}
+
+.aboutLinkText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.aboutLinkTitle {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.aboutLinkSub {
+  font-size: var(--wf-fs-12);
+  line-height: 1.35;
+  color: var(--wf-ink-3);
+}
+
+.aboutLinkChevron {
+  flex: none;
+  color: var(--wf-ink-3);
+  transition:
+    color 120ms ease,
+    transform 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aboutLink,
+  .aboutLinkChevron {
+    transition: none;
+  }
 }
 
 /* One line now (Sign-in), so one full-width cell: no empty half beside it. */
@@ -1008,6 +1104,30 @@
 
 /* Row icons are bare glyphs, never in a circle. */
 .phoneAreaIcon {
+  color: currentColor;
+}
+
+/* Round 5: each area's icon sits on a soft tile, so the list reads at a glance. */
+.phoneAreaTile {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  margin-inline-end: -4px;
+  border-radius: 9px;
+  background: var(--wf-accent-tint);
+  color: var(--wf-accent-ink);
+}
+
+.tile_alerts {
+  background: color-mix(in srgb, var(--wf-warning-ink) 20%, transparent);
+  color: var(--wf-warning-ink);
+}
+
+.tile_access,
+.tile_demo,
+.tile_data {
+  background: color-mix(in srgb, var(--wf-ink-3) 18%, transparent);
   color: var(--wf-ink-2);
 }
 
@@ -1312,4 +1432,16 @@
   display: inline-flex;
   align-items: center;
   gap: var(--wf-s-2);
+}
+
+/* R3 review fix: on a short tab the disclaimer follows the content instead of sitting at the page bottom
+   with a big empty gap above it. */
+.footerFollows.footerFollows {
+  margin-block-start: var(--wf-s-4);
+  /* Fix round 2: no lone last word ("this browser.") on its own line. */
+  text-wrap: balance;
+}
+
+.footerFollows.footerFollows * {
+  text-wrap: balance;
 }

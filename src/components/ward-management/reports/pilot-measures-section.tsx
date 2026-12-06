@@ -173,6 +173,7 @@ export function usePilotFigures(measures: WeeklyPilot) {
       late: shownCount(reportCount(transport.lateCollections), transport.lateCollections),
       collections: reportCount(transport.collections),
       cancelled: reportCount(transport.cancelled),
+      legalFormExceptions: reportCount(transport.legalFormExceptions),
       travel: durationFigure(transport.collectedToArrived, "arrivals by transport"),
     },
     complete: {

@@ -56,7 +56,6 @@ import {
   EMPTY_EXTRAS,
   extrasEntered,
   ADD_PATIENT_FOLDS_ID,
-  AddPatientFold,
   FOLD_IDS,
   filledExtras,
   INDIGENOUS_STATUS_UNANSWERED,
@@ -182,9 +181,8 @@ function neededLine(draft: PatientDraft): string {
     .join(", ");
 }
 const GENDER_NOT_RECORDED = "not-recorded" as const;
-/** Nothing chosen yet: no option is selected when the form opens (Josh's rule, nothing pre-selected). */
-const GENDER_UNCHOSEN = "" as const;
-type GenderChoice = Gender | typeof GENDER_NOT_RECORDED | typeof GENDER_UNCHOSEN;
+/** D-341 (3 Dec 2026): Gender opens on "Not recorded", which saves as no gender (the key absent). */
+type GenderChoice = Gender | typeof GENDER_NOT_RECORDED;
 
 const GENDER_ITEMS: ChoiceItem<GenderChoice>[] = [
   ...GENDERS.map((gender) => ({ id: gender, label: genderLabel(gender) })),
@@ -246,8 +244,7 @@ export function AddPatientForm() {
   // Keep unfinished typing in memory too: the normalised date is empty until it is a real day.
   const [dateOfBirthText, setDateOfBirthText] = useState("");
 
-  const [genderChoice, setGenderChoice] = useState<GenderChoice>(GENDER_UNCHOSEN);
-  const [genderOpen, setGenderOpen] = useState(false);
+  const [genderChoice, setGenderChoice] = useState<GenderChoice>(GENDER_NOT_RECORDED);
   const [indigenousStatus, setIndigenousStatus] = useState<IndigenousStatusChoice>(INDIGENOUS_STATUS_UNANSWERED);
   const [sexChoice, setSexChoice] = useState<SexChoice>(SEX_UNCHOSEN);
   // RF7: suburb and the folded sections' typed details, all optional.
@@ -359,7 +356,7 @@ export function AddPatientForm() {
     draft.familyName.trim().length > 0 ||
     draft.dateOfBirth.trim().length > 0 ||
     dateOfBirthText.length > 0 ||
-    genderChoice !== GENDER_UNCHOSEN ||
+    genderChoice !== GENDER_NOT_RECORDED ||
     sexChoice !== SEX_UNCHOSEN ||
     extras.suburb.trim().length > 0;
   const moreChanged = indigenousStatus !== INDIGENOUS_STATUS_UNANSWERED || extrasEntered({ ...extras, suburb: "" });
@@ -385,7 +382,6 @@ export function AddPatientForm() {
     setDraft(snap.draft);
     setDateOfBirthText(snap.dateOfBirthText);
     setGenderChoice(snap.genderChoice);
-    setGenderOpen(snap.genderChoice !== GENDER_UNCHOSEN);
     setSexChoice(snap.sexChoice);
     setIndigenousStatus(snap.indigenousStatus);
     setExtras(snap.extras);
@@ -430,8 +426,7 @@ export function AddPatientForm() {
     lateSubmissionRef.current = null;
     setDraft(initialDraft());
     setDateOfBirthText("");
-    setGenderChoice(GENDER_UNCHOSEN);
-    setGenderOpen(false);
+    setGenderChoice(GENDER_NOT_RECORDED);
     setSexChoice(SEX_UNCHOSEN);
     setExtras(EMPTY_EXTRAS);
     setDateBoxGeneration((generation) => generation + 1);
@@ -634,7 +629,7 @@ export function AddPatientForm() {
         familyName: answered.familyName,
         dateOfBirth: answered.dateOfBirth,
         demoToday,
-        ...(genderChoice === GENDER_NOT_RECORDED || genderChoice === GENDER_UNCHOSEN ? {} : { gender: genderChoice }),
+        ...(genderChoice === GENDER_NOT_RECORDED ? {} : { gender: genderChoice }),
         ...(sexChoice === SEX_UNCHOSEN || sexChoice === "Not recorded" ? {} : { sex: sexChoice }),
         ...filledExtras(extras),
         ...(indigenousStatus === INDIGENOUS_STATUS_UNANSWERED
@@ -1043,12 +1038,13 @@ export function AddPatientForm() {
                     onChange={(event) => setDraftField("umrn")(event.target.value.replace(/\s+/g, "").toUpperCase())}
                   />
                 </Field>
-                {/* 16 Nov live walk: a row of its own, so the hint reads in full and the four
-                    choices sit on one line where the width allows. */}
-                <div className={cx(styles.choiceField, styles.spanAll)}>
+                {/* D-341 (3 Dec 2026): Sex and Gender stay two questions, side by side on a desktop
+                    and one under the other on a phone. Fable SF2: bed matching reads gender and
+                    never falls back to sex, so each hint says what the answer is for. */}
+                <div className={cx(styles.choiceField, styles.choicePair)}>
                   <div className={styles.choiceLabelRow}>
                     <span className={styles.choiceLabel}>Sex</span>
-                    <span className={styles.choiceHint}>Wards need it to accept</span>
+                    <span className={styles.choiceHint}>Used for ward acceptance</span>
                   </div>
                   <div data-testid="ward-add-patient-sex">
                     <Segmented
@@ -1060,36 +1056,22 @@ export function AddPatientForm() {
                     />
                   </div>
                 </div>
-                {/* Item 20 (30 Nov 2026 rulings, psychology audit P43): Sex and Gender stay two
-                    questions. Gender is a closed row under Sex, never required. Fable SF2: bed
-                    matching reads gender and never falls back to sex, so the row says so. */}
-                <div className={cx(styles.spanAll, styles.genderFold)}>
-                  <AddPatientFold
-                    title="Gender"
-                    holds="Used for ward matching"
-                    added={genderChoice !== GENDER_UNCHOSEN ? 1 : 0}
-                    open={genderOpen}
-                    onToggle={setGenderOpen}
-                    testId="ward-add-patient-fold-gender"
-                  >
-                    <div className={styles.choiceField}>
-                      <div className={styles.choiceLabelRow}>
-                        <span className={styles.choiceLabel} id="apGenderL">
-                          Gender
-                        </span>
-                        <span className={styles.choiceHint}>Drives bed matching</span>
-                      </div>
-                      <div data-testid="ward-add-patient-gender">
-                        <Segmented
-                          label="Gender"
-                          items={GENDER_ITEMS}
-                          value={genderChoice}
-                          onChange={setGenderChoice}
-                          className={cx(styles.segmented, styles.segmentedWrap)}
-                        />
-                      </div>
-                    </div>
-                  </AddPatientFold>
+                <div className={cx(styles.choiceField, styles.choicePair)}>
+                  <div className={styles.choiceLabelRow}>
+                    <span className={styles.choiceLabel} id="apGenderL">
+                      Gender
+                    </span>
+                    <span className={styles.choiceHint}>Used for ward matching</span>
+                  </div>
+                  <div data-testid="ward-add-patient-gender">
+                    <Segmented
+                      label="Gender"
+                      items={GENDER_ITEMS}
+                      value={genderChoice}
+                      onChange={setGenderChoice}
+                      className={cx(styles.segmented, styles.segmentedWrap)}
+                    />
+                  </div>
                 </div>
               </CardBody>
               {/* R-STRUCT-35: a quiet words-only warning, never a block. */}

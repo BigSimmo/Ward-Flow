@@ -52,6 +52,8 @@ function renderSettings() {
       </WardFlowProvider>
     </ToastProvider>,
   );
+  // R3 (5 Dec 2026): Settings has real tabs; Theme sits on Display.
+  fireEvent.click(screen.getByTestId("ward-settings-jump-display"));
 }
 
 function themeAttribute(): string | null {

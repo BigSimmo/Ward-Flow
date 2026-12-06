@@ -586,6 +586,15 @@ html .sheetTable tr.groupRow > td {
   color: var(--wf-ink-1);
 }
 
+/* H-39 (friction review U15): a step that leads with the legal mismatch warning wraps in full. */
+.next[data-wrap-full] {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+}
+
 /* v10: words neutral, the glyph before them carries the tone. */
 .next_act {
   color: var(--wf-ink-1);
@@ -1685,4 +1694,14 @@ html .sheetTable :is(th, td)[data-end] {
 
 html .sheetTable td[data-end] .two {
   align-items: flex-end;
+}
+
+/* ESC (5 Dec 2026): the escort type under the leg in the Transport cell, smaller and quieter. */
+.escortLine {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
 }

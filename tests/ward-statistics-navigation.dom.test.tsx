@@ -14,7 +14,6 @@ describe("one shared statistics navigation", () => {
     ["", "Network"],
     // D-77 (change 9): the old Overview address redirects to Network, so Network is current there too.
     ["/overview", "Network"],
-    ["/compare", "Compare"],
     ["/services", "Services"],
     ["/service/North%20Metro", "Services"],
     ["/wards", "Wards"],
@@ -32,7 +31,6 @@ describe("one shared statistics navigation", () => {
     // v6 hero track (7 Oct 2026): short labels, the four unit kinds carrying their counts.
     expect(links.map((link) => link.textContent?.replace(/\d+$/, ""))).toEqual([
       "Network",
-      "Compare",
       "Services",
       "Wards",
       "EDs",
@@ -43,7 +41,7 @@ describe("one shared statistics navigation", () => {
     const current = nav.getByRole("link", { name: new RegExp(`^${label}(\\s*\\d+)?$`) });
     expect(current).toHaveAttribute("aria-current", "page");
     // Each unit kind's tab opens its index page (Statistics A, 9 Oct 2026), from a detail page too.
-    if (suffix.includes("/ward")) expect(current).toHaveAttribute("href", "/bedchart/statistics/wards");
+    if (suffix.includes("/ward")) expect(current).toHaveAttribute("href", "/bedchart/statistics?browse=wards");
   });
 
   it.each([
@@ -58,7 +56,6 @@ describe("one shared statistics navigation", () => {
     const links = nav.getAllByRole("link");
     expect(links.map((link) => link.textContent?.replace(/\d+$/, ""))).toEqual([
       "Network",
-      "Compare",
       "Services",
       "Wards",
       "EDs",
@@ -84,9 +81,11 @@ describe("one shared statistics navigation", () => {
       "aria-haspopup",
       "menu",
     );
-    choose("Compare");
-    expect(routing.push).toHaveBeenCalledWith("/bedchart/statistics/compare");
+    // G-01 (5 Dec 2026, D-375): Compare is gone from the sections; its table is Browse, Wards.
+    expect(screen.queryByRole("menuitemradio", { name: "Compare" })).toBeNull();
+    choose("Wards");
+    expect(routing.push).toHaveBeenCalledWith("/bedchart/statistics?browse=wards");
     choose("Services");
-    expect(routing.push).toHaveBeenCalledWith("/bedchart/statistics/services");
+    expect(routing.push).toHaveBeenCalledWith("/bedchart/statistics?browse=services");
   });
 });

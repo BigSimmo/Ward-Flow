@@ -143,7 +143,7 @@
   --wf-ink-1: #e9eef3;
   --wf-ink-2: #bcc8d4;
   --wf-ink-3: #93a4b5;
-  --wf-ink-off: #8291a1; /* v10 pass 4: 5.3:1 on the dark page */
+  --wf-ink-off: #8c9bab; /* U49: 4.7:1 or better on every dark surface (was #8291a1: 4.2 on --wf-track, 4.3 on --wf-selected) */
   --wf-line-ctl: #6e7d8d;
   --wf-accent: #8cbcf0;
   --wf-accent-strong: #8cbcf0;
@@ -206,7 +206,7 @@
     --wf-ink-1: #e9eef3;
     --wf-ink-2: #bcc8d4;
     --wf-ink-3: #93a4b5;
-    --wf-ink-off: #8291a1;
+    --wf-ink-off: #8c9bab;
     --wf-line-ctl: #6e7d8d;
     --wf-accent: #8cbcf0;
     --wf-accent-strong: #8cbcf0;

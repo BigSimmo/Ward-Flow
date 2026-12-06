@@ -55,10 +55,9 @@ describe("statistics titles in the phone bar", () => {
 
   // UX review 20 Nov 2026 (pattern A): the wider bar carries the page's short name on every tab.
   it("says Statistics on every statistics tab on wider screens", () => {
+    // G-01 (D-375): Statistics is one page; Compare and the four lists are its ?browse= views.
+    expect(titleOn("/bedchart/statistics", false)).toBe("Statistics");
     expect(titleOn("/bedchart/statistics/overview", false)).toBe("Statistics");
-    expect(titleOn("/bedchart/statistics/compare", false)).toBe("Statistics");
-    expect(titleOn("/bedchart/statistics/wards", false)).toBe("Statistics");
-    expect(titleOn("/bedchart/statistics/eds", false)).toBe("Statistics");
   });
 
   it("names Today's review and Leave instead of BedChart", () => {

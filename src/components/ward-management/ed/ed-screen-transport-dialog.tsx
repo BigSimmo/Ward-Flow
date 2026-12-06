@@ -88,7 +88,11 @@ function EdTransportDialog({ row, ctx }: { row: EdBoardRowModel; ctx: EdScreenCo
   );
 }
 
-/** A lapsed hold blocks booking and saving while leaving an open draft in place. */
+/**
+ * The dialog stays open while booking is possible. A lapsed hold no longer blocks it (D-355): booking
+ * goes ahead once the person confirms the bed is still held. A journey that cannot be booked at all
+ * (diverted, already moving, no bed pulled, already booked) closes it and leaves an open draft in place.
+ */
 export function isEdTransportDialogOpen(row: Pick<EdBoardRowModel, "movement" | "transportOpen">): boolean {
   return row.transportOpen && !bookTransportBlockedReason(row.movement);
 }

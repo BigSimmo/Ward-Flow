@@ -473,6 +473,33 @@
 .mapCard {
   min-width: 0;
 }
+/* G4 (5 Dec 2026): the title block never wraps its "as at" time into the rows below; the chips
+   take their own line when they do not fit beside it, the same in filtered and unfiltered states. */
+@media (min-width: 746px) {
+  /* R1 (fix 3): a grid, not a wrapping flex row, so the head grows by one whole row: the title and
+     Find a bed on row one, the highlight chips on their own row under them (same height in the
+     filtered and unfiltered states, nothing negative or absolute). */
+  .mapCard .mapHead {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--wf-s-2) var(--wf-s-3);
+  }
+  .mapCard .mapHead > div:first-child {
+    min-width: 0;
+    white-space: nowrap;
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .mapCard .mapHead > div:nth-child(2) {
+    display: contents;
+  }
+  .mapCard .mapHead [data-testid="capacity-map-find-bed"] {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
 .mapBody {
   display: flex;
   flex-direction: column;
@@ -481,14 +508,6 @@
 .highlights {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wf-s-2);
-}
-/* Audit three #17: the highlight chips in the Bed map's head, beside Find a bed. */
-.headHighlights {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: center;
   gap: var(--wf-s-2);
 }
@@ -508,8 +527,105 @@
 .chipNoun {
   color: var(--wf-ink-3);
 }
-.mapCard .highlights {
-  padding: 0 var(--wf-s-4) var(--wf-s-2);
+/* B-4 (5 Dec 2026): the highlight chips and the Age, Bed and Gender filters share one wrapping line. */
+.mapControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2) var(--wf-s-4);
+  padding: var(--wf-s-2) var(--wf-s-4);
+  border-bottom: 1px solid var(--wf-line);
+}
+.mapControls .highlights {
+  padding: 0;
+}
+.mapFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2) var(--wf-s-2);
+  min-width: 0;
+}
+.mapFilter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-1);
+  min-width: 0;
+}
+.mapFilterLabel {
+  font-size: var(--wf-fs-12);
+  color: var(--wf-ink-3);
+}
+/* From 746px the switches sit at the chips' height, not the taller pick-one height. Phones keep the
+   kit's 40px targets (design sweep PHONE_TARGET_BASELINE). */
+.mapFilter > :not(.mapFilterLabel) > * {
+  white-space: nowrap;
+}
+@media (min-width: 746px) {
+  .mapFilter > :not(.mapFilterLabel) {
+    padding: 1px;
+  }
+  .mapFilter > :not(.mapFilterLabel) > * {
+    min-height: calc(var(--wf-h-sm) - 4px);
+    height: auto;
+    padding-inline: var(--wf-s-2);
+  }
+}
+.mapFilterHint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--wf-fs-12);
+  color: var(--wf-ink-3);
+}
+/* From 746px up the three switches take their own full line under the chips, tight enough to share it (labels hide visually below 1400px). */
+@media (min-width: 746px) {
+  .mapFilters {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: var(--wf-s-2);
+  }
+  .mapFilters .mapFilterHint,
+  .mapFilters > button {
+    flex: 0 0 auto;
+  }
+  .mapFilter {
+    gap: 2px;
+  }
+}
+/* Below 1400px the map is under 640px wide: the group names stay for screen readers (each switch
+   carries its own label) and go from the line so Age, Bed and Gender share one row. */
+@media (min-width: 746px) and (max-width: 1399px) {
+  .mapFilterLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mapFilter > :not(.mapFilterLabel) > * {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 745px) {
+  /* A phone: each switch takes its own line only when it cannot share one; its options share its width. */
+  .mapFilter {
+    flex: 1 1 auto;
+  }
+  .mapFilter > :not(.mapFilterLabel) {
+    flex: 1 1 auto;
+  }
+  .mapFilter > :not(.mapFilterLabel) > * {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 4px;
+  }
+  /* The subtitle always sits under the title on a phone, filtered or not (no jump between them). */
+  .mapCard .mapHead > div:first-child {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
 }
 /* The bed squares key sits at the top of the map (wave 4, notes item 5). */
 .mapKey {
@@ -3361,4 +3477,105 @@ button.railFoot {
 }
 .chipZero .chipN {
   font-weight: 400;
+}
+
+/* C9 mock-up (5 Dec 2026): the site bed manager's "Needs you" and "Waited longest", two cards side by
+   side above the page tabs on a tablet or desktop, one under the other on a phone. */
+.needsMe {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--wf-s-4);
+}
+@media (max-width: 900px) {
+  .needsMe {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* C-02 mock-up (5 Dec 2026): the bed map's Table view (All wards' table, on Capacity). */
+.wardTableWrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 var(--wf-s-4) var(--wf-s-4);
+}
+.wardTable {
+  width: 100%;
+  /* Measured 5 Dec 2026 (C-02, D-375): min-content 736px, max-content 910px at 1440. Below 47rem the
+     table scrolls sideways in its card rather than crushing the ward names; pinned in
+     tests/ui-ward-table-thresholds.spec.ts. */
+  min-width: 47rem;
+}
+.wardTableName {
+  text-align: start;
+  font-weight: 600;
+}
+.wardTableLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-1);
+  color: var(--wf-accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.wardTableLink:hover {
+  text-decoration: underline;
+}
+.wardTableLink:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
+.mapKeyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-2) var(--wf-s-3);
+  padding-inline-end: var(--wf-s-4);
+  border-bottom: 1px solid var(--wf-line);
+}
+.mapKeyRow .mapKey {
+  flex: 1 1 auto;
+  border-bottom: 0;
+}
+.wardTable th,
+.wardTable td {
+  white-space: nowrap;
+}
+.wardTable .wardTableName {
+  white-space: normal;
+  min-width: 9rem;
+}
+/* The last column (Open ward) keeps room on its right so the link never touches the card's edge. */
+.wardTable th:last-child,
+.wardTable td.wardTableLast {
+  padding-inline-end: var(--wf-s-4);
+}
+.wardTableNoWrap {
+  white-space: nowrap;
+}
+.wardTable th.wardTableName {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: var(--wf-fs-14);
+  color: var(--wf-ink-1);
+}
+.wardTable {
+  table-layout: auto;
+}
+.wardTable.wardTable td {
+  overflow: visible;
+  text-overflow: clip;
+  max-width: none;
+}
+/* The "being made ready" note under a Ready figure: body font, wraps within the figure's own width
+   so the table never pushes Open ward off the card (C-02, D-375). */
+.wardTablePrep {
+  margin-inline-start: auto;
+  min-width: 5.25rem;
+  max-width: 6.5rem;
+  font-family: var(--wf-font);
+  white-space: normal;
+  text-align: end;
 }

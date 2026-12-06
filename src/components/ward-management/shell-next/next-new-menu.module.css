@@ -11,13 +11,19 @@
   gap: 2px;
   width: min(340px, calc(100vw - 16px));
   box-sizing: border-box;
-  padding: var(--wf-s-1);
+  padding: var(--wf-s-1) var(--wf-s-1) var(--wf-s-2);
   border: 1px solid var(--wf-line-2);
   border-radius: var(--wf-r-lg);
-  background-color: var(--wf-glass);
-  background-image: var(--wf-sheen);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  /* R1 review fix: a solid raised surface, so the rail's labels never ghost through the menu. */
+  background-color: var(--wf-raised, var(--wf-surface));
+  /* A-1 (D-361): light has no visible sheen on a white panel, so it gets a soft top-to-bottom tint like
+     the master glass; the dark theme keeps the sheen (dark rule at the end of this file). */
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--wf-canvas) 40%, var(--wf-raised, var(--wf-surface))),
+    color-mix(in srgb, var(--wf-surface-2) 60%, var(--wf-raised, var(--wf-surface))) 50%,
+    var(--wf-raised, var(--wf-surface))
+  );
   box-shadow: var(--wf-e3);
   color: var(--wf-ink-1);
   font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
@@ -117,4 +123,8 @@
 .sheetRows .row {
   border: 1px solid var(--wf-line);
   background: var(--wf-surface);
+}
+
+:global([data-theme="dark"]) .panel {
+  background-image: var(--wf-sheen);
 }

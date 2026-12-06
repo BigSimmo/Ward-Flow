@@ -8,6 +8,7 @@ import { formatInstantWithDay, type DueSoonThresholds, type Instant } from "@/co
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import type { LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
+import { LEGAL_MISMATCH_WARNING } from "@/components/ward-management/ward-stay-legal";
 import {
   dueParts,
   destinationText,
@@ -226,7 +227,12 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
     cell: (row, ctx) => {
       const step = nextStep(row, ctx.now, ctx.cutoff, ctx.readyBeds, ctx.face);
       return (
-        <span className={`${styles.next} ${styles[`next_${step.tone}`]}`} title={step.text}>
+        <span
+          className={`${styles.next} ${styles[`next_${step.tone}`]}`}
+          title={step.text}
+          // H-39 (U15): the legal mismatch warning is read in full, so it is never cut to two lines.
+          data-wrap-full={step.text.includes(LEGAL_MISMATCH_WARNING) ? "true" : undefined}
+        >
           {step.tone === "act" || step.tone === "due" ? (
             <>
               <StatusGlyph tone={step.tone === "act" ? "danger" : "warning"} size={8} />{" "}
@@ -254,7 +260,10 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
     cell: (row) =>
       row.transport ? (
         <span className={styles.trunc}>
-          {row.transport.leg ?? "Booked"}, {handoverEscortWords(row.transport)}
+          {row.transport.leg ?? "Booked"}
+          {/* ESC (5 Dec 2026): the escort, with its type, on its own smaller line, so a narrow column never
+              wraps mid-phrase. Same words as the detail panel and the Movements cockpit. */}
+          <span className={styles.escortLine}>{handoverEscortWords(row.transport)}</span>
         </span>
       ) : (
         <span className={styles.off}>Not booked</span>

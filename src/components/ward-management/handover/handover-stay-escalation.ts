@@ -11,7 +11,7 @@ import type { useUndoableStep } from "@/components/ward-management/use-undoable-
 type RunStep = ReturnType<typeof useUndoableStep>["run"];
 
 /**
- * The Long stays list's "escalated to" button: records MARK_STAY_ESCALATED with an Undo toast. Only a
+ * The Long stays list's "escalated to" button: records MARK_STAY_ESCALATED and confirms with a plain toast (the step has no Undo). Only a
  * role the event allows is given a handler at all, so the list shows no button to anyone else.
  */
 export function stayEscalationHandler(

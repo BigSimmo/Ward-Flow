@@ -434,13 +434,14 @@ jobs:
     needs: [plan, reuse, static]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.unit == 'true' && needs.reuse.outputs.unit_verified != 'true' && github.event.pull_request.draft != true && needs.static.result == 'success' }}
     runs-on: ubuntu-24.04
-    # 30, not 20 (10 Nov 2026): shards now take 15-20 minutes, and runs near the old limit were
-    # cancelled with 0 failures. A fifth shard would rename required checks and coverage blobs.
+    # 30, not 20 (10 Nov 2026): shards took 15-20 minutes, and runs near the old limit were
+    # cancelled with 0 failures. Eight shards, not four (Josh, 5 Dec 2026): the unit shards were the
+    # whole critical path. Only Ward Flow required is a required check, so shard names may change.
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -485,7 +486,7 @@ jobs:
         id: shard
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.timings.outcome == 'success' }}
         env:
-          WARD_GATE_SHARD: ${{ matrix.shard }}/4
+          WARD_GATE_SHARD: ${{ matrix.shard }}/8
           WARD_UNIT_DURATIONS_FILE: ${{ runner.temp }}/ward-unit-durations/unit-durations.json
           # A pull request that changes nothing the legal-figure sweep runs leaves it out (Josh,
           # 27 October 2026); only an explicit "false" from the plan does, so main always runs it.
@@ -981,7 +982,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           WARD_SHARD_BLOBS: ${{ runner.temp }}/ward-shard-blobs
-          WARD_SHARD_COUNT: "4"
+          WARD_SHARD_COUNT: "8"
         run: |
           for shard in $(seq 1 "$WARD_SHARD_COUNT"); do
             ls "$WARD_SHARD_BLOBS"/blob-shard-"$shard"-of-"$WARD_SHARD_COUNT"-batch-*.json

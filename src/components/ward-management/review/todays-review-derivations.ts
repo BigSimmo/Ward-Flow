@@ -70,17 +70,22 @@ function isReviewed(event: AuditEvent, reviews: readonly AuditReview[]): boolean
  * R21 (1 Dec audit): an override taken back with Undo is no longer an override to review. The undo's
  * own line names the action it took back and the decision time, on the same record as the override.
  */
-function undoneOverride(event: AuditEvent, auditEvents: readonly AuditEvent[]): boolean {
-  if (event.category !== "override") return false;
-  const subject = JSON.stringify(event.subject);
-  return auditEvents.some(
-    (other) =>
-      other.category === "undo" &&
-      other.outcome === "accepted" &&
-      other.generation === event.generation &&
-      other.details.undoneAction === event.action &&
-      other.details.decidedAt === event.at &&
-      JSON.stringify(other.subject) === subject,
+function undoKey(generation: AuditEvent["generation"], action: unknown, decidedAt: unknown, subject: unknown): string {
+  return JSON.stringify([generation, action, decidedAt, subject]);
+}
+
+/** One pass over the audit log: the keys of every accepted undo, so each override is a set lookup. */
+function undoKeysOf(auditEvents: readonly AuditEvent[]): ReadonlySet<string> {
+  const keys = new Set<string>();
+  for (const other of auditEvents)
+    if (other.category === "undo" && other.outcome === "accepted")
+      keys.add(undoKey(other.generation, other.details.undoneAction, other.details.decidedAt, other.subject));
+  return keys;
+}
+
+function undoneOverride(event: AuditEvent, undoKeys: ReadonlySet<string>): boolean {
+  return (
+    event.category === "override" && undoKeys.has(undoKey(event.generation, event.action, event.at, event.subject))
   );
 }
 
@@ -95,6 +100,7 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
     byUnit.set(entry.decline.unitId, list);
   }
 
+  const undoKeys = undoKeysOf(input.auditEvents);
   const overridesToday = input.auditEvents.filter(
     (event) => event.category === "override" && event.generation === input.generation && isToday(event.at, now),
   );
@@ -119,7 +125,7 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
       at: event.at as Instant,
       event,
       reviewed: isReviewed(event, input.auditReviews),
-      undone: undoneOverride(event, input.auditEvents),
+      undone: undoneOverride(event, undoKeys),
     });
   }
   for (const rejection of stoppedToday) {
@@ -133,7 +139,7 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
 
   const todos: ReviewTodo[] = [];
   for (const event of [...overridesToday].sort((a, b) => (b.at ?? 0) - (a.at ?? 0))) {
-    if (undoneOverride(event, input.auditEvents)) continue;
+    if (undoneOverride(event, undoKeys)) continue;
     todos.push({
       kind: "override",
       id: `todo-override-${event.id}`,

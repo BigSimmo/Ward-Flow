@@ -36,7 +36,7 @@ import {
 import { COLOUR_LEGEND } from "@/components/ward-management/help/ward-help-legend";
 import { DESK_GUIDES, SAVED_OR_NOT, WHEN_IT_IS_DOWN } from "@/components/ward-management/help/ward-help-guide";
 import { WF_PHONE_QUERY } from "@/components/wf/use-is-phone";
-import { WardHelpLink } from "@/components/ward-management/help/ward-help-link";
+import { WardBarHelpButton } from "@/components/ward-management/shell-next/next-bar-help";
 import { WardHelpSheet } from "@/components/ward-management/help/ward-help-sheet";
 import { WHATS_NEW } from "@/components/ward-management/help/ward-whats-new";
 import {
@@ -53,8 +53,6 @@ import type { HelpView } from "@/components/ward-management/help/ward-help-event
 import { railEntries } from "@/components/ward-management/shell/ward-rail-entries";
 import { endWardFlowBrowserSession } from "@/components/ward-management/ward-browser-data";
 import { siteDirectory } from "@/components/ward-management/ward-sites";
-
-const classes = { button: "b", glyph: "g", text: "t", line: "l", label: "x" };
 
 beforeEach(() => {
   route.pathname = "/bedchart/movements";
@@ -255,14 +253,14 @@ describe("help sheet", () => {
   });
 });
 
-describe("rail Help row", () => {
+describe("header Help button", () => {
   it("says New until the tour is seen, and always opens How do I…, never the tour (Josh, 31 Oct 2026)", async () => {
     const opened: string[] = [];
     const listener = (event: Event) => opened.push((event as CustomEvent<{ view: string }>).detail.view);
     window.addEventListener("ward-flow-open-help", listener);
-    render(<WardHelpLink classes={classes} showTitle={false} />);
+    render(<WardBarHelpButton />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Help, new" })).toBeTruthy());
-    fireEvent.click(screen.getByTestId("ward-rail-help"));
+    fireEvent.click(screen.getByTestId("ward-bar-help-trigger"));
     act(() => markTourSeen("coordinator"));
     fireEvent.click(screen.getByRole("button", { name: "Help" }));
     expect(opened).toEqual(["tasks", "tasks"]);

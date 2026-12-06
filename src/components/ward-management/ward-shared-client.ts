@@ -1,4 +1,5 @@
 import { readAccessDirectory } from "./ward-access-directory";
+import { takeRecentUserInput } from "./recent-user-input";
 import { recoverCommandReceipts } from "./ward-command-recovery-run";
 import {
   COMMAND_RECOVERY_KEY,
@@ -743,6 +744,8 @@ export class SharedWorkspaceClient {
           ...(as ? { "x-ward-working-as": as } : {}),
           // The server logs a whole read from the bed meeting TV board as "tv" (H-0731).
           ...(tvRead ? { "x-ward-screen": "tv" } : {}),
+          // S6: tells the server a poll follows real input, so it counts as use (not just a timer).
+          ...(!body && takeRecentUserInput() ? { "x-ward-active": "1" } : {}),
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
         signal: anySignal([

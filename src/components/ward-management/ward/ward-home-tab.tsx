@@ -100,11 +100,11 @@ import {
 } from "./ward-home-tab-model";
 import type { WardHomeTabProps } from "./ward-home-tab-props";
 import { useAcceptPullOffer } from "./use-accept-pull-offer";
+import { useRovingTileGrid } from "./use-roving-tile-grid";
 
 export {
   canSubmitDecline,
   canSubmitOverride,
-  DECLINE_SUBMIT_UNAVAILABLE_REASON,
   OVERRIDE_SUBMIT_UNAVAILABLE_REASON,
   wardActNowCount,
   type WardFlowTab,
@@ -580,7 +580,8 @@ export function WardHomeTab({
   const makingReady = bedRows.filter(
     (row) => row.bed.status === "ready" && row.bed.heldFor === undefined && row.bed.preparing === true,
   ).length;
-  const shownBeds = bedRows;
+  // K3: the tile grid is one Tab stop; the arrow keys move between beds.
+  const bedGrid = useRovingTileGrid(bedRows.map((row) => String(row.bed.bedNumber)));
   // One partition, the ruled four bed states, so this key, the hero and the bed figures agree.
   const bedTally = {
     occupied: bedRows.filter((row) => row.bed.status === "occupied" || row.bed.status === "leave").length,
@@ -1613,13 +1614,14 @@ export function WardHomeTab({
               }}
             />
           ) : (
-            <ul className={styles.bedTiles} aria-label={`Beds at ${unit.name}`}>
-              {shownBeds.map((row) => (
+            <ul className={styles.bedTiles} aria-label={`Beds at ${unit.name}`} {...bedGrid.listProps}>
+              {bedRows.map((row) => (
                 <li key={row.bed.bedNumber}>
                   <button
                     type="button"
                     ref={(element) => registerBedTrigger?.(Number(row.bed.bedNumber), element)}
                     className={styles.bedTile}
+                    {...bedGrid.tileProps(String(row.bed.bedNumber))}
                     data-status={String(row.bed.status)}
                     data-look={row.look ? "true" : undefined}
                     data-act={row.glyph === "danger" ? "true" : undefined}
@@ -1628,9 +1630,7 @@ export function WardHomeTab({
                     aria-haspopup="dialog"
                     aria-label={outageTags ? `${row.tileName}, ${NOT_CONFIRMED_SINCE_OUTAGE}` : row.tileName}
                     title={row.accessibleName}
-                    onClick={() => {
-                      onSelectBed?.(Number(row.bed.bedNumber));
-                    }}
+                    onClick={() => onSelectBed?.(Number(row.bed.bedNumber))}
                   >
                     <span className={styles.bedTileTop} aria-hidden="true">
                       <span className={styles.bedTileNum}>

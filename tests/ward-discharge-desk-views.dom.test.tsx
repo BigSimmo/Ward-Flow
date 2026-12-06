@@ -63,7 +63,7 @@ describe("Discharges as each desk reads it", () => {
   it("the coordinator keeps the statewide wording, every filter and Confirm date", () => {
     renderBoard();
     expect(screen.getByText("Discharges · statewide")).toBeInTheDocument();
-    for (const label of ["Service", "Ward", "Held up by", "Sort"]) {
+    for (const label of ["Service", "Ward", "Sort"]) {
       expect(filterPick(label)).toBeInTheDocument();
     }
     // A filter opens as a radio menu, not a browser drop-down.

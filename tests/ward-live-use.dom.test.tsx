@@ -10,7 +10,7 @@ import {
   useWardFlow,
 } from "@/components/ward-management/ward-flow-provider";
 import { LiveChip, WfServerPhoneProvider, guessPhoneFromRequest, useIsPhone } from "@/components/wf";
-import { WARD_OFFLINE_LINK_NOTICE, WardOfflineLinks } from "@/components/ward-management/shell/ward-offline-links";
+import { offlineLinkNotice, WardOfflineLinks } from "@/components/ward-management/shell/ward-offline-links";
 import { WARD_OFFLINE_SAVED_NOTE } from "@/components/ward-management/ward-offline-copy";
 import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-typed-text-ledger";
 
@@ -192,8 +192,21 @@ describe("A1-18: offline, an in-app link stays on this page and says why", () =>
       link.dispatchEvent(event);
     });
     expect(event.defaultPrevented).toBe(true);
-    expect(screen.getByTestId("toast")).toHaveTextContent(WARD_OFFLINE_LINK_NOTICE);
+    expect(screen.getByTestId("toast")).toHaveTextContent(offlineLinkNotice(link));
     expect(screen.getByTestId("toast")).not.toHaveTextContent(WARD_OFFLINE_SAVED_NOTE);
+  });
+
+  it("names a link by its aria-label, else its text without a trailing count", () => {
+    const make = (html: string) => {
+      const holder = document.createElement("div");
+      holder.innerHTML = html;
+      return holder.firstElementChild;
+    };
+    expect(offlineLinkNotice(make('<a aria-label="Alerts, 3 open">Alerts 3</a>'))).toContain(
+      "You're offline. Alerts, 3 open opens",
+    );
+    expect(offlineLinkNotice(make("<a>Alerts 3</a>"))).toBe("You're offline. Alerts opens once you're back online.");
+    expect(offlineLinkNotice(make("<a>Ward 4 12</a>"))).toBe("You're offline. Ward opens once you're back online.");
   });
 
   it("lets the link through online", () => {

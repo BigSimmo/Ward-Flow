@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
 
-import { Button, Card, CardHead, FilterChip, durMinutes, useIsPhone } from "@/components/wf";
+import { Button, Card, CardHead, FilterChip, Segmented, durMinutes, useIsPhone } from "@/components/wf";
 import {
   BedSquares,
   BedSquaresKey,
@@ -16,6 +16,7 @@ import { formatInstant } from "@/components/ward-management/ward-clock";
 import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
+import { CapacityWardTable } from "./capacity-ward-table";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { isConfirmationFresh } from "./capacity-gap-words";
 import type { NetworkWardRow } from "./capacity-derivations";
@@ -28,6 +29,15 @@ import type { CapacityModel } from "./capacity-model";
 import { UNCHANGED_SHIFTS_LISTED, type CountedFigure } from "./shift-confirmations";
 import { heldUpByTomorrow } from "./capacity-held-up-rail";
 import { tonightIntakeWindowList } from "./ward-intake-window-list";
+import {
+  BED_MAP_AGE_OPTIONS,
+  BED_MAP_BED_OPTIONS,
+  BED_MAP_GENDER_OPTIONS,
+  NO_BED_MAP_FILTERS,
+  bedMapFiltersOn,
+  wardMatchesBedMapFilters,
+  type BedMapFilters,
+} from "./capacity-bed-map-filters";
 import styles from "./capacity-page.module.css";
 
 // Area 3 item 17 (mock-up, 26 Nov 2026): Locked ready and Open ready are gone. The hero's bed-type
@@ -58,16 +68,24 @@ function BedMapHighlights({
   highlight,
   onHighlight,
   className,
+  inScope,
+  scopeTotal,
 }: {
   model: Pick<CapacityModel, "networkRows" | "now">;
   highlight: Highlight | null;
   onHighlight: (highlight: Highlight | null) => void;
   className?: string;
+  /** R2 (5 Dec 2026): while the filters narrow the map, the chips count within the narrowed wards. */
+  inScope?: (unitId: string) => boolean;
+  /** The narrowed set's size, said as "6 of 7 wards" when `inScope` is given. */
+  scopeTotal?: number;
 }) {
   const isPhone = useIsPhone();
   const { networkRows, now } = model;
   const wardsMatching = (entry: (typeof HIGHLIGHTS)[number]) =>
-    networkRows.filter((row) => entry.test(row, isConfirmationFresh(row.unit, now))).length;
+    networkRows.filter(
+      (row) => (!inScope || inScope(row.unit.id)) && entry.test(row, isConfirmationFresh(row.unit, now)),
+    ).length;
   return (
     <div className={className} role="group" aria-label="Highlight wards">
       {HIGHLIGHTS.map((entry) => {
@@ -76,7 +94,8 @@ function BedMapHighlights({
         const wards = wardsMatching(entry);
         // Controls 16 (Josh): a zero chip is hidden on a phone, dimmed on desktop (FilterChip dims on
         // count 0). A pressed chip never hides.
-        if (isPhone && wards === 0 && highlight !== entry.id) return null;
+        // Count old at zero is hidden at every width (5 Dec 2026): an empty warning chip is noise.
+        if ((isPhone || entry.id === "stale") && wards === 0 && highlight !== entry.id) return null;
         return (
           <FilterChip
             key={entry.id}
@@ -90,12 +109,65 @@ function BedMapHighlights({
             className={wards === 0 && highlight !== entry.id ? styles.chipZero : undefined}
           >
             <span className={styles.chipWords}>
-              {entry.label} <b className={styles.chipN}>{wards}</b>{" "}
-              <span className={styles.chipNoun}>{wards === 1 ? "ward" : "wards"}</span>
+              {entry.label} <b className={styles.chipN}>{wards}</b>
+              {inScope && scopeTotal != null ? <span className={styles.chipNoun}> of {scopeTotal}</span> : null}{" "}
+              <span className={styles.chipNoun}>
+                {(inScope && scopeTotal != null ? scopeTotal : wards) === 1 ? "ward" : "wards"}
+              </span>
             </span>
           </FilterChip>
         );
       })}
+    </div>
+  );
+}
+
+/** R2b: Age, Bed and Gender narrow the map. One row of three small switches; Clear shows only while one is on. */
+function BedMapFilterRow({ filters, onChange }: { filters: BedMapFilters; onChange: (next: BedMapFilters) => void }) {
+  return (
+    <div className={styles.mapFilters} role="group" aria-label="Filter wards" data-testid="capacity-map-filters">
+      <div className={styles.mapFilter}>
+        <span className={styles.mapFilterLabel}>Age</span>
+        <Segmented
+          label="Age"
+          items={BED_MAP_AGE_OPTIONS}
+          value={filters.age}
+          onChange={(age) => onChange({ ...filters, age })}
+        />
+      </div>
+      <div className={styles.mapFilter}>
+        <span className={styles.mapFilterLabel}>Bed</span>
+        <Segmented
+          label="Bed"
+          items={BED_MAP_BED_OPTIONS}
+          value={filters.bed}
+          onChange={(bed) => onChange({ ...filters, bed })}
+        />
+      </div>
+      <div className={styles.mapFilter}>
+        <span className={styles.mapFilterLabel}>Gender</span>
+        <Segmented
+          label="Gender"
+          items={BED_MAP_GENDER_OPTIONS}
+          value={filters.gender}
+          onChange={(gender) => onChange({ ...filters, gender })}
+        />
+      </div>
+      {filters.bed === "locked" ? (
+        <p className={styles.mapFilterHint} data-testid="capacity-map-filters-locked-hint">
+          Locked includes mixed wards with locked beds.
+        </p>
+      ) : null}
+      {bedMapFiltersOn(filters) ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => onChange(NO_BED_MAP_FILTERS)}
+          data-testid="capacity-map-filters-clear"
+        >
+          Clear filters
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -124,7 +196,18 @@ export function BedMapCards({
   foldLater?: boolean;
 }) {
   const isPhone = useIsPhone();
-  const { mapGroups, networkRows, now } = model;
+  const { networkRows, now } = model;
+  const [filters, setFilters] = useState<BedMapFilters>(NO_BED_MAP_FILTERS);
+  // C-02 (5 Dec 2026, D-375): All wards' Table view is the bed map's second view, on a tablet or desktop.
+  const [view, setView] = useState<"cards" | "table">("cards");
+  const asTable = view === "table" && !isPhone;
+  // The service groups as drawn: only the wards that pass the filters. An empty service is still said
+  // in words from the whole list (`model.mapGroups`), so a filter never reads as "no such beds exist".
+  const mapGroups = model.mapGroups.map((group) => ({
+    ...group,
+    wards: group.wards.filter((ward) => wardMatchesBedMapFilters(ward.unit, filters)),
+  }));
+  const totalWards = model.mapGroups.reduce((sum, group) => sum + group.wards.length, 0);
   // A model built without releases (a test's slice of it) draws no discharge squares.
   const bedReleases: readonly BedRelease[] = model.bedReleases ?? [];
   const rowOf = new Map(networkRows.map((row) => [row.unit.id, row]));
@@ -169,6 +252,7 @@ export function BedMapCards({
   const toggleGroup = (service: Service) =>
     setChosen((current) => new Map([...current, [service, !(current.get(service) ?? startsOpen(service))]]));
   const wardCount = mapGroups.reduce((sum, group) => sum + group.wards.length, 0);
+  const inFilteredSet = (unitId: string) => units.some((unit) => unit.id === unitId);
 
   return (
     <Card aria-labelledby="capacity-map-title" className={styles.mapCard} id="capacity-bed-map">
@@ -176,39 +260,58 @@ export function BedMapCards({
           switch is gone: the Wards tab is the ward directory, with its own table (area 3 item 1). */}
       <CardHead
         id="capacity-map-title"
+        className={styles.mapHead}
         title="Bed map"
-        meta={`${wardCount} ${wardCount === 1 ? "ward" : "wards"} · counts as at ${formatInstant(now)}`}
-        // Audit three #17: on a tablet or computer the highlight chips sit in the head, beside Find a bed.
-        aside={
-          highlightsInCard && !isPhone ? (
-            <BedMapHighlights
-              className={styles.headHighlights}
-              model={model}
-              highlight={highlight}
-              onHighlight={onHighlight}
-            />
-          ) : undefined
-        }
+        meta={`${bedMapFiltersOn(filters) ? `${wardCount} of ${totalWards}` : wardCount} ${(bedMapFiltersOn(filters) ? totalWards : wardCount) === 1 ? "ward" : "wards"} · as at ${formatInstant(now)}`}
         action={
-          findBed ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={Search}
-              onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
-              data-testid="capacity-map-find-bed"
-            >
-              Find a bed
-            </Button>
-          ) : undefined
+          <>
+            {findBed ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={Search}
+                onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
+                data-testid="capacity-map-find-bed"
+              >
+                Find a bed
+              </Button>
+            ) : null}
+          </>
         }
       />
-      {highlightsInCard && isPhone ? (
-        <BedMapHighlights className={styles.highlights} model={model} highlight={highlight} onHighlight={onHighlight} />
-      ) : null}
+      {/* One compact line (B-4): the highlight chips and the Age, Bed and Gender filters share a
+          wrapping row under the head, so the header is no heavier than the chips alone were. */}
+      <div className={styles.mapControls}>
+        {highlightsInCard ? (
+          <BedMapHighlights
+            className={styles.highlights}
+            inScope={bedMapFiltersOn(filters) ? inFilteredSet : undefined}
+            scopeTotal={wardCount}
+            model={model}
+            highlight={highlight}
+            onHighlight={onHighlight}
+          />
+        ) : null}
+        <BedMapFilterRow filters={filters} onChange={setFilters} />
+      </div>
       {/* The key sits at the top of the map, not the foot (wave 4, notes item 5). */}
-      <BedSquaresKey label="Bed map key" className={styles.mapKey} />
-      <div className={styles.mapBody}>
+      <div className={styles.mapKeyRow}>
+        <BedSquaresKey label="Bed map key" className={styles.mapKey} />
+        {!isPhone ? (
+          <Segmented
+            label="Bed map view"
+            size="sm"
+            items={[
+              { id: "cards" as const, label: "Cards" },
+              { id: "table" as const, label: "Table" },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+        ) : null}
+      </div>
+      {asTable ? <CapacityWardTable wards={mapGroups.flatMap((group) => group.wards)} extras={extras} /> : null}
+      <div className={styles.mapBody} hidden={asTable}>
         {mapGroups.map((group) => {
           // A service with no ward is said in words at the map's foot (below).
           if (group.wards.length === 0) return null;
@@ -244,7 +347,9 @@ export function BedMapCards({
                         is titled by the site; "South Metro" is the region's figure on the rail. */}
                     <SpelledCodes text={model.site ? `${model.site.code} site` : group.service} />
                   </span>
-                  <span className={styles.muted}>{group.wards.length} wards</span>
+                  <span className={styles.muted}>
+                    {group.wards.length} {group.wards.length === 1 ? "ward" : "wards"}
+                  </span>
                   <span className={styles.mapGroupFigures}>
                     <b>{ready}</b> ready · <b>{beds ? Math.round((inUse / beds) * 100) : 0}%</b> in use · {closed}{" "}
                     closed
@@ -273,9 +378,14 @@ export function BedMapCards({
             beds exist (census §8 and the old network table's sentence). It sits at the map's foot,
             after every service with wards (wave 4 mock-ups). A site bed manager's map holds its own
             site only; the other services are in Other sites. */}
+        {bedMapFiltersOn(filters) && wardCount === 0 ? (
+          <p className={styles.mapEmpty} role="status" data-testid="capacity-map-filters-empty">
+            No ward matches these filters. Choose Any or All, or clear the filters.
+          </p>
+        ) : null}
         {model.site
           ? null
-          : mapGroups
+          : model.mapGroups
               .filter((group) => group.wards.length === 0)
               .map((group) => (
                 <p key={group.service} className={styles.mapEmpty}>

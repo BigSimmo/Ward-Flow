@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { bedMapWards, groupBedMapWardsByService } from "@/components/ward-management/capacity/bed-map";
+import { WF_PHONE_QUERY } from "@/components/wf/use-is-phone";
 import { BedMapCards } from "@/components/ward-management/capacity/capacity-bed-map-cards";
 import { networkWardRows } from "@/components/ward-management/capacity/capacity-derivations";
 import type { CapacityModel } from "@/components/ward-management/capacity/capacity-model";
@@ -304,5 +305,37 @@ describe("valid capacity observations with ongoing preparation", () => {
     const beds = within(container).getByRole("region", { name: "Beds now" });
     expect(bedSquares(beds)).toHaveLength(unit.beds);
     expect(container).toHaveTextContent("1 arrival(s) awaiting capacity reconciliation.");
+  });
+});
+
+describe("bed map filters (R2b)", () => {
+  it("narrows the map by Age and says how many wards are left, then clears", async () => {
+    const user = userEvent.setup();
+    renderMap(seeded);
+    const filters = screen.getByTestId("capacity-map-filters");
+    const total = seededWards.length;
+    expect(screen.getByText(new RegExp(`^${total} wards`))).toBeTruthy();
+    await user.click(within(filters).getByRole("radio", { name: "Youth" }));
+    const youth = seededWards.filter((ward) => ward.unit.cohort === "Youth").length;
+    expect(screen.getByText(new RegExp(`^${youth} of ${total} wards`))).toBeTruthy();
+    await user.click(screen.getByTestId("capacity-map-filters-clear"));
+    expect(screen.getByText(new RegExp(`^${total} wards`))).toBeTruthy();
+    expect(screen.queryByTestId("capacity-map-filters-clear")).toBeNull();
+  });
+
+  it("opens a phone on the Wards tab, the ready beds view (R2b)", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      matches: query === WF_PHONE_QUERY,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(() => true),
+    }));
+    renderScreen();
+    expect(within(screen.getByTestId("capacity-tabs")).getByRole("radio", { name: /^Wards/ })).toBeChecked();
+    expect(screen.getByTestId("capacity-map-filters")).toBeTruthy();
   });
 });

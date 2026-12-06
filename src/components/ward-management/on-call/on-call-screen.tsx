@@ -215,6 +215,9 @@ export function OnCallScreen() {
   }, [bringCardIntoView]);
   const [coverAt, setCoverAt] = useState("now");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  // The contact the person last chose, whose group is held open until they toggle a group themselves.
+  // The starting card's contact is not held, so every group can be shut (PR 1794 browser check).
+  const [revealId, setRevealId] = useState<string | null>(null);
   const [favourites, setFavourites] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [downtimeOpen, setDowntimeOpen] = useState(false);
@@ -307,16 +310,10 @@ export function OnCallScreen() {
     const entry = entries.find((item) => item.id === id);
     if (!entry) return;
     setSelectedId(id);
+    setRevealId(id);
     // Mine stays open only for a starred line; anything else opens its own tab so its row shows.
     const stays = tab === entry.section || (tab === "mine" && favourites.includes(id));
     if (!stays) setTab(entry.section);
-    setCollapsed((current) => {
-      if (!current.has(entry.group) && !current.has(`role-${entry.kind}`)) return current;
-      const next = new Set(current);
-      next.delete(entry.group);
-      next.delete(`role-${entry.kind}`);
-      return next;
-    });
     if (isPhone) setSheetId(id);
     else if (isTabletPortrait) setSlideId(id);
     else setBringCardIntoView((count) => count + 1);
@@ -888,15 +885,17 @@ export function OnCallScreen() {
               groupBy={tab === "hospitals" ? groupBy : "place"}
               actions={actions}
               selectedId={selected.id}
+              revealId={revealId}
               collapsed={collapsed}
-              onToggleGroup={(key) =>
+              onToggleGroup={(key) => {
+                setRevealId(null);
                 setCollapsed((current) => {
                   const next = new Set(current);
                   if (next.has(key)) next.delete(key);
                   else next.add(key);
                   return next;
-                })
-              }
+                });
+              }}
               isHighlighted={isHighlighted}
               dimming={dimming}
             />
@@ -1044,6 +1043,7 @@ function DirectoryTable({
   groupBy,
   actions,
   selectedId,
+  revealId,
   collapsed,
   onToggleGroup,
   isHighlighted,
@@ -1055,6 +1055,7 @@ function DirectoryTable({
   groupBy: "place" | "role";
   actions: ContactActions;
   selectedId: string;
+  revealId: string | null;
   collapsed: ReadonlySet<string>;
   onToggleGroup: (key: string) => void;
   isHighlighted: (entry: DirectoryEntry) => boolean;
@@ -1063,6 +1064,16 @@ function DirectoryTable({
   const blocks = groupRows(entries, rows, tab, groupBy);
   const byRole = tab === "hospitals" && groupBy === "role";
   const scroller = useRef<HTMLDivElement>(null);
+  // R4 (5 Dec 2026): as on the phone, one group is open to start: the first, or one holding a match. `collapsed` holds the groups the person has turned the other way.
+  const allGroups = blocks.flatMap((block) => block.groups);
+  const startsOpen = (group: (typeof allGroups)[number]) =>
+    tab === "mine" || group === allGroups[0] || group.rows.some(isHighlighted);
+  const selectedGroup =
+    revealId === null ? undefined : allGroups.find((group) => group.rows.some((entry) => entry.id === revealId));
+  // A contact just chosen is never left behind a shut group (the card and the row agree): its group
+  // reads as open until the person next opens or shuts a group by hand, which then stands.
+  const isShut = (group: (typeof allGroups)[number]) =>
+    group === selectedGroup ? false : startsOpen(group) === collapsed.has(group.key);
   return (
     <div className={styles.tableScroll} ref={scroller}>
       <table className={cx(tableClasses.table, styles.dirTable)} data-testid="ward-on-call-dir-table">
@@ -1116,8 +1127,10 @@ function DirectoryTable({
                 </tr>
               ) : null}
               {block.groups.map((group) => {
-                const isCollapsed = collapsed.has(group.key);
+                const isCollapsed = isShut(group);
                 const on = group.rows.filter((entry) => isAnswering(entry, actions.minute)).length;
+                // C-6: a closed row still says something at a glance: who answers first, in quiet meta text.
+                const firstOn = group.rows.find((entry) => isAnswering(entry, actions.minute));
                 return (
                   <Fragment key={group.key}>
                     {tab !== "mine" ? (
@@ -1135,10 +1148,25 @@ function DirectoryTable({
                               className={cx(styles.chevron, isCollapsed && styles.chevronShut)}
                             />
                             {group.code ? <span className={styles.code}>{group.code}</span> : null}
-                            <span className={styles.groupTitle}>{group.title}</span>
-                            {group.meta ? <span className={styles.cellSub}>{group.meta}</span> : null}
-                            <span className={styles.spacer} />
-                            <span className={styles.cellSub}>
+                            <span className={styles.groupText}>
+                              <span className={styles.groupLine}>
+                                <span className={styles.groupTitle}>{group.title}</span>
+                                {group.meta ? <span className={styles.cellSub}>{group.meta}</span> : null}
+                              </span>
+                              {isCollapsed && firstOn ? (
+                                <span
+                                  className={cx(styles.cellSub, styles.groupSub)}
+                                  data-testid="ward-on-call-group-first"
+                                >
+                                  First on call: {firstOn.name}
+                                </span>
+                              ) : null}
+                            </span>
+                            <StatusGlyph
+                              tone={on === group.rows.length ? "success" : on > 0 ? "warning" : "neutral"}
+                              size={9}
+                            />
+                            <span className={cx(styles.cellSub, styles.groupCount)}>
                               <span className={styles.mono}>{on}</span> of{" "}
                               <span className={styles.mono}>{group.rows.length}</span> answering
                             </span>

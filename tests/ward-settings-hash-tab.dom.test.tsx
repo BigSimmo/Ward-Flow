@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -30,12 +30,7 @@ import { ToastProvider } from "@/components/wf";
 afterEach(() => window.history.replaceState(null, "", window.location.pathname));
 
 describe("Settings and the address hash", () => {
-  it("scrolls to the named section when the hash changes while Settings is open", () => {
-    const scrolled: string[] = [];
-    const original = HTMLElement.prototype.scrollIntoView;
-    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
-      scrolled.push(this.id);
-    };
+  it("opens the named tab when the hash changes while Settings is open (R3: real tabs)", () => {
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
       callback(0);
       return 0;
@@ -47,23 +42,55 @@ describe("Settings and the address hash", () => {
         </WardFlowProvider>
       </ToastProvider>,
     );
-    const display = screen.getByTestId("ward-settings-screen").querySelector<HTMLElement>('[data-pane="display"]');
-    expect(display).not.toBeNull();
-    expect(scrolled).not.toContain("settings-section-display");
+    const pane = (id: string) =>
+      screen.getByTestId("ward-settings-screen").querySelector<HTMLElement>(`[data-pane="${id}"]`);
+    expect(pane("display")).not.toBeNull();
+    expect(pane("display")).not.toBeVisible();
     act(() => {
       window.location.hash = "device";
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
-    expect(scrolled).toContain("settings-section-display");
-    expect(screen.getByTestId("ward-settings-jump-display")).toHaveAttribute("aria-current", "true");
+    expect(pane("display")).toBeVisible();
+    expect(screen.getByTestId("ward-settings-jump-display")).toHaveAttribute("aria-selected", "true");
     act(() => {
       window.location.hash = "profile";
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
-    expect(scrolled).toContain("settings-section-you");
-    expect(screen.getByTestId("ward-settings-jump-you")).toHaveAttribute("aria-current", "true");
-    expect(screen.getByTestId("ward-settings-jump-display")).not.toHaveAttribute("aria-current");
-    HTMLElement.prototype.scrollIntoView = original;
+    // One section at a time: the tab that was open hides.
+    expect(pane("you")).toBeVisible();
+    expect(pane("display")).not.toBeVisible();
+    expect(screen.getByTestId("ward-settings-jump-you")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("ward-settings-jump-display")).toHaveAttribute("aria-selected", "false");
     vi.restoreAllMocks();
+  });
+
+  it("is a tablist: tabs name their panels, and the arrow keys, Home and End move between them (R3 review)", () => {
+    render(
+      <ToastProvider>
+        <WardFlowProvider>
+          <SettingsScreen />
+        </WardFlowProvider>
+      </ToastProvider>,
+    );
+    const list = screen.getByRole("tablist", { name: "Settings sections" });
+    const tabs = within(list).getAllByRole("tab");
+    expect(tabs.length).toBeGreaterThan(2);
+    const first = tabs[0]!;
+    const second = tabs[1]!;
+    expect(first).toHaveAttribute("aria-selected", "true");
+    expect(first).toHaveAttribute("tabindex", "0");
+    expect(second).toHaveAttribute("tabindex", "-1");
+    const panel = document.getElementById(first.getAttribute("aria-controls")!)!;
+    expect(panel).toHaveAttribute("role", "tabpanel");
+    expect(panel).toHaveAttribute("aria-labelledby", first.id);
+    fireEvent.keyDown(list, { key: "ArrowRight" });
+    expect(second).toHaveAttribute("aria-selected", "true");
+    expect(second).toHaveFocus();
+    fireEvent.keyDown(list, { key: "End" });
+    expect(tabs[tabs.length - 1]).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(list, { key: "ArrowRight" });
+    expect(first).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(list, { key: "ArrowLeft" });
+    expect(tabs[tabs.length - 1]).toHaveAttribute("aria-selected", "true");
   });
 });

@@ -257,6 +257,36 @@ describe("pilotMeasures", () => {
     expect(measures.transport).toMatchObject({ collections: 2, lateCollections: 1, cancelled: 2 });
   });
 
+  it("counts legal-form-travelling exceptions recorded in the week (A12)", () => {
+    const f = fixture();
+    const job = (exceptions: NonNullable<Movement["transport"]>["exceptions"]) =>
+      ({ id: "TJ", provider: "Ambulance (St John)", escortRequired: false, exceptions }) as NonNullable<
+        Movement["transport"]
+      >;
+    const record = (
+      at: number,
+      gaps: ("legal_status_differs" | "transport_order_missing" | "fit_to_travel_missing")[],
+    ) => ({
+      at,
+      by: "ward" as const,
+      step: "collected" as const,
+      gaps,
+      reason: "paper_sighted" as const,
+    });
+    const measures = f.run([
+      f.movement("MV-legal", { openedAt: DAY, transport: job([record(DAY + 5, ["legal_status_differs"])]) }),
+      f.movement("MV-order", {
+        openedAt: DAY,
+        transport: job([record(DAY + 6, ["transport_order_missing", "fit_to_travel_missing"])]),
+      }),
+      // Fit to travel alone is not a legal-form exception.
+      f.movement("MV-fit", { openedAt: DAY, transport: job([record(DAY + 7, ["fit_to_travel_missing"])]) }),
+      // Recorded outside the week.
+      f.movement("MV-old", { openedAt: DAY, transport: job([record(-DAY, ["legal_status_differs"])]) }),
+    ]);
+    expect(measures.transport.legalFormExceptions).toBe(2);
+  });
+
   it("gives a rate per 100 only with something to divide by", () => {
     expect(per100(1, 3)).toBe(33);
     expect(per100(0, 0)).toBeUndefined();

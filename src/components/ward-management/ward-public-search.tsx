@@ -7,6 +7,7 @@ import { Search, X } from "lucide-react";
 import { useIsPhone } from "@/components/wf";
 import { lockPageScroll } from "@/components/wf/sheet-focus";
 import { isGlobalSearchShortcut } from "./search/search-shortcut";
+import { useCharacterShortcutsPreference } from "./shell/ward-character-shortcuts";
 import {
   CORE_SEARCH_VIEWS,
   searchCoreViews,
@@ -56,6 +57,7 @@ function PublicSearchPalette({
   const [active, setActive] = useState(-1);
   const [box, setBox] = useState({ top: 0, height: 0 });
   const phone = useIsPhone();
+  const [slashOn] = useCharacterShortcutsPreference();
   const permitted = CORE_SEARCH_VIEWS.filter((view) => canOpenHref(view.href));
   const usual = START_VIEW_KEYS.flatMap((key) => permitted.filter((view) => view.key === key));
   const page = (view: (typeof permitted)[number]): PublicSearchChoice => ({ ...view, kind: "view", kindLabel: "View" });
@@ -186,9 +188,12 @@ function PublicSearchPalette({
         />
         {!query ? (
           // The bar hides a marked hint on a phone and tablet, as the full search's (role desk check, 29 Nov 2026).
-          <kbd className={styles.shortcut} aria-hidden="true" data-ward-search-shortcut="">
-            /
-          </kbd>
+          // Q1 (D-373): with the "/" shortcut off, the box shows no "/" key.
+          slashOn ? (
+            <kbd className={styles.shortcut} aria-hidden="true" data-ward-search-shortcut="">
+              /
+            </kbd>
+          ) : null
         ) : (
           <button
             type="button"
@@ -223,7 +228,16 @@ function PublicSearchPalette({
         ) : null}
       </div>
       <span id={`${id}-hint`} className={styles.guidance}>
-        Press <kbd>/</kbd> or <kbd>Ctrl K</kbd> to search from anywhere. <kbd>Esc</kbd> clears.
+        {slashOn ? (
+          <>
+            Press <kbd>/</kbd> or <kbd>Ctrl K</kbd>
+          </>
+        ) : (
+          <>
+            Press <kbd>Ctrl K</kbd>
+          </>
+        )}{" "}
+        to search from anywhere. <kbd>Esc</kbd> clears.
       </span>
       {open && typeof document !== "undefined"
         ? createPortal(

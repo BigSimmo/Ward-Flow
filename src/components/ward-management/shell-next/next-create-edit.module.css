@@ -1,140 +1,8 @@
 /*
- * Edit the coordinator's + sheet (Josh, 15 Nov 2026, D-247). Its own file so the phone dock, which
- * loads the menu's stylesheet on every screen, does not carry these class names.
+ * Edit the bottom bar (Josh, 16 Nov 2026). Its own file so the phone dock, which loads the menu's
+ * stylesheet on every screen, does not carry these class names. R3 review fix (5 Dec 2026): the
+ * + sheet's Edit styles are gone with its Edit controls.
  */
-.createEdit:focus-visible,
-.editButton:focus-visible {
-  outline: 2px solid var(--wf-focus-ring);
-  outline-offset: 2px;
-}
-
-/* Edit the + sheet (Josh, 15 Nov 2026): Edit beside Close, then each start with Pin and Move. */
-.createEdit {
-  min-width: var(--spacing-tap, 3rem);
-  min-height: var(--spacing-tap, 3rem);
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--wf-r-ctl);
-  background: transparent;
-  color: var(--wf-accent-ink);
-  font: inherit;
-  font-size: var(--wf-fs-14);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .createEdit:hover,
-  .editButton:hover {
-    background: var(--wf-hover);
-  }
-}
-
-.editGroup {
-  display: grid;
-  gap: 0;
-}
-
-.editGroup > h3 {
-  margin-top: 0;
-}
-
-.editRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 58px;
-  padding: 0 4px 0 12px;
-}
-
-.editActions {
-  display: flex;
-  flex: none;
-  align-items: center;
-}
-
-.editButton {
-  display: grid;
-  place-items: center;
-  width: var(--spacing-tap, 3rem);
-  height: var(--spacing-tap, 3rem);
-  border: 0;
-  border-radius: var(--wf-r-ctl);
-  background: transparent;
-  color: var(--wf-ink-1);
-  cursor: pointer;
-}
-
-.editPinned {
-  color: var(--wf-accent);
-}
-
-.editGap {
-  width: var(--spacing-tap, 3rem);
-  height: var(--spacing-tap, 3rem);
-}
-
-.editButton svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* More starts (Josh, 16 Nov 2026): minus takes a start off the sheet, plus adds it back. */
-.editRowLead {
-  padding-left: 0;
-}
-
-/* The minus or plus sits close to the start's own icon, so a long name ("Ask wards for a bed") fits. */
-.editRowLead > .editButton:first-child {
-  margin-right: -10px;
-}
-
-.editRemove {
-  color: var(--wf-danger-ink);
-}
-
-.editAdd {
-  color: var(--wf-accent);
-}
-
-/* The big button (Josh, 16 Nov 2026): a picture of it, Change beside it, then the starts to choose. */
-.mainEdit {
-  display: flex;
-  align-items: center;
-  gap: var(--wf-s-2);
-}
-
-.mainPreview.mainPreview {
-  flex: 1;
-  min-width: 0;
-  pointer-events: none;
-}
-
-.mainChange {
-  flex: none;
-  min-width: var(--spacing-tap, 3rem);
-  min-height: var(--spacing-tap, 3rem);
-  padding: 0 12px;
-  border: 1px solid var(--wf-line-3);
-  border-radius: var(--wf-r-ctl);
-  background: var(--wf-surface);
-  color: var(--wf-accent-ink);
-  font: inherit;
-  font-size: var(--wf-fs-14);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.mainChoices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: var(--wf-s-2) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.mainChoice,
 .barTile {
   position: relative;
   display: flex;
@@ -157,7 +25,6 @@
     border-color var(--wf-m-fast, 120ms) var(--wf-ease, ease);
 }
 
-.mainChoice > svg:first-child,
 .barTile > svg:first-child {
   flex: none;
   width: 20px;
@@ -165,33 +32,17 @@
   color: var(--wf-ink-2);
 }
 
-.mainChoice > span {
-  flex: 1;
-  min-width: 0;
-}
-
-.mainChoice > svg:last-child:not(:first-child) {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--wf-accent);
-}
-
 /* The chosen one: the accent's tint and edge all round, its icon in the accent. */
-.mainChoice[aria-pressed="true"],
 .barTile[aria-pressed="true"] {
   border-color: var(--wf-accent);
   background: var(--wf-accent-tint);
   font-weight: 600;
 }
 
-.mainChoice[aria-pressed="true"] > svg:first-child,
 .barTile[aria-pressed="true"] > svg:first-child {
   color: var(--wf-accent);
 }
 
-.mainChoice:focus-visible,
-.mainChange:focus-visible,
 .barTile:focus-visible,
 .barSpot:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
@@ -199,8 +50,6 @@
 }
 
 @media (hover: hover) {
-  .mainChange:hover,
-  .mainChoice:hover:not([aria-pressed="true"]),
   .barTile:hover:not([aria-pressed="true"]) {
     background: var(--wf-hover);
   }
@@ -275,13 +124,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mainChoice,
   .barTile {
     transition: none;
   }
-}
-
-/* With the minus or plus in front, a long name wraps to a second line instead of being cut. */
-.editRowLead > span > span {
-  white-space: normal;
 }

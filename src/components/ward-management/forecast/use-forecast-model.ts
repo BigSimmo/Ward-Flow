@@ -409,7 +409,8 @@ export function useForecastHistory(model: ForecastModel, now: Instant) {
     window.dispatchEvent(new Event(HISTORY_EVENT));
   }, [key, entry, localAllowed]);
   const shown = sharedHistory ?? history;
-  return useMemo(() => ({ history: shown, record: forecastTrackRecord(shown) }), [shown]);
+  const stale = shared.state.status === "shared" && shared.state.stale === true;
+  return useMemo(() => ({ history: shown, record: forecastTrackRecord(shown), stale }), [shown, stale]);
 }
 
 // Closing-the-loop features (Josh, 24 Oct 2026): reasons a person records for forecast misses.

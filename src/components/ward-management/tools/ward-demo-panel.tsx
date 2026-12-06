@@ -256,13 +256,14 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
       }
       // F-65: Reset demo also clears this browser's demo-day leftovers and, on this device's own
       // demo, puts the tab back on the bed coordinator's desk.
+      // K8 (Josh, 4 Dec 2026): on this device's own demo, Reset also runs the provider's clear-down
+      // (cancels a save still waiting, clears the saved demo day), as Settings' Clear session data
+      // does. Only once the reset is accepted, so a refused reset never wipes the saved day.
+      if (pending.kind === "reset" && shared?.enabled !== true) clearDemoDeviceState?.();
       if (pending.kind === "reset") resetWardDemoBrowserState({ desk: shared?.enabled !== true });
       setMessage(pending.kind === "reset" ? `${label} reset to its start ${reach}.` : `${label} loaded ${reach}.`);
     };
     setMessage(null);
-    // K8 (Josh, 4 Dec 2026): on this device's own demo, Reset also runs the provider's clear-down
-    // (cancels a save still waiting, clears the saved demo day), as Settings' Clear session data does.
-    if (pending.kind === "reset" && shared?.enabled !== true) clearDemoDeviceState?.();
     const outcome =
       pending.kind === "reset"
         ? raise("RESET_SCENARIO")

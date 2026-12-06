@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import {
+  AlarmClock,
   ArrowUpRight,
   ChartColumn,
   BedSingle,
@@ -28,7 +29,6 @@ import {
   Phone,
   PhoneCall,
   PhoneOutgoing,
-  Plus,
   Printer,
   Scale,
   SearchCheck,
@@ -529,16 +529,9 @@ function ToolsSheetView({
             body: <WardUpdatesRequest />,
           }
         : null,
-    "new-referral":
-      isPhone && canRefer
-        ? {
-            key: "new-referral",
-            icon: Plus,
-            name: "New referral",
-            detail: "Details and destination",
-            onClick: () => onNewReferral(),
-          }
-        : null,
+    // R3 navigation tidy (5 Dec 2026): New referral is the phone's + and the bar's New, so Tools no
+    // longer offers it a third time.
+    "new-referral": null,
     "update-bed":
       updateBedHref === `${root}/wards`
         ? {
@@ -561,7 +554,7 @@ function ToolsSheetView({
       ? null
       : {
           key: "remind",
-          icon: BellRing,
+          icon: AlarmClock,
           name: "Remind me",
           detail: "A nudge at a set time",
           count: { n: counts.reminders ?? 0, label: "reminders set" },

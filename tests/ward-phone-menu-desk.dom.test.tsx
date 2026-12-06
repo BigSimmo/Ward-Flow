@@ -89,7 +89,7 @@ describe("Create sheet items match the + button's name (shell-5)", () => {
   it("offers Add patient, leaves transport out (A4-10), and the + names every item", () => {
     openMenu();
     const plus = screen.getByTestId("ward-phone-create");
-    expect(plus).toHaveAccessibleName("Create: new referral, delay, bed or patient");
+    expect(plus).toHaveAccessibleName("New: referral, delay, bed or patient");
     fireEvent.click(plus);
     const sheet = screen.getByTestId("ward-phone-create-sheet");
     expect(within(sheet).getByRole("button", { name: /New referral/u })).toBeInTheDocument();

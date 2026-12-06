@@ -15,6 +15,23 @@ const JWKS_TTL_MS = 10 * 60_000;
 const JWKS_RETRY_MS = 60_000;
 /** Allowed forward clock skew on `iat`, so slight NTP drift does not reject a fresh sign-in. */
 export const CLOCK_SKEW_MS = 300_000;
+/** Supabase `amr` methods that mean a person proved who they are (S10, 30 Nov 2026 audit). */
+const REAL_SIGN_IN_METHODS = new Set([
+  "password",
+  "otp",
+  "magiclink",
+  "recovery",
+  "invite",
+  "email/signup",
+  "oauth",
+  "phone",
+  "totp",
+  "sso/saml",
+  "mfa/totp",
+  "mfa/phone",
+  "mfa/webauthn",
+  "webauthn",
+]);
 /** A token Supabase confirmed is reused for this long (never past its own expiry). */
 const CONFIRMED_TTL_MS = 60_000;
 const CONFIRMED_MAX = 1_000;
@@ -324,8 +341,13 @@ export function createSupabaseAuthenticator(config, dependencies = {}) {
    * person prove it is them" for step-up (feature 9). Undefined when the token carries none.
    */
   const signedInAt = (claims) => {
+    // S10: only a real sign-in method counts. An entry such as a token refresh or an anonymous
+    // sign-in must never read as someone proving who they are again.
     const times = Array.isArray(claims?.amr)
-      ? claims.amr.map((entry) => entry?.timestamp).filter((value) => Number.isFinite(value))
+      ? claims.amr
+          .filter((entry) => REAL_SIGN_IN_METHODS.has(entry?.method))
+          .map((entry) => entry?.timestamp)
+          .filter((value) => Number.isFinite(value))
       : [];
     return times.length ? Math.max(...times) * 1000 : undefined;
   };

@@ -45,6 +45,7 @@ import {
   dischargeCriteriaStatus,
   type CriteriaEligibility,
 } from "@/components/ward-management/ward-discharge-criteria";
+import { LEGAL_STATUS_CHANGED_BED, LEGAL_STATUS_CHANGED_CHIP } from "@/components/ward-management/ward-stay-legal";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { dayOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
@@ -1286,7 +1287,15 @@ export function WardBedDossierDrawer({
                   ) : (
                     <div>
                       <dt>Pulled for</dt>
-                      <dd>{bedItem?.heldFor}</dd>
+                      <dd>
+                        {bedItem?.heldFor}
+                        {/* H-30 (5 Dec 2026): legal status changed after the bed was pulled. */}
+                        {bedItem?.heldLegalChanged ? (
+                          <Badge tone="warning" size="sm" title={LEGAL_STATUS_CHANGED_BED}>
+                            {LEGAL_STATUS_CHANGED_CHIP}
+                          </Badge>
+                        ) : null}
+                      </dd>
                     </div>
                   )}
                 </dl>

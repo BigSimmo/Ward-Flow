@@ -107,7 +107,9 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const [ward, setWard] = useState(returned?.ward ?? "all");
   const [identity, setIdentity] = useState(returned?.identity ?? "all");
   const [destination, setDestination] = useState<string>(returned?.destination ?? "all");
-  const [blockerCategory, setBlockerCategory] = useState<string>(returned?.blockerCategory ?? "all");
+  // R5 review fix (5 Dec 2026): no control sets a barrier filter now, so one saved by an earlier build
+  // is not restored (it would narrow the list with no way to see or lift it but Clear all).
+  const [blockerCategory, setBlockerCategory] = useState<string>("all");
   const [sortMode, setSortMode] = useState<DueSortMode>(returned?.sortMode ?? "default");
   // D-80 item 17: a null handle is a coordinator's choice still waiting for its "on behalf of the
   // ward" reason; nothing is opened or logged until the reason is given (`openOnBehalf`).

@@ -69,7 +69,6 @@ const PAGE_WALK_PATHS: Readonly<Record<string, string>> = {
   "statistics-eds": "/bedchart/statistics/eds",
   "statistics-teams": "/bedchart/statistics/teams",
   "statistics-weekly": "/bedchart/statistics/weekly",
-  night: "/bedchart/night",
 };
 const PAGE_WALKS = Object.keys(PAGE_WALK_PATHS);
 

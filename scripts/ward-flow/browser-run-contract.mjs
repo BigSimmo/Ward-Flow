@@ -142,6 +142,7 @@ const RELEASE_DESK_CHECK_ROUTES = Object.freeze({
   "bed manager": Object.freeze([
     "/capacity",
     "/wards",
+    "/hub?tab=wards",
     "/hub",
     "/ward/fsh-adult-secure",
     "/board/fsh-adult-secure",
@@ -173,7 +174,8 @@ const RELEASE_SHIFT_ROUTES = Object.freeze([
   "/transport/officer",
   "/waiting",
   "/ward/rph-adult-secure",
-  "/wards",
+  // C-02 (D-375): /wards forwards to Capacity, so the ward list's load is measured in Find's Wards tab.
+  "/hub?tab=wards",
 ]);
 
 export function releaseGateCheckCases(project) {

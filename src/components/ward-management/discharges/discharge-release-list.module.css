@@ -30,12 +30,20 @@
 @media (min-width: 80rem) {
   .workspace.workspace:not([data-detail-open]):not([data-recorded]) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem);
     gap: var(--wf-s-4);
     align-items: start;
   }
   .barrierSide {
     display: flex;
+  }
+  /* R5 (5 Dec 2026): a folded day chart is one short line, so it spans the page above the list
+     instead of sitting as a short card over an empty column. Opened, it returns beside the list. */
+  .workspace.workspace:not([data-detail-open]):not([data-recorded]):has(.barrierSide [data-folded]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .barrierSide:has([data-folded]) {
+    order: -1;
   }
   /* The tablet's pair under the list is not needed once both sit beside it. */
   .chartsBottom.chartsBottom {

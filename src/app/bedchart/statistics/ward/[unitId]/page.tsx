@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+
+import { StatisticsScopeRedirect } from "@/components/ward-management/statistics/statistics-scope-redirect";
 import { notFound } from "next/navigation";
 
 import { StatisticsWardScreen } from "@/components/ward-management/statistics/statistics-ward-screen";
@@ -31,5 +33,9 @@ export default async function WardStatisticsUnitPage({ params }: { params: Promi
   const unitId = safeDecodeURIComponent((await params).unitId);
   // DA-32: an address that names no ward in any scenario shows "Page not found", not a page reporting success.
   if (!knownWardUnit(unitId)) notFound();
-  return <StatisticsWardScreen unitId={unitId} />;
+  return (
+    <StatisticsScopeRedirect scope={{ kind: "ward", id: unitId }}>
+      <StatisticsWardScreen unitId={unitId} />
+    </StatisticsScopeRedirect>
+  );
 }

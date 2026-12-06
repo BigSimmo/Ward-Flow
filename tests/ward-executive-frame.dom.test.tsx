@@ -251,10 +251,11 @@ describe("the executive chrome in the new frame", () => {
   });
 
   // Josh, 31 Oct 2026 (Help, question 11): Help opens on How do I… and never starts the tour by itself.
-  it("opens Help on How do I… from the rail and the phone Menu, as the shared chrome does", () => {
+  it("opens Help on How do I… from the header and the phone Menu, with no Help row in the rail (D-342)", () => {
     const opened = helpViews();
     const view = openChrome();
-    const help = screen.getByTestId("ward-rail-help");
+    const help = screen.getByTestId("ward-bar-help-trigger");
+    expect(screen.queryByTestId("ward-rail-help")).toBeNull();
     expect(help).toHaveAccessibleName("Help, new");
     fireEvent.click(help);
     view.unmount();

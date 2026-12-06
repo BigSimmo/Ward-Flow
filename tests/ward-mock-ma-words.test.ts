@@ -31,18 +31,16 @@ describe("U34: the decide drawer says what was asked", () => {
 describe("C4: the phone + names only what its sheet holds", () => {
   it("lists every start for a desk that may make them all", () => {
     expect(phoneCreateLabel({ canRefer: true, canTriage: true, ids: ["delays", "wards", "add-patient"] })).toBe(
-      "Create: new referral, triage, delay, bed or patient",
+      "New: referral, triage, delay, bed or patient",
     );
   });
 
   it("never offers a referral or triage to a bed manager's desk", () => {
-    expect(phoneCreateLabel({ canRefer: false, canTriage: false, ids: ["delays", "wards"] })).toBe(
-      "Create: delay or bed",
-    );
+    expect(phoneCreateLabel({ canRefer: false, canTriage: false, ids: ["delays", "wards"] })).toBe("New: delay or bed");
   });
 
   it("reads one start alone", () => {
-    expect(phoneCreateLabel({ canRefer: false, canTriage: false, ids: ["wards"] })).toBe("Create: bed");
+    expect(phoneCreateLabel({ canRefer: false, canTriage: false, ids: ["wards"] })).toBe("New: bed");
   });
 });
 

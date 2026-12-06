@@ -14,7 +14,6 @@ export type PageOwner = FigureOwner & {
 export const PAGE_OWNERS = {
   home: { route: "/bedchart", name: "Home", job: "What needs me now" },
   capacity: { route: "/bedchart/capacity", name: "Capacity", job: "Do we have the right beds today and tomorrow" },
-  wards: { route: "/bedchart/wards", name: "All wards", job: "What state one ward is in" },
   waiting: { route: "/bedchart/waiting", name: "Waiting", job: "Who in ED has waited longest and why" },
   movements: { route: "/bedchart/movements", name: "Movements", job: "Get each accepted patient to arrival" },
   referrals: { route: "/bedchart/referrals", name: "Referrals", job: "Decide each referral" },

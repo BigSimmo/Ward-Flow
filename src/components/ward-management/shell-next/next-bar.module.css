@@ -165,7 +165,8 @@ html .toolsTitle {
    so the group fits both where the search folds to its magnifier (tablet and phone), and Help is a
    48px square on the drawer buttons' face at every width. Tripled so it outranks `.bar .centerGroup`. */
 .searchPair.searchPair.searchPair {
-  gap: 4px;
+  /* R2 review fix: Help hugs the search field (the master's pair), no loose gap between them. */
+  gap: 0;
 }
 
 /* Audit four #23 (r10): where the page has its own search (Find's People, Teams and Suburbs), the
@@ -177,15 +178,25 @@ html .toolsTitle {
 /* The unseen-tour cue on the header "?": one small accent dot, the old rail "New" badge's job. */
 .helpNewDot.helpNewDot {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 8px;
+  right: 4px;
   background: var(--wf-accent-strong);
 }
 
 .helpBeside.helpBeside {
+  position: relative;
   flex: none;
-  width: var(--spacing-tap, 3rem);
+  /* Fix round 2: the "?" sits right beside the field (about 8px of air), not a 48px box away from it. */
   padding: 0;
+}
+
+/* Desktop only (the field is open there): the box hugs the glyph, about 9px from the field. A phone or
+   tablet keeps the 48px tap square, since its search is a magnifier of the same size. */
+@media (min-width: 62.5625rem) {
+  .helpBeside.helpBeside.helpBeside {
+    width: 2.25rem;
+    min-width: 0;
+  }
 }
 
 /* Where the open search takes over the whole bar (phone and tablet portrait), Help steps aside so

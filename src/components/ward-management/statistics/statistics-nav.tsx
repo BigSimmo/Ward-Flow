@@ -2,24 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft, Clock, Ellipsis } from "lucide-react";
+import { Suspense } from "react";
+import { ChevronDown, ChevronLeft, Clock } from "lucide-react";
 
-import {
-  FolderTabs,
-  HeroQuickChips,
-  HeroTrack,
-  Segmented,
-  buttonClass,
-  cx,
-  folderTabClasses,
-  useIsPhone,
-} from "@/components/wf";
+import { FolderTabs, HeroQuickChips, HeroTrack, Segmented, folderTabClasses } from "@/components/wf";
 import { EarlyMenu } from "@/components/ward-management/menu-early";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import {
-  STATISTICS_COMPARE_HREF,
   STATISTICS_EDS_HREF,
   STATISTICS_HOME_HREF,
   STATISTICS_SERVICES_HREF,
@@ -35,6 +26,16 @@ import { StatisticsShareMenu, useShareMenuHosted } from "./statistics-share";
 import styles from "./statistics-nav.module.css";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
+
+// G-01 (D-375): the scope picker and its searchable list load just after the page, so the one
+// Statistics page carries no more script up front than the network page did. The slot keeps its size.
+const StatisticsScopePicker = dynamic(
+  withLoadRetry(() => import("./statistics-scope-picker").then((m) => m.StatisticsScopePicker)),
+  {
+    ssr: false,
+    loading: () => <div className={`${styles.scopePicker} ${styles.scopePickerSlot}`} aria-hidden="true" />,
+  },
+);
 
 // Phone script budget (28 Nov 2026): the example history switch's kit code loads on its own. The
 // server still draws the switch, so the page looks the same while it arrives.
@@ -112,7 +113,7 @@ function sectionOf(pathname: string): StatisticsNavSection {
  * The router, or null when the nav renders outside the app router (a screen rendered on its own in
  * a test or preview). Links still work there; only the phone select falls back to a plain load.
  */
-export function useOptionalRouter(): ReturnType<typeof useRouter> | null {
+function useOptionalRouter(): ReturnType<typeof useRouter> | null {
   try {
     return useRouter();
   } catch {
@@ -196,7 +197,6 @@ export function StatisticsNav({
     // D-77 (change 9, 21 Oct 2026): Summary and Overview are one Network page. The old Overview
     // address redirects here, and Overview's figures that Summary lacked sit on this page.
     { id: "hub", label: "Network", href: STATISTICS_HOME_HREF },
-    { id: "compare", label: "Compare", href: STATISTICS_COMPARE_HREF },
     { id: "service", label: "Services", count: HEALTH_SERVICES.length, href: STATISTICS_SERVICES_HREF },
     { id: "ward", label: "Wards", count: wardCount, href: STATISTICS_WARDS_HREF },
     { id: "ed", label: "EDs", count: allEmergencyDepartments().length, href: STATISTICS_EDS_HREF },
@@ -291,8 +291,7 @@ type NavItem = { id: StatisticsNavSection; label: string; href: string; count?: 
 
 /**
  * The statistics sections as page-top folder tabs (Josh, 9 Nov 2026). Each tab is a link, so a
- * section opens at its own address; the chosen one carries aria-current. A phone shows Network,
- * Services and Wards (and the current section) and puts the rest under More.
+ * section opens at its own address; the chosen one carries aria-current.
  */
 function StatisticsFolderTabs({
   items,
@@ -303,57 +302,34 @@ function StatisticsFolderTabs({
   activeSection: StatisticsNavSection;
   testId?: string;
 }) {
-  const isPhone = useIsPhone();
-  const router = useOptionalRouter();
-  // Final look (26 Nov 2026): a phone shows the same three tabs as a desktop, on a unit's page too
-  // (Network is current there, as on a desktop); the unit lists open from More.
+  // G-01 (5 Dec 2026, D-375): two tabs, Statistics and Weekly. Compare and the four unit lists are
+  // the scope picker beside Share, so the tab row has no More menu.
   const shown = items.filter((item) => !UNIT_SECTIONS.includes(item.id));
-  const rest = isPhone ? items.filter((item) => !shown.includes(item)) : [];
+  // A desk held to its own place has nothing to pick: its Statistics is that place's page (D-80).
+  const held = statisticsHeldToOwnPlace(useEffectiveWardAccess());
   // A unit's own page and the old index addresses belong to Network now (its Browse card).
   const value = shown.some((item) => item.id === activeSection) ? activeSection : "hub";
   return (
-    <FolderTabs
-      label="BedChart statistics sections"
-      value={value}
-      testId={testId}
-      more={
-        <>
-          <StatisticsShareMenu />
-          {rest.length === 0 ? null : (
-            <EarlyMenu
-              label="More"
-              align="end"
-              items={rest.map((item) => ({
-                id: item.id,
-                label: item.count === undefined ? item.label : `${item.label} ${item.count}`,
-                onSelect: () => {
-                  if (router) router.push(item.href);
-                  else window.location.assign(item.href);
-                },
-              }))}
-              trigger={(props) => (
-                <button
-                  type="button"
-                  {...props}
-                  className={cx(buttonClass({ variant: "ghost", size: "sm" }), folderTabClasses.more)}
-                  data-testid="ward-statistics-nav-more"
-                >
-                  <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
-                  <span className="sr-only">More</span>
-                </button>
-              )}
-            />
-          )}
-        </>
-      }
-    >
-      <Segmented<StatisticsNavSection>
-        className={folderTabClasses.switch}
-        label="Statistics sections"
-        size="md"
-        value={value}
-        items={shown.map((item) => ({ id: item.id, label: item.label, count: item.count, href: item.href }))}
-      />
-    </FolderTabs>
+    <>
+      <FolderTabs label="BedChart statistics sections" value={value} testId={testId}>
+        <Segmented<StatisticsNavSection>
+          className={folderTabClasses.switch}
+          label="Statistics sections"
+          size="md"
+          value={value}
+          items={shown.map((item) => ({ id: item.id, label: item.label, count: item.count, href: item.href }))}
+        />
+      </FolderTabs>
+      {/* Review fix (5 Dec 2026): the scope picker and Share sit on their own row under the tabs, so the
+          tab row stays one even strip at every width. */}
+      <div className={styles.scopeRow} data-testid="ward-statistics-scope-row">
+        {held ? null : (
+          <Suspense fallback={null}>
+            <StatisticsScopePicker />
+          </Suspense>
+        )}
+        <StatisticsShareMenu />
+      </div>
+    </>
   );
 }

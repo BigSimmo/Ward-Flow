@@ -351,9 +351,9 @@ export const LATE_JOBS: readonly HowTo[] = [
     desks: EVERY_DESK,
     showMe: [
       {
-        target: [{ sel: '[data-testid="ward-rail-help"]' }, { sel: '[data-testid="ward-bar-phone-menu"]' }],
+        target: [{ sel: '[data-testid="ward-bar-help-trigger"]' }, { sel: '[data-testid="ward-bar-phone-menu"]' }],
         title: "Help",
-        body: "Help is in the side menu (in Menu on a phone).",
+        body: "Help is the question-mark button in the top bar, beside Search.",
       },
     ],
   },

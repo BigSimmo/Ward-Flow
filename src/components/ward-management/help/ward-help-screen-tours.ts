@@ -71,7 +71,7 @@ const MORE_SCREENS: readonly Around[] = [
         title: "Needs you",
         body: "Needs you is what needs a person, with More at its right. On a phone, Later today is the second list.",
       }),
-      step(id("ward-home-more"), { title: "More", body: "Today's review, Night view and Alerts history." }),
+      step(id("ward-home-more"), { title: "More", body: "Today's review." }),
       step(id("home-since-banner"), {
         title: "Since the time shown",
         body: "What changed since the time shown, such as Since 07:00. Review opens the changes to go through.",
@@ -307,8 +307,16 @@ const AROUND: readonly Around[] = [
       }),
       // Wave 4 (D-191): bookings sit on Capacity's Planned tab, so the step lights the tab chooser.
       step(id("capacity-tabs"), {
+        device: "desk",
         title: "Overview and Wards",
         body: "Overview shows the figures and Wards each ward's beds.",
+      }),
+      // D-359 (5 Dec 2026): a phone opens Capacity on Wards, so Held up and the forecast (both on
+      // Overview) are named here rather than lit as steps of their own.
+      step(id("capacity-tabs"), {
+        device: "phone",
+        title: "Wards and Overview",
+        body: "Wards shows each ward's beds. Overview shows the figures, the discharges held up, and tomorrow's spare and short beds.",
       }),
       step(id("capacity-tabs"), {
         device: "desk",
@@ -333,10 +341,12 @@ const AROUND: readonly Around[] = [
       }),
       // Wave 4 (D-191): the phone's Overview shows Held up where Nearest ready beds was.
       step(id("capacity-held-up-card"), {
+        device: "desk",
         title: "Held up",
         body: "Discharges due by tomorrow that are held up, with what is holding each one.",
       }),
       step([id("capacity-forecast-card"), id("capacity-phone-forecast")], {
+        device: "desk",
         title: "Expected from recorded dates",
         body: "Tomorrow's spare and short beds by bed type, from the discharge dates wards recorded. Open shows the detail.",
       }),

@@ -82,6 +82,8 @@ describe("Capacity bed map reveal motion", () => {
           <CapacityScreen />
         </WardFlowProvider>,
       );
+      // R2b: a phone opens on the Wards tab, so open Overview, where the road-time card sits.
+      fireEvent.click(within(screen.getByTestId("capacity-tabs")).getByRole("radio", { name: "Overview" }));
       const otherUnits = allUnits().filter((unit) => unit.siteCode !== "ARM");
       const choices = within(screen.getByTestId("capacity-road-time")).getAllByRole("button");
       const choice = choices.find((button) => otherUnits.some((unit) => button.textContent?.includes(unit.name)));

@@ -25,17 +25,18 @@ describe("D-339 smalls: counts from recorded times only", () => {
     const counts = dischargeGoalCounts(
       [
         { leftAt: 5 * DAY + 10 * 60 + 59, expectedDischargeAt: 5 * DAY + 12 * 60 }, // by 11:00, met
-        { leftAt: 5 * DAY + 11 * 60, expectedDischargeAt: 5 * DAY + 10 * 60 }, // on 11:00, missed
+        { leftAt: 5 * DAY + 11 * 60, expectedDischargeAt: 5 * DAY + 10 * 60 }, // later the same day, still met
+        { leftAt: 5 * DAY + 9 * 60, expectedDischargeAt: 4 * DAY + 20 * 60 }, // a day after the date, missed
         { leftAt: 5 * DAY + 13 * 60, expectedDischargeAt: null }, // after 11:00, no date
         { leftAt: 4 * DAY + 9 * 60, expectedDischargeAt: 4 * DAY + 9 * 60 }, // yesterday, met
         { leftAt: null, expectedDischargeAt: 5 * DAY }, // still in
       ],
       NOW,
     );
-    expect(counts).toEqual({ leftToday: 3, leftByEleven: 2, datesConsidered: 3, datesMet: 2 });
+    expect(counts).toEqual({ leftToday: 4, leftByEleven: 3, datesConsidered: 4, datesMet: 3 });
     expect(dischargeGoalText(counts)).toEqual({
-      today: "Left by 11:00 today: 2 of 3",
-      dates: "Dates met: 2 of 3",
+      today: "Left by 11:00 today: 3 of 4",
+      dates: "Dates met: 3 of 4",
     });
     expect(dischargeGoalText(dischargeGoalCounts([], NOW))).toEqual({
       today: "Left today: none yet",

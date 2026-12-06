@@ -123,10 +123,12 @@ import { CHECKED_TRAVEL_BANDS } from "@/components/ward-management/ward-travel-b
  * (R-FIGS-16, PR #1683). This sweep measured the wards table in CI at min-content 772px and
  * max-content 872px, so the pin is 880px (55rem) in `statistics-compare.module.css`.
  */
-const OWNED = "/bedchart/statistics/compare";
+// G-01 and C-02 (5 Dec 2026, D-375): the comparisons screen these pins were first written for was
+// retired; the table this file now owns is Capacity's bed map table (All wards folded into it).
+// The notes above record the comparisons tables' history.
+const OWNED = "/bedchart/capacity";
 const OWNED_TABLES: readonly { readonly testId: string; readonly columns: number; readonly minWidthPx: number }[] = [
-  { testId: "ward-statistics-compare-wards", columns: 6, minWidthPx: 880 },
-  { testId: "ward-statistics-compare-eds", columns: 4, minWidthPx: 560 },
+  { testId: "capacity-ward-table", columns: 7, minWidthPx: 752 },
 ];
 
 /**
@@ -203,7 +205,7 @@ const ROUTES = [
  */
 const TRAVEL_BANDS_CHECKED = CHECKED_TRAVEL_BANDS.length > 0;
 const CROSS_CHECK_ROUTE = TRAVEL_BANDS_CHECKED ? OUT_OF_AREA_ROUTE : OWNED;
-const CROSS_CHECK_TESTID = TRAVEL_BANDS_CHECKED ? OUT_OF_AREA_TESTID : "ward-statistics-compare-wards";
+const CROSS_CHECK_TESTID = TRAVEL_BANDS_CHECKED ? OUT_OF_AREA_TESTID : "capacity-ward-table";
 
 /** A width no ward table's content could coincidentally produce, so a match cannot be luck. */
 const SENTINEL_PX = 1234;
@@ -360,8 +362,11 @@ test.describe("@mockup every ward table's threshold still describes the table it
     // Josh 13 Nov 2026: travel times deferred until after the demo. The out-of-area table is one of
     // those 5 and is not drawn while no travel band is checked, so the floor drops by exactly that
     // one table, and only until checked travel times are added.
+    // G-01 and C-02 (5 Dec 2026, D-375, Josh approved): the comparisons screen and its two tables were
+    // retired, and Capacity's bed map table (one) became the table this file owns, so the floor drops
+    // by one: 3 tables (Capacity 1, referrals 2) with no travel band checked.
     expect(tablesWalked, "the sweep reached fewer ward tables than its coverage floor").toBeGreaterThan(
-      TRAVEL_BANDS_CHECKED ? 4 : 3,
+      TRAVEL_BANDS_CHECKED ? 3 : 2,
     );
 
     /*
@@ -451,7 +456,7 @@ test.describe("@mockup every ward table's threshold still describes the table it
     const owned = seen[OWNED] ?? [];
     expect(
       owned.map((table) => table.testId),
-      "the comparisons screen no longer renders the two tables this file was written for",
+      "Capacity no longer renders the bed map table this file owns",
     ).toEqual(OWNED_TABLES.map((table) => table.testId));
 
     const drifted: string[] = [];
@@ -471,7 +476,7 @@ test.describe("@mockup every ward table's threshold still describes the table it
         );
       }
     }
-    expect(drifted, "a comparisons table's threshold no longer describes the table it was measured for").toEqual([]);
+    expect(drifted, "an owned table's threshold no longer describes the table it was measured for").toEqual([]);
 
     /*
      * REPORTED, NEVER ASSERTED, AND FOR EVERY TABLE INCLUDING MINE. A threshold above a table's

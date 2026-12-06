@@ -239,6 +239,7 @@ export function WardBedSquares({
               prep: row.pendingPreparation,
               closed: states.closed,
               onLeave: states.onLeave,
+              overBy: Math.max(0, Math.round((row.occupancy - 1) * unit.beds)),
             })
           : undefined
       }

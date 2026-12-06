@@ -1520,12 +1520,31 @@ button.strip:disabled {
 /* Audit four item 14: Ask wards on a row with no ward asked, under the blocker (desktop and 820;
    not on the phone row), so the row keeps its columns and rhythm. */
 .rowAsk {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   margin-top: var(--wf-s-1);
 }
 /* Gate r10 (1b F3): never in the phone row grid, so the row keeps its r9 height and time column. */
 @media (max-width: 46.4375rem) {
   .rowAsk {
+    display: none;
+  }
+}
+
+/* B-7 round 3: the "since referral · N h in ED" sub-line is smaller muted text under the figure, so
+   it wraps at most once in the Waited column and rows stay about as tall as the original. */
+@media (min-width: 46.5rem) {
+  .waitTwo.waitTwo {
+    font-size: var(--wf-fs-12);
+    line-height: var(--wf-lh-12);
+    color: var(--wf-ink-3);
+  }
+  /* Two short lines, never a ragged three or four. */
+  .waitTwo.waitTwo > span {
+    display: block;
+    white-space: nowrap;
+  }
+  .waitTwo.waitTwo > .waitSep {
     display: none;
   }
 }

@@ -32,7 +32,13 @@ describe("Discharges charts under the table (direction A)", () => {
   // Discharges redesign (approved 31 Oct 2026): the barrier panel and the day chart sit beside the list on
   // a wide screen and under it on a tablet, and CSS shows one pair. jsdom applies no media queries, so
   // both pairs are in the document here; the first of each is read.
-  const dayChart = () => screen.getAllByTestId("ward-discharge-day-chart")[0]!;
+  // R5 (5 Dec 2026): the chart starts folded on the page; opening it is part of reading it.
+  const dayChart = () => {
+    const chart = screen.getAllByTestId("ward-discharge-day-chart")[0]!;
+    const fold = within(chart).queryByTestId("ward-discharge-day-chart-fold");
+    if (fold && fold.getAttribute("aria-expanded") === "false") fireEvent.click(fold);
+    return screen.getAllByTestId("ward-discharge-day-chart")[0]!;
+  };
   // Audit three #61: the reasons strip shows with the Held up tab (the one list it narrows), so open that first.
   const barrierBars = () => {
     if (!screen.queryByTestId("ward-discharge-barrier-bars"))
@@ -42,7 +48,7 @@ describe("Discharges charts under the table (direction A)", () => {
 
   it("labels the first bar Overdue, and a day click lights that day's people and adds the unlisted to Expected", () => {
     renderBoard();
-    const bars = within(dayChart()).getAllByRole("button");
+    const bars = within(dayChart()).getAllByRole("button", { name: /: \d+ due/u });
     // DC5 (Josh, 3 Nov 2026): the column of dates already passed reads "Overdue".
     expect(bars[0]).toHaveTextContent("Overdue");
     expect(bars[0]).toHaveAccessibleName(/^Overdue: \d+ due, expected date already passed, /u);
@@ -95,7 +101,7 @@ describe("Discharges charts under the table (direction A)", () => {
   it("opens a release the day bar added, not the resting panel (Codex review, #1374)", () => {
     renderBoard();
     const listed = new Set(worklistRows().map((row) => row.getAttribute("data-release-id")));
-    const bars = within(dayChart()).getAllByRole("button");
+    const bars = within(dayChart()).getAllByRole("button", { name: /: \d+ due/u });
     const day = [...bars].reverse().find((button) => /: [1-9]\d* due/u.test(button.getAttribute("aria-label") ?? ""));
     fireEvent.click(day!);
     const added = worklistRows().find(
@@ -170,15 +176,26 @@ describe("Discharges charts under the table (direction A)", () => {
     expect(screen.queryByRole("group", { name: "Status" })).not.toBeInTheDocument();
     // Q12 (3 Nov 2026): kit Menu radio pickers replace the browser drop-downs.
     expect(screen.queryAllByRole("combobox")).toHaveLength(0);
-    const heldUpBy = screen.getAllByRole("button", { name: /^Held up by: /u });
-    expect(heldUpBy).toHaveLength(1);
-    expect(heldUpBy[0]).toHaveAccessibleName("Held up by: Any");
+    // R5 (5 Dec 2026): Held up by is not a filter pick any more; the hero's reason bars do that job.
+    expect(screen.queryByRole("button", { name: /^Held up by: /u })).not.toBeInTheDocument();
     expect(screen.getByTestId("ward-discharges-sort")).toHaveAccessibleName(/^Sort: /u);
-    fireEvent.click(heldUpBy[0]!);
-    const options = within(screen.getByRole("menu", { name: "Held up by" })).getAllByRole("menuitemradio");
-    expect(options[0]).toHaveAccessibleName("Any");
-    expect(options[0]).toHaveAttribute("aria-checked", "true");
-    expect(options.slice(1).every((option) => option.getAttribute("aria-checked") === "false")).toBe(true);
+  });
+
+  it("starts folded to one line with the Overdue and Today counts, and Show opens it (R5)", () => {
+    renderBoard();
+    const chart = screen.getAllByTestId("ward-discharge-day-chart")[0]!;
+    const fold = within(chart).getByTestId("ward-discharge-day-chart-fold");
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    expect(fold).toHaveTextContent("Show");
+    expect(within(chart).getByTestId("ward-discharge-day-chart-summary")).toHaveTextContent(/\d+ overdue · \d+ today/u);
+    expect(within(chart).queryAllByRole("button", { name: /^Overdue: /u })).toHaveLength(0);
+    fireEvent.click(fold);
+    expect(fold).toHaveAttribute("aria-expanded", "true");
+    expect(within(chart).getAllByRole("button", { name: /^Overdue: /u })).toHaveLength(1);
+    expect(fold).toHaveTextContent("Hide");
+    fireEvent.click(fold);
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    expect(within(chart).queryAllByRole("button", { name: /^Overdue: /u })).toHaveLength(0);
   });
 
   it("keeps the table full width and opens a row in the drawer", () => {

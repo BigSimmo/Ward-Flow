@@ -54,7 +54,6 @@ import { handoverHref, settingsHref } from "@/components/ward-management/shell/w
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { WardMyWards } from "@/components/ward-management/shell/ward-my-wards";
 import { WardAccountActions } from "@/components/ward-management/shell/ward-account-actions";
-import { WardHelpLink } from "@/components/ward-management/help/ward-help-link";
 import styles from "@/components/ward-management/shell/ward-rail.module.css";
 import railFix from "@/components/ward-redesign/shell/preview-rail.module.css";
 import { readWardRailEarlyShape } from "@/components/ward-management/shell/ward-rail-early";
@@ -969,16 +968,6 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               </span>
             </button>
           ) : null}
-          <WardHelpLink
-            classes={{
-              button: `${styles.railLink} ${styles.railButton}`,
-              glyph: styles.railGlyph,
-              text: styles.railText,
-              line: styles.railLine,
-              label: styles.railLabel,
-            }}
-            showTitle={!shownOpen && isClosedRailCardViewport}
-          />
         </nav>
       </div>
 

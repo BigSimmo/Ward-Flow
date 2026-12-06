@@ -312,7 +312,10 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     // ED form that raises the movement is reached only from an inbox referral's "Raise into a
     // movement". Royal Perth is used because its inbox holds RF-009, queued and not yet raised
     // (Peel's RF-013 is already the origin of WF-009, so it offers no raise). ---
-    await goViaRail(page, "/bedchart/ed", "ward-ed-index");
+    // Navigation tidy (D-359): All EDs left More; Find holds the EDs as its EDs tab.
+    await page.getByTestId("ward-rail").locator('[data-testid="ward-rail-link"][href="/bedchart/hub"]').click();
+    await page.locator('a[href="/bedchart/hub?tab=eds"]:visible').first().click();
+    await waitForScreen(page, "ward-ed-index");
     await page.getByTestId("ed-index-link-rph-ed").click();
     await waitForScreen(page, "ward-ed-screen");
     await expectNoReloadSince(page, "referral board -> Royal Perth ED");

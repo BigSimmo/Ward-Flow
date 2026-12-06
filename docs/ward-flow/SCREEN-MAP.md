@@ -5,7 +5,7 @@
 
 See also [`site-map.md`](../site-map.md), the full list of app routes.
 
-**70 mockups · 65 routes · 50 screen folders.**
+**70 mockups · 65 routes · 49 screen folders.**
 
 ⚠️ The PAIRING is hand-authored — no rule derives that `command-third-edition.html` is route `/`.
 **COMPLETENESS is not**: everything is discovered from disk, so a new or renamed file shows up as
@@ -129,8 +129,9 @@ UNMAPPED rather than disappearing.
 - `/transport`
 - `/triage/new`
 
-### ⚠️ UNREACHABLE — a screen component nothing imports — 1
+### ⚠️ UNREACHABLE — a screen component nothing imports — 2
 
+- `src/components/ward-management/statistics/statistics-compare-screen.tsx`
 - `src/components/ward-management/statistics/statistics-overview-screen.tsx`
 
 ⚠️ **An UNREACHABLE entry is not always a defect** — a component may be mounted by a route file

@@ -5,53 +5,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Fragment,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { Fragment, useContext, useEffect, useState, type ReactNode, type RefObject } from "react";
 import {
   Activity,
-  Ambulance,
-  ArrowDown,
-  ArrowUp,
   BedSingle,
-  BellRing,
-  CalendarCheck,
   Check,
-  CalendarClock,
-  ChartColumn,
-  CircleHelp,
-  CircleMinus,
-  CirclePlus,
   ClipboardList,
   ClipboardPen,
   Inbox,
   Clock3,
   LogOut,
-  Map as MapIcon,
-  Megaphone,
-  MessageSquareText,
-  PanelBottom,
-  PhoneCall,
-  PhoneOutgoing,
-  Pin,
   Plus,
   Repeat,
-  SearchCheck,
-  Send,
   Settings,
   UserPlus,
-  UserSearch,
   Wrench,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ToolsSheetToolId } from "@/components/ward-management/tools/ward-tools-sheet";
 
 import { Sheet } from "@/components/wf/sheet";
 import { Dot } from "@/components/wf";
@@ -85,15 +55,7 @@ import {
   Section,
 } from "@/components/ward-management/shell/ward-phone-menu-parts";
 import { WardMyWards } from "@/components/ward-management/shell/ward-my-wards";
-import {
-  resolveCreateLayout,
-  saveCreateSheetLayout,
-  useCreateSheetLayout,
-  type CreateItemId,
-  type ResolvedCreateLayout,
-} from "@/components/ward-management/shell/ward-create-sheet-store";
 import { useAwaitingTriageCount } from "@/components/ward-management/triage/use-triage-people";
-import { useWardHelpRow } from "@/components/ward-management/help/ward-help-link";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import {
@@ -104,6 +66,7 @@ import {
 import { useShellPersonaRole } from "@/components/ward-management/settings/persona-sync";
 import type { CountMap, DrawerId, PhoneMenuModel } from "@/components/ward-management/shell/ward-phone-menu";
 import type { DockOption } from "@/components/ward-management/shell-next/next-phone-menu";
+import { NEW_CHOICES, NEW_SHEET_DESCRIPTION } from "@/components/ward-management/shell-next/next-new-choices";
 import styles from "@/components/ward-management/shell/ward-phone-menu.module.css";
 import editStyles from "@/components/ward-management/shell-next/next-create-edit.module.css";
 import dockStyles from "@/components/ward-management/shell-next/next-phone-dock.module.css";
@@ -242,13 +205,10 @@ function MoreSection({
   onClose,
   onSwitch,
   activityRow = false,
-  onEditBar,
 }: {
   onDrawer: (id: DrawerId) => void;
   onClose: () => void;
   onSwitch: () => void;
-  /** Edit bar (Josh, 16 Nov 2026): choose what the bottom bar's spots open. */
-  onEditBar?: () => void;
   /** Josh, 8 Nov 2026: Activity gets a row here when the desk's dock does not carry it. */
   activityRow?: boolean;
 }) {
@@ -280,27 +240,13 @@ function MoreSection({
             </button>
           </li>
         ) : null}
-        {onEditBar ? (
-          <li>
-            <button
-              type="button"
-              className={styles.row}
-              aria-haspopup="dialog"
-              data-testid="ward-phone-menu-edit-bar"
-              onClick={onEditBar}
-            >
-              <RowBody icon={PanelBottom} label="Edit bottom bar" />
-              <Chevron />
-            </button>
-          </li>
-        ) : null}
+        {/* R3 navigation tidy (5 Dec 2026): Edit bottom bar moved to Settings, Display. */}
         <li>
           <Link href={settingsHref()} className={styles.row} onClick={onClose}>
             <RowBody icon={Settings} label="Settings" />
             <Chevron />
           </Link>
         </li>
-        <HelpRow onClose={onClose} />
         <DeskRow onSwitch={onSwitch} onClose={onClose} />
         <SignOutRow />
         <DataModeRow />
@@ -310,28 +256,6 @@ function MoreSection({
         Synthetic prototype, not approved for clinical use
       </p>
     </section>
-  );
-}
-
-/** Help: says "New" until this desk's tour is seen, and opens the tour until then. */
-function HelpRow({ onClose }: { onClose: () => void }) {
-  const help = useWardHelpRow();
-  return (
-    <li>
-      <button
-        type="button"
-        className={styles.row}
-        aria-label={help.label}
-        data-testid="ward-phone-menu-help"
-        onClick={() => {
-          onClose();
-          help.open();
-        }}
-      >
-        <RowBody icon={CircleHelp} label="Help" meta={help.isNew ? "New" : undefined} />
-        <Chevron />
-      </button>
-    </li>
   );
 }
 
@@ -435,242 +359,59 @@ function WhoLink() {
   );
 }
 
-/** One start on the coordinator's + sheet: a page to open (`href`) or a Tools pop-up (`tool`). */
+/** One start on the coordinator's + sheet: a page to open (`href`) or the referral form (`referral`). */
 type CreateItem = {
-  key: CreateItemId;
+  key: "referral" | "triage" | PhoneCreateId;
   icon: LucideIcon;
   label: string;
   meta: string;
   href?: string;
-  tool?: ToolsSheetToolId;
   /** New referral: opens the referral form in place. */
   referral?: true;
 };
 
 /**
- * More starts the coordinator can add to the + sheet (Josh, 16 Nov 2026: "add more options for
- * editing to pin here"). Each is a Tools pop-up or page this desk already has, with the Tools sheet's
- * own name; they sit under "Not shown" until someone adds or pins one.
- */
-const MORE_CREATE_ITEMS: readonly CreateItem[] = [
-  { key: "bed-finder", icon: SearchCheck, label: "Find a bed", meta: "Ready beds by ward", tool: "bed-finder" },
-  { key: "feed", icon: Inbox, label: "Hospital feed", meta: "Messages to confirm", tool: "feed" },
-  { key: "leave-due", icon: CalendarCheck, label: "Due back", meta: "Leave ending today", tool: "leave-due" },
-  { key: "messages", icon: MessageSquareText, label: "Bed summary", meta: "Email or Teams text", tool: "messages" },
-  { key: "contacts", icon: PhoneCall, label: "On-call", meta: "Who is on now", tool: "contacts" },
-  { key: "form-times", icon: CalendarClock, label: "Form times", meta: "When a form runs out", tool: "form-times" },
-  { key: "catchment", icon: MapIcon, label: "Suburb lookup", meta: "Team by suburb or postcode", tool: "catchment" },
-  { key: "figures", icon: ChartColumn, label: "Key figures", meta: "Beds, flow and waits", tool: "figures" },
-  {
-    key: "find-patient",
-    icon: UserSearch,
-    label: "Find a patient",
-    meta: "By name, UMRN or place",
-    href: "/bedchart/search",
-  },
-  { key: "broadcast", icon: Megaphone, label: "Broadcast", meta: "To chosen units", href: "/bedchart/alerts" },
-];
-
-/**
  * The coordinator's + sheet (Josh, 8 Nov 2026, "+ sheet reordered"): New referral alone on top, then
- * the pinned starts as full rows, then the rest as quiet links. Edit (Josh, 15 Nov 2026, D-247) lets
- * each person pin, unpin and reorder them; the arrangement is kept on this device
- * (`ward-create-sheet-store.ts`) and Reset goes back to the standard sheet.
+ * the other starts as full rows, in the desktop New menu's order. R3 review fix (5 Dec 2026): the
+ * layout is fixed; the Edit, Customise and Reset controls are gone, so a layout saved on this device
+ * by an earlier build is ignored and its old storage key is cleared once.
  */
+const LEGACY_CREATE_SHEET_KEY = "ward-flow-create-sheet";
+
 function CoordinatorCreateSheet({
   open,
   onClose,
   returnFocusRef,
   onNewReferral,
   items,
-  onEditBar,
 }: {
   open: boolean;
   onClose: () => void;
   returnFocusRef: RefObject<HTMLButtonElement | null>;
   onNewReferral: () => void;
   items: readonly CreateItem[];
-  onEditBar?: () => void;
 }) {
-  const stored = useCreateSheetLayout();
-  const [editing, setEditing] = useState(false);
-  const [choosingMain, setChoosingMain] = useState(false);
-  const focusAfterSave = useRef<string | null>(null);
-  const byKey = new Map(items.map((item) => [item.key, item]));
-  const layout = resolveCreateLayout(stored, new Set(byKey.keys()));
-  const pinned = layout.pinned.flatMap((key) => byKey.get(key) ?? []);
-  const links = layout.links.flatMap((key) => byKey.get(key) ?? []);
-  const hidden = layout.hidden.flatMap((key) => byKey.get(key) ?? []);
-  const main = layout.primary === null ? undefined : byKey.get(layout.primary);
-  // A pinned or moved row changes place, so the button that moved it takes focus again there.
   useEffect(() => {
-    if (focusAfterSave.current === null) return;
-    document.querySelector<HTMLElement>(`[data-create-edit="${focusAfterSave.current}"]`)?.focus();
-    focusAfterSave.current = null;
-  });
-  const close = () => {
-    setEditing(false);
-    setChoosingMain(false);
+    try {
+      window.localStorage.removeItem(LEGACY_CREATE_SHEET_KEY);
+    } catch {
+      // Nothing to clear when storage is unreachable.
+    }
+  }, []);
+  const main = items.find((item) => item.key === "referral");
+  const pinned = items.filter((item) => item !== main);
+  const runItem = (item: CreateItem) => {
     onClose();
-  };
-  const save = (next: ResolvedCreateLayout, said: string, focus: string) => {
-    saveCreateSheetLayout(next);
-    announceToWardShell(said);
-    focusAfterSave.current = focus;
-  };
-  const togglePin = (item: CreateItem) => {
-    const isPinned = layout.pinned.includes(item.key);
-    const without = (list: CreateItemId[]) => list.filter((key) => key !== item.key);
-    save(
-      isPinned
-        ? { ...layout, pinned: without(layout.pinned), links: [...without(layout.links), item.key] }
-        : {
-            ...layout,
-            pinned: [...without(layout.pinned), item.key],
-            links: without(layout.links),
-            hidden: without(layout.hidden),
-          },
-      isPinned ? `${item.label} moved to quick links.` : `${item.label} pinned.`,
-      `pin-${item.key}`,
-    );
-  };
-  // More starts (Josh, 16 Nov 2026): minus takes a start off the sheet, plus puts it back as a quick link.
-  const toggleShown = (item: CreateItem) => {
-    const isHidden = layout.hidden.includes(item.key);
-    const without = (list: CreateItemId[]) => list.filter((key) => key !== item.key);
-    save(
-      isHidden
-        ? { ...layout, links: [...layout.links, item.key], hidden: without(layout.hidden) }
-        : {
-            ...layout,
-            pinned: without(layout.pinned),
-            links: without(layout.links),
-            hidden: [...layout.hidden, item.key],
-          },
-      isHidden ? `${item.label} added to quick links.` : `${item.label} taken off the sheet.`,
-      `show-${item.key}`,
-    );
-  };
-  const move = (group: "pinned" | "links", item: CreateItem, step: -1 | 1) => {
-    const list = [...layout[group]];
-    const from = list.indexOf(item.key);
-    const to = from + step;
-    if (from < 0 || to < 0 || to >= list.length) return;
-    [list[from], list[to]] = [list[to], list[from]];
-    // At the end of the list the button that moved it is gone, so focus goes to the other one.
-    const edge = to === 0 || to === list.length - 1;
-    save(
-      { ...layout, [group]: list },
-      `${item.label} moved ${step < 0 ? "up" : "down"}.`,
-      `${edge ? (step < 0 ? "down" : "up") : step < 0 ? "up" : "down"}-${item.key}`,
-    );
-  };
-  const reset = () => {
-    saveCreateSheetLayout(null);
-    setChoosingMain(false);
-    announceToWardShell("Back to the standard sheet.");
-  };
-  // The big button (Josh, 16 Nov 2026: "make the button editable also"). The start chosen takes the
-  // big button's place, and the start that was there takes the chosen one's place in its list.
-  const chooseMain = (item: CreateItem) => {
-    setChoosingMain(false);
-    if (item.key === layout.primary) return;
-    const old = layout.primary;
-    const swap = (list: CreateItemId[]) =>
-      old === null ? list.filter((key) => key !== item.key) : list.map((key) => (key === item.key ? old : key));
-    save(
-      { primary: item.key, pinned: swap(layout.pinned), links: swap(layout.links), hidden: swap(layout.hidden) },
-      `${item.label} is now the main button.`,
-      "main-change",
-    );
-  };
-  const editRows = (group: "pinned" | "links" | "hidden", list: readonly CreateItem[]) => (
-    <ul className={`${styles.list} ${styles.rich}`} data-testid={`ward-phone-create-edit-${group}`}>
-      {list.length === 0 ? (
-        <li className={styles.empty}>
-          {group === "pinned"
-            ? "Nothing pinned. Pin a start to show it as a full row."
-            : group === "links"
-              ? "No quick links."
-              : "Everything is on the sheet."}
-        </li>
-      ) : (
-        list.map((item, index) => (
-          <li key={item.key} className={`${editStyles.editRow} ${editStyles.editRowLead}`}>
-            {/* Minus takes it off the sheet; plus, under Not shown, adds it back as a quick link. */}
-            <button
-              type="button"
-              className={`${editStyles.editButton} ${group === "hidden" ? editStyles.editAdd : editStyles.editRemove}`}
-              aria-label={group === "hidden" ? `Add ${item.label}` : `Remove ${item.label}`}
-              data-create-edit={`show-${item.key}`}
-              onClick={() => toggleShown(item)}
-            >
-              {group === "hidden" ? (
-                <CirclePlus aria-hidden="true" strokeWidth={1.75} />
-              ) : (
-                <CircleMinus aria-hidden="true" strokeWidth={1.75} />
-              )}
-            </button>
-            <RowBody icon={item.icon} label={item.label} />
-            <span className={editStyles.editActions}>
-              <button
-                type="button"
-                className={
-                  group === "pinned" ? `${editStyles.editButton} ${editStyles.editPinned}` : editStyles.editButton
-                }
-                aria-label={group === "pinned" ? `Unpin ${item.label}` : `Pin ${item.label}`}
-                data-create-edit={`pin-${item.key}`}
-                onClick={() => togglePin(item)}
-              >
-                {/* The pin shows the state: filled in the accent while pinned, an outline while a quick link. */}
-                <Pin aria-hidden="true" strokeWidth={1.75} fill={group === "pinned" ? "currentColor" : "none"} />
-              </button>
-              {/* No arrow at either end of a list (a same-size gap keeps the columns lined up). */}
-              {group === "hidden" || index === 0 ? (
-                <span className={editStyles.editGap} aria-hidden="true" />
-              ) : (
-                <button
-                  type="button"
-                  className={editStyles.editButton}
-                  aria-label={`Move ${item.label} up`}
-                  data-create-edit={`up-${item.key}`}
-                  onClick={() => move(group, item, -1)}
-                >
-                  <ArrowUp aria-hidden="true" strokeWidth={1.75} />
-                </button>
-              )}
-              {group === "hidden" || index === list.length - 1 ? (
-                <span className={editStyles.editGap} aria-hidden="true" />
-              ) : (
-                <button
-                  type="button"
-                  className={editStyles.editButton}
-                  aria-label={`Move ${item.label} down`}
-                  data-create-edit={`down-${item.key}`}
-                  onClick={() => move(group, item, 1)}
-                >
-                  <ArrowDown aria-hidden="true" strokeWidth={1.75} />
-                </button>
-              )}
-            </span>
-          </li>
-        ))
-      )}
-    </ul>
-  );
-  const runItem = (item: CreateItem, event: MouseEvent<HTMLElement>) => {
-    close();
     if (item.referral) onNewReferral();
-    else if (item.tool) requestToolsTool(item.tool, event.currentTarget);
   };
-  /** A start as a button (a form or Tools pop-up) or a link (a page), with the caller's look. */
+  /** A start as a button (the referral form) or a link (a page), with the caller's look. */
   const startControl = (item: CreateItem, className: string | undefined, testId: string, body: ReactNode) =>
     item.href === undefined ? (
-      <button type="button" className={className} data-testid={testId} onClick={(event) => runItem(item, event)}>
+      <button type="button" className={className} data-testid={testId} onClick={() => runItem(item)}>
         {body}
       </button>
     ) : (
-      <Link href={item.href} className={className} onClick={close} data-testid={testId}>
+      <Link href={item.href} className={className} onClick={onClose} data-testid={testId}>
         {body}
       </Link>
     );
@@ -680,140 +421,42 @@ function CoordinatorCreateSheet({
       id="ward-phone-create"
       testId="ward-phone-create-sheet"
       open={open}
-      onClose={close}
-      // UI sweep (16 Nov 2026): "Edit Create" read awkwardly, so edit mode says Customise.
-      title={editing ? "Customise" : "Create"}
-      description={
-        editing
-          ? "Choose what this sheet starts, and pin the ones you use most. Saved on this phone."
-          : "Start something new"
-      }
+      onClose={onClose}
+      // R3 navigation tidy (5 Dec 2026): one New menu, so the phone sheet takes the desktop button's name.
+      title="New"
+      description={NEW_SHEET_DESCRIPTION}
       mobileBreakpoint="phone"
       returnFocusRef={returnFocusRef}
       contentClassName={styles.sheet}
       headerClassName={styles.createHead}
       closeButtonClassName={styles.close}
       bodyClassName={`${styles.body} ${styles.createBody}`}
-      headerActions={
-        <button
-          type="button"
-          className={editStyles.createEdit}
-          aria-pressed={editing}
-          data-testid="ward-phone-create-edit"
-          onClick={() => setEditing((value) => !value)}
-        >
-          {editing ? "Done" : "Edit"}
-        </button>
-      }
     >
-      {editing ? (
-        <>
-          <section className={editStyles.editGroup} aria-labelledby="ward-create-edit-main">
-            <h3 id="ward-create-edit-main" className={styles.createHeading}>
-              Main button
-            </h3>
-            <div className={editStyles.mainEdit}>
-              {/* A picture of the big button as it will look, then Change. */}
-              <span className={`${styles.createPrimary} ${editStyles.mainPreview}`} aria-hidden="true">
-                {MainIcon ? <MainIcon aria-hidden="true" strokeWidth={1.75} /> : null}
-                {main?.label ?? "None"}
-              </span>
-              <button
-                type="button"
-                className={editStyles.mainChange}
-                aria-expanded={choosingMain}
-                aria-controls="ward-create-main-choices"
-                aria-label={`Change the main button, now ${main?.label ?? "none"}`}
-                data-create-edit="main-change"
-                data-testid="ward-phone-create-main-change"
-                onClick={() => setChoosingMain((value) => !value)}
-              >
-                {choosingMain ? "Cancel" : "Change"}
-              </button>
-            </div>
-            {choosingMain ? (
-              <ul
-                id="ward-create-main-choices"
-                className={editStyles.mainChoices}
-                aria-label="Choose the main button"
-                data-testid="ward-phone-create-main-choices"
-              >
-                {items.map((item) => (
-                  <li key={item.key}>
-                    <button
-                      type="button"
-                      className={editStyles.mainChoice}
-                      aria-pressed={item.key === layout.primary}
-                      onClick={() => chooseMain(item)}
-                    >
-                      <item.icon aria-hidden="true" strokeWidth={1.75} />
-                      <span>{item.label}</span>
-                      {item.key === layout.primary ? <Check aria-hidden="true" strokeWidth={2} /> : null}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
-          <section className={editStyles.editGroup} aria-labelledby="ward-create-edit-pinned">
-            <h3 id="ward-create-edit-pinned" className={styles.createHeading}>
-              Pinned
-            </h3>
-            {editRows("pinned", pinned)}
-          </section>
-          <section className={editStyles.editGroup} aria-labelledby="ward-create-edit-links">
-            <h3 id="ward-create-edit-links" className={styles.createHeading}>
-              Quick links
-            </h3>
-            {editRows("links", links)}
-          </section>
-          <section className={editStyles.editGroup} aria-labelledby="ward-create-edit-hidden">
-            <h3 id="ward-create-edit-hidden" className={styles.createHeading}>
-              Not shown
-            </h3>
-            {editRows("hidden", hidden)}
-          </section>
-          {stored !== null || onEditBar ? (
-            <p className={styles.createMore}>
-              {stored !== null ? (
-                <button type="button" onClick={reset} data-testid="ward-phone-create-reset">
-                  Reset to the standard sheet
-                </button>
-              ) : null}
-              {stored !== null && onEditBar ? <span className={styles.createMoreDot} aria-hidden="true" /> : null}
-              {onEditBar ? (
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  data-testid="ward-phone-create-edit-bar"
-                  onClick={() => {
-                    setEditing(false);
-                    onEditBar();
-                  }}
-                >
-                  Edit bottom bar
-                </button>
-              ) : null}
-            </p>
-          ) : null}
-        </>
-      ) : (
+      {
         <>
           {main && MainIcon ? (
             <div className={styles.createSingle}>
               {startControl(
                 main,
-                styles.createPrimary,
+                `${styles.createPrimary} ${styles.createHero}`,
                 `ward-phone-create-${main.key}`,
+                // 5 Dec 2026 fix (Josh: the sheet looked reduced): the main start says what it does, in
+                // the rows' shape (tile, title over one line, chevron), filled so it stays the one lead.
                 <>
-                  <MainIcon aria-hidden="true" strokeWidth={1.75} />
-                  {main.label}
+                  <span className={styles.createHeroTile} aria-hidden="true">
+                    <MainIcon aria-hidden="true" strokeWidth={1.75} />
+                  </span>
+                  <span className={styles.createHeroText}>
+                    <span className={styles.createHeroTitle}>{main.label}</span>
+                    <span className={styles.createHeroLine}>{main.meta}</span>
+                  </span>
+                  <Chevron />
                 </>,
               )}
             </div>
           ) : null}
           {pinned.length > 0 ? (
-            <ul className={`${styles.list} ${styles.rich}`} data-testid="ward-phone-create-coordinator">
+            <ul className={`${styles.list} ${styles.rich} ${styles.tiles}`} data-testid="ward-phone-create-coordinator">
               {pinned.map((item) => (
                 <li key={item.key}>
                   {startControl(
@@ -829,18 +472,8 @@ function CoordinatorCreateSheet({
               ))}
             </ul>
           ) : null}
-          {links.length > 0 ? (
-            <p className={styles.createMore} data-testid="ward-phone-create-links">
-              {links.map((item, index) => (
-                <Fragment key={item.key}>
-                  {index > 0 ? <span className={styles.createMoreDot} aria-hidden="true" /> : null}
-                  {startControl(item, undefined, `ward-phone-create-${item.key}`, item.label)}
-                </Fragment>
-              ))}
-            </p>
-          ) : null}
         </>
-      )}
+      }
     </Sheet>
   );
 }
@@ -852,14 +485,12 @@ function CreateSheet({
   byId,
   onNewReferral,
   coordinator = false,
-  onEditBar,
 }: {
   open: boolean;
   onClose: () => void;
   returnFocusRef: RefObject<HTMLButtonElement | null>;
   byId: ReadonlyMap<string, RailEntry>;
   onNewReferral: () => void;
-  onEditBar?: () => void;
   /** The coordinator's + leads with the phone work of the day (Josh, 8 Nov 2026). */
   coordinator?: boolean;
 }) {
@@ -889,79 +520,38 @@ function CreateSheet({
         ]
       : [];
   });
-  // Coordinator (Josh, 8 Nov 2026, "+ sheet reordered"): New referral alone on top, then the calls
-  // and asks a coordinator makes all day, then the rarer starts as quiet links underneath.
-  // Triage on the phone (Josh, 15 Nov 2026, D-247): New triage is a full row under New referral, with
-  // how many referrals await it, not a quiet link at the foot of the sheet.
+  // Coordinator (Josh, 8 Nov 2026, "+ sheet reordered"): New referral alone on top as the big button,
+  // then the other starts as full rows in the desktop New menu's order (Triage, Record a delay, Update
+  // a bed, Add patient). Triage (Josh, 15 Nov 2026, D-247) shows how many referrals await it.
   const awaitingTriage = useAwaitingTriageCount();
+  // R3 review fix (5 Dec 2026): the coordinator's sheet lists exactly what the desktop New menu lists
+  // (Triage, Referral, Record a delay, Update a bed, Add patient), from the one shared list, with the
+  // same gates. The extra Tools starts that used to sit here are reached from Tools.
+  const hrefForCreateId = (id: PhoneCreateId): string | undefined => {
+    const link = CREATE_LINKS.find((item) => item.id === id);
+    return id === "wards" && currentUnitId !== undefined
+      ? unitHref(decodeURIComponent(currentUnitId))
+      : (link?.href ?? byId.get(id)?.href);
+  };
   const coordItems: CreateItem[] = coordinator
-    ? (
-        [
-          // The big button by default (Josh, 16 Nov 2026: now any start can take its place).
-          ...(canRefer
+    ? NEW_CHOICES.flatMap((choice): CreateItem[] => {
+        const base = { icon: choice.icon, label: choice.title, meta: choice.line };
+        if (choice.kind === "referral") return canRefer ? [{ ...base, key: "referral", referral: true }] : [];
+        if (choice.kind === "triage")
+          return canTriage
             ? [
                 {
-                  key: "referral" as const,
-                  icon: Inbox,
-                  label: "New referral",
-                  meta: "Details and destination",
-                  referral: true as const,
-                },
-              ]
-            : []),
-          ...(canTriage
-            ? [
-                {
-                  key: "triage" as const,
-                  icon: ClipboardList,
-                  label: "New triage",
-                  meta: awaitingTriage > 0 ? `${awaitingTriage} awaiting triage` : "Choose the person, then the form",
+                  ...base,
+                  key: "triage",
+                  meta: awaitingTriage > 0 ? `${awaitingTriage} awaiting triage` : choice.line,
                   href: WARD_TRIAGE_NEW_HREF,
                 },
               ]
-            : []),
-          {
-            key: "call-log" as const,
-            icon: PhoneOutgoing,
-            label: "Log a call",
-            meta: "What a ward or team told you",
-            tool: "call-log" as const,
-          },
-          {
-            key: "ask" as const,
-            icon: Send,
-            label: "Ask wards for a bed",
-            meta: "Choose the patient, then the wards",
-            href: "/bedchart/waiting",
-          },
-          {
-            key: "transport" as const,
-            icon: Ambulance,
-            label: "Record transport booking",
-            meta: "For a patient ready to move",
-            href: "/bedchart/transport/officer",
-          },
-          {
-            key: "remind" as const,
-            icon: BellRing,
-            label: "Remind me",
-            meta: "A nudge at a set time",
-            tool: "remind" as const,
-          },
-          ...CREATE_LINKS.filter((item) => ids.includes(item.id)).map((item) => ({
-            key: item.id,
-            icon: item.icon,
-            label: item.label,
-            meta: item.meta,
-            href:
-              item.id === "wards" && currentUnitId !== undefined
-                ? unitHref(decodeURIComponent(currentUnitId))
-                : (item.href ?? byId.get(item.id)?.href),
-          })),
-          // More starts (Josh, 16 Nov 2026): the coordinator's own Tools, off the sheet until added.
-          ...MORE_CREATE_ITEMS,
-        ] as CreateItem[]
-      ).filter((row) => row.referral || row.tool !== undefined || (row.href !== undefined && canOpen(row.href)))
+            : [];
+        const id: PhoneCreateId = choice.kind === "delay" ? "delays" : choice.kind === "bed" ? "wards" : "add-patient";
+        const href = hrefForCreateId(id);
+        return ids.includes(id) && href !== undefined && canOpen(href) ? [{ ...base, key: id, href }] : [];
+      })
     : [];
   if (coordinator) {
     return (
@@ -971,7 +561,6 @@ function CreateSheet({
         returnFocusRef={returnFocusRef}
         onNewReferral={onNewReferral}
         items={coordItems}
-        onEditBar={onEditBar}
       />
     );
   }
@@ -981,8 +570,8 @@ function CreateSheet({
       testId="ward-phone-create-sheet"
       open={open}
       onClose={onClose}
-      title="Create"
-      description="Start something new"
+      title="New"
+      description={NEW_SHEET_DESCRIPTION}
       mobileBreakpoint="phone"
       returnFocusRef={returnFocusRef}
       contentClassName={styles.sheet}
@@ -1038,11 +627,9 @@ function MenuPages({
   onSwitch,
   activityRow,
   triageRow,
-  onEditBar,
 }: {
   onSwitch: () => void;
   activityRow?: boolean;
-  onEditBar?: () => void;
   /**
    * Start a triage for a desk that may triage (Josh, 15 Nov 2026, D-247): straight after Referrals,
    * or at the end of the desk's own section where Referrals sits in the dock.
@@ -1076,13 +663,7 @@ function MenuPages({
         </Section>
       ))}
       <WardMyWards variant="sheet" onNavigate={onClose} />
-      <MoreSection
-        onDrawer={onDrawer}
-        onClose={onClose}
-        onSwitch={onSwitch}
-        activityRow={activityRow}
-        onEditBar={onEditBar}
-      />
+      <MoreSection onDrawer={onDrawer} onClose={onClose} onSwitch={onSwitch} activityRow={activityRow} />
     </>
   );
 }
@@ -1187,7 +768,6 @@ export function PhoneMenuSheets({
           activityRow={activityRow}
           onClose={onClose}
           onSwitch={onSwitch}
-          onEditBar={bar.options.length > 1 ? bar.onOpen : undefined}
         />
       </Sheet>
 
@@ -1200,7 +780,6 @@ export function PhoneMenuSheets({
         byId={byId}
         onNewReferral={onNewReferral}
         coordinator={shellRole === "coordinator"}
-        onEditBar={bar.options.length > 1 ? bar.onOpen : undefined}
       />
 
       <EditBarSheet {...bar} returnFocusRef={returnFocusRef} />
@@ -1211,7 +790,6 @@ export function PhoneMenuSheets({
 /** What `next-phone-menu.tsx` hands the Edit bar sheet. */
 export type EditBarProps = {
   open: boolean;
-  onOpen: () => void;
   onClose: () => void;
   /** Every choice this desk has for a spot, under the Menu's own groups. */
   options: readonly DockOption[];

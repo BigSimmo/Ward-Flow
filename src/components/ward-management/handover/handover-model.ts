@@ -211,12 +211,10 @@ export const HANDOVER_ME = "Bed coordinator";
 /** Urgent first; otherwise "Constant" for a level that takes observation staff (fix plan item 10). */
 export type HandoverObs = "Standard" | "Urgent" | "Constant";
 
-/** The escort in the Transport cell: "nurse escort" with its type, "escort" for an old booking, "no escort". */
+/** The escort in the Transport cell: "Nurse escort" with its type, "Escort required" for an old booking, "No escort". */
 export function handoverEscortWords(transport: { escort: boolean; escortType?: EscortType }): string {
-  if (!transport.escort) return "no escort";
-  return transport.escortType === undefined
-    ? "escort"
-    : escortText({ escortRequired: true, escortType: transport.escortType }).toLowerCase();
+  if (!transport.escort) return "No escort";
+  return escortText({ escortRequired: true, escortType: transport.escortType });
 }
 
 export type HandoverRow = {

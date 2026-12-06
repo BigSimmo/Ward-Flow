@@ -78,7 +78,7 @@ export function tourGreeting(role: TourRole): string {
 
 const PERSONA: TourTarget = { sel: '[data-testid="ward-rail-persona-trigger"]' };
 const ROLE_MENU: TourTarget = { sel: '[data-testid="ward-rail-role-menu"]' };
-const RAIL_HELP: TourTarget = { sel: '[data-testid="ward-rail-help"]' };
+const RAIL_HELP: TourTarget = { sel: '[data-testid="ward-bar-help-trigger"]' };
 const PRIMARY: TourTarget = { sel: '[data-testid="ward-bar-primary-action"]' };
 /** The screen's hero card, the first labelled section in the page's main region. */
 const HERO_SEL = "#main-content section[aria-labelledby]";
@@ -548,7 +548,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "booking",
           { sel: '[data-testid="ward-officer-hero-log-booking"]' },
           "Record a booking",
-          "Record booking shows while a job still needs transport booked. It opens the booking for the first of them.",
+          "When a job still needs transport booked, Record booking shows here and opens the booking for the first of them. With none waiting, there is no button and nothing to do.",
         ),
         step(
           "Your daily work",
@@ -737,7 +737,7 @@ const PHONE_HELP = step(
 );
 
 function phoneCreate(things: string): TourStep {
-  return step("Your daily work", "create", PLUS, "Start something new", `The plus button opens Create: ${things}.`);
+  return step("Your daily work", "create", PLUS, "Start something new", `The plus button opens New: ${things}.`);
 }
 
 function phoneDock(body: string): TourStep {

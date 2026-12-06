@@ -636,7 +636,12 @@
 
 /* Create is a short sheet: its rows end 16px above the safe area, with no tall empty foot. */
 .createBody {
+  /* R3 review fix: a little room under the header, and rows fade out at the top edge as they scroll
+     away, so none sits half visible under it. */
+  padding-top: var(--wf-s-3);
   padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black var(--wf-s-3));
+  mask-image: linear-gradient(to bottom, transparent 0, black var(--wf-s-3));
 }
 
 .createBody .row {
@@ -998,12 +1003,12 @@
   stroke-width: 2.25;
 }
 
+/* P20 (psychology audit, D-375): the dock counts are the quiet dark pill, as on desktop, not red all
+   shift. Red stays for what needs acting on now, where the rows themselves say so. */
 .dock.dock .dockCount.dockCount {
   top: -6px;
   left: calc(50% + 3px);
-  background: var(--wf-danger-ink);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--wf-surface) 95%, transparent);
-  color: var(--wf-surface);
 }
 
 @media (forced-colors: active) {
@@ -1016,4 +1021,67 @@
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+}
+
+/* 5 Dec 2026 fix (Josh: the New sheet looked reduced). The main start is a filled card in the rows'
+   shape: a light tile, the title over what it does, and a chevron. The rows under it take tinted
+   icon tiles, as the About card's links do, so the sheet reads as one rich list. */
+.createHero {
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: var(--wf-r-lg);
+  text-align: left;
+}
+
+.createHeroTile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--wf-r-md);
+  background: color-mix(in srgb, var(--wf-on-accent) 16%, transparent);
+}
+
+.createHero .createHeroTile svg {
+  width: 18px;
+  height: 18px;
+}
+
+.createHeroText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.createHeroTitle {
+  font-size: var(--wf-fs-16, 1rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.createHeroLine {
+  font-size: var(--wf-fs-12);
+  font-weight: 500;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--wf-on-accent) 92%, transparent);
+}
+
+.createHero .chevron {
+  color: color-mix(in srgb, var(--wf-on-accent) 82%, transparent);
+}
+
+.tiles .rowIcon {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 8px;
+  border-radius: var(--wf-r-md);
+  background: var(--wf-accent-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wf-accent) 22%, transparent);
+  color: var(--wf-accent-ink);
 }

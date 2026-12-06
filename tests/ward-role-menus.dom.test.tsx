@@ -111,8 +111,20 @@ describe("role menus split every page into the menu or More, never both or neith
         .filter((id) => role !== "coordinator" || id !== "alerts")
         .filter((id) => !OUT_OF_SIDEBAR_IDS.has(id) || ownMain.has(id))
         // D-285: Find is one entry; the menu's Find holds the other Find address.
-        .filter((id) => !heldByMenuFind(ownMain, id));
+        .filter((id) => !heldByMenuFind(ownMain, id))
+        // R3 (5 Dec 2026): Find's own tabs (People, Wards, EDs) are not listed again under More.
+        .filter((id) => ownMain.has(id) || !["search", "wards", "ed"].includes(id));
       expect(ids.toSorted(), role).toEqual(expected.toSorted());
+    }
+  });
+});
+
+describe("Find's tabs are listed once (R3 navigation tidy)", () => {
+  it("leaves All wards, All EDs and Patients out of More on every desk that may open Find", () => {
+    const entries = railEntries();
+    for (const role of Object.keys(ROLE_MENUS) as (keyof typeof ROLE_MENUS)[]) {
+      const moreIds = roleMenu(entries, role).more.flatMap((group) => group.entries.map((entry) => entry.id));
+      for (const id of ["search", "wards", "ed"]) expect(moreIds, `${role} More`).not.toContain(id);
     }
   });
 });

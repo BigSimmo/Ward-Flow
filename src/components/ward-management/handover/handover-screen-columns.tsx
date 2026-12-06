@@ -50,6 +50,8 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
         ? {
             ...column,
             header: "Waiting",
+            // B-8: wide enough that "since 11:46 pm yesterday" and "Pull expired 10 min" take two lines at most;
+            // From → to keeps its own width (below).
             width: 150,
             cell: (row, cellCtx) => {
               const due = dueUnderWait
@@ -76,7 +78,7 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
             },
           }
         : column.id === "route"
-          ? { ...column, header: "From → to" }
+          ? { ...column, header: "From → to", width: 200 }
           : column,
     );
 }

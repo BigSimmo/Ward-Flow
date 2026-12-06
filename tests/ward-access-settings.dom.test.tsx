@@ -278,10 +278,13 @@ describe("the Access tab", () => {
     expect(readWardAccessSnapshot().covers[0]?.reason).not.toBeNull();
     // A statewide coordinator sees cover given by a ward inside its place, and may end it.
     act(() => setWardAccess({ role: "coordinator", scope: { kind: "statewide" } }));
+    // R3 (5 Dec 2026): real tabs; the coordinator's cover list is on Staff access.
+    fireEvent.click(screen.getByTestId("ward-settings-jump-access"));
     expect(
       within(screen.getByTestId("ward-access-cover-list")).getByRole("button", { name: "End cover" }),
     ).toBeInTheDocument();
     act(() => setWardAccess({ role: "ward", scope: { kind: "ward", unitIds: ["fsh-adult-secure"] } }));
+    fireEvent.click(screen.getByTestId("ward-settings-jump-you"));
     // Ending it goes through the same confirm, still fresh here, so it asks nothing more. The
     // coordinator's cover sat in Staff access, so the ward's list is read again in Your desk.
     const list = screen.getByTestId("ward-access-cover-list");

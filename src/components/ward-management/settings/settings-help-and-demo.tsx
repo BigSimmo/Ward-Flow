@@ -8,7 +8,19 @@
 
 import Link from "next/link";
 import { type ChangeEvent, type ReactNode } from "react";
-import { Copy, Database, Download, Info, RotateCcw, ShieldCheck, Upload, Wrench } from "lucide-react";
+import {
+  ChevronRight,
+  Copy,
+  Database,
+  Download,
+  Info,
+  LockKeyhole,
+  RotateCcw,
+  ShieldCheck,
+  Upload,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 
 import { FeatureFlagsCard } from "@/components/ward-management/settings/feature-flags-card";
 import { requestToolsTool } from "@/components/ward-management/shell/ward-tools-open";
@@ -95,6 +107,34 @@ function DiagnosticsRow({ onCopyDiagnostics }: { onCopyDiagnostics: () => void }
   );
 }
 
+/** One place About opens: a whole-row link with an icon tile, title, one line and a chevron. */
+function AboutLink({
+  href,
+  icon: Icon,
+  title,
+  sub,
+  testId,
+}: {
+  href: string;
+  icon: LucideIcon;
+  title: string;
+  sub: string;
+  testId?: string;
+}) {
+  return (
+    <Link className={styles.aboutLink} href={href} data-testid={testId}>
+      <span className={styles.aboutLinkTile} aria-hidden="true">
+        <Icon aria-hidden="true" size={16} strokeWidth={1.75} />
+      </span>
+      <span className={styles.aboutLinkText}>
+        <span className={styles.aboutLinkTitle}>{title}</span>
+        <span className={styles.aboutLinkSub}>{sub}</span>
+      </span>
+      <ChevronRight className={styles.aboutLinkChevron} size={16} aria-hidden="true" />
+    </Link>
+  );
+}
+
 /** About: how this site signs in, and where rule saves are recorded. */
 function AboutCard({
   shared,
@@ -116,23 +156,50 @@ function AboutCard({
           <dd>{shared ? "Signed-in shared workspace" : "Local synthetic demo"}</dd>
         </div>
       </dl>
-      <p className={styles.cardNote}>
-        <ShieldCheck size={14} aria-hidden="true" />
-        {auditAvailable ? "Every rule save is recorded in the audit." : "Rule-save history is not shown on this desk."}
+      {/* 5 Dec 2026 fix (Josh: the links stacked awkwardly beside a wrapped line): each place About opens
+          is one full-width row with an icon tile, a title, what it holds and a chevron, so the whole row is
+          the tap target and nothing wraps beside it. */}
+      <ul className={styles.aboutLinks}>
         {auditAvailable && governanceOpen ? (
-          <Link className={styles.inlineLink} href="/bedchart/governance">
-            Governance
-          </Link>
+          <li>
+            <AboutLink
+              href="/bedchart/governance"
+              icon={ShieldCheck}
+              title="Governance"
+              sub="Every rule save is recorded in the audit"
+            />
+          </li>
         ) : null}
-      </p>
-      {/* F-77 (A15-25): what the demo is, what this browser keeps and sends, how to leave. */}
-      <p className={styles.cardNote}>
-        <Info size={14} aria-hidden="true" />
-        Synthetic data, what this browser keeps, how to leave
-        <Link className={styles.inlineLink} href="/bedchart/about" data-testid="settings-about-demo-link">
-          About this demo
-        </Link>
-      </p>
+        {/* F-77 (A15-25): what the demo is, what this browser keeps and sends, how to leave. */}
+        <li>
+          <AboutLink
+            href="/bedchart/about"
+            icon={Info}
+            title="About this demo"
+            sub="What it is, what it keeps, how to leave"
+            testId="settings-about-demo-link"
+          />
+        </li>
+        {governanceOpen ? (
+          <li>
+            <AboutLink
+              href="/bedchart/privacy"
+              icon={LockKeyhole}
+              title="Privacy and data"
+              sub="Privacy requirements and how each is met"
+              testId="settings-privacy-link"
+            />
+          </li>
+        ) : null}
+      </ul>
+      {auditAvailable && governanceOpen ? null : (
+        <p className={styles.cardNote}>
+          <ShieldCheck size={14} aria-hidden="true" />
+          {auditAvailable
+            ? "Every rule save is recorded in the audit."
+            : "Rule-save history is not shown on this desk."}
+        </p>
+      )}
       {children}
     </Card>
   );

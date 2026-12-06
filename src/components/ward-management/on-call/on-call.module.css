@@ -69,6 +69,9 @@
 .code {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  /* R4 (5 Dec 2026): every site code takes the width of four letters, so names start in one column. */
+  min-width: calc(4ch + 16px);
   height: 20px;
   padding: 0 7px;
   box-sizing: border-box;
@@ -385,7 +388,7 @@ html .serviceRow th {
 }
 
 html .groupRow th {
-  height: 40px;
+  height: 48px;
   padding: 0;
   background: var(--wf-surface-2);
   text-transform: none;
@@ -399,7 +402,7 @@ html .groupRow th {
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 40px;
+  height: 48px;
   padding: 0 var(--wf-s-4);
   border: 0;
   background: transparent;
@@ -421,6 +424,51 @@ html .groupRow th {
 .groupTitle {
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* C-6: a closed row is one non-wrapping line (name, glyph, "x of y answering"); "First on call" is a
+   muted second line that truncates. Every group row has the same height. */
+.groupText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+.groupLine {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.groupLine > * {
+  flex: none;
+  white-space: nowrap;
+}
+.groupLine > .cellSub {
+  white-space: nowrap;
+}
+.groupLine > :last-child:not(:first-child) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.groupSub {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.groupCount {
+  flex: none;
+  white-space: nowrap;
+}
+.groupButton > :not(.groupText) {
+  flex: none;
 }
 
 .chevron {

@@ -97,7 +97,8 @@
 }
 
 .span2,
-.spanAll {
+.spanAll,
+.choicePair {
   grid-column: 1 / -1;
 }
 
@@ -489,12 +490,23 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* R1 review fix: Sex and Gender sit side by side from tablet width up. */
+  .choicePair {
+    grid-column: span 1;
+  }
+
   /* RF7: on a larger screen the foot stays in view at the bottom of the form while it scrolls. */
   .submitBar.submitBar {
     position: sticky;
     bottom: var(--wf-s-3);
     z-index: 2;
     box-shadow: var(--wf-e2);
+  }
+
+  /* P13: a heading or field scrolled into view (a focus, a jump) stops above the sticky foot, so the
+     foot never covers the last group's title. */
+  :global(html):has(.submitBar) {
+    scroll-padding-bottom: 7rem;
   }
 }
 
@@ -513,7 +525,8 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .span2 {
+  .span2,
+  .choicePair {
     grid-column: span 2;
   }
 }
@@ -636,10 +649,12 @@
 }
 
 .segmented.segmented > button[aria-checked="true"] {
+  /* R1 review fix: the kit's selected state (raised face, selection shadow) plus one accent edge, not
+     a second inset ring: a doubled ring read as keyboard focus. The ring below is for :focus-visible only. */
   border-color: var(--wf-accent);
-  box-shadow: inset 0 0 0 1px var(--wf-accent);
-  color: var(--wf-ink-1);
-  font-weight: 600;
+  background: var(--wf-accent-tint);
+  box-shadow: none;
+  color: var(--wf-accent-strong);
 }
 
 /* Q298 (pre-launch A2, 2 Nov 2026): the `box-shadow: none` above also took away the kit's inset focus
@@ -651,6 +666,21 @@
   box-shadow:
     inset 0 0 0 2px var(--wf-focus-gap),
     inset 0 0 0 4px var(--wf-focus-ring);
+}
+
+/* Fix pass 3: Sex and Gender keep the normal desktop pill padding and gap. At tablet width each one
+   spans the full row, stacked as on a phone, so the five Gender answers fit on one line. */
+@media (min-width: 46.5rem) and (max-width: 63.9375rem) {
+  .choicePair.choicePair {
+    grid-column: 1 / -1;
+  }
+}
+
+/* One label weight for the pill at every width: the kit's 500, selected or not (the selected state is
+   the tint and edge). */
+:global(html) .segmented.segmented > button,
+:global(html) .segmented.segmented > button[aria-checked="true"] {
+  font-weight: 500;
 }
 
 /* Mock-up U64: Reset is a quiet link at the start of the foot. */
@@ -944,22 +974,6 @@
   .fold[data-fold="about"] .foldBody {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-/* Item 20 nits (Fable, 30 Nov 2026): the Gender fold sits in the core card's body, so
-   it takes the same card-edge bleed as the folds below (their chevrons line up) and indents its title
-   by the body's own padding, so the title starts under the "Sex" label. */
-.genderFold {
-  margin-inline: calc(-1 * var(--wf-s-4));
-}
-
-.genderFold .fold,
-.genderFold .fold .foldHead {
-  border-radius: 0;
-}
-
-.genderFold .foldHead {
-  padding-inline-start: var(--wf-s-4);
 }
 
 /* Item 20 nits: the Sex and Gender choices keep the kit standard size on a laptop (30px at 13px,

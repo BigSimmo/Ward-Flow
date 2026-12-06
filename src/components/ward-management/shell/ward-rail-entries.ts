@@ -65,7 +65,6 @@ export const RAIL_GROUPS = [
     label: "Reports and reference",
     entries: [
       ["governance", "Governance"],
-      ["privacy", "Privacy and data"],
       ["statistics", "Statistics"],
       ["legal-forms", "Legal forms"],
       ["out-of-area", "Out of area"],
@@ -83,11 +82,13 @@ export const RAIL_GROUPS = [
  * - New referral: the top bar button, the phone + sheet and Tools open it (RF8). "Referrals" stays
  *   the decision queue.
  * - Seclusion: live episodes sit in Forms, Seclusion and restraint; finished ones in Governance (FS3).
+ * - Privacy and data: linked from Settings, About (D-344, 5 Dec 2026), no longer under Reports and reference.
  */
 const OUT_OF_GROUPS = [
   ["community", "Community"],
   ["referral-intake", "New referral"],
   ["seclusion", "Seclusion"],
+  ["privacy", "Privacy and data"],
 ] as const;
 
 /** The ids of the pages above, which no desk's More lists. */
@@ -149,8 +150,8 @@ const ROLE_MENU_DEFINITIONS: Record<WardChromeRole, RoleMenuDefinition> = {
   ward: {
     main: [
       ["wards", "My ward"],
-      // U55 (Q5, Josh 30 Nov 2026): the rail says Movements, as the dock and the page do. The ward
-      // home card keeps its title "Coming and going".
+      // U55 (Q5, Josh 30 Nov 2026): the rail says Movements, as the dock and the page do, and the ward
+      // home card's title is "Movements" too.
       ["movements", "Movements"],
       ["referrals", "Referrals to answer"],
       // D-285: the patient finder is "Find" on every login.
@@ -311,6 +312,9 @@ export function roleMenu(entries: readonly RailEntry[], role: WardChromeRole, ac
   };
 }
 
+/** The pages Find shows as its own tabs (People, Wards, EDs). */
+const FIND_TAB_PAGES: readonly string[] = ["search", "wards", "ed"];
+
 /**
  * D-285 (Josh, 29 Nov 2026): Find is one entry on every login. A menu that lists Find (`hub`, which
  * holds People) does not list the old Patients address (`search`) again under More, and a desk whose
@@ -331,6 +335,10 @@ function deskRoleMenu(entries: readonly RailEntry[], role: WardChromeRole): Role
   const inMain = new Set(main.map((item) => item.id));
   if (wardTasksAreActionableForRole(role)) inMain.add("alerts");
   for (const id of ["hub", "search"]) if (heldByMenuFind(inMain, id)) inMain.add(id);
+  // R3 navigation tidy (5 Dec 2026): Find holds People, Wards and EDs as tabs, and the old index pages
+  // hand over to those tabs (`find-redirect.tsx`). On any desk that may open Find, More no longer lists
+  // them a second time (audit two B11 did this for the coordinator's phone menu alone).
+  if (byId.has("hub")) for (const id of FIND_TAB_PAGES) inMain.add(id);
   const rank = (id: string) => {
     const at = moreFirst.indexOf(id);
     return at === -1 ? Number.MAX_SAFE_INTEGER : at;
@@ -389,10 +397,16 @@ const ACTIVE_BEYOND_HREF: Record<string, (norm: string, entryHref: string) => bo
   // PL1 (Josh, 3 Nov 2026): Community left the sidebar for Places' Catchments tab, so its index and
   // team pages light Places. The community desk's own "My team" lights them too; Places sits under
   // its More, so the desk's own item is the one it sees.
+  // R3 navigation tidy (5 Dec 2026): Find holds Wards and EDs as tabs, so a ward, board or ED page
+  // lights Find on desks whose More no longer lists All wards or All EDs.
   hub: (norm, entryHref) =>
     norm.startsWith(`${entryHref}/`) ||
     norm === `${WARD_HOME_HREF}/community` ||
-    norm.startsWith(`${WARD_HOME_HREF}/community/`),
+    norm.startsWith(`${WARD_HOME_HREF}/community/`) ||
+    norm === `${WARD_HOME_HREF}/wards` ||
+    new RegExp(`^${WARD_HOME_HREF}/(ward|board)/`).test(norm) ||
+    norm === WARD_ED_HREF ||
+    norm.startsWith(edHref("")),
   movements: (norm, entryHref) => norm.startsWith(`${entryHref}/`),
   statistics: (norm, entryHref) => norm.startsWith(`${entryHref}/`),
   search: (norm) => norm.startsWith(patientHref("")),

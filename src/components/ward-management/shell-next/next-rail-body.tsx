@@ -22,6 +22,7 @@ import {
   SunMoon,
 } from "lucide-react";
 import Link from "next/link";
+import { settingsHref } from "@/components/ward-management/shell/ward-facade";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useIsActiveRailEntry } from "@/components/ward-management/hub/find-active-tab";
@@ -69,7 +70,6 @@ import {
 import { handoverHref } from "@/components/ward-management/shell/ward-facade";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { WardMyWards } from "@/components/ward-management/shell/ward-my-wards";
-import { WardHelpLink } from "@/components/ward-management/help/ward-help-link";
 import styles from "@/components/ward-management/shell/ward-rail.module.css";
 import { readWardRailEarlyShape } from "@/components/ward-management/shell/ward-rail-early";
 import {
@@ -1097,16 +1097,6 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               </span>
             </button>
           ) : null}
-          <WardHelpLink
-            classes={{
-              button: `${styles.railLink} ${styles.railButton}`,
-              glyph: styles.railGlyph,
-              text: styles.railText,
-              line: styles.railLine,
-              label: styles.railLabel,
-            }}
-            showTitle={!shownOpen && isClosedRailCardViewport}
-          />
         </nav>
       </div>
 
@@ -1149,6 +1139,17 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                   </>
                 )}
               />
+              {/* Settings redesign round 2 (Josh, 5 Dec 2026, "Appearance opens Display"): the quick
+                  theme switch stays here; row density, motion and contrast live in Settings, Display. */}
+              <Link
+                href={`${settingsHref()}#display`}
+                className={styles.appearanceMore}
+                onClick={() => setOpenOverlay(null)}
+                data-testid="ward-rail-appearance-more"
+              >
+                More display settings
+                <ChevronRight aria-hidden="true" size={14} strokeWidth={1.75} />
+              </Link>
               <p className={styles.appearanceKeys} aria-hidden="true">
                 <Kbd>Arrows</Kbd> move · <Kbd>Enter</Kbd> picks · <Kbd>Esc</Kbd> closes
               </p>

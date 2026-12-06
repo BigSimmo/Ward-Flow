@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { redactLogContext } from "../src/lib/logger";
+import { redactLogContext, sentryForwardable } from "../src/lib/logger";
 
 describe("redactLogContext", () => {
   it("redacts values under sensitive keys", () => {
@@ -87,5 +87,36 @@ describe("redactLogContext", () => {
     expect(out.extra).toBe("[redacted]");
     expect(out.notes).toBe("[redacted]");
     expect(out.normal).toBe("Standard operational log line");
+  });
+});
+
+describe("sentryForwardable (P11)", () => {
+  it("forwards only allow-listed fields with short closed values, and a fixed event name", () => {
+    const out = sentryForwardable("ward.client_error", {
+      incidentId: "3f2b1c9e-0000-4000-8000-000000000000",
+      route: "/ward",
+      role: "ward",
+      status: 500,
+      note: "free text typed by a person",
+      patientLabel: "Synthetic Person",
+      detail: { text: "anything" },
+      errorName: "a sentence with a patient name, Synthetic Person, in it.",
+    });
+    expect(out.message).toBe("ward.client_error");
+    expect(out.context).toEqual({
+      incidentId: "3f2b1c9e-0000-4000-8000-000000000000",
+      route: "/ward",
+      role: "ward",
+      status: 500,
+    });
+  });
+
+  it("drops an email-like value", () => {
+    const out = sentryForwardable("ward.client_error", { route: "/ward", role: "someone@example.test" });
+    expect(out.context).toEqual({ route: "/ward" });
+  });
+
+  it("replaces a free-text message", () => {
+    expect(sentryForwardable("Failed for Synthetic Person on ward 4", { status: 1 }).message).toBe("ward.log");
   });
 });

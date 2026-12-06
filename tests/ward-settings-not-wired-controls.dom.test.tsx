@@ -110,6 +110,7 @@ describe("settings screen: every Preview control says it is not wired", () => {
 
   it("wires Row density: Compact sets dense rows on the page and Comfortable clears them", () => {
     renderSettings();
+    fireEvent.click(screen.getByTestId("ward-settings-jump-display"));
     const row = screen.getByTestId("ward-settings-density");
     fireEvent.click(within(row).getByRole("radio", { name: "Compact" }));
     expect(within(row).getByRole("radio", { name: "Compact" })).toHaveAttribute("aria-checked", "true");

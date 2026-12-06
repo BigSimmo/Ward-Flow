@@ -4,7 +4,7 @@ import { useShareOutput } from "./statistics-share";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarClock, ChevronDown, FileText, LayoutList, PhoneCall, Search, Users } from "lucide-react";
+import { CalendarClock, FileText, LayoutList, PhoneCall, Search, Users } from "lucide-react";
 
 import {
   BarList,
@@ -12,8 +12,6 @@ import {
   CardBody,
   CardFoot,
   HeroFigures,
-  Icon,
-  Menu,
   Meter,
   PhoneListRow,
   Segmented,
@@ -59,7 +57,6 @@ import { dateOf, fromToday, isDueWithinDays, isPastDate } from "./statistics-dat
 import { StatCard, StatisticsPage, useStatisticsLive } from "./statistics-hero";
 import { HeroTool, UnitStepper } from "./statistics-hero-tools";
 import { FlushRow, FlushStack, Follow } from "./statistics-layout";
-import { useOptionalRouter } from "./statistics-nav";
 import { PhoneBody, PhoneFacts, PhoneGroup, PhoneList, phoneBodyStyles as phone } from "./statistics-phone-parts";
 import styles from "./statistics-v6.module.css";
 import detail from "./statistics-detail.module.css";
@@ -552,7 +549,6 @@ function CommunityView({ model, slots }: { model: CommunityModel; slots: Communi
       titleAction={
         openTeams.length > 1 ? (
           <>
-            <ChangeTeam teams={openTeams} currentId={team.id} />
             <UnitStepper
               items={openTeams.map((each) => ({
                 id: each.id,
@@ -1044,31 +1040,6 @@ const HERO_LABELS: Record<keyof CommunityFigures, string> = {
   discharged: "Discharged here",
   other: "Left another way",
 };
-
-function ChangeTeam({ teams, currentId }: { teams: readonly CommunityTeam[]; currentId: string }) {
-  const router = useOptionalRouter();
-  return (
-    <Menu
-      label="Change team"
-      items={teams.map((each) => ({
-        id: each.id,
-        label: each.name,
-        disabled: each.id === currentId,
-        onSelect: () => {
-          const href = communityStatisticsHref(each.id);
-          if (router) router.push(href);
-          else window.location.assign(href);
-        },
-      }))}
-      trigger={(props) => (
-        <button {...props} type="button" className={buttonClass({ variant: "onHero", size: "sm" })}>
-          Change team
-          <Icon icon={ChevronDown} size={14} />
-        </button>
-      )}
-    />
-  );
-}
 
 type Measure = keyof CommunityFigures;
 const MEASURES: { id: Measure; label: string; chart: string }[] = [

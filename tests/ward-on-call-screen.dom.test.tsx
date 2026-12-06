@@ -318,15 +318,50 @@ describe("the on-call screen", () => {
     expect(within(row("scgh-epic")).getByText("Sir Charles Gairdner Hospital")).toBeVisible();
   });
 
+  it("starts with one group open, as the phone does", () => {
+    renderOnCall();
+    const heads = screen
+      .getAllByRole("button")
+      .filter((button) => button.hasAttribute("aria-expanded") && button.closest("tr"));
+    expect(heads.length).toBeGreaterThan(1);
+    expect(heads.filter((button) => button.getAttribute("aria-expanded") === "true").length).toBeLessThanOrEqual(2);
+  });
+
   it("collapses a group but keeps a highlighted row in view", () => {
     renderOnCall();
     const group = screen
       .getAllByRole("button", { name: /Sir Charles Gairdner Hospital/u })
       .find((button) => button.hasAttribute("aria-expanded"))!;
+    // R4 (5 Dec 2026): groups start shut except the first, so open this one before shutting it.
+    if (group.getAttribute("aria-expanded") === "false") fireEvent.click(group);
+    expect(group).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(group);
     expect(row("scgh-sw")).toHaveAttribute("data-collapsed", "true");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Switchboard" } });
     expect(row("scgh-sw")).toBeVisible();
+  });
+
+  it("keeps a group the person opened open when they pick a contact in it, again and again (R4 review)", () => {
+    renderOnCall();
+    const heads = screen
+      .getAllByRole("button")
+      .filter((button) => button.hasAttribute("aria-expanded") && button.closest("tr"));
+    const last = heads[heads.length - 1]!;
+    if (last.getAttribute("aria-expanded") === "false") fireEvent.click(last);
+    expect(last).toHaveAttribute("aria-expanded", "true");
+    const open = [...document.querySelectorAll<HTMLElement>('tr[data-testid^="ward-on-call-row-"]')].filter(
+      (tr) => !tr.hasAttribute("data-collapsed"),
+    );
+    const target = open[open.length - 1]!;
+    const pickButton = within(target)
+      .getAllByRole("button")
+      .find((button) => !/Mine|Copy/u.test(button.getAttribute("aria-label") ?? button.textContent ?? ""))!;
+    fireEvent.click(pickButton);
+    expect(last).toHaveAttribute("aria-expanded", "true");
+    expect(target).not.toHaveAttribute("data-collapsed");
+    fireEvent.click(pickButton);
+    expect(last).toHaveAttribute("aria-expanded", "true");
+    expect(target).not.toHaveAttribute("data-collapsed");
   });
 
   it("orders the escalation ladder and labels it a preview", () => {

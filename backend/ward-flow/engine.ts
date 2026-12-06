@@ -857,6 +857,7 @@ export const ACCESS_MAX_TERM_MINUTES = ACCESS_MAX_TERM_RULE_MINUTES;
 export const ACCESS_TOO_LONG = ACCESS_TOO_LONG_RULE;
 export const COVER_NEEDS_ROLE = COVER_NEEDS_ROLE_RULE;
 /** A sign-in lasts at most this long, however busy the desk (ISM-0428, D-65). */
+export const IDLE_LOCK_MINUTES = CLINICAL_VALUES.idleLock.value;
 export const SESSION_LIMIT_MINUTES = CLINICAL_VALUES.sessionLimit.value * 60;
 
 /**

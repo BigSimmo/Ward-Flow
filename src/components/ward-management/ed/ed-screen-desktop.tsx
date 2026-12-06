@@ -81,7 +81,6 @@ export function renderEdBoardTableRow(
   } = facts;
   const {
     accessTarget,
-    patientSort,
     isBoardRowDim,
     isTabletPortrait,
     setPhoneSheetReason,
@@ -344,17 +343,14 @@ export function renderEdBoardTableRow(
             now={now}
           />
         ) : null}
+        {/* R5 (5 Dec 2026): no "Over target" badge on the row. The red mark beside the time and the
+            "Over 24 hours" group head already say it; the spoken words stay on every row. */}
         <span
-          className={overTarget && patientSort !== "longest" ? handover.overTarget : "sr-only"}
+          className="sr-only"
           data-testid={`ward-ed-access-target-${movement.id}`}
           data-state={overTarget ? "over" : "under"}
           title={`Access target ${targetHoursText(accessTarget)}`}
         >
-          {/* Audit two #61: grouped by wait, the "Over 24 hours" group head already says it; the
-              spoken words below stay on every row. */}
-          {overTarget && patientSort !== "longest" ? (
-            <span aria-hidden="true">{minutesInDepartment > accessTarget ? "Over target" : "At target"}</span>
-          ) : null}
           <span className="sr-only">
             Access target {targetHoursText(accessTarget)}.
             {overTarget

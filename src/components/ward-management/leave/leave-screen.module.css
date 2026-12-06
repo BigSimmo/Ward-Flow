@@ -125,9 +125,10 @@
   color: var(--wf-ink-3);
 }
 
-/* Phone: each person becomes a two-column list row (name and status, then ward, leave and times)
+/* Phone and tablet (review fix, 5 Dec 2026: the row's button needs more room than a tablet's table
+ * has): each person becomes a two-column list row (name and status, then ward, leave and times)
  * instead of a squashed table. The table stays a table for assistive technology. */
-@media (max-width: 46.4375rem) {
+@media (max-width: 63.99rem) {
   .main {
     padding: var(--wf-s-3);
   }
@@ -288,5 +289,33 @@
 
   .main [data-wf-hero-figure] > :not(b) {
     white-space: normal;
+  }
+}
+
+/* L1: the row's one action sits at the end of the row; on a phone it takes its own line. */
+.actionCell {
+  text-align: end;
+  white-space: nowrap;
+  min-width: 11rem;
+}
+
+/* The kit's cells truncate at max-width 0; the button must never be cut. */
+.table td.actionCell {
+  width: 1%;
+  max-width: none;
+  overflow: visible;
+}
+
+.actionCell button,
+.actionCell button * {
+  white-space: nowrap;
+}
+
+@media (max-width: 63.99rem) {
+  .table td.actionCell {
+    min-width: 0;
+    flex: 0 0 100%;
+    text-align: start;
+    margin-top: var(--wf-s-1);
   }
 }

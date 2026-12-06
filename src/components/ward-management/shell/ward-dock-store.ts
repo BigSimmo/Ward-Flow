@@ -4,7 +4,7 @@
  * desk in the demo shows that desk's bar; a desk never chosen keeps its standard bar (`DOCK` in
  * `next-phone-menu.tsx`). The + always stays in the middle.
  *
- * **`localStorage`, as the + sheet (`ward-create-sheet-store.ts`).** The key sits under the `ward-`
+ * **`localStorage`, as My wards (`ward-my-wards-store.ts`).** The key sits under the `ward-`
  * prefix, so `clearWardFlowBrowserData` sweeps it at sign-out, and the in-memory copy below registers
  * its own reset, so the next person at the device starts from the standard bar.
  *

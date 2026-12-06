@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { NightViewScreen } from "@/components/ward-management/night/night-view-screen";
-
-export const metadata: Metadata = {
-  title: "Night view — BedChart",
-  description:
-    "Synthetic prototype: the coordinator's overnight screen. Beds ready, ED waits by Step, who is on the way, intake windows and on-call lines.",
-};
-
-export default function WardNightViewPage() {
-  return <NightViewScreen />;
+/**
+ * C-03 (5 Dec 2026, D-375): Night view is gone. Its figures were copies of Home, Waiting, Movements,
+ * Capacity and On-call (its own comment said the counts "always match"), and each card linked to its
+ * source page. An old address or bookmark opens Home, where the night coordinator works like the day one.
+ */
+export default function WardNightViewPage(): never {
+  redirect("/bedchart");
 }

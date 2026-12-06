@@ -7,7 +7,7 @@
  * the shards stay balanced as tests are added, without anyone copying numbers into
  * scripts/ward-flow/unit-durations.json by hand. When none can be read (an API error, an expired
  * or malformed record), it uses that committed file instead. Either way it writes one file, which
- * the plan job uploads and every shard downloads, so all four shards deal the same split.
+ * the plan job uploads and every shard downloads, so every shard deals the same split.
  *
  * Timings only decide which shard runs a file and in what order. Every file still runs exactly
  * once, so a stale or missing record can only make a shard slower, never skip a test.

@@ -911,15 +911,13 @@ test("@mockup drawer workspace keeps All figures focus and every alert reachable
   await expect(page.getByRole("dialog").filter({ hasText: title })).toBeVisible();
 });
 
-test("@mockup compact Referrals opens from Tools and retains a draft across sections", async ({ page }) => {
+test("@mockup compact Referrals opens from New and retains a draft across sections", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 568 });
   await gotoWardChrome(page, "/bedchart/waiting");
-  const toolsTrigger = page.getByTestId(PHONE_MENU[0]);
-  await openFromBar(page, "ward-bar-tools-trigger", 390);
-  const tools = page.getByRole("dialog", { name: "Tools", exact: true });
-  const toolsBox = await tools.boundingBox();
-  expect(toolsBox?.height).toBeGreaterThanOrEqual(566);
-  await tools.getByRole("button", { name: /New referral/u }).click();
+  // Navigation tidy (D-359): Tools on a phone no longer repeats New referral; the New sheet starts it.
+  const newTrigger = page.getByTestId("ward-phone-create");
+  await newTrigger.click();
+  await page.getByTestId("ward-phone-create-sheet").getByTestId("ward-phone-create-referral").click();
   const referral = page.getByRole("dialog", { name: "New referral", exact: true });
   await expect(page.getByRole("dialog")).toHaveCount(1);
   const sections = referral.getByRole("group", { name: "Referral sections" });
@@ -952,5 +950,5 @@ test("@mockup compact Referrals opens from Tools and retains a draft across sect
   await expect(referral).toBeVisible();
   await guard.getByRole("button", { name: "Discard", exact: true }).click();
   await expect(referral).toHaveCount(0);
-  await expect(toolsTrigger).toBeFocused();
+  await expect(newTrigger).toBeFocused();
 });

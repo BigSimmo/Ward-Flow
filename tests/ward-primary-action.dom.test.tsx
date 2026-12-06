@@ -99,6 +99,23 @@ describe("WardBar primary action — the five kinds, archived D-16", () => {
     expect(within(drawer).getByTestId("ward-referral-refer-to-ward")).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("offers the same starts as the phone's New sheet (R3, one New menu on desktop and phone)", async () => {
+    const user = userEvent.setup();
+    renderBar({ kind: "new-referral", label: "New referral", menu: WARD_NEW_REFERRAL_MENU });
+    await user.click(screen.getByTestId("ward-bar-primary-action"));
+    const menu = await screen.findByTestId("ward-bar-new-menu");
+    const rows = within(menu)
+      .getAllByRole("menuitem")
+      .map((row) => row.dataset.testid);
+    expect(rows).toEqual([
+      "ward-new-triage",
+      "ward-new-referral",
+      "ward-new-delay",
+      "ward-new-bed",
+      "ward-new-patient",
+    ]);
+  });
+
   it("closes the New menu on Tab without dropping focus to the page", async () => {
     const user = userEvent.setup();
     renderBar({ kind: "new-referral", label: "New referral", menu: WARD_NEW_REFERRAL_MENU });

@@ -88,6 +88,19 @@ describe("D-338 item 4: Needs a decision", () => {
     for (const state of ["accepted", "declined"] as const)
       expect(referralNeedsDecision(answered(state) as never, RAISED + 10 * NEEDS_DECISION_AFTER_MINUTES)).toBe(false);
   });
+
+  it("does not apply once the referral is withdrawn or every destination is cancelled", () => {
+    const base = referral(1);
+    const late = RAISED + 10 * NEEDS_DECISION_AFTER_MINUTES;
+    const withdrawn = {
+      ...base,
+      destinations: base.destinations.map((d) => ({ ...d, withdrawnAt: RAISED + 60 })),
+    };
+    const cancelled = { ...base, destinations: base.destinations.map((d) => ({ ...d, state: "cancelled" as const })) };
+    expect(referralNeedsDecision(withdrawn as never, late)).toBe(false);
+    expect(referralNeedsDecision(cancelled as never, late)).toBe(false);
+    expect(referralNeedsDecision(base, late)).toBe(true);
+  });
 });
 
 describe("D-338 item 3: the 07:00 to 07:00 working day", () => {

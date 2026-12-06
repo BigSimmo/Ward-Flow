@@ -107,9 +107,9 @@ const FROM_OLD_NAME: Record<string, SettingsSection> = {
 };
 
 /** The section named in the address: a section (#display) or an old name (#device, #profile). */
-export function sectionFromHash(): SettingsSection | null {
+export function sectionFromHash(fragment?: string): SettingsSection | null {
   if (typeof window === "undefined") return null;
-  const hash = window.location.hash.slice(1);
+  const hash = (fragment ?? window.location.hash).slice(1);
   if (Object.hasOwn(SECTION_LABELS, hash)) return hash as SettingsSection;
   return Object.hasOwn(FROM_OLD_NAME, hash) ? FROM_OLD_NAME[hash] : null;
 }

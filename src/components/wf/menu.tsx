@@ -420,6 +420,13 @@ export function Menu({ label, items, trigger, align = "start", className, onOpen
           {menuSections.map((section) =>
             section.kind === "separator" ? (
               <div key={section.id} role="separator" className={styles.separator} />
+            ) : section.heading && section.items.length === 0 ? (
+              // A heading with no items (a search box slot) names nothing, so it is not a group.
+              <div key={section.heading.id} role="none">
+                <div id={`${menuId}-${section.heading.id}`} role="presentation" className={styles.heading}>
+                  {section.heading.label}
+                </div>
+              </div>
             ) : section.heading ? (
               // A heading names its items as a group, so screen readers announce it inside the menu.
               <div key={section.heading.id} role="group" aria-labelledby={`${menuId}-${section.heading.id}`}>

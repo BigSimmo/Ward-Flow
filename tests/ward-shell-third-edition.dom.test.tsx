@@ -172,22 +172,21 @@ describe("assertion 1 — owner-selected rail destinations", () => {
     // 18 since Community, New referral and Seclusion left the sidebar (Josh, 3 Nov 2026).
     // 19 with Privacy and data under Reports and reference (D-260, 16 Nov 2026).
     // 18 since the menu's Find holds Patients (D-285, 29 Nov 2026).
-    expect(links).toHaveLength(18);
+    // 17 with Privacy and data moved to Settings, About (D-344, 5 Dec 2026).
+    // 15 since Find's Wards and EDs tabs replace All wards and All EDs under More (R3, 5 Dec 2026).
+    expect(links).toHaveLength(15);
     const groups = [
       ["Today", ["Bed meeting TV"]],
-      ["Where", ["All EDs", "All wards", "Transport"]],
+      ["Where", ["Transport"]],
       ["Work", ["Discharges"]],
-      [
-        "Reports and reference",
-        ["Governance", "Privacy and data", "Statistics", "Legal forms", "Out of area", "On-call"],
-      ],
+      ["Reports and reference", ["Governance", "Statistics", "Legal forms", "Out of area", "On-call"]],
     ] as const;
     for (const [name, labels] of groups) {
       const groupLinks = within(within(sheet).getByRole("region", { name })).getAllByRole("link");
       expect(groupLinks.map((link) => link.getAttribute("aria-label")?.split(",")[0])).toEqual(labels);
     }
     const destinations = links.map((link) => link.getAttribute("href"));
-    expect(new Set(destinations).size).toBe(18);
+    expect(new Set(destinations).size).toBe(15);
     // On-call is reachable from the rail; the coordinator reaches Alerts from the header bell (P116).
     expect(destinations).not.toContain("/bedchart/alerts");
     expect(destinations).toContain("/bedchart/on-call");
@@ -199,27 +198,28 @@ describe("assertion 1 — owner-selected rail destinations", () => {
       renderShell();
       await openMorePages();
       const links = screen.getAllByTestId("ward-rail-link");
-      expect(links).toHaveLength(17);
+      expect(links).toHaveLength(14);
       expect(links.some((link) => link.getAttribute("href") === "/bedchart/bed-meeting")).toBe(false);
     } finally {
       act(() => setWardFeatureFlagOnDevice("bed-meeting-tv", null));
     }
   });
 
-  it("keeps Wards active for a ward answer without restoring the removed example link", async () => {
+  it("lights Find for a ward answer (Find holds Wards) without restoring the removed example link", async () => {
     route.pathname = "/bedchart/ward/rph-adult-secure/answer";
     renderShell();
+    const find = screen.getAllByRole("link", { name: /^Find/ })[0];
+    expect(find).toHaveAttribute("aria-current", "page");
     await openMorePages();
     const links = screen.getAllByTestId("ward-rail-link");
     expect(links.some((link) => link.getAttribute("href") === "/bedchart/ward/rph-adult-secure")).toBe(false);
-    const wards = links.find((link) => link.getAttribute("href") === "/bedchart/wards");
-    expect(wards).toHaveAttribute("aria-current", "page");
-    expect(wards).toHaveAttribute("data-active", "true");
+    expect(links.some((link) => link.getAttribute("href") === "/bedchart/wards")).toBe(false);
   });
 
   it.each([
     [movementHref("WF-001"), "/bedchart/movements"],
-    ["/bedchart/statistics/ward/rph-adult-secure", "/bedchart/statistics"],
+    // G-01 (5 Dec 2026, D-375): a ward's statistics are the one Statistics page at `?scope=ward:<id>`; the rail reads the path.
+    ["/bedchart/statistics", "/bedchart/statistics"],
     // PL1 (Josh, 3 Nov 2026): Community left the sidebar for Places, which its pages now light.
     ["/bedchart/community/north-metro-community", "/bedchart/hub"],
     ["/bedchart/hub/catchments", "/bedchart/hub"],

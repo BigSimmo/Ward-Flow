@@ -50,6 +50,7 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import type { WardReferralInboxEntry } from "@/components/ward-management/referrals/referral-inbox";
 import type { DueSoonThresholds } from "@/components/ward-management/ward-clock";
 import { isConstantObservation, observationIsRecorded } from "@/components/ward-management/ward-observation";
+import { legalChangedSincePull } from "@/components/ward-management/ward-stay-legal";
 import { dischargeDateSlipDays } from "@/components/ward-management/ward-discharge-date-trail";
 
 /** The bed roster the Bed board and bed list draw, derived from this ward's records. */
@@ -364,6 +365,7 @@ export function wardBedRoster({
             {
               bed: entry.heldBedNumber,
               name: resolvePatientIdentity(entry).formalName,
+              legalChanged: false,
             },
           ]
         : [],
@@ -375,6 +377,7 @@ export function wardBedRoster({
             {
               bed: movement.heldBedNumber,
               name: resolvePatientIdentity(movement).formalName,
+              legalChanged: legalChangedSincePull(movement),
             },
           ]
         : [],
@@ -455,6 +458,10 @@ export function wardBedRoster({
         podId: isMixed ? kind : "all",
         podLabel: isMixed ? `${unit.name} ${designation} Beds` : unit.name,
         heldFor: bed.status === "ready" ? heldBeds.find((held) => held.bed === bedNumber)?.name : undefined,
+        heldLegalChanged:
+          bed.status === "ready"
+            ? heldBeds.find((held) => held.bed === bedNumber)?.legalChanged || undefined
+            : undefined,
         preparing: preparingReleaseId !== undefined,
         preparingReleaseId,
         statusText: preparingReleaseId !== undefined ? BED_STATE_LABELS.beingMadeReady : bed.statusText,

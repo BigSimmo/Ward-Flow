@@ -300,7 +300,7 @@ describe("the real layout's authenticated executive branch", () => {
     fireEvent.click(within(screen.getByTestId("ward-executive-appearance")).getByRole("radio", { name: "Dark" }));
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
     fireEvent.keyDown(document, { key: "Escape" });
-    fireEvent.click(screen.getByTestId("ward-rail-help"));
+    fireEvent.click(screen.getByTestId("ward-bar-help-trigger"));
     await waitFor(() => expect(screen.getByTestId("ward-help-sheet")).toBeInTheDocument());
     expect(guard.raw).not.toHaveBeenCalled();
   });

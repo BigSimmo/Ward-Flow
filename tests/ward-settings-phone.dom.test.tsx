@@ -15,6 +15,7 @@ import { SettingsScreen } from "@/components/ward-management/settings/settings-s
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { ED_ACCESS_TARGET_RANGE_MINUTES } from "@/components/ward-management/ward-model";
 import { ToastProvider, WF_PHONE_QUERY } from "@/components/wf";
+import { publishWardEditBarAvailable } from "@/components/ward-management/shell/ward-drawer-bus";
 import { clinicalValueStatusText } from "@/components/ward-management/ward-clinical-values";
 import { CLINICAL_VALUE_LIST } from "@/components/ward-management/ward-clinical-value-notes";
 
@@ -140,6 +141,32 @@ describe("Settings on a phone", () => {
     expect(screen.queryByTestId("ward-settings-phone-area-help")).toBeNull();
     // The desktop band's tab track is not on the phone.
     expect(within(page).queryByRole("tablist", { name: "Settings areas" })).toBeNull();
+  });
+
+  it("hides Edit bottom bar when no bottom-bar editor is available (executive desk, preview chrome)", () => {
+    asPhone();
+    renderSettings();
+    fireEvent.click(within(screen.getByTestId("ward-settings-phone-area-display")).getByRole("button"));
+    const display = screen.getByRole("dialog", { name: "Display" });
+    expect(within(display).queryByTestId("ward-settings-edit-bar")).toBeNull();
+  });
+
+  it("holds Edit bottom bar in Display, which closes the sheet and asks the phone menu to open the editor (R3)", () => {
+    asPhone();
+    act(() => publishWardEditBarAvailable(true));
+    renderSettings();
+    const asked = vi.fn();
+    window.addEventListener("ward-flow-edit-bottom-bar", asked);
+    try {
+      fireEvent.click(within(screen.getByTestId("ward-settings-phone-area-display")).getByRole("button"));
+      const display = screen.getByRole("dialog", { name: "Display" });
+      fireEvent.click(within(display).getByTestId("ward-settings-edit-bar"));
+      expect(asked).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("dialog", { name: "Display" })).toBeNull();
+    } finally {
+      act(() => publishWardEditBarAvailable(false));
+      window.removeEventListener("ward-flow-edit-bottom-bar", asked);
+    }
   });
 
   it("opens Rules in a tall sheet whose foot holds Save, and pins a save bar once the sheet closes", () => {

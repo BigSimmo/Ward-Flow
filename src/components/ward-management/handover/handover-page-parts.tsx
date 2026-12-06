@@ -2,7 +2,7 @@
 
 // Handover page pieces outside the main component: the History tab, the scope filter control and
 // the sign-off status icon. Split out of handover-page.tsx to keep that file under the line cap.
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -14,7 +14,7 @@ import { HEALTH_SERVICES, type Unit } from "@/components/ward-management/ward-mo
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { accessIsWholeNetwork, edInScope, unitInScope } from "@/components/ward-management/ward-role-access";
 import { useOptionalWardFlowSelect, useWardNetwork } from "@/components/ward-management/ward-flow-provider";
-import { Button, Card, Menu, StatusGlyph, type MenuItem } from "@/components/wf";
+import { Button, Card, Menu, SearchField, StatusGlyph, useIsPhone, type MenuItem } from "@/components/wf";
 import { HANDOVER_SHIFTS, handoverAt, handoverSignOffPlace, handoverSignedAt } from "./handover-model";
 import styles from "./handover-refined.module.css";
 import { NETWORK_SCOPE_VALUE, handoverScopeValue } from "./handover-scope";
@@ -93,6 +93,9 @@ export function HandoverHistory({
   );
 }
 
+/** A choice menu longer than this gets a search box (U47: the Show menu lists about 100 places). */
+const SEARCH_ABOVE = 12;
+
 /** One choice in a choice menu, or the heading that starts a group of them. */
 export type HandoverChoice =
   { kind: "heading"; id: string; label: string } | { kind?: undefined; id: string; label: string };
@@ -110,6 +113,7 @@ export function HandoverChoiceMenu({
   onChange,
   align,
   testId,
+  searchLabel,
 }: {
   label: string;
   context?: string;
@@ -118,9 +122,73 @@ export function HandoverChoiceMenu({
   onChange: (value: string) => void;
   align?: "start" | "end";
   testId?: string;
+  /** U47: names a search box at the top of a long menu (more than `SEARCH_ABOVE` choices). */
+  searchLabel?: string;
 }) {
   const current = choices.find((choice) => choice.kind === undefined && choice.id === value)?.label ?? "";
-  const items: MenuItem[] = choices.map((choice) =>
+  const isPhone = useIsPhone();
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const searchable =
+    searchLabel !== undefined && choices.filter((choice) => choice.kind !== "heading").length > SEARCH_ABOVE;
+  const onOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) setQuery("");
+      // A laptop opens on the search so typing narrows at once; a phone would raise its keyboard.
+      // Two frames on, so the menu's own focus of its first item has already happened.
+      else if (!isPhone) {
+        requestAnimationFrame(() => requestAnimationFrame(() => searchRef.current?.focus({ preventScroll: true })));
+      }
+    },
+    [isPhone],
+  );
+  const words = query.trim().toLowerCase().split(/\s+/u).filter(Boolean);
+  const shown = choices.filter(
+    (choice) => choice.kind === "heading" || words.every((word) => choice.label.toLowerCase().includes(word)),
+  );
+  // A heading with no choice left under it goes too.
+  const visible = shown.filter((choice, index) => {
+    if (choice.kind !== "heading") return true;
+    const next = shown[index + 1];
+    return next !== undefined && next.kind === undefined;
+  });
+  const matching = visible.filter((choice) => choice.kind !== "heading").length;
+  const searchItems: MenuItem[] = searchable
+    ? [
+        {
+          kind: "heading",
+          id: "choice-search",
+          label: (
+            <SearchField
+              inputRef={searchRef}
+              label={searchLabel}
+              placeholder="Find a place"
+              value={query}
+              onValueChange={setQuery}
+              count={{
+                shown: matching,
+                total: choices.filter((choice) => choice.kind !== "heading").length,
+                noun: "places",
+              }}
+              onKeyDown={(event) => {
+                // Typing belongs to the box: the menu's arrows, Home, End and type-ahead stay out of it.
+                if (event.key === "Escape" || event.key === "Tab") return;
+                event.stopPropagation();
+                if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  event.currentTarget
+                    .closest<HTMLElement>('[role="menu"]')
+                    ?.querySelector<HTMLElement>('[role^="menuitem"]')
+                    ?.focus();
+                }
+              }}
+            />
+          ),
+        },
+        { kind: "separator", id: "choice-search-end" },
+      ]
+    : [];
+  const items: MenuItem[] = (searchable ? visible : choices).map((choice) =>
     choice.kind === "heading"
       ? choice
       : {
@@ -135,7 +203,8 @@ export function HandoverChoiceMenu({
     <Menu
       label={label}
       align={align}
-      items={items}
+      items={searchable ? [...searchItems, ...items] : items}
+      onOpenChange={searchable ? onOpenChange : undefined}
       trigger={(props) => (
         <Button
           {...props}
@@ -246,6 +315,7 @@ export function HandoverScopeControl({
       choices={choices}
       onChange={onChange}
       testId="ward-handover-scope-select"
+      searchLabel="Find a place"
     />
   );
 }

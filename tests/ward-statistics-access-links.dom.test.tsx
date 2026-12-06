@@ -30,12 +30,8 @@ import { NOW_ANCHOR, allUnits } from "@/components/ward-management/ward-sites";
  * The site bed manager had Compare, Services, EDs and Teams links it could not open. Synthetic data only.
  */
 
-const UNOPENABLE_FOR_SITE = [
-  STATISTICS_COMPARE_HREF,
-  STATISTICS_SERVICES_HREF,
-  STATISTICS_EDS_HREF,
-  STATISTICS_TEAMS_HREF,
-];
+// G-01 (5 Dec 2026, D-375): Compare is Browse, Wards, a list the site bed manager may open, so it is not here.
+const UNOPENABLE_FOR_SITE = [STATISTICS_SERVICES_HREF, STATISTICS_EDS_HREF, STATISTICS_TEAMS_HREF];
 // A site with wards and an ED, so the map offers both.
 const siteCode = "RPH";
 const ownWardHrefs = new Set(
@@ -108,14 +104,13 @@ afterEach(() => {
 });
 
 describe("Statistics links follow the desk's access", () => {
-  it("offers the site bed manager none of Compare, Services, EDs or Teams, nor an ED or service page", () => {
+  it("offers the site bed manager none of Services, EDs or Teams, nor an ED or service page", () => {
     asDesk(DESKS.bedManager!);
     withShell(<StatisticsScreen />);
     const page = screen.getByTestId("ward-statistics-screen");
     const shown = hrefs(page);
     for (const href of UNOPENABLE_FOR_SITE) expect(shown).not.toContain(href);
     expect(shown.filter((href) => /\/statistics\/(ed|service)\//.test(href))).toEqual([]);
-    expect(within(page).queryByRole("link", { name: "Compare wards" })).toBeNull();
     // Simplification 26 Nov 2026: Services, EDs and Teams are segments of the one Browse card, offered
     // only to a desk that may open their pages.
     for (const segment of [/^EDs/, /^Services/, /^Teams/])
@@ -159,7 +154,7 @@ describe("Statistics links follow the desk's access", () => {
         return [name, labels];
       }),
     );
-    const every = ["Network", "Compare", "Services", "Wards", "EDs", "Teams", "Weekly"];
+    const every = ["Network", "Services", "Wards", "EDs", "Teams", "Weekly"];
     expect(seen).toEqual({
       coordinator: every,
       bedManager: ["Site", "Wards", "Weekly"],
