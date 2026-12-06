@@ -527,10 +527,9 @@ export function HelpTasks({
                     <span className={s.tileTitle}>{task.title}</span>
                     <span className={s.tileAction}>
                       {can ? (
-                        <>
-                          <PlayMark />
-                          Show me
-                        </>
+                        // D17 (friction challenge): the small play mark says Show me can walk this job;
+                        // words appear only where it cannot ("Read how").
+                        <PlayMark label />
                       ) : (
                         <>
                           Read how
