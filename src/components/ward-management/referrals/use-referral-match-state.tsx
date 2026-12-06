@@ -22,8 +22,8 @@ import { referralSentByDesk, routeSentKind } from "../ward-referral-sender";
 import { wardPlaceLookup } from "../ward-access-places";
 import { useHoldOpenForm } from "../use-hold-open-form";
 
-/** A second tap this soon after "Accept presentation" is the same double tap (audit CS3-08). */
-export const ACCEPT_SECOND_TAP_GUARD_MS = 600;
+import { ACCEPT_SECOND_TAP_GUARD_MS } from "./referral-tap-guard";
+export { ACCEPT_SECOND_TAP_GUARD_MS };
 
 /**
  * The match view's state, its rejection check, the ward arm under review and the controls built

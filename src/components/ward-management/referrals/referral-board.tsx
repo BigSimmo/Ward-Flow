@@ -65,7 +65,7 @@ import { HistoryFoldProvider } from "./folded-history-context";
 import { HistoryCutShortNote } from "./history-cut-short-note";
 import { allClinicalValuesSigned } from "@/components/ward-management/ward-clinical-values";
 import { useReferralDecisionUndo } from "./use-referral-decision-undo";
-import { ACCEPT_SECOND_TAP_GUARD_MS } from "./use-referral-match-state";
+import { ACCEPT_SECOND_TAP_GUARD_MS } from "./referral-tap-guard";
 import { WardOffersTable } from "./ward-offers-table";
 import redesign from "./referral-page.module.css";
 import { getReferralPriority, referralPriorityLabel } from "./referral-priority";
