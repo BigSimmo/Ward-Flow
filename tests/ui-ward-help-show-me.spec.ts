@@ -153,7 +153,11 @@ async function stepsLit(page: Page, id: string, total: number): Promise<readonly
         () => false,
       );
     if (!lit) dark.push(`${id} step ${step + 1}`);
-    if (step < total - 1) await page.getByTestId("ward-show-me-next").click();
+    if (step < total - 1) {
+      // Walk rounds stop at their cap (D-398); "Show the rest" carries on to the full walk.
+      const rest = page.getByTestId("ward-show-me-rest");
+      await ((await rest.isVisible()) ? rest : page.getByTestId("ward-show-me-next")).click();
+    }
   }
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
