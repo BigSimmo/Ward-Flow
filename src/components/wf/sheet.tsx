@@ -16,6 +16,7 @@ import { OverlayPortal } from "./overlay-root";
 import { cn } from "@/components/ui-primitives";
 import styles from "./sheet.module.css";
 import { handleModalKeyDown, openingFocusTarget } from "./use-modal-focus";
+import { useSwallowRepeatClickAfterClose } from "./swallow-click";
 import {
   canRestoreFocusTo,
   overlayOpener,
@@ -381,6 +382,8 @@ export function Sheet({
       });
     };
   }, [open, initialFocusRef, resolveReturnFocusRefTarget, resolveReturnFocusTarget, sheetId]);
+
+  useSwallowRepeatClickAfterClose(open);
 
   if (!open) return null;
 

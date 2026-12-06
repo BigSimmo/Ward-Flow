@@ -29,6 +29,7 @@ import styles from "./phone.module.css";
 import foldStyles from "./phone-fold.module.css";
 import { useModalFocus } from "./use-modal-focus";
 import { useScrollRegionFocus } from "./use-scroll-region-focus";
+import { useSwallowRepeatClickAfterClose } from "./swallow-click";
 
 /*
  * v9 phone parts (design system v9 section 7, "Phone"). Phone is its own design at 390 by 844,
@@ -166,6 +167,8 @@ export function PhoneSheet({
   function onHandleCancel() {
     if (dragRef.current.dragging) endDrag();
   }
+
+  useSwallowRepeatClickAfterClose(open);
 
   if (!open) return null;
 

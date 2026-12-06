@@ -16,6 +16,7 @@ import { Check, type LucideIcon } from "lucide-react";
 import { cx, present } from "./cx";
 import { Icon } from "./icon";
 import { Kbd } from "./primitives";
+import { swallowNextClick } from "./swallow-click";
 import styles from "./overlay.module.css";
 
 export type MenuItem =
@@ -209,7 +210,11 @@ export function useOutsidePress(open: boolean, anchorRef: RefObject<HTMLElement 
     if (!open) return;
     function onPointerDown(event: PointerEvent) {
       const anchor = anchorRef.current;
-      if (anchor && event.target instanceof Node && !anchor.contains(event.target)) onClose();
+      if (anchor && event.target instanceof Node && !anchor.contains(event.target)) {
+        onClose();
+        // NAV-2: the press only dismisses; the click that follows must not also activate what is underneath.
+        swallowNextClick();
+      }
     }
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
