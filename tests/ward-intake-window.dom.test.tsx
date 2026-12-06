@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,9 +11,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { CapacityIntakeWindowsCard } from "@/components/ward-management/capacity/capacity-intake-windows-card";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -44,20 +42,5 @@ describe("tonight's intake hours on the ward hero (feature item 13)", () => {
     fireEvent.change(to, { target: { value: "03:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByTestId("ward-intake-window-line").textContent).toBe("Tonight: admit 10:00 pm to 3:00 am");
-  });
-});
-
-describe("Tonight's intake windows card", () => {
-  it("lists the seeded windows and folds the rest into one count line", () => {
-    const units = seedWardFlowState().units;
-    render(<CapacityIntakeWindowsCard units={units} now={NOW_ANCHOR} />);
-    const card = screen.getByRole("region", { name: "Tonight's intake windows" });
-    const rows = within(within(card).getByRole("list", { name: "Wards with intake hours tonight" })).getAllByRole(
-      "listitem",
-    );
-    expect(rows).toHaveLength(3);
-    expect(within(card).getByTestId("capacity-intake-windows-not-set").textContent).toContain(
-      `${units.length - 3} wards haven't set a window.`,
-    );
   });
 });

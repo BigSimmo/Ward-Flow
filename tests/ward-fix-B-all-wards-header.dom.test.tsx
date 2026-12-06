@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -12,7 +12,6 @@ vi.mock("next/link", () => ({
 }));
 
 import { bedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
-import { ClosedBedsPastReview } from "@/components/ward-management/capacity/capacity-closed-beds-review";
 import { networkNamedHolds, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -53,17 +52,5 @@ describe("All wards header (A16-05)", () => {
     // Audit two #55: the statewide hero no longer carries Capacity's Short figure.
     expect(screen.queryByTestId("ward-index-figure-short")).toBeNull();
     expect(screen.queryByText(/ready by/iu)).toBeNull();
-  });
-});
-
-describe("Closed beds past review link (nightly accessibility, label in name)", () => {
-  it("starts its accessible name with the visible words", () => {
-    render(<ClosedBedsPastReview units={seedWardFlowState().units} now={NOW_ANCHOR} />);
-    const links = within(screen.getByTestId("capacity-closed-beds-review")).getAllByRole("link");
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) {
-      expect(link).toHaveTextContent("Open ward");
-      expect(link).toHaveAccessibleName(/^Open ward: .+, to review bed \d+$/u);
-    }
   });
 });

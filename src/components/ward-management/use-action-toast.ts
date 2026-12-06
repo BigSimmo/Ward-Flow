@@ -1,6 +1,6 @@
 "use client";
 
-import { type Dispatch, type SetStateAction, useCallback, useEffect, useMemo, useRef } from "react";
+import { type Dispatch, type SetStateAction, useCallback, useMemo, useRef } from "react";
 import { type ToastInput, useOptionalToast } from "@/components/wf";
 import { actionToastText, isWarningToast, type ActionToast } from "./ward-action-toast";
 
@@ -70,17 +70,4 @@ export function useTaggedToast(testId: string): { push: (toast: ToastInput) => s
     () => (toast ? { push: (input: ToastInput) => toast.push({ ...input, testId }) } : null),
     [toast, testId],
   );
-}
-
-/**
- * Shows an outcome a caller still keeps in its own state (`BoardToastView`, `WardPageActionToast`)
- * through the shared toast region. Each new value is shown; null is ignored, because the region
- * times a recorded step itself and a refusal stays until it is closed (CT-09), so a caller's own
- * clearing timer can no longer cut a refusal short.
- */
-export function useActionToastMirror(value: ActionToast | null, testId: string) {
-  const show = useActionToast({ testId });
-  useEffect(() => {
-    if (value !== null) show(value);
-  }, [show, value]);
 }

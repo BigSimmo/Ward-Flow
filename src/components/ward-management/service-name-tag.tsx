@@ -16,7 +16,7 @@ const SHORT_NAME: Readonly<Record<string, string>> = {
 };
 
 /** "North Metro" reads "NMHS"; WACHS, CAHS, Private and Statewide keep their names. */
-export function serviceShortName(service: string): string {
+function serviceShortName(service: string): string {
   return SHORT_NAME[service] ?? service;
 }
 

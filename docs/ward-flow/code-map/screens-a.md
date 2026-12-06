@@ -550,8 +550,8 @@ scoping, independent decisions, waitlisting and receipt deduplication.
 - **Main derivations/selectors read:** `ward-derivations.ts`, `ward-patients.ts` (`findPatients`,
   `nearPatients`, `patientDisplayName`), `ward-referrals.ts`, `ward-legal-forms.ts`,
   `ward-sites.ts`. `search-filters.ts` and `search-refusals.ts` are this folder's own selector
-  layer, read by `patient-search.tsx`, `patient-typeahead.tsx` and `record-preview.tsx`.
-- **Cross-cutting use:** `patient-typeahead.tsx` and `ward-smart-search.ts` are also imported by
+  layer, read by `patient-search.tsx` and `record-preview.tsx`.
+- **Cross-cutting use:** `ward-smart-search.ts` is also imported by
   root-level `ward-chrome-search.tsx` and `ward-global-search.tsx` — the top-bar search available
   from every screen, not just `/search`. `access-record.ts` (session-only search history) is also
   imported by `governance-registers.tsx`.
@@ -583,10 +583,6 @@ scoping, independent decisions, waitlisting and receipt deduplication.
   (158–1,838, the largest single function), plus exported `PeopleSection` (1,857) and
   `ResultsSection` (1,951); internal `ResultRow` (2,140) and `AccessRecordPanel` (2,191). Module
   helpers: `waitedHours` (76), `originDepartmentText` (123), `getPatientPresence` (1,838).
-- **`patient-typeahead.module.css`** (422 lines) — styles only `patient-typeahead.tsx`.
-- **`patient-typeahead.tsx`** (593 lines) — `PatientTypeahead`. Used by `patient-search.tsx` and by
-  the global top-bar search (`ward-global-search.tsx`), so a change here can affect every screen's
-  header, not only `/search`.
 - **`record-preview.module.css`** (703 lines) — styles only `record-preview.tsx`.
 - **`record-preview.tsx`** (1,209 lines) — `RecordPreview`, plus exported `buildMovementSummary`,
   `buildReferralSummary` and internal `deriveClinicalHistory`, `legalStatutoryInfo`,

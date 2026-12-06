@@ -24,7 +24,6 @@ describe("Mobile 16px input floor, 44x44px touch targets, 320px DOB overflow & v
       "src/components/ward-management/referrals/ward-referral-drawer.module.css",
       "src/components/ward-management/ward/ward-answer-view.module.css",
       "src/components/ward-management/ward-global-search.module.css",
-      "src/components/ward-management/search/patient-typeahead.module.css",
       // census.module.css left this list with the Patients redesign (D-91): its search and date of birth
       // boxes are the kit's SearchField and DateField, whose `.control` carries the floor above.
       // statistics-nav.module.css left this list on 3 Nov 2026: its phone section select became the kit Menu,

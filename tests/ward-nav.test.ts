@@ -794,7 +794,6 @@ describe("BedChart dynamic routes — what links them, and what they leave orpha
       // link each build the ward href (the old side panel is gone). Wave 4 (D-191, ruling 8): the
       // phone Overview's Nearest ready beds card went, so its ward rows no longer build one; its
       // wards open the ward drawer, whose Open ward link reaches the page.
-      "src/components/ward-management/capacity/capacity-shift-checks.tsx",
       "src/components/ward-management/capacity/capacity-ward-drawer.tsx",
       // C-02 (5 Dec 2026, D-375): All wards merged into Capacity, whose ward table links each ward's page.
       "src/components/ward-management/capacity/capacity-ward-table.tsx",
