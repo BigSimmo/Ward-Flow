@@ -26,9 +26,21 @@ function sourceText(dir: string): string {
 }
 
 const SOURCE = sourceText(join(process.cwd(), "src"));
-const quoted = (value: string) => ['"', "'", "`"].some((quote) => SOURCE.includes(`${quote}${value}${quote}`));
+const SOURCE_LOWER = SOURCE.toLowerCase();
+/** Scanning the whole source is the cost, so each distinct value is scanned once. */
+const memo = <T extends (value: string) => boolean>(check: T) => {
+  const seen = new Map<string, boolean>();
+  return ((value: string) => {
+    const known = seen.get(value);
+    if (known !== undefined) return known;
+    const result = check(value);
+    seen.set(value, result);
+    return result;
+  }) as T;
+};
+const quoted = memo((value: string) => ['"', "'", "`"].some((quote) => SOURCE.includes(`${quote}${value}${quote}`)));
 /** A value a source string starts with, such as a test id built as `name-${id}`. */
-const startsAString = (value: string) => ['"', "'", "`"].some((quote) => SOURCE.includes(`${quote}${value}`));
+const startsAString = memo((value: string) => ['"', "'", "`"].some((quote) => SOURCE.includes(`${quote}${value}`)));
 /**
  * A test id built from a template counts by a real template start: the whole text up to its last
  * dash, or an earlier dash when the rest ("ed-waits" in `agenda-${id}`) is itself a string in src.
@@ -60,7 +72,7 @@ function deadTargets(targets: readonly TourTarget[]): string[] {
             : quoted(value) || templated(value) || (attribute === "aria-label" && SOURCE.includes(`${value}\${`));
       if (!found) dead.push(`${attribute}${prefix}="${value}"`);
     }
-    if (target.text && !SOURCE.toLowerCase().includes(target.text.toLowerCase())) dead.push(`text "${target.text}"`);
+    if (target.text && !SOURCE_LOWER.includes(target.text.toLowerCase())) dead.push(`text "${target.text}"`);
   }
   return dead;
 }

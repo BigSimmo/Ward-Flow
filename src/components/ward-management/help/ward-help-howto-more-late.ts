@@ -598,7 +598,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     id: "patient-leave",
     topic: "Beds and referrals",
     title: "Record leave, a return or absence without leave",
-    keywords: "leave start leave due back return record return absent without leave awol missing",
+    keywords: "leave record leave on leave start leave due back return record return absent without leave awol missing",
     answer:
       "Open the patient. On Record a change, press Start leave, choose the kind of leave, when they are expected back and the Length of leave (Day leave or Overnight), then Record leave; the bed is kept. Press Record return when they are back. If they do not come back, press Mark absent, then Confirm. Undo shows straight after.",
     desks: ["ward", "coordinator"],
@@ -1147,7 +1147,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     keywords: "sighted sight sighting uploaded not yet sighted record sighted paper form 4a",
     answer:
       "Open the patient, then Transport. The order reads Uploaded <time>, not yet sighted. Press Sighted; it then reads Sighted by <desk> at <time>. Officer: in the job's Forms, press Record sighted, type Your name or initials, then Record sighted. The order check passes without it.",
-    desks: ["ed", "ward", "officer", "coordinator"],
+    desks: ["ed", "ward", "officer"],
     acts: ["RECORD_ORDER_SIGHTED"],
     go: ["ed", "wards", "home"],
     showMe: [

@@ -411,7 +411,18 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
       "Choose Network or Weekly on the tabs. The scope picker and the Browse card find one ward, ED, service or team.",
       "More figures holds discharges held up, declines by reason and the rest.",
     ],
-    questions: [FIGURES_FROM, FEWER_THAN_FIVE],
+    questions: [
+      FIGURES_FROM,
+      FEWER_THAN_FIVE,
+      {
+        question: "What does in use mean?",
+        answer: "Beds occupied or pulled, as a share of the ward's beds.",
+      },
+      {
+        question: "Does an open movement mean the patient is still in the ED?",
+        answer: "Not always. Open ED movements include people in transit, and the note under the chart says how many.",
+      },
+    ],
   },
   discharges: {
     title: "Discharges",

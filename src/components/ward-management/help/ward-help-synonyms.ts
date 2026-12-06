@@ -77,10 +77,8 @@ export const HELP_SYNONYMS: readonly (readonly [word: string, family: string])[]
   // them there when those how-tos change. "full", "no bed", "waitlist" need no synonym: the
   // refer-full-ward how-to holds those words itself.
   ["delay", "holdup"],
-  ["leaving", "holdup"],
   ["72", "mha"],
   ["1a", "mha"],
-  ["limit", "mha"],
   ["connection", "offline"],
   ["disconnected", "offline"],
 ];

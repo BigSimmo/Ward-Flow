@@ -675,9 +675,9 @@ export const CRAWL_JOBS: readonly HowTo[] = [
   {
     id: "record-hold-up",
     topic: "Beds and referrals",
-    title: "Say why a ready patient is not leaving",
+    title: "Say why a ready patient is held up",
     keywords:
-      "hold-up held-up blocker delay discharge waiting barrier reason why not leaving delay reason record reason change reason",
+      "hold-up held-up blocker delay discharge waiting barrier reason why not going delay reason record reason change reason",
     answer:
       "Open the bed, go to the Leaving tab and press Record reason (or Change reason). Tap a word under Why are they not leaving?; one tap saves. A clinically ready patient is asked what is holding them up. Clear the reason removes it. The bed board has Record held-up reason.",
     desks: ["ward", "bed_manager", "coordinator"],
@@ -730,7 +730,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     keywords: "clinically ready since ready for discharge delayed bed days record ready update clear",
     answer:
       "Open the bed on the ward board. Enter Clinically ready since, choose Why not gone, then press Record ready. It reads Update once saved; Clear removes the date and reason.",
-    desks: ["ward"],
+    desks: ["ward", "coordinator"],
     acts: ["SET_CLINICALLY_READY"],
     go: ["wards", "home"],
     showMe: [
@@ -757,7 +757,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Chase transport that is late",
     keywords: "late ambulance late arrival past eta overdue not arrived chase transport delayed provider cad rebook",
     answer:
-      "Late arrival on Home has Chase transport, which opens the movement. Ring the provider and quote the CAD number; BedChart does not record the call. If it will not come, Cancel transport (the bed stays pulled), then book again.",
+      "Late arrival on Home has Chase transport, which opens the movement. Ring the provider and quote the CAD number; BedChart does not record the call. If it will not come, the ED or coordinator presses Cancel transport (the bed stays pulled), then book again; a ward asks the coordinator to cancel.",
     desks: ["ed", "ward", "coordinator"],
     go: "home",
     showMe: [
@@ -774,7 +774,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: [tid("ward-patient-cancel-transport"), tid("ward-cancel-transport-toggle")],
         title: "Cancel transport",
-        body: "If it will not come. Choose the reason and cancel. The bed stays pulled; book transport again as a new booking.",
+        body: "For the ED and coordinator; a ward asks the coordinator. If it will not come, choose the reason and cancel. The bed stays pulled; book transport again as a new booking.",
       },
     ],
   },

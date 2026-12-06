@@ -604,9 +604,10 @@ export const DESK_JOBS: readonly HowTo[] = [
           { sel: '[aria-label="Filter event category"]' },
           { sel: '[aria-label="Filter event outcome"]' },
           { sel: '[aria-label="Filter review state"]' },
+          { sel: '[data-testid="governance-filter-by"]' },
         ],
         title: "Filter the events",
-        body: "Three filters narrow the list by category, outcome and review state (Unreviewed, Reviewed or Follow-up required). Choosing one clears the selected event.",
+        body: "Four filters narrow the list by category, outcome, review state (Unreviewed, Reviewed or Follow-up required) and By whom. Choosing one clears the selected event.",
       },
       {
         target: [

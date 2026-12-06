@@ -176,15 +176,6 @@ function Marked({ text, query }: { text: string; query: string }): ReactNode {
   return parts.map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : part));
 }
 
-/**
- * The first sentence of an answer, for the best-answer card when the steps follow: the full text
- * would only say the steps again (review item 28). Whole text when it has one sentence.
- */
-export function firstSentence(text: string): string {
-  const match = /^.*?[.!?](?=\s|$)/u.exec(text.trim());
-  return match ? match[0] : text.trim();
-}
-
 /** The best answer, open: the answer itself, the steps and Show me, or a word's meaning and its look-alikes. */
 function BestAnswer({
   role,
@@ -234,7 +225,7 @@ function BestAnswer({
           <Marked text={result.title} query={query} />
         </h3>
       </div>
-      <p className={s.answerText}>{steps.length ? firstSentence(result.detail) : result.detail}</p>
+      <p className={s.answerText}>{result.detail}</p>
       {steps.length ? (
         <ol className={s.steps} aria-label="Steps">
           {steps.map((step) => (

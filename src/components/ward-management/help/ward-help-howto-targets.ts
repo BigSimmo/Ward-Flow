@@ -65,7 +65,7 @@ export const BOOKING_FORM: readonly ShowMeStep[] = [
   {
     target: opened("fieldset", "Escort"),
     title: "Escort",
-    body: "Choose Escort required or No escort required.",
+    body: "Choose one: None, Nurse, Security, Nurse and security or Police.",
   },
   {
     target: opened("fieldset", "voluntary or involuntary"),

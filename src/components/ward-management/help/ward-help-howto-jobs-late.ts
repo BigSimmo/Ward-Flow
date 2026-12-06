@@ -300,8 +300,7 @@ export const LATE_JOBS: readonly HowTo[] = [
     id: "mha-times",
     topic: "Handover and reports",
     title: "How form times and warnings work",
-    keywords:
-      "mha legal form time expiry due calculate detention limit 72 hours 1a 6a as typed early warning final warning",
+    keywords: "mha legal form time expiry due calculate detention 72 hours 1a 6a as typed early warning final warning",
     answer:
       "BedChart never works out a legal time limit. It shows the time you typed, as in Ends 15:42 as typed. Warnings come from Form early warning and Form final warning in Settings, for every form, such as Form 1A. Check the paper form.",
     desks: EVERY_DESK,
@@ -312,7 +311,7 @@ export const LATE_JOBS: readonly HowTo[] = [
     title: "Undo something I just did",
     keywords: "undo mistake wrong reverse back refused cannot undo can't undo correct 5 min",
     answer:
-      "Press Undo straight away. A message that says Undo within 5 min stays for 5 minutes; others go after a few seconds. If it is refused, read the reason, such as transport is booked. Then correct it: step back a stage, send a referral correction, Correct receipt on a legal form, or archive a record added in error.",
+      "Press Undo straight away. Undo shows until a time, up to 5 minutes after the step; other messages go after a few seconds. If it is refused, read the reason, such as transport is booked. Then correct it: step back a stage, send a referral correction, Correct receipt on a legal form, or archive a record added in error.",
     desks: EVERY_DESK,
   },
   {
@@ -321,7 +320,7 @@ export const LATE_JOBS: readonly HowTo[] = [
     title: "What to do when BedChart says you're offline",
     keywords: "offline lost connection not saving reload retry changes waiting not confirmed yet internet",
     answer:
-      "When the line reads You're offline, stay on the page. Changes waiting on this page send by themselves when you're back online, and are lost if you close this tab. If it says Not confirmed yet. Do not reload, press Retry first; reloading would lose the action. Tell the coordinator, who holds the downtime pack.",
+      "When the line reads You're offline, stay on the page. Changes waiting on this page send by themselves when you're back online, and are lost if you close this tab. If it says Not confirmed yet. Do not reload, press Retry first. The ward, ED and bed manager desks can open the downtime pack too.",
     desks: EVERY_DESK,
     showMe: [
       {

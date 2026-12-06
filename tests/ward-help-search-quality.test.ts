@@ -41,7 +41,6 @@ const GOLDEN: readonly (readonly [question: string, top: string])[] = [
   ["handovr", "sign-off-handover"],
   ["print handover", "print-handover"],
   ["census", "confirm-numbers"],
-  ["bed board", "bed-board"],
   ["dashboard", "bed-board"],
   ["telly", "tv"],
   ["television", "tv"],
@@ -89,6 +88,7 @@ describe("Help search golden set", () => {
  * admin, bed manager, ward, community and ED. Misspellings and everyday words included.
  */
 const DESK_GOLDEN: readonly (readonly [question: string, role: Parameters<typeof askHelp>[1], top: string])[] = [
+  ["bed board", "ward", "bed-board"],
   ["arrived at the ward", "officer", "officer-arrived"],
   ["dropped off patient", "officer", "officer-arrived"],
   ["pressed wrong button", "officer", "officer-undo-step"],
@@ -221,6 +221,9 @@ const WALK: readonly (readonly [question: string, role: Parameters<typeof askHel
   ["sighted", "officer", "transport-order-sighted"],
   ["order sighted", "officer", "transport-order-sighted"],
   ["why not leaving", "ward", "record-hold-up"],
+  ["leave", "ward", "patient-leave"],
+  ["record leave", "ward", "patient-leave"],
+  ["on leave", "coordinator", "patient-leave"],
   ["delay reason", "ward", "record-hold-up"],
   ["72 hours", "coordinator", "mha-times"],
   ["offline", "ward", "app-offline"],
@@ -267,10 +270,9 @@ describe("typo mending leaves real Help words alone", () => {
   });
 });
 
-describe("best answer summary", () => {
-  it("keeps the first sentence only, or the whole text when it has one", async () => {
-    const { firstSentence } = await import("@/components/ward-management/help/ward-help-find");
-    expect(firstSentence("Open the bed. Press Move. Press Save.")).toBe("Open the bed.");
-    expect(firstSentence("One sentence without a stop")).toBe("One sentence without a stop");
+describe("limit is not read as the Mental Health Act", () => {
+  it("does not put mha-times first for limit, or list it for pull time limit", () => {
+    expect(askHelp("limit", "coordinator")[0]?.howTo.id).not.toBe("mha-times");
+    expect(askHelp("pull time limit", "coordinator").map((match) => match.howTo.id)).not.toContain("mha-times");
   });
 });

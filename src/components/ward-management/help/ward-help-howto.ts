@@ -280,7 +280,7 @@ const JOBS: readonly HowTo[] = [
     title: "Ask more wards",
     keywords: "send another ward more destinations parallel enquiry",
     answer:
-      "When the first ward is full, open the referral, press Ask more wards, tick the wards and press Ask. A ward under Fits, no bed now can be ticked; Needs a recorded reason only when none fits, and it needs a reason. If every ward declines, use Record escalation.",
+      "When the first ward is full, open the referral, press Ask more wards, tick the wards and press Ask. Fits, no bed now can be ticked; Needs a recorded reason only when none fits. If every ward declines, use Record escalation. Wards are never ranked. Wards asked at once in Settings sets how many may wait.",
     desks: ["coordinator"],
     acts: ["REFER_TO_UNITS"],
     go: "referrals",
@@ -840,7 +840,7 @@ const JOBS: readonly HowTo[] = [
     id: "bed-board",
     topic: "Beds and referrals",
     title: "See every bed on the ward",
-    keywords: "bed board list beds occupied ready closed leave place move",
+    keywords: "bed board list beds occupied ready closed place move",
     answer:
       "Every bed on your ward's home shows who is in each bed or whether it is ready, pulled, closed or held for a patient on leave. Place or move opens the bed board: choose who needs a bed, then a lit bed, then confirm. Every bed list shows the beds as a list.",
     desks: ["ward"],
@@ -963,7 +963,7 @@ const JOBS: readonly HowTo[] = [
     title: "Refer to a ward with no free bed",
     keywords: "full ward no bed waiting list waitlist wait for a bed accept and wait no beds",
     answer:
-      "Open the patient, press New referral and choose the ward; a ward at capacity shows as Fits, no bed now. Go to Review and send, then Confirm and send. The ward can accept and wait, and you then see On waiting list. Do not wait for a bed before referring.",
+      "Open the patient, press New referral and choose the ward; a ward at capacity with no bed ready shows No bed now. Go to Review and send, then Confirm and send. The ward can accept and wait, and you then see On waiting list. Do not wait for a bed before referring.",
     desks: ["ed", "ward", "community", "coordinator"],
     acts: ["RAISE_REFERRAL"],
     go: "home",
@@ -974,9 +974,9 @@ const JOBS: readonly HowTo[] = [
         body: "Open the patient, then press New referral.",
       },
       {
-        target: tidStart("ward-referral-refer-to-"),
+        target: { sel: "label[data-catchment]" },
         title: "Refer to",
-        body: "Choose the ward. A ward with no bed now is still listed as Fits, no bed now.",
+        body: "Choose the ward from the list. A ward with no bed ready is still listed, marked No bed now.",
       },
       {
         target: [
