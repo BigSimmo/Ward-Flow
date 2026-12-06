@@ -39,6 +39,7 @@ import {
 import { movementBedReservation, pendingNumberedReservations } from "./ward-movement-bed-hold";
 import { chooseBedNumber, endPreparationForSeatedBed } from "./ward-bed-numbers";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
+import { BED_PULL_UNDONE_REASON } from "./ward-undone-pull";
 import type { PlacementEventHelpers, WardFlowState } from "./ward-flow-reducer";
 
 /**
@@ -624,7 +625,7 @@ export function reducePlacementEvent(
             closure: {
               at: event.now,
               outcome: "did_not_proceed",
-              reason: "Bed pull undone; the journey did not start",
+              reason: BED_PULL_UNDONE_REASON,
             },
           }
         : released;

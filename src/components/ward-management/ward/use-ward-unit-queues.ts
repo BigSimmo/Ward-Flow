@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import { awaitingWardAnswer, isWaitlistReason } from "@/components/ward-management/ward-waitlist";
+import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
 import type { BedRelease, DeclineReason, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 
 /**
@@ -59,7 +60,7 @@ export function useWardUnitQueues({
       !unit
         ? []
         : movements
-            .flatMap((movement) => {
+            .flatMap((movement, index) => {
               const wardAnswers: Array<{
                 key: string;
                 movementId: string;
@@ -68,7 +69,16 @@ export function useWardUnitQueues({
                 reason?: DeclineReason;
               }> = [];
 
-              if (movement.acceptedUnitId === unit.id) {
+              // FLOW-3: an undone pull is not a second acceptance. It is listed only when no later
+              // journey for the same referral carries that acceptance, so one acceptance shows once.
+              const repeatsAcceptance =
+                isUndonePullJourney(movement) &&
+                movement.referralId !== undefined &&
+                movements.some(
+                  (other, otherIndex) =>
+                    otherIndex > index && other.referralId === movement.referralId && other.acceptedUnitId === unit.id,
+                );
+              if (movement.acceptedUnitId === unit.id && !repeatsAcceptance) {
                 wardAnswers.push({
                   key: `${movement.id}-accepted`,
                   movementId: movement.id,
