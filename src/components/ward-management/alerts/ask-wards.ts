@@ -59,7 +59,7 @@ export function askWardsFields(ask: WardAsk, unitIds: readonly string[]) {
 }
 
 /** S5 (friction challenge, 30 Nov 2026): offline, the ask is saved here and has not reached the ward yet. */
-export function askSavedOffline(count: number): string {
+function askSavedOffline(count: number): string {
   return `Saved here. ${count === 1 ? "The ward is" : "The wards are"} told when you're back online.`;
 }
 
