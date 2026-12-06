@@ -184,13 +184,6 @@ const ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
       "Q004 expressly approved session audit plumbing: unique resolved patient references only in coordinator-guarded detached audit records; no identity prose or search queries.",
   },
   {
-    file: "search/patient-typeahead.tsx",
-    reason:
-      "Pre-existing, shipped 2026-09-05: reads Referral.patientId to show a person's OWN linked " +
-      "referral inline in the search-as-you-type dropdown — one referral, its own state, never a " +
-      "history across several. Not opened by this task; recorded as it already shipped.",
-  },
-  {
     file: "search/record-preview.tsx",
     reason:
       "Pre-existing search-console preview pane: reuses the identical read patient-typeahead.tsx " +
@@ -546,7 +539,8 @@ describe("D-14 default-deny: the patient link is read only where explicitly perm
     // 60 → 61 on 2026-11-11: Approved by Josh as Ward Lead — the D-149 archive reducer unlinks
     // withdrawn referrals from an archived record (PR #1626).
     // 61 → 62 on 2026-11-11: D-133, the home team heads-up (open episodes only, ED name and time only).
-    expect(ALLOWLIST.length, "the allowlist changed size — re-read this file's own header").toBe(62);
+    // 62 → 61 on 2026-12-06: search/patient-typeahead.tsx deleted as unused (D-395); a removal only narrows reads.
+    expect(ALLOWLIST.length, "the allowlist changed size — re-read this file's own header").toBe(61);
     for (const { file, reason } of ALLOWLIST) {
       expect(existsSync(file), `${shortPath(file)} is allow-listed but does not exist`).toBe(true);
       expect(reason.length, `${shortPath(file)} is allow-listed with no real reason beside it`).toBeGreaterThan(30);

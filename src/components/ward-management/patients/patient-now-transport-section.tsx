@@ -43,7 +43,7 @@ const loadBookingForm = () => import("@/components/ward-management/transport/tra
 const loadCadToFollow = () => import("@/components/ward-management/transport/transport-cad-to-follow");
 const TransportBookingForm = dynamic(withLoadRetry(() => loadBookingForm().then((m) => m.TransportBookingForm)));
 const TransportCadToFollow = dynamic(withLoadRetry(() => loadCadToFollow().then((m) => m.TransportCadToFollow)));
-const loadOrderSighted = () => import("@/components/ward-management/transport/transport-order-sighted");
+const loadOrderSighted = () => import("@/components/ward-management/transport-order-sighted");
 const TransportOrderSighted = dynamic(withLoadRetry(() => loadOrderSighted().then((m) => m.TransportOrderSighted)));
 preloadWhenIdle(loadBookingForm, loadCadToFollow, loadOrderSighted);
 
