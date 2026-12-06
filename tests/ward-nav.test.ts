@@ -87,7 +87,6 @@ import { DowntimePackScreen } from "@/components/ward-management/reports/downtim
 import { TodaysReviewScreen } from "@/components/ward-management/review/todays-review-screen";
 import { AboutDemoScreen } from "@/components/ward-management/about/about-demo-screen";
 import { PrivacyTrackerScreen } from "@/components/ward-management/privacy/privacy-tracker-screen";
-import { NightViewScreen } from "@/components/ward-management/night/night-view-screen";
 import { PatientChronologyScreen } from "@/components/ward-management/reports/patient-chronology-screen";
 import { WeeklyReportScreen } from "@/components/ward-management/reports/weekly-report-screen";
 import { StatisticsServicesIndexScreen } from "@/components/ward-management/statistics/statistics-services-index";
@@ -797,6 +796,8 @@ describe("BedChart dynamic routes — what links them, and what they leave orpha
       // wards open the ward drawer, whose Open ward link reaches the page.
       "src/components/ward-management/capacity/capacity-shift-checks.tsx",
       "src/components/ward-management/capacity/capacity-ward-drawer.tsx",
+      // C-02 (5 Dec 2026, D-375): All wards merged into Capacity, whose ward table links each ward's page.
+      "src/components/ward-management/capacity/capacity-ward-table.tsx",
       "src/components/ward-management/discharges/discharge-board.tsx",
       "src/components/ward-management/hub/hub-derivations.ts",
       // r10 (26 Nov 2026): the bed board is the ward route's Grid view, so every `wardBoardHref` caller
@@ -1393,7 +1394,6 @@ const RENDERABLE_ROUTES: RouteRender[] = [
   { route: `${ROUTE_PREFIX}/reports/downtime`, render: () => createElement(DowntimePackScreen) },
   { route: `${ROUTE_PREFIX}/reports/chronology`, render: () => createElement(PatientChronologyScreen) },
   { route: `${ROUTE_PREFIX}/review`, render: () => createElement(TodaysReviewScreen) },
-  { route: `${ROUTE_PREFIX}/night`, render: () => createElement(NightViewScreen) },
   { route: `${ROUTE_PREFIX}/about`, render: () => createElement(AboutDemoScreen) },
   // D-260 (16 Nov 2026): Privacy and data, the requirements tracker under Reports and reference.
   { route: `${ROUTE_PREFIX}/privacy`, render: () => createElement(PrivacyTrackerScreen) },
@@ -1439,6 +1439,8 @@ describe("BedChart route/render-map coverage (D8 nav check — sanity check on t
       // WF-42: Activity/Help typed URLs open a shell panel then replace home (client stub, not a screen).
       `${ROUTE_PREFIX}/activity`,
       `${ROUTE_PREFIX}/help`,
+      // C-03 (5 Dec 2026, D-375): Night view is gone; `night/page.tsx` redirects to Home.
+      `${ROUTE_PREFIX}/night`,
     ]);
     const uncovered = [...scanned].filter((route) => !redirectOnlyRoutes.has(route) && !mapped.has(route));
     const stale = [...mapped].filter((route) => !scanned.has(route));
@@ -1505,7 +1507,8 @@ describe("BedChart route/render-map coverage (D8 nav check — sanity check on t
     // 49: the Night view (`/night`, feature plan item 29), 10 Nov 2026.
     // 50: About this demo (`/about`, F-77, Audit 15 A15-25), 13 Nov 2026. Moved in both files together.
     // 51: Privacy and data (`/privacy`, D-260), 16 Nov 2026.
-    expect(RENDERABLE_ROUTES.length).toBe(51);
+    // 50: `/night` left the map at C-03 (5 Dec 2026, D-375).
+    expect(RENDERABLE_ROUTES.length).toBe(50);
   });
 });
 

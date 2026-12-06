@@ -12,6 +12,7 @@ import { BlockerEditor, type BlockerSave } from "./ward-bed-blocker-editor";
 import { StatusGlyph, type WfTone } from "@/components/wf";
 import type { Observation } from "@/components/ward-management/ward-observation";
 import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
+import { LEGAL_STATUS_CHANGED_CHIP } from "@/components/ward-management/ward-stay-legal";
 import { ChoiceChips, FactTile, NotLeftNotice, Row, shortLegal } from "./ward-bed-dossier-bits";
 
 // The phone bed record's body, split out of `ward/ward-bed-dossier-drawer.tsx` to keep both under the
@@ -191,7 +192,11 @@ export function PhoneBedSheet({
           />
           {/* Audit two B4: Pulled for shows only when someone is; otherwise the bed type fills the pair. */}
           {bedItem?.heldFor ? (
-            <FactTile label="Pulled for" value={bedItem.heldFor} />
+            <FactTile
+              label="Pulled for"
+              value={bedItem.heldLegalChanged ? `${bedItem.heldFor} · ${LEGAL_STATUS_CHANGED_CHIP}` : bedItem.heldFor}
+              tone={bedItem.heldLegalChanged ? "warning" : undefined}
+            />
           ) : (
             <FactTile label="Bed" value={bedItem?.designation ?? "Empty bed"} />
           )}

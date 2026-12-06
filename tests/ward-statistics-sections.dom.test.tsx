@@ -425,7 +425,7 @@ describe("every link that offers the chooser lands on the chooser", () => {
   );
 
   it("points those links at the Wards segment of the Browse card", () => {
-    expect(STATISTICS_UNIT_CHOOSER_HREF).toBe("/bedchart/statistics/wards#browse");
+    expect(STATISTICS_UNIT_CHOOSER_HREF).toBe("/bedchart/statistics?browse=wards#browse");
   });
 });
 

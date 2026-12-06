@@ -1,0 +1,5 @@
+/* K12 review fix (5 Dec 2026): a wide, single-column answer card, wide enough for the facts to read
+   in whole words (the kit drawer's 30rem squeezed them letter by letter). */
+.panel.panel {
+  width: min(100%, 44rem);
+}

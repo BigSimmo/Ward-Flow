@@ -87,7 +87,7 @@ import {
   canSubmitOverride,
   DECLINE_SUBMIT_UNAVAILABLE_REASON,
   OVERRIDE_SUBMIT_UNAVAILABLE_REASON,
-} from "./ward-home-tab";
+} from "./ward-home-tab-model";
 import { declineTargetLeftNote } from "./decline-target-left";
 import { WardAcceptDialog } from "./ward-answer-accept-dialog";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";

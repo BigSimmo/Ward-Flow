@@ -218,7 +218,8 @@ describe("assertion 1 — owner-selected rail destinations", () => {
 
   it.each([
     [movementHref("WF-001"), "/bedchart/movements"],
-    ["/bedchart/statistics/ward/rph-adult-secure", "/bedchart/statistics"],
+    // G-01 (5 Dec 2026, D-375): a ward's statistics are the one Statistics page at `?scope=ward:<id>`; the rail reads the path.
+    ["/bedchart/statistics", "/bedchart/statistics"],
     // PL1 (Josh, 3 Nov 2026): Community left the sidebar for Places, which its pages now light.
     ["/bedchart/community/north-metro-community", "/bedchart/hub"],
     ["/bedchart/hub/catchments", "/bedchart/hub"],

@@ -110,6 +110,7 @@ export function bedSquaresNotes({
   prep = 0,
   closed = 0,
   onLeave = 0,
+  overBy = 0,
   staffRequested = false,
   extra = [],
 }: {
@@ -122,6 +123,8 @@ export function bedSquaresNotes({
   closed?: number;
   /** A count, or the leave beds themselves: then Overnight ones are said once, "3 on leave, 1 overnight". */
   onLeave?: number | readonly Pick<LeaveBed, "span" | "confirmedAt" | "expectedReturn">[];
+  /** People beyond the ward's beds (B7): a full ward shows "0 ready", so say by how many it is over. */
+  overBy?: number;
   staffRequested?: boolean;
   extra?: readonly BedSquaresNote[];
 }): BedSquaresNote[] {
@@ -135,6 +138,7 @@ export function bedSquaresNotes({
   const leaveCount = typeof onLeave === "number" ? onLeave : onLeave.length;
   const overnight = typeof onLeave === "number" ? 0 : overnightLeaveCount(onLeave);
   if (leaveCount > 0) notes.push({ text: `${leaveCount} on leave${overnight > 0 ? `, ${overnight} overnight` : ""}` });
+  if (overBy > 0) notes.push({ text: `over by ${overBy}`, tone: "warning" });
   if (staffRequested) notes.push({ text: "Staff requested" });
   return [...notes, ...extra];
 }

@@ -38,3 +38,14 @@ it.each([
   }
   expect(contrast("#fff", color("pri-1"))).toBeGreaterThanOrEqual(4.5);
 });
+
+it("keeps dark small grey text and amber ink readable on every dark surface (U49)", () => {
+  const start = css.indexOf('\n:root[data-theme="dark"],');
+  const block = css.slice(start, css.indexOf("\n}", start));
+  const color = (token: string) => block.match(new RegExp(`--wf-${token}: (#[\\da-f]+)`))?.[1] as string;
+  for (const text of ["ink-2", "ink-3", "ink-off", "warning", "warning-ink", "danger-ink", "neutral"]) {
+    for (const surface of ["canvas", "surface", "surface-2", "track", "hover", "selected"]) {
+      expect(contrast(color(text), color(surface)), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});

@@ -6,7 +6,11 @@ import { CircleHelp, FlaskConical, LayoutDashboard, type LucideIcon } from "luci
 
 import { OverlayPortal, useModalFocus } from "@/components/wf";
 
+import { useRouter } from "next/navigation";
+
+import { navigateWithDirtyGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { useTourRole } from "./ward-help-store";
+import { useFirstJobHref } from "@/components/ward-management/ward-tour-first-job";
 import { useTourFacts } from "./ward-tour-facts";
 import { fullTourSteps } from "./ward-tour-more-steps";
 import { tourMinutes } from "./ward-tour-steps";
@@ -68,6 +72,8 @@ export function WardTourWelcome({
   inline?: boolean;
 }) {
   const role = useTourRole();
+  const router = useRouter();
+  const firstJobHref = useFirstJobHref();
   const device = useTourDevice();
   const { facts } = useTourFacts(role);
   const minutes = useMemo(() => tourMinutes(fullTourSteps(role, device, facts).length, device), [role, device, facts]);
@@ -161,6 +167,19 @@ export function WardTourWelcome({
         {at > 0 ? (
           <button type="button" className={styles.secondary} onClick={() => move(at - 1)} aria-keyshortcuts="ArrowLeft">
             Back
+          </button>
+        ) : null}
+        {lastCard ? (
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => {
+              onClose();
+              navigateWithDirtyGuard(() => router.push(firstJobHref));
+            }}
+            data-testid="ward-tour-welcome-first-job"
+          >
+            Show me my first job
           </button>
         ) : null}
         <button

@@ -593,6 +593,7 @@ test("cross-origin calls may name the role they work as", async () => {
   const response = await handler(preflight);
   assert.equal(response.status, 204);
   assert.match(response.headers.get("access-control-allow-headers") ?? "", /X-Ward-Working-As/);
+  assert.match(response.headers.get("access-control-allow-headers") ?? "", /X-Ward-Active/);
 });
 
 test("access and break glass routes check their fields and pass the store's answer through", async () => {

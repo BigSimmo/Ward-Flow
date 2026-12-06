@@ -1404,6 +1404,8 @@ export function createWorkspaceStore(
     stepUpMinutes: engine.STEP_UP_MINUTES,
     /** A sign-in older than this is refused, so the person signs in again (ISM-0428). */
     sessionLimitMinutes: engine.SESSION_LIMIT_MINUTES,
+    // S6: the idle time the browser locks at; the server enforces it too, with a grace.
+    idleMinutes: engine.IDLE_LOCK_MINUTES,
     // Record openings, list reads and the coordinator's review lists (workspace-record-views.mjs).
     ...recordViewMethods,
     /**

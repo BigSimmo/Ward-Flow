@@ -1,6 +1,7 @@
 import { isOpen, referralForMovement } from "@/components/ward-management/ward-derivations";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { referralQueueOrder } from "@/components/ward-management/ward-referrals";
+import { openRaisedFromEd } from "@/components/ward-management/referrals/referral-ed-raised";
 import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
 import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
@@ -42,6 +43,39 @@ export function wardDeskAnswerCount(
 ): number {
   const offers = wardOffersOutsideQueue(movements, referrals);
   return queued + (deskUnitIds === undefined ? offers : offersAwaitingDeskAnswer(offers, deskUnitIds)).length;
+}
+
+/** The desks whose Referrals figure differs in formula (B3, 5 Dec 2026). */
+export type ReferralDeskCount =
+  | { kind: "ward"; deskUnitIds?: readonly string[] }
+  | { kind: "site" }
+  | { kind: "ed"; edId: string | undefined }
+  | { kind: "queue" };
+
+/**
+ * B3 (mechanism review 1 Dec 2026): the one Referrals figure per desk, read by the rail, dock and
+ * menu badge (`ward-nav-counts.ts`) and by the Referrals page (`referral-board.tsx`), so the badge
+ * and the page title cannot drift. `queued` is the number of referrals waiting on the desk's answer.
+ * Ward: the queue plus the offers still awaiting one of the desk's wards (items 24 and 41). Site
+ * (D-285): the queue plus every ward offer. ED (D-285): what the ED raised and is still open, plus
+ * the ED reviews asked of it. Any other desk: the queue alone.
+ */
+export function referralDeskCount(
+  desk: ReferralDeskCount,
+  queued: number,
+  movements: readonly Movement[],
+  referrals: Referral[],
+): number {
+  switch (desk.kind) {
+    case "ward":
+      return wardDeskAnswerCount(queued, movements, referrals, desk.deskUnitIds);
+    case "site":
+      return wardDeskAnswerCount(queued, movements, referrals);
+    case "ed":
+      return openRaisedFromEd(movements, desk.edId).length + queued;
+    default:
+      return queued;
+  }
 }
 
 /**

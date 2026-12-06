@@ -13,7 +13,7 @@ import type { WardConfiguration } from "@/components/ward-management/ward-config
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { PLANNED_ADMISSION_REASON_LABELS } from "@/components/ward-management/ward-admissions";
 import { decisionTargetReading } from "@/components/ward-management/ward-decision-targets";
-import { inboxItemIsActNow } from "@/components/ward-management/ward-flow-reducer";
+import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "@/components/ward-management/ward-flow-reducer";
 import {
   snoozeReasonLabel,
   type InboxOwnershipEntry,
@@ -343,6 +343,7 @@ export function AlertDetail({
       seen={Boolean(seen)}
       snoozed={Boolean(snoozedUntil)}
       actNow={inboxItemIsActNow(item.id)}
+      shiftCap={inboxItemSnoozeCapsAtShiftEnd(item.id)}
       escalationApplies={escalationApplies}
       isEscalated={isEscalated}
       onAcknowledge={() => handlers.onAcknowledge(item)}

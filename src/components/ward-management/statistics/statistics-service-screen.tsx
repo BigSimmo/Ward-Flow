@@ -2,15 +2,13 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { BedSingle, ChevronDown, Clock, LayoutList, MapPin, Network } from "lucide-react";
+import { BedSingle, Clock, LayoutList, MapPin, Network } from "lucide-react";
 
 import {
   BarList,
   CardBody,
   CardFoot,
   HeroFigures,
-  Icon,
-  Menu,
   PhoneListRow,
   Segmented,
   SrOnly,
@@ -53,7 +51,6 @@ import { edStatisticsFigures } from "./statistics-ed-waits";
 import { StatCard, StatisticsPage, useStatisticsLive } from "./statistics-hero";
 import { HeroTool, UnitStepper } from "./statistics-hero-tools";
 import { FlushRow, Follow } from "./statistics-layout";
-import { useOptionalRouter } from "./statistics-nav";
 import { NO_BEDS_TEXT, occupancyPercent, occupiedBeds } from "./statistics-occupancy";
 import {
   PhoneBody,
@@ -561,7 +558,6 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
       title={service}
       titleAction={
         <>
-          <ChangeService current={service} choices={choices} />
           <UnitStepper
             items={choices.map((candidate) => ({
               id: candidate,
@@ -963,31 +959,6 @@ function ServicePhone({
         )}
       </PhoneSheetRow>
     </PhoneBody>
-  );
-}
-
-function ChangeService({ current, choices }: { current: HealthService; choices: readonly HealthService[] }) {
-  const router = useOptionalRouter();
-  return (
-    <Menu
-      label="Change service"
-      items={choices.map((candidate) => ({
-        id: candidate,
-        label: candidate,
-        disabled: candidate === current,
-        onSelect: () => {
-          const href = serviceStatisticsHref(candidate);
-          if (router) router.push(href);
-          else window.location.assign(href);
-        },
-      }))}
-      trigger={(props) => (
-        <button {...props} type="button" className={buttonClass({ variant: "onHero", size: "sm" })}>
-          Change service
-          <Icon icon={ChevronDown} size={14} />
-        </button>
-      )}
-    />
   );
 }
 

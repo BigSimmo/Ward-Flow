@@ -45,6 +45,8 @@ export function forecastReasonRole(role) {
   return FORECAST_REASON_ROLES.includes(role) ? role : null;
 }
 
+/** A bed gap or forecast count above this is not a real figure for any desk. */
+const MAX_BED_COUNT = 5_000;
 const INT_MIN = -2147483648;
 const INT_MAX = 2147483647;
 const whole = (/** @type {unknown} */ value) =>
@@ -72,7 +74,13 @@ export function forecastHistoryInput(body) {
       !whole(tomorrow?.low) ||
       !whole(tomorrow.likely) ||
       !whole(tomorrow.high) ||
-      !(tomorrow.low <= tomorrow.likely && tomorrow.likely <= tomorrow.high)
+      !(tomorrow.low <= tomorrow.likely && tomorrow.likely <= tomorrow.high) ||
+      // S9: the server cannot yet rework the forecast itself, so it refuses a snapshot whose own
+      // numbers cannot be true: a negative time, or a bed count no network holds. The day is not
+      // checked against the time: the browser counts days from its own day 0, and a stored input
+      // from an earlier build may not line up with it.
+      snapshot.at < 0 ||
+      [snapshot.nowGap, tomorrow.low, tomorrow.likely, tomorrow.high].some((count) => Math.abs(count) > MAX_BED_COUNT)
     )
       return null;
     input.snapshot = {

@@ -20,8 +20,10 @@ export function DischargeGoalNote({
   return (
     <p className={pageStyles.goalNote} data-testid="ward-discharge-goals">
       <span>{text.today}</span>
-      <span>{text.dates}</span>
-      <span className={pageStyles.goalScope}>last {days} days</span>
+      <span className={pageStyles.goalDates}>
+        {text.dates}
+        <span className={pageStyles.goalScope}> last {days} days</span>
+      </span>
     </p>
   );
 }

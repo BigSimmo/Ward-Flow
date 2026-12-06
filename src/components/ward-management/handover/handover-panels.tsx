@@ -385,10 +385,32 @@ export function signOffSignerLabel(
   return signer === "coordinator" ? "Bed coordinator" : signer === "demo" ? "Demo" : CHROME_ROLE_LABELS[signer];
 }
 
+const OPEN_ACT_NAMES_SHOWN = 5;
+
 /** The five checks under "Before you sign", with the meter; shared by the drawer card and the dialog. */
-function SignOffChecks({ checks }: { checks: SignOffCheck[] }) {
+function SignOffChecks({ checks, openActNow = [] }: { checks: SignOffCheck[]; openActNow?: readonly string[] }) {
   return (
     <>
+      {/* Clinical hazard H-38 (5 Dec 2026): the open Act now rows, count and names, come before the
+          checks and the sign button, so a handover is never signed with them unseen. */}
+      {openActNow.length > 0 ? (
+        <div data-testid="ward-handover-sign-off-open-act">
+          <span className={styles.sectionHead}>{`Still open: ${openActNow.length} Act now`}</span>
+          <ul className={styles.checks}>
+            {openActNow.slice(0, OPEN_ACT_NAMES_SHOWN).map((name, index) => (
+              <li key={`${name}-${index}`}>
+                <StatusGlyph tone="danger" size={9} />
+                <span>{name}</span>
+              </li>
+            ))}
+            {openActNow.length > OPEN_ACT_NAMES_SHOWN ? (
+              <li>
+                <span>{`and ${openActNow.length - OPEN_ACT_NAMES_SHOWN} more`}</span>
+              </li>
+            ) : null}
+          </ul>
+        </div>
+      ) : null}
       {/* Audit three #29: the bar is the one progress readout; its count is for screen readers. */}
       <span className={styles.sectionHead}>
         Before you sign
@@ -432,7 +454,10 @@ export function HandoverSignOffPanel({
   onSignOff,
   onUndoSignOff,
   inDialog = false,
+  openActNow,
 }: {
+  /** H-38: names of the Act now rows still open, listed before the checks. */
+  openActNow?: readonly string[];
   /**
    * Audit four item 37: in the small kit Sign off dialog the dialog names the handover and holds the
    * filled step in its foot, so the panel drops its card, head and foot and keeps the five checks.
@@ -458,7 +483,7 @@ export function HandoverSignOffPanel({
   if (inDialog) {
     return (
       <div className={styles.signDialogBody} data-testid="ward-handover-sign-off">
-        <SignOffChecks checks={checks} />
+        <SignOffChecks checks={checks} openActNow={openActNow} />
         {signedAt !== null ? (
           <div className={styles.signed} data-testid="ward-handover-sign-off-visible-status" role="status">
             <StatusGlyph tone="success" size={9} />
@@ -483,7 +508,7 @@ export function HandoverSignOffPanel({
         </div>
       </div>
       <div className={styles.section}>
-        <SignOffChecks checks={checks} />
+        <SignOffChecks checks={checks} openActNow={openActNow} />
       </div>
       {signedAt !== null ? (
         <div className={styles.section}>

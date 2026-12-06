@@ -500,7 +500,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
         }
         statusDetail={
           isLiveBedflow
-            ? `Stage ${currentStageIndex + 1} / 7 · ${STAGES[currentStageIndex].label}`
+            ? STAGES[currentStageIndex].label
             : liveMovement?.closure && liveMovement.stage !== "arrived"
               ? "Referral closed · no active transfer"
               : liveMovement?.stage === "arrived"

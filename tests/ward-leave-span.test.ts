@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
-import { nightLeave } from "@/components/ward-management/night-view-figures";
 import { bedSquaresNotes } from "@/components/ward-management/bed-squares";
 import { seedWardFlowStateAt, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -80,16 +79,5 @@ describe("leave Day or Overnight", () => {
     // A saved state carrying the span, or none, restores.
     expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(chosen)))).toBe(true);
     expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(none)))).toBe(true);
-  });
-
-  it("splits the night view's on-leave figure and leaves out absence without leave", () => {
-    const state = seedWardFlowStateAt(0);
-    const unit = state.units[0]!;
-    const rows = [
-      bed({ unitId: unit.id }),
-      bed({ id: "b2", unitId: unit.id, span: "overnight" }),
-      bed({ id: "b3", unitId: unit.id, expectedReturn: 3 * DAY, absentWithoutLeave: { since: 0, steps: [] } }),
-    ];
-    expect(nightLeave(state.units, rows, null)).toEqual({ total: 2, overnight: 1 });
   });
 });

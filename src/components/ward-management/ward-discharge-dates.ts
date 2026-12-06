@@ -73,7 +73,7 @@ const ROLE_NOT_RECORDED = "Not recorded";
  * this rule, rather than re-stating "expectedDischargeAt gives expected, dischargeConfirmedAt also
  * gives confirmed" a second time — see that module's own comment on its `bedReleases` export.
  */
-function deriveForwardRelease(admission: Admission): BedRelease | null {
+export function deriveForwardRelease(admission: Admission): BedRelease | null {
   if (!bedIsOccupied(admission)) return null;
   const expectedAt = admission.expectedDischargeAt;
   if (expectedAt === null || !Number.isFinite(expectedAt)) return null;

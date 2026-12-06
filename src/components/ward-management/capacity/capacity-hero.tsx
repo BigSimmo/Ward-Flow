@@ -224,11 +224,8 @@ export function CapacityHero({
           },
         ]
       : []),
-    // Batch 1 item 6 (26 Nov 2026, Flag 5): All wards left the tab row's end and is this row's last,
-    // quiet chip, a plain link to Find. The phone keeps its Wards tab instead.
-    ...(isPhone
-      ? []
-      : [{ id: "all-wards", label: "All wards", href: "/bedchart/hub?tab=wards", testId: "capacity-all-wards-link" }]),
+    // C-02 (5 Dec 2026, D-375): the All wards chip is gone. This page is the ward list now: the bed
+    // map below has Cards and Table views, and /bedchart/wards opens here.
   ];
 
   const jobs = chips.length > 0 ? <HeroQuickChips label="Capacity jobs" items={chips} /> : undefined;

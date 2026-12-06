@@ -190,6 +190,16 @@ const INBOX_REVIEW_CATEGORIES: readonly (keyof typeof INBOX_CATEGORIES)[] = [
   "leave_bed_reminder",
 ];
 
+/**
+ * H-36 (5 Dec 2026): the two timed reminders that chase a ward that has not answered, or a bed left
+ * open. They are review level, so they get a shorter snooze cap: at most the end of the shift.
+ */
+export function inboxItemSnoozeCapsAtShiftEnd(inboxItemId: string): boolean {
+  return (["silent_ward_reminder", "leave_bed_reminder"] as const).some((key) =>
+    inboxItemId.startsWith(INBOX_CATEGORIES[key].idPrefix),
+  );
+}
+
 /** Whether a row is act-now (red), read from its id alone so the reducer can enforce the snooze cap. */
 export function inboxItemIsActNow(inboxItemId: string): boolean {
   // D-333 item 1: the one "All wards full" network row is a capacity wait, not an act-now alert,
@@ -604,11 +614,20 @@ export function reduceInboxEvent(
       if (event.until - event.now > SNOOZE_MAX_MINUTES) {
         return reject(state, event, `SNOOZE_INBOX_ITEM until must be within ${SNOOZE_MAX_MINUTES} minutes`);
       }
-      if (!snoozeAllowed(event.until, event.now, inboxItemIsActNow(inboxItemId))) {
+      if (
+        !snoozeAllowed(
+          event.until,
+          event.now,
+          inboxItemIsActNow(inboxItemId),
+          inboxItemSnoozeCapsAtShiftEnd(inboxItemId),
+        )
+      ) {
         return reject(
           state,
           event,
-          `inbox row ${inboxItemId} is act now: it can be acknowledged but not snoozed past the act-now snooze cap`,
+          inboxItemSnoozeCapsAtShiftEnd(inboxItemId)
+            ? `inbox row ${inboxItemId} is a reminder: it can be snoozed to the end of the shift at most`
+            : `inbox row ${inboxItemId} is act now: it can be acknowledged but not snoozed past the act-now snooze cap`,
         );
       }
       decision.outcome = "accepted";

@@ -65,7 +65,7 @@ export function ForecastTrackRecordTiles({
   movements: readonly Movement[];
 }) {
   const model = useForecastModel(now);
-  const { record } = useForecastHistory(model, now);
+  const { record, stale: historyStale } = useForecastHistory(model, now);
   const role = useRouteRole();
   const {
     entries: reasonEntries,
@@ -124,6 +124,11 @@ export function ForecastTrackRecordTiles({
         </Button>
         <div id={recordId} hidden={!showRecord}>
           <h3 className={styles.groupHead}>Expected against what happened</h3>
+          {historyStale ? (
+            <p className={styles.caption} role="status" data-testid="ward-statistics-forecast-stale">
+              The shared record could not be refreshed. This is the last one read. Check again shortly.
+            </p>
+          ) : null}
           {record.days.length === 0 ? (
             <p className={styles.caption} data-testid="ward-statistics-forecast-empty">
               Needs two days of expected figures.

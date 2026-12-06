@@ -586,6 +586,15 @@ html .sheetTable tr.groupRow > td {
   color: var(--wf-ink-1);
 }
 
+/* H-39 (friction review U15): a step that leads with the legal mismatch warning wraps in full. */
+.next[data-wrap-full] {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+}
+
 /* v10: words neutral, the glyph before them carries the tone. */
 .next_act {
   color: var(--wf-ink-1);

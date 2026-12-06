@@ -3,7 +3,7 @@
 import { placeDisplayName, placeShortCode } from "@/components/ward-management/ward-place-names";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { useId, useMemo, useRef } from "react";
+import { lazy, Suspense, useId, useMemo, useRef, useState } from "react";
 
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -13,18 +13,40 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { offersAwaitingDeskAnswer, wardOffersOutsideQueue } from "./home-ward-offers";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { Button, Count, StatusGlyph, cx, durMinutes } from "@/components/wf";
+import { Button, Count, StateLine, StatusGlyph, cx, durMinutes } from "@/components/wf";
 import { openMeetingAction } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { useBedMeetingRecord } from "@/components/ward-management/bed-meeting/use-bed-meeting-done";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import { EscalateNoReply, NoReplyTimer } from "./referral-no-reply-timers";
-import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { awaitingWardAnswer, waitlistStands } from "@/components/ward-management/ward-waitlist";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
 import styles from "./referral-page.module.css";
 import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
+
+// K12 (friction challenge, D-375): the ward's own answer card (Ward home, Referrals tab) opens in a
+// drawer from each row, so the page named for the job can do the job. Loaded only when pressed.
+// React.lazy, not next/dynamic: the Referrals page loads no other next/dynamic panel, and its runtime
+// would add about 2 KB to the phone script for one drawer (D-375 budget trim).
+const AnswerDrawer = lazy(() =>
+  import("./ward-offer-answer-drawer")
+    .then((m) => ({ default: m.WardOfferAnswerDrawer }))
+    .catch(() => ({ default: AnswerDrawerUnavailable })),
+);
+
+/** A failed fetch of the drawer says so in place, and closing it lets the row be pressed again. */
+function AnswerDrawerUnavailable({ onClose }: { onClose: () => void }) {
+  return (
+    <StateLine
+      kind="error"
+      compact
+      title="This answer card did not load. Close it and try again."
+      action={{ label: "Close and try again", onAction: onClose }}
+    />
+  );
+}
 
 /**
  * The ward offers sent straight from Home, as a table instead of loose lines: patient, the ward
@@ -63,6 +85,7 @@ export function WardOffersTable({
   const recordAction = useBedMeetingRecord("coordinator");
   const chasedFocus = useRef<string | null>(null);
   // Referral response timer (Josh, 9 Nov 2026): the Settings answer limit, read once for every row.
+  const [answering, setAnswering] = useState<{ movementId: string; name: string; unitId: string } | null>(null);
   const configuration = useOptionalWardFlowSelect("configuration")?.configuration;
   const admissions = useOptionalWardFlowSelect("admissions")?.admissions ?? [];
   if (offers.length === 0) return null;
@@ -85,6 +108,13 @@ export function WardOffersTable({
   // ward's own wait list, the ward has answered them all, so the note says so.
   const allOnWaitList =
     wardDesk && access.scope.kind === "ward" && offersAwaitingDeskAnswer(offers, access.scope.unitIds).length === 0;
+  // Review fix (5 Dec 2026): every ward the desk holds, not only the first, so an offer to any of them
+  // gets its Answer button; the drawer answers for the ward the offer awaits.
+  const deskUnitIds = wardDesk && access.scope.kind === "ward" ? access.scope.unitIds : [];
+  const ownWardId = deskUnitIds[0];
+  const awaitingAnswerIds = new Set(offersAwaitingDeskAnswer(offers, deskUnitIds).map((movement) => movement.id));
+  const unitToAnswer = (movement: Movement) =>
+    movement.referredUnitIds.find((unitId) => deskUnitIds.includes(unitId) && awaitingWardAnswer(movement, unitId));
   const chasedTotal = offers.filter((movement) => openMeetingAction(movement.meetingActions, "chase_ward")).length;
   return (
     <section className={styles.offers} data-testid="ward-referral-board-ward-offers" aria-labelledby={titleId}>
@@ -117,7 +147,7 @@ export function WardOffersTable({
             <th scope="col" className={styles.offerWaitHead}>
               Waiting
             </th>
-            {coordinatorDesk ? (
+            {coordinatorDesk || ownWardId ? (
               <th scope="col" className={styles.offerActionsHead}>
                 <span className="sr-only">Actions</span>
               </th>
@@ -151,33 +181,34 @@ export function WardOffersTable({
                       // so it reads as "wait list", never as a decline.
                       const listed = waitlistStands(movement, unitId);
                       const no = declined.has(unitId) && !listed;
+                      // Offered-to-wards look check (5 Dec 2026): the pill keeps the short word ("wait list");
+                      // the place in line and the next expected discharge sit as muted text under it.
+                      const ahead = listed ? waitListAhead(movements, unitId, movement.id) : undefined;
                       return (
-                        <span key={unitId} className={cx(styles.offerChip, no && styles.offerChipNo)}>
-                          <StatusGlyph tone={no ? "closed" : "neutral"} size={8} />
-                          {wardName(unitId)}
-                          {listed ? (
+                        <span key={unitId} className={styles.offerWard}>
+                          <span className={cx(styles.offerChip, no && styles.offerChipNo)}>
+                            <StatusGlyph tone={no ? "closed" : "neutral"} size={8} />
+                            {wardName(unitId)}
+                            {listed ? <span className={styles.offerSent}>wait list</span> : null}
+                            <span className="sr-only">
+                              {no ? ", declined" : listed ? ", on its wait list" : ", awaiting answer"}
+                            </span>
+                            {(() => {
+                              const wait = waits.find((entry) => entry.unitId === unitId);
+                              return wait ? (
+                                <NoReplyTimer wait={wait} testId={`ward-offer-timer-${movement.id}-${unitId}`} />
+                              ) : null;
+                            })()}
+                          </span>
+                          {ahead !== undefined ? (
                             <span
-                              className={styles.offerSent}
+                              className={styles.offerWardNote}
                               data-testid={`ward-offer-wait-place-${movement.id}-${unitId}`}
                             >
-                              {(() => {
-                                // 0.5 (approved 1 Dec 2026): the place on that ward's wait list (its own
-                                // oldest-first order) and when it next expects a discharge. Ranks no one.
-                                const ahead = waitListAhead(movements, unitId, movement.id);
-                                if (ahead === undefined) return "wait list";
-                                return `wait list, ${ahead === 0 ? "next in line" : `${ahead} ahead`}, ${nextDischargeWords(admissions, unitId, now)}`;
-                              })()}
+                              {ahead === 0 ? "Next in line" : `${ahead} ahead`},{" "}
+                              {nextDischargeWords(admissions, unitId, now)}
                             </span>
                           ) : null}
-                          <span className="sr-only">
-                            {no ? ", declined" : listed ? ", on its wait list" : ", awaiting answer"}
-                          </span>
-                          {(() => {
-                            const wait = waits.find((entry) => entry.unitId === unitId);
-                            return wait ? (
-                              <NoReplyTimer wait={wait} testId={`ward-offer-timer-${movement.id}-${unitId}`} />
-                            ) : null;
-                          })()}
                         </span>
                       );
                     })}
@@ -249,12 +280,47 @@ export function WardOffersTable({
                       <ChevronRight className={styles.offerChevron} size={16} aria-hidden="true" />
                     </div>
                   </td>
+                ) : ownWardId ? (
+                  <td className={styles.offerActions}>
+                    <div className={styles.offerActionRow}>
+                      {awaitingAnswerIds.has(movement.id) ? (
+                        <Button
+                          variant="sec"
+                          size="sm"
+                          className={styles.offerAction}
+                          onClick={() => {
+                            const unitId = unitToAnswer(movement);
+                            if (unitId)
+                              setAnswering({
+                                movementId: movement.id,
+                                name: nameFor(who.formalName, who.umrn),
+                                unitId,
+                              });
+                          }}
+                          data-testid={`ward-offer-answer-${movement.id}`}
+                        >
+                          Answer
+                          <span className="sr-only"> for {nameFor(who.formalName, who.umrn)}</span>
+                        </Button>
+                      ) : null}
+                    </div>
+                  </td>
                 ) : null}
               </tr>
             );
           })}
         </tbody>
       </table>
+      {answering ? (
+        <Suspense fallback={null}>
+          <AnswerDrawer
+            unitId={answering.unitId}
+            movementId={answering.movementId}
+            name={answering.name}
+            onClose={() => setAnswering(null)}
+          />
+        </Suspense>
+      ) : null}
     </section>
   );
 }

@@ -18,7 +18,7 @@ import {
   partitionSnoozed,
   snoozeAllowed,
 } from "@/components/ward-management/ward-inbox-snooze";
-import { inboxItemIsActNow } from "@/components/ward-management/ward-flow-reducer";
+import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "@/components/ward-management/ward-flow-reducer";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
@@ -707,7 +707,11 @@ function AlertsWorkspace() {
     onSnooze: (item, until, reason) => {
       if (actionDisabledReason) return;
       // Say "snoozed" only for a snooze the reducer accepts: the same cap it enforces.
-      if (!isSnoozeReason(reason) || !snoozeAllowed(until, clockNow, inboxItemIsActNow(item.id))) return;
+      if (
+        !isSnoozeReason(reason) ||
+        !snoozeAllowed(until, clockNow, inboxItemIsActNow(item.id), inboxItemSnoozeCapsAtShiftEnd(item.id))
+      )
+        return;
       setChosenId(item.id);
       track(
         {
@@ -1077,7 +1081,7 @@ function AlertsWorkspace() {
               "act",
               "Act now",
               actListed,
-              <GroupHead tone="danger" label="Act now" count={actHead} aside="needs a person now" />,
+              <GroupHead tone="danger" label="Act now" count={actHead} aside="yours first, then oldest first" />,
               "Nothing to act on now.",
               urgencyLink(0),
               pullRows,

@@ -180,6 +180,7 @@
   transform: translateY(-200%);
 }
 
+.skipLink:focus,
 .skipLink:focus-visible {
   transform: none;
   outline: 2px solid var(--wf-focus-ring);

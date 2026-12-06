@@ -251,6 +251,8 @@ and remaining acceptance. This document does not activate monitoring or authoris
 
 `WARD_FLOW_ALERT_PUSH_URL` (repository secret, D-338) is an ntfy.sh topic URL or any webhook that reaches Josh's phone only. The uptime check and the 6 am release notice POST one short, patient-free message to it when an outage, a stalled overnight sweep or a blocked release opens an issue; unset, the step skips quietly. A named backup person is added before any pilot.
 
+`WARD_FLOW_DEADMAN_PING_URL` (repository secret, D-391) is the ping address of an outside dead-man check (for example a free Healthchecks.io check, expecting a ping every 10 minutes with 30 minutes' grace). The uptime check pings it at the end of every run, with no data; if the pings stop, that service tells Josh, so a monitor that GitHub has switched off is still noticed. Unset, the step skips quietly. The same check also opens a `live-behind` issue when `live` is more than 2 days behind `main` (R7).
+
 ## Backup and restore
 
 What the repo knows, from [RETENTION-AND-BACKUP.md](RETENTION-AND-BACKUP.md#backups):

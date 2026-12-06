@@ -51,7 +51,8 @@ describe("consolidated audit verification boundaries", () => {
 
   it.each(["release-gate-desktop", "release-gate-phone"])("requires every applicable checks case on %s", (project) => {
     const cases = releaseGateCases(true, project, "checks");
-    expect(cases).toHaveLength(project === "release-gate-desktop" ? 138 : 124); // r10 dropped the two page tip card scans (audit two #46).
+    // r10 dropped the two page tip card scans (audit two #46); C-02 (D-375) added the bed manager's Find Wards tab.
+    expect(cases).toHaveLength(project === "release-gate-desktop" ? 139 : 125);
     const report = {
       config: { projects: [{ name: project }] },
       errors: [],

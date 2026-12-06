@@ -548,7 +548,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "booking",
           { sel: '[data-testid="ward-officer-hero-log-booking"]' },
           "Record a booking",
-          "Record booking shows while a job still needs transport booked. It opens the booking for the first of them.",
+          "When a job still needs transport booked, Record booking shows here and opens the booking for the first of them. With none waiting, there is no button and nothing to do.",
         ),
         step(
           "Your daily work",

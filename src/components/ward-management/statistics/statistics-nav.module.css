@@ -205,3 +205,29 @@
 .scope {
   display: contents;
 }
+
+/* G-01 (5 Dec 2026, D-375), review fix: the scope picker and Share share one row under the tabs. */
+.scopeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-3);
+  min-width: 0;
+}
+.scopeRow > :last-child:not(.scopePicker) {
+  flex: none;
+}
+.scopePicker {
+  min-width: 14rem;
+  max-width: 20rem;
+}
+/* The picker's place while it loads: the height of a control, no outline, so nothing jumps. */
+.scopePickerSlot {
+  min-height: 40px;
+}
+@media (max-width: 600px) {
+  .scopePicker {
+    min-width: 0;
+    flex: 1 1 10rem;
+  }
+}

@@ -219,9 +219,21 @@ export function ReferralCoordinatorTop({
                 aside={updated === undefined ? undefined : `oldest ward count confirmed ${durMinutes(updated)} ago`}
                 testId="ward-referral-beds-ready"
                 cells={[
-                  ...beds.cells.map((cell) => ({ id: cell.label, label: cell.label, value: cell.value })),
+                  // P29 (D-375): Locked and Being made ready are parts of the total, so they say "of which".
+                  ...beds.cells.map((cell) => ({
+                    id: cell.label,
+                    label: cell.label === "Locked" ? "of which locked" : cell.label,
+                    value: cell.value,
+                  })),
                   ...(beds.preparing > 0
-                    ? [{ id: "preparing", label: "Being made ready", value: beds.preparing, tone: "warning" as const }]
+                    ? [
+                        {
+                          id: "preparing",
+                          label: "of which still being made ready",
+                          value: beds.preparing,
+                          tone: "warning" as const,
+                        },
+                      ]
                     : []),
                 ]}
               />
@@ -335,9 +347,22 @@ export function ReferralBedsBand({ beds }: { beds: BedsReadySummary }) {
       aside={updated === undefined ? undefined : `oldest ward count confirmed ${durMinutes(updated)} ago`}
       testId="ward-referral-beds-ready"
       cells={[
-        ...beds.cells.map((cell) => ({ id: cell.label, label: cell.label, value: cell.value })),
+        // P29 (psychology audit, D-375): Locked and Being made ready are parts of the total, not more
+        // beds beside it, so they say so ("of which") and nobody adds them to Adult, Older adult, Youth.
+        ...beds.cells.map((cell) => ({
+          id: cell.label,
+          label: cell.label === "Locked" ? "of which locked" : cell.label,
+          value: cell.value,
+        })),
         ...(beds.preparing > 0
-          ? [{ id: "preparing", label: "Being made ready", value: beds.preparing, tone: "warning" as const }]
+          ? [
+              {
+                id: "preparing",
+                label: "of which still being made ready",
+                value: beds.preparing,
+                tone: "warning" as const,
+              },
+            ]
           : []),
       ]}
     />

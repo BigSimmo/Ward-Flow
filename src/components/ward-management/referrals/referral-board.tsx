@@ -98,7 +98,7 @@ import { ReferralAlerts } from "./referral-alerts";
 import { LiveDecisionClock, personLine } from "./referral-panel-parts";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { WardDeskEmptyQueue, useWardDeskPlace, wardDeskTitle } from "./referral-ward-desk";
-import { wardDeskAnswerCount, wardOffersOutsideQueue } from "./home-ward-offers";
+import { referralDeskCount, wardOffersOutsideQueue } from "./home-ward-offers";
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import desk from "./referral-desk.module.css";
 import panel from "./referral-panel.module.css";
@@ -397,9 +397,13 @@ export function ReferralBoard({
    * Audit round 2 (A2-14): on the phone a chip FILTERS. Dimming greyed the overdue row's act-now
    * marker and left the match below the fold. Desktop keeps highlight-and-dim (Josh, 13 Oct 2026),
    * but an overdue (act-now) row is never dimmed on either.
+   * Clinical hazard H-11 (5 Dec 2026): the phone filter no longer drops an overdue row either. It stays
+   * listed, with its own overdue marker, so a person who has waited longest is never filtered out.
    */
   const phoneFiltered = phoneLayout && anyHighlight;
-  const listedQueued = phoneFiltered ? queued.filter(isHighlighted) : queued;
+  const listedQueued = phoneFiltered
+    ? queued.filter((referral) => isHighlighted(referral) || isOverdue(referral, now))
+    : queued;
 
   // Export (feature 44): the whole queue (highlights only dim on a desktop), never names; the
   // builder loads on the click.
@@ -500,14 +504,16 @@ export function ReferralBoard({
   // list, as the rail and the ward tab do. The empty line still reads every offer row, so it never
   // shows above wait-listed rows.
   const wardAnswerCount = wardDesk
-    ? wardDeskAnswerCount(
+    ? referralDeskCount(
+        { kind: "ward", deskUnitIds: access.scope.kind === "ward" ? access.scope.unitIds : undefined },
         queued.length,
         movements,
         referrals,
-        access.scope.kind === "ward" ? access.scope.unitIds : undefined,
       )
     : queued.length;
-  const wardRowCount = wardDesk ? wardDeskAnswerCount(queued.length, movements, referrals) : queued.length;
+  const wardRowCount = wardDesk
+    ? referralDeskCount({ kind: "site" }, queued.length, movements, referrals)
+    : queued.length;
   const emptyWardQueue = wardEmpty && selectedReferral === undefined && !leftNotice;
   // D-285 (Josh, 29 Nov 2026): one set per desk for the rail, the tab, the hero and the rows. On the
   // ward and site desks the beds offered straight to a ward are rows in the Queue tab, so they count.
@@ -796,7 +802,14 @@ export function ReferralBoard({
   const coordinatorTop = !community && !wardDesk && !edDesk && !siteManager;
   const edHero = edDeskView.phoneHero(queued.length);
   // One set per desk: the rail's count, the Queue tab, the title and the rows under the tab.
-  const deskCount = edDesk ? edDeskView.raised.length + queued.length : queued.length + deskOffers.length;
+  const deskCount = edDesk
+    ? referralDeskCount(
+        { kind: "ed", edId: access.scope.kind === "ed" ? access.scope.edId : undefined },
+        queued.length,
+        movements,
+        referrals,
+      )
+    : queued.length + deskOffers.length;
   const deskOldestMinutes = Math.max(
     oldestClocks ? oldestClocks.sinceReferral : -1,
     deskOffers[0] ? now - queueWaitStartedAt(deskOffers[0]) : -1,
@@ -967,9 +980,9 @@ export function ReferralBoard({
           {anyHighlight ? (
             <span data-testid="ward-referral-highlight-note">
               <b>
-                {highlightedCount} of {queued.length}
+                {phoneFiltered ? listedQueued.length : highlightedCount} of {queued.length}
               </b>{" "}
-              {phoneFiltered ? "shown" : "highlighted · all rows stay"}
+              {phoneFiltered ? "shown · overdue rows stay" : "highlighted · all rows stay"}
             </span>
           ) : null}
           <Button variant="ghost" size="sm" onClick={clearHighlights}>

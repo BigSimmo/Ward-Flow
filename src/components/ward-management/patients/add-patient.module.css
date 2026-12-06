@@ -502,6 +502,12 @@
     z-index: 2;
     box-shadow: var(--wf-e2);
   }
+
+  /* P13: a heading or field scrolled into view (a focus, a jump) stops above the sticky foot, so the
+     foot never covers the last group's title. */
+  :global(html):has(.submitBar) {
+    scroll-padding-bottom: 7rem;
+  }
 }
 
 @media (min-width: 64rem) {

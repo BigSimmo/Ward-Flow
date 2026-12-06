@@ -990,6 +990,18 @@ html .armNo[data-all-declined="true"] {
   font-size: var(--wf-fs-14);
 }
 
+/* K8: a very long name takes two lines at most (its title holds the whole name), so one row
+   stays near the height of the others. */
+.cardNameText {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
 .cardRoute {
   color: var(--wf-ink-2);
 }

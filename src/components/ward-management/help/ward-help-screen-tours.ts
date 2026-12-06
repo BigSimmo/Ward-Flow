@@ -71,7 +71,7 @@ const MORE_SCREENS: readonly Around[] = [
         title: "Needs you",
         body: "Needs you is what needs a person, with More at its right. On a phone, Later today is the second list.",
       }),
-      step(id("ward-home-more"), { title: "More", body: "Today's review, Night view and Alerts history." }),
+      step(id("ward-home-more"), { title: "More", body: "Today's review." }),
       step(id("home-since-banner"), {
         title: "Since the time shown",
         body: "What changed since the time shown, such as Since 07:00. Review opens the changes to go through.",

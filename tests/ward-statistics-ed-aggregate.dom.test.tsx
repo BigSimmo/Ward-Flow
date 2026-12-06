@@ -51,6 +51,7 @@ import { StatisticsEdScreen } from "@/components/ward-management/statistics/stat
 import { ExecutiveStatisticsProvider } from "@/components/ward-management/statistics/executive-statistics-context";
 import { projectExecutiveReportingFoundation } from "@/components/ward-management/statistics/executive-statistics-projector";
 import type { ExecutiveReportingFoundation } from "@/components/ward-management/statistics/executive-statistics-contract";
+import { statisticsScopeAllowed } from "@/components/ward-management/statistics/statistics-scope-access";
 import { downloadCsv } from "@/components/ward-management/statistics/statistics-csv";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -184,12 +185,17 @@ describe("ED detail consumes released executive figures", () => {
     expect(row).toHaveTextContent(foreign.name);
     expect(within(row).queryByRole("link")).not.toBeInTheDocument();
     expect(document.querySelector(`a[href="${edStatisticsHref(foreign.id)}"]`)).toBeNull();
-    if (data.openableEmergencyDepartmentIds.length > 1) {
-      fireEvent.click(screen.getByRole("button", { name: "Change ED" }));
-      expect(screen.queryByRole("menuitem", { name: foreign.name })).not.toBeInTheDocument();
-    } else {
-      expect(screen.queryByRole("button", { name: "Change ED" })).not.toBeInTheDocument();
-    }
+    // G-01 (5 Dec 2026, D-375): the chooser is the one scope picker, which reads the same released list.
+    expect(screen.queryByRole("button", { name: "Change ED" })).not.toBeInTheDocument();
+    const openable = {
+      eds: data.openableEmergencyDepartmentIds,
+      teams: data.openableCommunityTeamIds,
+      services: data.openableServiceIds,
+    };
+    const executive = { role: "executive", scope: { kind: "statewide" } } as const;
+    const places = wardPlaceLookup([]);
+    expect(statisticsScopeAllowed(executive, { kind: "ed", id: foreign.id }, places, openable)).toBe(false);
+    expect(statisticsScopeAllowed(executive, { kind: "ed", id: department.id }, places, openable)).toBe(true);
   });
 
   it("retains the ED chooser and wrapping stepper over the currently openable departments", () => {
@@ -207,14 +213,8 @@ describe("ED detail consumes released executive figures", () => {
     );
     expect(screen.getByTestId("ward-statistics-ed-all-eds")).toHaveTextContent("All EDs");
     expect(screen.getByTestId("ward-statistics-ed-compare")).toHaveTextContent("Compare");
-    fireEvent.click(screen.getByRole("button", { name: "Change ED" }));
-    const menu = screen.getByRole("menu");
-    expect(within(menu).getByRole("menuitem", { name: new RegExp(department.name) })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
-    fireEvent.click(within(menu).getByRole("menuitem", { name: new RegExp(next.name) }));
-    expect(guard.push).toHaveBeenCalledExactlyOnceWith(edStatisticsHref(next.id));
+    // G-01 (5 Dec 2026, D-375): choosing another ED is the one scope picker, not a menu on this page.
+    expect(screen.queryByRole("button", { name: "Change ED" })).not.toBeInTheDocument();
   });
 
   it("retains the phone counts-only note and hero using only aggregate inputs", () => {

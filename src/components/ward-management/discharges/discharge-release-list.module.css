@@ -30,7 +30,7 @@
 @media (min-width: 80rem) {
   .workspace.workspace:not([data-detail-open]):not([data-recorded]) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem);
     gap: var(--wf-s-4);
     align-items: start;
   }

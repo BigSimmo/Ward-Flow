@@ -6,6 +6,9 @@ import { resolveTipPosition } from "./tooltip";
 import { cx } from "./cx";
 import styles from "./info-tip.module.css";
 
+/** The bubble's class, for another tap aid that draws the same bubble (P11 code peek). */
+export const INFO_TIP_BUBBLE_CLASS = styles.tip;
+
 export type InfoTipProps = {
   /** What the tip explains, said in the button's name: "About Ready" for `about="Ready"`. */
   about: string;

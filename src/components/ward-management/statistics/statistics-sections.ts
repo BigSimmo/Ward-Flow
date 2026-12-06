@@ -57,15 +57,21 @@ export const STATISTICS_HOME_HREF = "/bedchart/statistics";
  */
 export const STATISTICS_OVERVIEW_HREF = "/bedchart/statistics/overview";
 
-export const STATISTICS_COMPARE_HREF = "/bedchart/statistics/compare";
-/** Compare opened on its EDs: the desktop scrolls to ED comparison, a phone opens on EDs. */
-export const STATISTICS_COMPARE_EDS_HREF = `${STATISTICS_COMPARE_HREF}#eds`;
+/**
+ * G-01 (5 Dec 2026, D-375): Compare and the four index pages are Browse segments of the one Statistics
+ * page, at the addresses their old routes redirect to. Compare was the Wards table sorted by one
+ * measure, so it is Browse, Wards; a link to it is a link to that list. `screenForPath` reads
+ * `?browse=` as the old section, so each address keeps its old access rule.
+ */
+export const STATISTICS_COMPARE_HREF = "/bedchart/statistics?browse=wards";
+/** Compare opened on its EDs: Browse, EDs. */
+export const STATISTICS_COMPARE_EDS_HREF = "/bedchart/statistics?browse=eds";
 
-/** The four index pages (Statistics A, 9 Oct 2026): every service, ward, ED and team on one page. */
-export const STATISTICS_SERVICES_HREF = "/bedchart/statistics/services";
-export const STATISTICS_WARDS_HREF = "/bedchart/statistics/wards";
-export const STATISTICS_EDS_HREF = "/bedchart/statistics/eds";
-export const STATISTICS_TEAMS_HREF = "/bedchart/statistics/teams";
+/** The four lists (Statistics A, 9 Oct 2026): every service, ward, ED and team. */
+export const STATISTICS_SERVICES_HREF = "/bedchart/statistics?browse=services";
+export const STATISTICS_WARDS_HREF = "/bedchart/statistics?browse=wards";
+export const STATISTICS_EDS_HREF = "/bedchart/statistics?browse=eds";
+export const STATISTICS_TEAMS_HREF = "/bedchart/statistics?browse=teams";
 
 /**
  * The id of the one unit finder on the statistics home page (D-91). The third section's `href` points

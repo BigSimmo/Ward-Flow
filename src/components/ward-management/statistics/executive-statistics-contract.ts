@@ -325,6 +325,7 @@ const weeklySummary = z.strictObject({
       lateCollections: foundationCount,
       collections: foundationCount,
       cancelled: foundationCount,
+      legalFormExceptions: foundationCount,
     }),
     completeness: z.strictObject({ arrivals: foundationCount, complete: foundationCount }),
   }),

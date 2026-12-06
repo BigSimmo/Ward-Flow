@@ -79,8 +79,6 @@ import {
   useIsPhone,
   useOptionalToast,
   type ToastInput,
-  FolderTabs,
-  folderTabClasses,
 } from "@/components/wf";
 
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -127,7 +125,7 @@ import { SettingsReferenceCard } from "./settings-reference-card";
 import { SettingsRestoreDialog, type RestoreScope } from "./settings-restore-dialog";
 import { SettingsReviewDialog } from "./settings-review-dialog";
 import { rulesAwayFromDefault, surgeConfiguration } from "./settings-rule-catalogue";
-import { ChangedOnlySwitch, RuleLastSave, SettingsRulesPane } from "./settings-rules-pane";
+import { RuleLastSave, SettingsRulesPane } from "./settings-rules-pane";
 import {
   SECTION_ICONS,
   SECTION_LABELS,
@@ -338,6 +336,10 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       target?.scrollIntoView?.({ block: "start" });
     });
   };
+  const openFromLink = useEffectEvent((hash: string) => {
+    const fromLink = sectionFromHash(hash);
+    if (fromLink) showSection(fromLink);
+  });
   const openFromHash = useEffectEvent(() => {
     const fromHash = sectionFromHash();
     if (fromHash) showSection(fromHash);
@@ -347,8 +349,21 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
     openFromHash();
     // A hash change while Settings is open (Help's Show me naming a section) opens it too.
     const onHashChange = () => openFromHash();
+    // The app router changes the fragment without a `hashchange`, so a link to a section on this
+    // page (the sidebar's "More display settings") opens it on click too.
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href*='#']") : null;
+      if (!link) return;
+      const url = new URL(link.getAttribute("href") ?? "", window.location.href);
+      if (url.pathname !== window.location.pathname) return;
+      openFromLink(url.hash);
+    };
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      document.removeEventListener("click", onClick);
+    };
   }, []);
 
   // Keep document attributes in sync when Settings is mounted without the layout helper.
@@ -870,11 +885,6 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
           the rules pane's own top line already carries it, so it shows once (D-276). */}
       {/* Audit two #68: the switch shows only once a rule differs from its default. States B review:
           with Restore defaults moved to the tab row, the head is drawn only when it holds the switch. */}
-      {isPhone || !restoresRules || !(awayFromDefault > 0 || changedOnly) ? null : (
-        <div className={rx.rulesFilter} data-setting="changed-only">
-          <ChangedOnlySwitch checked={changedOnly} onChange={setChangedOnly} awayFromDefault={awayFromDefault} />
-        </div>
-      )}
       <SettingsRulesPane
         draft={draft}
         configuration={configuration}
@@ -888,8 +898,10 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
         readOnlyWords={readOnlyWords}
         changedOnly={changedOnly}
         onChangedOnly={setChangedOnly}
+        // Settings redesign (5 Dec 2026 mock-up): the rules' own status, last save and Restore sit at
+        // the head of the Rules section on every width, not in the page band.
         statusInHero={!isPhone}
-        onRestore={isPhone && restoresRules ? () => openRestore(false) : undefined}
+        onRestore={restoresRules ? () => openRestore(false) : undefined}
       />
       <SettingsFold
         title="Rules file and reference tables"
@@ -987,7 +999,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
   ) : null;
 
   const youContent = (
-    <div className={rx.accessStack}>
+    <div className={cx(rx.accessStack, rx.youGrid)}>
       <SettingsProfileCard now={now} />
       {role === "executive" ? null : <SettingsDraftsCard />}
       {role === "ward" ? <WardDeskQrCard demoUnitId={roleAccessOn ? undefined : personaDeskId} /> : null}
@@ -1064,7 +1076,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       ) : null}
       <WardPrototypeFooter
         testId="ward-settings-governance"
-        className={styles.footerFollows}
+        className={cx(styles.footerFollows, rx.footerInColumn)}
         note={
           sharedEnabled
             ? "Synthetic data · Not approved for clinical use · Coordination rules are saved to the shared workspace. Appearance preferences apply to this browser."
@@ -1092,20 +1104,21 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
   const alertsOn = actNowNotifications || phonePushRow(phonePush).checked;
   if (isPhone) {
     const areaSummary: Record<SettingsSection, string> = {
-      // Simplify Settings (Josh, 8 Nov 2026): each line says what is inside, in plain words.
-      rules: readOnlyWords === null ? "ED targets, form warnings and reply targets" : "Read only",
-      alerts: alertsOn
-        ? `On for this phone · Buzz sound ${audioBuzz ? "on" : "off"}`
-        : `Not reaching this phone · Buzz sound ${audioBuzz ? "on" : "off"}`,
-      display: `${THEME_CHOICES.find((choice) => choice.id === theme)?.label ?? "Auto"} theme · ${
+      // Settings redesign round 2 (5 Dec 2026): each row says where its section stands, as the
+      // desktop section list does. Alerts' Off chip says off once; its line names the buzz only.
+      rules:
+        readOnlyWords !== null
+          ? "Read only"
+          : hasUnsavedRules
+            ? `${unsavedCount} unsaved`
+            : `${awayFromDefault === 0 ? "All at default" : `${awayFromDefault} changed`} · ${isSurge ? "Surge" : "Standard"}`,
+      alerts: alertsOn ? `On · Buzz sound ${audioBuzz ? "on" : "off"}` : "Turn on to get act-now alerts here",
+      display: `${THEME_CHOICES.find((choice) => choice.id === theme)?.label ?? "Auto"} · ${
         rowDensity === "compact" ? "Compact" : "Comfortable"
-      } rows · motion and contrast`,
+      }`,
       access: role === "admin" ? "Roles, requests and the access log" : "Cover, roles, requests and the access log",
       data: "Rules file, bug report copy, reference tables",
-      you:
-        role === "executive"
-          ? deskProfile.location
-          : `${deskProfile.location} · ${accessOn && !staffAccessOn ? "drafts and cover" : "shift and drafts"}`,
+      you: accessOn && !staffAccessOn ? "Shift and cover" : "Shift and screens",
       demo: "Reset the demo, feature switches",
     };
     const sheetTab = phoneSheet;
@@ -1145,6 +1158,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
             level={1}
             opensPage
             data-testid="ward-settings-profile"
+            // Round 5 (Josh, 5 Dec 2026: "a better header part more like today"): today's header.
             title={
               <span className={styles.phoneWho}>
                 <Avatar
@@ -1187,7 +1201,11 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
           {phoneGroups.map((group) =>
             group.sections.length ? (
               <section key={group.id} className={styles.phoneSection} aria-labelledby={`settings-phone-${group.id}`}>
-                <h2 id={`settings-phone-${group.id}`} className={styles.phoneHead}>
+                <h2
+                  id={`settings-phone-${group.id}`}
+                  // The page header already says Settings, so only the Admin group shows its heading.
+                  className={group.id === "yours" ? styles.srOnly : styles.phoneHead}
+                >
                   {group.title}
                 </h2>
                 <ul className={styles.phoneList}>
@@ -1198,7 +1216,17 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
                         key={section}
                         as="li"
                         data-testid={`ward-settings-phone-area-${section}`}
-                        leading={<Icon size={18} aria-hidden="true" className={styles.phoneAreaIcon} />}
+                        leading={
+                          <span
+                            className={cx(
+                              styles.phoneAreaTile,
+                              section === "alerts" && alertsOn ? undefined : styles[`tile_${section}`],
+                            )}
+                            aria-hidden="true"
+                          >
+                            <Icon size={18} aria-hidden="true" className={styles.phoneAreaIcon} />
+                          </span>
+                        }
                         name={SECTION_LABELS[section]}
                         meta={areaSummary[section]}
                         value={
@@ -1291,6 +1319,22 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
     );
   }
 
+  // Settings redesign (5 Dec 2026 mock-up): one quiet line per section in the section list.
+  const themeWord = THEME_CHOICES.find((choice) => choice.id === theme)?.label ?? "Auto";
+  const sectionStatus: Record<SettingsSection, { text: string; warn?: boolean } | null> = {
+    rules: {
+      text: hasUnsavedRules
+        ? `${unsavedCount} unsaved`
+        : `${awayFromDefault === 0 ? "All at default" : `${awayFromDefault} changed`} · ${isSurge ? "Surge" : "Standard"}`,
+    },
+    alerts: alertsOn ? { text: `On · Buzz ${audioBuzz ? "on" : "off"}` } : { text: "Off on this device", warn: true },
+    display: { text: `${themeWord} · ${rowDensity === "compact" ? "Compact" : "Comfortable"}` },
+    you: { text: accessOn && !staffAccessOn ? "Shift and cover" : "Shift and screens" },
+    access: { text: "Roles and access log" },
+    data: { text: "Rules file and diagnostics" },
+    demo: { text: "Reset and switches" },
+  };
+
   const sectionContent: Record<SettingsSection, ReactNode> = {
     rules: rulesContent,
     alerts: alertsColumns(),
@@ -1305,13 +1349,16 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
     <div className={styles.screen} data-testid="ward-settings-screen" data-ward-design="workspaces">
       <main id="main-content" className={styles.main}>
         <h1 className={styles.srOnly}>Settings</h1>
-
         {/* Note 14 (Josh, 8 Nov 2026): who you are, large, with role and desk on one quiet line and
             Find a setting on the right; under a hairline, one strip says where the rules stand, the
             last save and how saving works. The section tabs sit below in a full-width bar that stays
             in view while a long section scrolls, with Show changed only beside them. */}
+        {/* Settings redesign (5 Dec 2026 mock-up): the band names the page, as every other page does.
+            Who you are already shows in the sidebar; the rules' status moves to the section list. */}
+        {/* Round 5 (Josh, 5 Dec 2026): today's header (who you are, Find a setting, the status strip),
+            with Alerts and Display added to the strip; each opens its section. */}
         <Hero
-          className={cx(styles.band, rx.bandCompact, rx.profileHero, folderTabClasses.hero)}
+          className={cx(styles.band, rx.bandCompact, rx.profileHero)}
           testId="ward-settings-profile"
           lead={
             <Avatar
@@ -1325,86 +1372,94 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
           title={deskProfile.name}
           titleMeta={
             <span className={rx.heroMeta}>
-              {/* A desk named by its role says the role once, in the title. */}
               {deskProfile.name === deskProfile.role
                 ? deskProfile.location
                 : `${deskProfile.role} · ${deskProfile.location}`}
             </span>
           }
-          // Audit two #123: Find a setting sits on the title row's right; the Alerts-off warning moved to the Alerts tab.
           aside={findSetting}
           footKind="actions"
           foot={
-            editsRules ? (
-              <dl className={rx.heroStrip} data-testid="ward-settings-status-strip">
+            <dl className={rx.heroStrip} data-testid="ward-settings-status-strip">
+              {editsRules ? (
                 <div className={rx.heroCell}>
                   <dt>Rules</dt>
-                  {/* The Help tour's "Save rule changes" step points here while nothing is unsaved. */}
                   <dd data-testid="ward-settings-save-bar">
-                    <StatusGlyph tone={hasUnsavedRules ? "info" : "success"} size={8} />
-                    {hasUnsavedRules
-                      ? `${unsavedCount} unsaved`
-                      : awayFromDefault === 0
-                        ? "All at default"
-                        : `${awayFromDefault} changed from default`}
-                    <span className={rx.heroQuiet}>· {isSurge ? "Surge" : "Standard"}</span>
+                    <button type="button" className={rx.heroJump} onClick={() => showSection("rules")}>
+                      <StatusGlyph tone={hasUnsavedRules ? "info" : "success"} size={8} />
+                      {hasUnsavedRules
+                        ? `${unsavedCount} unsaved`
+                        : awayFromDefault === 0
+                          ? "All at default"
+                          : `${awayFromDefault} changed from default`}
+                      <span className={rx.heroQuiet}>· {isSurge ? "Surge" : "Standard"}</span>
+                    </button>
                   </dd>
                 </div>
+              ) : null}
+              {alertsHere ? (
+                <div className={rx.heroCell}>
+                  <dt>Alerts</dt>
+                  <dd data-testid="ward-settings-strip-alerts">
+                    <button type="button" className={rx.heroJump} onClick={() => showSection("alerts")}>
+                      <StatusGlyph tone={alertsOn ? "success" : "warning"} size={8} />
+                      {alertsOn ? "On on this device" : "Off on this device"}
+                    </button>
+                  </dd>
+                </div>
+              ) : null}
+              <div className={rx.heroCell}>
+                <dt>Display</dt>
+                <dd data-testid="ward-settings-strip-display">
+                  <button type="button" className={rx.heroJump} onClick={() => showSection("display")}>
+                    {THEME_CHOICES.find((choice) => choice.id === theme)?.label ?? "Auto"}
+                    <span className={rx.heroQuiet}>· {rowDensity === "compact" ? "Compact" : "Comfortable"}</span>
+                  </button>
+                </dd>
+              </div>
+              {editsRules ? (
                 <div className={rx.heroCell}>
                   <dt>Last save</dt>
                   <dd data-testid="ward-settings-recent-changes" data-setting="recent-changes">
                     <RuleLastSave ruleChanges={ruleChanges} now={now} />
                   </dd>
                 </div>
-              </dl>
-            ) : undefined
+              ) : null}
+            </dl>
           }
         />
 
-        <FolderTabs
-          label="Settings sections"
-          value={shownSection}
-          className={rx.folderRow}
-          testId="ward-settings-section-tabs"
-          // Audit two #44, States B review: on the Rules tab, Restore defaults sits at the right end of
-          // the tab row rather than alone in a band of its own above the rules.
-          more={
-            !isPhone && restoresRules && shownSection === "rules" ? (
-              <Button
-                variant="sec"
-                size="sm"
-                onClick={() => openRestore(false)}
-                aria-haspopup="dialog"
-                data-testid="btn-restore-rules"
-              >
-                Restore defaults…
-              </Button>
-            ) : undefined
-          }
-        >
+        {refusedLine}
+
+        {/* Settings redesign (5 Dec 2026 mock-up): a section list on the left, the chosen section on the
+            right, one column. Each entry says where that section stands, so the page says it once. On
+            a narrower screen the list becomes one row of tabs above the section. */}
+        <div className={rx.split}>
           {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- roving tab stop: arrow keys bubble up from the focused tab */}
           <div
-            className={cx(rx.folderSwitch, folderTabClasses.switch)}
+            className={rx.sideNav}
             role="tablist"
             aria-label="Settings sections"
+            aria-orientation="vertical"
+            data-testid="ward-settings-section-tabs"
             onKeyDown={(event) => {
-              // Arrow keys, Home and End move between the tabs and choose the one reached.
               const last = sections.length - 1;
               const at = sections.indexOf(shownSection);
-              const next =
-                event.key === "ArrowRight"
-                  ? at >= last
+              const forward = event.key === "ArrowDown" || event.key === "ArrowRight";
+              const back = event.key === "ArrowUp" || event.key === "ArrowLeft";
+              const next = forward
+                ? at >= last
+                  ? 0
+                  : at + 1
+                : back
+                  ? at <= 0
+                    ? last
+                    : at - 1
+                  : event.key === "Home"
                     ? 0
-                    : at + 1
-                  : event.key === "ArrowLeft"
-                    ? at <= 0
+                    : event.key === "End"
                       ? last
-                      : at - 1
-                    : event.key === "Home"
-                      ? 0
-                      : event.key === "End"
-                        ? last
-                        : -1;
+                      : -1;
               const target = sections[next];
               if (target === undefined) return;
               event.preventDefault();
@@ -1414,6 +1469,8 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
           >
             {sections.map((section) => {
               const current = section === shownSection;
+              const Icon = SECTION_ICONS[section];
+              const status = sectionStatus[section];
               return (
                 <button
                   key={section}
@@ -1424,40 +1481,44 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
                   aria-controls={`settings-section-${section}`}
                   tabIndex={current ? 0 : -1}
                   onClick={() => showSection(section)}
+                  className={rx.sideItem}
                   data-testid={`ward-settings-jump-${section}`}
                 >
-                  {section === "alerts" && !alertsOn ? (
-                    <StatusGlyph tone="warning" size={10} className={rx.tabGlyph} />
-                  ) : null}
-                  {SECTION_LABELS[section]}
-                  {section === "alerts" && !alertsOn ? <SrOnly>, off</SrOnly> : null}
-                  {section === "rules" && hasUnsavedRules ? <CountCircle n={unsavedCount} label="unsaved" /> : null}
+                  <Icon size={18} aria-hidden="true" className={rx.sideIcon} />
+                  <span className={rx.sideText}>
+                    <span className={rx.sideLabel}>
+                      {status?.warn ? <StatusGlyph tone="warning" size={8} className={rx.narrowDot} /> : null}
+                      {SECTION_LABELS[section]}
+                      {section === "rules" && hasUnsavedRules ? <CountCircle n={unsavedCount} label="unsaved" /> : null}
+                    </span>
+                    {status ? (
+                      <span className={cx(rx.sideStatus, status.warn && rx.sideWarn)}>
+                        {status.warn ? <StatusGlyph tone="warning" size={8} /> : null}
+                        {status.text}
+                      </span>
+                    ) : null}
+                  </span>
                 </button>
               );
             })}
           </div>
-          {/* UX review (D-270): the Changed from default switch moves into the Rules tab. */}
-        </FolderTabs>
 
-        {refusedLine}
-
-        {/* R3 navigation tidy (5 Dec 2026): real tabs. Only the chosen tab's section shows; the others
-            stay mounted but hidden, so a half-made change or a Find a setting jump keeps its place. */}
-        <div className={rx.sections}>
-          {sections.map((section) => (
-            <section
-              key={section}
-              id={`settings-section-${section}`}
-              className={cx(rx.section, section !== "rules" && rx.sectionNarrow)}
-              // R3 review fix (5 Dec 2026): a tab panel, named by its tab.
-              role="tabpanel"
-              aria-labelledby={`settings-tab-${section}`}
-              data-pane={section}
-              hidden={section !== shownSection}
-            >
-              {sectionContent[section]}
-            </section>
-          ))}
+          <div className={rx.sections}>
+            {sections.map((section) => (
+              <section
+                key={section}
+                id={`settings-section-${section}`}
+                className={rx.section}
+                role="tabpanel"
+                aria-labelledby={`settings-tab-${section}`}
+                data-pane={section}
+                hidden={section !== shownSection}
+              >
+                <h2 className={styles.srOnly}>{SECTION_LABELS[section]}</h2>
+                {sectionContent[section]}
+              </section>
+            ))}
+          </div>
         </div>
 
         {saveBar}

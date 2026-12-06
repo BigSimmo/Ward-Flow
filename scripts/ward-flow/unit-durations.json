@@ -1402,8 +1402,6 @@
     "tests/ward-next-account-menu.dom.test.tsx": 8.8,
     "tests/ward-next-bar-shell-wiring.dom.test.tsx": 6.1,
     "tests/ward-night-shift-first-look.test.ts": 0.9,
-    "tests/ward-night-view-tour.dom.test.tsx": 3.3,
-    "tests/ward-night-view.test.ts": 1.3,
     "tests/ward-nightly-browsers-issue.test.ts": 1,
     "tests/ward-no-control-characters.test.ts": 1,
     "tests/ward-no-dead-ends.dom.test.tsx": 39.6,

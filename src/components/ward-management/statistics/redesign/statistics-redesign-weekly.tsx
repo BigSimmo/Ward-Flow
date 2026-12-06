@@ -167,7 +167,7 @@ export function WeeklyBody(props: WeeklyBodyProps) {
     },
     {
       name: `Transport over ${pilot.transport.lateWindow} late`,
-      sub: `against the estimate · ${pilot.transport.cancelled} cancelled`,
+      sub: `against the estimate · ${pilot.transport.cancelled} cancelled · ${pilot.transport.legalFormExceptions} moved with legal paper open`,
       value: pilot.transport.late.text,
       rate: `of ${pilot.transport.collections}`,
       flag: pilot.transport.late.positive,

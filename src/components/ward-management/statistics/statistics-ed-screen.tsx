@@ -10,7 +10,7 @@ import {
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Activity, ChevronDown, Clock, Hospital, ListOrdered, Scale, Stethoscope, Users, X } from "lucide-react";
+import { Activity, Clock, Hospital, ListOrdered, Scale, Stethoscope, Users, X } from "lucide-react";
 
 import {
   Card,
@@ -18,14 +18,11 @@ import {
   CardFoot,
   ColumnChart,
   HeroFigures,
-  Icon,
-  Menu,
   Meter,
   PhoneListRow,
   Segmented,
   SrOnly,
   StatusGlyph,
-  buttonClass,
   cx,
   durMinutes,
   tableClasses,
@@ -69,7 +66,6 @@ import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { StatCard, StatisticsPage, useStatisticsLive } from "./statistics-hero";
 import { HeroTool, UnitStepper } from "./statistics-hero-tools";
 import { FlushRow, FlushStack, Follow } from "./statistics-layout";
-import { useOptionalRouter } from "./statistics-nav";
 import { PhoneBody, PhoneList, phoneBodyStyles as phone } from "./statistics-phone-parts";
 import styles from "./statistics-v6.module.css";
 import detail from "./statistics-detail.module.css";
@@ -634,7 +630,6 @@ function EdPresentation({
       titleAction={
         departments.length > 1 ? (
           <span className={ed.titleTools}>
-            <ChangeDepartment departments={departments} currentId={department.id} />
             <UnitStepper
               noun="ED"
               currentId={department.id}
@@ -1019,32 +1014,6 @@ function bandShortLabel(index: number): string {
   const next = ED_WAIT_BANDS[index + 1];
   if (index === 0 && next) return `<${next.fromMinutes / 60}h`;
   return next ? `${from}-${next.fromMinutes / 60}h` : `${from}h+`;
-}
-
-function ChangeDepartment({ departments, currentId }: { departments: readonly PublicEd[]; currentId: string }) {
-  const router = useOptionalRouter();
-  return (
-    <Menu
-      label="Change ED"
-      items={departments.map((each) => ({
-        id: each.id,
-        label: each.name,
-        meta: each.siteCode,
-        disabled: each.id === currentId,
-        onSelect: () => {
-          const href = edStatisticsHref(each.id);
-          if (router) router.push(href);
-          else window.location.assign(href);
-        },
-      }))}
-      trigger={(props) => (
-        <button {...props} type="button" className={buttonClass({ variant: "onHero", size: "sm" })}>
-          Change ED
-          <Icon icon={ChevronDown} size={14} />
-        </button>
-      )}
-    />
-  );
 }
 
 type WaitFilter = "all" | "urgent" | "unplaced";

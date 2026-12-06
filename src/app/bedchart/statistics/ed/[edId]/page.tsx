@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+
+import { StatisticsScopeRedirect } from "@/components/ward-management/statistics/statistics-scope-redirect";
 import { notFound } from "next/navigation";
 
 import { StatisticsEdScreen } from "@/components/ward-management/statistics/statistics-ed-screen";
@@ -29,5 +31,9 @@ export default async function WardStatisticsEdPage({ params }: { params: Promise
   const ed = knownEmergencyDepartment(id);
   // DA-32: an address that names no emergency department shows "Page not found", not a page reporting success.
   if (!ed) notFound();
-  return <StatisticsEdScreen edId={ed.id} />;
+  return (
+    <StatisticsScopeRedirect scope={{ kind: "ed", id: ed.id }}>
+      <StatisticsEdScreen edId={ed.id} />
+    </StatisticsScopeRedirect>
+  );
 }

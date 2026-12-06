@@ -498,7 +498,7 @@
 
 .heroStrip {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: var(--wf-s-4);
   inline-size: 100%;
   margin: 0;
@@ -740,4 +740,227 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wf-s-4);
+  align-items: start;
+}
+
+.sideNav {
+  display: flex;
+  gap: var(--wf-s-1);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--wf-line);
+  padding-bottom: var(--wf-s-1);
+}
+
+.sideItem {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+  flex: none;
+  min-block-size: 44px;
+  padding: var(--wf-s-2) var(--wf-s-3);
+  border: 1px solid transparent;
+  border-radius: var(--wf-r-md);
+  background: transparent;
+  color: var(--wf-ink-2);
+  font: inherit;
+  font-size: var(--wf-fs-14, 0.875rem);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sideItem:hover {
+    background: var(--wf-hover);
+  }
+}
+
+/* Selected: the rail's own selected row (slate tint and a fine edge, never a bar on any edge). */
+.sideItem[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--wf-accent) 18%, transparent);
+  background: var(--wf-accent-tint);
+  box-shadow:
+    inset 0 1px 0 var(--wf-hl),
+    0 1px 2px color-mix(in srgb, var(--wf-ink-1) 6%, transparent);
+  color: var(--wf-accent-ink);
+  font-weight: 600;
+}
+
+.sideItem:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
+
+.sideIcon {
+  flex: none;
+  color: color-mix(in srgb, var(--wf-accent-ink) 70%, var(--wf-ink-3));
+}
+
+.sideItem[aria-selected="true"] .sideIcon {
+  color: var(--wf-accent-ink);
+}
+
+.sideText {
+  display: grid;
+  gap: 1px;
+  min-inline-size: 0;
+}
+
+.sideLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* On a narrow screen the row of tabs carries names only; the status lines show beside the list. */
+.sideStatus {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12, 0.75rem);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sideWarn {
+  color: var(--wf-warning-ink);
+}
+
+/* Wide screens: the list sits on the left and stays in view; the section reads in one column. */
+@media (min-width: 64rem) {
+  .split {
+    grid-template-columns: 15rem minmax(0, 52rem);
+    gap: var(--wf-s-6);
+  }
+
+  .sideNav {
+    position: sticky;
+    top: var(--wf-s-4);
+    flex-direction: column;
+    overflow: visible;
+    border-bottom: 0;
+    padding: 0;
+  }
+
+  .sideItem {
+    align-items: flex-start;
+    padding: var(--wf-s-2) var(--wf-s-3);
+  }
+
+  .sideIcon {
+    margin-top: 2px;
+  }
+
+  .sideStatus {
+    display: flex;
+  }
+}
+
+/* The rule cards in one column, in reading order. */
+.ruleStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wf-s-3);
+}
+
+/* The Alerts warning dot shows on the narrow tab row, where the status lines are hidden. */
+@media (min-width: 64rem) {
+  .narrowDot {
+    display: none;
+  }
+}
+
+/* The prototype footer lines up with the section column on wide screens. */
+@media (min-width: 64rem) {
+  .footerInColumn {
+    margin-inline-start: calc(15rem + var(--wf-s-6));
+    max-width: 52rem;
+  }
+}
+
+/* Round 5: the Rules tab's state, save rule and last save, one quiet card line. */
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-2) var(--wf-s-4);
+  padding: 10px 14px;
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-md);
+  background: var(--wf-raised);
+}
+
+.statusRow > * {
+  margin: 0;
+}
+
+.rulesState {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: var(--wf-s-3);
+  padding-inline-end: var(--wf-s-3);
+  border-inline-end: 1px solid var(--wf-line);
+}
+
+/* Round 5: each cell in the band's strip opens its section. */
+.heroJump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.heroJump:hover {
+  background: color-mix(in srgb, var(--wf-hero-ink) 10%, transparent);
+}
+
+.heroJump:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Round 5 polish: Your desk's cards sit side by side on a wide screen, as on today's page. */
+@media (min-width: 80rem) {
+  .youGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* Round 5 polish: the strip's labels and dividers read more clearly. */
+.heroStrip dt {
+  color: color-mix(in srgb, var(--wf-hero-ink) 78%, transparent);
+}
+
+.heroCell + .heroCell {
+  border-inline-start-color: color-mix(in srgb, var(--wf-hero-ink) 20%, transparent);
+}
+
+.restoreRow {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--wf-s-3);
 }

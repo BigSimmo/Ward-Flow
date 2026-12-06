@@ -44,6 +44,12 @@ export function recordViewsStore({
   currentRecordRead,
   recordsInPlace,
 }) {
+  // P13 (30 Nov 2026 audit): two server clocks stamp the two logs. `audit.committed_at` is the
+  // database's own now(); `record_access.viewed_at` is this process's `clock()`, and the dedupe
+  // windows below compare it with itself. Both are server-side, never the browser's, and the
+  // backend runs as one replica on one host with a database that keeps time by NTP, so the two
+  // agree within seconds. Accepted tolerance: when reading the two logs together, treat entries
+  // within about 10 seconds as the same moment. Do not move one clock without the other.
   // #839: when this process last logged each desk's list read (`logList`), at most 1000 desks.
   const listLogged = new Map();
   /**

@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { PAGE_OWNERS } from "@/components/ward-management/ward-page-owners";
 
 describe("PAGE_OWNERS (kit rule a, 3 Nov 2026)", () => {
-  it("names the eight owning pages", () => {
+  it("names the seven owning pages", () => {
     expect(Object.keys(PAGE_OWNERS).sort()).toEqual(
-      ["capacity", "discharges", "home", "movements", "referrals", "transport", "waiting", "wards"].sort(),
+      ["capacity", "discharges", "home", "movements", "referrals", "transport", "waiting"].sort(),
     );
   });
 

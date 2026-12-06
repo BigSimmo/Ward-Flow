@@ -438,17 +438,25 @@ function CoordinatorCreateSheet({
             <div className={styles.createSingle}>
               {startControl(
                 main,
-                styles.createPrimary,
+                `${styles.createPrimary} ${styles.createHero}`,
                 `ward-phone-create-${main.key}`,
+                // 5 Dec 2026 fix (Josh: the sheet looked reduced): the main start says what it does, in
+                // the rows' shape (tile, title over one line, chevron), filled so it stays the one lead.
                 <>
-                  <MainIcon aria-hidden="true" strokeWidth={1.75} />
-                  {main.label}
+                  <span className={styles.createHeroTile} aria-hidden="true">
+                    <MainIcon aria-hidden="true" strokeWidth={1.75} />
+                  </span>
+                  <span className={styles.createHeroText}>
+                    <span className={styles.createHeroTitle}>{main.label}</span>
+                    <span className={styles.createHeroLine}>{main.meta}</span>
+                  </span>
+                  <Chevron />
                 </>,
               )}
             </div>
           ) : null}
           {pinned.length > 0 ? (
-            <ul className={`${styles.list} ${styles.rich}`} data-testid="ward-phone-create-coordinator">
+            <ul className={`${styles.list} ${styles.rich} ${styles.tiles}`} data-testid="ward-phone-create-coordinator">
               {pinned.map((item) => (
                 <li key={item.key}>
                   {startControl(
