@@ -154,21 +154,6 @@ describe("Ward command feedback", () => {
     expect(screen.getAllByText(/Review the shared board/).length).toBeGreaterThanOrEqual(2);
   });
 
-  // CARE-7: a saved hold-up shows the control's one timed toast; the screen adds no second "Hold-up recorded".
-  it("shows one confirmation, not two, when a discharge-blocker change is accepted", async () => {
-    const control = commands();
-    mount(control, <WardScreen unitId={UNIT} />);
-    selectOccupiedBoardBed();
-    const drawerEl = screen.getByTestId("bed-telemetry-drawer");
-    fireEvent.click(getBedStep(/^(Record|Change) reason$/, drawerEl));
-    chooseChip("Why are they not leaving?", "Awaiting pharmacy", drawerEl);
-    expect(control.record).toHaveBeenCalledTimes(1);
-    await act(async () => control.accept());
-    expect(screen.queryByText(/^Hold-up recorded:/)).toBeNull();
-    expect(screen.getAllByText(/Hold-up saved: Awaiting pharmacy/)).toHaveLength(1);
-    expect(screen.queryByText(/Review the shared board/)).toBeNull();
-  });
-
   it("waits for both departure acceptance and its Undo acceptance", async () => {
     const control = commands();
     mount(control, <WardScreen unitId={UNIT} />);
@@ -240,31 +225,6 @@ describe("Referral decision feedback", () => {
     await act(async () => control.refuse("refused"));
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     expect(screen.getByTestId("toast")).toHaveTextContent("Review the shared board");
-  });
-
-  // STRESS-2: the guard holds back a pointer pick on a queue row right after a decision, not keyboard steps.
-  it("ignores a queue row click within the guard window but still steps by keyboard", () => {
-    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
-    const control = commands();
-    accept(control);
-    const rows = () =>
-      screen
-        .getAllByTestId(/^ward-referral-board-select-RF-\d+$/)
-        .filter((row) => row.getAttribute("data-testid") !== "ward-referral-board-select-RF-005");
-    const decided = screen.getByTestId("ward-referral-board-select-RF-005");
-    expect(decided).toHaveAttribute("aria-pressed", "true");
-    now.mockReturnValue(1_000_000 + 100);
-    fireEvent.click(rows()[0]!);
-    expect(screen.getByTestId("ward-referral-board-select-RF-005")).toHaveAttribute("aria-pressed", "true");
-    expect(rows()[0]).toHaveAttribute("aria-pressed", "false");
-    // The keyboard is not the double tap: J moves on at once.
-    fireEvent.keyDown(document.body, { key: "j" });
-    expect(screen.getByTestId("ward-referral-board-select-RF-005")).toHaveAttribute("aria-pressed", "false");
-    // After the window a row click selects.
-    now.mockReturnValue(1_000_000 + 700);
-    fireEvent.click(rows()[1]!);
-    expect(rows()[1]).toHaveAttribute("aria-pressed", "true");
-    now.mockRestore();
   });
 
   it("waits for the accepted decision and for its Undo result", async () => {

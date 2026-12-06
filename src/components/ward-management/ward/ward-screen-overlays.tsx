@@ -117,17 +117,13 @@ export function WardScreenBedDrawer({
       // A refusal says what was refused and that nothing changed; a failed save stays unconfirmed.
       // Walk-through WT-10: a refusal or a save not confirmed shows as a warning.
       const failure = outcome?.status === "refused" ? notRecordedMessage(outcome.message) : wardCommandFailure(outcome);
-      // CARE-7: an empty `success` leaves the confirmation to the control's own timed toast.
-      if (failure) setToastMessage({ warning: failure });
-      else if (success) setToastMessage(success);
+      setToastMessage(failure ? { warning: failure } : success);
       // Audit 24-3 SV-7: a Retry that saves replaces this save's "not confirmed" message, not a newer one.
       const unconfirmed = outcome?.status === "failed" ? wardCommandFailure(outcome) : undefined;
       void outcome?.confirmation?.then(
         (later) => {
           if (unconfirmed && later.status === "accepted" && later.isCurrent?.() !== false)
-            setToastMessage((shown) =>
-              typeof shown !== "string" && shown?.warning === unconfirmed ? success || null : shown,
-            );
+            setToastMessage((shown) => (typeof shown !== "string" && shown?.warning === unconfirmed ? success : shown));
         },
         () => {},
       );
@@ -267,8 +263,7 @@ export function WardScreenBedDrawer({
                             blocker: blocker as BedReleaseBlocker,
                           });
                         })()),
-                      // CARE-7: the blocker editor shows the one timed toast ("Hold-up saved ..." / "Hold-up cleared").
-                      "",
+                      blocker === null ? "Today's hold-up cleared." : `Hold-up recorded: ${blocker}`,
                     );
                     return completion;
                   }

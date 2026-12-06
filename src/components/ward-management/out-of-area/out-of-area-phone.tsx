@@ -354,7 +354,7 @@ export function OutOfAreaPhone({
             <div className={styles.noMatches} data-testid="ward-out-of-area-phone-needs-empty">
               <EmptyState
                 icon={MapIcon}
-                title={notBanded > 0 ? "Nobody is shown as far from home" : "Nobody is in a bed far from home"}
+                title="Nobody is in a bed far from home"
                 meta={
                   <span data-testid="ward-out-of-area-phone-empty">
                     {notBanded > 0

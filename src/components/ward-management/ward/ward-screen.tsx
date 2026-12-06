@@ -2313,8 +2313,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
             }}
           />
         ) : null}
+        {/* ───────── TAB 1: WORTH YOUR ATTENTION ───────── */}
         <WardScreenHomeSection
-          inboxWaiting={inboxWaiting}
           activeTab={activeTab}
           absencesOnOrder={absencesOnOrder}
           isPhone={isPhone}

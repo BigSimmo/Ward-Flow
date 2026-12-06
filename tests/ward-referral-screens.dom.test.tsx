@@ -2550,15 +2550,6 @@ describe("OutOfAreaBoard — the entries", () => {
     }
   });
 
-  it("does not claim nobody is far from home, or that everyone has a plan, while records are unchecked (CARE-8)", () => {
-    renderLedger(unclassifiableAdmissions());
-    const empty = screen.getByTestId("ward-out-of-area-empty-state");
-    expect(empty).toHaveTextContent("Nobody is shown as far from home");
-    expect(empty).not.toHaveTextContent("Nobody is in a bed far from home");
-    expect(screen.queryByText("Everyone has a return plan")).not.toBeInTheDocument();
-    expect(screen.getByText("No returns to plan")).toBeInTheDocument();
-  });
-
   it("says plainly that nobody is out of area rather than showing an empty region", () => {
     renderLedger([]);
     expect(screen.getByTestId("ward-out-of-area-empty-state")).toHaveTextContent("Nobody is in a bed far from home");

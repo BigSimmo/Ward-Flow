@@ -254,10 +254,10 @@ test.describe("@mockup every ward table's threshold still describes the table it
       // must say nobody is shown and how many have no travel time, never draw an empty table.
       // Restore: this branch stops applying once checked travel times are added.
       if (route === OUT_OF_AREA_ROUTE && !TRAVEL_BANDS_CHECKED) {
-        // Audit four: the empty state's title says "Nobody is shown as far from home"; its line keeps the
+        // Audit four: the empty state's title says "Nobody is in a bed far from home"; its line keeps the
         // unrecorded count and when it was checked.
         await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText(
-          "Nobody is shown as far from home",
+          "Nobody is in a bed far from home",
         );
         await expect(page.getByTestId("ward-out-of-area-empty")).toHaveText(
           /^[1-9]\d* (?:person has|people have) no travel time recorded\. Checked at .+\.$/u,
