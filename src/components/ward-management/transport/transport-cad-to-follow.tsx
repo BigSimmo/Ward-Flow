@@ -59,44 +59,58 @@ export function TransportCadToFollow({
         : undefined;
   return (
     <div className={styles.form} data-testid={testId}>
-      <p className={styles.warn} data-testid={`${testId}-warning`}>
-        <StatusGlyph tone="warning" size={9} />
-        {CAD_TO_FOLLOW}. Add it when the provider gives it.
-      </p>
       {unavailable ? (
-        <p className={styles.note}>{unavailable}</p>
+        <>
+          <p className={styles.warn} data-testid={`${testId}-warning`}>
+            <StatusGlyph tone="warning" size={9} />
+            {CAD_TO_FOLLOW}.
+          </p>
+          <p className={styles.note}>{unavailable}</p>
+        </>
       ) : (
         <>
-          <Field label="CAD transport number" error={problem ? cadNumberSentence(problem) : undefined}>
-            <TextInput
-              data-testid={`${testId}-input`}
-              className={styles.mono}
-              autoComplete="off"
-              placeholder="CAD number"
-              disabled={save.pending}
-              value={cad}
-              onChange={(event) => setCad(event.target.value)}
-            />
-          </Field>
-          <Button
-            size="sm"
-            variant="sec"
-            data-testid={`${testId}-save`}
-            disabledReason={blocked}
-            onClick={() =>
-              save.submit(
-                () =>
-                  raise("RECORD_TRANSPORT_CAD", {
-                    movementId,
-                    cadNumber: cad.trim(),
-                    ...(actingUnitId ? { actingUnitId } : {}),
-                  }),
-                () => setCad(""),
-              )
+          {/* D5 (friction challenge): one row, the box with its Add beside it, the note as the helper line. */}
+          <Field
+            label="CAD transport number"
+            error={problem ? cadNumberSentence(problem) : undefined}
+            help={
+              <span className={styles.warn} data-testid={`${testId}-warning`}>
+                <StatusGlyph tone="warning" size={9} />
+                {CAD_TO_FOLLOW}. Add it when the provider gives it.
+              </span>
             }
           >
-            Add CAD number
-          </Button>
+            <div className={styles.inlineAdd}>
+              <TextInput
+                data-testid={`${testId}-input`}
+                className={styles.mono}
+                autoComplete="off"
+                placeholder="CAD number"
+                disabled={save.pending}
+                value={cad}
+                onChange={(event) => setCad(event.target.value)}
+              />
+              <Button
+                size="sm"
+                variant="sec"
+                data-testid={`${testId}-save`}
+                disabledReason={blocked}
+                onClick={() =>
+                  save.submit(
+                    () =>
+                      raise("RECORD_TRANSPORT_CAD", {
+                        movementId,
+                        cadNumber: cad.trim(),
+                        ...(actingUnitId ? { actingUnitId } : {}),
+                      }),
+                    () => setCad(""),
+                  )
+                }
+              >
+                Add CAD number
+              </Button>
+            </div>
+          </Field>
           {save.error ? (
             <p className={styles.warn} role="alert">
               {save.error}

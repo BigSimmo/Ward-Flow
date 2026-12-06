@@ -303,3 +303,16 @@ html :global([role="dialog"]:not(:has([data-phone-sheet-body]))) .actions {
     min-height: 44px;
   }
 }
+
+/* D5 (friction challenge): the CAD box and its Add sit on one row. */
+.inlineAdd {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+  min-width: 0;
+}
+
+.inlineAdd > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
