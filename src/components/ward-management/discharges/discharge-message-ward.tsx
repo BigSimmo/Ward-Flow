@@ -2,7 +2,7 @@
 
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useState } from "react";
-import { askedLine } from "@/components/ward-management/alerts/ask-wards";
+import { askedLine } from "@/components/ward-management/ward-asked-line";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
 import { Check, MessageSquare } from "lucide-react";
 import { Button, Menu, requestConfirm, useOptionalToast } from "@/components/wf";
