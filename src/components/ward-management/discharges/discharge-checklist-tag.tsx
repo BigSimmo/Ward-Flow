@@ -8,6 +8,7 @@ import {
 } from "@/components/ward-management/ward-discharge-checklist";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { communityFirstContactWords } from "./community-first-contact";
+import { DischargeRowDates } from "./discharge-row-dates";
 import styles from "./discharge-slipping-list.module.css";
 
 /**
@@ -60,6 +61,8 @@ export function DischargeChecklistTag({
           {firstSeen}
         </span>
       ) : null}
+      {/* C13-6 (approved 1 Dec 2026): on a discharge still to happen, its leave-return and legal review dates. */}
+      {showChecklist ? <DischargeRowDates admissionId={record.admissionId} /> : null}
     </span>
   );
 }

@@ -64,7 +64,7 @@ export function WardDrawerDischargeDate({
     // draws permit()'s answer: hidden, disabled with its reason, or enabled (D-192 item 5, D-223).
     if (gate.never) return null;
     return (
-      <span className={styles.actions}>
+      <span className={styles.opener}>
         <GatedButton
           permit={permitFromRoleGate(gate)}
           variant="ghost"

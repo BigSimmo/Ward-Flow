@@ -202,13 +202,13 @@ describe("Ward Flow Advanced Clinical Features DOM Suite", () => {
       // The record already opens on the first bed that needs a look (redesign point 16), so press only a closed tile.
       if (bed1Btn.getAttribute("aria-pressed") !== "true") fireEvent.click(bed1Btn);
 
-      // Long-stay occupant drawer must show the discharge barrier select
-      const barrierSelect = screen.getByLabelText(/Long-stay barrier/i);
-      expect(barrierSelect).toBeDefined();
-      // Within the hold-up select: the clinically ready "Why not gone" list (item 5) offers the same reasons.
-      expect(within(barrierSelect).getByText(/Accommodation \/ Housing/i)).toBeDefined();
-      expect(within(barrierSelect).getByText(/NDIS/i)).toBeDefined();
-      expect(within(barrierSelect).getByText(/SAT \/ Public Guardian/i)).toBeDefined();
+      // A2 / CP 23a (5 Dec 2026): the board shows the one "why not leaving" answer read-only and
+      // links to the bed record, where it is chosen; no second list here.
+      expect(screen.queryByLabelText(/Long-stay barrier/i)).toBeNull();
+      expect(screen.getByTestId("ward-board-why-not-leaving")).toHaveTextContent(/^Why not leaving/);
+      expect(screen.getByTestId("ward-board-why-not-leaving-link").getAttribute("href")).toMatch(
+        /^\/bedchart\/ward\/rph-adult-secure(\?bed=\d+)?$/,
+      );
 
       // Step-down toggle button must also be present
       const stepDownToggle = screen.getByTestId("ward-board-stepdown-toggle");

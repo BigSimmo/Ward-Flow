@@ -10,6 +10,7 @@ import { Button } from "@/components/wf";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { Unit } from "@/components/ward-management/ward-model";
+import type { DelayedDischargeReason } from "@/components/ward-management/ward-admissions";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { usePermitFor } from "@/components/ward-management/shell/use-permit";
@@ -32,11 +33,14 @@ export function WardBedBoardTool({
   unit,
   admissionId,
   tools,
+  linkedReason,
 }: {
   which: Which;
   unit: Unit;
   admissionId: string;
   tools: WardBedBoardTools;
+  /** A2 / CP 23a: the reason comes from the one "Why are they not leaving?" answer, shown read-only. */
+  linkedReason?: DelayedDischargeReason | null;
 }) {
   const { admissions, dayZero, leaveBeds, resolvePatientIdentity } = useWardFlowSelect(
     "admissions",
@@ -99,6 +103,7 @@ export function WardBedBoardTool({
         raise={tools.raise}
         dispatchAndReport={report}
         nameFor={nameFor}
+        linkedReason={linkedReason}
       />
     </div>
   );

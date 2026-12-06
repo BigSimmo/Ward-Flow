@@ -57,17 +57,18 @@ describe("WardScreen & WardIndex audit remediation", () => {
 
     const drawer = await screen.findByTestId("bed-telemetry-drawer");
     fireEvent.click(within(drawer).getByRole("tab", { name: "Leaving" }));
-    expect(drawer).toHaveTextContent(/Today:\s*None recorded/i);
+    const answer = () => within(drawer).getByTestId("ward-drawer-hold-up-today");
+    expect(answer()).toHaveTextContent("None recorded");
 
-    fireEvent.click(getBedStep("Record held-up reason", drawer));
-    chooseChip("Held up by", "Awaiting accommodation", drawer);
-    fireEvent.click(within(drawer).getByRole("button", { name: "Save hold-up" }));
+    // A2 / CP 23a: one "Why are they not leaving?" list; a bed hold-up word saves as the hold-up.
+    fireEvent.click(getBedStep("Record reason", drawer));
+    chooseChip("Why are they not leaving?", "Awaiting transport", drawer);
 
-    expect(drawer).toHaveTextContent(/Today:\s*Awaiting accommodation/i);
+    expect(answer()).toHaveTextContent("Awaiting transport");
 
-    const clearBtn = within(drawer).getByRole("button", { name: "Clear hold-up" });
-    fireEvent.click(clearBtn);
-    expect(drawer).toHaveTextContent(/Today:\s*None recorded/i);
+    fireEvent.click(getBedStep("Change reason", drawer));
+    fireEvent.click(within(drawer).getByRole("button", { name: "Clear the reason" }));
+    expect(answer()).toHaveTextContent("None recorded");
   });
 
   it("restores focus to the currently selected bed trigger after stepping from Bed 01 to Bed 02 and closing", async () => {
