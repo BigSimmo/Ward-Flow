@@ -64,8 +64,7 @@ describe("broadcast actions retain the actual permitted desk identity", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(sent.findLast((event) => event.type === "DISPATCH_BROADCAST_ALERT")).toMatchObject({
         role,
-        dispatchedByName:
-          role === "coordinator" ? "State Mental Health Bed Desk Coordinator" : WARD_FLOW_ROLE_LABELS[role],
+        dispatchedByName: role === "coordinator" ? "State bed desk" : WARD_FLOW_ROLE_LABELS[role],
       });
       fireEvent.click(screen.getByRole("button", { name: /^Extend / }));
       expect(sent.findLast((event) => event.type === "EXTEND_BROADCAST_ALERT")).toMatchObject({ role });

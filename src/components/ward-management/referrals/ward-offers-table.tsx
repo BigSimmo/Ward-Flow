@@ -24,6 +24,7 @@ import { awaitingWardAnswer, waitlistStands } from "@/components/ward-management
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
 import styles from "./referral-page.module.css";
+import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
 // K12 (friction challenge, D-375): the ward's own answer card (Ward home, Referrals tab) opens in a
 // drawer from each row, so the page named for the job can do the job. Loaded only when pressed.
@@ -93,7 +94,7 @@ export function WardOffersTable({
   const wardCode = (unitId: string) => placeShortCode(unitId, units);
   // Note 11 (Josh, 9 Nov 2026): the list's state before its rows. Offers are oldest first, so the
   // first one is the longest wait; the bar on each row compares against it (no threshold, no colour).
-  const sentAt = (movement: Movement) => movement.referredAt ?? movement.openedAt;
+  const sentAt = (movement: Movement) => queueWaitStartedAt(movement);
   const longest = Math.max(1, now - sentAt(offers[0]));
   const declinedTotal = offers.reduce(
     (sum, movement) =>

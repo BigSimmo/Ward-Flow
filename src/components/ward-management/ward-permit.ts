@@ -19,8 +19,8 @@
  * this" line; `not-now` keeps the control, disabled, with its reason drawn under it. `refusal` is the
  * server's own words, for a save that reaches the dispatch safety net or the server; it is not drawn.
  *
- * PHASE 1: nothing calls this yet outside tests. Phase 2 moves `useRoleGate`, the dispatch safety net
- * and `commandRefusal` onto it.
+ * `usePermit` (`shell/use-permit.ts`), `useRoleGate` and the dispatch safety net (`ward-dispatch-net.ts`)
+ * all ask it.
  *
  * Pure and browser free. Must NOT import `ward-access-state.ts` (governance seed, phone budget).
  */

@@ -1018,21 +1018,20 @@ export function WardHomeTab({
       squares={bedRows.map((row) => squareOf(row.bed))}
       heldUp={heldUp.length}
       pulled={bedTally.pulled}
-      onLeave={unitLeaveBeds.length}
+      onLeave={unitLeaveBeds}
       after={squaresAfter}
     />
   );
 
-  // Simplification 26 Nov 2026 (item 6): off the phone the squares strip is gone (the hero has
-  // Ready and Occupied, the filter counts the rest); what only the strip said stays readable as a
-  // quiet line in the Every bed head.
+  // Simplification 26 Nov 2026 (item 6): off the phone the squares strip is gone (the hero has Ready
+  // and Occupied, the filter counts the rest); what only it said stays as a quiet Every bed line.
   const squareTally = squareCounts(bedRows.map((row) => squareOf(row.bed)));
   const bedsNotesLine = bedSquaresNotes({
     heldUp: heldUp.length,
     pulled: bedTally.pulled,
     prep: squareTally.prep,
     closed: squareTally.closed,
-    onLeave: unitLeaveBeds.length,
+    onLeave: unitLeaveBeds,
   })
     .map((note) => note.text)
     .join(" · ");

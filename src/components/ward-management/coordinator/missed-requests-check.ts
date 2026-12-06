@@ -39,7 +39,7 @@ export type MissedRequestItem = {
 };
 
 export const MISSED_REQUEST_LABELS: Record<MissedRequestKind, string> = {
-  no_ward_asked: "No ward asked yet",
+  no_ward_asked: "No ward yet",
   no_bed_request: "Accepted by an ED, no bed request raised",
   two_requests: "Same person, two open requests",
   bed_held_twice: "One bed pulled for two people",

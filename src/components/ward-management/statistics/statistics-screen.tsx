@@ -106,6 +106,8 @@ const StatisticsMapView = dynamic(
   },
 );
 import styles from "./statistics-v6.module.css";
+import { StatisticsWeeklyReportNote } from "./statistics-weekly-report-note";
+import { weeklyReportReminderDue } from "../weekly-report-reminder";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { StatisticsCapacityChart } from "./statistics-capacity-chart";
 import { StatisticsHero, useStatisticsLive } from "./statistics-hero";
@@ -207,82 +209,87 @@ function ExecutiveStatisticsScreen() {
     over8: ed.over8h,
     over24: ed.over24h,
   }));
+  // Executives cannot open Alerts, so the weekly report reminder (D-363) shows here for them.
+  const weeklyReportDue = weeklyReportReminderDue("executive", now, dayZero);
   return (
-    <StatisticsSummaryView
-      model={{
-        executive: true,
-        directory: {
-          services: data.services.map((service) => service.service),
-          teams: data.teams.map((team) => ({ id: team.id, name: team.name })),
-          edIds: data.openableEmergencyDepartmentIds,
-        },
-        now,
-        dayZero,
-        paused: control.paused,
-        togglePause: control.togglePause,
-        scopeLabel,
-        refused: { count: people.refused, openMovementCount: people.stillOpen, escalatedCount: people.escalated },
-        preparingCount: data.capacity.preparingCount,
-        arrivals: details.arrivals,
-        declinesReadout: {
-          ok: true,
-          value: {
-            totalCount: details.declines.total,
-            movementsWithDeclinesCount: details.declines.movementsWithDeclines,
-            movementCount: details.declines.movementsExamined,
-            vocabularySize: details.declines.byReason.length,
-            tallies: details.declines.byReason.map((entry) => ({
-              reason: entry.reason as DeclineReason,
-              count: entry.count,
-            })),
+    <>
+      {weeklyReportDue ? <StatisticsWeeklyReportNote /> : null}
+      <StatisticsSummaryView
+        model={{
+          executive: true,
+          directory: {
+            services: data.services.map((service) => service.service),
+            teams: data.teams.map((team) => ({ id: team.id, name: team.name })),
+            edIds: data.openableEmergencyDepartmentIds,
           },
-        },
-        blocked: {
-          totalCount: details.blocked.total,
-          admissionCount: details.blocked.admissionsExamined,
-          vocabularySize: details.blocked.byReason.length,
-          tallies: details.blocked.byReason,
-        },
-        totalBeds: beds.total,
-        occupiedCount: beds.occupied,
-        inUseCount: beds.inUse,
-        occupiedPct: beds.total ? Math.round((beds.inUse / beds.total) * 100) : null,
-        availableNow: beds.ready,
-        pendingPreparation: data.capacity.pendingPreparation,
-        waitingCount: people.edJourneysOpen,
-        stillOpenCount: people.stillOpen,
-        admissionsCount: people.admissionsArrivedToday,
-        dischargesCount: people.admissionsEndedToday,
-        emergencyDepts: edRows,
-        totalEdWaiting: details.listedEdJourneys,
-        networkMedianWait: details.medianWaitMinutes,
-        totalEdOver8: details.listedOver8h,
-        totalEdOver24: details.listedOver24h,
-        allPressureWards: wardRows,
-        refRaised: details.todayBedReferrals.raised,
-        refAccepted: details.todayBedReferrals.accepted,
-        refDeclined: details.todayBedReferrals.declined,
-        refOpen: details.todayBedReferrals.open,
-        arrivalBands: details.arrivalBands.map((band) => ({ id: band.id, label: band.label, value: band.count })),
-        parallelReferralCap: data.settings.parallelReferralCap,
-      }}
-      slots={{
-        capacity: (
-          <StatisticsCapacityChart
-            aggregate={data}
-            asAt={formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone })}
-            scopeLabel={scopeLabel}
-          />
-        ),
-        occupancy: <ExecutiveNetworkOverviewCards part="occupancy" data={data} />,
-        flow: <ExecutiveNetworkOverviewCards part="flow" data={data} />,
-        journey: (onShowBoard) => <StatisticsJourneyView onShowBoard={onShowBoard} />,
-        map: <StatisticsMapView />,
-        waitingStages: null,
-        questions: null,
-        forecastTiles: null,
-      }}
-    />
+          now,
+          dayZero,
+          paused: control.paused,
+          togglePause: control.togglePause,
+          scopeLabel,
+          refused: { count: people.refused, openMovementCount: people.stillOpen, escalatedCount: people.escalated },
+          preparingCount: data.capacity.preparingCount,
+          arrivals: details.arrivals,
+          declinesReadout: {
+            ok: true,
+            value: {
+              totalCount: details.declines.total,
+              movementsWithDeclinesCount: details.declines.movementsWithDeclines,
+              movementCount: details.declines.movementsExamined,
+              vocabularySize: details.declines.byReason.length,
+              tallies: details.declines.byReason.map((entry) => ({
+                reason: entry.reason as DeclineReason,
+                count: entry.count,
+              })),
+            },
+          },
+          blocked: {
+            totalCount: details.blocked.total,
+            admissionCount: details.blocked.admissionsExamined,
+            vocabularySize: details.blocked.byReason.length,
+            tallies: details.blocked.byReason,
+          },
+          totalBeds: beds.total,
+          occupiedCount: beds.occupied,
+          inUseCount: beds.inUse,
+          occupiedPct: beds.total ? Math.round((beds.inUse / beds.total) * 100) : null,
+          availableNow: beds.ready,
+          pendingPreparation: data.capacity.pendingPreparation,
+          waitingCount: people.edJourneysOpen,
+          stillOpenCount: people.stillOpen,
+          admissionsCount: people.admissionsArrivedToday,
+          dischargesCount: people.admissionsEndedToday,
+          emergencyDepts: edRows,
+          totalEdWaiting: details.listedEdJourneys,
+          networkMedianWait: details.medianWaitMinutes,
+          totalEdOver8: details.listedOver8h,
+          totalEdOver24: details.listedOver24h,
+          allPressureWards: wardRows,
+          refRaised: details.todayBedReferrals.raised,
+          refAccepted: details.todayBedReferrals.accepted,
+          refDeclined: details.todayBedReferrals.declined,
+          refOpen: details.todayBedReferrals.open,
+          arrivalBands: details.arrivalBands.map((band) => ({ id: band.id, label: band.label, value: band.count })),
+          parallelReferralCap: data.settings.parallelReferralCap,
+        }}
+        slots={{
+          capacity: (
+            <StatisticsCapacityChart
+              aggregate={data}
+              asAt={formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone })}
+              scopeLabel={scopeLabel}
+            />
+          ),
+          occupancy: <ExecutiveNetworkOverviewCards part="occupancy" data={data} />,
+          flow: <ExecutiveNetworkOverviewCards part="flow" data={data} />,
+          journey: (onShowBoard) => <StatisticsJourneyView onShowBoard={onShowBoard} />,
+          map: <StatisticsMapView />,
+          waitingStages: null,
+          questions: null,
+          forecastTiles: null,
+        }}
+      />
+    </>
   );
 }
 function OperationalStatisticsScreen({

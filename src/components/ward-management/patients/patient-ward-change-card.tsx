@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { CalendarDays, DoorOpen, Stethoscope, UserRoundX } from "lucide-react";
-import { Button, Card, CardHead, Sheet, StatusGlyph, useIsPhone } from "@/components/wf";
+import { Button, Card, CardHead, cx, Segmented, Sheet, StatusGlyph, useIsPhone } from "@/components/wf";
 import {
   MINUTES_PER_DAY,
   perthDayLabel,
@@ -12,12 +12,21 @@ import {
   splitDuration,
   type Instant,
 } from "@/components/ward-management/ward-clock";
+import { inferLeaveSpan, type LeaveSpan } from "@/components/ward-management/ward-model-leave";
 import type { RoleLimit } from "@/components/ward-management/ward-role-gate";
 import styles from "./patient-ward-change-card.module.css";
 
 /** "return": D-332 item 12, "Change return time" while the person is on leave. */
 export type WardChangeForm = "none" | "leave" | "discharge" | "return";
 export type LeaveKind = "off_ward" | "medical_trip";
+export type RecordLeave = (
+  expectedReturn: Instant,
+  kind: LeaveKind,
+  psychiatristAuthorised?: boolean,
+  carerTold?: boolean,
+  span?: LeaveSpan,
+) => void;
+export type { LeaveSpan };
 
 const LEAVE_DAYS = [0, 1, 2, 3, 7] as const;
 /** A planned discharge can sit weeks out (seeded stays run 8 to 10 days ahead), so offer six weeks. */
@@ -87,12 +96,7 @@ export function PatientWardChangeCard({
   pending?: boolean;
   onFormChange: (form: WardChangeForm) => void;
   /** `psychiatristAuthorised` is the tick's answer, given only when the person is on an order (#101). */
-  onRecordLeave: (
-    expectedReturn: Instant,
-    kind: LeaveKind,
-    psychiatristAuthorised?: boolean,
-    carerTold?: boolean,
-  ) => void;
+  onRecordLeave: RecordLeave;
   onGoneToEd: () => void;
   onSaveDischarge: (expectedDischargeAt: Instant) => void;
   /** The engine's reason when it refused the last change made here. */
@@ -134,6 +138,9 @@ export function PatientWardChangeCard({
   // Item 15 (27a): the advisory "carer or nominated person told" tick, as admission, transfer and
   // discharge ask. Opens unticked, is saved on the leave, and never blocks Record leave.
   const [carerTold, setCarerTold] = useState(false);
+  // Josh, 5 Dec 2026: Day or Overnight. Until the nurse picks one it follows the return time (after
+  // midnight or a later day reads Overnight); picking one keeps it whatever the time becomes.
+  const [spanChoice, setSpanChoice] = useState<LeaveSpan | null>(null);
   /* v10 Patient, phone: "Record a change" is a heading over a row of chips, and the form rises
    * as a bottom sheet with Cancel beside its one primary. Desktop and tablet keep the card. */
   const isPhone = useIsPhone();
@@ -153,6 +160,7 @@ export function PatientWardChangeCard({
   const future = parsed !== undefined && parsed > now;
   // Form rule (design audit, Josh's card 3, 5 Nov 2026), as on the bed drawer: a discharge time
   // that has passed warns and still saves as typed. A leave return time stays future-only.
+  const span: LeaveSpan = spanChoice ?? (parsed === undefined ? "day" : inferLeaveSpan(now, parsed));
   const canSave = parsed !== undefined && (future || form === "discharge") && (form !== "leave" || kind !== "");
   const leaveTime = form === "leave" || form === "return";
   const formTitle = form === "leave" ? "Start leave" : form === "return" ? "Change return time" : "Set discharge date";
@@ -172,6 +180,7 @@ export function PatientWardChangeCard({
     setKind("");
     setAuthorised(false);
     setCarerTold(false);
+    setSpanChoice(null);
     setPresetId(null);
     setCustomTime(false);
   }
@@ -218,7 +227,7 @@ export function PatientWardChangeCard({
             if (!pending) onGoneToEd();
           }}
         >
-          Gone to ED
+          Away at an ED
         </Button>
       )}
       {dischargeInBar || dischargeLimit === null ? null : (
@@ -260,7 +269,7 @@ export function PatientWardChangeCard({
         if (pending || !canSave || parsed === undefined) return;
         if (form === "leave") {
           if (kind === "") return;
-          onRecordLeave(parsed, kind, leaveLegal?.onOrder ? authorised : undefined, carerTold);
+          onRecordLeave(parsed, kind, leaveLegal?.onOrder ? authorised : undefined, carerTold, span);
         } else if (form === "return") onChangeReturn?.(parsed);
         else onSaveDischarge(parsed);
       }}
@@ -293,23 +302,25 @@ export function PatientWardChangeCard({
           )}
         </>
       ) : null}
-      {form === "leave" && isPhone ? <span className={styles.phFieldLabel}>Kind of leave</span> : null}
       {form === "leave" ? (
-        <div className={styles.kindRow} role="group" aria-label="Kind of leave">
-          {(Object.keys(KIND_LABELS) as LeaveKind[]).map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={styles.kindChoice}
-              aria-pressed={kind === option}
-              disabled={pending}
-              onClick={() => {
-                if (!pending) setKind(option);
-              }}
-            >
-              {KIND_LABELS[option]}
-            </button>
-          ))}
+        <div className={styles.fieldGroup}>
+          <span className={styles.fieldLabel}>Kind of leave</span>
+          <div className={styles.kindRow} role="group" aria-label="Kind of leave">
+            {(Object.keys(KIND_LABELS) as LeaveKind[]).map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={styles.kindChoice}
+                aria-pressed={kind === option}
+                disabled={pending}
+                onClick={() => {
+                  if (!pending) setKind(option);
+                }}
+              >
+                {KIND_LABELS[option]}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
       {phonePresets ? (
@@ -369,33 +380,53 @@ export function PatientWardChangeCard({
               ))}
             </select>
           </label>
-          <label className={styles.changeField}>
-            <span>{leaveTime ? "Expected back time" : "Expected discharge time"}</span>
-            {/* Typed in a plain box, 24-hour or am/pm (D-254), never the browser's time picker (Josh, 3 Nov 2026). */}
-            <input
-              type="text"
-              inputMode="text"
-              autoCapitalize="none"
-              autoComplete="off"
-              placeholder="HH:MM"
-              value={time}
-              disabled={pending}
-              onChange={(event) => {
-                if (!pending) setTime(event.target.value);
-              }}
-            />
-          </label>
-          <p className={styles.changeHint} aria-live="polite">
-            {parsed === undefined
-              ? "Type the time, like 2:30 pm or 14:30"
-              : future
-                ? formatInstantWithDay(parsed, now)
-                : form === "discharge"
-                  ? `${formatInstantWithDay(parsed, now)}. That time has passed.`
-                  : "That time has already passed"}
-          </p>
+          <div className={styles.timeCell}>
+            <label className={styles.changeField}>
+              <span>{leaveTime ? "Expected back time" : "Expected discharge time"}</span>
+              {/* Typed in a plain box, 24-hour or am/pm (D-254), never the browser's time picker (Josh, 3 Nov 2026). */}
+              <input
+                type="text"
+                inputMode="text"
+                autoCapitalize="none"
+                autoComplete="off"
+                placeholder="HH:MM"
+                value={time}
+                disabled={pending}
+                onChange={(event) => {
+                  if (!pending) setTime(event.target.value);
+                }}
+              />
+            </label>
+            <p className={styles.changeHint} aria-live="polite">
+              {parsed === undefined
+                ? "Type the time, like 2:30 pm or 14:30"
+                : future
+                  ? formatInstantWithDay(parsed, now)
+                  : form === "discharge"
+                    ? `${formatInstantWithDay(parsed, now)}. That time has passed.`
+                    : "That time has already passed"}
+            </p>
+          </div>
         </>
       )}
+      {form === "leave" ? (
+        <div className={cx(styles.changeField, styles.fieldGroup)} data-testid="ward-patient-leave-span">
+          <span>Length of leave</span>
+          <Segmented
+            label="Length of leave"
+            size="md"
+            className={styles.spanSeg}
+            value={span}
+            onChange={(next) => {
+              if (!pending) setSpanChoice(next);
+            }}
+            items={[
+              { id: "day" as const, label: "Day leave" },
+              { id: "overnight" as const, label: "Overnight" },
+            ]}
+          />
+        </div>
+      ) : null}
       {form === "leave" ? (
         <label className={styles.authorised}>
           <input

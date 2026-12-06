@@ -353,7 +353,7 @@ export function CommunityScreenDrawer({ view }: { view: CommunityScreenView }) {
                   <li>
                     <span className={d.when}>10d ago</span>
                     <span>
-                      <b>Inpatient admission:</b> Transferred under Form 1A MHA.
+                      <b>Inpatient admission:</b> Transferred under a Form 1A referral.
                     </span>
                   </li>
                 </ul>

@@ -109,7 +109,7 @@ describe("service-capacity-tracker: deriveEdWarning", () => {
   it("counts nobody past a target that is not configured, and says so (Josh, question 2)", () => {
     const warning = deriveEdWarning(2, 260, 0, 1, 0, 5);
     expect(warning.message).toContain("access target not recorded");
-    expect(warning.message).not.toMatch(/past \d+h target/);
+    expect(warning.message).not.toMatch(/past \d+ h target/);
     const movements: Movement[] = [
       createMovementStub({ id: "WF-001", originEdId: "scgh-ed", openedAt: 100, legalStatus: "Voluntary" }),
     ];
@@ -124,7 +124,7 @@ describe("service-capacity-tracker: deriveEdWarning", () => {
     const warning = deriveEdWarning(2, 260, 0, 1, 0, 5, 240);
     expect(warning.code).toBe("red");
     expect(warning.label).toBe("Past access target");
-    expect(warning.message).toContain("past 4h target");
+    expect(warning.message).toContain("past 4 h target");
   });
 
   // Owner ruling 26 September 2026 (decisions.md D-22): a recorded statutory transport/transfer
@@ -181,7 +181,7 @@ describe("service-capacity-tracker: evaluateCompoundEscalation", () => {
       totalStatutoryBreaches: 0,
       warningLevel: "red",
       warningLabel: "Access Target Breach",
-      clinicalAdvisory: "1 past 4h target",
+      clinicalAdvisory: "1 past 4 h target",
     });
     expect(alert.level).toBe("red");
     expect(alert.protocolTier).toBe("Level 3 (Red Escalation)");

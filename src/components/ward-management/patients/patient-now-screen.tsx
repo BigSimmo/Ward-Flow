@@ -137,7 +137,7 @@ import {
 } from "./patient-status-card";
 import { focusAfterAction, handFocusTo } from "../focus-after-action";
 import { cadNumberLine } from "@/components/ward-management/ward-cad-number";
-import type { LeaveKind, WardChangeForm } from "./patient-ward-change-card";
+import type { RecordLeave, WardChangeForm } from "./patient-ward-change-card";
 import {
   calendarDateOf,
   formatInstantWithDay,
@@ -800,7 +800,7 @@ export function PatientNowScreen({
   }
   // The fields every stay change carries: who, when, which admission and its own ward acting.
   const onStay = (stay: LiveStay) => ({ role: routeRole, now, admissionId: stay.id, actingUnitId: stay.unitId });
-  function recordLeave(expectedReturn: number, kind: LeaveKind, psychiatristAuthorised?: boolean, carerTold?: boolean) {
+  const recordLeave: RecordLeave = (expectedReturn, kind, psychiatristAuthorised, carerTold, span) => {
     submitStayChange("RECORD_LEAVE_BED", (stay) =>
       dispatch({
         type: "RECORD_LEAVE_BED",
@@ -811,13 +811,14 @@ export function PatientNowScreen({
         admissionId: stay.id,
         expectedReturn,
         kind,
+        ...(span === undefined ? {} : { span }),
         // #101 (Josh, 27 Oct 2026): the authority tick, asked only for a patient on an order.
         ...(psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised }),
         // Item 15 (27a): the advisory carer-told tick.
         ...(carerTold === undefined ? {} : { carerTold }),
       }),
     );
-  }
+  };
   // D-332 item 12: the ward retypes the return time; the earlier one is kept on the leave bed.
   function changeReturn(expectedReturn: number) {
     const leaveBed = stayLeaveBed;

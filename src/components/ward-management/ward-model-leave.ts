@@ -2,6 +2,12 @@
 // re-exports all of it.
 import type { Instant } from "@/components/ward-management/ward-clock";
 
+// Local, not imported from ward-clock: a value import here makes a cycle through ward-model.
+const MINUTES_PER_DAY = 24 * 60;
+
+/** How long the leave is meant to be: back the same day, or back after midnight or a later day. Never a limit. */
+export type LeaveSpan = "day" | "overnight";
+
 /**
  * A bed occupied by someone on approved leave. **It is its own count and is never merged into
  * `available` (spec D4).** Names the stay it belongs to (`admissionId`, owner ruling 2026-09-25) and
@@ -61,6 +67,12 @@ export type LeaveBed = {
    * the first change.
    */
   earlierReturns?: { at: Instant; by: string; expectedReturn: Instant }[];
+  /**
+   * Josh, 5 Dec 2026 (Mental Health audit question 4): Day or Overnight, chosen when the leave
+   * starts. Absent on older records: read it through `leaveSpanOf`, which works it out from the
+   * return time. Counts only; it never limits how long leave can run.
+   */
+  span?: LeaveSpan;
   /** When the 24-hour "consider opening" warning was raised. Absent until then. */
   openWarningAt?: Instant;
   /**
@@ -124,3 +136,25 @@ export const ABSENCE_STEP_BAR_LABELS: Record<AbsenceStep, string> = {
   police_notified: "Record police notified",
   next_of_kin_told: "Record next of kin told",
 };
+
+/** The default for a return time: after midnight, or on a later day, than the start is Overnight. */
+export function inferLeaveSpan(startedAt: Instant, expectedReturn: Instant): LeaveSpan {
+  return Math.floor(expectedReturn / MINUTES_PER_DAY) > Math.floor(startedAt / MINUTES_PER_DAY) ? "overnight" : "day";
+}
+
+/** The recorded choice, or for an older record the one worked out from its return time. */
+export function leaveSpanOf(bed: Pick<LeaveBed, "span" | "confirmedAt" | "expectedReturn">): LeaveSpan {
+  return bed.span ?? inferLeaveSpan(bed.confirmedAt, bed.expectedReturn);
+}
+
+/** How many of these leave beds are overnight. */
+export function overnightLeaveCount(
+  beds: readonly Pick<LeaveBed, "span" | "confirmedAt" | "expectedReturn">[],
+): number {
+  return beds.filter((bed) => leaveSpanOf(bed) === "overnight").length;
+}
+
+/** The split said once beside an on-leave count: "(1 overnight)", or nothing when none are overnight. */
+export function overnightLeaveNote(overnight: number): string | undefined {
+  return overnight > 0 ? `(${overnight} overnight)` : undefined;
+}

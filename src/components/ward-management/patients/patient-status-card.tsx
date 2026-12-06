@@ -835,7 +835,7 @@ function statusFor(
 
   if (mode === "ward") {
     // Josh's approved list (3 Nov 2026): the On ward card holds stay progress and the ward's one
-    // action row (Start leave, Gone to ED, Discharge date, Mark absent). The discharge date and its
+    // action row (Start leave, Away at an ED, Discharge date, Mark absent). The discharge date and its
     // confirmation lead Now as the Next step and in Discharge readiness, so no cells repeat them, and
     // observation leads the band's at a glance row (PT1).
     // The day count shows once, in the progress line under the head.
@@ -1246,7 +1246,7 @@ export function PatientStatusCard({
    * desktop and tablet this card's actions are all secondary. The phone's pinned bar is unchanged.
    */
   quietActions?: boolean;
-  /** The ward's action row (Start leave, Gone to ED, Discharge date), shown inside the card. */
+  /** The ward's action row (Start leave, Away at an ED, Discharge date), shown inside the card. */
   children?: ReactNode;
   /** v10 phone: a quiet control at the start of the pinned bar (Copy summary). Phone only. */
   barLead?: ReactNode;

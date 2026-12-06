@@ -128,7 +128,7 @@ describe("the handover page's Destination column", () => {
       ...askedButUnaccepted[0],
       referredUnitIds: [],
     };
-    expect(destinationCell({ ...neverAsked, declines: [] }, units)).toBe("No ward asked yet");
+    expect(destinationCell({ ...neverAsked, declines: [] }, units)).toBe("No ward yet");
     expect(destinationCell(neverAsked, units)).not.toBe(destinationCell(askedButUnaccepted[0], units));
   });
 

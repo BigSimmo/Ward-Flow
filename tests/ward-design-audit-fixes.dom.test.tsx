@@ -99,7 +99,7 @@ describe("departure confirmation (DA-08)", () => {
     fireEvent.click(away!);
     // Drawer review (6 Nov 2026): the confirmation stacks over the bed record's kit drawer.
     const dialog = screen.getByTestId("ward-board-confirm-dialog");
-    expect(within(dialog).getByRole("heading", { name: "Confirm emergency department transfer" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: "Confirm away at an ED" })).toBeInTheDocument();
     expect(within(dialog).getByText(/has gone to an emergency/u)).toBeInTheDocument();
     expect(within(dialog).getByTestId("ward-board-confirm-identity").textContent).toMatch(/^Check: .+ · .+/u);
   });

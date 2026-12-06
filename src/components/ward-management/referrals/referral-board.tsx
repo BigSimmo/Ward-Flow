@@ -39,7 +39,7 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import { createReadmissionIndex, referralReadmissionFlag } from "@/components/ward-management/ward-readmission";
 import { ReadmissionFlag, useReadmissionFlagVisible } from "@/components/ward-management/ward-readmission-flag";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
+import { queueWaitStartedAt, urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { acceptedAddressing, referralClocks } from "@/components/ward-management/ward-referrals";
 import {
@@ -62,6 +62,7 @@ import {
 import { ReferralHistoryAndCorrections } from "./referral-history-corrections-lazy";
 import { ReferralMatchView } from "./referral-match-lazy";
 import { HistoryFoldProvider } from "./folded-history-context";
+import { HistoryCutShortNote } from "./history-cut-short-note";
 import { allClinicalValuesSigned } from "@/components/ward-management/ward-clinical-values";
 import { useReferralDecisionUndo } from "./use-referral-decision-undo";
 import { WardOffersTable } from "./ward-offers-table";
@@ -811,7 +812,7 @@ export function ReferralBoard({
     : queued.length + deskOffers.length;
   const deskOldestMinutes = Math.max(
     oldestClocks ? oldestClocks.sinceReferral : -1,
-    deskOffers[0] ? now - (deskOffers[0].referredAt ?? deskOffers[0].openedAt) : -1,
+    deskOffers[0] ? now - queueWaitStartedAt(deskOffers[0]) : -1,
   );
   const deskOldest = edDesk
     ? edDeskView.oldestWait
@@ -1201,6 +1202,7 @@ export function ReferralBoard({
                 />
               </TabPanel>
               <TabPanel idPrefix="ward-referral-view" id="history" className={a.history} hidden={view !== "history"}>
+                <HistoryCutShortNote />
                 {medianDecision === undefined ? null : (
                   <p className={a.historyMedian} data-testid="ward-referral-history-median">
                     Decided in <b>{durMinutes(medianDecision)}</b> (median)

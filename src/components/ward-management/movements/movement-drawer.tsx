@@ -422,11 +422,11 @@ export function MovementDrawer({
         onEscalate?.();
       }}
       data-testid={`delays-escalate-${movement.id}`}
-      title="Escalate to State bed coordination desk"
+      title="Escalate to State bed desk"
     >
       <Flag size={14} aria-hidden="true" />
       Escalate
-      <span className="sr-only"> to State bed coordination desk</span>
+      <span className="sr-only"> to State bed desk</span>
     </button>
   );
   // Simplification mock-up: one filled button in the foot. The next step leads; Escalate is the

@@ -81,7 +81,7 @@ describe("audit recent screen reconstruction", () => {
           lifetime,
         );
     });
-    const recent = screen.getByRole("listbox", { name: "Recent" });
+    const recent = screen.getByRole("listbox", { name: "Recent on this device" });
     for (const item of screens) expect(within(recent).getByText(item.title)).toBeInTheDocument();
     expect(searchWardFlow).not.toHaveBeenCalled();
     view.rerender(host({ permitted: false }));

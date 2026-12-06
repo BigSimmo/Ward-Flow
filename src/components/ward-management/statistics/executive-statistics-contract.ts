@@ -513,6 +513,7 @@ const reportingFoundation = z.strictObject({
     pooledAverageCompletedStayDays: duration,
     blockedTotal: foundationCount,
     longStayTotal: foundationCount,
+    longStayOver21Total: foundationCount,
     todayBedReferrals: z.strictObject({
       raised: foundationCount,
       accepted: foundationCount,

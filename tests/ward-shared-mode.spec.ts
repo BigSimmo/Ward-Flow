@@ -2,6 +2,7 @@ import type { SharedSnapshot } from "@/components/ward-management/ward-shared-cl
 import { expect, test, type Locator, type Page } from "playwright/test";
 import {
   accounts,
+  roleAccounts,
   openDesk,
   READY,
   POLL,
@@ -436,3 +437,92 @@ test("live re-sort keeps a real pointer press on its intended person across four
     );
   });
 });
+
+/**
+ * Audit R18: one signed-in journey per other desk role, on the same shared workspace. Each desk holds one
+ * membership the runner granted (tests/support/ward-shared-mode-run.mjs), so the server, not the page,
+ * decides its role and place. Each journey proves the desk lands on its own home, shows that home's own
+ * screen, and never offers the coordinator's write controls: the Placement drawer's "Record urgency
+ * change" on Home and the Capacity screen's "Ask <ward> to confirm its beds".
+ */
+const ROLE_JOURNEYS = [
+  {
+    role: "ward",
+    title:
+      "signed-in ward desk: lands on its own home, sees its own screen and none of the coordinator's write controls",
+    label: "Nurse in charge",
+    home: /\/bedchart\/ward\/rph-adult-secure$/u,
+    screen: "ward-unit-screen",
+    capacityOpens: false,
+  },
+  {
+    role: "ed",
+    title: "signed-in ed desk: lands on its own home, sees its own screen and none of the coordinator's write controls",
+    label: "ED clinician",
+    home: /\/bedchart\/ed\/fsh-ed$/u,
+    screen: "ward-ed-screen",
+    capacityOpens: false,
+  },
+  {
+    role: "bed_manager",
+    title:
+      "signed-in bed_manager desk: lands on its own home, sees its own screen and none of the coordinator's write controls",
+    label: "Site bed manager",
+    home: /\/bedchart\/capacity$/u,
+    screen: "ward-capacity-screen",
+    capacityOpens: true,
+  },
+  {
+    role: "officer",
+    title:
+      "signed-in officer desk: lands on its own home, sees its own screen and none of the coordinator's write controls",
+    label: "Transport officer",
+    home: /\/bedchart\/transport\/officer$/u,
+    screen: "ward-officer-screen",
+    capacityOpens: false,
+  },
+  {
+    role: "executive",
+    title:
+      "signed-in executive desk: lands on its own home, sees its own screen and none of the coordinator's write controls",
+    label: "Executive",
+    home: /\/bedchart\/statistics$/u,
+    screen: "ward-statistics-screen",
+    capacityOpens: true,
+  },
+] as const;
+
+for (const journey of ROLE_JOURNEYS) {
+  test(journey.title, async ({ browser }) => {
+    const account = roleAccounts.find((candidate) => candidate.role === journey.role);
+    expect(
+      account,
+      `run this spec through tests/support/ward-shared-mode-run.mjs (no ${journey.role} desk)`,
+    ).toBeDefined();
+    const ready = new RegExp(`^${journey.label}, .+ · shared synthetic workspace`, "u");
+    const desk = await openDesk(browser, account!, false, {}, `${journey.label}, `);
+    try {
+      const { page } = desk;
+      // It lands on its own home, not the coordinator's Home, and says who it works as.
+      await expect(page).toHaveURL(journey.home, { timeout: 30_000 });
+      await expect(sharedStatus(page)).toHaveText(ready, POLL);
+      await expect(page.getByTestId(journey.screen)).toBeVisible();
+
+      // The coordinator's Home is not this desk's: its Placement drawer and write control never show.
+      await page.goto("/bedchart", { waitUntil: "domcontentloaded" });
+      await expect(sharedStatus(page)).toHaveText(ready, POLL);
+      await expect(page.getByTestId("ward-home-placement")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Record urgency change" })).toHaveCount(0);
+
+      // Only the coordinator asks a ward to confirm its beds; this desk may or may not open Capacity.
+      await page.goto("/bedchart/capacity", { waitUntil: "domcontentloaded" });
+      await expect(sharedStatus(page)).toHaveText(ready, POLL);
+      if (journey.capacityOpens)
+        await expect(page.getByTestId(/^ward-capacity(-executive)?-screen$/u).first()).toBeVisible();
+      else await expect(page.getByTestId("ward-capacity-screen")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Ask .+ to confirm its beds$/u })).toHaveCount(0);
+    } finally {
+      await desk.context.close();
+    }
+  });
+}

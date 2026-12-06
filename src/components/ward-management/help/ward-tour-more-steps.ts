@@ -192,8 +192,8 @@ function deskMoreSteps(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
           "Your daily work",
           "capacity",
           railLink("/capacity"),
-          "Capacity and Mismatch",
-          "Capacity, in your menu, shows each ward's confirmed beds and what is ready, pulled or closed. Its Mismatch card sets spare beds of each kind against the people waiting for one.",
+          "Capacity and the gap by bed type",
+          "Capacity, in your menu, shows each ward's confirmed beds and what is ready, pulled or closed. Its gap by bed type, in the band at the top, sets spare beds of each kind against the people waiting for one.",
         ),
         more(
           "Your daily work",
@@ -569,7 +569,7 @@ const FURTHER: Readonly<Record<TourRole, readonly Further[]>> = {
       desk: { menu: "/hub" },
       title: "Places",
       body: (where) =>
-        `Find, ${where}, opens Places: every ward, ED and community team, with Show to narrow it to EDs. Catchments, on its band, finds the team that covers a suburb.`,
+        `Find, ${where}, opens Places: every ward, ED and community team, with Show to narrow it to EDs. Its Suburbs tab finds the team that covers a suburb.`,
     },
     SETTINGS,
     TRY_A_DESK,

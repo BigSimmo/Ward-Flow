@@ -23,7 +23,7 @@ import type { Movement, MovementStage } from "@/components/ward-management/ward-
  * variant would be two wordings for one state, which is the defect archived D-32 forbids arriving as a fix.
  */
 export const stageCopy: Record<MovementStage, { label: string; shortLabel: string }> = {
-  placement_requested: { label: "Placement requested", shortLabel: "Referred" },
+  placement_requested: { label: "Referred", shortLabel: "Referred" },
   destination_review: { label: "Destination review", shortLabel: "Review" },
   accepted_awaiting_bed: { label: "Accepted, awaiting bed", shortLabel: "Accepted" },
   pulled: { label: "Bed pulled", shortLabel: "Pulled" },

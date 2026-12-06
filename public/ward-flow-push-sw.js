@@ -306,6 +306,9 @@ self.addEventListener("push", (event) => {
         tag,
         // Act-now and job notifications buzz again when replacing their slot. A team update is quiet.
         renotify: RENOTIFY_TAGS.includes(tag),
+        // B9-9: an act-now notice stays on a desktop until it is dealt with, as the in-app one does
+        // (shell/ward-act-now-notifications.ts). A job or team update still goes on its own.
+        requireInteraction: tag === "ward-flow-act-now",
         data: { url: wardFlowPath(data.url) },
       }),
       recordPushReceived(tag),

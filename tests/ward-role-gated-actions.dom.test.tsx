@@ -123,7 +123,7 @@ describe("movement sender presentation and existing action roles", () => {
     renderRow("escalated");
     expect(screen.getAllByText("Escalated").length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Ask wards" })).not.toBeInTheDocument();
-    expect(screen.queryByText("No ward asked yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("No ward yet")).not.toBeInTheDocument();
   });
 
   it("keeps the existing escalation navigation for a genuine no-acceptance sender outcome", () => {

@@ -68,6 +68,26 @@ const accounts = ["one", "two"].map((name) => ({
   password: randomBytes(18).toString("base64url"),
 }));
 
+/**
+ * One synthetic desk per other role (audit R18). They are not bootstrap coordinators: each holds one
+ * membership, granted below through the store's own `grantAccess` by the first coordinator, so the
+ * server works out each desk's role and place exactly as it would for a real grant.
+ */
+const ROLE_DESKS = [
+  { role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } },
+  { role: "ed", scope: { kind: "ed", edId: "fsh-ed" } },
+  { role: "bed_manager", scope: { kind: "site", siteCode: "RPH" } },
+  { role: "officer", scope: { kind: "jobs", service: "North Metro" } },
+  { role: "executive", scope: { kind: "statewide" } },
+].map((desk) => ({
+  ...desk,
+  id: randomUUID(),
+  email: `e2e.${desk.role.replace("_", "-")}@example.invalid`,
+  password: randomBytes(18).toString("base64url"),
+}));
+/** Every synthetic sign-in the fake service knows. */
+const everyAccount = [...accounts, ...ROLE_DESKS];
+
 const cleanups = [];
 async function cleanup() {
   for (const step of cleanups.reverse().splice(0)) {
@@ -154,7 +174,7 @@ function startFakeAuth() {
       Buffer.from(signature, "base64url"),
     );
     const { sub, exp } = JSON.parse(Buffer.from(claims, "base64url").toString("utf8"));
-    return signedHere && exp > Date.now() / 1000 ? (accounts.find((account) => account.id === sub) ?? null) : null;
+    return signedHere && exp > Date.now() / 1000 ? (everyAccount.find((account) => account.id === sub) ?? null) : null;
   };
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://fake-auth");
@@ -180,7 +200,7 @@ function startFakeAuth() {
       const held = grant === "refresh_token" ? refreshTokens.get(input.refresh_token) : undefined;
       const account =
         grant === "password"
-          ? accounts.find((candidate) => candidate.email === input.email && candidate.password === input.password)
+          ? everyAccount.find((candidate) => candidate.email === input.email && candidate.password === input.password)
           : grant === "refresh_token"
             ? held?.account
             : undefined;
@@ -294,7 +314,7 @@ async function startBackend({ databaseUrl, authOrigin, appOrigin, engineUrl }) {
     WARD_SUPABASE_URL: SUPABASE_ORIGIN,
     WARD_SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
   });
-  const store = await createBackend(config, {
+  const backendParts = await createBackend(config, {
     // The portable pool insists on TLS; a throwaway loopback cluster has none. The runtime-role
     // check is the real one.
     database: {
@@ -313,6 +333,22 @@ async function startBackend({ databaseUrl, authOrigin, appOrigin, engineUrl }) {
     },
     engine: () => import(engineUrl).then(pinnedClockEngine),
   });
+  const store = backendParts;
+  const shared = backendParts.sharedStore;
+  // Give each role desk its one membership, as the first bootstrap coordinator would.
+  const lead = await shared.viewer(accounts[0].id, { bootstrap: true });
+  // The first read creates the workspace the memberships belong to.
+  await shared.read(accounts[0].id, lead);
+  for (const desk of ROLE_DESKS) {
+    const granted = await shared.grantAccess(lead, {
+      actorId: desk.id,
+      role: desk.role,
+      scope: desk.scope,
+      expiresAt: new Date(Date.now() + 7 * 24 * 3_600_000),
+    });
+    if (granted.status !== 200)
+      throw new Error(`Could not grant the ${desk.role} desk: ${granted.status} ${JSON.stringify(granted.body)}`);
+  }
   const server = listen(createHandler({ ...store, log: () => {} }), config);
   cleanups.push(async () => {
     await new Promise((done) => server.close(() => done(undefined)));
@@ -486,6 +522,9 @@ try {
         WARD_E2E_SUPABASE_ORIGIN: SUPABASE_ORIGIN,
         WARD_E2E_AUTH_ORIGIN: authOrigin,
         WARD_E2E_ACCOUNTS: JSON.stringify(accounts.map(({ email, password }) => ({ email, password }))),
+        WARD_E2E_ROLE_ACCOUNTS: JSON.stringify(
+          ROLE_DESKS.map(({ role, email, password }) => ({ role, email, password })),
+        ),
       },
     },
   );

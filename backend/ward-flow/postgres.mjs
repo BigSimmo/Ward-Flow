@@ -2,6 +2,7 @@
 import { archiveAfterCommit, commandTimer } from "./after-commit.mjs";
 import { createHash } from "node:crypto";
 import { executiveReply } from "./executive-reply.mjs";
+import { executiveReportKey } from "./executive-report-key.mjs";
 import {
   ADMISSION_ARCHIVE_MIGRATION,
   ARCHIVE_MIGRATION,
@@ -261,15 +262,7 @@ export function createWorkspaceStore(
     if (typeof context.accessContext !== "string") return null;
     const now = pollNow(at);
     const report = executiveReplies.get(
-      JSON.stringify([
-        stamp,
-        executiveBasis.generation,
-        executiveBasis.archived,
-        now,
-        view.actorId,
-        context.accessContext,
-        accessUntil,
-      ]),
+      executiveReportKey(stamp, executiveBasis.generation, executiveBasis.archived, now, view.access),
     );
     if (!report) return null;
     const cut = executiveBasis.archived > ARCHIVE_READ_LIMIT;
@@ -297,15 +290,7 @@ export function createWorkspaceStore(
     const now = engine.worldNow(row.payload, at);
     const key =
       typeof stamp === "string"
-        ? JSON.stringify([
-            stamp,
-            row.payload.state.worldGeneration,
-            row.archived,
-            now,
-            view.actorId,
-            context.accessContext,
-            accessUntil,
-          ])
+        ? executiveReportKey(stamp, row.payload.state.worldGeneration, row.archived, now, view.access)
         : null;
     let report = key ? executiveReplies.get(key) : undefined;
     if (!report) {
@@ -1130,7 +1115,7 @@ export function createWorkspaceStore(
     reviewIdsFor,
     breakGlassReviewRefusal,
   });
-  const { evaluatePush, queueCoverGrowth, deliver, deliverOnce } = createPushDelivery({
+  const { evaluatePush, queueCoverGrowth, deliver, deliverOnce, deskListening } = createPushDelivery({
     pool,
     workspaceId,
     engine,
@@ -1196,7 +1181,25 @@ export function createWorkspaceStore(
       if (!Number.isInteger(version) || version < MINIMUM_RUNTIME_MIGRATION || version > LATEST_MIGRATION)
         throw new Error("Shared schema unavailable");
     },
-    ...pushStore({ pool, workspaceId, push, schemaVersion, transaction, lock }),
+    /**
+     * R3/R5: the two numbers the token-protected /healthz adds: the newest applied migration (the
+     * schema level) and how far the stored workspace's day zero sits past a Perth midnight (0 is
+     * right; 480 is the old UTC-midnight world). One read, no workspace payload leaves the database.
+     * Carries no patient data.
+     */
+    async health() {
+      const { rows } = await pool.query(
+        "SELECT (SELECT max(version) FROM ward_flow.migrations) AS version, (SELECT payload->>'dayZero' FROM ward_flow.workspaces WHERE id=$1 AND data_mode='prototype') AS day_zero",
+        [workspaceId],
+      );
+      const version = rows[0]?.version;
+      const dayZero = rows[0]?.day_zero;
+      return {
+        schemaLevel: Number.isInteger(version) ? version : null,
+        dayZeroDriftMinutes: typeof dayZero === "string" ? engine.dayZeroDriftMinutes(dayZero) : null,
+      };
+    },
+    ...pushStore({ pool, workspaceId, push, schemaVersion, transaction, lock, deskListening }),
     /**
      * The timer trigger calls this. Time alone can turn a row red (a wait passing its target), so
      * it re-evaluates; then it sends whatever is due, including retries and deliveries an earlier

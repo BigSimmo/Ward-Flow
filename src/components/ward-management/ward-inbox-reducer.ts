@@ -8,6 +8,7 @@ import { currentLegalDueAt } from "./ward-legal-form-progression";
 import { awayStayCountsAsOnOrder, leaveReturnPassedApplies } from "./ward-stay-legal";
 import { SILENT_WARD_SECOND_REMINDER_MINUTES, SNOOZE_MAX_MINUTES } from "./ward-operational-defaults";
 import { ARRIVAL_LATE_GRACE_MINUTES, expectedArrival } from "./ward-arrival-timing";
+import { declinedByManySince } from "./ward-waitlist";
 import { duplicateBedRequestSince } from "./ward-duplicate-bed-requests";
 import { heldBedElsewhereOf } from "./ward-held-bed-elsewhere";
 import { leaveBedReminderAt, silentWardAskedAt } from "./ward-timed-reminders";
@@ -346,6 +347,9 @@ export function inboxOccurrenceSince(movement: Movement, inboxItemId: string): I
     return expected === undefined ? undefined : expected.at + ARRIVAL_LATE_GRACE_MINUTES;
   }
   if (startsWith("transport_diverted")) return movement.transport?.diversion?.at;
+  // L17-7: the refusal that took the declines to the cap. Destination-unlawful and no-eligible-bed rows
+  // have no recorded start (no legal-change or eligibility time is kept), so they stay without one.
+  if (startsWith("destinations_declined")) return declinedByManySince(movement);
   if (startsWith("target_referral_decision") || startsWith("target_pending_referral_decision")) {
     return movement.referralDecisionOpenedAt ?? movement.referredAt;
   }

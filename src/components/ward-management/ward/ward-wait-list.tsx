@@ -15,10 +15,11 @@ import { useUndoableStep } from "@/components/ward-management/use-undoable-step"
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import styles from "./ward-wait-list.module.css";
+import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
 /** When the person was first asked about: the referral, else when the journey opened (as the offers table). */
 function waitListSince(movement: Movement): Instant {
-  return movement.referredAt ?? movement.openedAt;
+  return queueWaitStartedAt(movement);
 }
 
 /**

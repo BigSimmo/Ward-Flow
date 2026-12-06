@@ -95,7 +95,7 @@ describe("ward changes from the Patient page", () => {
 
   it("records them gone to ED with the bed kept, then back on the ward", () => {
     const root = renderPatient();
-    fireEvent.click(within(changeCard()).getByRole("button", { name: "Gone to ED" }));
+    fireEvent.click(within(changeCard()).getByRole("button", { name: "Away at an ED" }));
     expect(root).toHaveAttribute("data-patient-mode", "ed");
     expect(screen.getByTestId("ward-patient-mode-pill")).toHaveTextContent("At ED");
     expect(screen.getByTestId("ward-patient-status-verdict")).toHaveTextContent("At ED, bed kept");

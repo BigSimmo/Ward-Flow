@@ -271,9 +271,8 @@ test("@mockup movement status stays inside phone, tablet and desktop viewports",
   // While the page streams in, React can hold a second, hidden copy in a <div hidden> until it
   // swaps it in, so check only the copy on screen.
   // K10 (friction challenge, D-373): the badge shows the stage name only, without "Stage n / 7".
-  await expect(page.getByTestId("ward-patient-live-status").filter({ visible: true })).toContainText(
-    "Placement requested",
-  );
+  // L18 (word list): the first stage reads "Referred".
+  await expect(page.getByTestId("ward-patient-live-status").filter({ visible: true })).toContainText("Referred");
   for (const width of [320, 820, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect

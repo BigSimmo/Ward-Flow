@@ -542,7 +542,7 @@ export function wardSummary(row: BoardRow, units: readonly Unit[]): { tone: Ward
   if (accepted) return { tone: accepted.tone, text: `${accepted.name}, ${accepted.text.toLowerCase()}` };
   const declined = lines.filter((line) => line.tone === "closed").length;
   const asked = lines.filter((line) => line.tone === "neutral").length;
-  if (declined === 0 && asked === 0) return { tone: "neutral", text: "No ward asked yet" };
+  if (declined === 0 && asked === 0) return { tone: "neutral", text: "No ward yet" };
   const parts = [declined ? `${declined} declined` : null, asked ? `${asked} asked` : null].filter(Boolean);
   return { tone: declined ? "closed" : "neutral", text: parts.join(", ") };
 }

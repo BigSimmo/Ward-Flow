@@ -1575,6 +1575,124 @@ test.describe("@mockup Role switcher — the loop", () => {
     await showAllFlowRows(homeFlowCard(page));
     await expect(waitingRow(homeFlowCard(page), "WF-315")).toHaveCount(0);
   });
+
+  /**
+   * L15-6 (1 Dec 2026 four audits): the one browser journey for a ward saying no. The coordinator
+   * offers WF-315 to a ward, the ward declines with a reason, the coordinator offers it to a second
+   * ward, and that ward accepts. Same rule as the walk above: the only `goto` is the first
+   * navigation, because a reload resets every movement to the seed. Written from the walk's own
+   * steps and test ids; not yet run against a browser (see the L15-6 report).
+   */
+  test("a ward declines WF-315, the coordinator offers it again, and a second ward accepts", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 1024 });
+
+    const firstWard = unitById("rph-adult-secure");
+    const secondWard = unitById("bty-adult-secure");
+    expect(firstWard, "fixture assumption: rph-adult-secure resolves to a real unit").toBeDefined();
+    expect(secondWard, "fixture assumption: bty-adult-secure resolves to a real unit").toBeDefined();
+
+    async function switchTo(menuItemName: string) {
+      await ensureToolsOpen(page);
+      await page.getByTestId("ward-rail-persona-trigger").click();
+      await page.getByRole("menuitem", { name: "Try another desk (demo)" }).click();
+      const matches = page
+        .getByRole("dialog", { name: "Go to a desk" })
+        .getByRole("group", { name: /^(Statewide desks|Patient in focus)$/ })
+        .getByRole("link", { name: menuItemName });
+      await expect(matches, `"${menuItemName}" must resolve to exactly one drawer link`).toHaveCount(1);
+      const href = await matches.getAttribute("href");
+      await matches.click();
+      if (href) {
+        const target = new URL(href, page.url()).pathname;
+        await page.waitForURL((url) => url.pathname === target, { timeout: 15_000 });
+      }
+      await ensureToolsClosed(page);
+      await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0, { timeout: 15_000 });
+    }
+
+    /** The coordinator picks WF-315 and offers it to one ward by the override route, as the walk does. */
+    async function offerTo(unitId: string) {
+      await switchTo("Bed coordinator");
+      await expect(page.getByTestId("ward-coordinator")).toBeVisible({ timeout: 15_000 });
+      await page.waitForLoadState("networkidle");
+      const shortlist = page.getByRole("complementary", { name: "Placement", exact: true });
+      // The coordinator reopens Placement for the last selected patient on return (see the walk
+      // above); close it first, or its drawer covers the rail link pickQueueRow needs.
+      const reopened = await shortlist
+        .waitFor({ state: "visible", timeout: 3_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (reopened) {
+        await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+        await expect(shortlist).toHaveCount(0);
+      }
+      await pickQueueRow(homeFlowCard(page), "WF-315");
+      await openShortlistSections(shortlist);
+      await shortlist.getByTestId(`ward-shortlist-candidate-${unitId}`).click();
+      await shortlist.getByTestId("ward-shortlist-override-toggle").click();
+      await shortlist.getByLabel(/Reason for overriding/).selectOption("Clinical urgency outweighs the mismatch");
+      await shortlist.getByRole("button", { name: "Record override" }).click();
+      await expect(shortlist.getByTestId("ward-shortlist-referred-badge")).toHaveCount(1);
+      await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+      await expect(page.getByRole("complementary", { name: "Placement", exact: true })).toHaveCount(0);
+    }
+
+    // Start at the ED, record the examination (as the walk does), then offer to the first ward.
+    await page.goto("/bedchart/ed/arm-ed", { waitUntil: "domcontentloaded" });
+    await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByTestId("ward-ed-screen")).toBeVisible({ timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
+    await waitForEdRowHydration(page, "WF-315");
+    const unfold = page.getByTestId("ward-ed-unfold-WF-315");
+    if ((await unfold.getAttribute("aria-expanded")) !== "true") await unfold.click();
+    await page.getByTestId("ward-ed-examine-toggle-WF-315").click();
+    const examineForm = page.getByTestId("ward-ed-examine-form-WF-315");
+    await expect(examineForm).toBeVisible();
+    await examineForm.getByRole("radio", { name: "Inpatient treatment order" }).check();
+    await examineForm.getByRole("button", { name: "Save outcome" }).click();
+
+    await offerTo("rph-adult-secure");
+
+    // The first ward declines, with a reason.
+    await switchTo("Dabakarn");
+    await expect(page.getByTestId("ward-unit-screen")).toBeVisible({ timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
+    const incoming = page.getByTestId("ward-incoming-WF-315");
+    await expect(incoming).toBeVisible();
+    await incoming.getByTestId("ward-decline-toggle-WF-315").click();
+    const declineForm = page.getByTestId("ward-decline-form-WF-315");
+    // A real decline reason: "No suitable bed" (the first radio) wait-lists the ward instead of
+    // declining (MECH-4), so the referral would stay live.
+    await declineForm.getByRole("radio", { name: /Locked bed unavailable/ }).check();
+    await declineForm.getByRole("button", { name: "Confirm decline" }).click();
+    await expect(page.getByTestId("ward-incoming-WF-315")).toHaveCount(0);
+
+    // The coordinator offers it again, to the second ward.
+    await offerTo("bty-adult-secure");
+
+    // The second ward accepts.
+    await switchTo(secondWard!.name);
+    await expect(page.getByTestId("ward-unit-screen")).toBeVisible({ timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
+    const reoffered = page.getByTestId("ward-incoming-WF-315");
+    await expect(reoffered).toBeVisible();
+    await reoffered.getByRole("button", { name: "Accept", exact: true }).click();
+    const acceptDialog = page.getByTestId("ward-accept-dialog");
+    await acceptDialog.getByRole("radio", { name: /standard/u }).click();
+    await acceptDialog.getByRole("button", { name: "Accept", exact: true }).click();
+    await expect(acceptDialog).toHaveCount(0);
+    await openAllArrivals(page);
+    await expect(page.getByTestId("ward-accepted-WF-315")).toBeVisible();
+
+    // The coordinator sees the second ward as the accepted destination, not the first.
+    await switchTo("Bed coordinator");
+    await expect(page.getByTestId("ward-coordinator")).toBeVisible({ timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("complementary", { name: "Placement", exact: true })).toContainText(
+      `Accepted destination: ${secondWard!.name}`,
+    );
+  });
 });
 
 /**

@@ -4,6 +4,8 @@
 // the Transport sheet. Split out of `patient-now-screen.tsx`, which calls it during render.
 import type { TransportExceptionReason } from "@/components/ward-management/ward-model";
 import {
+  ESCORT_NOT_ANSWERED,
+  escortNotAnsweredOnWardMove,
   holdEndsBeforeEta,
   legalNowText,
   transportExceptionText,
@@ -156,6 +158,15 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
           </div>
         )}
       </div>
+
+      {/* 37c (Josh, 5 Dec 2026): a ward-to-ward move of a person who is not voluntary, with no escort
+          answer. A warning only: Record booking stays available. The booking form asks it itself. */}
+      {!showTransportForm && escortNotAnsweredOnWardMove(liveMovement) ? (
+        <p className={styles.transportFieldNote} role="status" data-testid="ward-patient-escort-not-answered">
+          <StatusGlyph tone="warning" size={9} />
+          {ESCORT_NOT_ANSWERED}
+        </p>
+      ) : null}
 
       {isTransportBooked && (
         <p className={styles.transportEmptyText}>

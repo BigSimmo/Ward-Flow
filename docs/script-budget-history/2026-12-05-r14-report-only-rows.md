@@ -1,0 +1,3 @@
+# 5 December 2026: report-only rows (R14)
+
+No budget raised or lowered. Josh said yes on 5 December 2026 (R14) to report-only rows. `script-budget.json` gains a `reportOnly.routes` list: `/bedchart/alerts`, `/bedchart/on-call`, `/bedchart/people/PT-001` (Patients) and `/bedchart/ed/peel-ed` (ED hub for one department; `/bedchart/ed` itself is already budgeted at 579.0 KB). `scripts/check-script-budget.mjs` merges them into the report-only table printed in build output. They are measured but never judged, so none can fail a build. No measured size yet (no build was run for this change). Setting a limit on any of them stays Josh's decision, from a measured baseline.

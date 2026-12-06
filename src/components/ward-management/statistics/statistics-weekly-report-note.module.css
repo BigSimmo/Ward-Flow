@@ -1,0 +1,19 @@
+/* One quiet info line above the executive summary, in the kit's info tone. */
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wf-s-3);
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 var(--wf-s-4);
+  padding: var(--wf-s-3) var(--wf-s-4);
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-md);
+  background: var(--wf-accent-tint);
+}
+
+.text {
+  margin: 0;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+}

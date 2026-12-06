@@ -304,7 +304,7 @@ export function StageRow({
     routeSub =
       movement.referredUnitIds.length > 0
         ? `${movement.referredUnitIds.length} ward${movement.referredUnitIds.length === 1 ? "" : "s"} asked`
-        : "No ward asked yet";
+        : "No ward yet";
   }
 
   // Item 2c (D-296): undefined when no ED arrival is recorded; the row shows the words, with no

@@ -12,7 +12,7 @@ One patient's record: where they are now, their movement and the next step.
 4. Where they are up to. Each step from the ED to the community, with the current one marked and the dates recorded.
 5. The record. Now, History, Details and Documents (Docs on a phone). History lists each change as it was saved.
 6. The status card. Where they stand now. In an ED: the bed, fit to travel and transport, each with who does it. On a ward: their day of stay.
-7. Destination or a change. In an ED, Destination asks wards, pulls the bed or corrects it. On a ward, Record a change starts leave, Gone to ED, a discharge date or absence.
+7. Destination or a change. In an ED, Destination asks wards, pulls the bed or corrects it. On a ward, Record a change starts leave, Away at an ED, a discharge date or absence.
 8. Legal now. The legal forms in force, as recorded. Forms or Documents lists every form.
 9. Discharge readiness. On a ward: the discharge date, community team and next contact, as recorded. The Discharge step shows the same date.
 10. Triage and risk. The signed triage on record. Triage opens the triage form.
