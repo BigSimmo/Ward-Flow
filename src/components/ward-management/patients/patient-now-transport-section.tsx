@@ -14,9 +14,14 @@ import {
   type TransportBookingAnswers,
 } from "@/components/ward-management/ward-transport-checks";
 import type { TransportBookingSubmission } from "@/components/ward-management/transport/transport-booking-form";
-import type { WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
+import { dispatchPermission, type WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/ward-cad-number";
+import {
+  transportOrderSightedWords,
+  uploadedTransportOrder,
+} from "@/components/ward-management/ward-transport-paperwork";
+import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { clockOn } from "./patient-now-records";
 import styles from "./patient-now.module.css";
 import { Ambulance } from "lucide-react";
@@ -37,7 +42,9 @@ const loadBookingForm = () => import("@/components/ward-management/transport/tra
 const loadCadToFollow = () => import("@/components/ward-management/transport/transport-cad-to-follow");
 const TransportBookingForm = dynamic(withLoadRetry(() => loadBookingForm().then((m) => m.TransportBookingForm)));
 const TransportCadToFollow = dynamic(withLoadRetry(() => loadCadToFollow().then((m) => m.TransportCadToFollow)));
-preloadWhenIdle(loadBookingForm, loadCadToFollow);
+const loadOrderSighted = () => import("@/components/ward-management/transport/transport-order-sighted");
+const TransportOrderSighted = dynamic(withLoadRetry(() => loadOrderSighted().then((m) => m.TransportOrderSighted)));
+preloadWhenIdle(loadBookingForm, loadCadToFollow, loadOrderSighted);
 
 /** The test ids the patient page's tests and release gate already use. */
 const PATIENT_PART_NAMES = {
@@ -114,6 +121,13 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
   // Desks-R3-10: a ward books only as the sending ward; for a person sent from ED the server
   // always refuses it, so the ward is not offered the form.
   const canBook = !(routeRole === "ward" && transportActingUnitId === undefined);
+  // H-31 (D-392): the sending ED, or the sending ward, records that it sighted the uploaded order.
+  const order = liveMovement ? uploadedTransportOrder(liveMovement) : undefined;
+  const sightedWords = order && liveMovement ? transportOrderSightedWords(liveMovement, now) : undefined;
+  const canSight =
+    canBook &&
+    (routeRole === "ed" || routeRole === "ward") &&
+    dispatchPermission(routeRole, "RECORD_ORDER_SIGHTED").allowed;
   return (mode === "held" || mode === "transit") && liveMovement ? (
     <section
       className={`${styles.sec} ${styles.transportSec}`}
@@ -268,6 +282,30 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
                 unavailable={cadGate.allowed ? undefined : (cadGate.reason ?? "You cannot add the CAD number here.")}
                 testId="ward-patient-cad-to-follow"
               />
+            </div>
+          ) : null}
+          {order ? (
+            <div className={styles.transportFact} data-testid="ward-patient-transport-order">
+              <span className={styles.transportFactLabel}>Transport order</span>
+              <span className={styles.transportFactValue} data-testid="ward-patient-transport-order-state">
+                {sightedWords ? (
+                  sightedWords
+                ) : (
+                  <>
+                    <StatusGlyph tone="neutral" size={9} /> Uploaded {formatInstantWithDay(order.uploadedAt, now)}, not
+                    yet sighted
+                  </>
+                )}
+              </span>
+              {!sightedWords && canSight ? (
+                <TransportOrderSighted
+                  movementId={liveMovement.id}
+                  formId={order.id}
+                  role={routeRole}
+                  who={displayName}
+                  testId="ward-patient-record-sighted"
+                />
+              ) : null}
             </div>
           ) : null}
           {(liveMovement.transport?.exceptions ?? []).map((exception) => (
