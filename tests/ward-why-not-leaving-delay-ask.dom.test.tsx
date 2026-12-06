@@ -15,7 +15,11 @@ import type { WardBedBoardTools } from "@/components/ward-management/ward/ward-b
 
 afterEach(cleanup);
 
-function setup(admission: Partial<Admission>) {
+function setup(
+  admission: Partial<Admission>,
+  submit?: (blocker: string | null) => void,
+  onAsking?: (asking: boolean) => void,
+) {
   const onSetBarrier = vi.fn();
   const setOpen = vi.fn();
   const raise = vi.fn();
@@ -27,7 +31,8 @@ function setup(admission: Partial<Admission>) {
       admissionId="ADM-SYN-1"
       admission={{ id: "ADM-SYN-1", ...admission } as Admission}
       stored={{ dischargeBarrier: "NDIS", blockReason: null }}
-      blockerSave={{ submit: undefined, pending: false, status: null } as never}
+      blockerSave={{ submit, pending: false, status: null } as never}
+      onAsking={onAsking}
       onSetBarrier={onSetBarrier}
       boardTools={boardTools}
       unitId="unit-syn"
@@ -40,32 +45,59 @@ function setup(admission: Partial<Admission>) {
 const ready = { clinicallyReadySince: 100_000, delayedDischargeReason: "NDIS" as const };
 
 describe("Why are they not leaving: a clinically ready stay asks for a delay reason", () => {
-  it("a non-delay word asks, saves nothing, and a delay chip then saves it", () => {
+  it("a non-delay word asks once with only the delay chips, holds the word, and a delay chip saves", () => {
     const { onSetBarrier, raise } = setup(ready);
     expect(screen.queryByTestId("ward-why-not-leaving-ask")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Clinical / Treatment" }));
     expect(screen.getByTestId("ward-why-not-leaving-ask")).toHaveTextContent(
-      "They're clinically ready. What is holding them up?",
+      "What is holding them up? Only this is saved, not Clinical / Treatment.",
     );
+    // Only the delay chips: the full list (and its heading) is gone.
+    expect(screen.queryByTestId("ward-why-not-leaving-choice")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Awaiting pharmacy" })).toBeNull();
+    expect(screen.getByRole("group", { name: /What is holding them up/ })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("What is holding them up?");
+    expect(screen.getByTestId("ward-why-not-leaving-delay-choice").querySelector("button")).toHaveFocus();
     expect(onSetBarrier).not.toHaveBeenCalled();
     expect(raise).not.toHaveBeenCalled();
-    fireEvent.click(
-      screen.getByTestId("ward-why-not-leaving-delay-choice").querySelector('button[aria-pressed="false"]')!,
-    );
-    expect(onSetBarrier).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Accommodation / Housing" }));
+    expect(onSetBarrier).toHaveBeenCalledWith("ADM-SYN-1", "Accommodation / Housing");
     expect(raise).toHaveBeenCalledWith("SET_CLINICALLY_READY", expect.anything());
   });
 
-  it("Clear asks too, and keeps the old reason", () => {
-    const { onSetBarrier } = setup(ready);
+  it("a hold-up word with its own field is held and saved with the delay reason", () => {
+    const submit = vi.fn();
+    const { onSetBarrier } = setup(ready, submit);
+    fireEvent.click(screen.getByRole("button", { name: "Awaiting pharmacy" }));
+    expect(screen.getByTestId("ward-why-not-leaving-ask")).toHaveTextContent(
+      "Awaiting pharmacy \u2014 and what is holding them up?",
+    );
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "SAT / Public Guardian" }));
+    expect(onSetBarrier).toHaveBeenCalledWith("ADM-SYN-1", "SAT / Public Guardian");
+    expect(submit).toHaveBeenCalledWith("Awaiting pharmacy");
+  });
+
+  it("Clear asks once, saves nothing, and Back returns to the full list", () => {
+    const { onSetBarrier, raise } = setup(ready);
     fireEvent.click(screen.getByRole("button", { name: "Clear the reason" }));
     expect(screen.getByTestId("ward-why-not-leaving-ask")).toBeInTheDocument();
     expect(onSetBarrier).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("ward-why-not-leaving-back"));
+    expect(screen.queryByTestId("ward-why-not-leaving-ask")).toBeNull();
+    expect(screen.getByTestId("ward-why-not-leaving-choice")).toBeInTheDocument();
+    expect(onSetBarrier).not.toHaveBeenCalled();
+    expect(raise).not.toHaveBeenCalled();
   });
 
-  it("a ready stay with no delay reason asks at once; a stay not ready never asks", () => {
-    setup({ clinicallyReadySince: 100_000 });
+  it("a ready stay with no delay reason asks at once, Back leaves it; a stay not ready never asks", () => {
+    const asked = vi.fn();
+    setup({ clinicallyReadySince: 100_000 }, undefined, asked);
     expect(screen.getByTestId("ward-why-not-leaving-ask")).toBeInTheDocument();
+    expect(asked).toHaveBeenLastCalledWith(true);
+    fireEvent.click(screen.getByTestId("ward-why-not-leaving-back"));
+    expect(screen.queryByTestId("ward-why-not-leaving-ask")).toBeNull();
+    expect(asked).toHaveBeenLastCalledWith(false);
     cleanup();
     const { onSetBarrier } = setup({});
     fireEvent.click(screen.getByRole("button", { name: "Clinical / Treatment" }));

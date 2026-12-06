@@ -530,6 +530,16 @@
   min-width: 0;
 }
 
+/* A polite announcement only screen readers get (the delay-reason question). */
+.liveNote {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .choiceLabel {
   font-size: var(--wf-fs-12);
   font-weight: 600;

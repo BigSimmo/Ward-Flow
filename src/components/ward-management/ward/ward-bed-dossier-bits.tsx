@@ -56,6 +56,7 @@ export function ChoiceChips<T extends string>({
   testId,
   groupRef,
   className,
+  labelledBy,
 }: {
   label: string;
   items: readonly { id: T; label: string }[];
@@ -64,10 +65,12 @@ export function ChoiceChips<T extends string>({
   testId?: string;
   groupRef?: RefObject<HTMLDivElement | null>;
   className?: string;
+  /** The id of a visible label that names the group; it wins over `label`. */
+  labelledBy?: string;
 }) {
   return (
     <div ref={groupRef} className={cx(styles.choice, className)} data-testid={testId} data-value={value}>
-      <ChipGroup label={label}>
+      <ChipGroup label={label} labelledBy={labelledBy}>
         {items.map((item) => (
           <FilterChip
             key={item.id}
