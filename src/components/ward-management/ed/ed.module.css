@@ -1856,6 +1856,17 @@
   margin-top: 0.35rem;
 }
 
+/* D10 (friction challenge): the outcomes sit in one even grid, each the same width, not a ragged wrap. */
+[data-testid^="ward-ed-outcome-form-"] .actionRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+[data-testid^="ward-ed-outcome-form-"] .actionRow > button {
+  width: 100%;
+  text-align: center;
+}
+
 .acceptButton,
 .declineButton {
   display: inline-flex;

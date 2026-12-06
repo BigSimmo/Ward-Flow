@@ -473,35 +473,34 @@ export function EdActionList({
     <>
       {/* Redesign: the record items take a heading like every other group. Design audit DA-05: a
           menu may hold only menu items or groups, so each group is a labelled group. */}
-      <div role="group" aria-label="Patient record" className={styles.menuGroup} data-first-group="">
-        {/* Audit four 103: with only the two edit rows (the phone sheet) the group label says nothing, so it goes. */}
-        {onViewRecord ? (
+      {onViewRecord ? (
+        <div role="group" aria-label="Patient record" className={styles.menuGroup} data-first-group="">
+          {/* D10 (friction challenge): the person sheet already holds the Presentation and Plan pickers
+            (On the board, Facts), so it draws no second Edit presentation or Edit plan here. */}
           <span aria-hidden="true" className={styles.menuGroupLabel}>
             Patient record
           </span>
-        ) : null}
-        {onViewRecord && oneItem ? (
-          // Wide board: View record, Edit presentation and Edit plan all open the one person sheet, so
-          // the menu offers one item. The phone omits onViewRecord and keeps its two inline editors.
-          <button type="button" role={menu ? "menuitem" : undefined} onClick={onViewRecord}>
-            Open ED details
-          </button>
-        ) : (
-          <>
-            {onViewRecord ? (
+          {oneItem ? (
+            // Wide board: View record, Edit presentation and Edit plan all open the one person sheet, so
+            // the menu offers one item. The phone omits onViewRecord and keeps its two inline editors.
+            <button type="button" role={menu ? "menuitem" : undefined} onClick={onViewRecord}>
+              Open ED details
+            </button>
+          ) : (
+            <>
               <button type="button" role={menu ? "menuitem" : undefined} onClick={onViewRecord}>
                 View patient record
               </button>
-            ) : null}
-            <button type="button" role={menu ? "menuitem" : undefined} onClick={onEditPresentation}>
-              Edit presentation
-            </button>
-            <button type="button" role={menu ? "menuitem" : undefined} onClick={onEditPlan}>
-              Edit plan
-            </button>
-          </>
-        )}
-      </div>
+              <button type="button" role={menu ? "menuitem" : undefined} onClick={onEditPresentation}>
+                Edit presentation
+              </button>
+              <button type="button" role={menu ? "menuitem" : undefined} onClick={onEditPlan}>
+                Edit plan
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
       {groups.map(
         (group) =>
           group.items.length > 0 && (
