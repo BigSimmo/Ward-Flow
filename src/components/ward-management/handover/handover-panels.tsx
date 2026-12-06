@@ -313,7 +313,7 @@ export function HandoverFlowPanel({
           <div className={styles.route}>
             <span className={`${styles.pin} ${styles.pinNone}`} />
             <span className={styles.routeBody}>
-              <b className={styles.off}>{row.declines.length ? "No ward reviewing now" : "No ward asked yet"}</b>
+              <b className={styles.off}>{row.declines.length ? "No ward reviewing now" : "No ward yet"}</b>
             </span>
             <span />
           </div>

@@ -31,6 +31,22 @@ const STEPS = 300;
  */
 const NEVER_ACCEPTED_ALLOWED: readonly WardFlowEvent["type"][] = [];
 
+/**
+ * Events that are a sweep and leave the world as it was when nothing is late, so "accepted" is
+ * enough for them (L15-4). Keep this list short; every other event must change something.
+ */
+const MAY_CHANGE_NOTHING: readonly WardFlowEvent["type"][] = ["EVALUATE_ARRIVAL_LATENESS"];
+
+/** True when any part of the state other than the rejection list is a different value. */
+function changesTheWorld(before: object, after: object): boolean {
+  if (before === after) return false;
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  keys.delete("rejections");
+  const a = before as Record<string, unknown>;
+  const b = after as Record<string, unknown>;
+  return [...keys].some((key) => a[key] !== b[key]);
+}
+
 describe("random engine run coverage (audit 24-1 E-19)", () => {
   it("sees every event type in the role table accepted at least once", { timeout: 120_000 }, () => {
     const allTypes = Object.keys(EVENT_ROLE) as WardFlowEvent["type"][];
@@ -48,7 +64,13 @@ describe("random engine run coverage (audit 24-1 E-19)", () => {
         // (9 Nov 2026: with EXTEND_PULL added, a reset was only ever drawn after a refusal).
         const resets = event.type === "RESET_SCENARIO" || event.type === "SET_SCENARIO";
         const added = next.rejections.length - state.rejections.length;
-        if (added === 0 || (resets && added < 0)) accepted.add(event.type);
+        // L15-4 (1 Dec 2026 audit): an event that did nothing also adds no rejection, so a handler
+        // turned into a no-op would still count as reached. It counts only when the world differs.
+        if (
+          (added === 0 || (resets && added < 0)) &&
+          (MAY_CHANGE_NOTHING.includes(event.type) || changesTheWorld(state, next))
+        )
+          accepted.add(event.type);
         state = next;
       }
       lastSeedRun = seed;

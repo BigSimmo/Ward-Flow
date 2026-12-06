@@ -1733,6 +1733,11 @@ export function ShortlistPanel({
               </span>
             </button>
             <div id="ward-shortlist-candidates-content" style={candidatesOpen ? undefined : { display: "none" }}>
+              {/* 24b (Josh, 5 Dec 2026): a forensic ward is never on this list (D7, `forensicGate`), so the
+              list says where those admissions go. */}
+              <p className={styles.shortlistSectionNote} data-testid="ward-shortlist-forensic-note">
+                Forensic admissions go through the court and prison pathway.
+              </p>
               {offerable.length === 0 && groups["no-bed"].length === 0 ? (
                 <p className={styles.placeholder}>No eligible destination.</p>
               ) : null}

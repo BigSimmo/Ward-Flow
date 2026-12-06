@@ -51,7 +51,7 @@ const firstContext = "a".repeat(64);
 const nextContext = "b".repeat(64);
 const ward: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [units[0].id] } };
 const input = () => screen.getByTestId("ward-global-search-input");
-const recent = () => screen.queryByRole("listbox", { name: "Recent" });
+const recent = () => screen.queryByRole("listbox", { name: "Recent on this device" });
 
 beforeEach(() => {
   installMatchMediaStub(false);

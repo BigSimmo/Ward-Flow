@@ -280,7 +280,7 @@ describe("LegalFormsScreen shows only a recorded end time (owner, 20 Oct 2026, r
     fireEvent.click(within(panel).getByRole("button", { name: /^Form \w+$/ }));
     const sheet = screen.getByTestId("ward-legal-requirements");
     expect(within(sheet).getByTestId("ward-legal-requirements-due")).toHaveTextContent(
-      "Only the due time recorded from the form is shown.",
+      "Only the end time recorded from the form is shown.",
     );
     expect(sheet).not.toHaveTextContent(COMPUTED_ACT_PERIOD);
     expect(sheet).not.toHaveTextContent(/\bs \d+/u);

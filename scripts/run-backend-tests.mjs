@@ -123,6 +123,12 @@ export async function runBackendTests({
   log(`Backend tests: ${plan.files.length} discovered files. ${plan.summary}`);
   if (plan.reportDirectory) mkdirSync(plan.reportDirectory, { recursive: true });
   const result = await run(process.execPath, plan.args, { cwd: plan.cwd, env: plan.environment, stdio: "inherit" });
+  // L15-5 (1 Dec 2026 audit): the database tests skip without a loopback database and the run still
+  // passes, so say it again after the verdict where a reader of the last lines will see it.
+  if (!plan.integration)
+    log(
+      "Backend tests: the PostgreSQL tests were skipped (no database). A pass here is not proof of shared save, reload or conflict behaviour.",
+    );
   return childProcessExitCode(result);
 }
 

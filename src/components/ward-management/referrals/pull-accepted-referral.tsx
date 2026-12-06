@@ -9,6 +9,7 @@ import { Badge, Button, DisabledReason, Field, Radio, Select, cx, useOptionalToa
 import { minutesText } from "../alerts/alerts-model";
 import { originPlace } from "../origin-place";
 import { movementHref } from "../shell/ward-facade";
+import { OTHER_TAB_DAY_NOTICE, useOtherTabDayIsStale } from "../shell/ward-other-tab-day";
 import { usePatientNameDisplay } from "../settings/discreet-names";
 import { useWardCommandCompletion, wardCommandFailure } from "../ward/use-ward-command-completion";
 import { legalStatusMismatchWarning } from "../ward-eligibility";
@@ -303,8 +304,11 @@ function PullAcceptedReferralForm({
     ...(level === "" ? (["observation"] as const) : []),
   ];
   // D-188 point a: the ward-desk clinician (for its own ward) and the bed coordinator may pull.
+  // MECH-12: a tab whose day another tab has split does not offer the pull; it says why.
+  const otherTabStale = useOtherTabDayIsStale();
   const refusal =
     (journeyStarted ? "The movement has started. Open it to pull the bed." : undefined) ??
+    (otherTabStale ? OTHER_TAB_DAY_NOTICE : undefined) ??
     ("refusal" in pullDesk ? pullDesk.refusal : undefined) ??
     (item.movementId !== undefined && !reopened ? "The movement has changed. Open it to pull the bed." : undefined) ??
     originRefusal ??

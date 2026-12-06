@@ -29,8 +29,8 @@ function signInDemoUrl(hasAccountSignIn: boolean): string | null {
  * A sibling of `/bedchart`, not a child of it, so it carries no rail or bar: a person who has not
  * signed in has no rail to stand in and no bar to read.
  */
-export function WardFlowSignInScreen() {
-  const { phase, form } = useFrontDoorAuth("/bedchart");
+export function WardFlowSignInScreen({ next = "/bedchart" }: { next?: string } = {}) {
+  const { phase, form } = useFrontDoorAuth(next);
   if (phase !== "ready")
     return (
       <FrontDoorStatus

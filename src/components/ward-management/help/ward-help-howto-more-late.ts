@@ -607,7 +607,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       {
         target: [PATIENT_CHANGE_CARD, ...WARD_BED],
         title: "Record a change",
-        body: "Leave, Gone to ED and the discharge date sit here, on the patient's page.",
+        body: "Leave, Away at an ED and the discharge date sit here, on the patient's page.",
       },
       {
         target: [
@@ -645,14 +645,14 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Record that a patient went to an ED and came back",
     keywords: "gone to ed emergency department medical transfer away back returned",
     answer:
-      "Open the patient and press Gone to ED, or Gone to an ED on the bed board, and confirm if asked. The bed stays theirs while they are away and shows At an ED. When they are back, press Record return.",
+      "Open the patient and press Away at an ED, or Away at an ED on the bed board, and confirm if asked. The bed stays theirs while they are away and shows At an ED. When they are back, press Record return.",
     desks: ["ward", "coordinator"],
     acts: ["RECORD_AWAY_AT_EMERGENCY_DEPARTMENT", "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT"],
     go: ["wards", "home"],
     showMe: [
       {
-        target: [{ sel: '[data-testid="ward-board-record-away-submit"]' }, button("Gone to ED"), ...WARD_BED],
-        title: "Gone to ED",
+        target: [{ sel: '[data-testid="ward-board-record-away-submit"]' }, button("Away at an ED"), ...WARD_BED],
+        title: "Away at an ED",
         body: "Keeps the bed while they are away. Open the patient or their bed first.",
       },
       {

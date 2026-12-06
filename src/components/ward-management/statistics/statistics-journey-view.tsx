@@ -225,7 +225,7 @@ export function journeyStages({
     {
       id: "discharged",
       label: "Left since midnight",
-      caption: "Stays ended since 12:00 am",
+      caption: "Stays ended since midnight",
       tone: "success",
       count: left.length,
       breakdown: [

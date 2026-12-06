@@ -416,7 +416,9 @@ function BedsThatFit({ gaps, tomorrow }: { gaps: BedKindGap[]; tomorrow?: readon
               <th scope="row">{BED_KIND_SHORT[row.id]}</th>
               <td className={styles.num}>{row.waiting}</td>
               <td className={styles.num}>{row.bedsThatFit}</td>
-              <td className={styles.num}>{gapText(row.gap)}</td>
+              <td className={styles.num} data-gap>
+                {gapText(row.gap)}
+              </td>
               {tomorrow ? (
                 <td className={styles.num}>{tomorrowText(tomorrow.find((kind) => kind.id === row.id))}</td>
               ) : null}

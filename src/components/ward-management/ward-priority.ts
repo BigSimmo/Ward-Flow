@@ -215,6 +215,9 @@ export function isFlaggedUrgent(movement: Pick<Movement, "flaggedUrgent">): bool
  * start and a row never sits above one that has waited longer by the figure it shows.
  */
 export function queueWaitStartedAt(movement: Pick<Movement, "referredAt" | "openedAt">): Instant {
+  // L15-2 (four-audits leftover): every "waiting since" figure reads this one start instead of an
+  // inline `referredAt ?? openedAt` copy. Whether a re-referral restarts the wait is not ruled, so it
+  // still counts from the first referral, as before.
   return movement.referredAt ?? movement.openedAt;
 }
 

@@ -304,6 +304,11 @@ export const REQUIRED_SHARED_JOURNEYS = Object.freeze([
   "keyboard focus: after a shared save the activated control still has focus",
   "different records at once: two desks change different records from the same revision, and both saves land on both desks",
   "a desk that loses its network says it is not connected, then catches up without a reload when it returns",
+  // Audit R18: one signed-in journey per other desk role.
+  ...["ward", "ed", "bed_manager", "officer", "executive"].map(
+    (role) =>
+      `signed-in ${role} desk: lands on its own home, sees its own screen and none of the coordinator's write controls`,
+  ),
 ]);
 /** Recovery/session journeys need the shared backend on both desktop and phone. */
 export const REQUIRED_SHARED_RECOVERY_JOURNEYS = Object.freeze([

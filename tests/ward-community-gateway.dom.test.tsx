@@ -262,7 +262,7 @@ describe("Community gateway — the letter jump rail", () => {
     expect(enabledLetter, "no letter is present at all").toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: enabledLetter }));
-    const heading = screen.getByRole("heading", { level: 3, name: enabledLetter });
+    const heading = screen.getByRole("heading", { level: 2, name: enabledLetter });
     expect(document.activeElement).toBe(heading);
 
     const missingLetter = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").find((letter) => !presentLetters.has(letter));
@@ -348,9 +348,9 @@ describe("Community gateway — accessible plumbing the brief specifically asks 
     expect(screen.getByTestId("community-gateway-result-line")).toHaveAttribute("aria-live", "polite");
   });
 
-  it("gives every letter heading a real level-3 heading role with tabindex -1", () => {
+  it("gives every letter heading a real level-2 heading role with tabindex -1", () => {
     renderGateway();
-    const headings = screen.getAllByRole("heading", { level: 3 });
+    const headings = screen.getAllByRole("heading", { level: 2 });
     const letterHeadings = headings.filter((heading) => /^[A-Z]$/.test((heading.textContent ?? "").trim()));
     expect(letterHeadings.length).toBeGreaterThan(0);
     for (const heading of letterHeadings) {

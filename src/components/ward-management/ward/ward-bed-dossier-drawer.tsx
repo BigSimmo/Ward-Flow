@@ -710,7 +710,7 @@ export function WardBedDossierDrawer({
       open={confirmStep !== null && isOccupied && bedItem?.admissionId !== undefined}
       onClose={() => setConfirmStep(null)}
       size="sm"
-      title={confirmStep === "ed" ? "Confirm emergency department transfer" : "Record discharge"}
+      title={confirmStep === "ed" ? "Confirm away at an ED" : "Record discharge"}
       description={
         confirmStep === "ed"
           ? `Record that ${occupantAlias} has gone to an emergency department? The bed stays held while they are away.`
@@ -720,7 +720,7 @@ export function WardBedDossierDrawer({
       }
       secondary={[{ label: "Cancel", onAction: () => setConfirmStep(null) }]}
       primary={{
-        label: confirmStep === "ed" ? "Record ED transfer" : "Record discharge",
+        label: confirmStep === "ed" ? "Record away at an ED" : "Record discharge",
         // Audit three #32 (D-192 item 5): until where they are going is answered here, the button
         // keeps its reason; nothing is recorded before it is pressed.
         disabledReason:

@@ -210,6 +210,7 @@ export function useWardShared(enabled: boolean): WardSharedConnection {
       pushStatus: async (endpoint) => connected().pushStatus(endpoint),
       pushSubscribe: async (subscription) => connected().pushSubscribe(subscription),
       pushUnsubscribe: async (endpoint) => connected().pushUnsubscribe(endpoint),
+      pushDesks: async () => connected().pushDesks(),
     };
   }, [supabase.client, supabase.actorId, accountBinding]);
   const accessApi = useMemo<WardSharedAccessApi>(() => {

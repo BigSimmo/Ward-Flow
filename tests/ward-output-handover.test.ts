@@ -118,7 +118,7 @@ describe("Handover output audit repairs", () => {
     expect(destinationText(row)).toBe("Accepted, destination not available");
     expect(groupOf(row, 600, 700)).toBe("acc");
     expect(nextStep(row, 600, 700, () => 99).text).toBe("Accepted, await destination details");
-    expect(isbarText(row, 600)).not.toContain("No ward asked yet");
+    expect(isbarText(row, 600)).not.toContain("No ward yet");
     expect(row.to).toBeUndefined();
     expect(printField("route", row)).toContain("Accepted, destination not available");
   });

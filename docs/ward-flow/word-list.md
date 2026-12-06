@@ -254,7 +254,7 @@ When another desk changed a record first (P058), the message names the record ty
 - Sentence case for buttons, labels and headings ("On leave", not "On Leave"; "Stand down", not "Stand Down").
 - Say what happened, then what to do next. No exclamation marks.
 - Empty lines say "Nobody", not "No one", and end a whole sentence with a full stop ("Nobody waiting in ED.").
-- Short durations ("4h", "1h 30m"), never "240 minutes".
+- Short durations ("4 h", "1 h 30 min", "10 h 56 min", D-312 item 47), never "240 minutes".
 
 ## One word for each thing (design audit 2, 5 November 2026)
 
@@ -281,11 +281,15 @@ away; pulled is a bed kept for an incoming patient; held up is a delay.
 | on Home                          | on Command                                                            |
 | Pull expired, bed still pulled   | bed pull expired                                                      |
 | Stand down                       | Stand Down                                                            |
-| 4h                               | minutes for a long duration ("240 minutes")                           |
+| 4 h                              | minutes for a long duration ("240 minutes")                           |
 | on the board                     | demo night (the live pill "Demo 10:42" stays, HOW-WE-WORK §6)         |
 | Nobody                           | No one ("Nobody waiting", not "No one waiting")                       |
 | Next escalation step             | Suggested next step, as the ED wait step label (D-192)                |
 | BedChart                         | Ward Flow, as the app's name (renamed 16 November 2026)               |
+| Open movement                    | Open journey (the Alerts link for a diverted movement)                |
+| Away at an ED                    | Gone to an ED; Gone to ED; Away at ED                                 |
+| Referred                         | Placement requested                                                   |
+| State bed desk                   | State Mental Health Bed Desk Coordinator; State bed coordination desk |
 
 ## Plain words (wording audit, 26 October 2026)
 

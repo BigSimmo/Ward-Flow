@@ -25,6 +25,7 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import { PullNowCard } from "./global-alert-panels";
 import { GroupHead } from "./alerts-queue";
 import { AlertsRemindersGroup } from "./alerts-reminders-group";
+import { AlertsWeeklyReportGroup } from "./alerts-weekly-report-group";
 export { useDueReminderCount } from "./alerts-reminders-group";
 import type { HistoryEntry } from "./alerts-history";
 import { AddUnitsDialog, addableGroups } from "./broadcast-add-units";
@@ -200,15 +201,19 @@ export function AlertsNoticesGroup({
   umrnLookup,
   showReminders = true,
   showNotices = true,
+  weeklyReport = false,
 }: {
   notices: WardFlowState["notices"];
   now: Instant;
   umrnLookup: Parameters<typeof withUmrnInPlaceOfMovementIds>[1];
   showReminders?: boolean;
   showNotices?: boolean;
+  /** The weekly report reminder is due for this desk (`weeklyReportReminderDue`). */
+  weeklyReport?: boolean;
 }) {
   return (
     <>
+      {showReminders && weeklyReport ? <AlertsWeeklyReportGroup /> : null}
       {showReminders ? <AlertsRemindersGroup now={now} /> : null}
       {notices.length === 0 || !showNotices ? null : (
         <section className={styles.group} aria-label="Notices" data-testid="ward-alerts-notices">

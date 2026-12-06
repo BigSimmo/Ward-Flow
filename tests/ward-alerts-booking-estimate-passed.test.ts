@@ -72,7 +72,7 @@ describe("Alerts raise a passed booking estimate after 10 minutes (P068)", () =>
     expect(rows.map((item) => [item.id, item.tone, item.title, item.since])).toEqual([
       [`diverted-${base.id}`, "danger", "Transport diverted", now - 5],
     ]);
-    expect(alertActionFor(rows[0]!, {} as Parameters<typeof alertActionFor>[1]).label).toBe("Open journey");
+    expect(alertActionFor(rows[0]!, {} as Parameters<typeof alertActionFor>[1]).label).toBe("Open movement");
     expect(
       buildActionInbox(
         [{ ...diverted, closure: { at: now, outcome: "did_not_proceed" } as Movement["closure"] }],

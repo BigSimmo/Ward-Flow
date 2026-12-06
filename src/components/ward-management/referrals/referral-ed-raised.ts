@@ -1,4 +1,5 @@
 import type { Movement } from "@/components/ward-management/ward-model";
+import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
 /**
  * What an ED desk raised and is still open, oldest first: the journeys that start in its own ED with
@@ -11,5 +12,5 @@ export function openRaisedFromEd(movements: readonly Movement[], edId: string | 
     .filter(
       (movement) => movement.originEdId === edId && movement.closure === undefined && movement.edOutcome === undefined,
     )
-    .sort((a, b) => (a.referredAt ?? a.openedAt) - (b.referredAt ?? b.openedAt));
+    .sort((a, b) => queueWaitStartedAt(a) - queueWaitStartedAt(b));
 }

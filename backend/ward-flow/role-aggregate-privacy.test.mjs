@@ -885,3 +885,20 @@ test("sender alert parity retains existing snooze and target boundary rules", ()
       .some((row) => row.id === decisionId),
   );
 });
+
+// MECH-13: the report cache is per committed row, minute and scope, not per asking desk.
+test("the executive report key ignores who asks and changes with revision, minute or scope", async () => {
+  const { executiveReportKey } = await import("./executive-report-key.mjs");
+  const access = { role: "executive", scope: { kind: "service", service: "North Metro" } };
+  const base = executiveReportKey("7:1", 0, 0, 100, access);
+  assert.equal(executiveReportKey("7:1", 0, 0, 100, { ...access, extra: "ignored" }), base);
+  assert.notEqual(executiveReportKey("8:2", 0, 0, 100, access), base, "a new revision rebuilds");
+  assert.notEqual(executiveReportKey("7:1", 0, 0, 101, access), base, "a new minute rebuilds");
+  assert.notEqual(executiveReportKey("7:1", 1, 0, 100, access), base, "a new world generation rebuilds");
+  assert.notEqual(executiveReportKey("7:1", 0, 3, 100, access), base, "a changed archive rebuilds");
+  assert.notEqual(
+    executiveReportKey("7:1", 0, 0, 100, { role: "executive", scope: { kind: "service", service: "South Metro" } }),
+    base,
+    "a different scope never shares a report",
+  );
+});

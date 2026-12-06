@@ -15,6 +15,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { legalFormNowWords } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { originSiteCode } from "@/components/ward-management/ward-movement-origin";
 import {
   legalNowTransportStatus,
@@ -399,6 +400,23 @@ export function transportAnswersMissing(draft: TransportBookingAnswers, now: Ins
   if (draft.escortRequired === undefined) missing.push("escort");
   if (draft.transportLegalStatus === undefined) missing.push("legalStatus");
   return missing;
+}
+
+/** What the ward path says when an involuntary ward-to-ward move has no escort answer yet (37c). */
+export const ESCORT_NOT_ANSWERED = "Escort not answered";
+
+/**
+ * 37c (Josh, 5 Dec 2026): a ward-to-ward move (it has a sending stay) of a person who is not
+ * voluntary, with no escort answer yet: no live booking, or one with no answer recorded. A warning
+ * only. Booking and the move are never blocked by it, and an answer of "None" counts as answered.
+ */
+export function escortNotAnsweredOnWardMove(
+  movement: Pick<Movement, "sourceAdmissionId" | "legalStatus" | "transport">,
+): boolean {
+  if (movement.sourceAdmissionId === undefined || !isNotVoluntary(movement.legalStatus)) return false;
+  const job = movement.transport;
+  if (job === undefined || job.cancelledAt !== undefined) return true;
+  return (job.escortRequired as boolean | undefined) === undefined;
 }
 
 /** W32: what a booking is logged without, as warnings. Booking still goes ahead. */

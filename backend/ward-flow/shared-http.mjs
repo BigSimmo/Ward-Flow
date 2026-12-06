@@ -24,6 +24,7 @@ const ROUTES = new Map([
   ["/v1/workspace/push-subscribe", "push_subscribe"],
   ["/v1/workspace/push-unsubscribe", "push_unsubscribe"],
   ["/v1/workspace/push-status", "push_status"],
+  ["/v1/workspace/push-desks", "push_desks"],
   ["/v1/workspace/access", "access_list"],
   ["/v1/workspace/access/grant", "access_grant"],
   ["/v1/workspace/access/approve", "access_approve"],
@@ -846,6 +847,12 @@ export function createSharedHandler({
       }
       // Phone push. The public key is not a secret; "enabled: false" tells Settings the server is
       // not set up for it, so the control can say why instead of disappearing.
+      // D-339 item 1: which desks have a phone listening, for a coordinator. Booleans only.
+      if (path === "/v1/workspace/push-desks" && request.method === "GET") {
+        if (!store.pushDesks) return reply(200, { desks: [] });
+        const result = await store.pushDesks(view);
+        return reply(result.status, result.body);
+      }
       if (path === "/v1/workspace/push-key" && request.method === "GET")
         return reply(200, config.push ? { enabled: true, publicKey: config.push.publicKey } : { enabled: false });
       if (path.startsWith("/v1/workspace/push-")) {

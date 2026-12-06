@@ -952,7 +952,7 @@ describe("the movement workspace's step-back-stage control", () => {
 
     // WF-004 is at "pulled": three earlier stages plus the blank. A forward "skip a step" is
     // explicitly out of scope (owner ruling 4), so no later stage may be offerable at all.
-    expect(options).toEqual(["Choose a stage…", "Placement requested", "Destination review", "Accepted, awaiting bed"]);
+    expect(options).toEqual(["Choose a stage…", "Referred", "Destination review", "Accepted, awaiting bed"]);
   });
 
   it("needs BOTH the stage and the reason before it will act", () => {

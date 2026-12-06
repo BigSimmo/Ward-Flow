@@ -392,12 +392,7 @@ function BeforeYouSign({ reqs, jump }: { reqs: readonly Requirement[]; jump: Jum
             const neededHere = open.filter((r) => r.blocks).length;
             return (
               <li key={section.id}>
-                <button
-                  type="button"
-                  className={styles.signCheckRow}
-                  onClick={() => jump(first.section, first.target)}
-                  aria-label={`${section.label}: ${open.length} open. Go to ${first.label}.`}
-                >
+                <button type="button" className={styles.signCheckRow} onClick={() => jump(first.section, first.target)}>
                   <StatusGlyph tone={neededHere ? "neutral" : "warning"} size={8} />
                   {name}
                   <OpenNames items={open} />
@@ -406,6 +401,7 @@ function BeforeYouSign({ reqs, jump }: { reqs: readonly Requirement[]; jump: Jum
                   >
                     {open.length}
                   </span>
+                  <span className="sr-only">{` open. Go to ${first.label}.`}</span>
                 </button>
               </li>
             );

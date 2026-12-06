@@ -114,7 +114,7 @@ export const MORE_PAGES: readonly Around[] = [
       {
         target: [id("ward-patient-destination-row"), id("ward-patient-change-card"), id("ward-patient-status-card")],
         title: "Destination or a change",
-        body: "In an ED, Destination asks wards, pulls the bed or corrects it. On a ward, Record a change starts leave, Gone to ED, a discharge date or absence.",
+        body: "In an ED, Destination asks wards, pulls the bed or corrects it. On a ward, Record a change starts leave, Away at an ED, a discharge date or absence.",
       },
       {
         target: [id("ward-patient-legal-now"), id("ward-patient-glance-legal")],

@@ -10,6 +10,7 @@ import {
   wardFlowReducer,
   type WardFlowState,
 } from "../src/components/ward-management/ward-flow-reducer";
+import { declinedByManySince } from "../src/components/ward-management/ward-waitlist";
 import { inboxOccurrenceSince, inboxRowExists } from "../src/components/ward-management/ward-inbox-reducer";
 import { CANCEL_TRANSPORT_REASONS } from "../src/components/ward-management/ward-change-reasons";
 import { TRANSPORT_PROVIDERS, type Movement } from "../src/components/ward-management/ward-model";
@@ -462,5 +463,15 @@ describe("a new occurrence of a row on the same movement", () => {
       if (!movement) throw new Error(`row ${row.id} names no movement`);
       expect(inboxOccurrenceSince(movement, row.id), row.id).toBe(row.since);
     }
+  });
+});
+
+describe("L17-7: Multiple destinations declined starts at the refusal that reached the cap", () => {
+  it("takes the cap-th refusal's recorded time and none when fewer are recorded", () => {
+    const base = seedWardFlowState().movements[0];
+    const declines = (...at: number[]) =>
+      at.map((time, index) => ({ unitId: `u${index}`, at: time, reason: "no_suitable_bed" as const }));
+    expect(declinedByManySince({ ...base, declines: declines(500, 100, 300, 900) })).toBe(500);
+    expect(declinedByManySince({ ...base, declines: declines(100, 300) })).toBeUndefined();
   });
 });

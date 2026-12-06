@@ -153,6 +153,22 @@ describe("the shared client shows archived records in History", () => {
     shared.dispose();
   });
 
+  it("says History is cut short only when the archive reply says so, and keeps saying it after a refresh", async () => {
+    const cut = client(() => Response.json({ archived: split.archived.length, cutShort: true, records: records() }));
+    await cut.shared.refresh();
+    await vi.waitFor(() => expect(cut.view()?.snapshot?.archiveCutShort).toBe(true));
+    await cut.shared.refresh();
+    expect(cut.view()?.snapshot?.archiveCutShort).toBe(true);
+    cut.shared.dispose();
+    const whole = client(() => Response.json({ archived: split.archived.length, records: records() }));
+    await whole.shared.refresh();
+    await vi.waitFor(() =>
+      expect(whole.view()?.snapshot?.payload.state.movements.length).toBe(busy.state.movements.length),
+    );
+    expect(whole.view()?.snapshot?.archiveCutShort).toBeUndefined();
+    whole.shared.dispose();
+  });
+
   it("asks once per count change, and an older server without an archive is never asked", async () => {
     const asked = client(() => Response.json({ archived: split.archived.length, records: records() }));
     await asked.shared.refresh();

@@ -17,6 +17,7 @@ import {
 
 import { useIsPhone } from "@/components/wf";
 import { isGlobalSearchShortcut } from "./search/search-shortcut";
+import { useCharacterShortcutsPreference } from "./shell/ward-character-shortcuts";
 import { useEffectiveWardAccess, useWardAccessSnapshot } from "./shell/ward-access-store";
 import { useWardPartialDisplayHost } from "./ward-partial-view";
 import { useCanOpenHref } from "./shell/ward-access";
@@ -197,6 +198,8 @@ function SearchField({
 }) {
   const id = useId();
   const hintId = `${id}-hint`;
+  // "/" only works while character shortcuts are on; Ctrl K always does (`isGlobalSearchShortcut`).
+  const [slashOn] = useCharacterShortcutsPreference();
   return (
     <div
       className={styles.root}
@@ -243,12 +246,16 @@ function SearchField({
           onPointerDown={onPointerDown}
           data-testid="ward-global-search-input"
         />
-        <kbd aria-hidden="true" className={styles.shortcut} data-ward-search-shortcut>
-          /
-        </kbd>
+        {slashOn ? (
+          <kbd aria-hidden="true" className={styles.shortcut} data-ward-search-shortcut>
+            /
+          </kbd>
+        ) : null}
       </div>
       <span className={styles.guidance} id={hintId}>
-        Press <kbd>/</kbd> or <kbd>Ctrl K</kbd> to search from anywhere. <kbd>Esc</kbd> clears.
+        Press {slashOn ? <kbd>/</kbd> : null}
+        {slashOn ? " or " : null}
+        <kbd>Ctrl K</kbd> to search from anywhere. <kbd>Esc</kbd> clears.
       </span>
     </div>
   );

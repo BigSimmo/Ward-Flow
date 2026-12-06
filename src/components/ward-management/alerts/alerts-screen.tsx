@@ -87,6 +87,7 @@ import homeStyles from "@/components/ward-management/coordinator/home-list.modul
 import { alertChecks } from "./alerts-checks";
 import { useAlertsHistory } from "./alerts-history";
 import { AlertsHero, AlertsToolsMenu, topFilters } from "./alerts-hero";
+import { AlertsDesksNoPhone } from "./alerts-desks-no-phone";
 import { AlertsPhoneOffLine } from "./alerts-phone-off-line";
 import { AcceptedPullRows, useAcceptedPull } from "@/components/ward-management/coordinator/accepted-pull-rows";
 import { AlertPullPhoneRows } from "./alerts-pull-phone-rows";
@@ -101,6 +102,7 @@ import {
   AlertsNoticesGroup,
   useDueReminderCount,
 } from "./alerts-tab-panels";
+import { weeklyReportReminderDue } from "../weekly-report-reminder";
 import {
   AlertsViewTabs,
   FeedbackLine,
@@ -582,7 +584,9 @@ function AlertsWorkspace() {
   // AL2: the Open view's filters, each counted as its group's heading counts it.
   const forecastDesk = access.role === "coordinator" || access.role === "bed_manager";
   const forecastCount = useForecastAlerts(now).length;
-  const dueReminders = useDueReminderCount(now);
+  // The weekly report reminder counts with the reminders (Monday 08:00 Perth, executives and coordinators).
+  const weeklyReportDue = weeklyReportReminderDue(access.role, now, state.dayZero);
+  const dueReminders = useDueReminderCount(now) + (weeklyReportDue ? 1 : 0);
   const lens = useOpenFilter(quietWard, {
     act: actCount,
     wait: waitEntries.length,
@@ -851,7 +855,7 @@ function AlertsWorkspace() {
           category: broadcastCategory,
           ...audienceState.target,
           durationMinutes: broadcastDurationMinutes,
-          dispatchedByName: coordDesk ? "State Mental Health Bed Desk Coordinator" : deskRoleLabel,
+          dispatchedByName: coordDesk ? "State bed desk" : deskRoleLabel,
           kind: broadcastType === "bed_call" ? "bed_call" : "directive",
           ...(critical ? { criticalReason: broadcastCriticalReason.trim() } : {}),
         }),
@@ -1186,6 +1190,7 @@ function AlertsWorkspace() {
       umrnLookup={umrnLookup}
       showReminders={lens.shows("reminders")}
       showNotices={lens.shows("notices")}
+      weeklyReport={weeklyReportDue}
     />
   );
   // AL2 (Josh, 3 Nov 2026): Open counts what the headline counts; Cleared has no count; Broadcasts
@@ -1321,6 +1326,7 @@ function AlertsWorkspace() {
           todayBand={todayBand}
         />
         <AlertsPhoneOffLine />
+        <AlertsDesksNoPhone enabled={coordDesk} />
         <AlertsViewTabs
           isPhone={isPhone}
           tabs={tabs}

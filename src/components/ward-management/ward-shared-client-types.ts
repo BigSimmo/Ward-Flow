@@ -22,6 +22,8 @@ export type SharedSnapshot = {
   partialView?: BoundWardPartialView;
   /** How many closed records this world has archived (migration 14); absent on older servers. */
   archived?: number;
+  /** D-338: the archive holds more rows than one read gives, so History shows the newest only. */
+  archiveCutShort?: true;
 };
 /**
  * `choose-role`: the account holds more than one role and must say which to work as.

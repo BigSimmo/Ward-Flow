@@ -574,11 +574,7 @@ export function resolvePatientNowRecord(
               ]
             : [],
           asked: presentationAnswers(movement, units),
-          outcome: historical
-            ? verdict.title
-            : acceptedUnit
-              ? `Accepted by ${acceptedUnit.name}`
-              : "Placement requested",
+          outcome: historical ? verdict.title : acceptedUnit ? `Accepted by ${acceptedUnit.name}` : "Referred",
           team: "Team not recorded here",
           story: `Acute placement request initiated at ${originEdName}.`,
         },
@@ -772,11 +768,7 @@ export function resolvePatientNowRecord(
               : (activeMovement.legalStatus ?? patient.legalStatus ?? "Not recorded"),
             forms: specialDocuments,
             asked: presentationAnswers(activeMovement, units),
-            outcome: historical
-              ? verdict.title
-              : acceptedUnit
-                ? `Accepted by ${acceptedUnit.name}`
-                : "Placement requested",
+            outcome: historical ? verdict.title : acceptedUnit ? `Accepted by ${acceptedUnit.name}` : "Referred",
             team: "Team not recorded here",
             story: `Acute placement request initiated at ${originEdName}.`,
           },

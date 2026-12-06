@@ -39,6 +39,7 @@ import type { BoundWardPartialView, WardPartialView } from "./ward-partial-view-
 import { boardNotRefreshed, isServerOwnReply, saveProblem } from "./ward-save-failure";
 import { anchorSharedBoard, anchoredBoardNow } from "./ward-shared-clock";
 import {
+  cutShortFlag,
   foldArchiveReply,
   withArchivedRecords,
   type ArchivedCollection,
@@ -89,14 +90,7 @@ import type { SharedSnapshot, SharedView, SharedChangeResult, WardCommandOutcome
 import { SharedIntentKeys } from "./shared-intent-keys";
 import { restoreWorkspaceDelta, WORKSPACE_BASIS } from "./ward-workspace-delta";
 import { readWardPeerPoll, wardTabPollingScope } from "./ward-shared-tab-polling";
-export type {
-  SharedSnapshot,
-  SharedRoleChoice,
-  SharedView,
-  SharedChangeResult,
-  WardCommandOutcome,
-  WardCommandDispatch,
-} from "./ward-shared-client-types";
+export type * from "./ward-shared-client-types"; // the six types this module has always re-exported
 /** The lists closed records are archived from, older than 30 days (Josh, 25 Oct 2026). */
 type ArchivedRecords = Record<ArchivedCollection, { id: string }[]>;
 export const WARD_COMMAND_RECOVERY_KEY = COMMAND_RECOVERY_KEY;
@@ -395,6 +389,8 @@ export class SharedWorkspaceClient {
     records: ArchivedRecords;
     /** What a delta read builds on (audit PS-01); null when this archive came from an older server. */
     held: HeldArchive | null;
+    /** D-338: the server held more rows than one read gives, so History has the newest only. */
+    cutShort: boolean;
     /** The server's sender progress for these records, bound to the same access view and a
      * revision no older than the snapshot held when the read was asked. Null when absent or invalid. */
     view: WardPartialView | null;
@@ -499,6 +495,7 @@ export class SharedWorkspaceClient {
         accessContext,
         records,
         held: folded.held,
+        cutShort: value.cutShort === true,
         view: sibling?.view ?? null,
       };
       const previous = this.archive;
@@ -513,6 +510,7 @@ export class SharedWorkspaceClient {
         snapshot: {
           ...held,
           payload,
+          ...cutShortFlag(archive, archive.generation, accessContext),
           partialView: this.withArchivePartial(this.liveSibling, archive.generation, accessContext),
         },
       });
@@ -630,6 +628,7 @@ export class SharedWorkspaceClient {
         snapshot: {
           ...snapshot,
           payload,
+          ...cutShortFlag(this.archive, snapshot.payload.state.worldGeneration, snapshot.accessContext),
           partialView: this.withArchivePartial(
             partialView,
             snapshot.payload.state.worldGeneration,
@@ -1405,6 +1404,7 @@ export class SharedWorkspaceClient {
   pushSubscribe = (subscription: push.PushSubscriptionShape) => push.pushSubscribe(this.ask, subscription);
   pushStatus = (endpoint: string) => push.pushStatus(this.ask, endpoint);
   pushUnsubscribe = (endpoint: string) => push.pushUnsubscribe(this.ask, endpoint);
+  pushDesks = () => push.pushDesks(this.ask);
   /** D-80: log an opening best-effort; true only once its H-0731 detail was adopted. */
   async logRecordView(patientId: string, surface: RecordViewSurface): Promise<boolean> {
     if (this.view.executiveSnapshot || !this.view.snapshot) return false;

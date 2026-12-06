@@ -28,6 +28,7 @@ import { wardMovements } from "@/components/ward-management/ward-movements";
 import { clock } from "@/components/ward-management/patients/patient-now-records";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { escortNotAnsweredOnWardMove } from "@/components/ward-management/ward-transport-checks";
 import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/ward-cad-number";
 
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
@@ -440,5 +441,48 @@ describe("Patient Transport & Transfer Coordination section", () => {
     expect(screen.queryByTestId("ward-patient-transport-section")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ward-patient-transport-form")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ward-patient-cad-number")).not.toBeInTheDocument();
+  });
+});
+
+describe("37c: ward-to-ward escort not answered (a warning, never a block)", () => {
+  const base = { sourceAdmissionId: "ADM-X", legalStatus: "Involuntary", transport: undefined } as const;
+
+  it("warns for a not-voluntary ward-to-ward move with no live booking, or a booking with no answer", () => {
+    expect(escortNotAnsweredOnWardMove(base as never)).toBe(true);
+    expect(escortNotAnsweredOnWardMove({ ...base, transport: { cancelledAt: 5, escortRequired: true } } as never)).toBe(
+      true,
+    );
+    expect(escortNotAnsweredOnWardMove({ ...base, transport: {} } as never)).toBe(true);
+  });
+
+  it("is silent when answered (including None), voluntary, not ward-to-ward, or legal status not recorded", () => {
+    expect(escortNotAnsweredOnWardMove({ ...base, transport: { escortRequired: false } } as never)).toBe(false);
+    expect(escortNotAnsweredOnWardMove({ ...base, transport: { escortRequired: true } } as never)).toBe(false);
+    expect(escortNotAnsweredOnWardMove({ ...base, legalStatus: "Voluntary" } as never)).toBe(false);
+    expect(escortNotAnsweredOnWardMove({ ...base, legalStatus: undefined } as never)).toBe(false);
+    expect(escortNotAnsweredOnWardMove({ ...base, sourceAdmissionId: undefined } as never)).toBe(false);
+  });
+
+  it("shows the amber line on the patient page and still offers Record booking", () => {
+    function WardMove({ children }: { children: ReactNode }) {
+      const flow = useWardFlow();
+      const movements = flow.movements.map((movement) =>
+        movement.id === "WF-004"
+          ? { ...movement, sourceAdmissionId: "ADM-SYNTHETIC", legalStatus: "Involuntary inpatient" as const }
+          : movement,
+      );
+      return <WardFlowOverride value={{ ...flow, movements }}>{children}</WardFlowOverride>;
+    }
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardMove>
+          <PatientNowScreen initialExampleId="WF-004" />
+        </WardMove>
+      </WardFlowProvider>,
+    );
+    openTransportSheet();
+    const section = screen.getByTestId("ward-patient-transport-section");
+    expect(within(section).getByTestId("ward-patient-escort-not-answered")).toHaveTextContent("Escort not answered");
+    expect(within(section).getByTestId("ward-patient-book-transport-btn")).toBeEnabled();
   });
 });

@@ -135,7 +135,7 @@ export function fixedQuestionAnswers(input: FixedQuestionInput): FixedAnswer[] {
         movement.declines.length === 0 &&
         movement.withdrawnReferrals.length === 0,
     )
-    .map((movement) => movementRow(movement, admissions, now, `${STAGE_WORDS[movement.stage]}. No ward asked yet.`));
+    .map((movement) => movementRow(movement, admissions, now, `${STAGE_WORDS[movement.stage]}. No ward yet.`));
 
   const pastLimit = movements
     .filter((movement) => open(movement) && movement.stage === "pulled")

@@ -429,6 +429,14 @@ describe("the inactive full reporting bundle", () => {
       else expect(source.count).toBeGreaterThan(0);
       expect(stage.breakdown.map((entry) => entry.label)).toEqual(source.breakdown.map((entry) => entry.label));
     }
+    // 22a: the network figure for stays past 21 days is released like the 3 month figure.
+    const over21 = dto.networkDetails.longStayOver21Total;
+    const raw21 = state.units.reduce(
+      (sum, unit) => sum + wardStatistics(unit.id, [...state.admissions], NOW_ANCHOR).longStaysOver21Days,
+      0,
+    );
+    if (over21.kind === "exact") expect(over21.value).toBe(raw21);
+    else expect(raw21).toBeGreaterThan(0);
     const rawSites = siteFigures(input);
     for (const site of dto.sites) {
       const source = rawSites.find((entry) => entry.code === site.code)!;

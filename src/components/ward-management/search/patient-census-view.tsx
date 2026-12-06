@@ -710,7 +710,7 @@ export function ShiftSummary(props: ShiftSummaryProps) {
     );
   const dues = rows.filter((row) => row.formDueAt !== null).sort((a, b) => (a.formDueAt ?? 0) - (b.formDueAt ?? 0));
   // #86 (audit two, 27 Nov 2026): three tiles on equal thirds. Over 24h, Past expected date and
-  // Away at ED repeat the Highlight chips (their words are the chips' hover text); Arrived today is
+  // Away at an ED repeat the Highlight chips (their words are the chips' hover text); Arrived today is
   // the hero's Today band, which opens History; the foot line goes.
   type Item = {
     id: string;

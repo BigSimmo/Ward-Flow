@@ -4,6 +4,7 @@ import { navigateWithDirtyGuard } from "@/components/ward-management/use-dirty-s
 
 import { lockPageScroll } from "@/components/wf/sheet-focus";
 import { isGlobalSearchShortcut } from "@/components/ward-management/search/search-shortcut";
+import { useCharacterShortcutsPreference } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { revealWardOption } from "@/components/ward-management/ward-scroll";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -352,6 +353,7 @@ export function WardGlobalSearch({
   const [top, setTop] = useState(0);
   const [barBox, setBarBox] = useState<{ top: number; height: number }>({ top: 0, height: 0 });
   const recentRecords = useSessionRecents(accessLifetime);
+  const [slashShortcutOn] = useCharacterShortcutsPreference();
   const [showShortcuts, setShowShortcuts] = useState(false);
 
   const trimmed = deferredQuery.trim();
@@ -619,7 +621,7 @@ export function WardGlobalSearch({
     }
     if (myViews.startGroup) g.push(myViews.startGroup);
     if (recents.length > 0) {
-      g.push({ key: "recent", heading: "Recent", items: [...recents] });
+      g.push({ key: "recent", heading: "Recent on this device", items: [...recents] });
     }
     g.push({
       key: "do",
@@ -1433,7 +1435,7 @@ export function WardGlobalSearch({
           onKeyDown={onKeyDown}
           data-testid="ward-global-search-input"
         />
-        {query.length === 0 ? (
+        {query.length === 0 && slashShortcutOn ? (
           <kbd aria-hidden="true" className={styles.shortcut} data-ward-search-shortcut>
             /
           </kbd>
@@ -1488,7 +1490,9 @@ export function WardGlobalSearch({
           "Preparing workspace. Search will be available shortly."
         ) : (
           <>
-            Press <kbd>/</kbd> or <kbd>Ctrl K</kbd> to search from anywhere. <kbd>Esc</kbd> clears.
+            Press {slashShortcutOn ? <kbd>/</kbd> : null}
+            {slashShortcutOn ? " or " : null}
+            <kbd>Ctrl K</kbd> to search from anywhere. <kbd>Esc</kbd> clears.
           </>
         )}
       </span>

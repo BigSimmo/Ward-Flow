@@ -105,7 +105,7 @@ export {
 } from "./ward-derivations-shortlist";
 import { plannedInitialsLabel } from "./ward-flow-demo-storage-constants";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
-import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { declinedByManySince, refusalDeclines } from "@/components/ward-management/ward-waitlist";
 export type { ShortlistCandidate } from "./ward-derivations-shortlist";
 export { changeAudit, MINIMUM_EFFECTIVENESS_SAMPLE, effectivenessNumbers } from "./ward-derivations-records";
 export type { ChangeAuditEntry } from "./ward-derivations-records";
@@ -739,6 +739,7 @@ export function buildActionInbox(
     (movement) => refusalDeclines(movement).length >= PARALLEL_REFERRAL_CAP && movement.acceptedUnitId === undefined,
   );
   for (const movement of heavilyDeclined) {
+    const since = declinedByManySince(movement);
     items.push({
       id: `${INBOX_CATEGORIES.destinations_declined.idPrefix}${movement.id}`,
       kind: INBOX_CATEGORIES.destinations_declined.kind,
@@ -748,6 +749,8 @@ export function buildActionInbox(
       detail: `${movement.id} · ${refusalDeclines(movement).length} destinations have declined`,
       owner: movement.owner,
       movementId: movement.id,
+      // L17-7: a snooze written before the cap was reached again belongs to an earlier occurrence.
+      ...(since === undefined ? {} : { since }),
     });
   }
 

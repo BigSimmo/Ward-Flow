@@ -8,6 +8,8 @@ import { singleFlight } from "./workspace-shared.mjs";
 const SUBSCRIPTION_PAGE = 200;
 /** Desks with a phone turned on, read a page at a time when new alerts are queued. */
 const DESK_PAGE = 500;
+/** The most desk memberships one coordinator read looks at. */
+const DESK_LIST_LIMIT = 2000;
 /** A device whose sends keep failing for a reason that may pass is tried this many times. */
 export const MAX_DELIVERY_ATTEMPTS = 5;
 /** A membership still in use, as the viewer counts it: cover, or used since `param` (a cutoff). */
@@ -454,12 +456,61 @@ export function createPushDelivery({
       log({ event: "ward_backend_push_delivery_unavailable", ...counts, ...errorFields(error) });
     }
   }
-  return { evaluatePush, queueCoverGrowth, deliver, deliverOnce };
+  /**
+   * D-339 item 1 (RP7): which desks have a phone listening for alerts, for a coordinator. One entry
+   * per desk (role and place), and only whether ANY active phone is turned on for it: no device,
+   * endpoint, account or count ever leaves here. A desk is a role held by membership, inside the
+   * coordinator's own place, that hears phone alerts. Before migration 9 no phone is tied to a
+   * desk, and with push not set up on the server nobody could listen, so neither reports desks.
+   * @param {any} view
+   */
+  async function deskListening(view) {
+    if (view.access?.role !== "coordinator")
+      return { status: 403, body: { error: "Only a coordinator sees which desks have a phone listening." } };
+    if (!push || !((await schemaVersion()) >= ACCESS_COVER_MIGRATION)) return { status: 200, body: { desks: [] } };
+    const at = clock();
+    const { rows } = await pool.query(
+      `SELECT m.id, m.actor_id, m.kind, m.role, m.scope, EXISTS (SELECT 1 FROM ward_flow.push_subscriptions s WHERE s.workspace_id=$1 AND s.membership_id = m.id AND s.revoked_at IS NULL) AS listening FROM ward_flow.memberships m WHERE m.workspace_id=$1 AND m.revoked_at IS NULL AND m.expires_at > $2 AND m.granted_at > $2::timestamptz - ${MAX_TERM} AND ${inUse("$3")} AND m.role = ANY($4::text[]) ORDER BY m.id LIMIT ${DESK_LIST_LIMIT}`,
+      [workspaceId, at, unusedBefore(at), engine.PUSH_ROLES],
+    );
+    const world = (await readWorld(pool, "payload", { copy: false }))?.payload;
+    if (!world) return { status: 200, body: { desks: [] } };
+    // Delivery widens a normal ward desk with the cover its account holds (`deskAccesses`), so a
+    // phone turned on for that desk also hears the covered ward. A cover desk therefore listens
+    // when its own phone is on, or when a phone-holding desk of the same account reaches its place.
+    const reach = await deskAccesses(pool, rows, at);
+    /** @type {Map<string, any[]>} */
+    const listeningReach = new Map();
+    for (const row of rows) {
+      const wide = reach.get(row.id);
+      if (row.listening === true && wide && row.kind !== "cover") {
+        listeningReach.set(row.actor_id, [...(listeningReach.get(row.actor_id) ?? []), wide.scope]);
+      }
+    }
+    /** @type {Map<string, { role: string, scope: any, listening: boolean }>} */
+    const desks = new Map();
+    for (const row of rows) {
+      const access = engine.parseAccess(row.role, row.scope);
+      if (!access || !engine.scopeWithin(world, access.scope, view.access.scope)) continue;
+      const heard =
+        row.listening === true ||
+        (row.kind === "cover" &&
+          (listeningReach.get(row.actor_id) ?? []).some((wide) => engine.scopeWithin(world, access.scope, wide)));
+      const key = JSON.stringify([access.role, access.scope]);
+      const known = desks.get(key);
+      if (known) known.listening ||= heard;
+      else desks.set(key, { role: access.role, scope: access.scope, listening: heard });
+    }
+    return { status: 200, body: { desks: [...desks.values()] } };
+  }
+  return { evaluatePush, queueCoverGrowth, deliver, deliverOnce, deskListening };
 }
 
 /** The store's phone alert subscription methods. */
-export function pushStore({ pool, workspaceId, push, schemaVersion, transaction, lock }) {
+export function pushStore({ pool, workspaceId, push, schemaVersion, transaction, lock, deskListening }) {
   return {
+    /** D-339 item 1: which desks have a phone listening, for a coordinator (booleans only). */
+    pushDesks: deskListening,
     /** `membershipId`: the desk the device was turned on from, or null for a bootstrap coordinator. */
     async subscribe(actorId, subscription, membershipId = null) {
       if (!push) throw new Error("push-disabled");

@@ -149,6 +149,10 @@ Weekly, or before a demonstration. All read-only.
 - **Database migrations never run on deploy.** The backend refuses to migrate at startup. A
   migration is a separate, approved administrator step
   ([SETUP-SUPABASE.md](../../backend/ward-flow/SETUP-SUPABASE.md)).
+- **Take a database copy before any migration (BK 2).** The hosted project has no automatic backup
+  (Free plan, D-324), so the copy is the only way back for data. Before the approved step, take a
+  read-only `pg_dump -Fc` of the `ward_flow` schema as in the restore drill below, keep the dump and its
+  checksum outside the repo, and note the schema version it was taken at. Only then run the migration.
 - Browser settings for the signed-in site are baked in at build time. Changing one needs a rebuild.
 
 After a deploy, check the health URL and the affected page. Then, for shared-mode changes, the

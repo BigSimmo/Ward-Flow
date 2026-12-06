@@ -69,7 +69,7 @@ journeys that matter most:
    declines from a fixed list of reasons. When one ward accepts, the other waiting ward requests are
    cancelled. The referrer can withdraw the whole referral, or just the community part.
 2. **From the ED to a ward bed.** Placement requested, wards asked, a ward accepts in principle,
-   the bed is pulled and held (default hold 4 hours, set in Settings), transport is booked by
+   the bed is pulled, with a Pull time limit (default 4 hours, set in Settings), transport is booked by
    logging the phone call (CAD number, voluntary or involuntary, estimated time — all required),
    ready to move, crew collects, ward marks arrived, patient is on the ward.
 3. **When it goes wrong.** A ward declines, an acceptance is withdrawn, the held bed is given back,
@@ -77,7 +77,9 @@ journeys that matter most:
    bed-eligibility checks are **non-overridable**: `authorisation` (authorized destination for
    involuntary forms), `sex_and_gender` (binary single-sex room/wing protection; non-binary /
    `X` / `not_stated` placements require coordinator review and a nurse unit manager's tick per
-   `D-31` / `R2-2`), and `allocatable_bed` (closed/pulled/occupied bed state). By contrast,
+   `D-31` / `R2-2`), and `allocatable_bed` (closed/pulled/occupied bed state). Since D-328 (1 December 2026) a ward can say
+   yes before a bed is ready, so the bed-count checks wait for the bed at the yes; pulling a bed still
+   checks every gate. By contrast,
    `cohort` (age/specialty) and `security` (open vs secure) can be overridden by a coordinator
    with a logged clinical reason (`D-16`, `ward-eligibility.ts`).
 4. **Leaving the ward.** Two tracks run side by side: the person leaves (to the community, another
@@ -89,11 +91,18 @@ journeys that matter most:
 
 ## Where it stands today
 
-_Refreshed 9 November 2026. The detail is in [STATUS.md](STATUS.md); open work is in the [backlog](backlog.md)._
+_Refreshed 5 December 2026. The detail is in [STATUS.md](STATUS.md); open work is in the [backlog](backlog.md)._
 
 - **Still synthetic data only.** No real patient information, and not approved for clinical use.
-- **Shared, signed-in prototype.** An opt-in shared server with sign-in and role access by desk
-  (D-80, built). Shared save, reload and conflict are not yet fully tested on the hosted site.
+- **Shared, signed-in prototype.** A shared server with sign-in and role access by desk (D-80, built),
+  on <!-- fact:database-provider -->Supabase<!-- /fact --> (the repository's newest database migration is
+  <!-- fact:latest-migration -->020-archive-admissions<!-- /fact -->; the hosted database was last recorded at
+  version 19, D-324). The hosted project is on the Free plan with backups off. Shared save, reload and
+  conflict are not yet fully tested on the hosted site.
+- **Releases.** Merging does not change the live site: it follows the `live` branch, which only the daily
+  release moves. The public demo asks for a demo code.
+- **Size.** <!-- fact:ward-route-count -->63<!-- /fact --> screens under `/bedchart`; the newest decision is
+  <!-- fact:latest-decision -->D-391<!-- /fact -->.
 - **Every screen redesigned** to the approved mock-ups, with Help, a triage and risk form, and phone
   and tablet layouts.
 - **Next:** pilot readiness. No real data until every item of the real-data gate is signed (D-87).
@@ -133,6 +142,8 @@ treat them as starting drafts.
 
 ### 2. Build work before any real patient (my inference from the code)
 
+_5 December 2026: items 1 and 3 exist in the synthetic prototype (sign-in with roles, D-80; an audit trail on the shared server). Neither is approved for real data._
+
 1. **Real sign-in and permissions**, so each action is tied to a person and each person sees only
    what their role allows.
 2. **A shared, secure server** so everyone sees the same board at the same time, hosted somewhere
@@ -169,8 +180,9 @@ settle. No figure here comes from real data; every target is a starting suggesti
 the baseline is measured.
 
 **One dependency first.** Most of these can be counted from Ward Flow's own time stamps, but only
-once it keeps a permanent record on a shared server (build work items 2 and 3 above). Today it
-forgets everything when the browser closes, so it cannot yet measure anything.
+once it keeps a permanent record on a shared server (build work items 2 and 3 above). The shared
+server exists for the synthetic prototype; the browser-only mode still forgets everything when the
+browser closes. No real figure has been measured.
 
 **How the baseline is gathered.** Before Ward Flow goes live, collect the same figures for a fixed
 period (four to eight weeks is suggested) from what already exists: the ED information system's
@@ -183,9 +195,9 @@ reported weekly and compared.
 
 1. **Faster ED referral to bed allocation.**
    - **Definition:** the time from the ED mental health team raising a bed request for a patient to
-     a ward accepting and a bed being held for that patient. Report the median and the 90th
+     a ward accepting and a bed being pulled for that patient. Report the median and the 90th
      percentile (the wait that only one patient in ten exceeds) each week.
-   - **Counted from:** Ward Flow's "placement requested" and "bed held" times during the pilot; the
+   - **Counted from:** Ward Flow's "placement requested" and "bed pulled" times during the pilot; the
      ED referral time and the coordinator's record of when a bed was found for the baseline.
    - **Proposed target:** the median falls by at least a fifth, and the 90th percentile does not
      get longer.
@@ -213,9 +225,9 @@ reported weekly and compared.
    mental health bed, from the health service's own ED reporting, limited to mental health
    admissions. Report the median, and the number of waits over 12 hours and over 24 hours. This
    is the measure patients feel; Ward Flow can only speed up the bed-finding part of it.
-5. **Bed-hold expiries.** Beds held for a patient where the hold ran out (the default hold is four
-   hours) or was given back before the patient arrived, per 100 holds. The whiteboard has no
-   formal hold, so there is no before figure: the first month of the pilot sets the baseline.
+5. **Pull time limit expiries.** Beds pulled for a patient where the Pull time limit ran out (the default
+   is four hours) or was given back before the patient arrived, per 100 pulls. The whiteboard has no
+   formal pull, so there is no before figure: the first month of the pilot sets the baseline.
 6. **Transport delays.** The time from transport being booked to the crew collecting the patient,
    and to the patient arriving on the ward; the number of collections more than an hour later
    than the estimated time; and the number of cancelled bookings. Baseline from the transport

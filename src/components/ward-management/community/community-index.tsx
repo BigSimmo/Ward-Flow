@@ -961,7 +961,7 @@ export function CommunityIndex({
                       <div
                         id={letterHeadingId(letter)}
                         role="heading"
-                        aria-level={3}
+                        aria-level={2}
                         tabIndex={-1}
                         className={styles.letterHeading}
                       >

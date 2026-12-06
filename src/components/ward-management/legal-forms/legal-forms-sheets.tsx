@@ -144,7 +144,7 @@ export function RequirementsSheet({
           )}
           <h4 className={styles.sectionHead}>Due time</h4>
           <p className={styles.note} data-testid="ward-legal-requirements-due">
-            Only the due time recorded from the form is shown.
+            Only the end time recorded from the form is shown.
           </p>
         </section>
       </div>

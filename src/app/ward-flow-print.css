@@ -571,7 +571,8 @@
 
 @page shared-clinical-output {
   @bottom-left {
-    content: "BedChart · synthetic prototype · not a medical record";
+    /* Kept equal to PRINT_PAGE_FOOT_NOT_A_RECORD in ward-print-marks.ts; tests/ward-print-page-foot.test.ts checks it. */
+    content: "Synthetic prototype. Synthetic data, not a medical record";
     font: 7pt / 1 sans-serif;
     color: var(--wf-print-muted);
   }
@@ -979,5 +980,32 @@
   /* A person is never split over two pages. */
   [data-testid="ward-patient-search-results-console"] [data-census-print-group] tbody tr {
     break-inside: avoid;
+  }
+}
+
+/* ----- Page breaks (admin audit, 1 Dec 2026): no row, card or sign-off splits across printed pages -----
+   `break-inside` is the current rule; `page-break-inside` is the older name some print engines still
+   read. Print only: nothing here changes the screen. */
+@media print {
+  [data-wf-print-doc] > section,
+  [data-wf-print-doc="triage"] > section[aria-label="Signature"],
+  [data-testid="ward-discharge-board"] table tr,
+  [data-testid="ward-discharge-chase"],
+  [data-testid="ward-downtime-pack"] table tr,
+  [data-testid="ward-bed-list-print"] tr,
+  [data-testid="ward-patient-search-results-console"] [data-census-print-group] tr,
+  [data-print-scope="ed-placement"] [data-census-short-row],
+  [data-census-short-foot] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* A heading is never left alone at the foot of a page. */
+  [data-wf-print-doc] h2,
+  [data-wf-print-doc] h3,
+  [data-testid="ward-downtime-pack"] h3,
+  [data-testid="ward-bed-list-print"] h2 {
+    break-after: avoid;
+    page-break-after: avoid;
   }
 }

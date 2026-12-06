@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { frontDoorRequired } from "@/lib/front-door-pass";
+import { frontDoorRequired, safeNextPath } from "@/lib/front-door-pass";
 import { FrontDoorPage } from "@/components/ward-management/front-door/front-door-page";
 import { WardFlowSignInScreen } from "@/components/ward-flow-sign-in/ward-flow-sign-in-screen";
 
@@ -17,9 +17,17 @@ export const metadata: Metadata = {
  * neither: "a person who has not signed in has no rail to stand in and no bar to read" (owner
  * ruling, 10 September 2026). The card is the front door's own (see `ward-flow-sign-in-screen.tsx`).
  */
-export default function WardFlowSignInPage() {
+export default async function WardFlowSignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  // D3: a deep link returns to its page after sign-in. `safeNextPath` allows only a same-origin
+  // relative /bedchart path, so the value can never become an open redirect.
+  const { next } = await searchParams;
+  const target = safeNextPath(typeof next === "string" ? next : null);
   if (frontDoorRequired() && process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED !== "true") {
-    return <FrontDoorPage next="/bedchart" mode="demo-code" tv={false} />;
+    return <FrontDoorPage next={target} mode="demo-code" tv={false} />;
   }
-  return <WardFlowSignInScreen />;
+  return <WardFlowSignInScreen next={target} />;
 }
