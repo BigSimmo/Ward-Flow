@@ -65,6 +65,7 @@ import { HistoryFoldProvider } from "./folded-history-context";
 import { HistoryCutShortNote } from "./history-cut-short-note";
 import { allClinicalValuesSigned } from "@/components/ward-management/ward-clinical-values";
 import { useReferralDecisionUndo } from "./use-referral-decision-undo";
+import { ACCEPT_SECOND_TAP_GUARD_MS } from "./use-referral-match-state";
 import { WardOffersTable } from "./ward-offers-table";
 import redesign from "./referral-page.module.css";
 import { getReferralPriority, referralPriorityLabel } from "./referral-priority";
@@ -352,7 +353,11 @@ export function ReferralBoard({
   const [decidedHereId, setDecidedHereId] = useState<string>();
   const [leftNotice, setLeftNotice] = useState<string>();
 
+  // STRESS-2: a double tap on "Accept at ..." lands its second tap on the queue row that slides
+  // under the closing panel; a pick this soon after a decision is the same double tap, so ignore it.
+  const lastDecisionAtRef = useRef(Number.NEGATIVE_INFINITY);
   const handleSelect = useCallback((referralId: string) => {
+    if (Date.now() - lastDecisionAtRef.current < ACCEPT_SECOND_TAP_GUARD_MS) return;
     // Usability review, 24 Oct 2026: Safari leaves focus on <body> after a tap, so take the shared
     // opener (the last pressed control stands in) rather than the active element alone.
     triggerRef.current = rememberOpener(overlayOpener());
@@ -569,6 +574,7 @@ export function ReferralBoard({
   // them. A default "first in queue" detail used to slide to the next person, Accept showing, as
   // soon as the decided one left the queue; the next is opened only when the coordinator picks it.
   const decide = (referral: Referral) => (title: string, completion: ReturnType<WardCommandDispatch>) => {
+    lastDecisionAtRef.current = Date.now();
     setSelectedReferralId(referral.id);
     setDecidedHereId(referral.id);
     watchDecision(referral.id, `${title} · ${nameOf(referral)}`, completion);

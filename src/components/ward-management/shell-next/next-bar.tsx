@@ -1110,6 +1110,9 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the row click is a pointer shortcut, and its own button is the keyboard route */}
       <div
         className={styles.title}
+        // NAV-3: where a closed sheet hands focus when its opener has gone (the desktop has no phone Menu button).
+        tabIndex={-1}
+        data-wf-focus-fallback=""
         onClick={
           isPhone
             ? (event) => {

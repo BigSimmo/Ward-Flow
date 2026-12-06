@@ -6,6 +6,7 @@
 // Menu entry, the Service selector with its sheet, the drawer buttons and the primary action.
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
+import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, Bell, Plus, Check, ChevronDown, Menu as MenuIcon, RotateCcwClock, Wrench } from "lucide-react";
 import { useCallback, useState, type KeyboardEvent, type RefObject } from "react";
@@ -452,6 +453,8 @@ export function WardBarDrawerTriggers({
 
 // The New menu (built 7 Nov 2026) loads on first use, so a phone's first load does not carry it.
 const loadNewMenu = () => import("@/components/ward-management/shell-next/next-new-menu");
+// STRESS-5: fetched once the page is idle (unless Data Saver), so New still opens its menu offline.
+preloadWhenIdle(loadNewMenu);
 const NewMenu = dynamic(
   withLoadRetry(() => loadNewMenu().then((module) => module.NewMenu)),
   { ssr: false },
