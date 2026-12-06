@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Button, cx } from "@/components/wf";
 import {
   DELAYED_DISCHARGE_REASONS,
@@ -54,6 +54,11 @@ export function WhyNotLeavingPicker({
   // Josh, 6 Dec 2026: a clinically ready stay is never saved without a delay reason, so a word or
   // Clear that would leave none asks for one instead of keeping the old reason silently.
   const [asking, setAsking] = useState(false);
+  const askRef = useRef<HTMLDivElement>(null);
+  // The question comes in below a long list of words: bring it into view when a pick raises it.
+  useEffect(() => {
+    if (asking) askRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [asking]);
   const can = { barrier: Boolean(onSetBarrier && admission), blocker: Boolean(blockerSave.submit) };
   if (!open || (!can.barrier && !can.blocker)) return blockerSave.status;
   const answer = whyNotLeavingAnswer(stored);
@@ -116,7 +121,11 @@ export function WhyNotLeavingPicker({
         testId="ward-why-not-leaving-choice"
       />
       {asksReason ? (
-        <>
+        <div
+          ref={askRef}
+          className={cx(styles.editor, styles.editorStack, styles.editorFlush)}
+          data-testid="ward-why-not-leaving-ask-block"
+        >
           <span className={styles.choiceLabel} data-testid="ward-why-not-leaving-ask">
             They&apos;re clinically ready. What is holding them up?
           </span>
@@ -127,7 +136,7 @@ export function WhyNotLeavingPicker({
             onChange={apply}
             testId="ward-why-not-leaving-delay-choice"
           />
-        </>
+        </div>
       ) : null}
       {answer.length > 0 ? (
         <Button variant="ghost" size="sm" className={styles.quiet} aria-disabled={busy} onClick={() => apply(null)}>
