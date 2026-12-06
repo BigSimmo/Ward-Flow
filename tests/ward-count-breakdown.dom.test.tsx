@@ -57,7 +57,7 @@ describe("count breakdown", () => {
         3 beds ready
       </CountBreakdown>,
     );
-    expect(screen.getByRole("link", { name: "3 beds ready" })).toHaveAttribute("href", "/bedchart/ward/u-1");
+    expect(screen.getByRole("link", { name: "3 beds ready, opens Synthetic ward" })).toHaveAttribute("href", "/bedchart/ward/u-1");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 

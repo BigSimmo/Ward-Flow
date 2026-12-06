@@ -13,9 +13,9 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { Popover, StateLine, useIsPhone } from "@/components/wf";
+import { Popover, SrOnly, StateLine, useIsPhone } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 
 import { breakdownTotal, type BreakdownKind, type BreakdownRow, type BreakdownScope } from "./count-breakdown-model";
@@ -79,9 +79,13 @@ export function CountBreakdown({
   const title = kind === "beds" ? `Where the ${value} ${noun} are` : `Who is in ${value} ${noun}`;
   // D12 (friction challenge): beds that are all in one place need no list to say where; the figure
   // links straight to that place. Only a bed count whose one row holds the whole figure and opens.
-  const only = kind === "beds" ? rows() : [];
+  // Memoised on what the figure is counted from (the figure, the minute), not on the caller's inline
+  // `rows` function, which is new on every render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const only = useMemo(() => (kind === "beds" ? rows() : []), [kind, value, countedAt]);
   const single =
     only.length === 1 && only[0]!.href !== undefined && breakdownTotal(only) === value ? only[0] : undefined;
+  const whereId = useId();
 
   if (single?.href) {
     return (
@@ -89,11 +93,12 @@ export function CountBreakdown({
         href={single.href}
         className={className}
         id={id}
-        aria-labelledby={labelledBy}
+        aria-labelledby={labelledBy ? `${labelledBy} ${whereId}` : undefined}
         data-testid={testId}
         data-count-breakdown=""
       >
         {children}
+        <SrOnly id={whereId}>{`, opens ${single.label}`}</SrOnly>
       </Link>
     );
   }
