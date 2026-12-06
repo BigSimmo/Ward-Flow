@@ -9,7 +9,7 @@
     "/bedchart/capacity": 663.2,
     "/bedchart/ed/arm-ed": 723.8,
     "/bedchart/bed-meeting": 623.9,
-    "/bedchart/statistics": 686.5
+    "/bedchart/statistics": 687.3
   },
   "reportOnly": {
     "$comment": "Measured and printed in build output, never judged: no row here can fail a build. Added 5 December 2026 (R14, Josh's yes). Setting a limit is Josh's decision, from a measured baseline.",

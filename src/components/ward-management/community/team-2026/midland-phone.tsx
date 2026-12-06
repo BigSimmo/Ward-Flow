@@ -302,7 +302,13 @@ function CaseloadSection() {
         <label className={p.field}>
           <Search size={16} aria-hidden="true" />
           <SrOnly>Find a client</SrOnly>
-          <input type="search" placeholder="Find a client" value={find} onChange={(e) => setFind(e.target.value)} />
+          <input
+            type="search"
+            autoComplete="off"
+            placeholder="Find a client"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+          />
         </label>
         <label className={p.field}>
           <SrOnly>Case manager</SrOnly>

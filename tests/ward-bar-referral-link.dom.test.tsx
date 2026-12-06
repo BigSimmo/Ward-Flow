@@ -58,12 +58,13 @@ afterEach(() => {
 
 describe("a link to the referral route opens the slide-out in place", () => {
   it.each(["indexed", "legacy"])(
-    "allows retrying a %s drawer history close after another dirty form cancels",
+    "closes a %s drawer in one tap over another dirty form, which stays, and a later Back off the page still asks (X loop, 7 Dec 2026)",
     async (entry) => {
       renderBarWith(<DirtyPage />);
       fireEvent.click(screen.getByTestId("ward-bar-tools-trigger"));
       const tools = await screen.findByRole("dialog", { name: "Tools" });
-      const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+      // A compensating step lands at once, so no suppressed popstate is left for later tests.
       const go = vi.spyOn(window.history, "go").mockImplementation(() => {
         fireEvent.popState(window, { state: window.history.state });
       });
@@ -78,17 +79,16 @@ describe("a link to the referral route opens the slide-out in place", () => {
       try {
         fireEvent.click(within(tools).getByRole("button", { name: /^Close$/ }));
         expect(back).toHaveBeenCalledTimes(1);
-        expect(confirm).toHaveBeenCalledTimes(1);
-        expect(confirm).toHaveBeenLastCalledWith("Keep the other form open?");
-        if (entry === "indexed") expect(go).toHaveBeenCalledWith(1);
-        else expect(go).not.toHaveBeenCalled();
-        expect(tools).toBeInTheDocument();
-        expect(document.documentElement.style.overflowY).toBe("hidden");
-
-        fireEvent.click(within(tools).getByRole("button", { name: /^Close$/ }));
-        expect(back).toHaveBeenCalledTimes(2);
-        expect(confirm).toHaveBeenCalledTimes(2);
+        // The drawer's Back stays on this page: the other form is not asked about and does not undo it.
+        expect(confirm).not.toHaveBeenCalled();
+        expect(go).not.toHaveBeenCalled();
         await waitFor(() => expect(screen.queryByRole("dialog", { name: "Tools" })).toBeNull());
+        if (entry === "indexed") {
+          // The approval was used up: a real Back off the page still asks for the dirty form.
+          const index = window.history.state.__wfHistoryIndex as number;
+          fireEvent.popState(window, { state: { ...window.history.state, __wfHistoryIndex: index - 1 } });
+          expect(confirm).toHaveBeenCalledTimes(1);
+        }
       } finally {
         back.mockRestore();
         go.mockRestore();

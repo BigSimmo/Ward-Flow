@@ -224,6 +224,7 @@ export function MidlandTop({
   const findField = find ? (
     <TextInput
       type="search"
+      autoComplete="off"
       icon={Search}
       boxClassName={cx(ward.findBox, top.find)}
       aria-label="Find a client or clinician"
