@@ -214,7 +214,7 @@ const MODEL_CONSTANT_PROVENANCE: Record<string, string> = {
     "Not a Mental Health Act figure. Owner decision D-366 (Josh, 5 December 2026, " +
     "docs/ward-flow/decisions.md): an on-leave count says how many are overnight once. The only " +
     "number is 0, meaning none are overnight, so no note shows; no timeframe, threshold or interval. " +
-    "Leave has no maximum length (D-365, Mental Health Act 2014 s105 and s106).",
+    "Leave has no maximum length (D-365).",
   ATS_CATEGORIES:
     "Owner decision D-32, Josh, 6 October 2026, docs/ward-flow/decisions.md: display recorded " +
     "ATS Triage Categories 1–5. These are referring-clinician supplied labels, never statutory " +
