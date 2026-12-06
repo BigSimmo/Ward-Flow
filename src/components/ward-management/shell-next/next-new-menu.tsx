@@ -28,6 +28,7 @@ import {
   type NewChoice,
   type NewMenuKind,
 } from "./next-new-choices";
+import { swallowClickAfterPress } from "@/components/wf/swallow-click";
 import { NEW_MENU_ID } from "./next-new-menu-id";
 import styles from "./next-new-menu.module.css";
 
@@ -162,6 +163,8 @@ function ChoiceMenu({
       // A press on the trigger toggles it closed through the shell, so it is left to that.
       if (panel.current?.contains(target) || trigger?.contains(target)) return;
       onClose(false);
+      // NAV-2: the press only dismisses; its click must not also activate what is underneath.
+      swallowClickAfterPress(event);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);

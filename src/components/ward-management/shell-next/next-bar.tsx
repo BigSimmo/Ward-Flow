@@ -19,6 +19,7 @@ import {
 } from "react";
 
 import { Sheet } from "@/components/wf/sheet";
+import { swallowClickAfterPress } from "@/components/wf/swallow-click";
 import { canRestoreFocusTo, hasOpenSheet, isTopmostSheet, popSheet, pushSheet } from "@/components/wf/sheet-focus";
 import { publishLiveClock, useIsPhone, useWfBandActive, cycleTabWithin, focusIsLost } from "@/components/wf";
 import { formatInstant } from "@/components/ward-management/ward-clock";
@@ -930,6 +931,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       // The phone service sheet's scrim closes it on its own click, so the tap never reaches the page.
       if (target instanceof Element && target.closest("[data-ward-service-scrim]")) return;
       closePopover(activePanel, false);
+      swallowClickAfterPress(event);
     }
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);

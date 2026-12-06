@@ -159,6 +159,12 @@
   min-width: 0;
 }
 
+/* NAV-3: the title takes focus only by script (a closed sheet's fallback, tabIndex -1), so it is no
+ * keyboard stop and needs no ring. Its own buttons keep theirs. */
+.title:focus {
+  outline: none;
+}
+
 /* The Prototype pill's place (ward-shared-access.tsx). The phone's lean bar has no room for it. */
 .dataMode {
   display: inline-flex;

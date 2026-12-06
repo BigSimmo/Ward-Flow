@@ -357,7 +357,6 @@ export function ReferralBoard({
   // under the closing panel; a pick this soon after a decision is the same double tap, so ignore it.
   const lastDecisionAtRef = useRef(Number.NEGATIVE_INFINITY);
   const handleSelect = useCallback((referralId: string) => {
-    if (Date.now() - lastDecisionAtRef.current < ACCEPT_SECOND_TAP_GUARD_MS) return;
     // Usability review, 24 Oct 2026: Safari leaves focus on <body> after a tap, so take the shared
     // opener (the last pressed control stands in) rather than the active element alone.
     triggerRef.current = rememberOpener(overlayOpener());
@@ -365,6 +364,14 @@ export function ReferralBoard({
     setSelectedReferralId(referralId);
     setInspectorTab("place");
   }, []);
+  // Only a pointer pick on a queue row is held back; the keyboard, next-overdue and next-waiting steps still select.
+  const handleRowPick = useCallback(
+    (referralId: string) => {
+      if (Date.now() - lastDecisionAtRef.current < ACCEPT_SECOND_TAP_GUARD_MS) return;
+      handleSelect(referralId);
+    },
+    [handleSelect],
+  );
   const closeDetail = useCallback(() => {
     // `null`, not `undefined`: a closed detail stays closed rather than falling back to the default.
     setSelectedReferralId(null);
@@ -1174,7 +1181,7 @@ export function ReferralBoard({
                         type="button"
                         className={a.rowSelect}
                         key={referral.id}
-                        onClick={() => handleSelect(referral.id)}
+                        onClick={() => handleRowPick(referral.id)}
                       >
                         {resolveSubjectPatient(referral, resolverState).umrn}
                       </button>
@@ -1194,7 +1201,7 @@ export function ReferralBoard({
                     filterMiss={phoneFiltered}
                     now={now}
                     selectedId={selectedReferralId}
-                    onSelect={handleSelect}
+                    onSelect={handleRowPick}
                     units={units}
                     movements={movements}
                     patients={patients}
@@ -1233,7 +1240,7 @@ export function ReferralBoard({
                     patients={patients}
                     now={now}
                     selectedId={selectedReferralId}
-                    onSelect={handleSelect}
+                    onSelect={handleRowPick}
                     undoRole={readOnly ? undefined : routeRole}
                     onPull={!readOnly && routeRole === "coordinator" ? setPulling : undefined}
                   />
