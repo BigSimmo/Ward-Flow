@@ -1166,7 +1166,6 @@ function TeamComparison({
         />
         <TextInput
           type="search"
-          autoComplete="off"
           icon={Search}
           boxClassName={styles.search}
           aria-label="Search Team comparison"
