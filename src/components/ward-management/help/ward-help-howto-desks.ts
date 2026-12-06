@@ -247,6 +247,11 @@ export const DESK_JOBS: readonly HowTo[] = [
         body: "Greyed until a file is chosen. The form then shows as added, with the time.",
       },
       {
+        target: { sel: '[data-testid^="ward-officer-record-sighted-"]' },
+        title: "Record sighted",
+        body: "On the order row once the order is uploaded. Opens Record order sighted: type Your name or initials, then press Record sighted. The desk and time come from the record.",
+      },
+      {
         target: { sel: '[data-testid^="ward-officer-inspect-form-"]' },
         title: "Inspect form",
         body: "Opens Paperwork checks for this job.",
@@ -365,68 +370,38 @@ export const DESK_JOBS: readonly HowTo[] = [
     id: "statistics-compare",
     topic: "Handover and reports",
     title: "Compare wards in the statistics",
-    keywords: "compare wards side by side pin network statistics figures",
+    keywords: "compare wards eds services teams side by side browse scope picker network statistics figures",
     answer:
-      "Open Statistics, then Compare. On a computer, choose a measure for the ward and ED charts, and Pin a ward to set up to three beside the network. On a phone, choose Wards or EDs and a measure, then Compare two wards. Every figure is from synthetic records.",
+      "Open Statistics. On Network, the Browse card lists Wards, EDs, Services and Teams: choose one and sort or highlight to compare them. To look at one place, use the scope picker beside Share. Every figure is from synthetic records.",
     desks: ["executive", "coordinator"],
     go: "statistics",
     showMe: [
-      { target: statisticsView("Compare"), title: "Compare", body: "In the statistics bar." },
       {
-        device: "desk",
-        target: { sel: '[data-testid="statistics-compare-ward-chart"]' },
-        title: "Ward comparison",
-        body: "Each ward against the mean of wards. Choose the measure, Graph or Table, and filter by name or group.",
+        target: { sel: '[data-testid="ward-statistics-scope"]' },
+        title: "Scope picker",
+        body: "Beside Share. Choose the whole network, a service, a ward, an ED or a community team.",
+      },
+      {
+        target: { sel: '[data-testid="ward-statistics-browse"]' },
+        title: "Browse card",
+        body: "On Network. Find any ward, ED, service or team and open its own figures.",
+      },
+      {
+        target: { sel: '[data-testid="ward-statistics-browse"] [role="radiogroup"][aria-label="Browse"]' },
+        title: "Wards, EDs, Services or Teams",
+        body: "Choose which list to read. A desk sees only the lists it may open.",
       },
       {
         device: "desk",
-        target: { sel: '[data-testid="statistics-compare-ed-chart"]' },
-        title: "ED comparison",
-        body: "Each ED on the measure you choose, against the mean of EDs.",
+        target: { sel: '[data-testid="ward-statistics-wards-table-card"]' },
+        title: "Every ward",
+        body: "Beds in use, occupied and ready for each ward. Group by service or one list, and highlight wards with a state such as a held-up discharge.",
       },
       {
         device: "desk",
-        target: { sel: '[data-testid="ward-statistics-compare-pinned"]' },
-        title: "Pin a ward",
-        body: "Up to three pinned wards sit beside the network.",
-      },
-      {
-        device: "desk",
-        target: { sel: '[data-testid="ward-statistics-compare-pinned"] button', text: "Pin a ward" },
-        title: "Choose the ward",
-        body: "Opens the ward list. Unpin or Clear takes wards off again.",
-      },
-      {
-        device: "phone",
-        target: { sel: '[data-testid="ward-statistics-compare-phone"] [role="radiogroup"][aria-label="Compare"]' },
-        title: "Wards or EDs",
-        body: "Choose what to compare.",
-      },
-      {
-        device: "phone",
-        target: {
-          sel: '[data-testid="ward-statistics-compare-phone"] :is([aria-label="Ward measure"], [aria-label="Department measure"])',
-        },
-        title: "Choose a measure",
-        body: "One measure at a time.",
-      },
-      {
-        device: "phone",
-        target: { sel: '[data-testid="ward-statistics-compare-phone-chart"]' },
-        title: "The bars",
-        body: "Highest first, against the network mean.",
-      },
-      {
-        device: "phone",
-        target: { sel: '[data-testid="ward-statistics-compare-phone-pinned"]' },
-        title: "Compare two wards",
-        body: "Opens two wards side by side, each measure against the network mean of wards.",
-      },
-      {
-        device: "phone",
-        target: { sel: '[data-testid="ward-statistics-compare-pair"]' },
-        title: "Ward A and Ward B",
-        body: "Choose the two wards. The choice stays when the sheet closes.",
+        target: { sel: '[data-testid="ward-statistics-wards-mean-stay"]' },
+        title: "Stay so far",
+        body: "Average days so far for people in a bed now, for the wards with the longest.",
       },
     ],
   },
@@ -436,11 +411,11 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Read the weekly report",
     keywords: "weekly report week pilot measures operations print summary",
     answer:
-      "Open Statistics, then Weekly. Choose the week, then read Pilot measures (the four agreed measures; the two counted outside BedChart say so), Where the time goes, Supporting figures and the pressure figures (in the band on a computer, Pressure this week on a phone). How this is counted explains each one. Print prints the report.",
+      "Open Statistics, then Weekly. Choose the week, then read Pilot measures (the four agreed measures; the two counted outside BedChart say so), Where the time goes, Supporting figures and the pressure figures (in the band on a computer, Pressure this week on a phone). How this is counted explains each one. Print prints it.",
     desks: ["executive", "coordinator"],
     go: "statistics",
     showMe: [
-      { target: statisticsView("Weekly"), title: "Weekly", body: "The last view in the statistics bar." },
+      { target: statisticsView("Weekly"), title: "Weekly", body: "The second tab, beside Network." },
       {
         target: [
           { sel: '[data-testid="ward-weekly-week"]' },
@@ -625,9 +600,13 @@ export const DESK_JOBS: readonly HowTo[] = [
       },
       {
         device: "desk",
-        target: { sel: '[role="radiogroup"][aria-label="Show in the review list"]' },
-        title: "Show in the review list",
-        body: "All, Overrides, Steps not saved, or Record access. Every row stays; the others dim.",
+        target: [
+          { sel: '[aria-label="Filter event category"]' },
+          { sel: '[aria-label="Filter event outcome"]' },
+          { sel: '[aria-label="Filter review state"]' },
+        ],
+        title: "Filter the events",
+        body: "Three filters narrow the list by category, outcome and review state (Unreviewed, Reviewed or Follow-up required). Choosing one clears the selected event.",
       },
       {
         target: [
@@ -1209,9 +1188,9 @@ export const DESK_JOBS: readonly HowTo[] = [
     id: "ed-outcome",
     topic: "Beds and referrals",
     title: "Record the ED outcome",
-    keywords: "outcome discharge home community follow up end bed search no longer needs bed ed",
+    keywords: "outcome discharge home community follow up end bed search no longer needs bed ed transfer",
     answer:
-      "Open the patient's actions and choose Record outcome: For discharge or For community follow-up. Each asks again, naming the person. It ends the bed search. The patient stays on the board until Left the department is recorded.",
+      "Open the patient's actions, choose Record outcome, then pick one: For discharge, For community follow-up, Admitted to a medical bed, Transferred to another hospital, Left before being seen or Died. It ends the bed search: ward requests are withdrawn, a pulled bed is released, uncollected transport is cancelled.",
     desks: ["ed"],
     acts: ["RECORD_ED_OUTCOME"],
     go: "home",

@@ -13,10 +13,11 @@ Each ward's confirmed beds, what is ready, pulled or closed, and when it was las
 5. Overview and Wards. Overview shows the figures and Wards each ward's beds.
 6. Planned admissions. Admissions booked ahead, on the Planned tab. Press Record arrival when the person reaches the ward.
 7. Highlight wards. Has ready and Count old highlight wards on the map. Every ward stays.
-8. Find a bed. Opens the bed finder to see which wards have a bed ready of the kind needed. A person always chooses.
-9. Every ward. Each ward's beds, ready and being made ready, one square a bed. Choose a ward to open its panel.
-10. Held up. Discharges due by tomorrow that are held up, with what is holding each one.
-11. Expected from recorded dates. Tomorrow's spare and short beds by bed type, from the discharge dates wards recorded. Open shows the detail.
+8. Filter and switch view. Age, Bed and Gender narrow the map; Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.
+9. Find a bed. Opens the bed finder to see which wards have a bed ready of the kind needed. A person always chooses.
+10. Every ward. Each ward's beds, ready and being made ready, one square a bed. Choose a ward to open its panel.
+11. Held up. Discharges due by tomorrow that are held up, with what is holding each one.
+12. Expected from recorded dates. Tomorrow's spare and short beds by bed type, from the discharge dates wards recorded. Open shows the detail.
 
 ## On a phone
 

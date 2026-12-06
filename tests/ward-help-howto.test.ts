@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { looksLikeHelpQuestion } from "@/components/ward-management/help/ward-help-events";
 import { HOW_TOS, askHelp, closestHowTos, questionWords } from "@/components/ward-management/help/ward-help-howto";
+import { fullTourSteps } from "@/components/ward-management/help/ward-tour-more-steps";
+import type { TourDevice, TourRole, TourTarget } from "@/components/ward-management/help/ward-tour-steps";
 import { CHROME_ROLE_LABELS } from "@/components/ward-management/ward-chrome-role";
 
 /**
@@ -17,12 +19,51 @@ function sourceText(dir: string): string {
     .map((name) => {
       const path = join(dir, name);
       if (statSync(path).isDirectory()) return sourceText(path);
-      return /\.(tsx?|mts)$/.test(name) && !path.includes("ward-help-howto") ? readFileSync(path, "utf8") : "";
+      // The Help files name the targets, so they cannot be the proof that a target exists.
+      return /\.(tsx?|mts)$/.test(name) && !path.includes("/ward-management/help/") ? readFileSync(path, "utf8") : "";
     })
     .join("\n");
 }
 
 const SOURCE = sourceText(join(process.cwd(), "src"));
+const quoted = (value: string) => ['"', "'", "`"].some((quote) => SOURCE.includes(`${quote}${value}${quote}`));
+/** A value a source string starts with, such as a test id built as `name-${id}`. */
+const startsAString = (value: string) => ['"', "'", "`"].some((quote) => SOURCE.includes(`${quote}${value}`));
+/**
+ * A test id built from a template counts by a real template start: the whole text up to its last
+ * dash, or an earlier dash when the rest ("ed-waits" in `agenda-${id}`) is itself a string in src.
+ */
+const templated = (value: string) =>
+  [...value.matchAll(/-/g)].some((dash) => {
+    const at = dash.index ?? 0;
+    return (
+      SOURCE.includes(`${value.slice(0, at + 1)}\${`) && (!value.includes("-", at + 1) || quoted(value.slice(at + 1)))
+    );
+  });
+
+/** What a Show me or tour target names that no screen in src still carries. */
+function deadTargets(targets: readonly TourTarget[]): string[] {
+  const dead: string[] = [];
+  for (const target of targets) {
+    for (const [, attribute, prefix, value] of target.sel.matchAll(
+      /\[(data-testid|data-setting|aria-label)(\^?)="([^"]+)"\]/g,
+    )) {
+      const found =
+        attribute === "data-setting"
+          ? SOURCE.includes(`setting="${value}"`) || SOURCE.includes(`setting: "${value}"`)
+          : prefix
+            ? // A start such as "ward-x-" is met by "ward-x-..." strings, "ward-x-${id}" or a prefix prop "ward-x".
+              startsAString(value) ||
+              SOURCE.includes(`${value}\${`) ||
+              quoted(value.replace(/-$/, "")) ||
+              templated(value.replace(/-$/, ""))
+            : quoted(value) || templated(value) || (attribute === "aria-label" && SOURCE.includes(`${value}\${`));
+      if (!found) dead.push(`${attribute}${prefix}="${value}"`);
+    }
+    if (target.text && !SOURCE.toLowerCase().includes(target.text.toLowerCase())) dead.push(`text "${target.text}"`);
+  }
+  return dead;
+}
 const first = (query: string, role: Parameters<typeof askHelp>[1] = "coordinator") => askHelp(query, role)[0]?.howTo.id;
 
 describe("how-to list", () => {
@@ -41,22 +82,28 @@ describe("how-to list", () => {
     expect(HOW_TOS.filter((howTo) => !howTo.showMe?.length).map((howTo) => howTo.id)).toHaveLength(3);
   });
 
-  it("points every Show me step at a test id or setting the screens still carry", () => {
+  it("points every Show me step at a test id, label, setting or button the screens still carry", () => {
+    const dead: string[] = [];
     for (const howTo of HOW_TOS) {
       for (const step of howTo.showMe ?? []) {
         const targets = step.target === undefined ? [] : Array.isArray(step.target) ? step.target : [step.target];
-        for (const [, attribute, , value] of targets.flatMap((each) => [
-          ...each.sel.matchAll(/\[(data-testid|data-setting)(\^?)="([^"]+)"\]/g),
-        ])) {
-          const written = attribute === "data-setting" ? `setting="${value}"` : value;
-          // A test id built from a template ("movements-group-toggle-${id}") counts by its fixed start.
-          const templated = [...value.matchAll(/-/g)].some((dash) =>
-            SOURCE.includes(`${value.slice(0, (dash.index ?? 0) + 1)}\${`),
-          );
-          expect(SOURCE.includes(written) || templated, `${howTo.id}: ${value}`).toBe(true);
+        for (const problem of deadTargets(targets as readonly TourTarget[])) dead.push(`${howTo.id}: ${problem}`);
+      }
+    }
+    expect(dead).toEqual([]);
+  });
+
+  it("points every tour step at a test id, label, setting or button the screens still carry", () => {
+    const facts = { place: "Ward A", placeName: "Ward A" };
+    const dead = new Set<string>();
+    for (const role of [...Object.keys(CHROME_ROLE_LABELS), "admin"] as TourRole[]) {
+      for (const device of ["desk", "phone"] as TourDevice[]) {
+        for (const step of fullTourSteps(role, device, facts)) {
+          for (const problem of deadTargets(step.target ? [step.target] : [])) dead.add(`${step.id}: ${problem}`);
         }
       }
     }
+    expect([...dead]).toEqual([]);
   });
 
   it("never describes ranking, suggesting or placing for a person", () => {

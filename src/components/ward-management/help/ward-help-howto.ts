@@ -119,7 +119,7 @@ const JOBS: readonly HowTo[] = [
     title: "Pull the bed for a patient",
     keywords: "reserve keep book bed accepted placement",
     answer:
-      "Once a ward accepts, open the movement and press Pull the bed on its Bed step. In Destination and placement, check the receiving ward, choose an observation level if asked, then press Pull the bed. The bed is kept within the pull time limit. A person always chooses the bed; nothing is placed automatically.",
+      "Once a ward accepts, open the movement and press Pull the bed on its Bed step. In Destination and placement, check the receiving ward, choose an observation level if asked, then press Pull the bed. The bed can be kept within the pull time limit. A person always chooses the bed; nothing is placed automatically.",
     desks: ["coordinator"],
     acts: ["PULL_PATIENT"],
     go: "movements",
@@ -280,7 +280,7 @@ const JOBS: readonly HowTo[] = [
     title: "Ask more wards",
     keywords: "send another ward more destinations parallel enquiry",
     answer:
-      "Open the referral. Wards asked shows each ward and its answer. Press Ask more wards, search or tick the wards, then press Ask. Wards are listed A to Z and never ranked, and only a ward that fits can be ticked. How many may wait at once is set by Wards asked at once in Settings.",
+      "When the first ward is full, open the referral, press Ask more wards, tick the wards and press Ask. A ward under Fits, no bed now can be ticked; Needs a recorded reason only when none fits, and it needs a reason. If every ward declines, use Record escalation.",
     desks: ["coordinator"],
     acts: ["REFER_TO_UNITS"],
     go: "referrals",
@@ -306,7 +306,7 @@ const JOBS: readonly HowTo[] = [
       {
         target: [{ sel: '[data-testid="ward-referral-ask-list"] input' }, tid("ward-referral-ask-list")],
         title: "Search and tick the wards",
-        body: "Type a ward or hospital, then tick each ward to ask. They are listed A to Z, and only a ward that fits can be ticked.",
+        body: "Type a ward or hospital, then tick each ward to ask. A ward under Fits, no bed now can be ticked. Needs a recorded reason can be ticked only when no ward fits, and needs a reason.",
       },
       {
         target: [tid("ward-referral-ask-submit"), tid("ward-referral-ask-cancel")],
@@ -465,7 +465,7 @@ const JOBS: readonly HowTo[] = [
     id: "cancel-transport-ed",
     topic: "Transport",
     title: "Cancel transport",
-    keywords: "stop ambulance unbook transfer orphaned no bed pulled",
+    keywords: "stop ambulance unbook transfer orphaned pulled",
     answer:
       "On Movements, open a referral your ED sent. Under Transport booked with no bed pulled, choose a reason, then press Cancel the transport job. This control handles orphaned jobs only; ask the coordinator about ordinary bookings. No cancellation is possible after collection.",
     desks: ["ed"],
@@ -494,7 +494,7 @@ const JOBS: readonly HowTo[] = [
     id: "cancel-transport-ward",
     topic: "Transport",
     title: "Cancel transport",
-    keywords: "stop ambulance unbook transfer orphaned no bed pulled sending ward booker",
+    keywords: "stop ambulance unbook transfer orphaned pulled sending ward booker",
     answer:
       "On Movements, open the movement. Under Transport booked with no bed pulled, choose a reason, then Cancel the transport job. Only the sending ward recorded as booker may cancel; receiving the patient is not enough. Ask the coordinator about ordinary bookings. No cancellation is possible after collection.",
     desks: ["ward"],
@@ -908,8 +908,8 @@ const JOBS: readonly HowTo[] = [
     title: "See which wards have a bed that fits",
     keywords: "find bed vacancy availability free beds",
     answer:
-      "Use Find a bed in the side menu (the bar at the foot on a phone). Choose the Age group, Bed, Ward for and Legal status, then read the ready beds by ward. They are listed in a fixed order; the app never picks one. A referral still asks the ward.",
-    desks: ["ed"],
+      "Use Find a bed in the side menu. Choose the Age group, Bed, Ward for and Legal status, then read the ready beds by ward, in a fixed order. A full ward can still be referred to; it can accept and wait. A referral still asks the ward.",
+    desks: ["ed", "coordinator", "bed_manager"],
     showMe: [
       {
         target: [
@@ -953,7 +953,39 @@ const JOBS: readonly HowTo[] = [
           tid("ward-bed-finder-summary"),
         ],
         title: "Ready beds by ward",
-        body: "In a fixed order, never ranked. To ask a ward, send a New referral; the ward answers.",
+        body: "In a fixed order, never ranked. A full ward can still be referred to. To ask a ward, send a New referral; the ward answers.",
+      },
+    ],
+  },
+  {
+    id: "refer-full-ward",
+    topic: "Beds and referrals",
+    title: "Refer to a ward with no free bed",
+    keywords: "full ward no bed waiting list waitlist wait for a bed accept and wait no beds",
+    answer:
+      "Open the patient, press New referral and choose the ward; a ward at capacity shows as Fits, no bed now. Go to Review and send, then Confirm and send. The ward can accept and wait, and you then see On waiting list. Do not wait for a bed before referring.",
+    desks: ["ed", "ward", "community", "coordinator"],
+    acts: ["RAISE_REFERRAL"],
+    go: "home",
+    showMe: [
+      {
+        target: { sel: '[data-testid="ward-ed-raise-referral-toggle"], [data-testid^="ward-ed-patient-"]' },
+        title: "New referral",
+        body: "Open the patient, then press New referral.",
+      },
+      {
+        target: tidStart("ward-referral-refer-to-"),
+        title: "Refer to",
+        body: "Choose the ward. A ward with no bed now is still listed as Fits, no bed now.",
+      },
+      {
+        target: [
+          tid("ward-referral-send-locked"),
+          tid("ward-referral-send-early"),
+          tid("ward-referral-phone-continue"),
+        ],
+        title: "Review and send",
+        body: "Go through to Review and send, then press Confirm and send. No bed now does not stop it.",
       },
     ],
   },

@@ -52,10 +52,11 @@ const CAPACITY = { ...SCREEN_HELP.capacity, id: "capacity" };
  */
 const PAGE_WALK_PATHS: Readonly<Record<string, string>> = {
   ward: "/bedchart/ward/fsh-adult-secure",
+  // The Bed board is the Ward page's Grid view (26 Nov 2026), so its walk round plays on the ward address.
+  board: "/bedchart/ward/fsh-adult-secure",
   "ed-board": "/bedchart/ed/fsh-ed",
   patient: "/bedchart/movements/m1",
   "add-patient": "/bedchart/people/new",
-  board: "/bedchart/board/fsh-adult-secure",
   "ward-answer": "/bedchart/ward/fsh-adult-secure/answer",
   catchments: "/bedchart/hub/catchments",
   "community-team": "/bedchart/community/armadale",
@@ -63,12 +64,8 @@ const PAGE_WALK_PATHS: Readonly<Record<string, string>> = {
   downtime: "/bedchart/reports/downtime",
   "bed-meeting-agenda": "/bedchart/bed-meeting/agenda",
   chronology: "/bedchart/reports/chronology",
-  "statistics-compare": "/bedchart/statistics/compare",
-  "statistics-services": "/bedchart/statistics/services",
-  "statistics-wards": "/bedchart/statistics/wards",
-  "statistics-eds": "/bedchart/statistics/eds",
-  "statistics-teams": "/bedchart/statistics/teams",
   "statistics-weekly": "/bedchart/statistics/weekly",
+  leave: "/bedchart/leave",
 };
 const PAGE_WALKS = Object.keys(PAGE_WALK_PATHS);
 
@@ -126,7 +123,7 @@ describe("Show me around: the walk-rounds", () => {
     for (const [screen, path] of Object.entries(PAGE_WALK_PATHS)) {
       const tour = SCREEN_TOURS.find((each) => each.around === screen);
       expect(tour, screen).toBeDefined();
-      expect(screenHelpFor(path, [])?.id, path).toBe(screen);
+      expect(screenHelpFor(path, [])?.id, path).toBe(screen === "board" ? "ward" : screen);
       expect(walkPlaysHere(tour!, path), path).toBe(true);
       expect(walkPlaysHere(tour!, "/bedchart/alerts"), screen).toBe(false);
     }

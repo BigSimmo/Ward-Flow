@@ -295,23 +295,41 @@ export const LATE_JOBS: readonly HowTo[] = [
       },
     ],
   },
+  // D-397: clinical wording, Josh to confirm at review
   {
     id: "mha-times",
     topic: "Handover and reports",
     title: "How form times and warnings work",
-    keywords: "mha legal form time expiry due calculate detention",
+    keywords:
+      "mha legal form time expiry due calculate detention limit 72 hours 1a 6a as typed early warning final warning",
     answer:
-      "Type each form time from the paper form. BedChart shows that time and warns before it, using the form warnings in Settings.",
+      "BedChart never works out a legal time limit. It shows the time you typed, as in Ends 15:42 as typed. Warnings come from Form early warning and Form final warning in Settings, for every form, such as Form 1A. Check the paper form.",
     desks: EVERY_DESK,
   },
   {
     id: "undo",
     topic: "Finding your way",
     title: "Undo something I just did",
-    keywords: "undo mistake wrong reverse back",
+    keywords: "undo mistake wrong reverse back refused cannot undo can't undo correct 5 min",
     answer:
-      "Many saves show Undo in the message at the foot of the screen, and Undo works until the time shown (up to 5 minutes). After that, change the record back yourself; the history keeps both. Undo on Arrived can reverse a recent arrival if the usual checks pass. If the person really has gone back, record that as its own step.",
+      "Press Undo straight away. A message that says Undo within 5 min stays for 5 minutes; others go after a few seconds. If it is refused, read the reason, such as transport is booked. Then correct it: step back a stage, send a referral correction, Correct receipt on a legal form, or archive a record added in error.",
     desks: EVERY_DESK,
+  },
+  {
+    id: "app-offline",
+    topic: "Finding your way",
+    title: "What to do when BedChart says you're offline",
+    keywords: "offline lost connection not saving reload retry changes waiting not confirmed yet internet",
+    answer:
+      "When the line reads You're offline, stay on the page. Changes waiting on this page send by themselves when you're back online, and are lost if you close this tab. If it says Not confirmed yet. Do not reload, press Retry first; reloading would lose the action. Tell the coordinator, who holds the downtime pack.",
+    desks: EVERY_DESK,
+    showMe: [
+      {
+        target: [tid("ward-shared-status-bar"), tid("ward-shared-reload-warning"), tid("ward-shared-recovery")],
+        title: "The status line",
+        body: "Says You're offline, or Not confirmed yet. Do not reload, with Retry beside it. It shows only when something is wrong.",
+      },
+    ],
   },
   {
     id: "downtime",

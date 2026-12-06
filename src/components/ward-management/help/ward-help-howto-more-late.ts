@@ -236,8 +236,9 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       },
       {
         target: [
-          { sel: '[data-testid="ward-movement-drawer-urgent-reason"]' },
           { sel: '[data-testid="ward-console-urgent-flag-reason"]' },
+          { sel: '[role="menuitem"]' },
+          { sel: '[data-testid="ward-movement-drawer-urgent-toggle"]' },
         ],
         title: "Why it is urgent",
         body: "Choose the reason. Flag this patient as urgent stays greyed until you do.",
@@ -599,7 +600,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Record leave, a return or absence without leave",
     keywords: "leave start leave due back return record return absent without leave awol missing",
     answer:
-      "Open the patient. On Record a change, press Start leave, choose the kind of leave and when they are expected back, then Record leave; the bed is kept. Press Record return when they are back. If they do not come back, press Mark absent, then Confirm. Undo shows straight after.",
+      "Open the patient. On Record a change, press Start leave, choose the kind of leave, when they are expected back and the Length of leave (Day leave or Overnight), then Record leave; the bed is kept. Press Record return when they are back. If they do not come back, press Mark absent, then Confirm. Undo shows straight after.",
     desks: ["ward", "coordinator"],
     acts: ["RECORD_LEAVE_BED", "END_LEAVE_BED", "RECORD_ABSENT_WITHOUT_LEAVE"],
     go: ["wards", "home"],
@@ -628,9 +629,14 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
         body: "Choose a time, or type the day and time they are expected back.",
       },
       {
+        target: { sel: '[data-testid="ward-patient-leave-span"]' },
+        title: "Length of leave",
+        body: "Choose Day leave or Overnight. Until you choose, it follows the expected back time: after midnight or a later day reads Overnight.",
+      },
+      {
         target: button("Record leave"),
         title: "Record leave",
-        body: "Waits until both are chosen. Undo shows straight after.",
+        body: "Waits until the kind of leave and the expected back time are chosen. Undo shows straight after.",
       },
       {
         target: [button("Record return"), button("Mark absent")],
@@ -1130,6 +1136,67 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
         target: { sel: '[data-testid="seclusion-end-dialog"] button', text: "Save end time" },
         title: "Save end time",
         body: "Records the end. The episode leaves In use now.",
+      },
+    ],
+  },
+  /* D-392: the sending ED or ward, and the officer, record that they sighted an uploaded transport order. */
+  {
+    id: "transport-order-sighted",
+    topic: "Transport",
+    title: "Record that the uploaded transport form was sighted",
+    keywords: "sighted sight sighting uploaded not yet sighted record sighted paper form 4a",
+    answer:
+      "Open the patient, then Transport. The order reads Uploaded <time>, not yet sighted. Press Sighted; it then reads Sighted by <desk> at <time>. Officer: in the job's Forms, press Record sighted, type Your name or initials, then Record sighted. The order check passes without it.",
+    desks: ["ed", "ward", "officer", "coordinator"],
+    acts: ["RECORD_ORDER_SIGHTED"],
+    go: ["ed", "wards", "home"],
+    showMe: [
+      {
+        target: { sel: '[data-testid="ward-patient-transport-order"]' },
+        title: "Transport order",
+        body: "Reads Uploaded <time>, not yet sighted until someone records it. It shows once an order is uploaded.",
+      },
+      {
+        target: { sel: '[data-testid="ward-patient-record-sighted"]' },
+        title: "Sighted",
+        body: "One tap for the sending ED or ward. The line then reads Sighted by <desk> at <time>.",
+      },
+      {
+        target: { sel: '[data-testid^="ward-officer-forms-pack-"]' },
+        title: "Forms pack",
+        body: "For a transport officer: open the job and choose Forms.",
+      },
+      {
+        target: { sel: '[data-testid^="ward-officer-record-sighted-"]' },
+        title: "Record sighted",
+        body: "On the order row once the order is uploaded.",
+      },
+      {
+        target: { sel: '[data-testid="ward-officer-sighted-name"]' },
+        title: "Your name or initials",
+        body: "Type it, then press Record sighted in Record order sighted. The time comes from the record.",
+      },
+    ],
+  },
+  {
+    id: "transfer-from-another-hospital",
+    topic: "Beds and referrals",
+    title: "Accept a transfer from another hospital",
+    keywords: "transfer another hospital accept greyed coordinator inbox decline interhospital",
+    answer:
+      "On the ward's referral inbox, Accept is greyed with Coordinator accepts transfers from another hospital. Phone the coordinator, who accepts it. The ward can still decline.",
+    desks: ["ward", "coordinator"],
+    go: ["referrals", "home"],
+    showMe: [
+      {
+        target: { sel: '[data-testid^="ward-referral-inbox-accept-"]' },
+        title: "Accept",
+        body: "Greyed for a transfer from another hospital, with the reason printed beside it. The coordinator accepts these.",
+      },
+      {
+        target: { sel: '[data-testid^="ward-referral-inbox-refusal-"]' },
+        title: "Why it is greyed",
+        body: "Coordinator accepts transfers from another hospital. The ward can still decline.",
       },
     ],
   },

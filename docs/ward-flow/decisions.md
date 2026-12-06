@@ -390,6 +390,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-393](#d-393-homes-phone-size-limit-may-rise-51-kb-for-the-last-audit-mock-ups-6-december-2026)                                                                              | Home phone limit +5.1 KB for the last mock-ups                                                                | Active                                           |
 | [D-394](#d-394-last-open-audit-items-ruled-one-ready-figure-keep-the-grace-park-two-security-items-build-k2k5s10-two-mock-ups-drop-two-leftovers-6-december-2026)              | Last open audit items ruled                                                                                   | Active                                           |
 | [D-395](#d-395-final-audit-check-ruled-build-the-sighted-and-delay-reason-mock-ups-delete-unused-files-mock-up-the-last-friction-items-park-four-bigger-items-6-december-2026) | Final audit check ruled                                                                                       | Active                                           |
+| [D-397](#d-397-help-audit-fixes-built-without-a-mock-up-landing-redesign-mocked-up-first-6-december-2026)                                                                      | Help audit fixes built; landing mocked up first                                                               | Active                                           |
 
 ---
 
@@ -3904,4 +3905,12 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** (1) The Sighted control for the sending ED and ward (H-31) and the delay-reason ask in "Why are they not leaving?" are approved as mocked up and built. (2) Unused files found by the 22 Nov component audit are deleted; files still in use stay. (3) The remaining friction items D3 to D19 are mocked up on one review page before any build. (4) Parked until before a pilot: a screen to set up a new hospital, its wards and beds (AF-10, 53-1); an alert on unusual access and a log of who reads the audit trail (P4); Western Australian demand and travel calibration (CX49, P8.10, P2.3i); a clash message that says what changed (B6). (5) Yes to the patient-journey review for the K2, S10, stage-1 name and ready-date form changes.
 - **Limits:** synthetic data only. Item (3) needs Josh's approval of the mock-ups before it is built.
 
-The next free number is D-396.
+D-396 is claimed by open PR #1805.
+
+## D-397. Help audit fixes built without a mock-up; landing redesign mocked up first (6 December 2026)
+
+- **Date:** 6 December 2026, 10:53 pm AWST (14:53 UTC). **Decided by:** Josh, on two decision cards from the thread "Audit the interactive Help screen", each the recommended option.
+- **What:** (1) Items 1-30 and 39-41 of the Help audit (https://claude.ai/artifact/7mJ2c6fmpo4zaNTVooUe62) are built as one PR without a mock-up, under the small low-risk wording rule: stale and wrong Help text, new walkthroughs for the full-ward referral, Sighted, why a patient is not leaving, transfers, undo, ED endings, going offline and late transport, search fixes, and tighter Help tests. (2) Items 31-38 (a simpler Help landing) are mocked up first.
+- **Limits:** the Mental Health Act time-limit wording in `mha-times` needs Josh's clinical OK at review (D-70, D-93 and D-340 stand: BedChart shows typed times only). Item 29 (title opens steps, Show me starts the tour) waits for the landing build, because ward-help-jobs.tsx is held by another PR. Item 30 (pinned questions) is not built: the existing "Try asking" list already shows each desk's most-used jobs. Synthetic data only.
+
+The next free number is D-398.

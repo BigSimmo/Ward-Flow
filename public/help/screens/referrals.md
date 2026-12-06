@@ -18,7 +18,7 @@ Referrals waiting for an answer, and those decided recently.
 
 ## Jobs done here
 
-- Ask more wards. Open the referral. Wards asked shows each ward and its answer. Press Ask more wards, search or tick the wards, then press Ask. Wards are listed A to Z and never ranked, and only a ward that fits can be ticked. How many may wait at once is set by Wards asked at once in Settings.
+- Ask more wards. When the first ward is full, open the referral, press Ask more wards, tick the wards and press Ask. A ward under Fits, no bed now can be ticked; Needs a recorded reason only when none fits, and it needs a reason. If every ward declines, use Record escalation.
 - Log a call. Open the referral. Under Log a call, choose Who was rung and What they said, then press Log a call. The next person sees who was called and when. A call does not answer the referral; the decision time keeps running.
 - Take a referral as your desk. Open the referral on Referrals, then its Patient tab (on a phone, Show patient details) and Owner and calls. The Owner line says who follows it up, or Not assigned. Press Take this referral. The Owner line then names your desk, with the time, so others know who is following it up.
 - Log a call. Open the referral on Referrals, then its Patient tab (on a phone, Show patient details) and Owner and calls. Under Log a call, choose who was rung and what they said, then press Log a call. The call is listed, newest first. A call does not answer the referral: the decision time keeps running.
