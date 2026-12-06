@@ -549,9 +549,12 @@ export async function openBedBeingMadeReady(page: Page, unitName: string): Promi
   // "being made ready" in lower case).
   const beingMadeReady = /Being made ready/u;
   if (isPhoneLayout(page)) {
-    const showMore = wardScreen.getByRole("button", { name: /^Show \d+ more beds?$/u });
-    if (await showMore.isVisible()) await showMore.click();
-    await wardScreen.getByTestId("ward-phone-round-list").getByRole("button", { name: beingMadeReady }).click();
+    // The round list shows its first beds, then "Show all N" (ward-phone-round-list.tsx); the bed a
+    // discharge vacated sits at its own number, which can be past the first beds (CARE-2).
+    const roundList = wardScreen.getByTestId("ward-phone-round-list");
+    const showAll = roundList.locator("xpath=following-sibling::*[1]").getByRole("button", { name: /^Show all \d+$/u });
+    if (await showAll.isVisible()) await showAll.click();
+    await roundList.getByRole("button", { name: beingMadeReady }).click();
     await wardScreen
       .getByTestId("ward-walk-round")
       .getByRole("button", { name: "Update this bed", exact: true })
