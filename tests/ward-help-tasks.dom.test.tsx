@@ -245,17 +245,33 @@ describe("How do I… task list", () => {
     expect(window.localStorage.getItem(HELP_USED_STORAGE_KEY)).toBe("pull-bed:3");
   });
 
-  it("reveals an On this screen tile's task even when a topic chip hides it", () => {
+  it("reveals an On this screen tile's task even when a topic chip hides it, and again on a second tap", () => {
     sheet({ showMeOn: false });
-    const more = screen.queryByRole("button", { name: /^Show \d+ more/ });
-    if (more) fireEvent.click(more);
-    const chips = screen.queryByRole("group", { name: "Show jobs about" });
-    if (chips) fireEvent.click(within(chips).getByRole("button", { name: /Transport/ }));
-    const tile = within(screen.getByTestId("ward-help-tasks-here")).getAllByRole("button")[0];
-    const id = HOW_TOS.find((howTo) => tile.textContent?.startsWith(howTo.title))?.id;
-    fireEvent.click(tile);
-    const row = screen.getByTestId(`ward-help-task-answer-${id}`);
-    expect(row.querySelector("[aria-expanded]")?.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByTestId("ward-help-jump-jobs"));
+    const chips = screen.getByRole("group", { name: "Show jobs about" });
+    const transport = within(chips).getByRole("button", { name: /Transport/ });
+    fireEvent.click(transport);
+    expect(transport.getAttribute("aria-pressed")).toBe("true");
+    const tiles = within(screen.getByTestId("ward-help-tasks-here")).getAllByRole("button");
+    const tile = tiles.find((each) => {
+      const job = HOW_TOS.find((howTo) => each.textContent?.startsWith(howTo.title));
+      return job && job.topic !== "Transport";
+    });
+    expect(tile, "a tile whose job is not Transport").toBeTruthy();
+    const id = HOW_TOS.find((howTo) => tile!.textContent?.startsWith(howTo.title))!.id;
+    const head = () => screen.getByTestId(`ward-help-task-answer-${id}`).querySelector("[aria-expanded]")!;
+    fireEvent.click(tile!);
+    expect(head().getAttribute("aria-expanded")).toBe("true");
+    expect(
+      within(screen.getByRole("group", { name: "Show jobs about" }))
+        .getByRole("button", { name: /Transport/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+    // Collapse, then tap the same tile again: it opens once more.
+    fireEvent.click(head());
+    expect(head().getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(tile!);
+    expect(head().getAttribute("aria-expanded")).toBe("true");
   });
 
   it("reads as answers only, with no Show me, when Show me is off", () => {

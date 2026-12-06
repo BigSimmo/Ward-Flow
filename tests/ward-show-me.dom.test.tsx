@@ -26,7 +26,8 @@ vi.mock("@/components/wf", async (importOriginal) => ({
   useIsPhone: () => phone.on,
 }));
 
-import { HOW_TOS } from "@/components/ward-management/help/ward-help-howto";
+import { HOW_TOS, showMeSteps } from "@/components/ward-management/help/ward-help-howto";
+import { AROUND_CAP } from "@/components/ward-management/help/ward-help-screen-tours";
 import { WardShowMe } from "@/components/ward-management/help/ward-show-me";
 import { Menu, PanelDrawer, PhoneSheet, Segmented } from "@/components/wf";
 import { SettingRow } from "@/components/ward-management/settings/settings-rows";
@@ -459,6 +460,27 @@ describe("Show me player", () => {
     act(() => fireEvent.click(screen.getByTestId("ward-show-me-done")));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("plays a long walk round's first seven steps, then Show the rest plays on from step 8", async () => {
+    route.pathname = "/bedchart/capacity";
+    const walk = HOW_TOS.find((each) => each.id === "around-capacity")!;
+    const total = showMeSteps(walk, "desk", "coordinator").length;
+    expect(total).toBeGreaterThan(AROUND_CAP + 1);
+    render(<WardShowMe id="around-capacity" onClose={() => {}} onBack={() => {}} />);
+    // No targets are drawn here, so the card owns focus once it has given up looking for the first.
+    await waitFor(() => expect(screen.getByTestId("ward-show-me-not-here")).toBeTruthy(), { timeout: 4000 });
+    for (let step = 1; step < AROUND_CAP; step++) act(() => fireEvent.click(screen.getByTestId("ward-show-me-next")));
+    expect(screen.getByText(`Step ${AROUND_CAP} of ${AROUND_CAP}`)).toBeTruthy();
+    expect(screen.getByTestId("ward-show-me-done")).toBeTruthy();
+    const rest = screen.getByTestId("ward-show-me-rest");
+    rest.focus();
+    act(() => fireEvent.click(rest));
+    expect(screen.getByText(`Step ${AROUND_CAP + 1} of ${total}`)).toBeTruthy();
+    expect(screen.queryByTestId("ward-show-me-rest")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("ward-show-me-next")), {
+      timeout: 4000,
+    });
+  }, 15000);
 
   it("closes from the corner Close and on Escape", async () => {
     vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue({ length: 1 } as DOMRectList);

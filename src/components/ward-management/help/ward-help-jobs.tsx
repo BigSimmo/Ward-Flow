@@ -335,8 +335,6 @@ export function HelpAroundRow({
   screen,
   showMeOn,
   onShowMe,
-  inBody = false,
-  inCard = false,
 }: {
   role: WardTourRole;
   home: string | undefined;
@@ -344,10 +342,6 @@ export function HelpAroundRow({
   screen: (ScreenHelp & { id: string }) | undefined;
   showMeOn: boolean;
   onShowMe: (id: string) => void;
-  /** Drawn in How to's own list (phones) rather than the slate top. */
-  inBody?: boolean;
-  /** The first row of the On this screen card. */
-  inCard?: boolean;
 }) {
   const phone = useIsPhone();
   const access = useEffectiveWardAccess();
@@ -355,39 +349,22 @@ export function HelpAroundRow({
   if (!walk || !canShowTask(walk, role, home, phone, showMeOn, pathname, access)) return null;
   const steps = capAroundSteps(walk, showMeSteps(walk, phone ? "phone" : "desk", role)).length;
   return (
-    <div
-      className={inCard ? `${s.act} ${s.actRow}` : inBody ? `${s.act} ${s.actBody}` : s.act}
-      data-testid="ward-help-show-me-around"
-    >
+    <div className={`${s.act} ${s.actRow}`} data-testid="ward-help-show-me-around">
       <span className={s.actText}>
         <span className={s.actTitle}>Show me around this screen</span>
         <span className={s.actSub}>{steps} steps · this screen only</span>
       </span>
-      {inCard ? (
-        <Button
-          variant="pri"
-          size="sm"
-          aria-label="Start showing me around this screen"
-          onClick={() => {
-            recordHowToUsed(walk.id, HOW_TO_IDS);
-            onShowMe(walk.id);
-          }}
-        >
-          Start
-        </Button>
-      ) : (
-        <button
-          type="button"
-          className={s.actGo}
-          aria-label="Start showing me around this screen"
-          onClick={() => {
-            recordHowToUsed(walk.id, HOW_TO_IDS);
-            onShowMe(walk.id);
-          }}
-        >
-          Start
-        </button>
-      )}
+      <Button
+        variant="pri"
+        size="sm"
+        aria-label="Start showing me around this screen"
+        onClick={() => {
+          recordHowToUsed(walk.id, HOW_TO_IDS);
+          onShowMe(walk.id);
+        }}
+      >
+        Start
+      </Button>
     </div>
   );
 }
@@ -406,6 +383,7 @@ export function HelpTasks({
   onTour,
   onSearch,
   openTask,
+  request,
   screenName,
   showMeOn,
   onOpenChecklist,
@@ -418,6 +396,8 @@ export function HelpTasks({
   onTour: () => void;
   onSearch: () => void;
   openTask?: string;
+  /** An On this screen tile tap: `n` changes per tap so the same job can be asked for again. */
+  request?: { id: string; n: number };
   screenName: (href: string) => string;
   showMeOn: boolean;
   /** Opens one checklist as a view inside Help (`ward-help-checklist-view.tsx`). */
@@ -471,8 +451,7 @@ export function HelpTasks({
   // From Recently opened: open the answer in the list below and bring it into view. Only Help's own
   // scrolling body moves (scrollIntoView would also shift the sheet itself), and the answer stops
   // just under its top edge (search and tabs sit in the header above it).
-  const reopen = (id: string) => {
-    reveal(id);
+  const bringIntoView = (id: string) => {
     window.requestAnimationFrame(() => {
       const row = document.querySelector<HTMLElement>(`[data-testid="ward-help-task-answer-${id}"]`);
       let body = row?.parentElement ?? null;
@@ -485,6 +464,27 @@ export function HelpTasks({
       body.scrollTo?.({ top, behavior: still ? "auto" : "smooth" });
     });
   };
+
+  const reopen = (id: string) => {
+    reveal(id);
+    bringIntoView(id);
+  };
+  // An On this screen tile asks for its job: open it the same way Recently opened does, every tap
+  // (`n` changes per tap). A request already there on arrival is not replayed on a remount.
+  const [seen, setSeen] = useState(request);
+  const [toFocus, setToFocus] = useState<string>();
+  if (request !== seen) {
+    setSeen(request);
+    if (request) {
+      reveal(request.id);
+      setToFocus(request.id);
+    }
+  }
+  useEffect(() => {
+    if (toFocus) bringIntoView(toFocus);
+    // One run per request object (each tap makes a new one); `toFocus` is set in the same render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seen]);
 
   const row = (task: HowTo) => (
     <TaskRow
@@ -695,7 +695,7 @@ export function HelpTasks({
 /**
  * On this screen: the screen's name and purpose, then Show me around this screen as the first row
  * (Start), then the screen's own jobs, the folded "How this screen works" and the printable guide.
- * It sits above Help's tabs (Josh's audit, item 31) so the same card heads every tab.
+ * It renders only inside the How to panel, above the jobs list.
  */
 export function HelpHereCard({
   role,
@@ -712,7 +712,7 @@ export function HelpHereCard({
   screen: (ScreenHelp & { id: string }) | undefined;
   showMeOn: boolean;
   onShowMe: (id: string) => void;
-  /** A job that cannot play here: opens its answer in How to. */
+  /** Any tile's job: opens its steps in How to (D-398); only Show me inside them starts the walk. */
   onOpenJob: (id: string) => void;
 }) {
   const phone = useIsPhone();
@@ -746,19 +746,13 @@ export function HelpHereCard({
             screen={screen}
             showMeOn={showMeOn}
             onShowMe={onShowMe}
-            inCard
           />
           {here.length ? (
             <div className={s.tiles}>
               {hereTiles.map((task) => {
                 const can = canShowTask(task, role, home, phone, showMeOn, pathname, access);
                 return (
-                  <button
-                    key={task.id}
-                    type="button"
-                    className={s.tile}
-                    onClick={() => reveal(task.id)}
-                  >
+                  <button key={task.id} type="button" className={s.tile} onClick={() => reveal(task.id)}>
                     <span className={s.tileTitle}>{task.title}</span>
                     <span className={s.tileAction}>
                       {can ? (

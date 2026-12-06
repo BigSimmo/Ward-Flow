@@ -127,9 +127,7 @@
   background: var(--wf-on-hero-hl);
 }
 
-.close:focus-visible,
-.actGo:focus-visible,
-.quickChip:focus-visible {
+.close:focus-visible {
   outline: 2px solid var(--wf-hero-ink-2);
   outline-offset: 1px;
 }
@@ -296,100 +294,6 @@
 .actSub {
   color: var(--wf-hero-ink-3);
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-}
-
-.actGo {
-  position: relative;
-  flex: none;
-  height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--wf-hero-ink);
-  color: var(--wf-hero-2);
-  font: 600 var(--wf-fs-14) / 1 var(--wf-font);
-  cursor: pointer;
-  transition: opacity var(--wf-m-fast) var(--wf-ease);
-}
-
-.actGo:hover {
-  opacity: 0.9;
-}
-
-/* On a phone, Show me around heads How to's list, drawn as a body card (Josh, 15 Nov 2026). */
-.actBody {
-  border-color: var(--wf-line);
-  background: var(--wf-surface);
-  box-shadow: var(--wf-e1);
-}
-
-.actBody .actTitle {
-  color: var(--wf-ink-1);
-}
-
-.actBody .actSub {
-  color: var(--wf-ink-3);
-}
-
-.actBody .actGo {
-  /* The kit's filled button: in dark the accent is a light blue that white text fails on (1.98:1). */
-  background: linear-gradient(180deg, var(--wf-pri-1), var(--wf-pri-2));
-  color: var(--wf-on-accent);
-}
-
-/* Quick jumps to How to's own lists. */
-.quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-}
-
-.quickChip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 8px 0 14px;
-  border: 1px solid var(--wf-on-hero-line);
-  border-radius: var(--wf-r-pill);
-  background: transparent;
-  color: var(--wf-hero-ink);
-  font: 500 var(--wf-fs-14) / 1 var(--wf-font);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--wf-m-fast) var(--wf-ease);
-}
-
-.quickChip:hover {
-  background: var(--wf-on-hero-fill);
-}
-
-.quickChip svg {
-  width: 16px;
-  height: 16px;
-  color: var(--wf-hero-ink-2);
-}
-
-.quickN {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
-  background: var(--wf-on-hero-hl);
-  font: 600 var(--wf-fs-12) / 22px var(--wf-mono);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-@media (pointer: coarse) {
-  .actGo::after,
-  .quickChip::after {
-    content: "";
-    position: absolute;
-    inset: -4px 0;
-  }
 }
 
 /* Computer: the slate ends in a curved lip, and the tabs sit on the light body below it. */
@@ -719,20 +623,6 @@
   margin-top: 0;
 }
 
-/* ── How do I: the tour row ─────────────────────────────────────────────────────────────────── */
-.tour {
-  display: grid;
-  gap: 8px;
-  padding: 12px 16px;
-}
-
-.tourTop {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
 /* The tour's chapters, in walking order, a tick on each already walked: one quiet line of words
  * (Help overhaul, 9 Nov 2026, in place of a row of chips). They wrap, never scroll. */
 .tourChapters {
@@ -763,39 +653,6 @@
   color: var(--wf-ink-3);
   font-family: var(--wf-mono);
   font-variant-numeric: tabular-nums;
-}
-
-.tourLink {
-  position: relative;
-  justify-self: start;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--wf-accent-ink, var(--wf-accent));
-  font: inherit;
-  font-size: var(--wf-fs-13);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.tourLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.tourLink:focus-visible {
-  border-radius: 4px;
-  outline: 2px solid var(--wf-focus-ring);
-  outline-offset: 2px;
-}
-
-/* U50: the Tours row's two quiet links, side by side, wrapping under the title on a narrow sheet. */
-.tourLinks {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-left: auto;
 }
 
 /* The welcome cards, played again inside the row under a hairline. */
@@ -878,6 +735,7 @@
   position: relative;
   display: inline-flex;
   flex: none;
+  scroll-snap-align: start;
   align-items: center;
   gap: 6px;
   height: var(--wf-h-sm);
@@ -916,22 +774,6 @@
 
 .chip[aria-pressed="true"] .n {
   color: inherit;
-}
-
-/* The key under the job chips: what the play mark means. */
-.playKey {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-  line-height: var(--wf-lh-12);
-}
-
-.playKey .play {
-  width: 20px;
-  height: 20px;
 }
 
 .chip svg {
@@ -2088,9 +1930,7 @@
 
 .chip:active,
 .footButton:active,
-.clear:active,
-.actGo:active,
-.quickChip:active {
+.clear:active {
   transform: scale(0.98);
 }
 
@@ -2108,9 +1948,7 @@
 
   .chip:active,
   .footButton:active,
-  .clear:active,
-  .actGo:active,
-  .quickChip:active {
+  .clear:active {
     transform: none;
   }
 }
@@ -2142,8 +1980,7 @@
     min-height: 48px;
   }
 
-  .printRow::after,
-  .tourLink::after {
+  .printRow::after {
     content: "";
     position: absolute;
     inset: 50% 0 auto;
@@ -2158,13 +1995,6 @@
   width: 14px;
   height: 14px;
   color: var(--wf-ink-3);
-}
-
-/* The tour row's chapters, progress and welcome link line up under its title, not its icon. */
-.tour > .tourChapters,
-.tour > .segments,
-.tour > .tourLink {
-  margin-left: 44px;
 }
 
 /* A topic group's heading glyph: the icon alone, in the heading's ink, no tile behind it. */
@@ -2219,12 +2049,6 @@
 
 .actRow .actSub {
   color: var(--wf-ink-3);
-}
-
-.actRow .actGo {
-  height: 36px;
-  background: linear-gradient(180deg, var(--wf-pri-1), var(--wf-pri-2));
-  color: var(--wf-on-accent);
 }
 
 /* Checklists, folded open inside its row. */

@@ -202,6 +202,7 @@ function WardHelpSheetView({
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState(0);
   const [task, setTask] = useState(openTask);
+  const [request, setRequest] = useState<{ id: string; n: number }>();
   const [previousOpenTask, setPreviousOpenTask] = useState(openTask);
   if (previousOpenTask !== openTask) {
     setPreviousOpenTask(openTask);
@@ -700,7 +701,7 @@ function WardHelpSheetView({
                 showMeOn={showMeOn}
                 onShowMe={onShowMe}
                 onOpenJob={(id) => {
-                  setTask(id);
+                  setRequest((last) => ({ id, n: (last?.n ?? 0) + 1 }));
                   onView("tasks");
                 }}
               />
@@ -714,6 +715,7 @@ function WardHelpSheetView({
                 onTour={onTour}
                 onSearch={() => field.current?.focus()}
                 openTask={task}
+                request={request}
                 screenName={screenName}
                 showMeOn={showMeOn}
                 onOpenChecklist={openChecklist}
