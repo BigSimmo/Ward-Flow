@@ -98,7 +98,7 @@ import {
   type WardFlowTab,
   type WardShiftView,
 } from "./ward-home-tab-model";
-import type { WardHomeTabProps } from "./ward-home-tab-props";
+import { referralsEmptyLine, type WardHomeTabProps } from "./ward-home-tab-props";
 import { useAcceptPullOffer } from "./use-accept-pull-offer";
 import { useRovingTileGrid } from "./use-roving-tile-grid";
 
@@ -1146,11 +1146,7 @@ export function WardHomeTab({
                 </p>
               ) : null}
               {incoming.length === 0 ? (
-                <p className={styles.groupEmpty}>
-                  {inboxWaiting > 0
-                    ? `${inboxWaiting} ${inboxWaiting === 1 ? "referral is" : "referrals are"} waiting in the Referrals tab.`
-                    : "No referrals waiting."}
-                </p>
+                <p className={styles.groupEmpty}>{referralsEmptyLine(inboxWaiting)}</p>
               ) : (
                 <ul className={styles.awaitingList}>
                   {visibleIncoming.map((movement) => {
