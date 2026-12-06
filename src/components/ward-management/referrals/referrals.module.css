@@ -3666,3 +3666,9 @@ html .drawerPrimary {
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
+
+.correctionsLink:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--wf-r-sm, 4px);
+}

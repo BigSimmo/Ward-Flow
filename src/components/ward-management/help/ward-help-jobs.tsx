@@ -81,7 +81,7 @@ export function canShowTask(
 function PlayMark({ label }: { label?: boolean }) {
   return (
     <>
-      <span className={s.play} aria-hidden="true">
+      <span className={s.play} aria-hidden="true" title="Show me can walk you through this">
         <Play aria-hidden="true" strokeWidth={0} />
       </span>
       {label ? <span className="sr-only">Show me available</span> : null}
