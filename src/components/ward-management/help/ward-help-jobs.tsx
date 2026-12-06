@@ -61,6 +61,8 @@ const TOPIC_LOOK: Readonly<Record<Topic, { icon: LucideIcon; chip: string }>> = 
 
 /** How many tasks the list shows before "Show more". */
 const FIRST = 8;
+/** On this screen shows at most four of the page's own jobs. */
+const HERE_TILES = 4;
 
 /**
  * Whether Show me can walk this task for this desk on this device (`showMeAvailable`), with the
@@ -384,6 +386,7 @@ export function HelpTasks({
   onSearch,
   openTask,
   request,
+  hereShown = false,
   screenName,
   showMeOn,
   onOpenChecklist,
@@ -398,6 +401,8 @@ export function HelpTasks({
   openTask?: string;
   /** An On this screen tile tap: `n` changes per tap so the same job can be asked for again. */
   request?: { id: string; n: number };
+  /** The On this screen card is drawn above, so its tiles are left out of Most useful jobs (D-399). */
+  hereShown?: boolean;
   screenName: (href: string) => string;
   showMeOn: boolean;
   /** Opens one checklist as a view inside Help (`ward-help-checklist-view.tsx`). */
@@ -502,7 +507,9 @@ export function HelpTasks({
     />
   );
 
-  const first = ordered.slice(0, FIRST);
+  // Each fact once (D-399): a job already a tile in On this screen is not repeated in Most useful jobs.
+  const tiled = new Set(hereShown ? jobsHere(mine, role, home, pathname).map((task) => task.id) : []);
+  const first = ordered.filter((task) => !tiled.has(task.id)).slice(0, FIRST);
   const ckRows = checklists.length && onOpenChecklist;
   return (
     <>
@@ -697,6 +704,16 @@ export function HelpTasks({
  * (Start), then the screen's own jobs, the folded "How this screen works" and the printable guide.
  * It renders only inside the How to panel, above the jobs list.
  */
+/** The jobs On this screen shows as tiles: this desk's jobs done on this page, the first four. */
+export function jobsHere(
+  mine: readonly HowTo[],
+  role: WardTourRole,
+  home: string | undefined,
+  pathname: string,
+): readonly HowTo[] {
+  return mine.filter((task) => howToHref(task.go, role, home)?.split("#")[0] === pathname).slice(0, HERE_TILES);
+}
+
 export function HelpHereCard({
   role,
   home,
@@ -717,11 +734,10 @@ export function HelpHereCard({
 }) {
   const phone = useIsPhone();
   const access = useEffectiveWardAccess();
-  const here = useMemo(() => {
-    const isHere = (task: HowTo) => howToHref(task.go, role, home)?.split("#")[0] === pathname;
-    return tasksForDesk(role, access).filter(isHere);
-  }, [access, home, pathname, role]);
-  const hereTiles = here.slice(0, 4);
+  const hereTiles = useMemo(
+    () => jobsHere(tasksForDesk(role, access), role, home, pathname),
+    [access, home, pathname, role],
+  );
   // Item 29 (D-398): a job title always opens its steps; only Show me inside them starts the walk.
   const reveal = (id: string) => {
     recordHowToUsed(id, HOW_TO_IDS);
@@ -747,24 +763,16 @@ export function HelpHereCard({
             showMeOn={showMeOn}
             onShowMe={onShowMe}
           />
-          {here.length ? (
+          {hereTiles.length ? (
             <div className={s.tiles}>
               {hereTiles.map((task) => {
-                const can = canShowTask(task, role, home, phone, showMeOn, pathname, access);
                 return (
                   <button key={task.id} type="button" className={s.tile} onClick={() => reveal(task.id)}>
                     <span className={s.tileTitle}>{task.title}</span>
                     <span className={s.tileAction}>
-                      {can ? (
-                        // D17 (friction challenge): the small play mark says Show me can walk this job;
-                        // words appear only where it cannot ("Read how").
-                        <PlayMark label />
-                      ) : (
-                        <>
-                          Read how
-                          <ChevronRight aria-hidden="true" className={s.caret} strokeWidth={1.75} />
-                        </>
-                      )}
+                      {/* D-399: a tap opens the steps, so the tile shows the open chevron; the play mark sits
+                          only beside Show me inside the answer. */}
+                      <ChevronRight aria-hidden="true" className={s.caret} strokeWidth={1.75} />
                     </span>
                   </button>
                 );

@@ -393,6 +393,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-396](#d-396-the-last-ten-friction-items-built-as-mocked-up-6-december-2026)                                                                                                 | Last ten friction items built                                                                                 | Active                                           |
 | [D-397](#d-397-help-audit-fixes-built-without-a-mock-up-landing-redesign-mocked-up-first-6-december-2026)                                                                      | Help audit fixes built; landing mocked up first                                                               | Active                                           |
 | [D-398](#d-398-help-landing-built-as-mocked-up-reference-chips-slide-mental-health-act-help-wording-approved-6-december-2026)                                                  | Help landing built as mocked up; MHA Help wording approved                                                    | Active                                           |
+| [D-399](#d-399-help-how-to-lists-each-job-once-and-tiles-show-a-chevron-7-december-2026)                                                                                       | Help How to lists each job once; tiles show a chevron                                                         | Active                                           |
 
 ---
 
@@ -3925,4 +3926,10 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** (1) The simpler Help landing (Help audit items 31-38, round-three mock-up) is locked and built, with item 29: a job's title opens its steps and Show me starts the walk-round. (2) One change from the mock-up: the Reference tab's chips stay one row that slides sideways, made clearly scrollable (an edge fade), instead of wrapping. (3) The `mha-times` Help wording (BedChart never works out a legal time limit; it shows the typed end time, with the Settings warnings) is approved as worded.
 - **Limits:** D-70, D-93 and D-340 stand. Synthetic data only.
 
-The next free number is D-399.
+## D-399. Help How to lists each job once and tiles show a chevron (7 December 2026)
+
+- **Date:** 7 December 2026, 1:42 am AWST (6 December, 17:42 UTC). **Decided by:** Josh, on a decision card: "Yes, fix both" to "Fix the two How to issues found in the scroll review?"
+- **What:** (1) A job shown as a tile in On this screen is left out of Most useful jobs, so each job is listed once. (2) On this screen's tiles show the open chevron, not the play mark, because a tap opens the steps (D-398 item 29); the play mark stays beside Show me.
+- **Limits:** D-398 stands. Synthetic data only.
+
+The next free number is D-400.

@@ -297,6 +297,21 @@ function sheet(props: Partial<Parameters<typeof WardHelpSheet>[0]> = {}) {
 }
 
 describe("How do I… in the Help sheet", () => {
+  it("lists each job once: On this screen's tiles stay out of Most useful jobs, and show a chevron, not the play mark (D-399)", () => {
+    sheet();
+    const here = screen.getByTestId("ward-help-tasks-here");
+    const tiles = within(here)
+      .getAllByRole("button")
+      .filter((button) => button.className.includes("tile"));
+    expect(tiles.length).toBeGreaterThan(0);
+    for (const tile of tiles) {
+      expect(tile.textContent).not.toContain("Show me available");
+      const id = HOW_TOS.find((howTo) => tile.textContent?.startsWith(howTo.title))?.id;
+      expect(id).toBeTruthy();
+      expect(screen.queryByTestId(`ward-help-task-answer-${id}`)).toBeNull();
+    }
+  });
+
   it("is the first of four tabs and opens a task handed back from Show me", () => {
     sheet({ task: "sign-off-handover" });
     const tabs = within(screen.getByRole("tablist", { name: "Help sections" })).getAllByRole("tab");

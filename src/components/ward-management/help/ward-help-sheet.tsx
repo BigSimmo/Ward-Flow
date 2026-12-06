@@ -716,6 +716,7 @@ function WardHelpSheetView({
                 onSearch={() => field.current?.focus()}
                 openTask={task}
                 request={request}
+                hereShown={Boolean(screen)}
                 screenName={screenName}
                 showMeOn={showMeOn}
                 onOpenChecklist={openChecklist}
