@@ -502,6 +502,7 @@ export class SharedWorkspaceClient {
       this.publish({
         snapshot: {
           ...held,
+          archiveFailed: undefined, // LIVE-4: a good read clears an earlier "behind" note.
           payload,
           ...cutShortFlag(archive, archive.generation, accessContext),
           partialView: this.withArchivePartial(this.liveSibling, archive.generation, accessContext),

@@ -516,7 +516,7 @@ export function inboxItemsForRole(
       (item) =>
         !item.id.startsWith(INBOX_CATEGORIES.duplicate_bed_request.idPrefix) &&
         !item.id.startsWith(INBOX_CATEGORIES.bed_held_elsewhere.idPrefix) &&
-        // K9: only the coordinator and the accepting ward pull a bed, so this row stays with the coordinator.
+        // K9: the coordinator pulls the agreed bed, so this row stays with the coordinator.
         !item.id.startsWith(INBOX_CATEGORIES.bed_agreed_pull.idPrefix),
     );
   return items.filter((item) => inboxOwnerRoles(item.owner, wardNames).includes(role));
