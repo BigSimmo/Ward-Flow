@@ -50,6 +50,30 @@ describe("count breakdown", () => {
     expect(button).toHaveFocus();
   });
 
+  it("links straight to the one place when every bed is in it (D12)", () => {
+    const one: BreakdownRow[] = [{ id: "u-1", label: "Synthetic ward", count: 3, href: "/bedchart/ward/u-1" }];
+    render(
+      <CountBreakdown value={3} noun="beds ready" kind="beds" countedAt={0} rows={() => one} testId="fig">
+        3 beds ready
+      </CountBreakdown>,
+    );
+    expect(screen.getByRole("link", { name: "3 beds ready" })).toHaveAttribute("href", "/bedchart/ward/u-1");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("still opens the list when the beds are in more than one place (D12)", () => {
+    const two: BreakdownRow[] = [
+      { id: "u-1", label: "Synthetic ward A", count: 1, href: "/bedchart/ward/u-1" },
+      { id: "u-2", label: "Synthetic ward B", count: 2, href: "/bedchart/ward/u-2" },
+    ];
+    render(
+      <CountBreakdown value={3} noun="beds ready" kind="beds" countedAt={0} rows={() => two}>
+        3 beds ready
+      </CountBreakdown>,
+    );
+    expect(screen.getByRole("button", { name: "3 beds ready" })).toHaveAttribute("aria-haspopup", "dialog");
+  });
+
   it("shows no list when the rows do not add up to the figure", () => {
     render(
       <CountBreakdown value={4} noun="open ED movements" countedAt={0} rows={() => rows}>

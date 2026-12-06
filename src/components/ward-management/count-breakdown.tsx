@@ -11,13 +11,14 @@
  * `count-breakdown-model.ts` for the scope and small-number rules. Not for the wall TV.
  */
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { useRef, useState, type ReactNode } from "react";
 
 import { Popover, StateLine, useIsPhone } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 
-import { type BreakdownKind, type BreakdownRow, type BreakdownScope } from "./count-breakdown-model";
+import { breakdownTotal, type BreakdownKind, type BreakdownRow, type BreakdownScope } from "./count-breakdown-model";
 import type { BreakdownFact } from "./count-breakdown-rows";
 import styles from "./count-breakdown.module.css";
 
@@ -76,6 +77,26 @@ export function CountBreakdown({
   const phoneTriggerRef = useRef<HTMLButtonElement>(null);
   const panelProps = { value, noun, kind, scope, countedAt, rows, facts };
   const title = kind === "beds" ? `Where the ${value} ${noun} are` : `Who is in ${value} ${noun}`;
+  // D12 (friction challenge): beds that are all in one place need no list to say where; the figure
+  // links straight to that place. Only a bed count whose one row holds the whole figure and opens.
+  const only = kind === "beds" ? rows() : [];
+  const single =
+    only.length === 1 && only[0]!.href !== undefined && breakdownTotal(only) === value ? only[0] : undefined;
+
+  if (single?.href) {
+    return (
+      <Link
+        href={single.href}
+        className={className}
+        id={id}
+        aria-labelledby={labelledBy}
+        data-testid={testId}
+        data-count-breakdown=""
+      >
+        {children}
+      </Link>
+    );
+  }
 
   if (isPhone) {
     return (
