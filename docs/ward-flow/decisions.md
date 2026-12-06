@@ -390,6 +390,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-393](#d-393-homes-phone-size-limit-may-rise-51-kb-for-the-last-audit-mock-ups-6-december-2026)                                                                              | Home phone limit +5.1 KB for the last mock-ups                                                                | Active                                           |
 | [D-394](#d-394-last-open-audit-items-ruled-one-ready-figure-keep-the-grace-park-two-security-items-build-k2k5s10-two-mock-ups-drop-two-leftovers-6-december-2026)              | Last open audit items ruled                                                                                   | Active                                           |
 | [D-395](#d-395-final-audit-check-ruled-build-the-sighted-and-delay-reason-mock-ups-delete-unused-files-mock-up-the-last-friction-items-park-four-bigger-items-6-december-2026) | Final audit check ruled                                                                                       | Active                                           |
+| [D-396](#d-396-the-last-ten-friction-items-built-as-mocked-up-6-december-2026)                                                                                                 | Last ten friction items built                                                                                 | Active                                           |
 
 ---
 
@@ -3904,4 +3905,10 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** (1) The Sighted control for the sending ED and ward (H-31) and the delay-reason ask in "Why are they not leaving?" are approved as mocked up and built. (2) Unused files found by the 22 Nov component audit are deleted; files still in use stay. (3) The remaining friction items D3 to D19 are mocked up on one review page before any build. (4) Parked until before a pilot: a screen to set up a new hospital, its wards and beds (AF-10, 53-1); an alert on unusual access and a log of who reads the audit trail (P4); Western Australian demand and travel calibration (CX49, P8.10, P2.3i); a clash message that says what changed (B6). (5) Yes to the patient-journey review for the K2, S10, stage-1 name and ready-date form changes.
 - **Limits:** synthetic data only. Item (3) needs Josh's approval of the mock-ups before it is built.
 
-The next free number is D-396.
+## D-396. The last ten friction items built as mocked up (6 December 2026)
+
+- **Date:** 6 December 2026, 10:31 pm AWST (14:31 UTC). **Decided by:** Josh, on a decision card in the thread "Find every audit item still unbuilt" ("Yes, build all ten"), after an independent review of the mock-ups. He then said yes to the patient-journey review for D15.
+- **What:** Build the friction-challenge items as mocked up: D3 (one ward search when there are many wards), D5 (CAD box and Add on one row), D6 (one forms prompt), D10 (one Person line in the ED sheet, no duplicate Edit actions, outcomes in an even grid), D11 (two-line Short tile, one Close), D12 (a Ready figure whose beds are all in one place links straight there), D13 (phone Share keeps Export greyed with its reason), D14 (one line saying what Reviewed and Follow-up mean), D15 (Bed and transport only for a bed referral; one Add correction link) and D17 (a play mark for Show me). D16 and D19 stay as they are, under RF1 (3 Nov) and the 9 Nov page-top ruling. Sex and gender stay separately labelled.
+- **Limits:** synthetic data only.
+
+The next free number is D-397.
