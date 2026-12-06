@@ -555,6 +555,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                 <Field label="Transport" htmlFor={`${sectionId}-refTransportSelect`}>
                   <SelectBox>
                     <select
+                      autoComplete="off"
                       className={styles.fieldSelect}
                       id={`${sectionId}-refTransportSelect`}
                       value={transport}
@@ -580,6 +581,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                 </Field>
                 <Field label="Dispatch ref" htmlFor={`${sectionId}-refTransitInput`}>
                   <input
+                    autoComplete="off"
                     type="text"
                     className={styles.fieldInput}
                     id={`${sectionId}-refTransitInput`}
@@ -589,7 +591,6 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                     data-gramm="false"
                     data-enable-grammarly="false"
                     spellCheck={false}
-                    autoComplete="off"
                   />
                 </Field>
               </div>

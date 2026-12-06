@@ -11,3 +11,21 @@ export const BED_PULL_UNDONE_REASON = "Bed pull undone; the journey did not star
 export function isUndonePullJourney(movement: Pick<Movement, "closure">): boolean {
   return movement.closure?.outcome === "did_not_proceed" && movement.closure.reason === BED_PULL_UNDONE_REASON;
 }
+
+/**
+ * FLOW-3: the journeys whose acceptance by `unitId` is only a repeat of a later one for the same
+ * referral (an undone pull, then the next pull). Built once so a list of n journeys stays linear.
+ */
+export function repeatedAcceptanceIds(movements: readonly Movement[], unitId: string): Set<string> {
+  const repeated = new Set<string>();
+  const laterAccepted = new Set<string>();
+  for (let index = movements.length - 1; index >= 0; index--) {
+    const movement = movements[index]!;
+    const referralId = movement.referralId;
+    if (referralId !== undefined && isUndonePullJourney(movement) && laterAccepted.has(referralId)) {
+      repeated.add(movement.id);
+    }
+    if (referralId !== undefined && movement.acceptedUnitId === unitId) laterAccepted.add(referralId);
+  }
+  return repeated;
+}

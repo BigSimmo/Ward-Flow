@@ -142,3 +142,8 @@ export function referralsEmptyLine(inboxWaiting: number): string {
   if (inboxWaiting <= 0) return "No referrals waiting.";
   return `${inboxWaiting} ${inboxWaiting === 1 ? "referral is" : "referrals are"} waiting in the Referrals tab.`;
 }
+
+/** The "Unanswered referrals: none waiting" tick: clear only when nothing is incoming and the inbox is empty (FLOW-2). */
+export function referralsAreClear(incomingCount: number, inboxWaiting: number): boolean {
+  return incomingCount + inboxWaiting === 0;
+}

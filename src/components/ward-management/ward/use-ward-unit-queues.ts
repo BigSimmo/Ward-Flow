@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import { awaitingWardAnswer, isWaitlistReason } from "@/components/ward-management/ward-waitlist";
-import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
+import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-pull";
 import type { BedRelease, DeclineReason, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 
 /**
@@ -55,56 +55,46 @@ export function useWardUnitQueues({
           ),
     [movements, unit],
   );
-  const recentAnswers = useMemo(
-    () =>
-      !unit
-        ? []
-        : movements
-            .flatMap((movement, index) => {
-              const wardAnswers: Array<{
-                key: string;
-                movementId: string;
-                outcome: "Accepted" | "Declined" | "Waitlisted";
-                at?: Instant;
-                reason?: DeclineReason;
-              }> = [];
+  const recentAnswers = useMemo(() => {
+    if (!unit) return [];
+    // FLOW-3: an undone pull is not a second acceptance; one acceptance shows once.
+    const repeated = repeatedAcceptanceIds(movements, unit.id);
+    return movements
+      .flatMap((movement) => {
+        const wardAnswers: Array<{
+          key: string;
+          movementId: string;
+          outcome: "Accepted" | "Declined" | "Waitlisted";
+          at?: Instant;
+          reason?: DeclineReason;
+        }> = [];
 
-              // FLOW-3: an undone pull is not a second acceptance. It is listed only when no later
-              // journey for the same referral carries that acceptance, so one acceptance shows once.
-              const repeatsAcceptance =
-                isUndonePullJourney(movement) &&
-                movement.referralId !== undefined &&
-                movements.some(
-                  (other, otherIndex) =>
-                    otherIndex > index && other.referralId === movement.referralId && other.acceptedUnitId === unit.id,
-                );
-              if (movement.acceptedUnitId === unit.id && !repeatsAcceptance) {
-                wardAnswers.push({
-                  key: `${movement.id}-accepted`,
-                  movementId: movement.id,
-                  outcome: "Accepted",
-                  at: movement.acceptedAt,
-                });
-              }
+        if (movement.acceptedUnitId === unit.id && !repeated.has(movement.id)) {
+          wardAnswers.push({
+            key: `${movement.id}-accepted`,
+            movementId: movement.id,
+            outcome: "Accepted",
+            at: movement.acceptedAt,
+          });
+        }
 
-              movement.declines
-                .filter((decline) => decline.unitId === unit.id)
-                .forEach((decline, index) => {
-                  wardAnswers.push({
-                    key: `${movement.id}-declined-${index}`,
-                    movementId: movement.id,
-                    // A9-05: "No suitable bed" puts the referral on this ward's wait list.
-                    outcome: isWaitlistReason(decline.reason) ? "Waitlisted" : "Declined",
-                    at: decline.at,
-                    reason: decline.reason,
-                  });
-                });
+        movement.declines
+          .filter((decline) => decline.unitId === unit.id)
+          .forEach((decline, index) => {
+            wardAnswers.push({
+              key: `${movement.id}-declined-${index}`,
+              movementId: movement.id,
+              // A9-05: "No suitable bed" puts the referral on this ward's wait list.
+              outcome: isWaitlistReason(decline.reason) ? "Waitlisted" : "Declined",
+              at: decline.at,
+              reason: decline.reason,
+            });
+          });
 
-              return wardAnswers;
-            })
-            .sort((left, right) => (right.at ?? Number.NEGATIVE_INFINITY) - (left.at ?? Number.NEGATIVE_INFINITY)),
-    [movements, unit],
-  );
+        return wardAnswers;
+      })
+      .sort((left, right) => (right.at ?? Number.NEGATIVE_INFINITY) - (left.at ?? Number.NEGATIVE_INFINITY));
+  }, [movements, unit]);
   const withdrawn = useMemo(
     () =>
       !unit
