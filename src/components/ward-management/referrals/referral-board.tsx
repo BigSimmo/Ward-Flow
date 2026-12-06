@@ -364,7 +364,7 @@ export function ReferralBoard({
     setSelectedReferralId(referralId);
     setInspectorTab("place");
   }, []);
-  // Only a pointer pick on a queue row is held back; the keyboard, next-overdue and next-waiting steps still select.
+  // Pointer picks (queue rows and the footer Next referral) are held back; keyboard and next-overdue steps still select.
   const handleRowPick = useCallback(
     (referralId: string) => {
       if (Date.now() - lastDecisionAtRef.current < ACCEPT_SECOND_TAP_GUARD_MS) return;
@@ -1331,7 +1331,7 @@ export function ReferralBoard({
                   variant={followUp ? "sec" : "pri"}
                   size="md"
                   // eslint-disable-next-line react-hooks/refs -- runs on a press, never in render
-                  onClick={() => handleSelect(nextWaiting.id)}
+                  onClick={() => handleRowPick(nextWaiting.id)}
                   data-testid="ward-referral-foot-next"
                 >
                   Next referral: {nameOf(nextWaiting)}
