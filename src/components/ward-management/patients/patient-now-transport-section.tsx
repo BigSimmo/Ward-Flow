@@ -14,7 +14,7 @@ import {
   type TransportBookingAnswers,
 } from "@/components/ward-management/ward-transport-checks";
 import type { TransportBookingSubmission } from "@/components/ward-management/transport/transport-booking-form";
-import { dispatchPermission, type WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
+import type { WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/ward-cad-number";
 import {
@@ -124,10 +124,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
   // H-31 (D-392): the sending ED, or the sending ward, records that it sighted the uploaded order.
   const order = liveMovement ? uploadedTransportOrder(liveMovement) : undefined;
   const sightedWords = order && liveMovement ? transportOrderSightedWords(liveMovement, now) : undefined;
-  const canSight =
-    canBook &&
-    (routeRole === "ed" || routeRole === "ward") &&
-    dispatchPermission(routeRole, "RECORD_ORDER_SIGHTED").allowed;
+  const canSight = canBook && (routeRole === "ed" || routeRole === "ward") && gate("RECORD_ORDER_SIGHTED").allowed;
   return (mode === "held" || mode === "transit") && liveMovement ? (
     <section
       className={`${styles.sec} ${styles.transportSec}`}
