@@ -26,7 +26,7 @@ import { nextEvent, seededRandom } from "./helpers/ward-engine-fuzz";
 /** A busy synthetic world, as the shared server would hold it after a few thousand changes. */
 function busyState(): { state: WardFlowState; now: number } {
   // This seed produces closed movements and alerts with the current fuzz event weights.
-  const random = seededRandom(27);
+  const random = seededRandom(28);
   let state = seedWardFlowState("standard");
   let now = 0;
   for (let step = 1, accepted = 0; accepted < 2500; step++) {

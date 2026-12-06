@@ -39,7 +39,6 @@ import type { BoundWardPartialView, WardPartialView } from "./ward-partial-view-
 import { boardNotRefreshed, isServerOwnReply, saveProblem } from "./ward-save-failure";
 import { anchorSharedBoard, anchoredBoardNow } from "./ward-shared-clock";
 import {
-  archivePartial,
   cutShortFlag,
   foldArchiveReply,
   withArchivedRecords,
@@ -420,7 +419,16 @@ export class SharedWorkspaceClient {
     generation: number,
     accessContext: SharedSnapshot["accessContext"],
   ): BoundWardPartialView | undefined {
-    return archivePartial(live, this.archive, generation, accessContext, mergeSharedPartialView);
+    const archive = this.archive;
+    if (
+      !live ||
+      !archive?.view ||
+      !mergeSharedPartialView ||
+      archive.generation !== generation ||
+      archive.accessContext !== accessContext
+    )
+      return live;
+    return mergeSharedPartialView(live, archive.view);
   }
   /** Reads the archive again when the server's count for it changed, then shows it. */
   private async readArchive(count: number) {
