@@ -19,6 +19,8 @@ export interface WardHomeTabProps {
   accepted: Movement[];
   heldAfterStop?: Movement[];
   incoming: Movement[];
+  /** Referral-inbox entries still waiting for this ward's answer (the Referrals tab's other half). */
+  inboxWaiting?: number;
   withdrawn: Movement[];
   overridesHere: OverrideEntry[];
   now: Instant;

@@ -144,6 +144,7 @@ export function WardHomeTab({
   accepted,
   heldAfterStop = [],
   incoming,
+  inboxWaiting = 0,
   withdrawn,
   overridesHere,
   now,
@@ -332,7 +333,7 @@ export function WardHomeTab({
   const capacityConfirmed = unit.allocatable.confirmedAt !== undefined;
   // Done only when the figures were confirmed during this shift; an older confirmation is not.
   const capacityConfirmedThisShift = capacityConfirmed && unit.allocatable.confirmedAt >= currentShiftStartInstant(now);
-  const referralsClear = incoming.length === 0;
+  const referralsClear = incoming.length + inboxWaiting === 0;
   // UX audit 21 Oct 2026: the three local ticks are reminders kept on this screen only, so they are
   // not counted as shift checks done. Only recorded facts count.
   const shiftChecks = [capacityConfirmedThisShift, morningRollupConfirmed, referralsClear];
@@ -1129,7 +1130,7 @@ export function WardHomeTab({
         arrivals={comingArrivals}
         laterArrivals={laterArrivals}
         backFromLeave={comingLeave}
-        referralsWaiting={incoming.length}
+        referralsWaiting={incoming.length + inboxWaiting}
         answeredToday={recentAnswers.length}
         referrals={
           <>
@@ -1145,7 +1146,11 @@ export function WardHomeTab({
                 </p>
               ) : null}
               {incoming.length === 0 ? (
-                <p className={styles.groupEmpty}>No referrals waiting.</p>
+                <p className={styles.groupEmpty}>
+                  {inboxWaiting > 0
+                    ? `${inboxWaiting} ${inboxWaiting === 1 ? "referral is" : "referrals are"} waiting in the Referrals tab.`
+                    : "No referrals waiting."}
+                </p>
               ) : (
                 <ul className={styles.awaitingList}>
                   {visibleIncoming.map((movement) => {

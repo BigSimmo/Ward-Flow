@@ -66,6 +66,7 @@ type WardScreenHomeSectionProps = {
   accepted: Movement[];
   heldAfterStop: Movement[];
   incoming: Movement[];
+  inboxWaiting?: number;
   withdrawn: Movement[];
   overridesHere: OverrideEntry[];
   presentation: "answer" | "overview";
@@ -170,6 +171,7 @@ export function WardScreenHomeSection({
   accepted,
   heldAfterStop,
   incoming,
+  inboxWaiting,
   withdrawn,
   overridesHere,
   presentation,
@@ -299,6 +301,7 @@ export function WardScreenHomeSection({
         accepted={accepted}
         heldAfterStop={heldAfterStop}
         incoming={incoming}
+        inboxWaiting={inboxWaiting}
         withdrawn={withdrawn}
         overridesHere={overridesHere}
         now={now}

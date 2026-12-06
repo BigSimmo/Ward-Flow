@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { WardUndoWorldClear } from "@/components/ward-management/demo-reset/ward-undo-world-clear";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { setDeskRole } from "@/components/ward-management/ward-role-gate";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { ToastProvider, useToast } from "@/components/wf/toast-provider";
 
@@ -51,5 +52,23 @@ describe("WardUndoWorldClear", () => {
     expect(screen.queryByText("Synthetic step done")).not.toBeInTheDocument();
     expect(screen.getByText("Plain note")).toBeInTheDocument();
     expect(onUndo).not.toHaveBeenCalled();
+  });
+
+  it("closes a waiting Undo toast when the desk is switched (FLOW-9), and leaves other toasts", () => {
+    setDeskRole("coordinator");
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ToastProvider>
+          <WardUndoWorldClear />
+          <Controls onUndo={vi.fn()} />
+        </ToastProvider>
+      </WardFlowProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "push undo" }));
+    fireEvent.click(screen.getByRole("button", { name: "push plain" }));
+    expect(screen.getByText("Synthetic step done")).toBeInTheDocument();
+    act(() => setDeskRole("ed"));
+    expect(screen.queryByText("Synthetic step done")).not.toBeInTheDocument();
+    expect(screen.getByText("Plain note")).toBeInTheDocument();
   });
 });
