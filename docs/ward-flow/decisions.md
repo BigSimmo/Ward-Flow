@@ -388,6 +388,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-391](#d-391-final-cross-check-rulings-sighted-by-one-why-not-leaving-list-act-now-first-job-monitor-5-december-2026)                                                  | Final cross-check: Sighted by, one list, Act now, monitor                                                     | Active                                           |
 | [D-392](#d-392-last-audit-mock-ups-approved-sighted-by-one-why-not-leaving-list-home-and-alerts-tidy-ups-6-december-2026)                                                | Last audit mock-ups: Sighted by, one list, tidy-ups                                                           | Active                                           |
 | [D-393](#d-393-homes-phone-size-limit-may-rise-51-kb-for-the-last-audit-mock-ups-6-december-2026)                                                                        | Home phone limit +5.1 KB for the last mock-ups                                                                | Active                                           |
+| [D-394](#d-394-last-open-audit-items-ruled-one-ready-figure-keep-the-grace-park-two-security-items-build-k2k5s10-two-mock-ups-drop-two-leftovers-6-december-2026)        | Last open audit items ruled                                                                                   | Active                                           |
 
 ---
 
@@ -3890,4 +3891,10 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** `/bedchart` (Home) goes from 633.5 to 638.6 KB in `script-budget.json` for PR 1801: the approved shared alert list and linked groups, the Seen tick, the urgent-flag line and the K9 Act now row. The raise is 5.1 KB, just over the 5 KB a PR may take without asking; the dead code found was removed first.
 - **Limits:** this raise only. The 5 KB rule stands for every other screen and later PRs.
 
-The next free number is D-394.
+## D-394. Last open audit items ruled: one Ready figure, keep the grace, park two security items, build K2/K5/S10, two mock-ups, drop two leftovers (6 December 2026)
+
+- **Date:** 6 December 2026, 2:37 to 2:38 pm AWST (06:37 to 06:38 UTC). **Decided by:** Josh, on seven decision cards in the thread "Find every audit item still unbuilt", each the recommended option, plus his yes to the patient-journey review of PR 1801.
+- **What:** (1) H-05: the rail keeps one Ready figure that matches every screen (D-115); wards with a stale bed count are not dropped from it. (2) LIVE-5: the 6-second grace before a returning tab says "late" stays. (3) LIVE-7 (a removed access can take up to 60 seconds to take effect) and P6 (audit rows send full detail before they are opened) are parked on the before-real-data security list. (4) K2 (discharge Undo window), K5 (transport booking Tab order) and S10 on Add a patient (date box) are built after the journey refresh, each recorded in the journey review log. (5) The sending ED and ward get their own Record sighted button, mock-up first. (6) When a clinically ready patient's answer becomes a non-delay reason, the picker asks which delay reason now applies, mock-up first, so reports never keep an old reason. (7) Dropped: a start time on the "no eligible bed" row (nothing records when it begins) and the stale "One only" hint on Discharges.
+- **Limits:** synthetic data only. Items (5) and (6) need Josh's approval of their mock-ups before they are built.
+
+The next free number is D-395.
