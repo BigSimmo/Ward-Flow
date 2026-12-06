@@ -141,16 +141,16 @@ describe("Ward command feedback", () => {
     mount(control, <WardScreen unitId={UNIT} />);
     selectOccupiedBoardBed();
     const drawer = within(screen.getByTestId("bed-telemetry-drawer"));
-    fireEvent.click(getBedStep(/^(Record|Update) held-up reason$/, screen.getByTestId("bed-telemetry-drawer")));
-    chooseChip("Held up by", "Awaiting accommodation", screen.getByTestId("bed-telemetry-drawer"));
-    fireEvent.click(drawer.getByRole("button", { name: "Save hold-up" }));
+    // A2 / CP 23a (D-392): the one "Why are they not leaving?" list saves on the tap; there is no Save.
+    fireEvent.click(getBedStep(/^(Record|Change) reason$/, screen.getByTestId("bed-telemetry-drawer")));
+    chooseChip("Why are they not leaving?", "Awaiting pharmacy", screen.getByTestId("bed-telemetry-drawer"));
     expect(control.record).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/^Hold-up recorded:/)).toBeNull();
     await act(async () => control.refuse("refused"));
     expect(screen.queryByText(/^Hold-up recorded:/)).toBeNull();
-    // The refusal is said at the blocker form, which stays open with the choice, as well as in the toast.
+    // The refusal is said at the list, which stays open, as well as in the toast.
     expect(drawer.getByTestId("ward-blocker-error")).toHaveTextContent(/Review the shared board/);
-    expect(drawer.getByRole("button", { name: "Save hold-up" })).toBeInTheDocument();
+    expect(drawer.getByTestId("ward-why-not-leaving-picker")).toBeInTheDocument();
     expect(screen.getAllByText(/Review the shared board/).length).toBeGreaterThanOrEqual(2);
   });
 
