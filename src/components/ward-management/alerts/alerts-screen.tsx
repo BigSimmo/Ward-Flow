@@ -770,6 +770,7 @@ function AlertsWorkspace() {
     onSelect: (entry) => select(entry),
     onRelease: (entry) => select(entry, { release: true }),
     onReturn: (entry) => detailHandlers.onReturn(entry.item),
+    onSeen: actionDisabledReason ? undefined : (entry) => detailHandlers.onAcknowledge(entry.item),
   };
 
   const checks = alertChecks({ allInbox, openMovements, referrals, movements, now });

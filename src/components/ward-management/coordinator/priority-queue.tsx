@@ -306,6 +306,12 @@ export function PriorityQueue({
           </span>
           {/* Marks sit on their own line; each mark stays whole and the line wraps between them. */}
           <span className={styles.queueMarks}>
+            {/* P38: the recorded flag reason shows on the row, so a mis-tap is seen without opening anything. */}
+            {movement.flaggedUrgent && movement.urgentFlag ? (
+              <span className={styles.queueMark} data-testid={`ward-queue-flag-reason-${movement.id}`}>
+                {changeReasonLabels[movement.urgentFlag.reason]}
+              </span>
+            ) : null}
             {pinnedIds?.has(movement.id) ? (
               <span className={styles.queueMark} data-testid={`ward-queue-act-now-${movement.id}`}>
                 <StatusGlyph tone="danger" size={9} />

@@ -1041,6 +1041,14 @@ html .sheetTable tr.groupRow > td {
   color: var(--wf-ink-1);
 }
 
+/* P34: a counts line at the end of the signed-off state. Counts only, never "all clear". */
+.signedCounts {
+  margin-left: auto;
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  white-space: nowrap;
+}
+
 .signFoot {
   display: flex;
   gap: 8px;

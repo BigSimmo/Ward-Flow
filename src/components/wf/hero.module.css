@@ -985,6 +985,33 @@
     font-size: var(--wf-fs-14);
     line-height: var(--wf-lh-14);
   }
+  /* P33: the whole strip is the tap target, not the corner button. The button's own hit area is
+   * stretched over the strip (the strip holds no other link on a phone: the facts are hidden), and
+   * the button rises to 44px. It looks the same. */
+  .hero[data-next] .next {
+    position: relative;
+  }
+  .hero[data-next] .next .nextAction {
+    position: static;
+    min-height: 2.75rem;
+  }
+  .hero[data-next] .next .nextAction::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--wf-r-lg);
+  }
+  /* A link inside the strip (say "2 packs not printed") rises above the stretched button target and keeps its
+   * own 44px reach, so the two never share a tap. */
+  .hero[data-next] .next .nextText a {
+    position: relative;
+    z-index: 1;
+  }
+  .hero[data-next] .next .nextText a::after {
+    content: "";
+    position: absolute;
+    inset: -14px 0;
+  }
 }
 
 /* Phone-first proposal (4 Nov 2026, local mock-up only). The hero is a title and one line of

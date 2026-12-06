@@ -816,7 +816,15 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                 <span className={styles.shiftViewing} data-testid="ward-rail-viewing-desk">
                   {viewing}
                 </span>
-              ) : null}
+              ) : (
+                // P32: one fixed slot, so the rail rows below never move between pages.
+                <span className={styles.shiftSlot} data-testid="ward-rail-shift-progress">
+                  {shiftProgress.percent}% through the shift
+                  <span className={styles.shiftTrack} aria-hidden="true">
+                    <span className={styles.shiftTrackFill} style={{ width: `${shiftProgress.percent}%` }} />
+                  </span>
+                </span>
+              )}
             </span>
           </div>
           {!showHandover ? null : handoverCardLinks ? (

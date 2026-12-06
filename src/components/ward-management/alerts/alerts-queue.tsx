@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import Link from "next/link";
-import { AlarmClock } from "lucide-react";
+import { AlarmClock, Check } from "lucide-react";
 
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -53,6 +53,8 @@ export type QueueHandlers = {
   onSelect: (entry: QueueEntry) => void;
   onRelease: (entry: QueueEntry) => void;
   onReturn: (entry: QueueEntry) => void;
+  /** P39: mark one alert seen from its row. Left out when the desk may not act. */
+  onSeen?: (entry: QueueEntry) => void;
 };
 
 const OWNER_SHORT: Record<string, string> = {
@@ -270,6 +272,21 @@ export function AlertRow({
           <span>{ageNoteFor(entry, age, now, dayZero)}</span>
         </span>
         <span className={homeStyles.hrowAction}>
+          {/* P39: a quiet tick marks the alert seen in one tap (it was Acknowledge inside More). It goes
+              once the alert is seen or snoozed, so a handled row has one control less. */}
+          {handlers.onSeen && !entry.seen && !entry.snooze ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={Check}
+              className={styles.seenTick}
+              aria-label={`Mark ${entry.item.title} for ${subject.displayName} seen`}
+              data-testid="alerts-row-seen"
+              onClick={() => handlers.onSeen?.(entry)}
+            >
+              Seen
+            </Button>
+          ) : null}
           <RowAction entry={entry} handlers={handlers} />
         </span>
       </span>

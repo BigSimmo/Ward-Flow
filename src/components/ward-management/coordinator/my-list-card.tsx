@@ -30,6 +30,7 @@ import { withSendingTeam } from "@/components/ward-management/referrals/referral
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
+import { changeReasonLabels } from "@/components/ward-management/ward-change-reasons";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
@@ -163,13 +164,22 @@ function alertAge(
   return { age, ageNote };
 }
 
+/** P38: an alert about a flagged-urgent movement says why it was flagged, so a mis-tap is seen on the row. */
+function useFlagLine(movementId: string | undefined): string | undefined {
+  const movements = useOptionalWardFlowSelect("movements")?.movements;
+  const movement = movementId ? movements?.find((m) => m.id === movementId) : undefined;
+  if (!movement?.flaggedUrgent) return undefined;
+  return movement.urgentFlag ? `Flagged urgent: ${changeReasonLabels[movement.urgentFlag.reason]}` : "Flagged urgent";
+}
+
 function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
   const where = alertWhere(entry);
   const owner = isYours(entry) ? undefined : `With ${ownerShort(entry.owner)}`;
   const state = entry.seen ? `Acknowledged ${formatInstantWithDay(entry.seen.at, now)}` : undefined;
-  const extra = [owner, state].filter(Boolean).join(" · ") || undefined;
+  const flagLine = useFlagLine(entry.item.movementId || undefined);
+  const extra = [flagLine, owner, state].filter(Boolean).join(" · ") || undefined;
   const { age, ageNote } = alertAge(entry, now, dayZero);
   return (
     <HomeRow
@@ -209,6 +219,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
   const legalEnded = legalTypedEnd(entry.item);
+  const flagLine = useFlagLine(entry.item.movementId || undefined);
   // FS-8 (home-390 mock): the age keeps its words ("10m overdue", "5m since 10:37", "Time not
   // recorded"), as on the desk. A passed legal form's typed time still takes a line of its own.
   const { age, ageNote } = legalEnded === undefined ? alertAge(entry, now, dayZero) : { age: undefined, ageNote: "" };
@@ -226,7 +237,11 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
       line={alertWhere(entry)}
       age={age}
       ageNote={ageNote || undefined}
-      note={legalEnded !== undefined ? typedTimeLine(legalEnded, now, dayZero) : undefined}
+      note={
+        [legalEnded !== undefined ? typedTimeLine(legalEnded, now, dayZero) : undefined, flagLine]
+          .filter(Boolean)
+          .join(" · ") || undefined
+      }
       owner={isYours(entry) ? undefined : ownerShort(entry.owner)}
       // FS-8: the row's own step (Release pulled bed, Find a bed), the same as the desk row's.
       action={<AlertAction entry={entry} handlers={handlers} />}
