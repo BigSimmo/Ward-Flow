@@ -88,7 +88,8 @@ export function BedMeetingSheetDialog({
       value: short.gap === 0 ? "Enough" : Math.abs(short.gap),
       // Review P4-5: the bed gap is counted across the network (bed-meeting-derivations), so a
       // one-service sheet says so, as Capacity's own network figures do.
-      sub: [...(sheet.service === null ? [] : ["Network-wide"]), `${short.waiting} need a bed`, ...spare].join(" · "),
+      // D11 (friction challenge): one short line, the spare beds and the network note on a second line.
+      sub: [`${short.waiting} need a bed`, [...(sheet.service === null ? [] : ["Network-wide"]), ...spare].join(" · ")],
     },
     {
       id: "discharges",
@@ -123,8 +124,8 @@ export function BedMeetingSheetDialog({
         </span>
       }
       size="lg"
+      // D11: the header's Close is the one Close; the foot keeps Open on TV and Print sheet.
       secondary={[
-        { label: "Close", onAction: onClose },
         ...(showTv
           ? [
               {
@@ -148,7 +149,13 @@ export function BedMeetingSheetDialog({
             </dt>
             <dd>
               <b className={styles.sheetFigure}>{figure.value}</b>
-              <span className={styles.mutedXs}>{figure.sub}</span>
+              {(Array.isArray(figure.sub) ? figure.sub : [figure.sub])
+                .filter((line) => line !== "")
+                .map((line) => (
+                  <span key={line} className={`${styles.mutedXs} ${sheetStyles.subLine}`}>
+                    {line}
+                  </span>
+                ))}
             </dd>
           </div>
         ))}
