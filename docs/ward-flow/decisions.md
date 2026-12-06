@@ -392,6 +392,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-395](#d-395-final-audit-check-ruled-build-the-sighted-and-delay-reason-mock-ups-delete-unused-files-mock-up-the-last-friction-items-park-four-bigger-items-6-december-2026) | Final audit check ruled                                                                                       | Active                                           |
 | [D-396](#d-396-the-last-ten-friction-items-built-as-mocked-up-6-december-2026)                                                                                                 | Last ten friction items built                                                                                 | Active                                           |
 | [D-397](#d-397-help-audit-fixes-built-without-a-mock-up-landing-redesign-mocked-up-first-6-december-2026)                                                                      | Help audit fixes built; landing mocked up first                                                               | Active                                           |
+| [D-398](#d-398-help-landing-built-as-mocked-up-reference-chips-slide-mental-health-act-help-wording-approved-6-december-2026)                                                  | Help landing built as mocked up; MHA Help wording approved                                                    | Active                                           |
 
 ---
 
@@ -3918,4 +3919,10 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** (1) Items 1-30 and 39-41 of the Help audit (https://claude.ai/artifact/7mJ2c6fmpo4zaNTVooUe62) are built as one PR without a mock-up, under the small low-risk wording rule: stale and wrong Help text, new walkthroughs for the full-ward referral, Sighted, why a patient is not leaving, transfers, undo, ED endings, going offline and late transport, search fixes, and tighter Help tests. (2) Items 31-38 (a simpler Help landing) are mocked up first.
 - **Limits:** the Mental Health Act time-limit wording in `mha-times` needs Josh's clinical OK at review (D-70, D-93 and D-340 stand: BedChart shows typed times only). Item 29 (title opens steps, Show me starts the tour) waits for the landing build, because ward-help-jobs.tsx is held by another PR. Item 30 (pinned questions) is not built: the existing "Try asking" list already shows each desk's most-used jobs. Synthetic data only.
 
-The next free number is D-398.
+## D-398. Help landing built as mocked up, Reference chips slide, Mental Health Act Help wording approved (6 December 2026)
+
+- **Date:** 7 December 2026, 12:41 am AWST (6 December, 16:41 UTC). **Decided by:** Josh, in the project chat: "Yes to all recommendations in the Help section. The only single change was that I preferred the clear sliding behaviour please originally shown. Go ahead and lock this mockup in and build it now."
+- **What:** (1) The simpler Help landing (Help audit items 31-38, round-three mock-up) is locked and built, with item 29: a job's title opens its steps and Show me starts the walk-round. (2) One change from the mock-up: the Reference tab's chips stay one row that slides sideways, made clearly scrollable (an edge fade), instead of wrapping. (3) The `mha-times` Help wording (BedChart never works out a legal time limit; it shows the typed end time, with the Settings warnings) is approved as worded.
+- **Limits:** D-70, D-93 and D-340 stand. Synthetic data only.
+
+The next free number is D-399.
