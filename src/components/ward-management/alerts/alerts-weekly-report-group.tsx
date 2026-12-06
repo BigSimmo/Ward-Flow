@@ -10,7 +10,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/wf";
 
 import { GroupHead } from "./alerts-queue";
-import { WEEKLY_REPORT_HREF, WEEKLY_REPORT_READY_TITLE } from "./weekly-report-reminder";
+import { WEEKLY_REPORT_HREF, WEEKLY_REPORT_READY_TITLE } from "../weekly-report-reminder";
 import styles from "./alerts.module.css";
 
 export function AlertsWeeklyReportGroup() {

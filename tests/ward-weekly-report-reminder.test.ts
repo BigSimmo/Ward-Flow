@@ -3,7 +3,7 @@ import {
   weeklyReportReminderDue,
   weeklyReportRoleHears,
   weeklyReportWindowOpen,
-} from "@/components/ward-management/alerts/weekly-report-reminder";
+} from "@/components/ward-management/weekly-report-reminder";
 import { perthMidnight } from "@/components/ward-management/ward-clock";
 
 // Monday 7 Dec 2026 is a Monday in Perth. An instant is minutes from day zero's Perth midnight.

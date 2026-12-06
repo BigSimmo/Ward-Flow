@@ -1,6 +1,6 @@
-import { calendarDateOf, perthCalendarDay, perthMidnight, type Instant } from "../ward-clock";
-import { WEEKLY_REPORT_HREF } from "../reports/report-routes";
-import type { WardAccessRole } from "../ward-role-access";
+import { calendarDateOf, perthCalendarDay, perthMidnight, type Instant } from "./ward-clock";
+import { WEEKLY_REPORT_HREF } from "./reports/report-routes";
+import type { WardAccessRole } from "./ward-role-access";
 
 /**
  * The weekly report reminder (D-363, Josh 5 Dec 2026: in-app only). Each

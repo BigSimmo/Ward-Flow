@@ -7,7 +7,7 @@ import Link from "next/link";
 
 import { buttonClass } from "@/components/wf";
 
-import { WEEKLY_REPORT_HREF, WEEKLY_REPORT_READY_TITLE } from "../alerts/weekly-report-reminder";
+import { WEEKLY_REPORT_HREF, WEEKLY_REPORT_READY_TITLE } from "../weekly-report-reminder";
 import styles from "./statistics-weekly-report-note.module.css";
 
 export function StatisticsWeeklyReportNote() {

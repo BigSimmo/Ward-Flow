@@ -107,7 +107,7 @@ const StatisticsMapView = dynamic(
 );
 import styles from "./statistics-v6.module.css";
 import { StatisticsWeeklyReportNote } from "./statistics-weekly-report-note";
-import { weeklyReportReminderDue } from "../alerts/weekly-report-reminder";
+import { weeklyReportReminderDue } from "../weekly-report-reminder";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { StatisticsCapacityChart } from "./statistics-capacity-chart";
 import { StatisticsHero, useStatisticsLive } from "./statistics-hero";

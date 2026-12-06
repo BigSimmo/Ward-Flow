@@ -102,7 +102,7 @@ import {
   AlertsNoticesGroup,
   useDueReminderCount,
 } from "./alerts-tab-panels";
-import { weeklyReportReminderDue } from "./weekly-report-reminder";
+import { weeklyReportReminderDue } from "../weekly-report-reminder";
 import {
   AlertsViewTabs,
   FeedbackLine,
