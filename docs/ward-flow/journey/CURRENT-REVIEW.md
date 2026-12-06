@@ -381,3 +381,13 @@ Josh approved the last audit mock-ups and six card answers on 6 December 2026 (D
 Evidence: whole-project `tsc` passed; the focused tests above, the import-map, seam, M109, M101, legal-figure and knip checks passed on this tree. The journey write and check ran after the refresh. No live-provider, device or clinical validation is inferred.
 
 Follow-up the same day (PR 1801 checks, Josh's yes on a decision card at 08:50Z): `src/components/ward-management/ward-flow-event-roles.ts` changed one line in place, adding the coordinator to `RECORD_ORDER_SIGHTED` (every other event lists the statewide coordinator; Josh, 10 Oct 2026). No cited line moved or changed, so only that file's digest was refreshed.
+
+## 6 December 2026 — last small audit fixes (D-394)
+
+Josh approved these fixes on 6 December 2026 (D-394: K2, K5, S10, and dropping the "One only" hint). He then gave his explicit yes on a decision card for this review, at 09:24Z, before the journey-reviewed files ship. Each changed file was compared with main `dcf39e80c`. Every cited line was mapped through the diff, and all of them only moved; no cited statement changed. Only these files had their whole-file digests refreshed:
+
+| File                                                                      | Change                                                                                                |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `src/components/ward-management/ward/ward-screen.tsx`                     | K2: the discharge Undo toast names its window ("Undo until HH:MM") and uses the bed-pull toast's time |
+| `src/components/ward-management/patients/add-patient.tsx`                 | S10: date of birth reads two-digit years as past years, like the shared date field                    |
+| `src/components/ward-management/movements/movement-workspace-cockpit.tsx` | L18-3: "No ward asked yet." becomes the one stage-1 name, "No ward yet."                              |
