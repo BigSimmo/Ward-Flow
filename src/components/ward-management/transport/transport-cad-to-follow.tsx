@@ -95,6 +95,7 @@ export function TransportCadToFollow({
                 variant="sec"
                 data-testid={`${testId}-save`}
                 disabledReason={blocked}
+                reasonDisplay="tooltip"
                 onClick={() =>
                   save.submit(
                     () =>
