@@ -804,7 +804,11 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
             }}
           />
         ) : (
-          <HeroAct tone="calm" title="Everyone has a return plan" />
+          // CARE-8: with nobody listed and some records unchecked, "everyone has a plan" would claim too much.
+          <HeroAct
+            tone="calm"
+            title={entries.length === 0 && notBanded > 0 ? "No returns to plan" : "Everyone has a return plan"}
+          />
         )
       }
       chips={
@@ -1048,7 +1052,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
           >
             <EmptyState
               icon={MapIcon}
-              title="Nobody is in a bed far from home"
+              title={notBanded > 0 ? "Nobody is shown as far from home" : "Nobody is in a bed far from home"}
               meta={
                 <span data-testid="ward-out-of-area-empty">
                   {notBanded > 0
