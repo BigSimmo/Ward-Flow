@@ -329,6 +329,10 @@ const AROUND: readonly Around[] = [
         title: "Highlight wards",
         body: "Has ready and Count old highlight wards on the map. Every ward stays.",
       }),
+      step(id("capacity-map-filters"), {
+        title: "Filter and switch view",
+        body: "Age, Bed and Gender narrow the map; Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
+      }),
       step(id("capacity-map-find-bed"), {
         device: "desk",
         title: "Find a bed",
@@ -855,7 +859,7 @@ const AROUND: readonly Around[] = [
         { sel: '[data-testid="ward-statistics-nav"], [data-testid="ward-statistics-index"]' },
         {
           title: "Choose a view",
-          body: "Network, Compare, Services, Wards, EDs, Teams and Weekly. Every figure is from synthetic records.",
+          body: "Network and Weekly. The scope picker and the Browse card reach services, wards, EDs and teams. Every figure is from synthetic records.",
         },
       ),
       step([named("Network at a glance", '[role="group"]'), PHONE_FIGURES, HERO], {
@@ -1017,7 +1021,7 @@ const AROUND: readonly Around[] = [
     name: "Alerts",
     keywords: "notifications act now",
     steps: [
-      step([id("ward-alerts-phone-hero"), id("ward-alerts-top"), HERO], {
+      step([id("ward-alerts-hero"), id("ward-alerts-top"), HERO], {
         title: "Addressed to your desk",
         body: "Alerts for this desk right now: act now, waiting, and how old the oldest is.",
       }),
@@ -1337,13 +1341,10 @@ export const MORE_JOBS: readonly HowTo[] = [
         title: "Choose the person",
         body: "Everyone in a bed outside their home health service, with days away.",
       }),
-      step(
-        [{ sel: '[data-testid="ward-out-of-area-plan-sheet"]' }, { sel: '[data-testid="ward-out-of-area-subject"]' }],
-        {
-          title: "Their return plan",
-          body: "Three steps: receiving bed, transport, dispatch. Each says how many answers it still needs.",
-        },
-      ),
+      step([{ sel: '[data-testid="ward-out-of-area-subject"]' }], {
+        title: "Their return plan",
+        body: "Three steps: receiving bed, transport, dispatch. Each says how many answers it still needs.",
+      }),
       step(
         { sel: '[data-testid="ward-out-of-area-subject"] section[aria-label="Step 1, receiving bed"]' },
         {

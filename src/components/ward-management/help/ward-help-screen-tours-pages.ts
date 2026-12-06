@@ -60,7 +60,7 @@ const STATISTICS_FIGURES: TourTarget = named("Figures", '[role="group"]');
 const statisticsViews: ShowMeStep = {
   target: id("ward-statistics-nav"),
   title: "Statistics views",
-  body: "Network, Compare, Services, Wards, EDs, Teams and Weekly. Each opens its own page.",
+  body: "Network and Weekly. To look at one place instead, use the scope picker beside Share, or the Browse card on Network.",
 };
 
 /**
@@ -208,9 +208,9 @@ export const MORE_PAGES: readonly Around[] = [
       },
       {
         device: "desk",
-        target: named("Recently added records", "aside"),
-        title: "Recently added",
-        body: "Records added lately, with how many were added today.",
+        target: named("Just added records", "aside"),
+        title: "Just added",
+        body: "Records added lately. It appears once a record has been added.",
       },
     ],
   },
@@ -220,7 +220,7 @@ export const MORE_PAGES: readonly Around[] = [
     keywords: "bed board beds place move discharge shift brief",
     page: {
       purpose: "Every bed on one ward, who is in it, who is coming in and who is going out today and tomorrow.",
-      path: /^\/bedchart\/board\/[^/]+$/u,
+      path: /^\/bedchart\/ward\/[^/]+$/u,
       needs: "board",
     },
     steps: [
@@ -547,7 +547,7 @@ export const MORE_PAGES: readonly Around[] = [
     name: "Settings",
     keywords: "settings rules display theme alerts profile preferences",
     page: {
-      purpose: "The network's rules and this device's own choices, in tabs.",
+      purpose: "The network's rules and this device's own choices, in sections.",
       path: /^\/bedchart\/settings$/u,
       needs: "settings",
     },
@@ -560,19 +560,25 @@ export const MORE_PAGES: readonly Around[] = [
       {
         target: [id("ward-settings-jump-alerts"), id("ward-settings-phone-area-alerts")],
         title: "Alerts on this device",
-        body: "A warning mark on the Alerts tab, or Off on a phone, means alerts do not reach this device. Open Alerts to turn them on.",
+        body: "A warning mark on the Alerts section, or Off on a phone, means alerts do not reach this device. Open Alerts to turn them on.",
       },
       {
         device: "desk",
         target: id("ward-settings-status-strip"),
         title: "Where the rules stand",
-        body: "Whether the rules are at default, the last save, and that rule changes wait for Save.",
+        body: "The strip shows Rules (unsaved or at default) and the last save. Rule changes wait for Save.",
+      },
+      {
+        device: "desk",
+        target: [id("ward-settings-strip-alerts"), id("ward-settings-strip-display")],
+        title: "Alerts and Display cells",
+        body: "Alerts says On or Off on this device. Display shows your theme and row density. Choose either to open its section.",
       },
       {
         device: "desk",
         target: id("ward-settings-section-tabs"),
         title: "Sections",
-        body: "Each desk sees its own sections, such as Rules, Alerts, Display and Your desk.",
+        body: "Each desk sees its own sections, such as Rules, Alerts, Display and Your desk. Choose one to open it.",
       },
       {
         device: "desk",
@@ -802,287 +808,6 @@ export const MORE_PAGES: readonly Around[] = [
     ],
   },
   {
-    screen: "statistics-compare",
-    name: "Compare",
-    keywords: "statistics compare wards eds chart pinned",
-    page: {
-      purpose: "Every ward and every ED side by side, as a chart or a table, with up to three wards pinned.",
-      path: /^\/bedchart\/statistics\/compare$/u,
-      needs: "statistics",
-    },
-    steps: [
-      {
-        target: [STATISTICS_FIGURES, HERO],
-        title: "Network figures",
-        body: "Ready beds, average completed stay and discharges held up across the network.",
-      },
-      statisticsViews,
-      {
-        device: "desk",
-        target: id("ward-statistics-browse"),
-        title: "Browse",
-        body: "Find one ward or ED and open its own statistics.",
-      },
-      {
-        device: "desk",
-        target: id("statistics-compare-ward-chart"),
-        title: "Ward comparison",
-        body: "Every ward against the network mean. Graph or Table switches the view, and the Share menu downloads the figures.",
-      },
-      {
-        device: "phone",
-        target: named("Compare", '[role="radiogroup"]'),
-        title: "Wards or EDs",
-        body: "Switch between wards and EDs, then choose the measure to set side by side.",
-      },
-      {
-        target: named("Ward measure"),
-        title: "Choose the measure",
-        body: "Occupancy, completed stay, discharges held up or long stays.",
-      },
-      {
-        device: "desk",
-        target: [named("Ward group", '[role="group"]'), named("Filter wards by name or hospital", "input")],
-        title: "Narrow the wards",
-        body: "Type a ward or hospital name, or show one group such as Locked or Older.",
-      },
-      {
-        device: "phone",
-        target: id("ward-statistics-compare-phone-chart"),
-        title: "Side by side",
-        body: "Each ward or ED against the network mean, on the measure chosen.",
-      },
-      {
-        device: "desk",
-        target: id("statistics-compare-ed-chart"),
-        title: "ED comparison",
-        body: "Waiting, urgent, no ward yet and the longest wait for each ED, as a chart or data.",
-      },
-      {
-        device: "desk",
-        target: id("ward-statistics-compare-pinned"),
-        title: "Pinned wards",
-        body: "Pin up to three wards to set them beside the network.",
-      },
-      {
-        device: "phone",
-        target: id("ward-statistics-compare-phone-pinned"),
-        title: "Compare two wards",
-        body: "Choose two wards to set against the network.",
-      },
-    ],
-  },
-  {
-    screen: "statistics-services",
-    name: "Health services",
-    keywords: "statistics services health service occupancy referrals accepted",
-    page: {
-      purpose: "Each health service's beds, where referrals were accepted and its open ED movements.",
-      path: /^\/bedchart\/statistics\/services$/u,
-      needs: "statistics",
-    },
-    steps: [
-      {
-        target: [STATISTICS_FIGURES, HERO],
-        title: "Services at a glance",
-        body: "Each service's share of beds in use. On a phone: services, beds and open ED movements.",
-      },
-      statisticsViews,
-      {
-        device: "desk",
-        target: id("ward-statistics-services-compare"),
-        title: "Compare",
-        body: "Opens Compare, with every ward and ED side by side.",
-      },
-      {
-        device: "desk",
-        target: id("ward-statistics-services"),
-        title: "Each service",
-        body: "Beds in use, pulled, closed and ready, with wards at the alert line. Open a service for its own figures.",
-      },
-      {
-        device: "desk",
-        target: id("ward-statistics-services-referrals"),
-        title: "Where referrals were accepted",
-        body: "Every referral on record, by the service that referred and the service that accepted it.",
-      },
-      {
-        device: "desk",
-        target: id("ward-statistics-services-ed-waits"),
-        title: "Open ED movements",
-        body: "People still in an ED or in transit, counted by service.",
-      },
-      {
-        device: "phone",
-        target: id("ward-statistics-services-phone"),
-        title: "Each service",
-        body: "Beds in use, wards at the alert line and open ED movements. Open a service for its own figures.",
-      },
-      {
-        device: "phone",
-        target: id("ward-statistics-services-dot-key"),
-        title: "Amber dot",
-        body: "Says what an amber dot on a service means.",
-      },
-      {
-        device: "phone",
-        target: id("ward-statistics-services-phone-referrals"),
-        title: "Where referrals were accepted",
-        body: "Every referral on record, counted by the service that accepted it.",
-      },
-    ],
-  },
-  {
-    screen: "statistics-wards",
-    name: "All wards statistics",
-    keywords: "statistics wards occupancy stay held up table",
-    page: {
-      purpose: "Every ward's beds in use, stay so far and discharges held up.",
-      path: /^\/bedchart\/statistics\/wards$/u,
-      needs: "statistics",
-    },
-    steps: [
-      {
-        target: [STATISTICS_FIGURES, HERO],
-        title: "Wards at a glance",
-        body: "Wards at or over the alert line, wards with none ready, ready beds and pulled beds not yet arrived.",
-      },
-      statisticsViews,
-      {
-        device: "desk",
-        target: id("ward-statistics-wards-compare"),
-        title: "Compare wards",
-        body: "Opens Compare, with every ward side by side.",
-      },
-      {
-        target: named("Group wards", '[role="radiogroup"]'),
-        title: "By service or one list",
-        body: "Group the wards by health service, or show them as one list.",
-      },
-      {
-        target: named("Highlight wards", '[role="group"]'),
-        title: "Highlight wards",
-        body: "Marks the wards with a pulled bed, a discharge held up or the other states. Press again to clear.",
-      },
-      {
-        target: [id("ward-statistics-wards-table-card"), named("Every ward", "ul")],
-        title: "Every ward",
-        body: "Beds in use, occupied and ready for each ward. Open a ward for its own figures.",
-      },
-      {
-        device: "phone",
-        target: id("ward-statistics-wards-dot-key"),
-        title: "Amber dot",
-        body: "Says what an amber dot on a ward means.",
-      },
-      {
-        device: "desk",
-        target: id("ward-statistics-wards-mean-stay"),
-        title: "Stay so far",
-        body: "Average days so far for people in a bed now, for the wards with the longest.",
-      },
-      {
-        device: "desk",
-        target: id("ward-statistics-wards-blocked"),
-        title: "Discharges held up",
-        body: "Discharges with something in the way, counted by ward.",
-      },
-    ],
-  },
-  {
-    screen: "statistics-eds",
-    name: "All EDs statistics",
-    keywords: "statistics eds emergency department waits time since opening",
-    page: {
-      purpose: "Every emergency department's open movements and how long each has been open.",
-      path: /^\/bedchart\/statistics\/eds$/u,
-      needs: "statistics",
-    },
-    steps: [
-      {
-        target: [STATISTICS_FIGURES, HERO],
-        title: "EDs at a glance",
-        body: "Open ED movements across the network, with the median, how many have no ward yet and how many are flagged urgent.",
-      },
-      statisticsViews,
-      {
-        device: "desk",
-        target: id("ward-statistics-eds-compare"),
-        title: "Compare",
-        body: "Opens Compare, with every ED side by side.",
-      },
-      {
-        target: [
-          id("ward-statistics-eds-swarm-card"),
-          id("ward-statistics-eds-swarm"),
-          id("ward-statistics-eds-phone-swarm"),
-        ],
-        title: "Open movements by ED",
-        body: "One dot per person, by hours since the movement opened. Show narrows to no ward yet or the longest.",
-      },
-      {
-        device: "phone",
-        target: [named("Emergency departments, busiest first", "ul"), id("ward-statistics-eds-population")],
-        title: "Every ED",
-        body: "Each ED's open journeys, busiest first. Open one for its own figures.",
-      },
-      {
-        device: "desk",
-        target: id("ward-statistics-eds-table-card"),
-        title: "Every ED",
-        body: "Open movements, no ward yet, longest and median for each ED. Sort by any column.",
-      },
-      {
-        device: "desk",
-        target: id("ward-statistics-eds-bands"),
-        title: "Time since opening",
-        body: "Open movements counted in bands by how long they have been open.",
-      },
-    ],
-  },
-  {
-    screen: "statistics-teams",
-    name: "Community teams statistics",
-    keywords: "statistics community teams in a bed caseload",
-    page: {
-      purpose: "Each community team's patients in a bed, and those with a discharge date.",
-      path: /^\/bedchart\/statistics\/teams$/u,
-      needs: "statistics",
-    },
-    steps: [
-      {
-        target: [STATISTICS_FIGURES, HERO],
-        title: "Teams at a glance",
-        body: "Team patients in a bed, those with a discharge date, teams with someone in a bed and people in a bed with no team.",
-      },
-      statisticsViews,
-      {
-        device: "desk",
-        target: id("ward-statistics-teams-in-bed"),
-        title: "Teams by service",
-        body: "How many of each service's team patients are in a bed.",
-      },
-      {
-        device: "desk",
-        target: id("ward-statistics-teams-all"),
-        title: "Teams with someone in a bed",
-        body: "In a bed lists only teams with someone in a bed. All lists every team.",
-      },
-      {
-        device: "phone",
-        target: named("Find a team", "input"),
-        title: "Find a team",
-        body: "Type a team's name to find it in the list.",
-      },
-      {
-        device: "phone",
-        target: id("ward-statistics-teams-phone"),
-        title: "Teams",
-        body: "With patients lists the teams with someone in a bed. All teams lists every team.",
-      },
-    ],
-  },
-  {
     screen: "statistics-weekly",
     name: "the weekly report",
     keywords: "weekly report operations pilot measures week print",
@@ -1147,6 +872,39 @@ export const MORE_PAGES: readonly Around[] = [
         target: id("ward-weekly-print"),
         title: "Print",
         body: "A paper copy of the week's report, with both declines and overrides.",
+      },
+    ],
+  },
+  {
+    screen: "leave",
+    name: "the Leave page",
+    keywords: "leave on leave overdue absent without leave back on the ward due back",
+    page: {
+      purpose:
+        "Everyone on leave across your wards: their bed, the kind of leave, when they left, when they are expected back and their status.",
+      path: /^\/bedchart\/leave$/u,
+      needs: "leave",
+    },
+    steps: [
+      {
+        target: [id("ward-leave-top"), id("ward-leave-hero"), HERO],
+        title: "Who is on leave",
+        body: "On leave, due back today, overdue or absent, and away over the hours shown. Press a figure to show only those people; press it again for everyone.",
+      },
+      {
+        target: [{ sel: "#ward-leave-table" }, starts("ward-leave-row-")],
+        title: "The list",
+        body: "Each person's ward and bed, the kind of leave, when they left, when they are expected back and their status.",
+      },
+      {
+        target: [starts("ward-leave-back-"), starts("ward-leave-row-")],
+        title: "Back on the ward",
+        body: "Press Back on the ward when the person is back. Only a desk that may end leave sees it.",
+      },
+      {
+        target: id("ward-leave-print"),
+        title: "Print",
+        body: "Makes a paper copy of the list as it shows.",
       },
     ],
   },

@@ -318,7 +318,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           { sel: "#bed-capacity" },
           "Every bed",
           "One tile per bed with who is in it, the length of stay and any flag. Filter to Needs a look, Ready or No discharge due.",
-          "Select a bed to record a discharge, move the date or record a held-up reason.",
+          "Select a bed to record a discharge, move the date or record why they are not leaving.",
         ),
         step(
           "Your daily work",
@@ -671,8 +671,8 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "tabs",
           STATS_NAV,
           "Views",
-          "Network, Compare, Services, Wards, EDs, Teams and Weekly each answer one question about the system. Each figure has a note on what it counts and what it leaves out.",
-          "Choose Compare, then go back to Network.",
+          "Network and Weekly each answer one question about the system. The scope picker and the Browse card reach services, wards, EDs and teams. Each figure has a note on what it counts and what it leaves out.",
+          "Choose Weekly, then go back to Network.",
         ),
         step(
           "Finding your way",
@@ -1002,8 +1002,8 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "tabs",
           STATS_NAV,
           "Views",
-          "Network, Compare, Services, Wards, EDs, Teams and Weekly each answer one question about the system.",
-          "Swipe the row to see them all.",
+          "Network and Weekly each answer one question about the system. The scope picker and the Browse card reach the rest.",
+          "Swipe the row to see them both.",
         ),
         step(
           "Your daily work",

@@ -403,15 +403,26 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
     purpose: "Counts and waits for the network, a service or a ward, worked out from the records.",
     actions: [
       "Read each figure's note for what it counts and what it leaves out.",
-      "Choose a view on the band: Network, Compare, Services, Wards, EDs, Teams or Weekly.",
+      "Choose Network or Weekly on the tabs. To see one place, use the scope picker beside Share, or the Browse card on Network (Wards, EDs, Services, Teams).",
       "On a computer, Export downloads the figures at the top of the page as a spreadsheet file.",
     ],
     phoneActions: [
       "Read each figure's note for what it counts and what it leaves out.",
-      "Choose a view on the band: Network, Compare, Services, Wards, EDs, Teams or Weekly.",
+      "Choose Network or Weekly on the tabs. The scope picker and the Browse card find one ward, ED, service or team.",
       "More figures holds discharges held up, declines by reason and the rest.",
     ],
-    questions: [FIGURES_FROM, FEWER_THAN_FIVE],
+    questions: [
+      FIGURES_FROM,
+      FEWER_THAN_FIVE,
+      {
+        question: "What does in use mean?",
+        answer: "Beds occupied or pulled, as a share of the ward's beds.",
+      },
+      {
+        question: "Does an open movement mean the patient is still in the ED?",
+        answer: "Not always. Open ED movements include people in transit, and the note under the chart says how many.",
+      },
+    ],
   },
   discharges: {
     title: "Discharges",
@@ -601,7 +612,7 @@ type PageHelp = ScreenHelp & {
 };
 
 /** Detail and stand-alone pages. Listed most specific first; the first match wins. */
-const PAGE_HELP: readonly PageHelp[] = [
+export const PAGE_HELP: readonly PageHelp[] = [
   ...MORE_PAGE_HELP,
   {
     id: "ward-answer",
@@ -653,28 +664,6 @@ const PAGE_HELP: readonly PageHelp[] = [
       {
         question: "How do I ask the referrer for more information?",
         answer: "On Referrals, tick what you need under Need before we can decide and press Ask the referrer.",
-      },
-    ],
-  },
-  {
-    id: "board",
-    path: /^\/bedchart\/board\/[^/]+$/u,
-    title: "Bed board",
-    purpose: "Every bed on one ward, who is in it, who is coming in and who is going out today and tomorrow.",
-    actions: [
-      "Choose a bed to see its patient. Move the date, Record held-up reason or Record discharge.",
-      "Before handover lists what needs you before the next handover, such as a discharge still here.",
-      "Show shift brief opens the ward's sheet for the shift.",
-    ],
-    questions: [
-      {
-        question: "How do I record that a patient has left?",
-        answer:
-          "Choose their bed, choose where they are going, then Record discharge. A trip to an ED is Away at an ED instead, which keeps the bed.",
-      },
-      {
-        question: "What does Past date mean on a bed?",
-        answer: "The patient is still on the ward after their expected discharge date.",
       },
     ],
   },
@@ -899,78 +888,6 @@ const PAGE_HELP: readonly PageHelp[] = [
         answer: "No. It is built from synthetic demo data, for practising a post-incident review.",
       },
     ],
-  },
-  {
-    id: "statistics-compare",
-    path: /^\/bedchart\/statistics\/compare$/u,
-    title: "Compare",
-    purpose: "Every ward and every ED side by side, as a chart or a table, with up to three wards pinned.",
-    actions: [
-      "Choose what to compare, such as Occupancy or Stay, and switch between Graph and Table.",
-      "The Share menu downloads the figures you are looking at.",
-      "Pin up to three wards to set them beside the network.",
-    ],
-    questions: [FIGURES_FROM, FEWER_THAN_FIVE],
-  },
-  {
-    id: "statistics-services",
-    path: /^\/bedchart\/statistics\/services$/u,
-    title: "Health services",
-    purpose: "Each health service's beds, where referrals were accepted and its open ED movements.",
-    actions: [
-      "Open a service for its own figures.",
-      "Compare opens the ward and ED comparisons.",
-      "Read each figure's note for what it counts and what it leaves out.",
-    ],
-    questions: [FIGURES_FROM, FEWER_THAN_FIVE],
-  },
-  {
-    id: "statistics-wards",
-    path: /^\/bedchart\/statistics\/wards$/u,
-    title: "All wards",
-    purpose: "Every ward's beds in use, stay so far and discharges held up.",
-    actions: [
-      "Group the table by service, or show one list.",
-      "Open a ward for its own figures, or Compare wards to set them side by side.",
-      "Read each figure's note for what it counts and what it leaves out.",
-    ],
-    questions: [
-      FIGURES_FROM,
-      {
-        question: "What does in use mean?",
-        answer: "Beds occupied or pulled, as a share of the ward's beds.",
-      },
-    ],
-  },
-  {
-    id: "statistics-eds",
-    path: /^\/bedchart\/statistics\/eds$/u,
-    title: "All emergency departments",
-    purpose: "Every emergency department's open movements and how long each has been open.",
-    actions: [
-      "Read the chart: one dot per open movement, by hours since it opened.",
-      "Sort the table by any column, or open an ED for its own figures.",
-      "Compare EDs sets them side by side.",
-    ],
-    questions: [
-      FIGURES_FROM,
-      {
-        question: "Does an open movement mean the patient is still in the ED?",
-        answer: "Not always. Open ED movements include people in transit, and the note under the chart says how many.",
-      },
-    ],
-  },
-  {
-    id: "statistics-teams",
-    path: /^\/bedchart\/statistics\/teams$/u,
-    title: "Community teams",
-    purpose: "Each community team's patients in a bed, and those with a discharge date.",
-    actions: [
-      "Read Teams by service for each service's team patients in a bed.",
-      "The table lists only teams with someone in a bed. Show all lists every team.",
-      "Open a team for its own figures.",
-    ],
-    questions: [FIGURES_FROM, FEWER_THAN_FIVE],
   },
   {
     id: "statistics-weekly",

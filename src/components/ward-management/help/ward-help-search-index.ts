@@ -270,6 +270,21 @@ function writtenWordsFor(index: readonly Entry[]): readonly (readonly [string, s
   return words;
 }
 
+const writtenSets = new WeakMap<readonly Entry[], ReadonlySet<string>>();
+/**
+ * Every word as written in Help's own index (lower case): how-tos, guides, screens, glossary, keys and
+ * Settings. The typo corrector never rewrites one of these (review item 25, "sighted" is not "signed").
+ */
+export function helpWrittenWords(glossary: readonly GlossaryTerm[] = GLOSSARY): ReadonlySet<string> {
+  const index = indexFor(glossary);
+  let set = writtenSets.get(index);
+  if (!set) {
+    set = new Set(writtenWordsFor(index).map(([written]) => written));
+    writtenSets.set(index, set);
+  }
+  return set;
+}
+
 /**
  * The stems a last word still being typed may be the start of ("pul" for pull, "be" is too short).
  * A completion that would turn the question into a clinical one is never used.
@@ -338,6 +353,7 @@ export function searchHelp(
   if (isClinicalQuestion(query)) return { kind: "clinical" };
   const index = indexFor(glossary);
   const vocabulary = vocabularyFor(index);
+  const written = helpWrittenWords(glossary);
   // Keep exact words from every indexed reference. Only unknown words need correction against
   // the how-to vocabulary, and correcting before stemming preserves typos such as "thme".
   // The last word, when the query does not end in a space or a stop, may still be being typed: an
@@ -361,6 +377,7 @@ export function searchHelp(
         : partialStems(query, word, index);
     if (exact.every((stem) => vocabulary.has(stem))) for (const stem of exact) add([stem]);
     else if (partial.length) add(partial);
+    else if (written.has(word.toLowerCase().replace(/[^a-z0-9]/gu, ""))) for (const stem of exact) add([stem]);
     else for (const stem of correctedQuestionWords(word)) add([stem]);
   });
   if (words.length === 0) return { kind: "empty" };

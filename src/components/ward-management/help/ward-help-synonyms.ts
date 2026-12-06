@@ -16,7 +16,6 @@ export const HELP_SYNONYMS: readonly (readonly [word: string, family: string])[]
   ["car", "transport"],
   ["taxi", "transport"],
   ["cab", "transport"],
-  ["transfer", "transport"],
   ["television", "tv"],
   ["telly", "tv"],
   ["approve", "accept"],
@@ -72,4 +71,16 @@ export const HELP_SYNONYMS: readonly (readonly [word: string, family: string])[]
   ["announce", "broadcast"],
   ["cmht", "community"],
   ["respond", "answer"],
+  // Review items 24, 26 and 27 (6 Dec 2026). "transfer" is no longer "transport": it finds moving a
+  // patient between beds, in from another hospital and the ED outcome. The family words below are
+  // words the new how-tos carry in their keywords ("holdup" for "hold-up", "offline", "mha"), so keep
+  // them there when those how-tos change. "full" and "no bed" need no synonym: the
+  // refer-full-ward how-to holds those words itself. "waitlist" reads as "waiting" (the word list
+  // keeps "waitlist" off screen).
+  ["delay", "holdup"],
+  ["72", "mha"],
+  ["1a", "mha"],
+  ["connection", "offline"],
+  ["disconnected", "offline"],
+  ["waitlist", "waiting"],
 ];

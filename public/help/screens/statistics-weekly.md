@@ -7,7 +7,7 @@ One week's operations: the pilot measures, where the time goes and the pressure 
 ## What is on the screen
 
 1. The week at a glance. New long ED waits, out of area bed days, delayed discharge days and occupied bed time that week.
-2. Statistics views. Network, Compare, Services, Wards, EDs, Teams and Weekly. Each opens its own page.
+2. Statistics views. Network and Weekly. To look at one place instead, use the scope picker beside Share, or the Browse card on Network.
 3. Choose the week. The last full week, this week so far, or on a computer one of the weeks before it.
 4. Pilot measures. The four agreed measures, such as referral to arrival. Targets are still proposals.
 5. Where the time goes. The typical time for each step finished that week, from referral to arrival.

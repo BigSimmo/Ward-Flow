@@ -391,6 +391,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-394](#d-394-last-open-audit-items-ruled-one-ready-figure-keep-the-grace-park-two-security-items-build-k2k5s10-two-mock-ups-drop-two-leftovers-6-december-2026)              | Last open audit items ruled                                                                                   | Active                                           |
 | [D-395](#d-395-final-audit-check-ruled-build-the-sighted-and-delay-reason-mock-ups-delete-unused-files-mock-up-the-last-friction-items-park-four-bigger-items-6-december-2026) | Final audit check ruled                                                                                       | Active                                           |
 | [D-396](#d-396-the-last-ten-friction-items-built-as-mocked-up-6-december-2026)                                                                                                 | Last ten friction items built                                                                                 | Active                                           |
+| [D-397](#d-397-help-audit-fixes-built-without-a-mock-up-landing-redesign-mocked-up-first-6-december-2026)                                                                      | Help audit fixes built; landing mocked up first                                                               | Active                                           |
 
 ---
 
@@ -3911,4 +3912,10 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** Build the friction-challenge items as mocked up: D3 (one ward search when there are many wards), D5 (CAD box and Add on one row), D6 (one forms prompt), D10 (one Person line in the ED sheet, no duplicate Edit actions, outcomes in an even grid), D11 (two-line Short tile, one Close), D12 (a Ready figure whose beds are all in one place links straight there), D13 (phone Share keeps Export greyed with its reason), D14 (one line saying what Reviewed and Follow-up mean), D15 (Bed and transport only for a bed referral; one Add correction link) and D17 (a play mark for Show me). D16 and D19 stay as they are, under RF1 (3 Nov) and the 9 Nov page-top ruling. Sex and gender stay separately labelled.
 - **Limits:** synthetic data only.
 
-The next free number is D-397.
+## D-397. Help audit fixes built without a mock-up; landing redesign mocked up first (6 December 2026)
+
+- **Date:** 6 December 2026, 10:53 pm AWST (14:53 UTC). **Decided by:** Josh, on two decision cards from the thread "Audit the interactive Help screen", each the recommended option.
+- **What:** (1) Items 1-30 and 39-41 of the Help audit (https://claude.ai/artifact/7mJ2c6fmpo4zaNTVooUe62) are built as one PR without a mock-up, under the small low-risk wording rule: stale and wrong Help text, new walkthroughs for the full-ward referral, Sighted, why a patient is not leaving, transfers, undo, ED endings, going offline and late transport, search fixes, and tighter Help tests. (2) Items 31-38 (a simpler Help landing) are mocked up first.
+- **Limits:** the Mental Health Act time-limit wording in `mha-times` needs Josh's clinical OK at review (D-70, D-93 and D-340 stand: BedChart shows typed times only). Item 29 (title opens steps, Show me starts the tour) waits for the landing build, because ward-help-jobs.tsx is held by another PR. Item 30 (pinned questions) is not built: the existing "Try asking" list already shows each desk's most-used jobs. Synthetic data only.
+
+The next free number is D-398.

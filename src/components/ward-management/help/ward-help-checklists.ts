@@ -161,7 +161,7 @@ const GETTING_STARTED: readonly Checklist[] = [
   gettingStarted("getting-started-executive", "executive", [
     TAKE_THE_TOUR,
     {
-      text: "On Statistics, try each view: Network, Compare, Services, Wards, EDs, Teams and Weekly.",
+      text: "On Statistics, try Network and Weekly, then the scope picker and the Browse card for one ward, ED, service or team.",
       go: "statistics",
       showMe: "statistics",
     },

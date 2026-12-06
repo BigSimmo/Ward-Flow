@@ -41,7 +41,6 @@ const GOLDEN: readonly (readonly [question: string, top: string])[] = [
   ["handovr", "sign-off-handover"],
   ["print handover", "print-handover"],
   ["census", "confirm-numbers"],
-  ["bed board", "bed-board"],
   ["dashboard", "bed-board"],
   ["telly", "tv"],
   ["television", "tv"],
@@ -89,6 +88,7 @@ describe("Help search golden set", () => {
  * admin, bed manager, ward, community and ED. Misspellings and everyday words included.
  */
 const DESK_GOLDEN: readonly (readonly [question: string, role: Parameters<typeof askHelp>[1], top: string])[] = [
+  ["bed board", "ward", "bed-board"],
   ["arrived at the ward", "officer", "officer-arrived"],
   ["dropped off patient", "officer", "officer-arrived"],
   ["pressed wrong button", "officer", "officer-undo-step"],
@@ -203,5 +203,88 @@ describe("closest topics", () => {
 
   it("offers nothing when no word is shared", () => {
     expect(closestHowTos("giraffe elephant", "coordinator")).toEqual([]);
+  });
+});
+
+/**
+ * Shift-walk phrases (review items 24 to 27, 41, 6 Dec 2026): each must put the right how-to first
+ * on the desk that asks it. A failure that names a missing id means that how-to has not landed yet.
+ */
+const WALK: readonly (readonly [question: string, role: Parameters<typeof askHelp>[1], top: string])[] = [
+  ["full ward", "ed", "refer-full-ward"],
+  ["ward is full", "ed", "refer-full-ward"],
+  ["no bed", "ed", "refer-full-ward"],
+  ["no beds", "ed", "refer-full-ward"],
+  ["at capacity", "ed", "refer-full-ward"],
+  ["waiting list", "ed", "refer-full-ward"],
+  ["waitlist", "ed", "refer-full-ward"],
+  ["sighted", "officer", "transport-order-sighted"],
+  ["order sighted", "officer", "transport-order-sighted"],
+  ["why not leaving", "ward", "record-hold-up"],
+  ["leave", "ward", "patient-leave"],
+  ["record leave", "ward", "patient-leave"],
+  ["on leave", "coordinator", "patient-leave"],
+  ["delay reason", "ward", "record-hold-up"],
+  ["72 hours", "coordinator", "mha-times"],
+  ["offline", "ward", "app-offline"],
+  ["lost connection", "ward", "app-offline"],
+  ["transfer from another hospital", "ward", "transfer-from-another-hospital"],
+  ["ambulance late", "coordinator", "transport-late"],
+  ["clinically ready", "ward", "clinically-ready"],
+];
+
+describe("Help search, shift-walk phrases", () => {
+  it.each(WALK)("%s (%s) -> %s", (question, role, top) => {
+    expect(askHelp(question, role)[0]?.howTo.id).toBe(top);
+  });
+
+  it("puts ask-more-wards next for a full ward", () => {
+    expect(askHelp("full ward", "coordinator").map((match) => match.howTo.id)[1]).toBe("ask-more-wards");
+  });
+
+  it("finds the move, the other hospital and the ED outcome for transfer", () => {
+    const ids = askHelp("transfer", "coordinator", 12).map((match) => match.howTo.id);
+    for (const id of ["move-patient-bed", "transfer-from-another-hospital", "ed-outcome"])
+      expect(ids, id).toContain(id);
+  });
+
+  it("no longer reads transfer as transport", () => {
+    expect(questionWords("transfer")).not.toEqual(questionWords("transport"));
+  });
+
+  it("reads the everyday phrases as the words the how-tos use", () => {
+    expect(questionWords("delay")).toEqual(questionWords("holdup"));
+    expect(questionWords("lost connection")).toContain(questionWords("offline")[0]);
+    expect(questionWords("72")).toEqual(questionWords("mha"));
+  });
+});
+
+describe("typo mending leaves real Help words alone", () => {
+  it("keeps a word Help's own index holds", async () => {
+    const { findInHelp } = await import("@/components/ward-management/help/ward-help-find");
+    const { GLOSSARY } = await import("@/components/ward-management/help/ward-help-content");
+    const { helpWrittenWords } = await import("@/components/ward-management/help/ward-help-search-index");
+    expect(helpWrittenWords(GLOSSARY).has("sighted")).toBe(true);
+    const found = findInHelp("sighted", "officer", GLOSSARY);
+    expect(found?.kind === "results" ? found.readAs : "unexpected").toBeUndefined();
+  });
+});
+
+describe("limit is not read as the Mental Health Act", () => {
+  it("does not put mha-times first for limit, or list it for pull time limit", () => {
+    expect(askHelp("limit", "coordinator")[0]?.howTo.id).not.toBe("mha-times");
+    expect(askHelp("pull time limit", "coordinator").map((match) => match.howTo.id)).not.toContain("mha-times");
+  });
+});
+
+describe("a why question does not pick a weak question over a strong job", () => {
+  it("opens the hold-up job for why not leaving", async () => {
+    const { findInHelp } = await import("@/components/ward-management/help/ward-help-find");
+    const { GLOSSARY } = await import("@/components/ward-management/help/ward-help-content");
+    for (const role of ["ward", "coordinator"] as const) {
+      const found = findInHelp("why not leaving", role, GLOSSARY);
+      const best = found?.kind === "results" ? found.best : undefined;
+      expect(best?.key).toBe("howto:record-hold-up");
+    }
   });
 });

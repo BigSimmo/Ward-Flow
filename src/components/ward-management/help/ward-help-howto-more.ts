@@ -39,6 +39,7 @@ import {
   BED_PANEL,
 } from "./ward-help-howto-more-targets";
 import { CRAWL_JOBS_LATE } from "./ward-help-howto-more-late";
+import { tid } from "./ward-help-howto-targets";
 
 export const CRAWL_JOBS: readonly HowTo[] = [
   /* Broadcast alerts */
@@ -191,7 +192,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Snooze or acknowledge an alert",
     keywords: "snooze later remind defer acknowledge seen watch return now waiting callback",
     answer:
-      "Open the alert, then More actions. Snooze asks when it should come back and why. Acknowledge marks it Seen and leaves it on watch. Return now brings a snoozed alert back. Act now alerts can only be snoozed for a short time.",
+      "Open the alert, then More actions. Snooze asks when it should come back and why. Acknowledge, or tap Seen on the row, marks it Seen and leaves it on watch. Return now brings a snoozed alert back. Act now alerts can only be snoozed for a short time.",
     desks: ["coordinator"],
     acts: ["SNOOZE_INBOX_ITEM", "UNSNOOZE_INBOX_ITEM", "ACKNOWLEDGE_INBOX_ITEM"],
     go: "alerts",
@@ -674,41 +675,106 @@ export const CRAWL_JOBS: readonly HowTo[] = [
   {
     id: "record-hold-up",
     topic: "Beds and referrals",
-    title: "Record what is holding up a discharge",
-    keywords: "hold-up held-up blocker delay discharge waiting barrier reason",
+    title: "Say why a ready patient is held up",
+    keywords:
+      "hold-up held-up blocker delay discharge waiting barrier reason why not going delay reason record reason change reason",
     answer:
-      "Open the bed on the ward and press Record held-up reason. Choose what it is held up by and press Save hold-up. On the bed board the same question opens as a dialog with Confirm blocker. Press Clear hold-up once it is sorted; the stage does not change.",
+      "Open the bed, go to the Leaving tab and press Record reason (or Change reason). Tap a word under Why are they not leaving?; one tap saves. A clinically ready patient is asked what is holding them up. Clear the reason removes it. The bed board has Record held-up reason.",
     desks: ["ward", "bed_manager", "coordinator"],
     acts: ["BLOCK_BED_RELEASE", "CLEAR_BED_RELEASE_BLOCK"],
     go: ["wards", "home"],
     showMe: [
       {
-        target: [button("Record held-up reason"), ...WARD_BED],
-        title: "Record held-up reason",
-        body: "Open the bed first. Record held-up reason opens the list of reasons.",
+        target: [...WARD_BED],
+        title: "Open the bed",
+        body: "Select the patient's bed, then go to the Leaving tab.",
+      },
+      {
+        target: [button("Record reason"), button("Change reason"), button("Record held-up reason")],
+        title: "Record reason",
+        body: "Change reason once one is set. On the bed board the button reads Record held-up reason.",
       },
       {
         target: [
-          { sel: '[data-testid="ward-blocker-choice"]' },
+          { sel: '[data-testid="ward-why-not-leaving-choice"]' },
           { sel: '[data-testid="ward-board-blocker-dialog"] fieldset' },
+          { sel: '[data-testid="ward-why-not-leaving-picker"]' },
         ],
-        title: "Held up by",
-        body: "Choose what is holding the discharge up.",
+        title: "Why are they not leaving?",
+        body: "Tap the word that fits. In the drawer one tap saves. On the bed board, choose it and press Confirm blocker.",
       },
       {
-        target: [{ sel: '[data-testid="ward-blocker-save"]' }, { sel: '[data-testid="ward-board-blocker-dialog"]' }],
-        title: "Save hold-up",
-        body: "The hold-up shows on Discharges and in handover until cleared. On the bed board, press Confirm blocker.",
+        target: [
+          { sel: '[data-testid="ward-why-not-leaving-delay-choice"]' },
+          { sel: '[data-testid="ward-why-not-leaving-ask"]' },
+        ],
+        title: "What is holding them up?",
+        body: "Asked only when the patient is clinically ready: They\u2019re clinically ready. What is holding them up? Pick one of Accommodation / Housing, NDIS, SAT / Public Guardian, RACF / Aged Care, Social / Family, Supported accommodation vacancy, MH step-up / step-down place, Forensic / locked bed elsewhere, Interstate / regional transfer or Several.",
+      },
+      {
+        target: tid("ward-why-not-leaving-back"),
+        title: "Back",
+        body: "Undoes the first pick and returns to Why are they not leaving?.",
       },
       {
         target: [{ sel: '[data-testid="ward-drawer-hold-up-today"]' }, ...BED_PANEL],
         title: "Where it shows",
-        body: "The bed's panel says Today, with the hold-up. Update held-up reason changes it.",
+        body: "The bed's panel shows the reason on Why not leaving. Choose Clear the reason to remove it; the stage does not change.",
+      },
+    ],
+  },
+  {
+    id: "clinically-ready",
+    topic: "Beds and referrals",
+    title: "Record that a patient is clinically ready",
+    keywords: "clinically ready since ready for discharge delayed bed days record ready update clear",
+    answer:
+      "Open the bed. On the Leaving tab, first pick a delay reason under Why are they not leaving?; Why not gone then shows it. Enter Clinically ready since and press Record ready, which stays off until a reason is set. It reads Update once saved; Clear removes the date.",
+    desks: ["ward", "coordinator"],
+    acts: ["SET_CLINICALLY_READY"],
+    go: ["wards", "home"],
+    showMe: [
+      {
+        target: WARD_BED,
+        title: "Open the bed",
+        body: "Select the patient's bed on the ward board.",
       },
       {
-        target: button("Clear hold-up"),
-        title: "Clear hold-up",
-        body: "Once it is sorted. The discharge keeps its stage.",
+        target: [tid("ward-board-ready-since"), tid("ward-board-ready-form"), ...BED_PANEL],
+        title: "Clinically ready since",
+        body: "Pick the delay reason under Why are they not leaving? first; Why not gone shows it. Then enter the date as DD/MM/YYYY.",
+      },
+      {
+        target: [tid("ward-board-ready-record"), tid("ward-board-ready-clear")],
+        title: "Record ready",
+        body: "Record ready saves it, then reads Update. Clear removes the date and the reason.",
+      },
+    ],
+  },
+  {
+    id: "transport-late",
+    topic: "Transport",
+    title: "Chase transport that is late",
+    keywords: "late ambulance late arrival past eta overdue not arrived chase transport delayed provider cad rebook",
+    answer:
+      "Late arrival on Home has Chase transport, which opens the movement. Ring the provider and quote the CAD number; BedChart does not record the call. If it will not come, the ED or coordinator presses Cancel transport (the bed stays pulled), then book again; a ward asks the coordinator to cancel.",
+    desks: ["ed", "ward", "coordinator"],
+    go: "home",
+    showMe: [
+      {
+        target: [{ sel: "a", text: "Chase transport" }, button("Chase transport"), ALERT_ROW],
+        title: "Chase transport",
+        body: "On a Late arrival row. It opens the movement, where the booking and CAD number are.",
+      },
+      {
+        target: [tid("ward-patient-transport-section"), tid("ward-patient-destination-row")],
+        title: "The booking",
+        body: "Shows the provider, the CAD number and the time quoted. Ring the provider and quote the CAD number.",
+      },
+      {
+        target: [tid("ward-patient-cancel-transport"), tid("ward-cancel-transport-toggle")],
+        title: "Cancel transport",
+        body: "For the ED and coordinator; a ward asks the coordinator. If it will not come, choose the reason and cancel. The bed stays pulled; book transport again as a new booking.",
       },
     ],
   },

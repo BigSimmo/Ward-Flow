@@ -15,7 +15,7 @@ Adds a new invented patient record. Only the core details are needed.
 7. What is still needed. Names the core details still blank. Reset clears every field, and Undo puts them back.
 8. Add and start referral. Adds the patient and goes straight to a new referral for them.
 9. Add patient. Adds the patient and opens their new record.
-10. Recently added. Records added lately, with how many were added today.
+10. Just added. Records added lately. It appears once a record has been added.
 
 In BedChart, open Help and choose Show me around this screen to see each part lit in turn.
 

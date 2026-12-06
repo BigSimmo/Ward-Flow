@@ -34,28 +34,6 @@ export const MORE_PAGE_HELP: readonly (ScreenHelp & { id: string; path: RegExp }
     ],
   },
   {
-    id: "todays-review",
-    path: /^\/bedchart\/review$/u,
-    title: "Today's review",
-    purpose:
-      "What to settle before you hand over, and every decline, override, open problem and action the app stopped today.",
-    actions: [
-      "Before you hand over lists overrides to review, a ward's repeated declines and problems still open.",
-      "Mark reviewed on an override records your role and the time with the governance record.",
-      "Show narrows Everything today to declines, overrides, problems or actions stopped by the app.",
-    ],
-    questions: [
-      {
-        question: "Who can mark an override reviewed?",
-        answer: "Any coordinator on shift, including the person who made the override.",
-      },
-      {
-        question: "Where is the full history?",
-        answer: "Today's review shows today only. Governance holds the full history.",
-      },
-    ],
-  },
-  {
     id: "triage-start",
     path: /^\/bedchart\/triage\/new$/u,
     title: "Start a triage",

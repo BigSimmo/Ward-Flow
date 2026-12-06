@@ -25,7 +25,7 @@ import { Button, useIsPhone } from "@/components/wf";
 import { checklistsForDesk } from "./ward-help-checklists";
 import { SCREEN_HELP, type GlossaryTerm } from "./ward-help-content";
 import { HOW_TOS, showMeSteps, type HowTo } from "./ward-help-howto";
-import { CLINICAL_REPLY, searchHelp, type HelpSearchResult } from "./ward-help-search-index";
+import { CLINICAL_REPLY, helpWrittenWords, searchHelp, type HelpSearchResult } from "./ward-help-search-index";
 import type { WardTourRole } from "./ward-help-store";
 import { HELP_SYNONYMS } from "./ward-help-synonyms";
 import { tasksForDesk } from "./ward-help-task-list";
@@ -97,7 +97,10 @@ function helpVocabulary(terms: readonly GlossaryTerm[]) {
 /** The question with small typos mended, word by word; the same words when nothing needed mending. */
 function mended(query: string, terms: readonly GlossaryTerm[]): string {
   const { list, known } = helpVocabulary(terms);
+  // A word Help's own index holds is a real word, never a typo (review item 25).
+  const real = helpWrittenWords(terms);
   return query.replace(/[A-Za-z]{4,}/gu, (word) => {
+    if (real.has(word.toLowerCase())) return word;
     const fixed = nearestWord(word.toLowerCase(), list, known);
     return fixed === word.toLowerCase() ? word : fixed;
   });
@@ -137,11 +140,13 @@ export function findInHelp(
   const intent = intentOf(fixed);
   const order: Group[] = [FIRST[intent], ...GROUPS.filter((group) => group !== FIRST[intent])];
   const mine = (result: HelpSearchResult) => !result.desks || result.desks.includes(role);
-  // The best answer: the first of the wanted kind this desk can use, else the first this desk can use.
+  // The best answer: the first of the wanted kind this desk can use, else the first this desk can
+  // use. A "why" question only looks among the closest few matches, so a weak question that shares
+  // a word or two ("why not leaving" and "leaves out") cannot beat a strong job further up.
+  const usable = results.filter(mine);
+  const pool = intent === "why" ? usable.slice(0, 3) : usable;
   const best =
-    answer.kind === "results"
-      ? (results.find((result) => groupOf(result) === order[0] && mine(result)) ?? results.find(mine))
-      : undefined;
+    answer.kind === "results" ? (pool.find((result) => groupOf(result) === order[0]) ?? usable[0]) : undefined;
   const groups = order
     .map((name) => ({ name, rows: results.filter((result) => groupOf(result) === name && result !== best) }))
     .filter((group) => group.rows.length > 0);

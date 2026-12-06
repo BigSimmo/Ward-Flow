@@ -25,7 +25,7 @@ What is addressed to this desk right now, across every movement and referral.
 - Extend or stand down a broadcast alert. On the banner, or Alerts then Broadcasts, press Extend 30m for half an hour more. Press Stand down to end it; it asks you to confirm first. The time left shows on the banner and the live card.
 - Add desks to a broadcast alert. Open Alerts, choose Broadcasts, then press Add desks on the live alert. Tick the desks to ask, or All for a group, and press Add, which names how many. The button is greyed when every desk is already asked.
 - Take an alert as mine, or hand it back. Open the alert from Alerts, or the Alerts bell at the top, and press Take; it then reads Yours. To give it back, press Hand back and confirm. The alert returns to the queue and Undo shows for a short while. Yours at the top of Alerts counts the alerts you own.
-- Snooze or acknowledge an alert. Open the alert, then More actions. Snooze asks when it should come back and why. Acknowledge marks it Seen and leaves it on watch. Return now brings a snoozed alert back. Act now alerts can only be snoozed for a short time.
+- Snooze or acknowledge an alert. Open the alert, then More actions. Snooze asks when it should come back and why. Acknowledge, or tap Seen on the row, marks it Seen and leaves it on watch. Return now brings a snoozed alert back. Act now alerts can only be snoozed for a short time.
 
 In BedChart, open Help and choose Show me around this screen to see each part lit in turn.
 

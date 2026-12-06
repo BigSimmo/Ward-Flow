@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
@@ -24,7 +24,15 @@ import { demoDayZero } from "@/components/ward-management/ward-clock";
  * role views into the one real screen: the Checking chip, same-kind group rows, the owner menu, and
  * the role branches for the nurse in charge and the transport officer. Synthetic seed data only.
  */
+// The quiet-page checks assume a daytime shift: just after Perth midnight the real clock starts a
+// new night and the quiet page is no longer quiet (it failed on every PR from 00:00 Perth, 6-7 Dec
+// 2026). Pin the wall clock to a fixed Perth midday so the result does not depend on when CI runs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-06T04:00:00Z") });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   act(() => {
     setWardFeatureFlagOnDevice("role-access", null);

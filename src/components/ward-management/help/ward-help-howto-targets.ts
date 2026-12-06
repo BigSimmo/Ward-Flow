@@ -63,9 +63,9 @@ export const BOOKING_FORM: readonly ShowMeStep[] = [
     body: "The time the provider quoted, like 2:40 pm or 14:40, or press a quick time. Then answer Today or tomorrow?",
   },
   {
-    target: opened("fieldset", "Escort needed?"),
-    title: "Escort needed?",
-    body: "Choose Escort required or No escort required.",
+    target: opened("fieldset", "Escort"),
+    title: "Escort",
+    body: "Choose one: None, Nurse, Security, Nurse and security or Police.",
   },
   {
     target: opened("fieldset", "voluntary or involuntary"),

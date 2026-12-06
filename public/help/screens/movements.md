@@ -24,7 +24,7 @@ Every patient moving to a bed, by stage, from referral to arrival.
 
 ## Jobs done here
 
-- Pull the bed for a patient. Once a ward accepts, open the movement and press Pull the bed on its Bed step. In Destination and placement, check the receiving ward, choose an observation level if asked, then press Pull the bed. The bed is kept within the pull time limit. A person always chooses the bed; nothing is placed automatically.
+- Pull the bed for a patient. Once a ward accepts, open the movement and press Pull the bed on its Bed step. In Destination and placement, check the receiving ward, choose an observation level if asked, then press Pull the bed. The bed can be kept within the pull time limit. A person always chooses the bed; nothing is placed automatically.
 - Book transport. Book by phone first. Then open a movement whose next step is Record transport booking, press Record booking on its Transport step and fill in the booking: who is collecting, the CAD number, the time, escort and legal status, then press Record booking. BedChart records it for the transport officer; it does not order the vehicle.
 - Book transport. Open the patient from Movements, press the Destination row, then Record transport booking. Fill in the booking made by phone and press Record booking. You may record a booking for a journey your ward sent. BedChart records the booking; it does not order a vehicle.
 - Cancel transport. On Movements, open a referral your ED sent. Under Transport booked with no bed pulled, choose a reason, then press Cancel the transport job. This control handles orphaned jobs only; ask the coordinator about ordinary bookings. No cancellation is possible after collection.
