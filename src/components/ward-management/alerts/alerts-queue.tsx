@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { AlarmClock, Check } from "lucide-react";
 
@@ -172,9 +172,6 @@ function ageNoteFor(entry: QueueEntry, age: string | undefined, now: Instant, da
   return age !== undefined && overdue.startsWith(`${age} `) ? overdue.slice(age.length + 1) : overdue;
 }
 
-/** True inside a "N alerts, one record" group, whose head already names the person (gate r10). */
-export const LinkedRecordGroupContext = createContext(false);
-
 /**
  * Desktop row (Alerts redesign, 1 Nov 2026): Home's act-now row. Glyph, the alert, then
  * "Surname, Given UMRN · where", then how long with a short note, then one action. The owner and
@@ -205,9 +202,6 @@ export function AlertRow({
   const owner = entry.mine || !entry.owner ? undefined : entry.owner;
   const ageFrom = entry.snooze ? undefined : shownAgeFrom(entry.item, entry.raised);
   const age = ageFrom === undefined ? undefined : minutesText(Math.max(0, now - ageFrom));
-  // Gate r10 (1b upgrade 2): inside "N alerts, one record: <name>" the group head already names the
-  // person and record, so each row leads with the alert alone, as an alert about a unit does.
-  const inRecordGroup = useContext(LinkedRecordGroupContext) && !unitAlert;
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the row click is a pointer shortcut, and its Open button is the keyboard route
     <li
@@ -229,22 +223,16 @@ export function AlertRow({
             type="button"
             className={`${homeStyles.hrowName} ${homeStyles.hrowNameOpen}`}
             aria-current={handlers.selectedId === entry.item.id ? "true" : undefined}
-            aria-label={
-              inRecordGroup
-                ? `Open ${entry.item.title} for ${subject.displayName}`
-                : `${unitAlert ? subject.from : subject.displayName}, open ${entry.item.title}`
-            }
+            aria-label={`${unitAlert ? subject.from : subject.displayName}, open ${entry.item.title}`}
             data-testid="ward-alerts-open"
             onClick={() => handlers.onSelect(entry)}
           >
-            {inRecordGroup ? entry.item.title : unitAlert ? subject.from : subject.displayName}
+            {unitAlert ? subject.from : subject.displayName}
           </button>{" "}
-          {unitAlert || inRecordGroup ? null : <span className={homeStyles.hrowUmrn}>{subject.umrn}</span>}
-          {inRecordGroup ? null : (
-            <Badge size="sm" className={homeStyles.hrowTag}>
-              {entry.item.title}
-            </Badge>
-          )}
+          {unitAlert ? null : <span className={homeStyles.hrowUmrn}>{subject.umrn}</span>}
+          <Badge size="sm" className={homeStyles.hrowTag}>
+            {entry.item.title}
+          </Badge>
         </span>
         {unitAlert ? (
           entry.item.detail ? (
