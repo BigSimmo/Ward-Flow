@@ -39,6 +39,7 @@ import type { BoundWardPartialView, WardPartialView } from "./ward-partial-view-
 import { boardNotRefreshed, isServerOwnReply, saveProblem } from "./ward-save-failure";
 import { anchorSharedBoard, anchoredBoardNow } from "./ward-shared-clock";
 import {
+  archivePartial,
   cutShortFlag,
   foldArchiveReply,
   withArchivedRecords,
@@ -414,21 +415,8 @@ export class SharedWorkspaceClient {
   }
   /** The live display with the archive's progress beside it, for the same access view and world
    * generation only. Archived progress that is missing or invalid is simply left out. */
-  private withArchivePartial(
-    live: BoundWardPartialView | undefined,
-    generation: number,
-    accessContext: SharedSnapshot["accessContext"],
-  ): BoundWardPartialView | undefined {
-    const archive = this.archive;
-    if (
-      !live ||
-      !archive?.view ||
-      !mergeSharedPartialView ||
-      archive.generation !== generation ||
-      archive.accessContext !== accessContext
-    )
-      return live;
-    return mergeSharedPartialView(live, archive.view);
+  private withArchivePartial(live: BoundWardPartialView | undefined, generation: number, context: unknown) {
+    return archivePartial(live, this.archive, generation, context, mergeSharedPartialView);
   }
   /** Reads the archive again when the server's count for it changed, then shows it. */
   private async readArchive(count: number) {
