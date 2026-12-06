@@ -41,7 +41,7 @@ export function AcceptedPullPhoneRow({
   /** Q1: a referral no journey can start from links to the accepting ward's bed board instead of opening the pull. */
   holdHref?: string;
   holdTitle?: string;
-  /** One filled button per panel (R-HOME-1): only the first row in a list is filled. */
+  /** P22: filled only when the row is past a limit; an accepted row never is, so callers pass false. */
   filled?: boolean;
 }) {
   return (

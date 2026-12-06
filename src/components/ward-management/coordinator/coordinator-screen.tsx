@@ -502,6 +502,10 @@ export function CoordinatorScreen() {
   const actEntries = alertEntries.filter(
     (entry) => entry.group === "act" && (!isInServiceScope || !entry.movement || isInServiceScope(entry.movement)),
   );
+  const inScope = (entry: (typeof alertEntries)[number]) =>
+    !isInServiceScope || !entry.movement || isInServiceScope(entry.movement);
+  const waitingEntries = alertEntries.filter((entry) => entry.group === "wait" && inScope(entry));
+  const runningEntries = alertEntries.filter((entry) => entry.group === "running" && inScope(entry));
   // WS-02: accepted referrals with no bed pulled sit in Act now beside the alerts, in the same scope.
   const toPull = useMemo(() => {
     const all = acceptedReferralsAwaitingPull(referrals, units, movements);
@@ -1085,6 +1089,7 @@ export function CoordinatorScreen() {
               ) : (
                 <MyListCard
                   act={actEntries}
+                  alsoOnRecord={[waitingEntries, runningEntries]}
                   toPull={toPull}
                   pull={pull}
                   since={<HomeSinceBanner now={now} inline />}

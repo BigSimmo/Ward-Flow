@@ -13,6 +13,7 @@ import { withLoadRetry } from "@/components/ward-management/load-retry";
 import {
   GroupHead,
   ownerShort,
+  pastLimit,
   type QueueEntry,
   type QueueHandlers,
 } from "@/components/ward-management/alerts/alerts-queue";
@@ -44,6 +45,9 @@ import {
 } from "@/components/ward-management/referrals/referral-commitments-model";
 
 import { AcceptedPullRows, type useAcceptedPull } from "./accepted-pull-rows";
+import { LinkedAlertItem } from "@/components/ward-management/alerts/alert-linked-group";
+import { groupLinkedAlerts } from "@/components/ward-management/alerts/alert-linked-groups";
+import { groupSameKind, KindGroup } from "@/components/ward-management/alerts/alerts-queue-groups";
 import { HomeRow, PhoneRow } from "./home-rows";
 import styles from "./home-list.module.css";
 import { originPlace, shortPlace } from "@/components/ward-management/origin-place";
@@ -88,6 +92,8 @@ function CalmEmpty({ children }: { children: ReactNode }) {
 function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHandlers }) {
   const canOpen = useCanOpenHref();
   const label = `${entry.snooze ? "Return now" : entry.action.label} for ${entry.subject.displayName}`;
+  // P22: the filled button and the tint agree: only a row past its limit is filled.
+  const variant = pastLimit(entry) ? ("pri" as const) : ("sec" as const);
   if (entry.snooze)
     return (
       <Button size="sm" variant="ghost" aria-label={label} onClick={() => handlers.onReturn(entry)}>
@@ -96,7 +102,7 @@ function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHa
     );
   if (entry.action.kind === "release")
     return (
-      <Button size="sm" aria-label={label} onClick={() => handlers.onRelease(entry)}>
+      <Button size="sm" variant={variant} aria-label={label} onClick={() => handlers.onRelease(entry)}>
         {entry.action.label}
       </Button>
     );
@@ -104,7 +110,7 @@ function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHa
   // manager) opens the patient instead, and is offered nothing rather than "Not part of your role".
   if (canOpen(entry.action.href))
     return (
-      <Link className={buttonClass({ size: "sm" })} href={entry.action.href} aria-label={label}>
+      <Link className={buttonClass({ size: "sm", variant })} href={entry.action.href} aria-label={label}>
         {entry.action.label}
       </Link>
     );
@@ -112,7 +118,7 @@ function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHa
   if (patientHref === undefined || !canOpen(patientHref)) return null;
   return (
     <Link
-      className={buttonClass({ size: "sm" })}
+      className={buttonClass({ size: "sm", variant: "sec" })}
       href={patientHref}
       aria-label={`Patient page for ${entry.subject.displayName}`}
     >
@@ -169,7 +175,7 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
     <HomeRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
       tone={entry.item.tone === "danger" || entry.group === "act" ? "danger" : "warning"}
-      act={entry.group === "act" && !entry.snooze}
+      act={entry.group === "act" && !entry.snooze && pastLimit(entry)}
       selected={handlers.selectedId === entry.item.id}
       title={entry.item.title}
       openLabel={`Open ${entry.item.title} for ${subject.displayName}`}
@@ -210,7 +216,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
     <PhoneRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
       tone={entry.item.tone === "danger" || entry.group === "act" ? "danger" : "warning"}
-      act={entry.group === "act" && !entry.snooze}
+      act={entry.group === "act" && !entry.snooze && pastLimit(entry)}
       selected={handlers.selectedId === entry.item.id}
       title={entry.item.title}
       openLabel={`Open ${entry.item.title} for ${subject.displayName}`}
@@ -230,6 +236,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
 
 export function MyListCard({
   act,
+  alsoOnRecord = [],
   toPull = [],
   pull,
   since,
@@ -246,6 +253,11 @@ export function MyListCard({
   referralCap,
 }: {
   act: QueueEntry[];
+  /**
+   * The Waiting and Targets running alerts, in the same scope. Needs you lists Act now only, but a
+   * record's "+N more on this record" counts these too, so Home and Alerts say the same N.
+   */
+  alsoOnRecord?: readonly (readonly QueueEntry[])[];
   /** WS-02: referrals a ward has accepted with no bed pulled yet. They sit in Act now. */
   toPull?: readonly AcceptedAwaitingPull[];
   pull: Pick<ReturnType<typeof useAcceptedPull>, "pulling" | "setPulling" | "kept" | "undo">;
@@ -302,20 +314,44 @@ export function MyListCard({
   // and a waiting alert on a person is a mark on their Flow row (Q340).
   const total = actCount + referrals.length;
 
-  const alertRows = (list: QueueEntry[]) =>
+  // As Alerts: alerts on one record draw one row with the rest folded under it ("+N more on this
+  // record"), and runs of three or more of one kind become one group row. Counts still count alerts.
+  const renderAlert = (entry: QueueEntry) =>
     phone ? (
-      <ul className={alertStyles.phoneRows}>
-        {list.map((entry) => (
-          <PhoneAlertRow key={entry.item.id} entry={entry} now={now} handlers={handlers} />
-        ))}
-      </ul>
+      <PhoneAlertRow key={entry.item.id} entry={entry} now={now} handlers={handlers} />
     ) : (
-      <ul className={styles.hrows}>
-        {list.map((entry) => (
-          <DeskAlertRow key={entry.item.id} entry={entry} now={now} handlers={handlers} />
-        ))}
+      <DeskAlertRow key={entry.item.id} entry={entry} now={now} handlers={handlers} />
+    );
+  const alertRows = (list: QueueEntry[]) => {
+    const listClassName = phone ? alertStyles.phoneRows : styles.hrows;
+    const items = groupLinkedAlerts([list, ...(list === act ? alsoOnRecord : [])]).sections[0] ?? [];
+    return (
+      <ul className={listClassName}>
+        {groupSameKind(items).map((queued) =>
+          queued.kind === "single" ? (
+            renderAlert(queued.entry)
+          ) : queued.kind === "kind" ? (
+            <KindGroup
+              key={queued.key}
+              group={queued}
+              now={now}
+              listClassName={listClassName}
+              renderEntry={renderAlert}
+            />
+          ) : (
+            <LinkedAlertItem
+              key={queued.key}
+              item={queued}
+              sectionLabels={["Act now", "Waiting", "Targets running"]}
+              listClassName={listClassName}
+              renderEntry={renderAlert}
+              onOpen={handlers.onSelect}
+            />
+          ),
+        )}
       </ul>
     );
+  };
 
   // A referral row leads with what is being decided (tier and ward asked), not a repeated label.
   const referralRows = (

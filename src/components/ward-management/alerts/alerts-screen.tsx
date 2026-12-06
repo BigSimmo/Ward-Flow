@@ -972,6 +972,7 @@ function AlertsWorkspace() {
           sectionLabels={sectionLabels}
           listClassName={listClassName}
           renderEntry={renderEntry}
+          onOpen={queueHandlers.onSelect}
         />
       ),
     );

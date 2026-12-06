@@ -138,6 +138,20 @@
   white-space: nowrap;
 }
 
+/* P17: a quiet text action beside the tag, in the accent ink the kit uses for links. */
+.recordReason {
+  margin-inline-start: 4px;
+  /* A 44 px target on phones that keeps the quiet link look: the box is tall, the margin takes the extra back. */
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin-block: -14px;
+  color: var(--wf-accent-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .more {
   display: flex;
   align-items: center;

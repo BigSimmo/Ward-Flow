@@ -2054,7 +2054,8 @@ button.check[aria-pressed="true"] {
     display: block;
     margin-top: 4px;
     font-size: var(--wf-fs-12);
-    color: var(--wf-ink-3);
+    /* Dark mode: the hero is a dark surface, so the page's ink-3 was low contrast; use the hero's own ink as the text beside it. */
+    color: var(--wf-hero-ink-2);
   }
 }
 
@@ -2092,4 +2093,11 @@ button.check[aria-pressed="true"] {
     align-items: center;
     gap: var(--wf-s-3);
   }
+}
+
+/* Psychology audit P22 (D-373): an act-now row not yet past its limit takes the plain surface; the tint
+   is only for rows past their limit, so those stand out. Selected and hover keep their own looks. */
+.queueRow[data-act]:not([data-past-limit], [data-selected], :hover),
+.phoneRow[data-act="true"]:not([data-past-limit], [data-selected], :hover) {
+  background: var(--wf-surface);
 }
