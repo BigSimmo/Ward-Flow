@@ -140,11 +140,13 @@ export function findInHelp(
   const intent = intentOf(fixed);
   const order: Group[] = [FIRST[intent], ...GROUPS.filter((group) => group !== FIRST[intent])];
   const mine = (result: HelpSearchResult) => !result.desks || result.desks.includes(role);
-  // The best answer: the first of the wanted kind this desk can use, else the first this desk can use.
+  // The best answer: the first of the wanted kind this desk can use, else the first this desk can
+  // use. A "why" question only looks among the closest few matches, so a weak question that shares
+  // a word or two ("why not leaving" and "leaves out") cannot beat a strong job further up.
+  const usable = results.filter(mine);
+  const pool = intent === "why" ? usable.slice(0, 3) : usable;
   const best =
-    answer.kind === "results"
-      ? (results.find((result) => groupOf(result) === order[0] && mine(result)) ?? results.find(mine))
-      : undefined;
+    answer.kind === "results" ? (pool.find((result) => groupOf(result) === order[0]) ?? usable[0]) : undefined;
   const groups = order
     .map((name) => ({ name, rows: results.filter((result) => groupOf(result) === name && result !== best) }))
     .filter((group) => group.rows.length > 0);

@@ -276,3 +276,15 @@ describe("limit is not read as the Mental Health Act", () => {
     expect(askHelp("pull time limit", "coordinator").map((match) => match.howTo.id)).not.toContain("mha-times");
   });
 });
+
+describe("a why question does not pick a weak question over a strong job", () => {
+  it("opens the hold-up job for why not leaving", async () => {
+    const { findInHelp } = await import("@/components/ward-management/help/ward-help-find");
+    const { GLOSSARY } = await import("@/components/ward-management/help/ward-help-content");
+    for (const role of ["ward", "coordinator"] as const) {
+      const found = findInHelp("why not leaving", role, GLOSSARY);
+      const best = found?.kind === "results" ? found.best : undefined;
+      expect(best?.key).toBe("howto:record-hold-up");
+    }
+  });
+});
