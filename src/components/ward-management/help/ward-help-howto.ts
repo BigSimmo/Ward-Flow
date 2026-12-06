@@ -961,7 +961,7 @@ const JOBS: readonly HowTo[] = [
     id: "refer-full-ward",
     topic: "Beds and referrals",
     title: "Refer to a ward with no free bed",
-    keywords: "full ward no bed waiting list waitlist wait for a bed accept and wait no beds",
+    keywords: "full ward no bed waiting list wait for a bed accept and wait no beds",
     answer:
       "Open the patient, press New referral and choose the ward; a ward at capacity with no bed ready shows No bed now. Go to Review and send, then Confirm and send. The ward can accept and wait, and you then see On waiting list. Do not wait for a bed before referring.",
     desks: ["ed", "ward", "community", "coordinator"],

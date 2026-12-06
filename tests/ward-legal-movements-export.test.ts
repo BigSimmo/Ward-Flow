@@ -61,7 +61,7 @@ describe("Legal forms and Movements exports (D-102)", () => {
 describe("help for pages that had none", () => {
   it.each([
     ["/bedchart/leave", "leave"],
-    ["/bedchart/review", "todays-review"],
+    // /bedchart/review now opens Governance's Review tab (redirect), so its help is Governance's.
     ["/bedchart/triage/new", "triage-start"],
     ["/bedchart/people/PT-001/triage", "triage"],
   ])("%s has its own help", (path, id) => {

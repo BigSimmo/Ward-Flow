@@ -300,7 +300,7 @@ export const LATE_JOBS: readonly HowTo[] = [
     id: "mha-times",
     topic: "Handover and reports",
     title: "How form times and warnings work",
-    keywords: "mha legal form time expiry due calculate detention 72 hours 1a 6a as typed early warning final warning",
+    keywords: "mha legal form time expiry due calculate detention 72 1a 6a as typed early warning final warning",
     answer:
       "BedChart never works out a legal time limit. It shows the time you typed, as in Ends 15:42 as typed. Warnings come from Form early warning and Form final warning in Settings, for every form, such as Form 1A. Check the paper form.",
     desks: EVERY_DESK,
