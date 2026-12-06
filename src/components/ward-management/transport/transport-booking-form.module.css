@@ -316,3 +316,27 @@ html :global([role="dialog"]:not(:has([data-phone-sheet-body]))) .actions {
   flex: 1 1 auto;
   min-width: 0;
 }
+
+/* D5 review fix: on a phone the box keeps at least 60 percent of the row, Add sits level with it,
+   and the lock reason runs full width under the row instead of wrapping beside the box. */
+@media (max-width: 37.5rem) {
+  .inlineAdd {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .inlineAdd > :first-child {
+    flex: 1 1 60%;
+  }
+
+  .inlineAdd > span:has(> [data-touch-reason]) {
+    display: contents;
+  }
+
+  .inlineAdd [data-touch-reason] {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    text-align: start;
+  }
+}
