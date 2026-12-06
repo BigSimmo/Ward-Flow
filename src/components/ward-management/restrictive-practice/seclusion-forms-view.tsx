@@ -12,6 +12,7 @@ import {
   cx,
   Dialog,
   Field,
+  ListPicker,
   RadioGroup,
   SearchField,
   SrOnly,
@@ -625,6 +626,9 @@ function RoomDialog({
   );
 }
 
+/** Up to this many wards the incident dialog draws each as a chip; more are a search-and-pick row. */
+const WARD_CHIPS_UP_TO = 8;
+
 function IncidentDialog({
   units,
   now,
@@ -671,7 +675,21 @@ function IncidentDialog({
         disabled={save.pending}
         style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
       >
-        {units.length > 1 ? (
+        {units.length > WARD_CHIPS_UP_TO ? (
+          // D3 (friction challenge): past about eight wards the chips pushed the incident kinds half a
+          // screen down, so the ward is one search-and-pick row, in alphabetical order.
+          <ListPicker
+            label="Ward"
+            value={unitId === "" ? null : unitId}
+            onChange={(value) => setUnitId(value ?? "")}
+            options={[...units]
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((entry) => ({ value: entry.id, label: entry.name }))}
+            placeholder="Search for a ward"
+            required
+            testId="seclusion-incident-ward"
+          />
+        ) : units.length > 1 ? (
           <ChoiceChips
             label="Ward"
             items={units.map((entry) => ({ id: entry.id, label: entry.name }))}
