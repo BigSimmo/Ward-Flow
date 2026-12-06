@@ -1,8 +1,12 @@
 "use client";
 
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { Button, cx } from "@/components/wf";
-import type { Admission, DischargeBarrier } from "@/components/ward-management/ward-admissions";
+import {
+  DELAYED_DISCHARGE_REASONS,
+  type Admission,
+  type DischargeBarrier,
+} from "@/components/ward-management/ward-admissions";
 import {
   whyNotLeavingAnswer,
   whyNotLeavingChoice,
@@ -47,6 +51,9 @@ export function WhyNotLeavingPicker({
   unitId: string;
   groupRef: RefObject<HTMLDivElement | null>;
 }) {
+  // Josh, 6 Dec 2026: a clinically ready stay is never saved without a delay reason, so a word or
+  // Clear that would leave none asks for one instead of keeping the old reason silently.
+  const [asking, setAsking] = useState(false);
   const can = { barrier: Boolean(onSetBarrier && admission), blocker: Boolean(blockerSave.submit) };
   if (!open || (!can.barrier && !can.blocker)) return blockerSave.status;
   const answer = whyNotLeavingAnswer(stored);
@@ -54,18 +61,28 @@ export function WhyNotLeavingPicker({
   const value = answer.length === 1 && items.some((item) => item.id === answer[0]) ? answer[0] : "";
   const busy = blockerSave.pending ? "true" : undefined;
 
+  const since = admission?.clinicallyReadySince;
+  const ready = since != null;
+  const delayItems = items.filter((item) => (DELAYED_DISCHARGE_REASONS as readonly string[]).includes(item.id));
+  const delayValue = admission?.delayedDischargeReason ?? "";
+  const asksReason = ready && delayItems.length > 0 && (asking || delayValue === "");
+
   const apply = (word: string | null) => {
     const choice = word === null ? null : (whyNotLeavingChoice(word) ?? null);
     if (word !== null && choice === null) return;
     const writes = whyNotLeavingWrites(choice, stored, can);
-    if (writes.barrier !== undefined) onSetBarrier?.(admissionId, writes.barrier);
     // The clinically ready record keeps its day, owner and chase-by; only its reason follows.
     const next: WhyNotLeavingStored = {
       dischargeBarrier: writes.barrier !== undefined ? writes.barrier : stored.dischargeBarrier,
       blockReason: writes.blocker !== undefined ? writes.blocker : stored.blockReason,
     };
     const reason = whyNotLeavingDelayReason(next);
-    const since = admission?.clinicallyReadySince;
+    if (ready && delayItems.length > 0 && !reason) {
+      setAsking(true);
+      return;
+    }
+    setAsking(false);
+    if (writes.barrier !== undefined) onSetBarrier?.(admissionId, writes.barrier);
     if (admission && boardTools && since != null && reason && reason !== admission.delayedDischargeReason) {
       boardTools.record(
         () =>
@@ -98,6 +115,20 @@ export function WhyNotLeavingPicker({
         groupRef={groupRef}
         testId="ward-why-not-leaving-choice"
       />
+      {asksReason ? (
+        <>
+          <span className={styles.choiceLabel} data-testid="ward-why-not-leaving-ask">
+            They&apos;re clinically ready. What is holding them up?
+          </span>
+          <ChoiceChips
+            label="What is holding them up?"
+            items={delayItems}
+            value={delayValue}
+            onChange={apply}
+            testId="ward-why-not-leaving-delay-choice"
+          />
+        </>
+      ) : null}
       {answer.length > 0 ? (
         <Button variant="ghost" size="sm" className={styles.quiet} aria-disabled={busy} onClick={() => apply(null)}>
           Clear the reason
