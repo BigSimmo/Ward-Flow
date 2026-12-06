@@ -13,7 +13,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 import { Popover, SrOnly, StateLine, useIsPhone } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
@@ -79,10 +79,9 @@ export function CountBreakdown({
   const title = kind === "beds" ? `Where the ${value} ${noun} are` : `Who is in ${value} ${noun}`;
   // D12 (friction challenge): beds that are all in one place need no list to say where; the figure
   // links straight to that place. Only a bed count whose one row holds the whole figure and opens.
-  // Memoised on what the figure is counted from (the figure, the minute), not on the caller's inline
-  // `rows` function, which is new on every render.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const only = useMemo(() => (kind === "beds" ? rows() : []), [kind, value, countedAt]);
+  // Worked out on every render, so the link always names the ward that holds the beds counted now
+  // (a move of the same number of ready beds between wards changes neither the figure nor the minute).
+  const only = kind === "beds" ? rows() : [];
   const single =
     only.length === 1 && only[0]!.href !== undefined && breakdownTotal(only) === value ? only[0] : undefined;
   const whereId = useId();
