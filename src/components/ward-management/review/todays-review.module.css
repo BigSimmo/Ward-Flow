@@ -223,6 +223,49 @@
 
   .filterRow .quiet [role="tab"] {
     min-height: 40px;
+    scroll-snap-align: start;
+  }
+
+  /* One sliding row, not two wrapped lines (Josh, 6 Dec 2026, D-400). It runs to the card's edges
+     and slides under a soft fade; the 4px top and bottom padding holds each tab's 48px tap band.
+     `html` and the doubled class outrank the kit's phone `.pt` rule, which lets it overflow. */
+  :global(html) .filterRow .quiet.quiet {
+    display: flex;
+    flex-wrap: nowrap;
+    max-width: none;
+    margin: -4px calc(-1 * var(--wf-s-4));
+    padding: 4px var(--wf-s-6) 4px var(--wf-s-4);
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x pan-y;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 48px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      black var(--wf-row-fade-start),
+      black calc(100% - var(--wf-row-fade-end)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      black var(--wf-row-fade-start),
+      black calc(100% - var(--wf-row-fade-end)),
+      transparent
+    );
+  }
+
+  @supports (animation-timeline: scroll()) {
+    :global(html) .filterRow .quiet.quiet {
+      animation-name: wfRowFadeStart, wfRowFadeEnd;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(self inline);
+    }
   }
 
   /* Phone: time and tag on one line, the words under them, the toggle at the end. */
@@ -274,4 +317,38 @@
 .events > .event > .eventTag {
   justify-self: start;
   max-width: 100%;
+}
+
+/* Sliding row edge fades (D-400), as the shared HeroQuickChips (F-61, B18): a start fade that
+   appears once the row scrolls, and an end fade that lifts at the row's end. */
+@property --wf-row-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes wfRowFadeStart {
+  0% {
+    --wf-row-fade-start: 0px;
+  }
+  10%,
+  100% {
+    --wf-row-fade-start: 36px;
+  }
+}
+
+@property --wf-row-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 36px;
+}
+
+@keyframes wfRowFadeEnd {
+  0%,
+  90% {
+    --wf-row-fade-end: 36px;
+  }
+  100% {
+    --wf-row-fade-end: 0px;
+  }
 }
