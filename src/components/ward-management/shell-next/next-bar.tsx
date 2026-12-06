@@ -19,7 +19,7 @@ import {
 } from "react";
 
 import { Sheet } from "@/components/wf/sheet";
-import { swallowClickAfterPress } from "@/components/wf/swallow-click";
+import { swallowClickAfterPress } from "@/components/wf/menu";
 import { canRestoreFocusTo, hasOpenSheet, isTopmostSheet, popSheet, pushSheet } from "@/components/wf/sheet-focus";
 import { publishLiveClock, useIsPhone, useWfBandActive, cycleTabWithin, focusIsLost } from "@/components/wf";
 import { formatInstant } from "@/components/ward-management/ward-clock";

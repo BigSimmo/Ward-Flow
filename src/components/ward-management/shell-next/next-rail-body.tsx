@@ -10,7 +10,7 @@ import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell
 import { goToPageForShortcut, resetGoToShortcut } from "@/components/ward-management/shell/ward-goto-shortcuts";
 import { navigateWithDirtyGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
-import { swallowClickAfterPress } from "@/components/wf/swallow-click";
+import { swallowClickAfterPress } from "@/components/wf/menu";
 import {
   ArrowRight,
   ChevronDown,

@@ -17,6 +17,8 @@ import { cx, present } from "./cx";
 import { Icon } from "./icon";
 import { Kbd } from "./primitives";
 import { swallowClickAfterPress } from "./swallow-click";
+/** Re-exported for the shell's own popovers, so they reach it through the approved menu leaf (ward-flow-seam). */
+export { swallowClickAfterPress };
 import styles from "./overlay.module.css";
 
 export type MenuItem =

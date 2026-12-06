@@ -28,7 +28,7 @@ import {
   type NewChoice,
   type NewMenuKind,
 } from "./next-new-choices";
-import { swallowClickAfterPress } from "@/components/wf/swallow-click";
+import { swallowClickAfterPress } from "@/components/wf/menu";
 import { NEW_MENU_ID } from "./next-new-menu-id";
 import styles from "./next-new-menu.module.css";
 
