@@ -508,7 +508,7 @@ export function MovementWorkspaceCockpit({
                   ? `${patient.referredUnitIds.length} ward${patient.referredUnitIds.length === 1 ? "" : "s"} yet to answer.`
                   : refusalDeclines(patient).length > 0
                     ? `All ${refusalDeclines(patient).length} wards asked declined.`
-                    : "No ward asked yet.")}
+                    : "No ward yet.")}
             </p>
           )}
         </div>

@@ -672,7 +672,7 @@ export const DEMO_COMMUNITY_CASELOAD: DemoCaseloadRow[] = [
     umrn: "UM662309",
     patientId: "PT-3522",
     ageSex: "22y Male",
-    statutoryStatus: "Form 1A MHA",
+    statutoryStatus: "Form 1A",
     statutoryTone: "danger",
     tier: "Tier 1 crisis monitoring",
     category: "high",

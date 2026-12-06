@@ -82,7 +82,7 @@ export const DEFAULT_BED_FINDER_FILTERS: BedFinderFilters = {
  * authorisation steers no placement (Josh, no steering), so it narrows nothing. Each ward's page and
  * fit card show its authorisation from the Chief Psychiatrist's register.
  */
-export const BED_FINDER_AUTHORISATION_HINT = "Authorisation does not narrow this list.";
+export const BED_FINDER_AUTHORISATION_HINT = "Every ward is shown, whatever the legal status.";
 
 /**
  * The finder's note: what the quick filter leaves out, so nobody reads its list as a fit list (M118,
