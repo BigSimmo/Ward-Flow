@@ -311,6 +311,8 @@ export const AK_A_ROWS: readonly AkARow[] = [
       { phrase: "movement blockers", answer: "allow", cells: ["RECORD_MOVEMENT_BLOCKER", "CLEAR_MOVEMENT_BLOCKER"] },
       { phrase: "diversion", answer: "allow", cells: ["RECORD_DIVERSION"] },
       { phrase: "upload a form", answer: "allow", cells: ["UPLOAD_PATIENT_FORM"] },
+      // H-31 (Josh, 5 Dec 2026, D-391): the officer records sighting the uploaded order at collection.
+      { phrase: "sight the order", answer: "allow", cells: ["RECORD_ORDER_SIGHTED"] },
       { phrase: "Undo a transport step", answer: "allow", cells: ["UNDO_TRANSPORT_STEP"] },
       { phrase: "(crew times are the ED's)", answer: "never", cells: ["RECORD_CREW_TIMES"] },
       {

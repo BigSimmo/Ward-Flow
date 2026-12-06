@@ -8,10 +8,8 @@ import { type BedItem } from "./ward-bed-tone";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
-import { BlockerEditor, type BlockerSave } from "./ward-bed-blocker-editor";
 import { StatusGlyph, type WfTone } from "@/components/wf";
 import type { Observation } from "@/components/ward-management/ward-observation";
-import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import { LEGAL_STATUS_CHANGED_CHIP } from "@/components/ward-management/ward-stay-legal";
 import { ChoiceChips, FactTile, NotLeftNotice, Row, shortLegal } from "./ward-bed-dossier-bits";
 
@@ -52,14 +50,10 @@ interface PhoneBedSheetProps {
   expectedPlan: ReactNode;
   timeline: { at: number; tone: WfTone; label: string }[];
   now: number;
-  quickBlockerOpen: boolean;
-  selectedBlocker: BedReleaseBlocker | "";
-  setSelectedBlocker: (blocker: BedReleaseBlocker | "") => void;
-  blockerSelectRef: React.RefObject<HTMLDivElement | null>;
   drawerLeavingDestination: LeavingDestination | "";
   setDrawerLeavingDestination: (dest: LeavingDestination) => void;
-  /** The blocker save; its `submit` is absent where this desk may not record one. */
-  blockerSave: BlockerSave;
+  /** A2 / CP 23a: the one "Why are they not leaving?" picker, built once by the drawer for both layouts. */
+  whyPicker?: ReactNode;
   onSetObservation?: (
     admissionId: string,
     observation: Observation,
@@ -81,7 +75,6 @@ interface PhoneBedSheetProps {
   /** WT-02: the paper an involuntary stay needs first; while shown, "Record discharge" waits. */
   leavePaper?: ReactNode;
   /** The expected leaving line as plain words, for the not-left notice. */
-  notLeftPlan: string;
   /** Redesign: the desktop's Going out and Observation tiles, so both layouts show the same four facts. */
   goingOut: string;
   observationShort: string;
@@ -112,13 +105,9 @@ export function PhoneBedSheet({
   expectedPlan,
   timeline,
   now,
-  quickBlockerOpen,
-  selectedBlocker,
-  setSelectedBlocker,
-  blockerSelectRef,
   drawerLeavingDestination,
   setDrawerLeavingDestination,
-  blockerSave,
+  whyPicker,
   planRows,
   planNote,
   planCriteria,
@@ -126,7 +115,6 @@ export function PhoneBedSheet({
   readyNote,
   safetyNote,
   leavePaper,
-  notLeftPlan,
   goingOut,
   observationShort,
   observationControl,
@@ -227,7 +215,7 @@ export function PhoneBedSheet({
         <FactTile label="Observation" value={observationShort} />
       </div>
       {observationControl}
-      <NotLeftNotice bedItem={bedItem} expectedPlan={notLeftPlan} isOccupied={isOccupied} />
+      <NotLeftNotice bedItem={bedItem} isOccupied={isOccupied} />
       {safetyNote}
       {/* Audit two B5: the desktop drawer's facts in its order (Now, then Leaving), built once
           by the drawer. #30: no Observation row; the level is the fact tile above. */}
@@ -250,21 +238,16 @@ export function PhoneBedSheet({
         Leaving
       </h3>
       <dl className={styles.phoneKv}>
-        <Row label="Expected">{expectedPlan}</Row>
+        <Row label="Expected" wide>
+          {expectedPlan}
+        </Row>
         <Row label="Confirmed">{confirmation}</Row>
         {dateMoves ? <Row label="Date moves">{dateMoves}</Row> : null}
         {planRows}
       </dl>
       {planNote}
+      {whyPicker}
       {readyTool}
-      <BlockerEditor
-        save={blockerSave}
-        blockReason={bedItem?.blockReason}
-        open={quickBlockerOpen}
-        selected={selectedBlocker}
-        setSelected={setSelectedBlocker}
-        selectRef={blockerSelectRef}
-      />
       {isOccupied && admissionId ? (
         <>
           <h3 className={styles.phoneSec}>Going to</h3>

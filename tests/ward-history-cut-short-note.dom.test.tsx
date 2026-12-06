@@ -6,12 +6,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let shared: { archiveCutShort?: boolean } | undefined;
+let shared: { archiveCutShort?: boolean; archiveFailed?: boolean } | undefined;
 vi.mock("@/components/ward-management/ward-flow-provider", () => ({
   useWardFlowSelect: () => ({ shared }),
 }));
 
 import {
+  HISTORY_BEHIND_NOTE,
   HISTORY_CUT_SHORT_NOTE,
   HistoryCutShortNote,
 } from "../src/components/ward-management/referrals/history-cut-short-note";
@@ -23,6 +24,12 @@ describe("HistoryCutShortNote", () => {
     shared = { archiveCutShort: true };
     render(<HistoryCutShortNote />);
     expect(screen.getByTestId("ward-history-cut-short").textContent).toBe(HISTORY_CUT_SHORT_NOTE);
+  });
+
+  it("LIVE-4: says History could not be brought up to date when the archive read failed", () => {
+    shared = { archiveFailed: true };
+    render(<HistoryCutShortNote />);
+    expect(screen.getByTestId("ward-history-behind").textContent).toBe(HISTORY_BEHIND_NOTE);
   });
 
   it("shows nothing when the archive was read whole, on a local board, or on an older server", () => {

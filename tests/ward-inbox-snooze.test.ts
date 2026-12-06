@@ -11,8 +11,15 @@ import {
   type WardFlowState,
 } from "../src/components/ward-management/ward-flow-reducer";
 import { declinedByManySince } from "../src/components/ward-management/ward-waitlist";
-import { inboxOccurrenceSince, inboxRowExists } from "../src/components/ward-management/ward-inbox-reducer";
-import { CANCEL_TRANSPORT_REASONS } from "../src/components/ward-management/ward-change-reasons";
+import {
+  inboxOccurrenceSince,
+  inboxRowExists,
+  unlawfulDestinationSince,
+} from "../src/components/ward-management/ward-inbox-reducer";
+import {
+  CANCEL_TRANSPORT_REASONS,
+  LEGAL_STATUS_CHANGE_REASONS,
+} from "../src/components/ward-management/ward-change-reasons";
 import { TRANSPORT_PROVIDERS, type Movement } from "../src/components/ward-management/ward-model";
 import {
   activeSnooze,
@@ -473,5 +480,25 @@ describe("L17-7: Multiple destinations declined starts at the refusal that reach
       at.map((time, index) => ({ unitId: `u${index}`, at: time, reason: "no_suitable_bed" as const }));
     expect(declinedByManySince({ ...base, declines: declines(500, 100, 300, 900) })).toBe(500);
     expect(declinedByManySince({ ...base, declines: declines(100, 300) })).toBeUndefined();
+  });
+});
+
+describe("L17-7: Accepted destination no longer suitable starts at the later of the acceptance and the status change", () => {
+  it("reads recorded times only, and none when the acceptance has no recorded time", () => {
+    const base = seedWardFlowState().movements[0];
+    const change = (at: number, to: typeof base.legalStatus) => ({
+      at,
+      from: base.legalStatus,
+      to,
+      by: "coordinator" as const,
+      reason: LEGAL_STATUS_CHANGE_REASONS[0],
+    });
+    const status = base.legalStatus;
+    expect(unlawfulDestinationSince({ ...base, acceptedAt: 400, statusChanges: [] })).toBe(400);
+    expect(unlawfulDestinationSince({ ...base, acceptedAt: 400, statusChanges: [change(700, status)] })).toBe(700);
+    expect(unlawfulDestinationSince({ ...base, acceptedAt: 900, statusChanges: [change(700, status)] })).toBe(900);
+    expect(
+      unlawfulDestinationSince({ ...base, acceptedAt: undefined, statusChanges: [change(700, status)] }),
+    ).toBeUndefined();
   });
 });

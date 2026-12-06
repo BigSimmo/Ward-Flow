@@ -59,9 +59,11 @@ import {
   REFERRAL_GENDERS,
   STEP_BACK_REASONS,
   TRANSPORT_LEGAL_STATUSES,
+  ORDER_SIGHTING_NAME_MAX,
   TRANSPORT_PROVIDERS,
   type Movement,
 } from "@/components/ward-management/ward-model";
+import { TRANSPORT_PAPERWORK, uploadedTransportOrder } from "@/components/ward-management/ward-transport-paperwork";
 import { referralState } from "@/components/ward-management/ward-referrals";
 import { eligibility } from "@/components/ward-management/ward-eligibility";
 import {
@@ -263,6 +265,17 @@ const movementEvent = (
     };
   };
 };
+
+/** An upload's name, type and size; the draws are the same two as before orders were added. */
+function syntheticUpload(random: Random) {
+  const sizeBytes = chance(random, 0.95) ? int(random, 1, 50_000) : 0;
+  const order = sizeBytes > 0 && sizeBytes % 5 === 0;
+  return {
+    formName: order ? `Form ${TRANSPORT_PAPERWORK.acceptedOrderCodes[0]} transport order` : "Synthetic form",
+    fileType: "PDF",
+    sizeBytes,
+  };
+}
 
 /** A movement some ward has been asked about and has not yet answered. */
 const awaitingWards = (movement: Movement) =>
@@ -1940,9 +1953,9 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   [
     0.5,
     movementEvent("UPLOAD_PATIENT_FORM", undefined, (_state, random) => ({
-      formName: "Synthetic form",
-      fileType: "PDF",
-      sizeBytes: chance(random, 0.95) ? int(random, 1, 50_000) : 0,
+      // H-31: about one upload in five is a transport order, chosen from the size already drawn so
+      // no extra random draw shifts the seeded streams.
+      ...syntheticUpload(random),
     })),
   ],
   [
@@ -2806,6 +2819,31 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   // only ever drawn through the generic Undo builder. Weight 0 and last: the sweep always sends it,
   // aimed at any movement (refused when it holds no decline), and no weighted draw changes.
   [0, movementEvent("UNDO_WARD_DECLINE")],
+  // H-31: sight the latest uploaded transport order, sometimes with a blank or over-long name or a
+  // stale form id (refused). Weight 0 and last, so only the coverage sweep sends it and every other
+  // builder's weighted draws stay as they were.
+  [
+    0,
+    (state, random) => {
+      const movement = pick(
+        random,
+        state.movements.filter((candidate) => uploadedTransportOrder(candidate)?.sighted === undefined),
+      );
+      const order = movement ? uploadedTransportOrder(movement) : undefined;
+      // No unsighted order yet: still sent, aimed at nothing, so the sweep always sends it (refused).
+      if (!movement || !order)
+        return { type: "RECORD_ORDER_SIGHTED", movementId: MISSING_ID, formId: "missing-form", name: "J. Citizen" };
+      const name = chance(random, 0.85)
+        ? "J. Citizen"
+        : pick(random, ["", "   ", "X".repeat(ORDER_SIGHTING_NAME_MAX + 1)]);
+      return {
+        type: "RECORD_ORDER_SIGHTED",
+        movementId: movement.id,
+        formId: chance(random, 0.95) ? order.id : "missing-form",
+        name,
+      };
+    },
+  ],
 ];
 
 /**
@@ -3015,6 +3053,21 @@ export function nextEvent(
       now: currentNow,
       ...undoSubjectField(state, justTold.subjectId),
       ...(justTold.unitId ? { actingUnitId: justTold.unitId } : {}),
+    } as unknown as WardFlowEvent;
+  }
+  // H-31: an uploaded transport order is sometimes sighted straight away. The draw is made only while
+  // an unsighted order exists, so runs that never upload one keep their random streams.
+  const unsightedOrder = state.movements.find((candidate) => uploadedTransportOrder(candidate)?.sighted === undefined);
+  const orderToSight = unsightedOrder && uploadedTransportOrder(unsightedOrder);
+  if (!sweep && unsightedOrder && orderToSight && chance(random, 0.5)) {
+    FUZZED_EVENT_TYPES.add("RECORD_ORDER_SIGHTED");
+    return {
+      type: "RECORD_ORDER_SIGHTED",
+      role: "ward",
+      now: currentNow,
+      movementId: unsightedOrder.id,
+      formId: orderToSight.id,
+      name: "J. Citizen",
     } as unknown as WardFlowEvent;
   }
   // The same for a site's handover sign-off (Q61): its Undo is only within the undo window, so

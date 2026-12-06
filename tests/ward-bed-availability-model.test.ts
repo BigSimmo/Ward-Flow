@@ -156,7 +156,7 @@ describe("bed release model", () => {
    * assertion is narrowed rather than deleted — a guard reduced to nothing is the other way to lose
    * one.
    */
-  it("offers nine blockers — eight about the bed, and one about the person the owner ruled in", () => {
+  it("offers eleven blockers — nine about the bed, one about the person, and two added for the one picker (Josh, 5 Dec 2026)", () => {
     expect(BED_RELEASE_BLOCKERS).toEqual([
       "Awaiting clean",
       "Awaiting pharmacy",
@@ -167,6 +167,9 @@ describe("bed release model", () => {
       "Awaiting receiving-service acceptance",
       "Awaiting family or carer arrangement",
       "Funding or plan decision pending",
+      // Josh, 5 Dec 2026, one picker: add both.
+      "Awaiting ward round",
+      "Awaiting legal or Mental Health Act process",
     ]);
     // Guardianship is STILL excluded and the Phase 5 reasoning still holds for it: it describes the
     // person's legal affairs, not the bed. Financial arrangements left this list on 2026-09-12 —

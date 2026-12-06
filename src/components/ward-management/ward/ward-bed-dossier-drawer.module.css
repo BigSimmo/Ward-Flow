@@ -613,6 +613,23 @@
   border-top: 0;
 }
 
+.valueWithAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-2);
+}
+
+.valueMain {
+  min-width: 0;
+}
+
+/* The date editor, once open, takes its own row under the value. */
+.valueWithAction > form {
+  flex-basis: 100%;
+}
+
 .kvDt {
   padding-right: var(--wf-s-3);
   color: var(--wf-ink-3);
@@ -936,7 +953,8 @@
     display: grid;
     grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
     align-items: center;
-    gap: var(--wf-s-2) var(--wf-s-3);
+    /* No gap: a gap breaks each row's hairline in two at the column join. */
+    gap: 0;
     margin: 0;
     font-size: var(--wf-fs-13);
     line-height: var(--wf-lh-13);
@@ -954,6 +972,17 @@
      Safari zooming the page when the select is tapped. */
   .phoneKv .kvWide {
     grid-column: 1 / -1;
+  }
+
+  /* A wide row's label takes the full row too, so the hairline between rows stays whole. */
+  .phoneKv .kvDt:has(+ .kvWide) {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+
+  .phoneKv .kvDt:has(+ .kvWide) + .kvWide {
+    border-top: 0;
+    padding-top: var(--wf-s-1);
   }
 
   .phoneKv .kvWide .select {

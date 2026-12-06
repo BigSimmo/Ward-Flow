@@ -172,6 +172,8 @@ describe("PatientSearchPage", () => {
     expect(screen.getByTestId("ward-patient-search-results-console")).toHaveTextContent("No patient matches");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent("0");
+    // S11: zero is not counted a third time in the foot line.
+    expect(screen.queryByText(/found across/u)).not.toBeInTheDocument();
   });
 
   // THE ABSOLUTE RULE, proven on the rendered page rather than only against the pure function:

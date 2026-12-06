@@ -54,6 +54,12 @@ describe("the urgent flag is visible on the row it moved", () => {
     expect(flag, "the label must say what it means, not just colour the row").toHaveTextContent(/flagged urgent/i);
   });
 
+  it("P38: shows the recorded reason as a chip on the flagged row", () => {
+    renderQueue();
+    const chip = screen.getByTestId("ward-queue-flag-reason-WF-018");
+    expect(chip.textContent ?? "").not.toBe("");
+  });
+
   it("labels ONLY the flagged rows, so the mark still means something", () => {
     renderQueue();
     const flagged = wardMovements.filter((movement) => movement.flaggedUrgent).map((movement) => movement.id);

@@ -77,8 +77,8 @@ describe("Ward Flow Read-Only Plain History", () => {
       // Feature item 13 (10 Nov 2026) adds SET_INTAKE_WINDOW. Item 2 (D-296) adds RECORD_ED_ARRIVAL_TIME.
       // D-271 (2), D-326 (1 Dec 2026) adds UNDO_WARD_DECLINE. D-332 item 12 adds CHANGE_LEAVE_RETURN_TIME.
       // D-334 (2 Dec 2026) adds WITHDRAW_REFERRAL_ACCEPTANCE.
-      // 22d (4 Dec 2026) adds MARK_STAY_ESCALATED.
-      expect(allEventTypes.length).toBe(212);
+      // 22d (4 Dec 2026) adds MARK_STAY_ESCALATED. H-31 (5 Dec 2026) adds RECORD_ORDER_SIGHTED.
+      expect(allEventTypes.length).toBe(213);
 
       for (const eventType of allEventTypes) {
         const config = EVENT_HISTORY_TABLE[eventType];

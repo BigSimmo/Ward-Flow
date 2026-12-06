@@ -83,7 +83,11 @@ describe("M100: the keyboard and the floating bar never hide the field or the su
  * Phone toasts and bars pinned to the foot by a fixed distance, not the bar's clearance. Empty since
  * 10 Nov 2026; a new one must follow `--wf-dock-clear` or `--wf-dock-top`, or be listed here with why.
  */
-const FIXED_FOOT: Readonly<Record<string, string>> = {};
+const FIXED_FOOT: Readonly<Record<string, string>> = {
+  // P35 (Josh's card, 6 Dec 2026): the Ward toast sits under the header on a phone, clear of the
+  // changed row; `bottom: auto` only undoes the desktop foot, so nothing here sits on the bar.
+  "ward/ward-answer-view.module.css .toast auto": "under the header, not the foot (P35)",
+};
 
 const PHONE = /max-width:\s*46\.4375rem/;
 const FOLLOWS = /--wf-dock-(?:clear|top)|--keyboard-height|safe-area-inset-bottom|--wf-foot-bar-lift/;

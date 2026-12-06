@@ -17,6 +17,7 @@ import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward
 import { seedWardFlowStateAt } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
+import { getBedStep } from "./helpers/ward-bed-steps";
 import { chooseChip } from "./helpers/ward-choice-chips";
 
 /** Top 25 item 5: a stay due out within the discharge prep window asks for its barrier. */
@@ -84,19 +85,14 @@ describe("discharge prep on the ward screen", () => {
     // always counts as one until confirmed, so the due stay is reached from its bed card on Ward home.
     fireEvent.click(document.querySelector<HTMLElement>(`[data-admission-id="${admissionId}"]`)!);
     fireEvent.click(screen.getByRole("tab", { name: "Leaving" }));
-    const select: HTMLElement | null = screen.queryByTestId("ward-drawer-barrier-select");
-    expect(select).not.toBeNull();
     expect(screen.getByTestId("ward-drawer-discharge-prep")).toHaveTextContent(/Discharge due within 24 hours/);
-    // WH1: the reasons are folded behind one quiet button until asked for.
-    fireEvent.click(within(select!).getByRole("button", { name: /long-stay reason$/ }));
-    chooseChip("Long-stay reason", "NDIS", select!);
+    // A2 / CP 23a (5 Dec 2026): one "Why are they not leaving?" list; a long-stay word saves as the barrier.
+    const drawerEl = screen.getByTestId("bed-telemetry-drawer");
+    fireEvent.click(getBedStep(/^(Record|Change) reason$/, drawerEl));
+    chooseChip("Why are they not leaving?", "NDIS", drawerEl);
     expect(flow!.admissions.find((admission) => admission.id === admissionId)?.dischargeBarrier).toBe("NDIS");
-
-    // H-0981 / WS-17: recording a blocker is one choice. The barrier is plain text while that form is open.
-    const drawer = within(select!.closest("aside, [role='dialog']") as HTMLElement);
-    fireEvent.click(drawer.getByRole("button", { name: /^(Record|Update) held-up reason$/ }));
-    expect(screen.queryByTestId("ward-drawer-barrier-select")).toBeNull();
-    expect(drawer.getByRole("group", { name: /held up/i })).toBeInTheDocument();
-    expect(drawer.queryByRole("group", { name: /long-stay reason/i })).toBeNull();
+    // One list: no second hold-up or long-stay list beside it.
+    expect(within(drawerEl).queryByRole("group", { name: /held up by/i })).toBeNull();
+    expect(within(drawerEl).queryByRole("group", { name: /long-stay reason/i })).toBeNull();
   });
 });

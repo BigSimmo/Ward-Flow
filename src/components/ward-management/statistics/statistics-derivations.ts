@@ -4,6 +4,7 @@ import { BED_RELEASE_BLOCKERS, type BedReleaseBlocker } from "@/components/ward-
 import { handoverSnapshot, isOpen } from "@/components/ward-management/ward-derivations";
 import type { BedRelease, DeclineReason, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { WAITLIST_INSTEAD_OF_DECLINE_REASONS } from "@/components/ward-management/ward-legal-clock";
+import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { DECLINE_REASONS } from "@/components/ward-management/ward-model";
 
 /**
@@ -562,19 +563,28 @@ export function declinesByReason(movements: Movement[]): DeclinesByReason {
   };
 }
 
+/**
+ * The declines a report counts. FW6: a waitlist answer that still stands is a "no bed yet", never a
+ * refusal (`refusalDeclines`, the rule the status card, queue and shortlist use). The producer
+ * aliases also live in declines[]; one that a recorded waitlist answer matches is waitlisting too,
+ * while ambiguous legacy decline history is retained.
+ */
+export function countedDeclines(movement: Movement): Movement["declines"] {
+  return refusalDeclines(movement).filter(
+    (decline) =>
+      !(
+        decline.reason !== undefined &&
+        (WAITLIST_INSTEAD_OF_DECLINE_REASONS as readonly string[]).includes(decline.reason) &&
+        movement.referralAnswerHistory?.some(
+          (answer) => answer.unitId === decline.unitId && answer.at === decline.at && answer.answer === "waitlisted",
+        )
+      ),
+  );
+}
+
 function countMovementDeclines(movement: Movement, counts: Map<DeclineReason, number>): number {
   let count = 0;
-  for (const decline of movement.declines) {
-    // These producer aliases also live in declines[]. Only a matching recorded waitlist
-    // answer identifies them as waitlisting; ambiguous legacy decline history is retained.
-    if (
-      decline.reason !== undefined &&
-      (WAITLIST_INSTEAD_OF_DECLINE_REASONS as readonly string[]).includes(decline.reason) &&
-      movement.referralAnswerHistory?.some(
-        (answer) => answer.unitId === decline.unitId && answer.at === decline.at && answer.answer === "waitlisted",
-      )
-    )
-      continue;
+  for (const decline of countedDeclines(movement)) {
     // A copy without the reason (D-80) still counts the decline, under no reason.
     if (decline.reason === undefined) {
       count += 1;

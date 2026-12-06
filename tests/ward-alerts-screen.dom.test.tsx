@@ -11,7 +11,7 @@ import {
   type InboxItem,
 } from "@/components/ward-management/ward-derivations";
 import { INBOX_CATEGORIES, seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { activeTaskItems, taskItems } from "@/components/ward-management/ward-act-now-items";
+import { activeTaskItems, bedAgreedPullInboxItems, taskItems } from "@/components/ward-management/ward-act-now-items";
 import { wardPlannedAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { wardMovements } from "@/components/ward-management/ward-movements";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -239,6 +239,8 @@ describe("the Alerts screen reports on every condition it watches, firing or not
       // D-221: a late arrival (WF-015 on the seed) and a diverted journey are act now rows.
       countInCategory("arrival_late") +
       countInCategory("transport_diverted") +
+      // K9 (Josh, 5 Dec 2026): a ward's yes to Ask wards with no bed pulled is an act now row.
+      bedAgreedPullInboxItems(seedWardFlowState()).length +
       // Planned admissions past their expected arrival (stream D) also draw a row.
       buildActionInbox([], NOW, allUnits(), { plannedAdmissions: wardPlannedAdmissions }).length +
       // L1 (site review, 12 Oct 2026): the arrival and discharge notification rows the Tasks badge
@@ -260,7 +262,9 @@ describe("the Alerts screen reports on every condition it watches, firing or not
      * the page id is still in the document. **A floor that measures the FIXTURE and not the DOM is
      * not a floor.** Found by an adversarial read.
      */
-    const renderedRows = container.querySelectorAll("li[data-tone]");
+    // P25 (D-373): an alert folded under its record's lead row is one "Also" button, so rows plus
+    // those buttons still add up to every alert in the fixture.
+    const renderedRows = container.querySelectorAll("li[data-tone], [data-testid='ward-alerts-linked-also'] button");
     expect(
       renderedRows.length,
       "the screen drew no alert row at all, so every assertion in this file is over a page with no " + "alerts on it",

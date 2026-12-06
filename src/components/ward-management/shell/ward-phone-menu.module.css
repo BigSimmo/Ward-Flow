@@ -1011,7 +1011,24 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--wf-surface) 95%, transparent);
 }
 
+/* P20 (D-375), second half: a small red mark on the bell, only while Act now is above 0. */
+.dockActMark {
+  position: absolute;
+  top: -3px;
+  left: calc(50% - 11px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--wf-danger);
+  box-shadow: 0 0 0 2px var(--wf-surface);
+}
+
 @media (forced-colors: active) {
+  .dockActMark {
+    background: Mark;
+    forced-color-adjust: none;
+  }
+
   .dock.dock {
     border: 1px solid CanvasText;
     background: Canvas;

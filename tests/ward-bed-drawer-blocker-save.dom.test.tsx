@@ -88,7 +88,7 @@ function asPhone() {
 function openEditor() {
   const tab = screen.queryByRole("tab", { name: "Leaving" });
   if (tab) fireEvent.click(tab);
-  fireEvent.click(getBedStep(/^(Record|Update) held-up reason$/));
+  fireEvent.click(getBedStep(/^(Record|Change) reason$/));
 }
 
 afterEach(() => {
@@ -107,44 +107,54 @@ describe.each([
   it("offers no blocker control where this desk has no handler", () => {
     setup();
     render(drawer(bed()));
-    expect(queryBedStep(/^(Record|Update) held-up reason$/)).toBeNull();
+    expect(queryBedStep(/^(Record|Change) reason$/)).toBeNull();
     cleanup();
     render(drawer(bed("Awaiting clean")));
     const tab = screen.queryByRole("tab", { name: "Leaving" });
     if (tab) fireEvent.click(tab);
-    expect(queryBedStep(/^(Record|Update) held-up reason$/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Clear hold-up" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save hold-up" })).toBeNull();
+    expect(queryBedStep(/^(Record|Change) reason$/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear the reason" })).toBeNull();
+    expect(screen.queryByTestId("ward-why-not-leaving-picker")).toBeNull();
   });
 
-  it("opens the blocker list blank, and Save blocker says why until a choice is made", () => {
+  // A2 / CP 23a (5 Dec 2026): one "Why are they not leaving?" list; a tap saves, so there is no
+  // separate Save. A desk that records only hold-ups saves a paired word as its hold-up.
+  it("opens the one list blank and sends nothing until a word is tapped", () => {
     setup();
     const onUpdateBlocker = vi.fn(() => Promise.resolve<WardCommandOutcome>({ commandId: "c-0", status: "accepted" }));
     render(drawer(bed(), onUpdateBlocker));
     openEditor();
-    expect(chosenChip("Held up by")).toBe("");
-    const save = screen.getByRole("button", { name: "Save hold-up" });
-    expect(save).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByText("Choose what is holding them up first.")).toBeVisible();
-    fireEvent.click(save);
+    expect(chosenChip("Why are they not leaving?")).toBe("");
+    expect(screen.queryByRole("button", { name: "Clear the reason" })).toBeNull();
     expect(onUpdateBlocker).not.toHaveBeenCalled();
   });
 
-  it("sends the chosen blocker and closes only once the save is accepted", async () => {
+  it("sends the chosen word as the hold-up and closes only once the save is accepted", async () => {
     setup();
     let finish: (outcome: WardCommandOutcome) => void = () => {};
     const onUpdateBlocker = vi.fn(() => new Promise<WardCommandOutcome>((resolve) => (finish = resolve)));
     render(drawer(bed(), onUpdateBlocker));
     openEditor();
-    chooseChip("Held up by", "Awaiting accommodation");
-    fireEvent.click(screen.getByRole("button", { name: "Save hold-up" }));
+    chooseChip("Why are they not leaving?", "Accommodation / Housing");
     expect(onUpdateBlocker).toHaveBeenCalledWith("adm-blocker", "Awaiting accommodation");
     // Not answered yet: still open, saying so.
-    expect(screen.getByRole("button", { name: "Save hold-up" })).toBeInTheDocument();
+    expect(screen.getByTestId("ward-why-not-leaving-picker")).toBeInTheDocument();
     expect(screen.getByText("Saving…")).toBeInTheDocument();
     await act(async () => finish({ commandId: "c-1", status: "accepted" }));
-    expect(screen.queryByRole("button", { name: "Save hold-up" })).toBeNull();
+    expect(screen.queryByTestId("ward-why-not-leaving-picker")).toBeNull();
     expect(screen.queryByTestId("ward-blocker-error")).toBeNull();
+  });
+
+  it("shows a stored hold-up by its kept word and clears it", () => {
+    setup();
+    const onUpdateBlocker = vi.fn(() => Promise.resolve<WardCommandOutcome>({ commandId: "c-3", status: "accepted" }));
+    render(drawer(bed("Awaiting family or carer arrangement"), onUpdateBlocker));
+    openEditor();
+    // The summary row steps aside while the picker is open: the same fact is not shown twice.
+    expect(screen.queryByTestId("ward-drawer-hold-up-today")).toBeNull();
+    expect(chosenChip("Why are they not leaving?")).toBe("Social / Family");
+    fireEvent.click(screen.getByRole("button", { name: "Clear the reason" }));
+    expect(onUpdateBlocker).toHaveBeenCalledWith("adm-blocker", null);
   });
 
   it.each(["refused", "failed"] as const)("stays open and says why when the save is %s", async (status) => {
@@ -154,12 +164,10 @@ describe.each([
     );
     render(drawer(bed(), onUpdateBlocker));
     openEditor();
-    chooseChip("Held up by", "Awaiting pharmacy");
-    fireEvent.click(screen.getByRole("button", { name: "Save hold-up" }));
+    chooseChip("Why are they not leaving?", "Awaiting pharmacy");
     await act(async () => {});
     expect(onUpdateBlocker).toHaveBeenCalledWith("adm-blocker", "Awaiting pharmacy");
-    expect(screen.getByRole("button", { name: "Save hold-up" })).toBeInTheDocument();
-    expect(chosenChip("Held up by")).toBe("Awaiting pharmacy");
+    expect(screen.getByTestId("ward-why-not-leaving-picker")).toBeInTheDocument();
     expect(screen.getByTestId("ward-blocker-error")).not.toBeEmptyDOMElement();
   });
 });
@@ -211,22 +219,21 @@ async function recordBlockerOnScreen(control: ReturnType<typeof commands>) {
   fireEvent.click(occupied.at(-1)!);
   const drawerEl = await screen.findByTestId("bed-telemetry-drawer");
   fireEvent.click(within(drawerEl).getByRole("tab", { name: "Leaving" }));
-  fireEvent.click(getBedStep("Record held-up reason", drawerEl));
+  fireEvent.click(getBedStep("Record reason", drawerEl));
   // A16-06: "Awaiting clean" is an empty-bed reason (draft split), so it is not offered here.
-  chooseChip("Held up by", "Awaiting pharmacy", drawerEl);
-  fireEvent.click(within(drawerEl).getByRole("button", { name: "Save hold-up" }));
+  chooseChip("Why are they not leaving?", "Awaiting pharmacy", drawerEl);
   expect(control.record).toHaveBeenCalledTimes(1);
   const sent = control.record.mock.calls[0]![0];
   expect(["RECORD_STAY_DISCHARGE_BLOCKER", "BLOCK_BED_RELEASE"]).toContain(sent.type);
   // Still open until the answer comes back.
-  expect(within(drawerEl).getByRole("button", { name: "Save hold-up" })).toBeInTheDocument();
+  expect(within(drawerEl).getByTestId("ward-why-not-leaving-picker")).toBeInTheDocument();
   let outcome: WardCommandOutcome | void = undefined;
   await act(async () => {
     outcome = await control.accept();
   });
   expect((outcome as WardCommandOutcome | undefined)?.status).toBe("accepted");
-  expect(within(drawerEl).queryByRole("button", { name: "Save hold-up" })).toBeNull();
-  expect(drawerEl).toHaveTextContent(/Today:\s*Awaiting pharmacy/i);
+  expect(within(drawerEl).queryByTestId("ward-why-not-leaving-picker")).toBeNull();
+  expect(within(drawerEl).getByTestId("ward-drawer-hold-up-today")).toHaveTextContent("Awaiting pharmacy");
   return sent;
 }
 

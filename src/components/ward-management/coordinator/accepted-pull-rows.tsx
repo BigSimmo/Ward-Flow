@@ -67,7 +67,7 @@ export function AcceptedPullRows({
             <PulledBedRow key={`pulled-${pulled.entry.referral.id}`} pulled={pulled} phone={phone} onUndo={onUndo} />
           ))
         : null}
-      {toPull.map((entry, index) => {
+      {toPull.map((entry) => {
         const { referral } = entry;
         const who = patientOf(referral);
         const name = nameFor(who.formalName, who.umrn);
@@ -81,7 +81,8 @@ export function AcceptedPullRows({
         const shared = {
           data: { "data-referral-id": referral.id, "data-pull-unit-id": entry.unitId },
           tone: "danger" as const,
-          act: true,
+          // P22: no pull-overdue limit exists, so an accepted row is never past its limit: plain surface.
+          act: false,
           selected: pulling?.referral.id === referral.id,
           title: "Accepted, bed not pulled",
           openLabel: `Pull the bed for ${name} at ${entry.unitName}`,
@@ -89,8 +90,7 @@ export function AcceptedPullRows({
           umrn: who.umrn,
         };
         // FS-7: the place in words ("from Royal Perth ED"), as the referral rows say it.
-        // R-HOME-1 (HOME-M1): only the first row keeps the filled button; the rest are outlined.
-        const first = index === 0;
+        // P22: tint and filled button agree. An accepted row is never past a limit, so its button is the plain one.
         const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
         // Mechanism review Q1 (1 Dec 2026): a referral the engine cannot start a journey from is
         // listed too, and its action is the link to the accepting ward's bed board, where the bed is held.
@@ -111,7 +111,7 @@ export function AcceptedPullRows({
             onPull={() => setPulling(entry)}
             holdHref={holdHref}
             holdTitle={`Open ${entry.unitName} bed board`}
-            filled={first}
+            filled={false}
           />
         ) : (
           <HomeRow
@@ -125,7 +125,7 @@ export function AcceptedPullRows({
               holdHref ? (
                 <Link
                   href={holdHref}
-                  className={buttonClass({ variant: first ? "pri" : "sec", size: "sm" })}
+                  className={buttonClass({ variant: "sec", size: "sm" })}
                   title={`Open ${entry.unitName} bed board`}
                   aria-label={`Open bed board for ${name} at ${entry.unitName}`}
                   data-placement-action
@@ -133,10 +133,9 @@ export function AcceptedPullRows({
                   Open bed board
                 </Link>
               ) : (
-                // FS-3: the panel's one filled button (the first row's), as on the phone row and the Ward page.
                 <Button
                   size="sm"
-                  variant={first ? "pri" : "sec"}
+                  variant="sec"
                   data-placement-action
                   aria-label={shared.openLabel}
                   onClick={() => setPulling(entry)}

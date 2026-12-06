@@ -15,6 +15,7 @@ import {
   overduePullNowInboxItems,
   silentWardReminderInboxItems,
   heldBedElsewhereInboxItems,
+  bedAgreedPullInboxItems,
 } from "../src/components/ward-management/ward-act-now-items";
 import { buildActionInbox, type InboxItem } from "../src/components/ward-management/ward-derivations";
 import {
@@ -46,6 +47,8 @@ const MEETING_ACTION_CATEGORIES = 1;
 const PULL_NOW_CATEGORIES = 1;
 /** M11 (14 Nov 2026): `heldBedElsewhereInboxItems` (`ward-act-now-items.ts`) emits one category. */
 const HELD_ELSEWHERE_CATEGORIES = 1;
+/** K9 (5 Dec 2026): `bedAgreedPullInboxItems` (`ward-act-now-items.ts`) emits one category. */
+const BED_AGREED_CATEGORIES = 1;
 /** R-HOME-10: `silentWardReminderInboxItems` and `leaveBedReminderInboxItems` emit one category each. */
 const TIMED_REMINDER_CATEGORIES = 2;
 /**
@@ -199,6 +202,8 @@ function allInboxRows(movements: Movement[]): InboxItem[] {
     ...overduePullNowInboxItems(overduePullNowRecords(), NOW),
     // M11: a bed held for an accepted referral while the person is in a bed elsewhere.
     ...heldBedElsewhereInboxItems(heldBedElsewhereRecords()),
+    // K9: a ward said yes to Ask wards and the bed is not pulled (the seeded state holds several).
+    ...bedAgreedPullInboxItems({ movements: seedWardFlowState().movements, units: allUnits(), referrals: [] }),
     // R-HOME-10: a referral silent for the 4 hour reminder, and a leave bed held for the 24 hour prompt.
     ...silentWardReminderInboxItems(
       { units: allUnits(), configuration: defaultWardConfiguration(), referrals: silentReferralRecords() },
@@ -458,6 +463,7 @@ describe("every action-inbox category is classified as a fact or a commitment", 
         MEETING_ACTION_CATEGORIES -
         PULL_NOW_CATEGORIES -
         HELD_ELSEWHERE_CATEGORIES -
+        BED_AGREED_CATEGORIES -
         TIMED_REMINDER_CATEGORIES,
     );
   });

@@ -17,6 +17,7 @@ import {
   DataRow,
   Drawer,
   DrawerFootRow,
+  EmptyState,
   FolderTabs,
   Hero,
   HeroAct,
@@ -1136,7 +1137,11 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               {shownView === "clocks" ? (
                 <section aria-label="Legal forms and end times" data-testid="ward-legal-forms-groups">
                   {rows.length === 0 ? (
-                    <p className={styles.absent}>No open movement carries a legal form.</p>
+                    <EmptyState
+                      icon={ClipboardList}
+                      title="No open movement carries a legal form"
+                      meta="Forms recorded on an open movement are listed here with their end times."
+                    />
                   ) : (
                     <>
                       <div className={styles.groupHead}>
@@ -1236,7 +1241,11 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                     </p>
                     <div role="region" aria-label="Legal forms list" className={styles.table}>
                       {rows.length === 0 ? (
-                        <p className={styles.absent}>No open movement carries a legal form.</p>
+                        <EmptyState
+                          icon={ClipboardList}
+                          title="No open movement carries a legal form"
+                          meta="Forms recorded on an open movement are listed here with their end times."
+                        />
                       ) : (
                         <>
                           <DataRow head columns={ROW_COLUMNS} aria-hidden="true" className={styles.headRow}>

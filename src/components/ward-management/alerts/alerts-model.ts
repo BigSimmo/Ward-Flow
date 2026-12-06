@@ -42,6 +42,7 @@ export type AlertKind =
   | "running"
   | "duplicate"
   | "pullnow"
+  | "agreed"
   | "reminder";
 
 /** The queue's three groups: act now (red), waiting (amber, counted) and running targets (listed, never counted). */
@@ -84,6 +85,8 @@ const KIND_PREFIXES: [AlertKind, string][] = [
   ["duplicate", INBOX_CATEGORIES.duplicate_bed_request.idPrefix],
   // Audit M2 (14 Nov 2026): a Pull now no asked ward answered in time. Its remainder is a movement id.
   ["pullnow", INBOX_CATEGORIES.pull_now_overdue.idPrefix],
+  // K9 (Josh, 5 Dec 2026): a ward said yes to Ask wards and the bed is not pulled. Remainder is a movement id.
+  ["agreed", INBOX_CATEGORIES.bed_agreed_pull.idPrefix],
   // R-HOME-10: the timed reminders (a ward silent for 4 hours, a leave bed held 24 hours). Amber rows
   // that reach Alerts and Home as the bell counts them. Their remainder is a referral or a leave bed.
   ["reminder", INBOX_CATEGORIES.silent_ward_reminder.idPrefix],
@@ -209,6 +212,7 @@ const ALERT_KIND_LABELS: Record<AlertKind, string> = {
   running: "Decision target running",
   duplicate: "More than one active bed request",
   pullnow: "Pull now not answered",
+  agreed: "Bed agreed, not pulled",
   reminder: "No reply from a ward",
 };
 
@@ -366,6 +370,9 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
       return item.id.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)
         ? { kind: "link", label: "Open leave", href: item.href ?? "/bedchart/leave" }
         : { kind: "link", label: "Chase the ward", href: item.href ?? "/bedchart/referrals" };
+    case "agreed":
+      // K9: the journey, where Pull the bed is, as Home's Flow card opens it.
+      return { kind: "link", label: "Pull the bed", href: ownMovementHref };
     case "pullnow":
       // Audit M2: the journey, where the Pull now and its answers are, to chase the ward.
       return { kind: "link", label: "Chase the ward", href: ownMovementHref };

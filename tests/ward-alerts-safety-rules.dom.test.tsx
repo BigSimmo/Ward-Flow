@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { openAlertKindGroups } from "./helpers/alerts-kind-groups";
 import { installMatchMediaStub } from "./setup/jsdom.setup";
 
 import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen";
@@ -101,13 +102,18 @@ describe("Alerts redesign safety rules", () => {
     }
   });
 
+  // P39: the quiet "Seen" tick sits before the row's action and is never the row's action.
   it("only the first-in-line row's action is a filled button", () => {
     renderScreen();
+    // K9: the oldest row is now one of the "Bed agreed" run, which folds into a group until opened.
+    openAlertKindGroups();
     const actNow = screen.getAllByRole("region", { name: "Act now" })[0]!;
     const rows = [...actNow.querySelectorAll<HTMLElement>("li[data-alert-id]")];
     expect(rows.length).toBeGreaterThan(1);
     const filled = rows.filter((row) => {
-      const action = row.querySelector("a, button:not([data-testid='ward-alerts-open'])");
+      const action = row.querySelector(
+        "a, button:not([data-testid='ward-alerts-open']):not([data-testid='alerts-row-seen'])",
+      );
       return action !== null && /(^|_)pri(_|\s|$)/u.test(action.className);
     });
     expect(filled).toHaveLength(1);

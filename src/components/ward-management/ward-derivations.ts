@@ -13,7 +13,7 @@ import {
   type InboxItemKind,
   STAGE_TRANSITION_BLOCKERS,
 } from "@/components/ward-management/ward-flow-reducer";
-import { ALL_WARDS_FULL_INBOX_ID } from "@/components/ward-management/ward-inbox-reducer";
+import { ALL_WARDS_FULL_INBOX_ID, unlawfulDestinationSince } from "@/components/ward-management/ward-inbox-reducer";
 import { DECLINE_REASON_LABELS, isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
 import { CalendarClock, CircleAlert, Ambulance, type LucideIcon } from "lucide-react";
 
@@ -635,6 +635,7 @@ export function buildActionInbox(
     .map((movement) => ({ movement, unit: destinationNoLongerLawful(movement, units) }))
     .filter((entry): entry is { movement: Movement; unit: Unit } => entry.unit !== undefined);
   for (const { movement, unit } of noLongerLawful) {
+    const since = unlawfulDestinationSince(movement);
     items.push({
       id: `${INBOX_CATEGORIES.destination_unlawful.idPrefix}${movement.id}`,
       kind: INBOX_CATEGORIES.destination_unlawful.kind,
@@ -644,6 +645,8 @@ export function buildActionInbox(
       detail: `${movement.id} · ${unit.name} is not set up for involuntary admissions (demo) for ${movement.legalStatus}`,
       owner: movement.owner,
       movementId: movement.id,
+      // L17-7: a snooze written before the acceptance or the status change belongs to an earlier occurrence.
+      ...(since === undefined ? {} : { since }),
     });
   }
 

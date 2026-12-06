@@ -308,6 +308,19 @@ const seededMovements: Movement[] = [
       kind: "transport",
       dueAt: NOW_ANCHOR + 90,
     },
+    // H-31 (Josh, 5 Dec 2026, mock-up): an uploaded transport order the sending ED sighted before
+    // collection, so the order check reads "Sighted by K. Marsh at ...". Synthetic name.
+    uploadedForms: [
+      {
+        id: "FORM-WF-006-1",
+        formName: "Form 4A Transport order",
+        fileType: "PDF",
+        sizeBytes: 182_000,
+        uploadedAt: NOW_ANCHOR - 60,
+        uploadedBy: "ed",
+        sighted: { role: "ed", name: "K. Marsh", at: NOW_ANCHOR - 20 },
+      },
+    ],
     statusChanges: [],
     urgencyChanges: [],
     overrides: [],
@@ -1693,6 +1706,17 @@ const journeyCoverageMovements: Movement[] = [
       kind: "transport",
       dueAt: NOW_ANCHOR + 150,
     },
+    // H-31 (mock-up): an uploaded transport order nobody has recorded as sighted yet.
+    uploadedForms: [
+      {
+        id: "FORM-WF-025-1",
+        formName: "Form 4A Transport order",
+        fileType: "PDF",
+        sizeBytes: 164_000,
+        uploadedAt: NOW_ANCHOR - 35,
+        uploadedBy: "ed",
+      },
+    ],
     statusChanges: [],
     urgencyChanges: [],
     overrides: [],

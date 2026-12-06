@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { AlarmClock } from "lucide-react";
+import { AlarmClock, Check } from "lucide-react";
 
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -53,6 +53,8 @@ export type QueueHandlers = {
   onSelect: (entry: QueueEntry) => void;
   onRelease: (entry: QueueEntry) => void;
   onReturn: (entry: QueueEntry) => void;
+  /** P39: mark one alert seen from its row. Left out when the desk may not act. */
+  onSeen?: (entry: QueueEntry) => void;
 };
 
 const OWNER_SHORT: Record<string, string> = {
@@ -91,14 +93,20 @@ function stateLine(entry: QueueEntry, now: Instant): string | undefined {
   return undefined;
 }
 
+/**
+ * Psychology audit P22 (D-373): an act-now alert is "past its limit" when the engine's own words say it
+ * is overdue, or a legal form has ended. Only these get the full tint and the filled button.
+ */
+export function pastLimit(entry: QueueEntry): boolean {
+  return (
+    entry.group === "act" && (extractOverdue(entry.item.detail) !== null || legalTypedEnd(entry.item) !== undefined)
+  );
+}
+
 function RowAction({ entry, handlers, size = "sm" }: { entry: QueueEntry; handlers: QueueHandlers; size?: "sm" }) {
-  // Only the first-in-line row's action is filled; with no first in line, the row keeps its usual look.
+  // Only a row past its limit has a filled action (P22); with no first in line, the row keeps its usual look.
   const variant =
-    handlers.firstInLineId === undefined
-      ? undefined
-      : handlers.firstInLineId === entry.item.id
-        ? ("pri" as const)
-        : ("sec" as const);
+    handlers.firstInLineId === undefined ? undefined : pastLimit(entry) ? ("pri" as const) : ("sec" as const);
   if (entry.snooze) {
     return (
       <Button
@@ -146,6 +154,7 @@ function rowData(entry: QueueEntry, handlers: QueueHandlers) {
     "data-highlighted": entry.highlighted ? "true" : undefined,
     "data-dim": entry.dimmed ? "true" : undefined,
     "data-act": entry.group === "act" && !entry.snooze ? "true" : undefined,
+    "data-past-limit": entry.group === "act" && !entry.snooze && pastLimit(entry) ? "true" : undefined,
     "data-snoozed": entry.snooze ? "true" : undefined,
     "data-testid": entry.snooze ? `ward-alerts-snoozed-${entry.item.id}` : undefined,
   };
@@ -162,9 +171,6 @@ function ageNoteFor(entry: QueueEntry, age: string | undefined, now: Instant, da
   if (!overdue) return `since ${formatInstantWithDay(entry.raised, now)}`;
   return age !== undefined && overdue.startsWith(`${age} `) ? overdue.slice(age.length + 1) : overdue;
 }
-
-/** True inside a "N alerts, one record" group, whose head already names the person (gate r10). */
-export const LinkedRecordGroupContext = createContext(false);
 
 /**
  * Desktop row (Alerts redesign, 1 Nov 2026): Home's act-now row. Glyph, the alert, then
@@ -196,9 +202,6 @@ export function AlertRow({
   const owner = entry.mine || !entry.owner ? undefined : entry.owner;
   const ageFrom = entry.snooze ? undefined : shownAgeFrom(entry.item, entry.raised);
   const age = ageFrom === undefined ? undefined : minutesText(Math.max(0, now - ageFrom));
-  // Gate r10 (1b upgrade 2): inside "N alerts, one record: <name>" the group head already names the
-  // person and record, so each row leads with the alert alone, as an alert about a unit does.
-  const inRecordGroup = useContext(LinkedRecordGroupContext) && !unitAlert;
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the row click is a pointer shortcut, and its Open button is the keyboard route
     <li
@@ -220,22 +223,16 @@ export function AlertRow({
             type="button"
             className={`${homeStyles.hrowName} ${homeStyles.hrowNameOpen}`}
             aria-current={handlers.selectedId === entry.item.id ? "true" : undefined}
-            aria-label={
-              inRecordGroup
-                ? `Open ${entry.item.title} for ${subject.displayName}`
-                : `${unitAlert ? subject.from : subject.displayName}, open ${entry.item.title}`
-            }
+            aria-label={`${unitAlert ? subject.from : subject.displayName}, open ${entry.item.title}`}
             data-testid="ward-alerts-open"
             onClick={() => handlers.onSelect(entry)}
           >
-            {inRecordGroup ? entry.item.title : unitAlert ? subject.from : subject.displayName}
+            {unitAlert ? subject.from : subject.displayName}
           </button>{" "}
-          {unitAlert || inRecordGroup ? null : <span className={homeStyles.hrowUmrn}>{subject.umrn}</span>}
-          {inRecordGroup ? null : (
-            <Badge size="sm" className={homeStyles.hrowTag}>
-              {entry.item.title}
-            </Badge>
-          )}
+          {unitAlert ? null : <span className={homeStyles.hrowUmrn}>{subject.umrn}</span>}
+          <Badge size="sm" className={homeStyles.hrowTag}>
+            {entry.item.title}
+          </Badge>
         </span>
         {unitAlert ? (
           entry.item.detail ? (
@@ -263,6 +260,21 @@ export function AlertRow({
           <span>{ageNoteFor(entry, age, now, dayZero)}</span>
         </span>
         <span className={homeStyles.hrowAction}>
+          {/* P39: a quiet tick marks the alert seen in one tap (it was Acknowledge inside More). It goes
+              once the alert is seen or snoozed, so a handled row has one control less. */}
+          {handlers.onSeen && !entry.seen && !entry.snooze ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={Check}
+              className={styles.seenTick}
+              aria-label={`Mark ${entry.item.title} for ${subject.displayName} seen`}
+              data-testid="alerts-row-seen"
+              onClick={() => handlers.onSeen?.(entry)}
+            >
+              Seen
+            </Button>
+          ) : null}
           <RowAction entry={entry} handlers={handlers} />
         </span>
       </span>

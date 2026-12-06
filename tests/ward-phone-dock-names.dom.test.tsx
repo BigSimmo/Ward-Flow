@@ -86,4 +86,13 @@ describe("phone dock names (F-19)", () => {
       expect(link).toHaveAccessibleName(new RegExp(`^${shown.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
   });
+
+  // P20 (D-375), second half: the demo ward has acting-now alerts, so the bell carries the mark. The
+  // mark is drawn only when the Act now figure is above 0 (`actNowCount > 0` in the dock).
+  it("shows the small red mark on the Alerts bell while Act now is above 0, without changing its name", () => {
+    renderDock(0, 0);
+    const alerts = screen.getByTestId("ward-phone-menu-tasks");
+    expect(alerts.querySelector('[data-testid="ward-phone-dock-act-mark"]')).not.toBeNull();
+    expect(alerts).toHaveAccessibleName("Alerts, 0 outstanding");
+  });
 });

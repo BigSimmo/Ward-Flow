@@ -821,7 +821,8 @@ describe("blockedDischargesByReason — one row per member of the model's own vo
     // 8 → 9 on 2026-09-12: owner ruling O-16.7 added "Funding or plan decision pending". The pin
     // worked exactly as designed — it made an owner decision surface here as a visible edit rather
     // than sliding through on a derived length.
-    expect(BED_RELEASE_BLOCKERS.length).toBe(9);
+    // 9 → 11 on 5 Dec 2026: Josh's one-picker ruling added "Awaiting ward round" and "Awaiting legal or Mental Health Act process".
+    expect(BED_RELEASE_BLOCKERS.length).toBe(11);
 
     const result = blockedDischargesByReason([]);
 

@@ -15,6 +15,7 @@ import { dayOf } from "@/components/ward-management/ward-clock";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { wardSites } from "@/components/ward-management/ward-sites";
+import { whyNotLeavingWord } from "@/components/ward-management/ward-why-not-leaving";
 
 /**
  * The far-right "Who is in these beds" panel.
@@ -279,7 +280,9 @@ describe("ward board people panel — what each person's entry states", () => {
     const blockerLines = [...panel.querySelectorAll("p")].filter((p) => (p.textContent ?? "").startsWith("Held up"));
     expect(blockerLines).toHaveLength(blocked.length);
     for (const admission of blocked) {
-      expect(blockerLines.some((line) => (line.textContent ?? "").includes(admission.blockReason!))).toBe(true);
+      expect(
+        blockerLines.some((line) => (line.textContent ?? "").includes(whyNotLeavingWord(admission.blockReason!))),
+      ).toBe(true);
     }
 
     // Silence, never "Nothing outstanding" — nobody has looked at what is holding these

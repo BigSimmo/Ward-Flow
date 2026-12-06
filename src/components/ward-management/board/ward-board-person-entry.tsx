@@ -14,6 +14,7 @@ import { clinicallyReadyText, delayChaseText } from "@/components/ward-managemen
 import styles from "./board.module.css";
 import redesign from "./ward-board-panels.module.css";
 import { expectedPhrase, movesPhrase, type Occupant } from "./ward-board-model";
+import { whyNotLeavingWord } from "@/components/ward-management/ward-why-not-leaving";
 
 /** True when the long-stay tag already names the recorded blocker, so the plan does not repeat it. */
 function blockerInBarrierTag(occupant: Occupant): boolean {
@@ -28,7 +29,7 @@ function blockerInBarrierTag(occupant: Occupant): boolean {
 /** The long-stay tag. A recorded blocker answers it, so it never says "unrecorded" beside one (UX audit, 21 Oct 2026). */
 function barrierText(occupant: Occupant): string {
   if (occupant.dischargeBarrier) return `Held up by: ${occupant.dischargeBarrier}`;
-  if (occupant.blockReason !== null) return `Held up: ${occupant.blockReason}`;
+  if (occupant.blockReason !== null) return `Held up: ${whyNotLeavingWord(occupant.blockReason)}`;
   return "Hold-up not recorded (stay ≥ 7d)";
 }
 
@@ -138,7 +139,7 @@ export function PersonEntry({
           </p>
         )}
         {occupant.blockReason !== null && !blockerInBarrierTag(occupant) && (
-          <p className={styles.personBlocker}>Held up by: {occupant.blockReason}.</p>
+          <p className={styles.personBlocker}>Held up by: {whyNotLeavingWord(occupant.blockReason)}.</p>
         )}
       </>
     );
@@ -224,7 +225,7 @@ export function PersonEntry({
           </p>
         )}
         {occupant.blockReason !== null && !blockerInBarrierTag(occupant) && (
-          <p className={styles.personBlocker}>Held up by: {occupant.blockReason}.</p>
+          <p className={styles.personBlocker}>Held up by: {whyNotLeavingWord(occupant.blockReason)}.</p>
         )}
       </section>
 

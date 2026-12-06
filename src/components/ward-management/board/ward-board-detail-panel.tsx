@@ -21,15 +21,12 @@ import {
 } from "@/components/wf";
 import {
   LEAVING_DESTINATIONS,
-  DISCHARGE_BARRIERS,
   type Admission,
   type LeavingDestination,
-  type DischargeBarrier,
   type DelayedDischargeReason,
 } from "@/components/ward-management/ward-admissions";
 import { DischargeDateMoveReason } from "@/components/ward-management/discharge-date-move-reason";
 import { calendarDateOf, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
-import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { resolveSubjectPatient, type ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
@@ -45,7 +42,8 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import { PersonEntry } from "./ward-board-person-entry";
 import { WardDiagnosisControl } from "./ward-board-ward-diagnosis";
 import { ClinicallyReadyControl } from "./ward-board-clinically-ready";
-import { plural } from "@/components/ward-management/ward-plural";
+import { whyNotLeavingAnswer, whyNotLeavingDelayReason } from "@/components/ward-management/ward-why-not-leaving";
+import Link from "next/link";
 import { WardStepDownRequest } from "@/components/ward-management/referrals/step-down-request";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -254,6 +252,15 @@ export function WardBoardDetailPanel({
 
   const editingDate = dateEdit?.admissionId === selectedTile.key;
   const occupied = selectedTile.kind === "occupied" && selectedOccupant !== null ? selectedOccupant : null;
+  // A2 / CP 23a: the one answer, read-only here, and the bed record where it is chosen.
+  const whyStored = {
+    blockReason: occupied?.blockReason ?? null,
+    dischargeBarrier: occupied?.dischargeBarrier ?? null,
+  };
+  const whyAnswer = whyNotLeavingAnswer(whyStored);
+  const bedRecordHref = `/bedchart/ward/${encodeURIComponent(unit.id)}${
+    selectedAdmission?.bedNumber !== undefined ? `?bed=${selectedAdmission.bedNumber}` : ""
+  }`;
 
   const startDateEdit = () => {
     if (editingDate) {
@@ -595,46 +602,17 @@ export function WardBoardDetailPanel({
                     </div>
                   ) : null}
                   <CarerCallbackCard admissionId={occupied.key} />
-                  {occupied.days !== null &&
-                    occupied.days >= CLINICAL_VALUES.longStayPrompt.value &&
-                    may("SET_DISCHARGE_BARRIER") && (
-                      <div
-                        className={`${styles.barrierSelectGroup} ${styles.fullRowSpaced}`}
-                        data-testid="ward-board-barrier-container"
-                      >
-                        <label
-                          htmlFor="ward-board-barrier-select"
-                          className={cx(styles.leavingLabel, redesign.fieldLabel)}
-                        >
-                          Long-stay barrier (stay: {plural(occupied.days, "day", "days")})
-                        </label>
-                        <Select
-                          id="ward-board-barrier-select"
-                          data-testid="ward-board-barrier-select"
-                          value={occupied.dischargeBarrier ?? "None"}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            dispatchAndReport(
-                              () =>
-                                raise("SET_DISCHARGE_BARRIER", {
-                                  actingUnitId: unit.id,
-                                  admissionId: occupied.key,
-                                  barrier: val === "None" ? null : (val as DischargeBarrier),
-                                }),
-                              `Long-stay barrier for ${nameFor(occupied.key)}: ${val}`,
-                              nameFor(occupied.key),
-                            );
-                          }}
-                        >
-                          <option value="None">None</option>
-                          {DISCHARGE_BARRIERS.map((barrier) => (
-                            <option key={barrier} value={barrier}>
-                              {barrier}
-                            </option>
-                          ))}
-                        </Select>
-                      </div>
-                    )}
+                  {/* A2 / CP 23a (Josh, 5 Dec 2026): the answer to "why not leaving" is chosen once, on the
+                      bed record; the board shows it and links there instead of a second list. */}
+                  {occupied.days !== null ? (
+                    <p className={cx(styles.personLine, styles.fullRowSpaced)} data-testid="ward-board-why-not-leaving">
+                      <span className={cx(styles.leavingLabel, redesign.fieldLabel)}>Why not leaving</span>{" "}
+                      {whyAnswer.length > 0 ? whyAnswer.join(" · ") : "None recorded"}{" "}
+                      <Link href={bedRecordHref} data-testid="ward-board-why-not-leaving-link">
+                        {whyAnswer.length > 0 ? "Change on the bed record" : "Record on the bed record"}
+                      </Link>
+                    </p>
+                  ) : null}
                   {occupied.days !== null && may("SET_CLINICALLY_READY") && (
                     <ClinicallyReadyControl
                       key={`${occupied.key}-${occupied.clinicallyReady?.since ?? ""}-${occupied.clinicallyReady?.reason ?? ""}`}
@@ -646,6 +624,7 @@ export function WardBoardDetailPanel({
                       raise={raise}
                       dispatchAndReport={dispatchAndReport}
                       nameFor={nameFor}
+                      linkedReason={whyNotLeavingDelayReason(whyStored)}
                     />
                   )}
                 </section>

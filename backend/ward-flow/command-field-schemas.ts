@@ -642,6 +642,12 @@ export const commandFieldSchemas = {
     cadNumber: text,
     actingUnitId: text.optional(),
   }),
+  // H-31 (5 Dec 2026): the reducer trims the name and holds it to 60 characters.
+  RECORD_ORDER_SIGHTED: z.looseObject({
+    movementId: text,
+    formId: text,
+    name: text.max(200),
+  }),
   RECORD_TRANSPORT_NEED: z.looseObject({
     actingUnitId: text.optional(),
     actingPlaceId: text.optional(),

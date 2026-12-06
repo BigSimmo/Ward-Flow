@@ -3,11 +3,15 @@
 import { useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { FileUp, Upload } from "lucide-react";
 
-import { Button, Dialog, Icon, StateLine, StatusGlyph } from "@/components/wf";
+import { Button, Dialog, Field, Icon, StateLine, StatusGlyph, TextInput } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
+import { useWardRaise, type WardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
-import type { Movement, MovementUploadedForm } from "@/components/ward-management/ward-model";
+import {
+  ORDER_SIGHTING_NAME_MAX,
+  type Movement,
+  type MovementUploadedForm,
+} from "@/components/ward-management/ward-model";
 import { uploadedFileLabel, uploadedFileTypeOf } from "@/components/ward-management/ward-uploaded-file";
 import { checkChosenFile } from "@/components/ward-management/ward-file-check";
 import { FilePreviewButton } from "@/components/ward-management/ward-file-preview";
@@ -21,7 +25,10 @@ import {
   legalNowTransportStatus,
   type TransportSiteUnits,
 } from "@/components/ward-management/ward-transport-checks";
-import { TRANSPORT_PAPERWORK_STATUS_WORDS } from "@/components/ward-management/ward-transport-paperwork";
+import {
+  TRANSPORT_PAPERWORK_STATUS_WORDS,
+  transportOrderSightedWords,
+} from "@/components/ward-management/ward-transport-paperwork";
 
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { OfficerOnly } from "./officer-crew-only";
@@ -113,6 +120,9 @@ function recordedLegalCode(movement: Movement): string | undefined {
 
 export function FormsPack({ movement, now, who }: { movement: Movement; now: Instant; who: string }) {
   const [uploading, setUploading] = useState<PackSlotKey | null>(null);
+  const [sighting, setSighting] = useState<MovementUploadedForm | null>(null);
+  // One desk stamp for the pack's two saves (upload and sighted).
+  const raise = useWardRaise("officer");
   const done = packCount(movement);
   const booked = bookedLegalCode(movement);
   return (
@@ -133,15 +143,23 @@ export function FormsPack({ movement, now, who }: { movement: Movement; now: Ins
       <div className={styles.pack}>
         {PACK_SLOTS.map((slot) => {
           const form = packForm(movement, slot.key);
+          // H-31 (Josh, 5 Dec 2026): the uploaded order says who sighted it and when, once recorded.
+          const sighted = slot.key === "order" && form ? transportOrderSightedWords(movement, now) : undefined;
           return (
             <div key={slot.key} className={styles.slot} data-missing={form ? undefined : "true"}>
-              <StatusGlyph tone={form ? "success" : "neutral"} size={10} />
+              <StatusGlyph tone={form && !(slot.key === "order" && !sighted) ? "success" : "neutral"} size={10} />
               <span className={styles.slotText}>
                 <strong>{slotTitle(slot, form)}</strong>
                 <span>
-                  {form ? (
+                  {sighted ? (
+                    <span data-testid={`ward-officer-order-sighted-${movement.id}`}>
+                      {sighted} · {uploadedFileLabel(form!)}
+                    </span>
+                  ) : form ? (
                     <>
-                      <span className={styles.mono}>{formatInstantWithDay(form.uploadedAt, now)}</span> ·{" "}
+                      {slot.key === "order"
+                        ? `Uploaded ${formatInstantWithDay(form.uploadedAt, now)} · not yet sighted · `
+                        : `${formatInstantWithDay(form.uploadedAt, now)} · `}
                       {uploadedFileLabel(form)}
                     </>
                   ) : slot.key === "legal" && booked ? (
@@ -152,15 +170,28 @@ export function FormsPack({ movement, now, who }: { movement: Movement; now: Ins
                 </span>
               </span>
               <OfficerOnly>
-                <Button
-                  variant={form ? "ghost" : "sec"}
-                  size="sm"
-                  icon={form ? undefined : Upload}
-                  aria-label={`${form ? "Replace" : "Upload"} ${slot.label.toLowerCase()} for ${who}`}
-                  onClick={() => setUploading(slot.key)}
-                >
-                  {form ? "Replace" : "Upload"}
-                </Button>
+                <span className={styles.slotActions}>
+                  {slot.key === "order" && form && !sighted ? (
+                    <Button
+                      variant="sec"
+                      size="sm"
+                      data-testid={`ward-officer-record-sighted-${movement.id}`}
+                      aria-label={`Record transport order sighted for ${who}`}
+                      onClick={() => setSighting(form)}
+                    >
+                      Record sighted
+                    </Button>
+                  ) : null}
+                  <Button
+                    variant={form ? "ghost" : "sec"}
+                    size="sm"
+                    icon={form ? undefined : Upload}
+                    aria-label={`${form ? "Replace" : "Upload"} ${slot.label.toLowerCase()} for ${who}`}
+                    onClick={() => setUploading(slot.key)}
+                  >
+                    {form ? "Replace" : "Upload"}
+                  </Button>
+                </span>
               </OfficerOnly>
             </div>
           );
@@ -175,10 +206,78 @@ export function FormsPack({ movement, now, who }: { movement: Movement; now: Ins
           slot={PACK_SLOTS.find((slot) => slot.key === uploading)!}
           initialCode={uploading === "legal" ? (booked ?? recordedLegalCode(movement)) : undefined}
           who={who}
+          raise={raise}
           onClose={() => setUploading(null)}
         />
       ) : null}
+      {sighting ? (
+        <OrderSightedDialog
+          movement={movement}
+          form={sighting}
+          who={who}
+          raise={raise}
+          onClose={() => setSighting(null)}
+        />
+      ) : null}
     </section>
+  );
+}
+
+/**
+ * H-31 (Josh, 5 Dec 2026): records who sighted the uploaded order. The desk and the time come from
+ * the record; the person types their name or initials. It does not change whether the check passes.
+ */
+function OrderSightedDialog({
+  movement,
+  form,
+  who,
+  raise,
+  onClose,
+}: {
+  movement: Movement;
+  form: MovementUploadedForm;
+  who: string;
+  raise: WardRaise;
+  onClose: () => void;
+}) {
+  const save = useWardFormSave(`officer-order-sighted-${movement.id}`);
+  const [name, setName] = useState("");
+  const ready = name.trim().length > 0 && name.trim().length <= ORDER_SIGHTING_NAME_MAX;
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="Record order sighted"
+      description={who}
+      closeLabel="Close"
+      secondary={[{ label: "Cancel", onAction: onClose }]}
+      primary={{
+        label: "Record sighted",
+        loading: save.pending,
+        disabledReason: ready ? undefined : "Type your name or initials first.",
+        onAction: () => {
+          if (!ready) return;
+          save.submit(
+            () => raise("RECORD_ORDER_SIGHTED", { movementId: movement.id, formId: form.id, name: name.trim() }),
+            onClose,
+          );
+        },
+      }}
+    >
+      <Field label="Your name or initials" id={`ward-officer-sighted-name-${movement.id}`}>
+        <TextInput
+          data-testid="ward-officer-sighted-name"
+          autoComplete="off"
+          maxLength={ORDER_SIGHTING_NAME_MAX}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </Field>
+      <p className={styles.modalLead}>Records your desk, your name and the time on this order.</p>
+      {save.error ? (
+        <StateLine kind="error" compact title={save.error} data-testid="ward-officer-sighted-error" />
+      ) : null}
+    </Dialog>
   );
 }
 
@@ -187,15 +286,16 @@ function PackUploadDialog({
   slot,
   initialCode,
   who,
+  raise,
   onClose,
 }: {
   movement: Movement;
   slot: PackSlot;
   initialCode?: string;
   who: string;
+  raise: WardRaise;
   onClose: () => void;
 }) {
-  const raise = useWardRaise("officer");
   // The dialog closes only once the upload is accepted; a refusal stays here with the choices kept.
   const save = useWardFormSave(`officer-pack-${movement.id}-${slot.key}`);
   const [code, setCode] = useState<string | undefined>(slot.codes.length === 1 ? slot.codes[0] : initialCode);

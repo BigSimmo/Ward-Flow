@@ -181,6 +181,8 @@ describe("human turnaround preference control", () => {
       unitId: f.unitId,
       source: "cld",
     });
+    // P16: the flag sits in the closed "Review and corrections" group; open it to read the line.
+    screen.getByTestId("ward-referral-match-review-group").setAttribute("open", "");
     expect(screen.getByRole("button", { name: "Flag turnaround priority" })).toHaveAccessibleDescription(
       "Turnaround preference already recorded for this unit.",
     );
@@ -322,6 +324,7 @@ describe("human turnaround preference control", () => {
     fireEvent.click(button);
     expect(events).toHaveBeenCalledTimes(1);
     expect(events.mock.calls[0]![0]).toMatchObject({ source: "departure" });
+    screen.getByTestId("ward-referral-match-review-group").setAttribute("open", "");
     expect(
       screen.getByText("Turnaround preference recorded for confirmed departure; placement still needs confirmation."),
     ).toBeVisible();

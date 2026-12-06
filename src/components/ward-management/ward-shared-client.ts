@@ -39,6 +39,7 @@ import type { BoundWardPartialView, WardPartialView } from "./ward-partial-view-
 import { boardNotRefreshed, isServerOwnReply, saveProblem } from "./ward-save-failure";
 import { anchorSharedBoard, anchoredBoardNow } from "./ward-shared-clock";
 import {
+  archivePartial,
   cutShortFlag,
   foldArchiveReply,
   withArchivedRecords,
@@ -399,6 +400,8 @@ export class SharedWorkspaceClient {
   private liveSibling: BoundWardPartialView | undefined;
   /** The count the archive read in flight was asked for, so one read serves one change. */
   private archiveAsked: number | null = null;
+  /** LIVE-4: the archive epoch whose last read failed; History says so until a read succeeds or the board changes. */
+  private archiveFailedEpoch: number | null = null;
   /** Bumped whenever the board is dropped, so an archive read sent before then is not used. */
   private archiveEpoch = 0;
   /** The last snapshot's payload as the server sent it, before archived records were put back. */
@@ -412,21 +415,8 @@ export class SharedWorkspaceClient {
   }
   /** The live display with the archive's progress beside it, for the same access view and world
    * generation only. Archived progress that is missing or invalid is simply left out. */
-  private withArchivePartial(
-    live: BoundWardPartialView | undefined,
-    generation: number,
-    accessContext: SharedSnapshot["accessContext"],
-  ): BoundWardPartialView | undefined {
-    const archive = this.archive;
-    if (
-      !live ||
-      !archive?.view ||
-      !mergeSharedPartialView ||
-      archive.generation !== generation ||
-      archive.accessContext !== accessContext
-    )
-      return live;
-    return mergeSharedPartialView(live, archive.view);
+  private withArchivePartial(live: BoundWardPartialView | undefined, generation: number, context: unknown) {
+    return archivePartial(live, this.archive, generation, context, mergeSharedPartialView);
   }
   /** Reads the archive again when the server's count for it changed, then shows it. */
   private async readArchive(count: number) {
@@ -444,6 +434,7 @@ export class SharedWorkspaceClient {
       this.archive.generation === this.rawPayload?.state.worldGeneration
         ? this.archive.held
         : null;
+    let ok = false;
     try {
       const read = async (path: string) => {
         const { response, value } = await this.request(path);
@@ -506,9 +497,12 @@ export class SharedWorkspaceClient {
         this.archive = previous;
         return;
       }
+      ok = true;
+      this.archiveFailedEpoch = null;
       this.publish({
         snapshot: {
           ...held,
+          archiveFailed: undefined, // LIVE-4: a good read clears an earlier "behind" note.
           payload,
           ...cutShortFlag(archive, archive.generation, accessContext),
           partialView: this.withArchivePartial(this.liveSibling, archive.generation, accessContext),
@@ -517,7 +511,13 @@ export class SharedWorkspaceClient {
     } catch {
       // History keeps what it had; the next count change asks again.
     } finally {
-      if (epoch === this.archiveEpoch && this.archiveAsked === count) this.archiveAsked = null;
+      if (epoch === this.archiveEpoch && this.archiveAsked === count) {
+        this.archiveAsked = null;
+        if (!ok && this.view.snapshot && !this.disposed) {
+          this.archiveFailedEpoch = epoch;
+          this.publish({ snapshot: { ...this.view.snapshot, archiveFailed: true } });
+        }
+      }
     }
   }
   private publish(update: Partial<SharedView>) {
@@ -629,6 +629,7 @@ export class SharedWorkspaceClient {
           ...snapshot,
           payload,
           ...cutShortFlag(this.archive, snapshot.payload.state.worldGeneration, snapshot.accessContext),
+          ...(this.archiveFailedEpoch === this.archiveEpoch ? { archiveFailed: true as const } : {}),
           partialView: this.withArchivePartial(
             partialView,
             snapshot.payload.state.worldGeneration,

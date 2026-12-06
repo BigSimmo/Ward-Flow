@@ -1112,7 +1112,8 @@ describe("blocked discharges by reason — generated from the model's blocker vo
     // The array-length guard required before any loop below carries an assertion, so a vocabulary
     // collapsed to `[]` cannot make the loop pass by iterating zero times.
     // 8 → 9 on 2026-09-12: owner ruling O-16.7 added "Funding or plan decision pending".
-    expect(BED_RELEASE_BLOCKERS.length).toBe(9);
+    // 9 → 11 on 5 Dec 2026: Josh's one-picker ruling added the ward round and legal / Mental Health Act words.
+    expect(BED_RELEASE_BLOCKERS.length).toBe(11);
 
     renderScreen({ admissions: [], referrals: [], bedReleases: [], movements: [] });
 

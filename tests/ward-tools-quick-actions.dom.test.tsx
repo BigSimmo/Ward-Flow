@@ -90,6 +90,23 @@ describe("Coordinator Quick actions (Josh, 3 Nov 2026)", () => {
     expect(within(panel).getByRole("link", { name: "Open Alerts" })).toHaveAttribute("href", "/bedchart/alerts");
   });
 
+  it("S5: offline, says the ask is saved here and the ward is told once back online", async () => {
+    const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      atDesk({ role: "coordinator", scope: { kind: "statewide" } });
+      fireEvent.click(screen.getByTestId("ward-tools-toggle-quick-actions"));
+      const panel = updatesPanel();
+      await act(async () => {
+        fireEvent.click(within(panel).getByRole("button", { name: /^Ask (all )?\d+ wards? to confirm$/u }));
+      });
+      const line = within(panel).getByRole("status");
+      expect(line).toHaveTextContent("Saved here. The ward is told when you're back online.");
+      expect(line).not.toHaveTextContent("shows on their screen");
+    } finally {
+      online.mockRestore();
+    }
+  });
+
   it("sends only to the wards ticked, then clears the ticks", async () => {
     atDesk({ role: "coordinator", scope: { kind: "statewide" } });
     fireEvent.click(screen.getByTestId("ward-tools-toggle-quick-actions"));

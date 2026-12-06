@@ -1291,8 +1291,44 @@ export function ReferralBoard({
               const followUp = readOnly ? null : followUpAction(selectedReferral);
               const queuedNow = outcomeLabel(selectedReferral, sender.referralFor(selectedReferral)) === "Queued";
               const decisionShown = !readOnly && (isPhone || inspectorTab === "place");
+              // P19 (D-373): once decided here, the next waiting referral is one tap from the foot.
+              const decidedHere = !readOnly && decidedHereId === selectedReferral.id && !queuedNow;
+              const nextWaiting = decidedHere
+                ? queued.find(
+                    (referral) =>
+                      referral.id ===
+                      nextQueuedId(
+                        queued.map((q) => q.id),
+                        selectedReferral.id,
+                      ),
+                  )
+                : undefined;
+              const nextButton = nextWaiting ? (
+                <Button
+                  variant={followUp ? "sec" : "pri"}
+                  size="md"
+                  // eslint-disable-next-line react-hooks/refs -- runs on a press, never in render
+                  onClick={() => handleSelect(nextWaiting.id)}
+                  data-testid="ward-referral-foot-next"
+                >
+                  Next referral: {nameOf(nextWaiting)}
+                  <span className={styles.nextMeta}>
+                    {urgencyTierLabel(nextWaiting.urgency)} · {referralWaitLine(nextWaiting, now)}
+                  </span>
+                </Button>
+              ) : decidedHere && !followUp ? (
+                <p className={styles.drawerFootNote} data-testid="ward-referral-foot-queue-clear">
+                  No more referrals waiting.
+                </p>
+              ) : null;
               const primary =
-                followUp ??
+                (followUp ? (
+                  <>
+                    {followUp}
+                    {nextButton}
+                  </>
+                ) : null) ??
+                nextButton ??
                 (!readOnly && !decisionShown && queuedNow ? (
                   <Button
                     variant="pri"

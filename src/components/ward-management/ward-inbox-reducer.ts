@@ -143,6 +143,11 @@ export const INBOX_CATEGORIES = {
    *  Leaves when a ward answers, the bed is pulled or the alert is stood down. Remainder is the
    *  movement id. */
   pull_now_overdue: { idPrefix: "pull-now-overdue-", kind: "fact" },
+  /** K9 (Josh, 5 Dec 2026): a ward's yes to Ask wards is a movement-level answer (stage
+   *  accepted_awaiting_bed). Act now for the coordinator until the bed is pulled, from
+   *  `bedAgreedPullInboxItems` (`ward-act-now-items.ts`). Never a second row for a referral already
+   *  listed as "Accepted, bed not pulled". Remainder is the movement id. */
+  bed_agreed_pull: { idPrefix: "bed-agreed-pull-", kind: "fact" },
   /** R-HOME-10: the 4 hour no-reply reminder, from `silentWardReminderInboxItems`. Amber. Remainder is
    *  the referral id. Leaves when the silent place answers or the referral is withdrawn. */
   silent_ward_reminder: { idPrefix: "silent-ward-reminder-", kind: "fact" },
@@ -328,6 +333,17 @@ function lastPulledAt(movement: Movement): Instant | undefined {
 }
 
 /**
+ * L17-7: when the "Accepted destination no longer suitable" row began, from recorded times only: the
+ * later of the acceptance and the last change into the movement's current legal status (both must
+ * hold for the row to exist). Absent when the acceptance carries no recorded time, so it is never a guess.
+ */
+export function unlawfulDestinationSince(movement: Movement): Instant | undefined {
+  if (movement.acceptedAt === undefined) return undefined;
+  const changedAt = movement.statusChanges.filter((change) => change.to === movement.legalStatus).at(-1)?.at;
+  return changedAt === undefined ? movement.acceptedAt : Math.max(movement.acceptedAt, changedAt);
+}
+
+/**
  * When the current occurrence of a row began, read from the movement alone (stream A, 9 Oct 2026).
  * Row ids are category plus movement, so a condition that ends and starts again on one movement
  * reuses the id; snoozes and ownership written before this instant belong to the earlier
@@ -347,8 +363,10 @@ export function inboxOccurrenceSince(movement: Movement, inboxItemId: string): I
     return expected === undefined ? undefined : expected.at + ARRIVAL_LATE_GRACE_MINUTES;
   }
   if (startsWith("transport_diverted")) return movement.transport?.diversion?.at;
-  // L17-7: the refusal that took the declines to the cap. Destination-unlawful and no-eligible-bed rows
-  // have no recorded start (no legal-change or eligibility time is kept), so they stay without one.
+  // L17-7: the later of the acceptance and the last change into the current legal status.
+  if (startsWith("destination_unlawful")) return unlawfulDestinationSince(movement);
+  // L17-7: the refusal that took the declines to the cap. No-eligible-bed rows have no recorded start
+  // (the network's capacity, not the movement, decides when a person stopped fitting), so they stay without one.
   if (startsWith("destinations_declined")) return declinedByManySince(movement);
   if (startsWith("target_referral_decision") || startsWith("target_pending_referral_decision")) {
     return movement.referralDecisionOpenedAt ?? movement.referredAt;

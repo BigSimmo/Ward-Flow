@@ -14,6 +14,7 @@ import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-w
 import { bedGlyphTone, eddMovedBadge, type BedItem } from "./ward-bed-tone";
 import { observationRatio, observationSummary } from "@/components/ward-management/ward-observation";
 import { plural } from "@/components/ward-management/ward-plural";
+import { whyNotLeavingWord } from "@/components/ward-management/ward-why-not-leaving";
 
 export { bedGlyphTone, eddMovedBadge, type BedItem };
 
@@ -40,7 +41,7 @@ function formatBedAriaLabel(bed: BedItem, eddMoved: string | null = null): strin
     parts.push(`Away at an ED for ${bed.awayAtEdHours} ${bed.awayAtEdHours === 1 ? "hour" : "hours"}`);
   if (bed.legalStatusLabel) parts.push(bed.legalStatusLabel);
   if (bed.criteriaLedChip) parts.push(bed.criteriaLedChip.phrase);
-  if (bed.blockReason) parts.push(`Held up: ${bed.blockReason}`);
+  if (bed.blockReason) parts.push(`Held up: ${whyNotLeavingWord(bed.blockReason)}`);
   if (bed.tentativeDiagnosis) parts.push(`Tentative diagnosis: ${bed.tentativeDiagnosis}`);
   const expectedLeave = expectedLeaveLine(bed);
   if (expectedLeave) parts.push(expectedLeave);

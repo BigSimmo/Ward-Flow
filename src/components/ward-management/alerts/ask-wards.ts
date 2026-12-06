@@ -1,6 +1,9 @@
 import type { Instant } from "../ward-clock";
-import { ASK_WARDS_MINUTES, ASK_WARDS_WINDOW_TEXT } from "../ward-operational-defaults";
+import { ASK_WARDS_MINUTES } from "../ward-operational-defaults";
 import type { BroadcastAlert } from "./ward-broadcast-model";
+import { wardCount } from "../ward-asked-line";
+
+export { askedLine } from "../ward-asked-line";
 
 /**
  * One send path for every "Ask N wards" button (Josh, M6, 3 Nov 2026): Tools Ward updates and the
@@ -40,8 +43,6 @@ export function splitAsk(
   };
 }
 
-const wards = (count: number) => `${count} ${count === 1 ? "ward" : "wards"}`;
-
 /** The fields of the one DISPATCH_BROADCAST_ALERT an ask raises. */
 export function askWardsFields(ask: WardAsk, unitIds: readonly string[]) {
   return {
@@ -50,18 +51,10 @@ export function askWardsFields(ask: WardAsk, unitIds: readonly string[]) {
     severity: "advisory" as const,
     category: "capacity_gridlock" as const,
     targetScope: "all" as const,
-    targetScopeLabel: wards(unitIds.length),
+    targetScopeLabel: wardCount(unitIds.length),
     targetUnitIds: [...unitIds],
     durationMinutes: ASK_WARDS_MINUTES,
     dispatchedByName: "Bed coordinator",
     kind: "directive" as const,
   };
-}
-
-/** The one wording every ask button uses once it has sent. */
-export function askedLine(sent: number, skipped: number): string {
-  const head =
-    sent > 0 ? `Asked ${wards(sent)}. It shows on their screen for ${ASK_WARDS_WINDOW_TEXT}.` : "Nobody asked.";
-  const tail = skipped > 0 ? ` ${wards(skipped)} already asked in the last ${ASK_WARDS_WINDOW_TEXT}, so skipped.` : "";
-  return head + tail;
 }

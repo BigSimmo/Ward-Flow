@@ -891,6 +891,20 @@
   border-bottom: 1px solid var(--wf-line);
 }
 
+.slotActions {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+}
+
+@media (max-width: 46.4375rem) {
+  /* Phone: the buttons drop under the text, so the title and meta keep the full row. */
+  .slotActions {
+    grid-column: 2 / -1;
+    flex-wrap: wrap;
+  }
+}
+
 .slotText {
   display: flex;
   flex-direction: column;
@@ -908,8 +922,8 @@
   overflow: hidden;
   color: var(--wf-ink-2);
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* The meta line wraps to a second line rather than cutting off ("not yet sighted…", H-31). */
+  overflow-wrap: anywhere;
 }
 
 .codeChoice {

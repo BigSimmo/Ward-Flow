@@ -13,6 +13,7 @@ import { withLoadRetry } from "@/components/ward-management/load-retry";
 import {
   GroupHead,
   ownerShort,
+  pastLimit,
   type QueueEntry,
   type QueueHandlers,
 } from "@/components/ward-management/alerts/alerts-queue";
@@ -29,6 +30,7 @@ import { withSendingTeam } from "@/components/ward-management/referrals/referral
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
+import { changeReasonLabels } from "@/components/ward-management/ward-change-reasons";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
@@ -44,6 +46,9 @@ import {
 } from "@/components/ward-management/referrals/referral-commitments-model";
 
 import { AcceptedPullRows, type useAcceptedPull } from "./accepted-pull-rows";
+import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
+import { groupLinkedAlerts } from "@/components/ward-management/ward-alert-linked-groups";
+import { groupSameKind, KindGroup } from "@/components/ward-management/ward-alerts-queue-groups";
 import { HomeRow, PhoneRow } from "./home-rows";
 import styles from "./home-list.module.css";
 import { originPlace, shortPlace } from "@/components/ward-management/origin-place";
@@ -88,6 +93,8 @@ function CalmEmpty({ children }: { children: ReactNode }) {
 function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHandlers }) {
   const canOpen = useCanOpenHref();
   const label = `${entry.snooze ? "Return now" : entry.action.label} for ${entry.subject.displayName}`;
+  // P22: the filled button and the tint agree: only a row past its limit is filled.
+  const variant = pastLimit(entry) ? ("pri" as const) : ("sec" as const);
   if (entry.snooze)
     return (
       <Button size="sm" variant="ghost" aria-label={label} onClick={() => handlers.onReturn(entry)}>
@@ -96,7 +103,7 @@ function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHa
     );
   if (entry.action.kind === "release")
     return (
-      <Button size="sm" aria-label={label} onClick={() => handlers.onRelease(entry)}>
+      <Button size="sm" variant={variant} aria-label={label} onClick={() => handlers.onRelease(entry)}>
         {entry.action.label}
       </Button>
     );
@@ -104,7 +111,7 @@ function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHa
   // manager) opens the patient instead, and is offered nothing rather than "Not part of your role".
   if (canOpen(entry.action.href))
     return (
-      <Link className={buttonClass({ size: "sm" })} href={entry.action.href} aria-label={label}>
+      <Link className={buttonClass({ size: "sm", variant })} href={entry.action.href} aria-label={label}>
         {entry.action.label}
       </Link>
     );
@@ -112,7 +119,7 @@ function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHa
   if (patientHref === undefined || !canOpen(patientHref)) return null;
   return (
     <Link
-      className={buttonClass({ size: "sm" })}
+      className={buttonClass({ size: "sm", variant: "sec" })}
       href={patientHref}
       aria-label={`Patient page for ${entry.subject.displayName}`}
     >
@@ -157,19 +164,28 @@ function alertAge(
   return { age, ageNote };
 }
 
+/** P38: an alert about a flagged-urgent movement says why it was flagged, so a mis-tap is seen on the row. */
+function useFlagLine(movementId: string | undefined): string | undefined {
+  const movements = useOptionalWardFlowSelect("movements")?.movements;
+  const movement = movementId ? movements?.find((m) => m.id === movementId) : undefined;
+  if (!movement?.flaggedUrgent) return undefined;
+  return movement.urgentFlag ? `Flagged urgent: ${changeReasonLabels[movement.urgentFlag.reason]}` : "Flagged urgent";
+}
+
 function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
   const where = alertWhere(entry);
   const owner = isYours(entry) ? undefined : `With ${ownerShort(entry.owner)}`;
   const state = entry.seen ? `Acknowledged ${formatInstantWithDay(entry.seen.at, now)}` : undefined;
-  const extra = [owner, state].filter(Boolean).join(" · ") || undefined;
+  const flagLine = useFlagLine(entry.item.movementId || undefined);
+  const extra = [flagLine, owner, state].filter(Boolean).join(" · ") || undefined;
   const { age, ageNote } = alertAge(entry, now, dayZero);
   return (
     <HomeRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
       tone={entry.item.tone === "danger" || entry.group === "act" ? "danger" : "warning"}
-      act={entry.group === "act" && !entry.snooze}
+      act={entry.group === "act" && !entry.snooze && pastLimit(entry)}
       selected={handlers.selectedId === entry.item.id}
       title={entry.item.title}
       openLabel={`Open ${entry.item.title} for ${subject.displayName}`}
@@ -203,6 +219,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
   const legalEnded = legalTypedEnd(entry.item);
+  const flagLine = useFlagLine(entry.item.movementId || undefined);
   // FS-8 (home-390 mock): the age keeps its words ("10m overdue", "5m since 10:37", "Time not
   // recorded"), as on the desk. A passed legal form's typed time still takes a line of its own.
   const { age, ageNote } = legalEnded === undefined ? alertAge(entry, now, dayZero) : { age: undefined, ageNote: "" };
@@ -210,7 +227,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
     <PhoneRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
       tone={entry.item.tone === "danger" || entry.group === "act" ? "danger" : "warning"}
-      act={entry.group === "act" && !entry.snooze}
+      act={entry.group === "act" && !entry.snooze && pastLimit(entry)}
       selected={handlers.selectedId === entry.item.id}
       title={entry.item.title}
       openLabel={`Open ${entry.item.title} for ${subject.displayName}`}
@@ -220,7 +237,11 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
       line={alertWhere(entry)}
       age={age}
       ageNote={ageNote || undefined}
-      note={legalEnded !== undefined ? typedTimeLine(legalEnded, now, dayZero) : undefined}
+      note={
+        [legalEnded !== undefined ? typedTimeLine(legalEnded, now, dayZero) : undefined, flagLine]
+          .filter(Boolean)
+          .join(" · ") || undefined
+      }
       owner={isYours(entry) ? undefined : ownerShort(entry.owner)}
       // FS-8: the row's own step (Release pulled bed, Find a bed), the same as the desk row's.
       action={<AlertAction entry={entry} handlers={handlers} />}
@@ -230,6 +251,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
 
 export function MyListCard({
   act,
+  alsoOnRecord = [],
   toPull = [],
   pull,
   since,
@@ -246,6 +268,11 @@ export function MyListCard({
   referralCap,
 }: {
   act: QueueEntry[];
+  /**
+   * The Waiting and Targets running alerts, in the same scope. Needs you lists Act now only, but a
+   * record's "+N more on this record" counts these too, so Home and Alerts say the same N.
+   */
+  alsoOnRecord?: readonly (readonly QueueEntry[])[];
   /** WS-02: referrals a ward has accepted with no bed pulled yet. They sit in Act now. */
   toPull?: readonly AcceptedAwaitingPull[];
   pull: Pick<ReturnType<typeof useAcceptedPull>, "pulling" | "setPulling" | "kept" | "undo">;
@@ -302,20 +329,44 @@ export function MyListCard({
   // and a waiting alert on a person is a mark on their Flow row (Q340).
   const total = actCount + referrals.length;
 
-  const alertRows = (list: QueueEntry[]) =>
+  // As Alerts: alerts on one record draw one row with the rest folded under it ("+N more on this
+  // record"), and runs of three or more of one kind become one group row. Counts still count alerts.
+  const renderAlert = (entry: QueueEntry) =>
     phone ? (
-      <ul className={alertStyles.phoneRows}>
-        {list.map((entry) => (
-          <PhoneAlertRow key={entry.item.id} entry={entry} now={now} handlers={handlers} />
-        ))}
-      </ul>
+      <PhoneAlertRow key={entry.item.id} entry={entry} now={now} handlers={handlers} />
     ) : (
-      <ul className={styles.hrows}>
-        {list.map((entry) => (
-          <DeskAlertRow key={entry.item.id} entry={entry} now={now} handlers={handlers} />
-        ))}
+      <DeskAlertRow key={entry.item.id} entry={entry} now={now} handlers={handlers} />
+    );
+  const alertRows = (list: QueueEntry[]) => {
+    const listClassName = phone ? alertStyles.phoneRows : styles.hrows;
+    const items = groupLinkedAlerts([list, ...(list === act ? alsoOnRecord : [])]).sections[0] ?? [];
+    return (
+      <ul className={listClassName}>
+        {groupSameKind(items).map((queued) =>
+          queued.kind === "single" ? (
+            renderAlert(queued.entry)
+          ) : queued.kind === "kind" ? (
+            <KindGroup
+              key={queued.key}
+              group={queued}
+              now={now}
+              listClassName={listClassName}
+              renderEntry={renderAlert}
+            />
+          ) : (
+            <LinkedAlertItem
+              key={queued.key}
+              item={queued}
+              sectionLabels={["Act now", "Waiting", "Targets running"]}
+              listClassName={listClassName}
+              renderEntry={renderAlert}
+              onOpen={handlers.onSelect}
+            />
+          ),
+        )}
       </ul>
     );
+  };
 
   // A referral row leads with what is being decided (tier and ward asked), not a repeated label.
   const referralRows = (

@@ -31,6 +31,7 @@ import {
 } from "@/components/wf";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { useCanOpenHref, useStatisticsCounts } from "@/components/ward-management/shell/ward-access";
+import { countedDeclines } from "@/components/ward-management/statistics/statistics-derivations";
 import { readDeclinesByReason } from "@/components/ward-management/statistics/statistics-decline-reporting";
 import {
   ED_WAIT_BANDS,
@@ -221,7 +222,7 @@ function OperationalStatisticsEdScreen({
   // Reported in place, never thrown: the wait figures do not read the decline vocabulary.
   const declinesReadout = readDeclinesByReason([...allDepartmentMovements]);
   const noFreeBedDeclineCount = allDepartmentMovements
-    .flatMap((movement) => movement.declines)
+    .flatMap((movement) => countedDeclines(movement))
     .filter((decline) => decline.reason === "no_suitable_bed").length;
   const notSuitableDeclineCount =
     declinesReadout.ok && declinesReadout.value.totalCount >= noFreeBedDeclineCount

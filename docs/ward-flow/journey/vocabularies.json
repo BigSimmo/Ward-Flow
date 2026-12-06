@@ -491,7 +491,9 @@
     "Awaiting transport",
     "Awaiting receiving-service acceptance",
     "Awaiting family or carer arrangement",
-    "Funding or plan decision pending"
+    "Funding or plan decision pending",
+    "Awaiting ward round",
+    "Awaiting legal or Mental Health Act process"
    ]
   },
   "HOLD_UP_BED_STATES": {

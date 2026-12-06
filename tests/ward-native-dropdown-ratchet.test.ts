@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
  */
 const KNOWN_DROPDOWNS: Readonly<Record<string, number>> = {
   "src/components/ward-management/alerts/alert-detail.tsx": 2,
-  "src/components/ward-management/alerts/alerts-queue-groups.tsx": 1,
+  "src/components/ward-management/ward-alerts-queue-groups.tsx": 1,
   "src/components/ward-management/board/ward-board-detail-panel.tsx": 3,
   "src/components/ward-management/board/ward-board-grid-column.tsx": 3,
   "src/components/ward-management/board/ward-board-ward-diagnosis.tsx": 1,

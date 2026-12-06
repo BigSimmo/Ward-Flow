@@ -317,17 +317,21 @@ function DockFace({
   label,
   count,
   tail,
+  actNow = false,
 }: {
   icon: typeof Plus;
   label: string;
   count: number | undefined;
   tail: string;
+  /** P20 (D-375): a small red mark, only while something needs acting on now. */
+  actNow?: boolean;
 }) {
   return (
     <>
       <span className={styles.dockIcon} aria-hidden="true">
         <Icon aria-hidden="true" strokeWidth={1.75} />
         <CountChip value={count} className={styles.dockCount} />
+        {actNow ? <span className={styles.dockActMark} data-testid="ward-phone-dock-act-mark" /> : null}
       </span>
       <span className={styles.dockLabel}>{label}</span>
       {tail ? <SrOnly>{tail}</SrOnly> : null}
@@ -341,6 +345,7 @@ function PhoneDock({
   counts,
   pathname,
   tasksCount,
+  actNowCount,
   activityUnread,
   oneAlertsQueue,
   onGo,
@@ -355,6 +360,8 @@ function PhoneDock({
   counts: CountMap;
   pathname: string;
   tasksCount: number;
+  /** Act now figure; the Alerts tab shows its red mark only while this is above 0. */
+  actNowCount: number;
   /** One Alerts queue: the Alerts tab opens the coordinator's queue on the Alerts screen. */
   oneAlertsQueue: boolean;
   activityUnread: number;
@@ -381,6 +388,7 @@ function PhoneDock({
         label="Alerts"
         count={count}
         tail={count === undefined ? "" : dockTail("Alerts", count, "outstanding", `Alerts, ${count} outstanding`)}
+        actNow={actNowCount > 0}
       />
     </Link>
   );
@@ -429,6 +437,7 @@ function PhoneDock({
               label="Alerts"
               count={tasksCount}
               tail={dockTail("Alerts", tasksCount, "outstanding", `Alerts, ${tasksCount} outstanding`)}
+              actNow={actNowCount > 0}
             />
           </button>
         );
@@ -819,6 +828,7 @@ export function WardPhoneMenu({
           counts={counts}
           pathname={pathname}
           tasksCount={tasksCount}
+          actNowCount={actNowCount}
           activityUnread={activityUnread}
           oneAlertsQueue={oneAlertsQueue}
           onGo={(entry) => announceGo(pathname, entry)}

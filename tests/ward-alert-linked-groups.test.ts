@@ -3,7 +3,7 @@
 // stays reachable inside the item.
 import { describe, expect, it } from "vitest";
 
-import { groupLinkedAlerts, linkedRecordKey } from "@/components/ward-management/alerts/alert-linked-groups";
+import { groupLinkedAlerts, linkedRecordKey } from "@/components/ward-management/ward-alert-linked-groups";
 import { alertGroupOf, isQueueItem } from "@/components/ward-management/alerts/alerts-model";
 import { taskItems } from "@/components/ward-management/ward-act-now-items";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -58,5 +58,22 @@ describe("grouping alerts by recorded link", () => {
       items.flatMap((item) => (item.kind === "single" ? [item.entry] : item.entries)),
     );
     expect(shown.map((entry) => entry.item.id).sort()).toEqual(queue.map((entry) => entry.item.id).sort());
+  });
+});
+
+describe("Home and Alerts say the same +N for one record", () => {
+  it("counts the folded alerts the same when Home passes Act now plus the other sections", () => {
+    const act = [row("a1", "WF-1")];
+    const wait = [row("w1", "WF-1")];
+    const running = [row("r1", "WF-1"), row("r2", "WF-9")];
+    const folded = (sections: (typeof act)[]) => {
+      const first = groupLinkedAlerts(sections).sections[0]![0]!;
+      return first.kind === "linked" ? first.entries.length - 1 : 0;
+    };
+    // Alerts groups [act, wait, running]; Home groups [act, ...alsoOnRecord] with the same lists.
+    expect(folded([act, wait, running])).toBe(2);
+    expect(folded([act, ...[wait, running]])).toBe(folded([act, wait, running]));
+    // Act now alone would have said +1: the reason Home now passes the other sections.
+    expect(folded([act, wait])).toBe(1);
   });
 });

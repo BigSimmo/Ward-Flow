@@ -76,8 +76,8 @@ import {
   alertsNowFigures,
 } from "./alerts-model";
 import { AlertPhoneRow, AlertRow, GroupHead, ownerShort, type QueueEntry, type QueueHandlers } from "./alerts-queue";
-import { groupLinkedAlerts, type LinkedQueueItem } from "./alert-linked-groups";
-import { LinkedAlertItem } from "./alert-linked-group";
+import { groupLinkedAlerts, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
+import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
 import { AlertDetail, type AlertDetailHandlers } from "./alert-detail";
 import { TodayChart } from "./alerts-visuals";
 import { TodayBand } from "./alerts-today-band";
@@ -92,7 +92,7 @@ import { AlertsPhoneOffLine } from "./alerts-phone-off-line";
 import { AcceptedPullRows, useAcceptedPull } from "@/components/ward-management/coordinator/accepted-pull-rows";
 import { AlertPullPhoneRows } from "./alerts-pull-phone-rows";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
-import { groupSameKind, KindGroup } from "./alerts-queue-groups";
+import { groupSameKind, KindGroup } from "@/components/ward-management/ward-alerts-queue-groups";
 import { PhoneOwnerMenu } from "./alerts-phone-owner";
 import { AlertsSidePanelEmpty, CheckingList, ChecksCard, ownWardName } from "./alerts-checking";
 import {
@@ -774,6 +774,7 @@ function AlertsWorkspace() {
     onSelect: (entry) => select(entry),
     onRelease: (entry) => select(entry, { release: true }),
     onReturn: (entry) => detailHandlers.onReturn(entry.item),
+    onSeen: actionDisabledReason ? undefined : (entry) => detailHandlers.onAcknowledge(entry.item),
   };
 
   const checks = alertChecks({ allInbox, openMovements, referrals, movements, now });
@@ -976,6 +977,7 @@ function AlertsWorkspace() {
           sectionLabels={sectionLabels}
           listClassName={listClassName}
           renderEntry={renderEntry}
+          onOpen={queueHandlers.onSelect}
         />
       ),
     );

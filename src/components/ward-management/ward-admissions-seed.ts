@@ -723,7 +723,9 @@ const occupiedBeds: Admission[] = [
       "Male",
       "Perth Metropolitan",
       2,
-      null,
+      // C13-6 (5 Dec 2026 mock-up): on leave (WL-001) with a leaving date tomorrow, so the Discharges
+      // list (which leaves out stays due in two or more days) has a row to show its leave-return date. Synthetic.
+      1,
       {
         patientId: "PT-036",
         criteria: {

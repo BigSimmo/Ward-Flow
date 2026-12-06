@@ -25,7 +25,8 @@ import { isBedCountStale } from "@/components/ward-management/ward-clinical-valu
 import { usePrintableDisclosures } from "@/components/ward-management/use-printable-disclosures";
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
 import { alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
-import { formatInstant, splitDuration } from "@/components/ward-management/ward-clock";
+import { formatInstant, minuteOfDay, splitDuration } from "@/components/ward-management/ward-clock";
+import { computeShiftProgress } from "@/components/ward-management/shell/ward-rail-helpers";
 import { originPlace } from "@/components/ward-management/origin-place";
 import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
@@ -502,6 +503,10 @@ export function CoordinatorScreen() {
   const actEntries = alertEntries.filter(
     (entry) => entry.group === "act" && (!isInServiceScope || !entry.movement || isInServiceScope(entry.movement)),
   );
+  const inScope = (entry: (typeof alertEntries)[number]) =>
+    !isInServiceScope || !entry.movement || isInServiceScope(entry.movement);
+  const waitingEntries = alertEntries.filter((entry) => entry.group === "wait" && inScope(entry));
+  const runningEntries = alertEntries.filter((entry) => entry.group === "running" && inScope(entry));
   // WS-02: accepted referrals with no bed pulled sit in Act now beside the alerts, in the same scope.
   const toPull = useMemo(() => {
     const all = acceptedReferralsAwaitingPull(referrals, units, movements);
@@ -716,6 +721,13 @@ export function CoordinatorScreen() {
   const needsYou = nextActCount + referralQueue.length;
   // Controls 1 (C003): the parts ("6 act now", "6 to decide") are said once, in the lines under the title, so
   // the title keeps only the total.
+  // P34: a quiet count of what was settled this shift (alerts marked seen since it began). Counts
+  // only, never "all clear".
+  const shiftProgressNow = computeShiftProgress(minuteOfDay(now));
+  const shiftStart = now - (shiftProgressNow.elapsedHours * 60 + shiftProgressNow.elapsedMins);
+  const settledThisShift = Object.values(inboxAcknowledgements).filter((acks) =>
+    acks.some((ack) => ack.at >= shiftStart),
+  ).length;
   const needsYouAnswer = `${needsYou} ${needsYou === 1 ? "needs" : "need"} you${nextScope}`;
   const heroNext: HeroNextStep =
     nextActCount > 0
@@ -1058,7 +1070,14 @@ export function CoordinatorScreen() {
             // section heading, with More at its right.
             <div className={flowStyles.needsHead} data-testid="home-lists">
               {/* Audit two #50 (P10): no count here on desktop, where the hero's title already says it. */}
-              <h2 className={flowStyles.needsTitle}>Needs you</h2>
+              <h2 className={flowStyles.needsTitle}>
+                Needs you
+                {settledThisShift > 0 ? (
+                  <span className={flowStyles.needsSettled} data-testid="home-settled-count">
+                    {settledThisShift} settled this shift
+                  </span>
+                ) : null}
+              </h2>
               <HomeListMoreMenu plain refused={rejections.length} />
             </div>
           )}
@@ -1085,6 +1104,7 @@ export function CoordinatorScreen() {
               ) : (
                 <MyListCard
                   act={actEntries}
+                  alsoOnRecord={[waitingEntries, runningEntries]}
                   toPull={toPull}
                   pull={pull}
                   since={<HomeSinceBanner now={now} inline />}

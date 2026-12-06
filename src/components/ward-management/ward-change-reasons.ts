@@ -225,6 +225,13 @@ export const BED_RELEASE_BLOCKERS = [
   // That section generates one row per member of this list, so an owner decision reached every ward
   // page by being added HERE. Type a row out on a screen and the next ruling will not.
   "Funding or plan decision pending",
+  // OWNER-APPROVED addition (Josh, 5 Dec 2026, one picker: add both). The two words that lived
+  // only on the Discharges waiting-on list (`BED_RELEASE_WAITING_ON`, which keeps them for stored
+  // releases) join the one "why isn't this person leaving" picker, so that list can go read-only.
+  // Same words, unchanged; the picker records them as the stay's hold-up, so nothing stored
+  // changes shape.
+  "Awaiting ward round",
+  "Awaiting legal or Mental Health Act process",
 ] as const;
 export type BedReleaseBlocker = (typeof BED_RELEASE_BLOCKERS)[number];
 
@@ -261,6 +268,8 @@ export const BED_RELEASE_BLOCKER_BED_STATE: Readonly<Record<BedReleaseBlocker, H
   "Awaiting receiving-service acceptance": "occupied",
   "Awaiting family or carer arrangement": "occupied",
   "Funding or plan decision pending": "occupied",
+  "Awaiting ward round": "occupied",
+  "Awaiting legal or Mental Health Act process": "occupied",
 };
 
 /** Whether a hold-up reason fits a bed in this state (the signed lists above, D-181 item 6). */
