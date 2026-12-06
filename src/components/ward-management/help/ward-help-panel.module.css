@@ -32,7 +32,11 @@
   border-bottom: 0;
   background:
     radial-gradient(520px 200px at 88% -30%, var(--wf-hero-glow), transparent 70%),
-    linear-gradient(180deg, var(--wf-hero-1), var(--wf-hero-2));
+    linear-gradient(
+      180deg,
+      var(--wf-hero-1),
+      light-dark(var(--wf-hero-2), color-mix(in srgb, var(--wf-hero-2) 45%, var(--wf-surface-2)))
+    );
 }
 
 /* The kit's bottom row reaches past the header's padding; this header's padding is 16px on every size. */
@@ -478,7 +482,16 @@
   .tabs.tabs > button[aria-selected="true"] {
     z-index: 1;
     background: var(--wf-surface-2);
+    /* Round 3: a thin accent on the chosen tab's top, so at night it stands apart from the slate and the pane. */
+    box-shadow: inset 0 2px 0 var(--wf-accent);
     color: var(--wf-ink-1);
+  }
+
+  /* Round 3: the top cards' shadow would spill under the tabs as a grey band when scrolled; the
+     1px border keeps their edge. */
+  .card.here,
+  .card.learn {
+    box-shadow: none;
   }
 
   /* The chosen tab's concave feet, so it flows into the body. */
@@ -848,11 +861,13 @@
   display: flex;
   gap: 8px;
   margin: -4px -16px;
-  padding: 4px 16px 6px;
+  padding: 4px 40px 6px 16px;
   overflow-x: auto;
   overflow-y: hidden;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
-  mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+  /* One sliding row; the wide right-edge fade shows there is more to slide to (Josh, 6 Dec, D-398). */
+  mask-image: linear-gradient(90deg, black calc(100% - 44px), transparent);
 }
 
 .chips::-webkit-scrollbar {
@@ -2184,4 +2199,210 @@
     position: absolute;
     inset: -12px 0;
   }
+}
+
+/* ── Streamlined landing (mock-up, Josh's audit items 31 to 38) ─────────────────────────────── */
+/* Show me around this screen as the first row of the On this screen card, under the card's head. */
+.actRow {
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border: 0;
+  border-top: 1px solid var(--wf-line);
+  border-radius: 0;
+  background: var(--wf-accent-tint);
+}
+
+.actRow .actTitle {
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+}
+
+.actRow .actSub {
+  color: var(--wf-ink-3);
+}
+
+.actRow .actGo {
+  height: 36px;
+  background: linear-gradient(180deg, var(--wf-pri-1), var(--wf-pri-2));
+  color: var(--wf-on-accent);
+}
+
+/* Checklists, folded open inside its row. */
+.subList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--wf-surface-2);
+}
+
+.subList[hidden] {
+  display: none;
+}
+
+.subList > li + li,
+.subList > li:first-child {
+  border-top: 1px solid var(--wf-line);
+}
+
+.subList .taskHead {
+  padding-left: 16px;
+}
+
+.subIcon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--wf-accent-ink, var(--wf-accent));
+}
+
+/* The two doors at the top of How to: an accent tile, two lines and a count, like the Learn rows. */
+.doorIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--wf-r-md);
+  background: var(--wf-accent-tint);
+  color: var(--wf-accent-ink, var(--wf-accent));
+}
+
+.doorIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.doorText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.doorText b {
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-14);
+  font-weight: 600;
+}
+
+.doorText span {
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  font-weight: 400;
+}
+
+.doorCount {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--wf-accent-tint);
+  color: var(--wf-accent-ink, var(--wf-accent));
+  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
+}
+
+/* Jobs heading: the legend for the play mark sits at its right edge, in place of a caption line. */
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.legend .play {
+  width: 18px;
+  height: 18px;
+}
+
+/* Practise a placement: a plain row of the Learn BedChart card (same divider, padding and height). */
+.learn > [data-testid="ward-help-practice"] {
+  align-content: center;
+  min-height: 56px;
+  padding: 10px 12px 10px 16px;
+  border: 0;
+  border-top: 1px solid var(--wf-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.learn .tourIcon,
+.learn [data-testid="ward-help-practice"] > div > span:first-child {
+  background: var(--wf-accent-tint);
+  box-shadow: none;
+  color: var(--wf-accent-ink, var(--wf-accent));
+}
+
+/* Learn BedChart: one card of rows that all read the same (icon, two lines, one quiet button). */
+.learn {
+  overflow: hidden;
+}
+
+.learn > * + * {
+  border-top: 1px solid var(--wf-line);
+}
+
+.learnGroup {
+  display: grid;
+}
+
+.learnRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 10px 12px 10px 16px;
+}
+
+.learnGroup > .learnRow + .tourChapters,
+.learnGroup > .tourChapters + .segments {
+  margin-top: 0;
+}
+
+.learnChapters {
+  margin: -2px 16px 10px 60px;
+}
+
+.learnGroup > .learnRow:nth-of-type(2),
+.learnGroup > .learnChapters + .segments + .learnRow,
+.learnGroup > .learnChapters + .learnRow {
+  border-top: 1px solid var(--wf-line);
+}
+
+/* The "vs" pill sits wholly inside the lower cell with 8px clear above (the divider) and below (the
+   term), instead of straddling the divider line (item 37). */
+@media (max-width: 640px) {
+  .pairCell + .pairCell {
+    padding-top: 34px;
+  }
+
+  .pairCell > .vs {
+    top: 8px;
+    left: 14px;
+    transform: none;
+  }
+}
+
+/* The body is a column that may shrink its children; the screen card and the tabs keep their height. */
+.here {
+  flex: none;
+}
+
+/* In the body's grid an overflow-hidden card could shrink to its border; clip keeps its full height. */
+.here,
+.learn {
+  overflow: clip;
+  min-height: min-content;
+}
+
+/* The body's one column may not grow past the sheet because the tab row scrolls (phone). */
+.body.body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.taskHead:has(.doorIcon) {
+  padding-block: 8px;
 }

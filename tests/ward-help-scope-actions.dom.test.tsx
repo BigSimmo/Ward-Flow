@@ -127,7 +127,6 @@ describe("Help action entry points honour current statewide scope", () => {
         role="coordinator"
         home="/bedchart"
         pathname="/bedchart"
-        screen={undefined}
         onSearch={vi.fn()}
         screenName={() => "Settings"}
         onClose={vi.fn()}
@@ -136,8 +135,9 @@ describe("Help action entry points honour current statewide scope", () => {
         showMeOn
       />,
     );
-    const more = screen.queryByRole("button", { name: /^Show \d+ more/ });
-    if (more) fireEvent.click(more);
+    // The landing shows the top jobs; "Your jobs" opens the whole desk list.
+    const jump = screen.queryByTestId("ward-help-jump-jobs");
+    if (jump?.getAttribute("aria-expanded") === "false") fireEvent.click(jump);
     expect(Boolean(screen.queryByTestId("ward-help-task-answer-rules"))).toBe(statewide);
   });
 

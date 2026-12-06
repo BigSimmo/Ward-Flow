@@ -12,7 +12,7 @@ import { hasOpenSheet, subscribeToSheetStack, topSheetRoot } from "@/components/
 import { navigateWithDirtyGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { WARD_OFFLINE_LINK_NOTICE } from "@/components/ward-management/shell/ward-offline-links";
 import { showMeAvailable } from "./ward-help-task-list";
-import { walkPlaysHere } from "./ward-help-screen-tours";
+import { capAroundSteps, walkPlaysHere } from "./ward-help-screen-tours";
 
 import { howToHref } from "./ward-help-href";
 import { HOW_TOS, showMeSteps } from "./ward-help-howto";
@@ -51,10 +51,14 @@ export function WardShowMe({ id, onClose, onBack }: { id: string; onClose: () =>
     walkPlaysHere(howTo, pathname),
   );
   // Keep the desk's own steps and skip unsupported devices before a walk can navigate.
-  const steps = useMemo(
+  const everyStep = useMemo(
     () => (permitted ? showMeSteps(howTo, stepsFor, role) : []),
     [howTo, stepsFor, role, permitted],
   );
+  // A walk round a whole screen opens with its seven essential steps; "Show the rest" plays on.
+  const [rest, setRest] = useState(false);
+  const steps = useMemo(() => (rest ? everyStep : capAroundSteps(howTo, everyStep)), [rest, everyStep, howTo]);
+  const hidden = everyStep.length - steps.length;
   const restricted = Boolean(howTo && !capabilityAllowed);
   const router = useRouter();
   // A computer and a phone walk different steps, so a window narrowed mid-walk (or a tablet
@@ -100,7 +104,15 @@ export function WardShowMe({ id, onClose, onBack }: { id: string; onClose: () =>
   );
   const [ownsFocus, setOwnsFocus] = useState(false);
   const { box, missing, held, element } = useSpotlight(targets, `${index}|${pathname}`, device);
-  usePlacedCard(cardRef, spotRef, box, device, ownsFocus ? step : undefined, missing);
+  // The next five steps' controls, so the card keeps clear of what the person is about to be shown.
+  const upNext = everyStep.slice(index + 1, index + 6).map((each) => each.target);
+  const nextKey = upNext.map((each) => JSON.stringify(each)).join("|");
+  const nextTargets = useMemo<readonly (readonly TourTarget[])[]>(
+    () => upNext.map((each) => (Array.isArray(each) ? each : [each as TourTarget])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the targets' own selectors
+    [nextKey],
+  );
+  usePlacedCard(cardRef, spotRef, box, device, ownsFocus ? step : undefined, missing, nextTargets);
 
   // Navigation can open the first target's PhoneSheet after the guide mounts. Join above that
   // context once it is ready, then keep this stack position: a dialog opened by the person
@@ -350,6 +362,19 @@ export function WardShowMe({ id, onClose, onBack }: { id: string; onClose: () =>
                 data-testid="ward-show-me-back"
               >
                 Back
+              </button>
+            ) : null}
+            {last && hidden > 0 ? (
+              <button
+                type="button"
+                className={styles.secondary}
+                onClick={() => {
+                  setRest(true);
+                  setIndex(index + 1);
+                }}
+                data-testid="ward-show-me-rest"
+              >
+                Show the rest
               </button>
             ) : null}
             <button

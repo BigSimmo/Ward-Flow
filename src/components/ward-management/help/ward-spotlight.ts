@@ -143,7 +143,7 @@ function markReady(card: HTMLElement): void {
  * by transform only, so settling from the middle to beside its control, or a phone card changing
  * height at the foot, never counts as a layout shift.
  */
-function placeCard(card: HTMLElement, box: SpotBox | null, device: WardTourDevice): void {
+function placeCard(card: HTMLElement, box: SpotBox | null, device: WardTourDevice, next?: readonly DOMRect[]): void {
   const style = card.style;
   style.maxHeight = "";
   const vw = window.innerWidth;
@@ -190,18 +190,31 @@ function placeCard(card: HTMLElement, box: SpotBox | null, device: WardTourDevic
   const clampLeft = (left: number) => Math.min(Math.max(EDGE, left), Math.max(EDGE, vw - cw - EDGE));
   const bottom = box.top + box.height;
   const right = box.left + box.width;
-  // Right, left, below, above, each kept in the window; the first that leaves the control clear
-  // wins, else whichever covers least of it.
+  // Below the lit control first when there is room (the eye reads down), then right, left, above.
+  // Of those that leave the control clear, the one that covers least of the NEXT step's control
+  // wins, so the card never hides what the person is about to be shown.
   const candidates = [
+    { left: clampLeft(box.left), top: clampTop(bottom + GAP) },
     { left: clampLeft(right + GAP), top: clampTop(box.top) },
     { left: clampLeft(box.left - GAP - cw), top: clampTop(box.top) },
-    { left: clampLeft(box.left), top: clampTop(bottom + GAP) },
     { left: clampLeft(box.left), top: clampTop(box.top - GAP - ch) },
+    // The foot of the window, when every place beside the control would hide the next one.
+    { left: clampLeft(box.left), top: clampTop(vh) },
+    { left: clampLeft(vw), top: clampTop(vh) },
   ];
-  const covered = ({ left, top }: { left: number; top: number }) =>
-    Math.max(0, Math.min(left + cw, right) - Math.max(left, box.left)) *
-    Math.max(0, Math.min(top + ch, bottom) - Math.max(top, box.top));
-  const best = candidates.reduce((chosen, candidate) => (covered(candidate) < covered(chosen) ? candidate : chosen));
+  const overlap = ({ left, top }: { left: number; top: number }, rect: DOMRect) =>
+    Math.max(0, Math.min(left + cw, rect.right) - Math.max(left, rect.left)) *
+    Math.max(0, Math.min(top + ch, rect.bottom) - Math.max(top, rect.top));
+  const hidden = (candidate: { left: number; top: number }) =>
+    (next ?? []).reduce((sum, rect) => sum + overlap(candidate, rect), 0);
+  const covered = (candidate: { left: number; top: number }) =>
+    overlap(candidate, new DOMRect(box.left, box.top, box.width, box.height));
+  const best = candidates.reduce((chosen, candidate) => {
+    const a = covered(candidate);
+    const b = covered(chosen);
+    if (a !== b) return a < b ? candidate : chosen;
+    return hidden(candidate) < hidden(chosen) ? candidate : chosen;
+  });
   moveTo(best.left, best.top);
 }
 
@@ -309,6 +322,8 @@ export function usePlacedCard(
   step: unknown,
   // The "not on this screen" line makes the card taller, so it is placed again when that appears.
   missing = false,
+  // The next step's control, so the card keeps clear of it too (placeCard).
+  nextTarget?: readonly (readonly TourTarget[])[],
 ): void {
   useLayoutEffect(() => {
     // The card is placed by transform, so a step with no control is placed again when the window
@@ -321,7 +336,11 @@ export function usePlacedCard(
   }, [box, cardRef, device]);
 
   useLayoutEffect(() => {
-    if (cardRef.current) placeCard(cardRef.current, box, device);
+    const next = (nextTarget ?? []).flatMap((targets) => {
+      const found = targets.length ? findFirst(targets) : null;
+      return found ? [found.getBoundingClientRect()] : [];
+    });
+    if (cardRef.current) placeCard(cardRef.current, box, device, next);
     // A tall control with no room beside it: the light stops short of the card below it.
     const spotElement = spotRef.current;
     const card = cardRef.current;
@@ -331,5 +350,5 @@ export function usePlacedCard(
     const sideBySide = rect.left >= box.left + box.width || rect.right <= box.left;
     spotElement.style.height =
       !sideBySide && rect.top > box.top && stop < box.height ? `${Math.max(24, stop)}px` : `${box.height}px`;
-  }, [box, cardRef, device, missing, spotRef, step]);
+  }, [box, cardRef, device, missing, nextTarget, spotRef, step]);
 }

@@ -1520,6 +1520,14 @@ export const MORE_JOBS: readonly HowTo[] = [
   },
 ];
 
+/** A walk round a screen opens with this many steps; "Show the rest" plays the others. */
+export const AROUND_CAP = 7;
+
+/** The essential steps of a walk round a screen (any other walk plays whole). */
+export function capAroundSteps<T>(howTo: { id: string } | undefined, steps: readonly T[]): readonly T[] {
+  return howTo?.id.startsWith("around-") && steps.length > AROUND_CAP + 1 ? steps.slice(0, AROUND_CAP) : steps;
+}
+
 /** The id of the walk round `screen`, for the "On this screen" card. */
 export function aroundId(screen: string): string {
   return `around-${screen}`;

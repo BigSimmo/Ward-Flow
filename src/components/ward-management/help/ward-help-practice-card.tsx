@@ -49,11 +49,14 @@ export function WardHelpPracticeCard({
   role,
   onShowMe,
   showMeOn = true,
+  flush = false,
 }: {
   role: WardTourRole;
   onShowMe: (howToId: string) => void;
   /** The help-ask switch: with Show me off, the host plays nothing, so no Show me is offered. */
   showMeOn?: boolean;
+  /** A row inside the Learn BedChart card, which draws the card edge itself. */
+  flush?: boolean;
 }) {
   const access = useEffectiveWardAccess();
   const { movements, scenario, worldGeneration, shared } = useWardFlowSelect(
@@ -130,7 +133,11 @@ export function WardHelpPracticeCard({
       : undefined;
 
   return (
-    <section className={`${s.card} ${s.practice}`} aria-labelledby={titleId} data-testid="ward-help-practice">
+    <section
+      className={flush ? s.practice : `${s.card} ${s.practice}`}
+      aria-labelledby={titleId}
+      data-testid="ward-help-practice"
+    >
       {/* Laid out as the tour row above it (Help overhaul, 9 Nov 2026): icon, title and one line, the
           action on the right edge. */}
       <div className={s.practiceTop}>
@@ -148,7 +155,7 @@ export function WardHelpPracticeCard({
           )}
         </div>
         {progress === null && !inShared ? (
-          <Button onClick={start} data-testid="ward-help-practice-start">
+          <Button size="sm" onClick={start} data-testid="ward-help-practice-start">
             Start practice
           </Button>
         ) : null}

@@ -2,9 +2,9 @@
 
 import { readWardAccessSnapshot, useEffectiveWardAccess } from "../shell/ward-access-store";
 
-import { Flag, Keyboard, ListChecks, ListTodo, Search, UserRound, X } from "lucide-react";
+import { Flag, Keyboard, Search, UserRound, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { navigateWithDirtyGuard } from "@/components/ward-management/use-dirty-state-guard";
 
 import { TabPanel, Tabs, useIsPhone } from "@/components/wf";
@@ -27,8 +27,7 @@ import { helpSuggestionId, GhostCompletion, HelpSuggestList } from "./ward-help-
 import { typeAheadHelp, type HelpSuggestion } from "./ward-help-suggest";
 import { useHelpUsed } from "./ward-help-usage";
 import { howToHref } from "./ward-help-href";
-import { canShowTask, HelpAroundRow, HelpTasks } from "./ward-help-jobs";
-import { checklistsForDesk } from "./ward-help-checklists";
+import { canShowTask, HelpHereCard, HelpTasks } from "./ward-help-jobs";
 import s from "./ward-help-panel.module.css";
 import { HelpQuestions, HelpReference } from "./ward-help-reference-tabs";
 import type { HelpSearchResult } from "./ward-help-search-index";
@@ -274,10 +273,6 @@ function WardHelpSheetView({
     { id: "reference" as const, label: "Reference" },
     { id: "new" as const, label: <>What&rsquo;s new</>, count: unread || undefined },
   ];
-  // Quick jumps from the top to the How to tab's own lists, with their counts.
-  const checklistCount = useMemo(() => checklistsForDesk(role).length, [role]);
-  const jobCount = useMemo(() => tasksForDesk(role, access).length, [access, role]);
-  const [jump, setJump] = useState<string>();
 
   const typed = (words: string) => {
     setQuery(words);
@@ -445,29 +440,9 @@ function WardHelpSheetView({
     setChecklist(id);
     onView("checklist");
   };
-  // The top's calm parts (Show me around, the quick jumps and the tabs) step aside while a search,
+  // The top's calm parts (the tabs) step aside while a search,
   // its suggestions or a view inside Help shows.
   const calm = !searching && !suggesting && !inView;
-  const jumpTo = (id: string) => {
-    setJump(id);
-    if (tab !== "tasks") onView("tasks");
-  };
-  // Once How to shows, its list is brought to the top of Help's scrolling body (only the body moves;
-  // scrollIntoView would also shift the sheet) and focus lands on its first control.
-  useEffect(() => {
-    if (!jump || tab !== "tasks") return;
-    const frame = window.requestAnimationFrame(() => {
-      setJump(undefined);
-      const head = document.getElementById(jump);
-      const body = head?.closest<HTMLElement>("[data-sheet-body]");
-      head?.closest("section")?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
-      if (!head || !body) return;
-      const top = head.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8;
-      const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      body.scrollTo?.({ top, behavior: still ? "auto" : "smooth" });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [jump, tab]);
 
   return (
     <Sheet
@@ -565,40 +540,7 @@ function WardHelpSheetView({
           </div>
           {/* On a phone the slate top keeps only the title and search (Josh, 15 Nov 2026): Show me
               around heads How to's list instead, and the quick jumps go; How to is the first tab. */}
-          {calm && !phone ? (
-            <>
-              <HelpAroundRow
-                role={role}
-                home={deskHref}
-                pathname={pathname}
-                screen={screen}
-                showMeOn={showMeOn}
-                onShowMe={onShowMe}
-              />
-              <div className={s.quick} role="group" aria-label="Go to">
-                {checklistCount > 0 ? (
-                  <button
-                    type="button"
-                    className={s.quickChip}
-                    onClick={() => jumpTo("ward-help-checklists")}
-                    data-testid="ward-help-jump-checklists"
-                  >
-                    <ListChecks aria-hidden="true" strokeWidth={1.75} />
-                    Checklists <span className={s.quickN}>{checklistCount}</span>
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className={s.quickChip}
-                  onClick={() => jumpTo("ward-help-jobs")}
-                  data-testid="ward-help-jump-jobs"
-                >
-                  <ListTodo aria-hidden="true" strokeWidth={1.75} />
-                  Your jobs <span className={s.quickN}>{jobCount}</span>
-                </button>
-              </div>
-            </>
-          ) : null}
+          {/* The slate ends in its curved lip; the screen card and the tabs sit on the body below. */}
           <div className={s.tabsWrap}>
             {calm ? (
               <Tabs
@@ -749,21 +691,34 @@ function WardHelpSheetView({
       ) : (
         <TabPanel idPrefix="ward-help" id={tab} className={s.panel}>
           {tab === "tasks" ? (
-            <HelpTasks
-              key={task}
-              role={role}
-              home={deskHref}
-              pathname={pathname}
-              screen={screen}
-              onClose={onClose}
-              onShowMe={onShowMe}
-              onTour={onTour}
-              onSearch={() => field.current?.focus()}
-              openTask={task}
-              screenName={screenName}
-              showMeOn={showMeOn}
-              onOpenChecklist={openChecklist}
-            />
+            <>
+              <HelpHereCard
+                role={role}
+                home={deskHref}
+                pathname={pathname}
+                screen={screen}
+                showMeOn={showMeOn}
+                onShowMe={onShowMe}
+                onOpenJob={(id) => {
+                  setTask(id);
+                  onView("tasks");
+                }}
+              />
+              <HelpTasks
+                key={task}
+                role={role}
+                home={deskHref}
+                pathname={pathname}
+                onClose={onClose}
+                onShowMe={onShowMe}
+                onTour={onTour}
+                onSearch={() => field.current?.focus()}
+                openTask={task}
+                screenName={screenName}
+                showMeOn={showMeOn}
+                onOpenChecklist={openChecklist}
+              />
+            </>
           ) : null}
           {tab === "questions" ? <HelpQuestions screen={screen} /> : null}
           {tab === "reference" ? (
