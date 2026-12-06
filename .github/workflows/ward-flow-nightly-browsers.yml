@@ -92,6 +92,13 @@ jobs:
         env:
           WARD_GATE_BUILD: "1"
         run: npm run test:e2e -- --project=visual-desktop --project=visual-phone --project=tablet-webkit --project=firefox-ward-responsive --project=webkit-ward-responsive
+      - name: Check the older-Safari syntax floor (D-372)
+        id: browser-floor
+        if: ${{ !cancelled() && inputs.update_baselines != true }}
+        timeout-minutes: 20
+        # Playwright's WebKit is always current, so this builds the app and parses every client
+        # script as ES2022, the newest syntax Safari and iPhone Safari 16.4 support.
+        run: npm run build && npm run check:browser-floor
       - name: Write new image baselines
         id: update
         if: ${{ inputs.update_baselines == true }}
