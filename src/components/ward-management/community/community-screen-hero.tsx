@@ -327,6 +327,7 @@ export function CommunityScreenTabRow({
         {find ? (
           <TextInput
             type="search"
+            autoComplete="off"
             icon={Search}
             boxClassName={ward.findBox}
             aria-label="Find a client or clinician"

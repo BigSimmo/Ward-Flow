@@ -105,6 +105,8 @@
   box-sizing: border-box;
   border-radius: var(--wf-r-md);
   background: var(--wf-surface);
+  /* The colour autofill is painted over with (globals.css), so a filled field keeps the box's colour. */
+  --wf-field-fill: var(--wf-surface);
   border: 1px solid var(--wf-line-ctl);
   box-shadow: inset 0 1px 2px color-mix(in srgb, var(--wf-ink-1) 5%, transparent);
   color: var(--wf-ink-1);
@@ -126,6 +128,7 @@
 
 .locked {
   background: var(--wf-surface-2);
+  --wf-field-fill: var(--wf-surface-2);
   color: var(--wf-ink-3);
   border-style: dashed;
 }
