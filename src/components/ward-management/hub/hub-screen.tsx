@@ -792,7 +792,6 @@ export function HubScreen() {
       id="hub-search-query"
       name="query"
       type="search"
-      autoComplete="off"
       icon={Search}
       boxClassName={isPhone ? styles.phoneSearchBox : styles.heroSearch}
       aria-label="Search wards, EDs and community teams"
