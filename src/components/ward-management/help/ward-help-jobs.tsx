@@ -705,7 +705,7 @@ export function HelpTasks({
  * It renders only inside the How to panel, above the jobs list.
  */
 /** The jobs On this screen shows as tiles: this desk's jobs done on this page, the first four. */
-export function jobsHere(
+function jobsHere(
   mine: readonly HowTo[],
   role: WardTourRole,
   home: string | undefined,
