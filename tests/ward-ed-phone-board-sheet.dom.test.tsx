@@ -84,14 +84,18 @@ describe("ED board on phone", () => {
     expect(sheet.textContent?.toLowerCase()).toContain("bay not recorded");
     const actions = screen.getByTestId(`ward-ed-phone-actions-${id}`);
     // Josh (31 Oct 2026): the sheet's actions take the desktop menu's groups, with the greyed ones
-    // folded under "Not available yet", closed until opened.
-    expect(within(actions).getByRole("group", { name: "Patient record" })).toBeTruthy();
+    // folded under "Not available yet", closed until opened. D10 (D-396): the sheet already holds the
+    // Presentation and Plan pickers, so its actions draw no Patient record group with a second pair.
+    expect(within(actions).queryByRole("group", { name: "Patient record" })).toBeNull();
+    for (const name of ["Edit presentation", "Edit plan"]) {
+      expect(within(actions).queryByRole("button", { name })).toBeNull();
+    }
     const fold = within(actions).queryByRole("button", { name: /^Not available yet \(\d+\)$/ });
     if (fold) {
       expect(fold.getAttribute("aria-expanded")).toBe("false");
       fireEvent.click(fold);
     }
-    for (const name of ["Edit presentation", "Edit plan", "Record outcome", "Withdraw referral"]) {
+    for (const name of ["Record outcome", "Withdraw referral"]) {
       expect(within(actions).getByRole("button", { name })).toBeTruthy();
     }
     // The sheet is the record, so the group leaves out View patient record (Open patient, in the
