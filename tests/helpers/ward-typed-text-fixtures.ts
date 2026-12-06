@@ -86,6 +86,7 @@ function applyFirstAccepted(state: WardFlowState, candidates: readonly WardFlowE
 const openMovements = (state: WardFlowState) => state.movements.filter((movement) => !movement.closure);
 
 const M = {
+  orderSightedName: "Sighted-marker-5e2a",
   addPatientUmrn: "UMRN-marker-4b7e19",
   addPatientGivenName: "Givenname-marker-0c3d",
   addPatientFamilyName: "Familyname-marker-9a51",
@@ -518,6 +519,20 @@ export const TYPED_TEXT_FIXTURES: readonly TypedTextFixture[] = [
       ),
     ),
     markers: [M.uploadFormName],
+  },
+  {
+    label: "RECORD_ORDER_SIGHTED",
+    type: "RECORD_ORDER_SIGHTED",
+    // H-31 (5 Dec 2026): the seed's WF-025 holds an uploaded Form 4A nobody has sighted yet.
+    build: onSeed((_seed, now) => ({
+      type: "RECORD_ORDER_SIGHTED",
+      role: "officer",
+      now,
+      movementId: "WF-025",
+      formId: "FORM-WF-025-1",
+      name: M.orderSightedName,
+    })),
+    markers: [M.orderSightedName],
   },
   {
     label: "DISPATCH_BROADCAST_ALERT",

@@ -190,6 +190,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   MARK_CARER_CALLBACK_MADE: "care-record",
   RECORD_SUPPORT_NOTIFICATION: "care-record",
   UPLOAD_PATIENT_FORM: "care-record",
+  RECORD_ORDER_SIGHTED: "care-record",
   RECORD_RESTRICTIVE_PRACTICE_START: "care-record",
   RECORD_RESTRICTIVE_PRACTICE_END: "care-record",
   RECORD_RESTRICTIVE_PRACTICE_FOLLOW_UP: "care-record",

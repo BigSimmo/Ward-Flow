@@ -32,6 +32,7 @@ import {
 } from "./ward-flow-weekend-review-events";
 import { reduceWardClosureEvent } from "./ward-flow-ward-closure-events";
 import { type ChiefPsychiatristNotifiedEvent, reduceChiefPsychiatristNotified } from "./ward-flow-under-18-events";
+import { reduceOrderSighted } from "./ward-order-sighted-reducer";
 import { reducePatientArchive } from "./ward-patient-archive-reducer";
 import { reducePatientCarePlanEvent } from "./ward-patient-care-plan-reducer";
 import { reducePatientRegistration } from "./ward-patient-registration-reducer";
@@ -70,6 +71,7 @@ const slices = {
   reduceHandoverWork,
   reduceIntakeWindowEvent,
   reduceLoopCheckEvent,
+  reduceOrderSighted,
   reducePatientArchive,
   reducePatientCarePlanEvent,
   reducePatientRegistration,

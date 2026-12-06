@@ -243,6 +243,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   SNOOZE_INBOX_ITEM: { category: "neither", plainWording: "Action item snoozed" },
   UNSNOOZE_INBOX_ITEM: { category: "neither", plainWording: "Snoozed action item returned" },
   UPLOAD_PATIENT_FORM: { category: "patient", plainWording: "Clinical document uploaded" },
+  RECORD_ORDER_SIGHTED: { category: "patient", plainWording: "Transport order sighted" },
   RECORD_HANDOVER_SIGN_OFF: { category: "patient", plainWording: "Ward transfer handover signed off" },
   // Q61 (31 Oct 2026): a site's handover, signed by its site bed manager. About no one patient.
   RECORD_SITE_HANDOVER_SIGN_OFF: { category: "neither", plainWording: "Site handover signed off" },

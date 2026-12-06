@@ -21,7 +21,7 @@
  */
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
-import { isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
 import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
 import type { Movement, MovementUploadedForm, TransportLegalStatus } from "@/components/ward-management/ward-model";
 
@@ -117,12 +117,25 @@ export function transportOrderNeeded(
 }
 
 /** The latest uploaded transport or transfer order, if any. */
-function uploadedTransportOrder(movement: Pick<Movement, "uploadedForms">): MovementUploadedForm | undefined {
+export function uploadedTransportOrder(movement: Pick<Movement, "uploadedForms">): MovementUploadedForm | undefined {
   const forms = movement.uploadedForms ?? [];
   for (let index = forms.length - 1; index >= 0; index -= 1) {
     if (TRANSPORT_ORDER_PATTERN.test(forms[index]!.formName)) return forms[index];
   }
   return undefined;
+}
+
+/**
+ * H-31 (Josh, 5 Dec 2026): the order check in words once a person records that they sighted the
+ * latest uploaded order: "Sighted by J. Citizen at 3:42 pm". Undefined while nobody has. It says who
+ * and when; it does not change whether the check passes (the paperwork rule above decides that).
+ */
+export function transportOrderSightedWords(
+  movement: Pick<Movement, "uploadedForms">,
+  now: Instant,
+): string | undefined {
+  const sighted = uploadedTransportOrder(movement)?.sighted;
+  return sighted ? `Sighted by ${sighted.name} at ${formatInstantWithDay(sighted.at, now)}` : undefined;
 }
 
 /** Whether an accepted order is on file: the recorded form, or an uploaded form (D-189 item 9(d)). */

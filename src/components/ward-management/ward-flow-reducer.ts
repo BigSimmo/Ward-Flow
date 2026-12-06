@@ -1974,6 +1974,9 @@ export function reduceClinicalEvent(
     case "EVALUATE_ARRIVAL_LATENESS":
     case "RECORD_TRANSPORT_CAD":
       return reducerSlices().reduceTransportEvent(state, event, decision, TRANSPORT_EVENT_HELPERS);
+    // H-31 (Josh, 5 Dec 2026): who sighted the uploaded transport order, and when.
+    case "RECORD_ORDER_SIGHTED":
+      return reducerSlices().reduceOrderSighted(state, event, reject, decision);
 
     /**
      * Away at an emergency department, and back again: neither case touches a unit. The ward holds
