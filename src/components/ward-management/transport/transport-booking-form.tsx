@@ -459,7 +459,9 @@ export function TransportBookingForm({
             <span>
               <strong>{answersLeftWords(leftNames)}</strong>: {leftNames.join(", ")}
             </span>
-            <button type="button" className={styles.leftFix} onClick={goToFirstLeft}>
+            {/* K5 (D-394): out of the Tab run, so "Who is collecting" is the first stop after the heading. The
+                button still works by pointer and for a screen reader's own commands. */}
+            <button type="button" className={styles.leftFix} tabIndex={-1} onClick={goToFirstLeft}>
               Go to {leftNames[0]}
             </button>
           </p>
