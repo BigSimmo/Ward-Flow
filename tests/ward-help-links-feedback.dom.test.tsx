@@ -51,7 +51,7 @@ import {
 import { WardHelpHost } from "@/components/ward-management/help/ward-help-host";
 import { HOW_TO_IDS } from "@/components/ward-management/help/ward-help-howto";
 import { SCREEN_HELP } from "@/components/ward-management/help/ward-help-content";
-import { HelpTasks } from "@/components/ward-management/help/ward-help-jobs";
+import { HelpHereCard, HelpTasks } from "@/components/ward-management/help/ward-help-jobs";
 import { WardHelpSheet } from "@/components/ward-management/help/ward-help-sheet";
 import { HELP_USED_STORAGE_KEY } from "@/components/ward-management/help/ward-help-usage";
 import { WardHelpUsageCard } from "@/components/ward-management/help/ward-help-usage-card";
@@ -72,7 +72,6 @@ function renderTasks() {
       role="coordinator"
       home="/bedchart"
       pathname="/bedchart/discharges"
-      screen={undefined}
       onClose={vi.fn()}
       onShowMe={vi.fn()}
       onTour={vi.fn()}
@@ -185,16 +184,13 @@ describe("Help sheet upgrades", () => {
 describe("printable guides from Help", () => {
   it("links this screen's one-page guide from the On this screen card", () => {
     render(
-      <HelpTasks
+      <HelpHereCard
         role="coordinator"
         home="/bedchart"
         pathname="/bedchart/discharges"
         screen={{ ...SCREEN_HELP.discharges, id: "discharges" }}
-        onClose={vi.fn()}
         onShowMe={vi.fn()}
-        onTour={vi.fn()}
-        onSearch={vi.fn()}
-        screenName={() => "Discharges"}
+        onOpenJob={vi.fn()}
         showMeOn
       />,
     );

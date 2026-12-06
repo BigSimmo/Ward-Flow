@@ -32,7 +32,11 @@
   border-bottom: 0;
   background:
     radial-gradient(520px 200px at 88% -30%, var(--wf-hero-glow), transparent 70%),
-    linear-gradient(180deg, var(--wf-hero-1), var(--wf-hero-2));
+    linear-gradient(
+      180deg,
+      var(--wf-hero-1),
+      light-dark(var(--wf-hero-2), color-mix(in srgb, var(--wf-hero-2) 45%, var(--wf-surface-2)))
+    );
 }
 
 /* The kit's bottom row reaches past the header's padding; this header's padding is 16px on every size. */
@@ -123,9 +127,7 @@
   background: var(--wf-on-hero-hl);
 }
 
-.close:focus-visible,
-.actGo:focus-visible,
-.quickChip:focus-visible {
+.close:focus-visible {
   outline: 2px solid var(--wf-hero-ink-2);
   outline-offset: 1px;
 }
@@ -294,100 +296,6 @@
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
 
-.actGo {
-  position: relative;
-  flex: none;
-  height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--wf-hero-ink);
-  color: var(--wf-hero-2);
-  font: 600 var(--wf-fs-14) / 1 var(--wf-font);
-  cursor: pointer;
-  transition: opacity var(--wf-m-fast) var(--wf-ease);
-}
-
-.actGo:hover {
-  opacity: 0.9;
-}
-
-/* On a phone, Show me around heads How to's list, drawn as a body card (Josh, 15 Nov 2026). */
-.actBody {
-  border-color: var(--wf-line);
-  background: var(--wf-surface);
-  box-shadow: var(--wf-e1);
-}
-
-.actBody .actTitle {
-  color: var(--wf-ink-1);
-}
-
-.actBody .actSub {
-  color: var(--wf-ink-3);
-}
-
-.actBody .actGo {
-  /* The kit's filled button: in dark the accent is a light blue that white text fails on (1.98:1). */
-  background: linear-gradient(180deg, var(--wf-pri-1), var(--wf-pri-2));
-  color: var(--wf-on-accent);
-}
-
-/* Quick jumps to How to's own lists. */
-.quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-}
-
-.quickChip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 8px 0 14px;
-  border: 1px solid var(--wf-on-hero-line);
-  border-radius: var(--wf-r-pill);
-  background: transparent;
-  color: var(--wf-hero-ink);
-  font: 500 var(--wf-fs-14) / 1 var(--wf-font);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--wf-m-fast) var(--wf-ease);
-}
-
-.quickChip:hover {
-  background: var(--wf-on-hero-fill);
-}
-
-.quickChip svg {
-  width: 16px;
-  height: 16px;
-  color: var(--wf-hero-ink-2);
-}
-
-.quickN {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
-  background: var(--wf-on-hero-hl);
-  font: 600 var(--wf-fs-12) / 22px var(--wf-mono);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-@media (pointer: coarse) {
-  .actGo::after,
-  .quickChip::after {
-    content: "";
-    position: absolute;
-    inset: -4px 0;
-  }
-}
-
 /* Computer: the slate ends in a curved lip, and the tabs sit on the light body below it. */
 .tabsWrap {
   min-height: 18px;
@@ -478,7 +386,16 @@
   .tabs.tabs > button[aria-selected="true"] {
     z-index: 1;
     background: var(--wf-surface-2);
+    /* Round 3: a thin accent on the chosen tab's top, so at night it stands apart from the slate and the pane. */
+    box-shadow: inset 0 2px 0 var(--wf-accent);
     color: var(--wf-ink-1);
+  }
+
+  /* Round 3: the top cards' shadow would spill under the tabs as a grey band when scrolled; the
+     1px border keeps their edge. */
+  .card.here,
+  .card.learn {
+    box-shadow: none;
   }
 
   /* The chosen tab's concave feet, so it flows into the body. */
@@ -706,20 +623,6 @@
   margin-top: 0;
 }
 
-/* ── How do I: the tour row ─────────────────────────────────────────────────────────────────── */
-.tour {
-  display: grid;
-  gap: 8px;
-  padding: 12px 16px;
-}
-
-.tourTop {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
 /* The tour's chapters, in walking order, a tick on each already walked: one quiet line of words
  * (Help overhaul, 9 Nov 2026, in place of a row of chips). They wrap, never scroll. */
 .tourChapters {
@@ -750,39 +653,6 @@
   color: var(--wf-ink-3);
   font-family: var(--wf-mono);
   font-variant-numeric: tabular-nums;
-}
-
-.tourLink {
-  position: relative;
-  justify-self: start;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--wf-accent-ink, var(--wf-accent));
-  font: inherit;
-  font-size: var(--wf-fs-13);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.tourLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.tourLink:focus-visible {
-  border-radius: 4px;
-  outline: 2px solid var(--wf-focus-ring);
-  outline-offset: 2px;
-}
-
-/* U50: the Tours row's two quiet links, side by side, wrapping under the title on a narrow sheet. */
-.tourLinks {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-left: auto;
 }
 
 /* The welcome cards, played again inside the row under a hairline. */
@@ -848,11 +718,13 @@
   display: flex;
   gap: 8px;
   margin: -4px -16px;
-  padding: 4px 16px 6px;
+  padding: 4px 40px 6px 16px;
   overflow-x: auto;
   overflow-y: hidden;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
-  mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+  /* One sliding row; the wide right-edge fade shows there is more to slide to (Josh, 6 Dec, D-398). */
+  mask-image: linear-gradient(90deg, black calc(100% - 44px), transparent);
 }
 
 .chips::-webkit-scrollbar {
@@ -863,6 +735,7 @@
   position: relative;
   display: inline-flex;
   flex: none;
+  scroll-snap-align: start;
   align-items: center;
   gap: 6px;
   height: var(--wf-h-sm);
@@ -901,22 +774,6 @@
 
 .chip[aria-pressed="true"] .n {
   color: inherit;
-}
-
-/* The key under the job chips: what the play mark means. */
-.playKey {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-  line-height: var(--wf-lh-12);
-}
-
-.playKey .play {
-  width: 20px;
-  height: 20px;
 }
 
 .chip svg {
@@ -2073,9 +1930,7 @@
 
 .chip:active,
 .footButton:active,
-.clear:active,
-.actGo:active,
-.quickChip:active {
+.clear:active {
   transform: scale(0.98);
 }
 
@@ -2093,9 +1948,7 @@
 
   .chip:active,
   .footButton:active,
-  .clear:active,
-  .actGo:active,
-  .quickChip:active {
+  .clear:active {
     transform: none;
   }
 }
@@ -2127,8 +1980,7 @@
     min-height: 48px;
   }
 
-  .printRow::after,
-  .tourLink::after {
+  .printRow::after {
     content: "";
     position: absolute;
     inset: 50% 0 auto;
@@ -2143,13 +1995,6 @@
   width: 14px;
   height: 14px;
   color: var(--wf-ink-3);
-}
-
-/* The tour row's chapters, progress and welcome link line up under its title, not its icon. */
-.tour > .tourChapters,
-.tour > .segments,
-.tour > .tourLink {
-  margin-left: 44px;
 }
 
 /* A topic group's heading glyph: the icon alone, in the heading's ink, no tile behind it. */
@@ -2184,4 +2029,204 @@
     position: absolute;
     inset: -12px 0;
   }
+}
+
+/* ── Streamlined landing (mock-up, Josh's audit items 31 to 38) ─────────────────────────────── */
+/* Show me around this screen as the first row of the On this screen card, under the card's head. */
+.actRow {
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border: 0;
+  border-top: 1px solid var(--wf-line);
+  border-radius: 0;
+  background: var(--wf-accent-tint);
+}
+
+.actRow .actTitle {
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+}
+
+.actRow .actSub {
+  color: var(--wf-ink-3);
+}
+
+/* Checklists, folded open inside its row. */
+.subList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--wf-surface-2);
+}
+
+.subList[hidden] {
+  display: none;
+}
+
+.subList > li + li,
+.subList > li:first-child {
+  border-top: 1px solid var(--wf-line);
+}
+
+.subList .taskHead {
+  padding-left: 16px;
+}
+
+.subIcon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--wf-accent-ink, var(--wf-accent));
+}
+
+/* The two doors at the top of How to: an accent tile, two lines and a count, like the Learn rows. */
+.doorIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--wf-r-md);
+  background: var(--wf-accent-tint);
+  color: var(--wf-accent-ink, var(--wf-accent));
+}
+
+.doorIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.doorText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.doorText b {
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-14);
+  font-weight: 600;
+}
+
+.doorText span {
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  font-weight: 400;
+}
+
+.doorCount {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--wf-accent-tint);
+  color: var(--wf-accent-ink, var(--wf-accent));
+  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
+}
+
+/* Jobs heading: the legend for the play mark sits at its right edge, in place of a caption line. */
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.legend .play {
+  width: 18px;
+  height: 18px;
+}
+
+/* Practise a placement: a plain row of the Learn BedChart card (same divider, padding and height). */
+.learn > [data-testid="ward-help-practice"] {
+  align-content: center;
+  min-height: 56px;
+  padding: 10px 12px 10px 16px;
+  border: 0;
+  border-top: 1px solid var(--wf-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.learn .tourIcon,
+.learn [data-testid="ward-help-practice"] > div > span:first-child {
+  background: var(--wf-accent-tint);
+  box-shadow: none;
+  color: var(--wf-accent-ink, var(--wf-accent));
+}
+
+/* Learn BedChart: one card of rows that all read the same (icon, two lines, one quiet button). */
+.learn {
+  overflow: hidden;
+}
+
+.learn > * + * {
+  border-top: 1px solid var(--wf-line);
+}
+
+.learnGroup {
+  display: grid;
+}
+
+.learnRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 10px 12px 10px 16px;
+}
+
+.learnGroup > .learnRow + .tourChapters,
+.learnGroup > .tourChapters + .segments {
+  margin-top: 0;
+}
+
+.learnChapters {
+  margin: -2px 16px 10px 60px;
+}
+
+.learnGroup > .learnRow:nth-of-type(2),
+.learnGroup > .learnChapters + .segments + .learnRow,
+.learnGroup > .learnChapters + .learnRow {
+  border-top: 1px solid var(--wf-line);
+}
+
+/* The "vs" pill sits wholly inside the lower cell with 8px clear above (the divider) and below (the
+   term), instead of straddling the divider line (item 37). */
+@media (max-width: 640px) {
+  .pairCell + .pairCell {
+    padding-top: 34px;
+  }
+
+  .pairCell > .vs {
+    top: 8px;
+    left: 14px;
+    transform: none;
+  }
+}
+
+/* The body is a column that may shrink its children; the screen card and the tabs keep their height. */
+.here {
+  flex: none;
+}
+
+/* In the body's grid an overflow-hidden card could shrink to its border; clip keeps its full height. */
+.here,
+.learn {
+  overflow: clip;
+  min-height: min-content;
+}
+
+/* The body's one column may not grow past the sheet because the tab row scrolls (phone). */
+.body.body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.taskHead:has(.doorIcon) {
+  padding-block: 8px;
 }

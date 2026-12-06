@@ -5,10 +5,15 @@
   z-index: var(--z-modal, 100);
 }
 
+/* Round 3: at night the lit control needs a deeper dim than the kit's modal scrim (0.56) to stand out. */
+.layer {
+  --wf-tour-dim: var(--wf-scrim-tour);
+}
+
 .dim {
   position: fixed;
   inset: 0;
-  background: var(--wf-scrim-strong);
+  background: var(--wf-tour-dim);
   /* By day twice the strong scrim, so the lit control stands out from the page. At night the dark
      scrim is already deep, so it is drawn once (light-dark follows the theme's color-scheme). */
   box-shadow: inset 0 0 0 200vmax light-dark(var(--wf-scrim-strong), transparent);
@@ -20,7 +25,7 @@
   position: fixed;
   border-radius: var(--wf-r-md);
   box-shadow:
-    0 0 0 200vmax var(--wf-scrim-strong),
+    0 0 0 200vmax var(--wf-tour-dim),
     0 0 0 200vmax light-dark(var(--wf-scrim-strong), transparent);
   pointer-events: none;
   /* H-0376/H-0890: placed by transform from the corner, not top and left, so the spotlight finding
@@ -639,5 +644,16 @@
 @media print {
   .layer {
     display: none;
+  }
+}
+
+/* Item 38: on a phone in dark the lit control's edge is the kit's focus-ring colour, 3px, with a soft
+   glow of the same colour so it stands out from the dimmed page (the day ring is unchanged). */
+@media (max-width: 46.4375rem) {
+  .spot::before {
+    border-width: 3px;
+    box-shadow:
+      0 0 0 2px var(--wf-overlay),
+      0 0 14px 3px light-dark(transparent, color-mix(in srgb, var(--wf-focus-ring) 65%, transparent));
   }
 }

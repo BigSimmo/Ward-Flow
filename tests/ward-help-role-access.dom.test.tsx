@@ -88,8 +88,9 @@ describe("Help offers each login only what it can use", () => {
       const { unmount } = render(
         <WardHelpSheet view="tasks" showMeOn onView={vi.fn()} onClose={vi.fn()} onTour={vi.fn()} onShowMe={vi.fn()} />,
       );
-      const more = screen.queryByRole("button", { name: /^Show \d+ more/ });
-      if (more) fireEvent.click(more);
+      // The landing shows the top jobs; "Your jobs" opens the whole desk list.
+      const jump = screen.queryByTestId("ward-help-jump-jobs");
+      if (jump?.getAttribute("aria-expanded") === "false") fireEvent.click(jump);
       const listed = screen
         .getAllByTestId(/^ward-help-task-answer-/)
         .map((row) => row.dataset.testid?.replace("ward-help-task-answer-", ""));

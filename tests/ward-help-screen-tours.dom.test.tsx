@@ -37,7 +37,7 @@ vi.mock("@/components/wf", async (importOriginal) => ({
 import { SCREEN_HELP } from "@/components/ward-management/help/ward-help-content";
 import { askHelp, closestHowTos, HOW_TOS, showMeSteps } from "@/components/ward-management/help/ward-help-howto";
 import { HelpAroundRow } from "@/components/ward-management/help/ward-help-jobs";
-import { SCREEN_TOURS } from "@/components/ward-management/help/ward-help-screen-tours";
+import { AROUND_CAP, capAroundSteps, SCREEN_TOURS } from "@/components/ward-management/help/ward-help-screen-tours";
 import { tasksForDesk } from "@/components/ward-management/help/ward-help-task-list";
 
 afterEach(() => {
@@ -167,7 +167,11 @@ describe("Show me around: in Help's slate top", () => {
     expect(tile.textContent).toMatch(/Show me around this screen/);
     // Josh's fifth notes (8 Nov 2026): Nearest ready beds is a phone-only step now.
     const walk = HOW_TOS.find((each) => each.id === "around-capacity");
-    expect(tile.textContent).toContain(`${showMeSteps(walk, "desk", "coordinator").length} steps`);
+    // Walk rounds are capped to their essential steps (7); the rest stays behind "Show the rest".
+    const all = showMeSteps(walk, "desk", "coordinator");
+    expect(all.length).toBeGreaterThan(AROUND_CAP + 1);
+    expect(tile.textContent).toContain(`${capAroundSteps(walk, all).length} steps`);
+    expect(tile.textContent).toContain(`${AROUND_CAP} steps`);
     fireEvent.click(within(tile).getByRole("button", { name: /^Start/ }));
     expect(onShowMe).toHaveBeenCalledWith("around-capacity");
   });

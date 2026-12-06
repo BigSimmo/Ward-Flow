@@ -36,7 +36,7 @@ vi.mock("@/components/wf", async (importOriginal) => ({
 }));
 
 import { HOW_TO_IDS, HOW_TO_TOPICS, HOW_TOS, showMeSteps } from "@/components/ward-management/help/ward-help-howto";
-import { HelpTasks } from "@/components/ward-management/help/ward-help-jobs";
+import { HelpHereCard, HelpTasks } from "@/components/ward-management/help/ward-help-jobs";
 import { SCREEN_HELP } from "@/components/ward-management/help/ward-help-content";
 import { WardHelpSheet } from "@/components/ward-management/help/ward-help-sheet";
 import { tasksForDesk } from "@/components/ward-management/help/ward-help-task-list";
@@ -58,7 +58,6 @@ function renderTasks(props: Partial<Parameters<typeof HelpTasks>[0]> = {}) {
       role="coordinator"
       home="/bedchart"
       pathname={route.pathname}
-      screen={route.pathname === "/bedchart/handover" ? HANDOVER : undefined}
       onClose={vi.fn()}
       onShowMe={vi.fn()}
       onTour={vi.fn()}
@@ -68,9 +67,9 @@ function renderTasks(props: Partial<Parameters<typeof HelpTasks>[0]> = {}) {
       {...props}
     />,
   );
-  // The list shows its first jobs, then "Show n more".
-  const more = screen.queryByRole("button", { name: /^Show \d+ more/ });
-  if (more) fireEvent.click(more);
+  // The landing shows the top jobs; "Your jobs" opens the whole desk list, grouped by topic.
+  const jump = screen.queryByTestId("ward-help-jump-jobs");
+  if (jump?.getAttribute("aria-expanded") === "false") fireEvent.click(jump);
   return view;
 }
 
@@ -117,13 +116,25 @@ describe("How do I… task list", () => {
     expect(screen.queryByTestId("ward-help-task-answer-pull-bed")).toBeNull();
   });
 
-  it("puts this screen's jobs first, as Show me tiles under On this screen", () => {
+  it("puts this screen's jobs first under On this screen; a title opens its steps, never the walk (item 29)", () => {
     const onShowMe = vi.fn();
-    renderTasks({ onShowMe });
+    const onOpenJob = vi.fn();
+    render(
+      <HelpHereCard
+        role="coordinator"
+        home="/bedchart"
+        pathname={route.pathname}
+        screen={HANDOVER}
+        showMeOn
+        onShowMe={onShowMe}
+        onOpenJob={onOpenJob}
+      />,
+    );
     const here = within(screen.getByTestId("ward-help-tasks-here"));
     expect(here.getByText(/On this screen:/)).toBeTruthy();
     fireEvent.click(here.getByRole("button", { name: /Hand over to the next shift/ }));
-    expect(onShowMe).toHaveBeenCalledWith("sign-off-handover");
+    expect(onOpenJob).toHaveBeenCalledWith("sign-off-handover");
+    expect(onShowMe).not.toHaveBeenCalledWith("sign-off-handover");
   });
 
   it("lists answers opened recently, newest first, and reopens one in place (9 Nov 2026)", async () => {
@@ -148,7 +159,7 @@ describe("How do I… task list", () => {
 
   it("draws no On this screen card on a page Help has nothing for", () => {
     route.pathname = "/bedchart/somewhere-else";
-    renderTasks({ pathname: route.pathname, screen: undefined });
+    renderTasks({ pathname: route.pathname });
     expect(screen.queryByTestId("ward-help-tasks-here")).toBeNull();
     expect(screen.getByTestId("ward-help-tour-row")).toBeTruthy();
   });
@@ -198,7 +209,7 @@ describe("How do I… task list", () => {
 
   it("keeps Go to another Settings tab while Help is open on Settings", () => {
     route.pathname = "/bedchart/settings";
-    renderTasks({ openTask: "theme", showMeOn: false, screen: undefined });
+    renderTasks({ openTask: "theme", showMeOn: false });
     const row = screen.getByTestId("ward-help-task-answer-theme");
     expect(within(row).getByTestId("ward-help-task-go").getAttribute("href")).toBe("/bedchart/settings#display");
   });
@@ -217,7 +228,7 @@ describe("How do I… task list", () => {
   });
 
   it("does not list a task on a screen this desk cannot open, and answers it another way", () => {
-    renderTasks({ role: "executive", home: "/bedchart/statistics", screen: undefined });
+    renderTasks({ role: "executive", home: "/bedchart/statistics" });
     expect(screen.queryByTestId("ward-help-task-answer-downtime")).toBeNull();
     const row = screen.getByTestId("ward-help-task-answer-downtime-paper");
     open(row, /./);
@@ -234,15 +245,33 @@ describe("How do I… task list", () => {
     expect(window.localStorage.getItem(HELP_USED_STORAGE_KEY)).toBe("pull-bed:3");
   });
 
-  it("reveals a Read how tile's task even when a topic chip hides it", () => {
-    renderTasks({ showMeOn: false });
-    const chips = within(screen.getByRole("group", { name: "Show jobs about" }));
-    fireEvent.click(chips.getByRole("button", { name: /Transport/ }));
-    const tile = within(screen.getByTestId("ward-help-tasks-here")).getAllByRole("button")[0];
-    const id = HOW_TOS.find((howTo) => tile.textContent?.startsWith(howTo.title))?.id;
-    fireEvent.click(tile);
-    const row = screen.getByTestId(`ward-help-task-answer-${id}`);
-    expect(row.querySelector("[aria-expanded]")?.getAttribute("aria-expanded")).toBe("true");
+  it("reveals an On this screen tile's task even when a topic chip hides it, and again on a second tap", () => {
+    sheet({ showMeOn: false });
+    fireEvent.click(screen.getByTestId("ward-help-jump-jobs"));
+    const chips = screen.getByRole("group", { name: "Show jobs about" });
+    const transport = within(chips).getByRole("button", { name: /Transport/ });
+    fireEvent.click(transport);
+    expect(transport.getAttribute("aria-pressed")).toBe("true");
+    const tiles = within(screen.getByTestId("ward-help-tasks-here")).getAllByRole("button");
+    const tile = tiles.find((each) => {
+      const job = HOW_TOS.find((howTo) => each.textContent?.startsWith(howTo.title));
+      return job && job.topic !== "Transport";
+    });
+    expect(tile, "a tile whose job is not Transport").toBeTruthy();
+    const id = HOW_TOS.find((howTo) => tile!.textContent?.startsWith(howTo.title))!.id;
+    const head = () => screen.getByTestId(`ward-help-task-answer-${id}`).querySelector("[aria-expanded]")!;
+    fireEvent.click(tile!);
+    expect(head().getAttribute("aria-expanded")).toBe("true");
+    expect(
+      within(screen.getByRole("group", { name: "Show jobs about" }))
+        .getByRole("button", { name: /Transport/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+    // Collapse, then tap the same tile again: it opens once more.
+    fireEvent.click(head());
+    expect(head().getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(tile!);
+    expect(head().getAttribute("aria-expanded")).toBe("true");
   });
 
   it("reads as answers only, with no Show me, when Show me is off", () => {
@@ -268,6 +297,21 @@ function sheet(props: Partial<Parameters<typeof WardHelpSheet>[0]> = {}) {
 }
 
 describe("How do I… in the Help sheet", () => {
+  it("lists each job once: On this screen's tiles stay out of Most useful jobs, and show a chevron, not the play mark (D-399)", () => {
+    sheet();
+    const here = screen.getByTestId("ward-help-tasks-here");
+    const tiles = within(here)
+      .getAllByRole("button")
+      .filter((button) => button.className.includes("tile"));
+    expect(tiles.length).toBeGreaterThan(0);
+    for (const tile of tiles) {
+      expect(tile.textContent).not.toContain("Show me available");
+      const id = HOW_TOS.find((howTo) => tile.textContent?.startsWith(howTo.title))?.id;
+      expect(id).toBeTruthy();
+      expect(screen.queryByTestId(`ward-help-task-answer-${id}`)).toBeNull();
+    }
+  });
+
   it("is the first of four tabs and opens a task handed back from Show me", () => {
     sheet({ task: "sign-off-handover" });
     const tabs = within(screen.getByRole("tablist", { name: "Help sections" })).getAllByRole("tab");
@@ -305,8 +349,8 @@ describe("How do I… in the Help sheet", () => {
     const sheetEl = screen.getByTestId("ward-help-sheet");
     expect(sheetEl.textContent).toContain("Bed coordinator");
     expect(sheetEl.textContent).toMatch(/Helpon Handover/);
-    expect(screen.getByTestId("ward-help-jump-checklists").textContent).toMatch(/Checklists\s*5/);
-    expect(screen.getByTestId("ward-help-jump-jobs").textContent).toMatch(/Your jobs\s*\d+/);
+    expect(screen.getByTestId("ward-help-jump-checklists").textContent).toMatch(/Checklists.*5$/);
+    expect(screen.getByTestId("ward-help-jump-jobs").textContent).toMatch(/Your jobs.*\d+$/);
   });
 
   it("puts the jumps, Show me around and the tabs aside while searching", () => {

@@ -295,7 +295,7 @@ export const LATE_JOBS: readonly HowTo[] = [
       },
     ],
   },
-  // D-397: clinical wording, Josh to confirm at review
+  // D-397/D-398: clinical wording, approved by Josh 6 Dec 2026
   {
     id: "mha-times",
     topic: "Handover and reports",

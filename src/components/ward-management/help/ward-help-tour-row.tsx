@@ -4,7 +4,9 @@ import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { Check, Compass } from "lucide-react";
+import { Check, Compass, Sparkles } from "lucide-react";
+
+import { Button } from "@/components/wf";
 
 import { readTourStep, type WardTourRole } from "./ward-help-store";
 import { tourChapters, useTourDevice } from "./ward-tour-device";
@@ -40,38 +42,28 @@ export function TourRow({ role, onTour }: { role: WardTourRole; onTour: () => vo
   }, [welcome]);
   const minutes = Math.max(1, Math.round(((total - at) * (device === "phone" ? 12 : 15)) / 60));
   return (
-    <div className={`${s.card} ${s.tour}`} data-testid="ward-help-tour-row">
-      <div className={s.tourTop}>
+    <div className={s.learnGroup} data-testid="ward-help-tour-row">
+      <div className={s.learnRow}>
         <span className={s.tourIcon} aria-hidden="true">
           <Compass aria-hidden="true" strokeWidth={1.75} />
         </span>
         <div className={s.tourText}>
-          <b>Tours</b>
+          <b>Desk tour</b>
           <span>
             Your desk: {at > 0 ? `stopped at ${at + 1} of ${total}` : `${total} short steps`} · about {minutes} min
           </span>
         </div>
         {/* Audit three #2 (Josh, 28 Nov 2026): Help has one filled Start, Show me around this screen
-            (D-248). U50 (30 Nov 2026): the desk tour and the welcome cards start from one Tours row,
-            two quiet links side by side, in place of a second start further down. */}
-        <span className={s.tourLinks}>
-          <button type="button" className={s.tourLink} onClick={onTour} data-testid="ward-help-view-tour">
-            {at > 0 ? "Resume desk tour" : "Desk tour"}
-          </button>
-          {welcome ? null : (
-            <button
-              ref={linkRef}
-              type="button"
-              className={s.tourLink}
-              onClick={() => setWelcome(true)}
-              data-testid="ward-help-tour-welcome"
-            >
-              Welcome tour
-            </button>
-          )}
-        </span>
+            (D-248). The Learn BedChart card's rows each end in one quiet button. */}
+        <Button size="sm" onClick={onTour} data-testid="ward-help-view-tour">
+          {at > 0 ? "Resume" : "Start"}
+        </Button>
       </div>
-      <ol className={s.tourChapters} aria-label="Chapters" data-testid="ward-help-tour-chapters">
+      <ol
+        className={`${s.tourChapters} ${s.learnChapters}`}
+        aria-label="Chapters"
+        data-testid="ward-help-tour-chapters"
+      >
         {chapters.map((span) => {
           const done = span.start + span.count <= at;
           return (
@@ -95,6 +87,20 @@ export function TourRow({ role, onTour }: { role: WardTourRole; onTour: () => vo
           <i style={{ width: `${Math.round((at / Math.max(1, total)) * 100)}%` }} />
         </span>
       ) : null}
+      <div className={s.learnRow}>
+        <span className={s.tourIcon} aria-hidden="true">
+          <Sparkles aria-hidden="true" strokeWidth={1.75} />
+        </span>
+        <div className={s.tourText}>
+          <b>Welcome tour</b>
+          <span>The first-run cards, again</span>
+        </div>
+        {welcome ? null : (
+          <Button ref={linkRef} size="sm" onClick={() => setWelcome(true)} data-testid="ward-help-tour-welcome">
+            Replay
+          </Button>
+        )}
+      </div>
       {welcome ? (
         <div className={s.tourWelcome}>
           <WardTourWelcome inline onStart={onTour} onClose={() => setWelcome(false)} />
