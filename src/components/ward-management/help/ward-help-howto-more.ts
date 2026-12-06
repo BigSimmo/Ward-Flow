@@ -729,7 +729,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Record that a patient is clinically ready",
     keywords: "clinically ready since ready for discharge delayed bed days record ready update clear",
     answer:
-      "Open the bed on the ward board. Enter Clinically ready since, choose Why not gone, then press Record ready. It reads Update once saved; Clear removes the date and reason.",
+      "Open the bed. On the Leaving tab, first pick a delay reason under Why are they not leaving?; Why not gone then shows it. Enter Clinically ready since and press Record ready, which stays off until a reason is set. It reads Update once saved; Clear removes the date.",
     desks: ["ward", "coordinator"],
     acts: ["SET_CLINICALLY_READY"],
     go: ["wards", "home"],
@@ -742,7 +742,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: [tid("ward-board-ready-since"), tid("ward-board-ready-form"), ...BED_PANEL],
         title: "Clinically ready since",
-        body: "Enter the date as DD/MM/YYYY, then choose Why not gone.",
+        body: "Pick the delay reason under Why are they not leaving? first; Why not gone shows it. Then enter the date as DD/MM/YYYY.",
       },
       {
         target: [tid("ward-board-ready-record"), tid("ward-board-ready-clear")],
