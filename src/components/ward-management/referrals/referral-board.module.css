@@ -2015,6 +2015,11 @@ section:first-child > .keysGroup {
     border-top: 1px solid var(--wf-line);
   }
 
+  /* D15: with no fourth cell the last one spans the row, so the grid stays even. */
+  .strip > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   .strip dd.stripSub {
     display: none;
   }

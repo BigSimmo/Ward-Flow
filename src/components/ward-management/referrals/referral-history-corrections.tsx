@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type Dispatch } from "react";
+import { useEffect, useId, useRef, useState, type Dispatch } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
@@ -53,6 +53,14 @@ export function ReferralHistoryAndCorrections({
     routeSentKind(routeRole, referral.source) &&
     referralSentByDesk(referral, access, wardPlaceLookup(flow?.units ?? []));
   const [note, setNote] = useState("");
+  // D15 (friction challenge): until a correction exists the block is one small "Add correction" link.
+  const [composing, setComposing] = useState(false);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const hasCorrections = referral.corrections !== undefined && referral.corrections.length > 0;
+  const collapsed = !hasCorrections && !composing;
+  useEffect(() => {
+    if (composing) noteRef.current?.focus();
+  }, [composing]);
   const save = useWardFormSave(`referral-correction:${referral.id}`);
   const saving = save.pending;
   const failure = save.error;
@@ -86,75 +94,91 @@ export function ReferralHistoryAndCorrections({
         </div>
       </div>
 
-      <div className={styles.correctionsCard}>
-        <h3 className={styles.historySectionHeading}>Corrections</h3>
-        {referral.corrections === undefined || referral.corrections.length === 0 ? (
-          <p data-testid="ward-referral-corrections-empty" className={styles.correctionsEmpty}>
-            No corrections have been added.
-          </p>
-        ) : (
-          <ul data-testid="ward-referral-corrections-list" className={styles.correctionsList}>
-            {referral.corrections.map((correction, index) => (
-              // Index key: corrections are append-only and never reordered or removed (see the type's
-              // own doc comment), so position is a stable identity for this read-only list.
-              <li key={index} className={styles.correctionItem}>
-                <p className={styles.correctionNoteText}>{correction.note}</p>
-                <p className={styles.correctionMetaText}>
-                  {/* Corrections are append-only over the referral's whole life, so one added days
+      {collapsed ? (
+        sent ? (
+          <div className={styles.correctionsLinkRow}>
+            <button
+              type="button"
+              className={styles.correctionsLink}
+              data-testid="ward-referral-add-correction-open"
+              onClick={() => setComposing(true)}
+            >
+              Add correction
+            </button>
+          </div>
+        ) : null
+      ) : (
+        <div className={styles.correctionsCard}>
+          <h3 className={styles.historySectionHeading}>Corrections</h3>
+          {referral.corrections === undefined || referral.corrections.length === 0 ? (
+            <p data-testid="ward-referral-corrections-empty" className={styles.correctionsEmpty}>
+              No corrections have been added.
+            </p>
+          ) : (
+            <ul data-testid="ward-referral-corrections-list" className={styles.correctionsList}>
+              {referral.corrections.map((correction, index) => (
+                // Index key: corrections are append-only and never reordered or removed (see the type's
+                // own doc comment), so position is a stable identity for this read-only list.
+                <li key={index} className={styles.correctionItem}>
+                  <p className={styles.correctionNoteText}>{correction.note}</p>
+                  <p className={styles.correctionMetaText}>
+                    {/* Corrections are append-only over the referral's whole life, so one added days
                       ago must say which day, not just the bare clock face — the same reason
                       ward-instant-display.test.ts moved history surfaces onto this helper. */}
-                  {WARD_FLOW_ROLE_LABELS[correction.by]} at {formatInstantWithDay(correction.at, now)}
+                    {WARD_FLOW_ROLE_LABELS[correction.by]} at {formatInstantWithDay(correction.at, now)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {sent ? (
+            <div className={styles.correctionControlsWrap} data-testid="ward-referral-correction-controls">
+              <label className={styles.fieldLegend} htmlFor={noteId}>
+                Add a correction note
+              </label>
+              <textarea
+                ref={noteRef}
+                id={noteId}
+                data-testid="ward-referral-correction-note"
+                className={styles.correctionNote}
+                value={note}
+                maxLength={REFERRAL_CORRECTION_NOTE_MAX_CHARACTERS}
+                placeholder="Clinical addendum or update"
+                onChange={(event) => setNote(event.target.value)}
+                rows={2}
+                data-gramm="false"
+                data-enable-grammarly="false"
+                spellCheck={false}
+                autoComplete="off"
+              />
+              <div className={styles.correctionActionRow}>
+                <button
+                  type="button"
+                  className={styles.addCorrectionBtn}
+                  data-testid="ward-referral-add-correction"
+                  aria-disabled={trimmedNote.length === 0 || saving ? "true" : undefined}
+                  aria-describedby={trimmedNote.length === 0 ? `${noteId}-ward-referral-correction-blocked` : undefined}
+                  title={trimmedNote.length === 0 ? "Write a note before adding a correction." : undefined}
+                  onClick={trimmedNote.length === 0 || saving ? ignoreUnavailableActivation : handleAddCorrection}
+                >
+                  Add a correction
+                </button>
+                <span className={styles.correctionDisclaimer}>The history sent is never changed.</span>
+              </div>
+              {failure ? (
+                <p className={styles.rejection} role="alert" data-testid="ward-referral-correction-failure">
+                  {failure}
                 </p>
-              </li>
-            ))}
-          </ul>
-        )}
-        {sent ? (
-          <div className={styles.correctionControlsWrap} data-testid="ward-referral-correction-controls">
-            <label className={styles.fieldLegend} htmlFor={noteId}>
-              Add a correction note
-            </label>
-            <textarea
-              id={noteId}
-              data-testid="ward-referral-correction-note"
-              className={styles.correctionNote}
-              value={note}
-              maxLength={REFERRAL_CORRECTION_NOTE_MAX_CHARACTERS}
-              placeholder="Clinical addendum or update"
-              onChange={(event) => setNote(event.target.value)}
-              rows={2}
-              data-gramm="false"
-              data-enable-grammarly="false"
-              spellCheck={false}
-              autoComplete="off"
-            />
-            <div className={styles.correctionActionRow}>
-              <button
-                type="button"
-                className={styles.addCorrectionBtn}
-                data-testid="ward-referral-add-correction"
-                aria-disabled={trimmedNote.length === 0 || saving ? "true" : undefined}
-                aria-describedby={trimmedNote.length === 0 ? `${noteId}-ward-referral-correction-blocked` : undefined}
-                title={trimmedNote.length === 0 ? "Write a note before adding a correction." : undefined}
-                onClick={trimmedNote.length === 0 || saving ? ignoreUnavailableActivation : handleAddCorrection}
-              >
-                Add a correction
-              </button>
-              <span className={styles.correctionDisclaimer}>The history sent is never changed.</span>
+              ) : null}
+              {trimmedNote.length === 0 ? (
+                <span id={`${noteId}-ward-referral-correction-blocked`} className="sr-only">
+                  Write a note before adding a correction.
+                </span>
+              ) : null}
             </div>
-            {failure ? (
-              <p className={styles.rejection} role="alert" data-testid="ward-referral-correction-failure">
-                {failure}
-              </p>
-            ) : null}
-            {trimmedNote.length === 0 ? (
-              <span id={`${noteId}-ward-referral-correction-blocked`} className="sr-only">
-                Write a note before adding a correction.
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      )}
     </section>
   );
 }

@@ -148,6 +148,9 @@ describe("URE-05: correction note", () => {
         </Shared>
       </WardFlowProvider>,
     );
+    // D15: until a correction exists the block is one "Add correction" link; it opens the note.
+    const openCorrection = screen.queryByTestId("ward-referral-add-correction-open");
+    if (openCorrection) fireEvent.click(openCorrection);
     const note = screen.getByTestId("ward-referral-correction-note") as HTMLTextAreaElement;
     fireEvent.change(note, { target: { value: "Synthetic correction." } });
     await act(async () => fireEvent.click(screen.getByTestId("ward-referral-add-correction")));
@@ -168,6 +171,9 @@ describe("URE-05: correction note", () => {
         </Shared>
       </WardFlowProvider>,
     );
+    // D15: until a correction exists the block is one "Add correction" link; it opens the note.
+    const openCorrection = screen.queryByTestId("ward-referral-add-correction-open");
+    if (openCorrection) fireEvent.click(openCorrection);
     const note = screen.getByTestId("ward-referral-correction-note") as HTMLTextAreaElement;
     fireEvent.change(note, { target: { value: "Synthetic correction." } });
     await act(async () => fireEvent.click(screen.getByTestId("ward-referral-add-correction")));
@@ -188,6 +194,9 @@ describe("URE-05: correction note", () => {
         </Shared>
       </WardFlowProvider>,
     );
+    // D15: until a correction exists the block is one "Add correction" link; it opens the note.
+    const openCorrection = screen.queryByTestId("ward-referral-add-correction-open");
+    if (openCorrection) fireEvent.click(openCorrection);
     const note = screen.getByTestId("ward-referral-correction-note") as HTMLTextAreaElement;
     fireEvent.change(note, { target: { value: "Synthetic correction." } });
     fireEvent.click(screen.getByTestId("ward-referral-add-correction"));

@@ -87,6 +87,9 @@ describe("submitted draft content ownership", () => {
       confirmation: later.promise,
     }));
     wrap(<ReferralHistoryAndCorrections referral={referral} now={NOW_ANCHOR} />, dispatch);
+    // D15: until a correction exists the block is one "Add correction" link; it opens the note.
+    const openCorrection = screen.queryByTestId("ward-referral-add-correction-open");
+    if (openCorrection) fireEvent.click(openCorrection);
     const note = screen.getByTestId("ward-referral-correction-note");
     fireEvent.change(note, { target: { value: "Synthetic submitted correction" } });
     fireEvent.click(screen.getByTestId("ward-referral-add-correction"));
