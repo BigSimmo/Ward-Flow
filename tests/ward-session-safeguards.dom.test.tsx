@@ -11,6 +11,13 @@ import { resetWardAccessStoreForTests } from "@/components/ward-management/shell
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import {
+  clearSessionDrafts,
+  draftSessionVersion,
+  readSessionDraft,
+  sessionDraftKey,
+  writeSessionDraft,
+} from "@/components/ward-management/ward-session-drafts";
 
 const IDLE_MS = CLINICAL_VALUES.idleLock.value * 60_000;
 
@@ -30,6 +37,21 @@ afterEach(() => {
   resetWardAccessStoreForTests();
   setWardFeatureFlagOnDevice("role-access", null);
   vi.useRealTimers();
+});
+
+// P37 (D-338 item 5): a note typed before the screen locks is still there after the lock and unlock.
+it("keeps a typed draft through the idle lock and unlock (P37)", () => {
+  setWardFeatureFlagOnDevice("role-access", false);
+  clearSessionDrafts();
+  const key = sessionDraftKey("standard", "note", "subject");
+  expect(writeSessionDraft(key, "typed words", draftSessionVersion())).toBe(true);
+  render(<WardIdleLock />);
+  act(() => vi.advanceTimersByTime(IDLE_MS + 1_000));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(readSessionDraft(key)).toBe("typed words");
+  fireEvent.click(screen.getByTestId("ward-idle-unlock"));
+  expect(readSessionDraft(key)).toBe("typed words");
+  clearSessionDrafts();
 });
 
 it("covers the screen after the idle time even with role access switched off (review item 8)", () => {
