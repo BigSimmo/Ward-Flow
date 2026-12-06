@@ -387,6 +387,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-386](#d-386-settings-keeps-todays-header-with-a-section-list-beside-the-content-5-december-2026)                                                                      | Settings: today's header, a section list, full content                                                        | Active                                           |
 | [D-391](#d-391-final-cross-check-rulings-sighted-by-one-why-not-leaving-list-act-now-first-job-monitor-5-december-2026)                                                  | Final cross-check: Sighted by, one list, Act now, monitor                                                     | Active                                           |
 | [D-392](#d-392-last-audit-mock-ups-approved-sighted-by-one-why-not-leaving-list-home-and-alerts-tidy-ups-6-december-2026)                                                | Last audit mock-ups: Sighted by, one list, tidy-ups                                                           | Active                                           |
+| [D-393](#d-393-homes-phone-size-limit-may-rise-51-kb-for-the-last-audit-mock-ups-6-december-2026)                                                                        | Home phone limit +5.1 KB for the last mock-ups                                                                | Active                                           |
 
 ---
 
@@ -3883,4 +3884,10 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** (1) Mock-up groups 1 to 7 are approved and built: H-31 Record sighted; A2 one picker; C13-6 review date on Discharges rows; P16, P17, P19, P22 and P25 on Referrals and Alerts; P32 to P35, P38 and P39 on Home, the rail and Alerts. (2) Only the sending ED or ward and the transport officer may record a sighting (`RECORD_ORDER_SIGHTED`). This is role-level; the engine has no desk scope for it. (3) An uploaded order still passes before anyone sights it, and reads "Uploaded, not sighted" until the paperwork table is signed (D-209 item 10). (4) The one list merges four words: Awaiting accommodation into Accommodation / Housing, both family wordings into Social / Family, and community team into receiving service. (5) "Awaiting ward round" and "Awaiting legal or Mental Health Act process" join the one list as stay hold-ups. (6) Phone toasts sit under the header.
 - **Limits:** synthetic data only. Stored values keep their shape, so no migration is needed. The Discharges "waiting on" field on a bed release is unchanged and already read-only on screen.
 
-The next free number is D-393.
+## D-393. Home's phone size limit may rise 5.1 KB for the last audit mock-ups (6 December 2026)
+
+- **Date:** 6 December 2026, 2:30 pm AWST (06:30 UTC). **Decided by:** Josh, on a decision card in the thread "Find every audit item still unbuilt" (recommended option, "Yes, raise to 638.6 KB").
+- **What:** `/bedchart` (Home) goes from 633.5 to 638.6 KB in `script-budget.json` for PR 1801: the approved shared alert list and linked groups, the Seen tick, the urgent-flag line and the K9 Act now row. The raise is 5.1 KB, just over the 5 KB a PR may take without asking; the dead code found was removed first.
+- **Limits:** this raise only. The 5 KB rule stands for every other screen and later PRs.
+
+The next free number is D-394.
