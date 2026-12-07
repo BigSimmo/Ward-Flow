@@ -1752,7 +1752,7 @@
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
         "line": 1,
-        "sha256": "2d4eb7f6d6b36933c9f61c2e3ee2907db98f1de1015646e4392526303ee1f51f"
+        "sha256": "f392a355e36eecd66bce7c7ec1372bf4f886453cb6c2321465c968bb5b5c42a1"
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-sheets.tsx",
@@ -1851,8 +1851,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
-        "line": 59,
-        "sha256": "56eecb3e49343f97ac4f31ce066f1fec368cc8fc08d8b6ad3ce945aeed7eb563"
+        "line": 60,
+        "sha256": "b7e447522d2901d07d4ea92c08c6e0e5d669808b0a9fcc0a18f45aa884ebd033"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -1862,7 +1862,7 @@
       {
         "path": "src/components/ward-management/ward-flow-reducer.ts",
         "line": 1231,
-        "sha256": "ea2913d422f7586063af3a711601d44f27796274f1a6f4e58e1c48de24e69024"
+        "sha256": "d4806786bde8e041e6e22010ebf0b70ed649a6e4218df8825dd76cde02b152e9"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -1877,7 +1877,7 @@
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
         "line": 490,
-        "sha256": "3f62bebae846c62a21c11a4c71fbea92125a667c7fc38dbc03ecbec1b03afdaf"
+        "sha256": "1e8c6eaec531e8d009a8ad70df4cdf2e3c1cbfe989f315a3bcf029facf52597f"
       },
       {
         "path": "src/components/ward-management/ward-flow-transport-events.ts",

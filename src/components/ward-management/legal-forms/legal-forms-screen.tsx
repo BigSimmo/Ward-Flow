@@ -6,7 +6,8 @@ import { useWardRaise } from "../ward-flow-raise";
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { isStayStandIn, stayPickerLabel, stayStandInMovements } from "./stay-stand-in";
+import { stayPickerLabel } from "./stay-stand-in";
+import { isStayStandIn, stayStandInMovements } from "@/components/ward-management/ward-stay-form-movement";
 import { useLegalFormsCopy } from "./use-legal-forms-copy";
 import { BookOpen, ClipboardCopy, ClipboardList, Copy, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
@@ -262,8 +263,9 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const openMovements = movements.filter(isOpen);
   // WT-03 (Josh, 26 Oct 2026): a person admitted on a form stays here, and the ward records the next one.
   const admitted = admittedOnAForm(movements, admissions);
-  // MOCK-UP CARE-3: inpatients with no journey are listed through synthetic stand-in movements.
-  const stayStandIns = stayStandInMovements(admissions, [...movements.filter(isOpen), ...admitted], patients);
+  // CARE-3: a person on a ward with no journey is listed through their stay's stand-in Movement; the
+  // first form saved for it makes that Movement real (`ward-stay-form-movement.ts`).
+  const stayStandIns = stayStandInMovements({ admissions, movements, patients, referrals, units });
   const recordable =
     routeRole === "ed"
       ? openMovements

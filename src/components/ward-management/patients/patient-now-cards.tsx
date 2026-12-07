@@ -22,7 +22,7 @@ import { formTimeLeft } from "@/components/ward-management/legal-forms/legal-for
 import { clockOn } from "./patient-now-records";
 import { patientLegalNow, type PatientLegalNow } from "./patient-now-adapter";
 import styles from "./patient-now-cards.module.css";
-import { stayRecordFormHref } from "../legal-forms/stay-stand-in";
+import { stayMovementId } from "@/components/ward-management/ward-stay-form-movement";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -143,7 +143,7 @@ export function PatientLegalNowCard({
   legalNow,
   stayId,
 }: {
-  /** MOCK-UP CARE-3: the current stay's id, when the person has no journey to hold a form. */
+  /** CARE-3: the current stay's id, when the person has no journey to hold a form. */
   stayId?: string;
   movement?: Movement;
   patient?: Patient;
@@ -161,8 +161,9 @@ export function PatientLegalNowCard({
   // Access audit (31 Oct 2026): a desk that cannot open Legal forms (the site bed manager) gets no link.
   const canOpenHref = useCanOpenHref();
   const canRecordForm = movement !== undefined && canOpenHref(recordFormHref(movement.id));
-  // MOCK-UP CARE-3: an inpatient with no journey and no form offers the same row, on a stand-in id.
-  const stayHref = stayId !== undefined ? stayRecordFormHref(stayId) : undefined;
+  // CARE-3: an inpatient with no journey and no form offers the same row, on the stay's stand-in id;
+  // the first form saved there makes the stay's Movement (`ward-stay-form-movement.ts`).
+  const stayHref = stayId !== undefined ? recordFormHref(stayMovementId(stayId)) : undefined;
   const canRecordStayForm = stayHref !== undefined && canOpenHref(stayHref);
   // The page passes its one legal reading; a card drawn on its own reads its props by the same rule.
   const legal = legalNow ?? patientLegalNow({ liveMovement: movement, patient });

@@ -401,6 +401,9 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-420](#d-420-accepted-patients-with-no-bed-pulled-count-as-waiting-everywhere-7-december-2026)                                                                               | Accepted patients with no bed pulled count as waiting everywhere                                              | Active                                           |
 | [D-421](#d-421-undo-after-hold-up-date-leave-seclusion-form-and-escalate-steps-7-december-2026)                                                                                | Undo after hold-up, date, leave, seclusion, form and Escalate steps                                           | Active                                           |
 | [D-425](#d-425-back-closes-an-open-sheet-before-it-leaves-the-page-7-december-2026)                                                                                            | Back closes an open sheet before it leaves the page                                                           | Active                                           |
+| [D-430](#d-430-record-a-form-works-for-patients-already-on-a-ward-7-december-2026)                                                                                             | Record a form works for patients already on a ward                                                            | Active                                           |
+| [D-431](#d-431-six-bug-hunt-fixes-built-as-mocked-up-7-december-2026)                                                                                                          | Six bug-hunt fixes built as mocked up                                                                         | Active                                           |
+| [D-432](#d-432-a-seclusion-or-restraint-start-later-than-now-warns-that-it-records-as-yesterday-7-december-2026)                                                               | A seclusion or restraint start later than now warns that it records as yesterday                              | Active                                           |
 
 ---
 
@@ -3984,4 +3987,22 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Numbering:** D-422 is reserved for other threads, noted in PR #1813. D-423 is reserved for other threads, noted in PR #1813. D-424 is reserved for other threads, noted in PR #1813.
 - **Limits:** Overlays that already keep their own Back entry (Alerts, Tools, Activity, the service picker, the referral slide-out, a bed's panel, a movement's record, the round's card) are unchanged and get no second entry. A sheet that asks before closing and is kept open keeps its Back. With unsaved changes on the page, Back still asks first, as before. Popovers that are not sheets are unchanged. Synthetic data only.
 
-The next free number is D-402 (D-410 to D-425 are claimed by 7 December bug-hunt threads).
+## D-430. Record a form works for patients already on a ward (7 December 2026)
+
+- **Date:** 7 December 2026, about 3:10 am AWST (19:10 UTC). **Decided by:** Josh, yes to bug-hunt card 2 (CARE-3) after the mock-up and live preview ("Ok go ahead and build these changes"). Clinical sign-off is Josh's.
+- **What:** A patient on a ward bed with no journey record now gets a "Legal now: No form recorded" card with Record a form, and appears in the Record a form list with their ward and bed. Saving the first form creates the stay's journey record (linked to the stay, arrived at the stay's arrival time, legal status copied from the stay or "Not recorded") and records the form on it in one step, with the usual audit entry and Undo. From then on the form is read everywhere the same way as for a patient who came through ED.
+- **Limits:** Recording a form changes no legal status. A stay that already has an arrived journey with no form is unchanged. Storage accepts this ward-made journey with no ED or team origin. Numbering: D-426 is reserved for other threads, noted in PR #1816. D-427 is reserved for other threads, noted in PR #1816. D-428 is reserved for other threads, noted in PR #1816. D-429 is reserved for other threads, noted in PR #1816. Synthetic data only.
+
+## D-431. Six bug-hunt fixes built as mocked up (7 December 2026)
+
+- **Date:** 7 December 2026, about 3:10 am AWST (19:10 UTC). **Decided by:** Josh, yes to bug-hunt card 5 after the mock-up and live preview.
+- **What:** CARE-1: when the hold-up chosen is not a delay reason, Clinically ready asks which delay reason applies and Record ready works (D-394 item 6). FLOW-7: the ward's referral card puts decline reasons under their own "Decline reason" label. CARE-5: overnight leave says "Overnight" on the Leave list and the patient's status card. CARE-11: see D-432. LOOK-2: on a tablet a long ward name wraps to two lines instead of being cut off. FLOW-6: "ED arrival time not recorded" in Movements wraps in its own column. The phone sidebar's Beds nearly full title and Handover countdown also wrap at narrow widths.
+- **Limits:** Display changes only; no data or rule changes. Synthetic data only.
+
+## D-432. A seclusion or restraint start later than now warns that it records as yesterday (7 December 2026)
+
+- **Date:** 7 December 2026, about 3:10 am AWST (19:10 UTC). **Decided by:** Josh, card 3: warn (recommended) rather than refuse, confirmed by building as shown.
+- **What:** When a start time typed without a date is later than the current time, the sheet shows "Records as <time> yesterday. Add a date if that is wrong." before saving, instead of saving it silently.
+- **Limits:** Saving is still allowed. Synthetic data only.
+
+The next free number is D-402 (D-410 to D-432 are claimed by 7 December bug-hunt threads).

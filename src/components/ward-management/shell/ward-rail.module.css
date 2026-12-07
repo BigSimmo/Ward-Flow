@@ -581,8 +581,9 @@
 
 .capacityHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
 }
 
 .capacityHead > :last-child {
@@ -609,9 +610,21 @@
 
 .alertsHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
   margin-bottom: 0.25rem;
+}
+
+/* Narrow drawers (320 phone, 280 tablet menu): the chip drops under the title, left-aligned,
+   instead of running past the card's right edge. On one line the title's auto margin still
+   pushes the chip right. */
+.alertsHead > .alertsEyebrow {
+  margin-right: auto;
+}
+
+.alertsHead > .alertsChip {
+  margin-left: 0;
 }
 
 .alertsEyebrow {
@@ -1626,6 +1639,8 @@
 
 .menuContext {
   display: grid;
+  container-type: inline-size;
+  min-width: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0 0 0.25rem;
   border: 1px solid var(--wf-line);
@@ -1675,19 +1690,27 @@
 }
 
 .menuContextValue {
+  min-width: 0;
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-16);
-  white-space: nowrap;
 }
 
 .menuContextValue strong {
+  white-space: nowrap;
   color: var(--wf-ink-1);
   font-family: var(--wf-mono);
   font-size: var(--wf-fs-16);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+}
+
+/* The 280px tablet menu: "in 4 h 18 min" at full size is wider than its half of the card. */
+@container (max-width: 300px) {
+  .menuContextValue strong {
+    font-size: var(--wf-fs-14);
+  }
 }
 
 /* Gate r10 look upgrade 6: the chevron rides the label line, so "in 4 h 18 min" keeps the cell's
@@ -1807,6 +1830,7 @@
 }
 
 .phoneCard {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;

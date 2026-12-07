@@ -597,7 +597,15 @@ const movement = z
     medicalDeterioration: z.optional(z.looseObject({ at: finite, by: z.literal("ed"), resumedAt: z.optional(finite) })),
   })
   // D-76: a journey starts at an ED or, from an accepted community referral, at the referring team.
-  .check(z.refine((movement) => (movement.originEdId === undefined) !== (movement.originCommunity === undefined)))
+  // CARE-3: a stay's form Movement ("WF-STAY-<stay id>", `ward-stay-form-movement.ts`) holds a form
+  // for a person already on the ward, so it names no origin rather than an invented one.
+  .check(
+    z.refine((movement) =>
+      movement.originEdId === undefined && movement.originCommunity === undefined
+        ? movement.id.startsWith("WF-STAY-") && movement.admissionId !== undefined
+        : (movement.originEdId === undefined) !== (movement.originCommunity === undefined),
+    ),
+  )
   .check(
     z.refine((movement) => {
       const pause = movement.medicalDeterioration;

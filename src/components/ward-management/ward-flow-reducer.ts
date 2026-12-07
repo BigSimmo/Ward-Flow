@@ -1456,7 +1456,8 @@ function withStepUndo(state: WardFlowState, next: WardFlowState, event: WardFlow
   const acting = "actingUnitId" in event && typeof event.actingUnitId === "string" ? event.actingUnitId : undefined;
   const legalMovement =
     undoType === "UNDO_LEGAL_FORM_RECORD" && "movementId" in event
-      ? state.movements.find((movement) => movement.id === event.movementId)
+      ? // CARE-3: a stay's first form makes its Movement in this step, so the step's result holds it.
+        [...state.movements, ...next.movements].find((movement) => movement.id === event.movementId)
       : undefined;
   const legalWard = legalMovement
     ? event.type === "RECORD_LEGAL_FORM_RECEIVED"
