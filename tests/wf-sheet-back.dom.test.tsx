@@ -25,6 +25,7 @@ function Harness({
 }) {
   const [open, setOpen] = useState(false);
   const [inner, setInner] = useState(false);
+  const [other, setOther] = useState(false);
   const close = () => {
     if (!refuseClose) setOpen(false);
   };
@@ -35,6 +36,18 @@ function Harness({
       </button>
       <button type="button" onClick={() => setOpen(false)}>
         Save
+      </button>
+      <button type="button" data-sheet-close="" onClick={() => setOpen(false)}>
+        Done
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(false);
+          setOther(true);
+        }}
+      >
+        Swap
       </button>
       <Sheet open={inner} onClose={() => setInner(false)} title="Inner sheet">
         <p>Inner</p>
@@ -62,6 +75,9 @@ function Harness({
           <p>Phone body</p>
         </PhoneSheet>
       )}
+      <Sheet open={other} onClose={() => setOther(false)} title="Other sheet" portal={false}>
+        <p>Other</p>
+      </Sheet>
     </>
   );
 }
@@ -146,6 +162,35 @@ describe("Back closes an open sheet (NAV-1)", () => {
     // No Back was taken, so a page change started by the same tap is not cancelled.
     expect(window.location.href).toBe(href);
     expect(sheetTokens()).toHaveLength(0);
+  });
+
+  it("a sheet's own close control drawn by its content steps back too", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await waitFor(() => expect(sheetTokens()).toHaveLength(1));
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    await act(async () => {
+      window.history.forward();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    // Forward finds the sheet's old entry: Done stepped back over it rather than leaving it behind.
+    expect(sheetTokens()).toHaveLength(1);
+  });
+
+  it("a sheet opened as another closes still gets its own Back", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await waitFor(() => expect(sheetTokens()).toHaveLength(1));
+    await user.click(screen.getByRole("button", { name: "Swap" }));
+    expect(screen.getByRole("dialog", { name: "Other sheet" })).toBeTruthy();
+    await waitFor(() => expect(sheetTokens()).toHaveLength(1));
+    await back();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Other sheet" })).toBeNull());
   });
 
   it("Back closes only the top sheet when one opens over another", async () => {

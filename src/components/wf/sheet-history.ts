@@ -40,6 +40,8 @@ let counter = 0;
 let stateAtInput: unknown = null;
 /** Counts presses, so a close asked for by the sheet's own control is known to be this press's. */
 let pressCount = 0;
+/** The press number of the last click on a control marked `data-sheet-close` (a sheet's own X drawn by its content). */
+let closeControlPress: number | null = null;
 /** The last click followed a link to another page, so a sheet closing now must not step Back. */
 let linkFollowed = false;
 
@@ -62,9 +64,16 @@ function currentState(): Record<string, unknown> {
   return state && typeof state === "object" ? (state as Record<string, unknown>) : {};
 }
 
+/** Changes history for this module; its own change is not an owner's, so the next sheet still gets its entry. */
+function writeHistory(write: () => void): void {
+  const unchanged = window.history.state === stateAtInput;
+  write();
+  if (unchanged) stateAtInput = window.history.state;
+}
+
 function pushEntry(entry: SheetEntry): void {
   const state = currentState();
-  window.history.pushState({ ...state, [TOKENS_KEY]: [...tokensOf(state), entry.token] }, "");
+  writeHistory(() => window.history.pushState({ ...state, [TOKENS_KEY]: [...tokensOf(state), entry.token] }, ""));
   stack.push(entry);
 }
 
@@ -83,6 +92,7 @@ function onPress(event?: Event): void {
 
 function onClick(event: MouseEvent): void {
   onPress(event);
+  if (event.target instanceof Element && event.target.closest("[data-sheet-close]")) closeControlPress = pressCount;
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
   if (!(anchor instanceof HTMLAnchorElement) || anchor.target === "_blank") return;
@@ -143,7 +153,7 @@ function closeEntry(entry: SheetEntry): void {
   if (!entry.closedByUser() || linkFollowed || pendingBack || typeof window.history.back !== "function") {
     // The screen closed it (perhaps to open another page), or a link is opening another page: Back
     // now could cancel that. Unmark the entry instead.
-    window.history.replaceState({ ...currentState(), [TOKENS_KEY]: tokens.slice(0, -1) }, "");
+    writeHistory(() => window.history.replaceState({ ...currentState(), [TOKENS_KEY]: tokens.slice(0, -1) }, ""));
     return;
   }
   const timer = window.setTimeout(() => {
@@ -178,7 +188,7 @@ export function useCloseOnBack(open: boolean, onClose: () => void): () => void {
       token: `wf-sheet-${counter}`,
       close: () => onCloseRef.current(),
       isOpen: () => mounted,
-      closedByUser: () => userClosePress.current === pressCount,
+      closedByUser: () => userClosePress.current === pressCount || closeControlPress === pressCount,
     };
     userClosePress.current = null;
     // After every effect of this commit, so an owner that pushes from its own effect has done so.
