@@ -164,6 +164,17 @@ function ConfirmPage({ onUnder }: { onUnder: () => void }) {
   );
 }
 
+function LayerClosedBy({ open, onUnder }: { open: boolean; onUnder?: () => void }) {
+  return (
+    <>
+      <button onClick={onUnder}>page row</button>
+      <Dialog open={open} onClose={() => {}} title="Elsewhere">
+        body
+      </Dialog>
+    </>
+  );
+}
+
 describe("Dialog repeat click", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => {
@@ -202,6 +213,31 @@ describe("Dialog repeat click", () => {
     act(() => vi.advanceTimersByTime(SWALLOW_CLICK_MS + 1));
     fireEvent.click(screen.getByRole("button", { name: "under", hidden: true }), { detail: 1, ...at(300, 200) });
     expect(onUnder).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores a page tap that comes just before a layer closes, so the next tap near it goes through", () => {
+    const onUnder = vi.fn();
+    const { rerender } = render(<LayerClosedBy open />);
+    // The tap is on the page, outside the open dialog; the dialog then closes for another reason.
+    fireEvent.click(screen.getByRole("button", { name: "page row", hidden: true }), { detail: 1, ...at(120, 400) });
+    rerender(<LayerClosedBy open={false} onUnder={onUnder} />);
+    fireEvent.click(screen.getByRole("button", { name: "page row" }), { detail: 1, ...at(121, 402) });
+    expect(onUnder).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends the window at the first tap elsewhere, so a quick tap back at the spot goes through", () => {
+    const onUnder = vi.fn();
+    const onOther = vi.fn();
+    render(<ConfirmPage onUnder={onUnder} />);
+    const other = document.createElement("button");
+    other.addEventListener("click", onOther);
+    document.body.append(other);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }), { detail: 1, ...at(300, 200) });
+    fireEvent.click(other, { detail: 1, ...at(40, 600) });
+    fireEvent.click(screen.getByRole("button", { name: "under", hidden: true }), { detail: 1, ...at(301, 201) });
+    expect(onOther).toHaveBeenCalledTimes(1);
+    expect(onUnder).toHaveBeenCalledTimes(1);
+    other.remove();
   });
 
   it("does nothing after a keyboard close, which has no pointer position", () => {

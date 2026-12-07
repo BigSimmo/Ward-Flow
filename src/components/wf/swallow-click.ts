@@ -8,6 +8,8 @@ const SWALLOW_REPEAT_RADIUS_PX = 24;
 const INTERACTIVE = "a,button,input,select,textarea,label,summary,[role=button],[role=menuitem],[role=link],[tabindex]";
 const POPUP_TRIGGER = "[aria-haspopup],[aria-expanded]";
 const OPEN_LAYER = '[role="dialog"],[role="alertdialog"],dialog[open]';
+/** An overlay's own surface: the portal it renders into, or a sheet's in-place backdrop. */
+const LAYER_SURFACE = `[data-overlay-layer],[data-wf-layer-surface],${OPEN_LAYER}`;
 
 let cancelPending: (() => void) | undefined;
 
@@ -66,7 +68,10 @@ type Point = { x: number; y: number; at: number };
  * STRESS-1: a double tap on a closing dialog's confirm button must not tap the page under it. The
  * closing click is recorded; a second click inside `SWALLOW_CLICK_MS` that lands where the closing
  * control was (whatever its `detail`, so two separate taps count) is swallowed. A click inside a
- * newly opened dialog or sheet, or anywhere else on the page, is left alone.
+ * newly opened dialog or sheet, or anywhere else on the page, is left alone. Only a click inside an
+ * overlay (its panel or scrim) counts as the closing click: a tap on the page that happens to come
+ * just before some layer closes (a "Show all" row, say) is a tap on the page, and the next tap near it
+ * is meant. Likewise the first tap away from the closing spot ends the window.
  */
 export function useSwallowRepeatClickAfterClose(open: boolean): void {
   useEffect(() => {
@@ -78,6 +83,7 @@ export function useSwallowRepeatClickAfterClose(open: boolean): void {
         last = undefined;
         return;
       }
+      if (!(event.target instanceof Element) || !event.target.closest(LAYER_SURFACE)) return;
       last = { x: event.clientX, y: event.clientY, at: Date.now() };
     };
     document.addEventListener("click", record, true);
@@ -93,7 +99,8 @@ export function useSwallowRepeatClickAfterClose(open: boolean): void {
         if (Date.now() - closing!.at > SWALLOW_CLICK_MS) return remove();
         if (event.target instanceof Element && event.target.closest(OPEN_LAYER)) return;
         const near = Math.hypot(event.clientX - closing!.x, event.clientY - closing!.y) <= SWALLOW_REPEAT_RADIUS_PX;
-        if (!near) return;
+        // A tap somewhere else is the user acting on the page: the double-tap window is over.
+        if (!near) return remove();
         event.stopPropagation();
         event.preventDefault();
         remove();

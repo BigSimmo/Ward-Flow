@@ -412,6 +412,7 @@ export function Sheet({
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a backdrop click closes it for the pointer, and Escape closes it from the keyboard
     <div
       ref={setBackdropRef}
+      data-wf-layer-surface=""
       className={cn(
         // The modal rung is kept on the backdrop itself so the non-portal
         // branch still stacks above sibling chrome.

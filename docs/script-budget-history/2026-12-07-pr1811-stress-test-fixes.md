@@ -13,7 +13,7 @@ code (the same split chunk landing whole or in two pieces), so each budget is se
 measurement seen on this PR plus 0.3 KB. Each raise stays under the 5 KB per screen rule (CI, PR merged
 with main 8d7b13ed8; main alone in brackets):
 
-- `/bedchart` 641.6 to 644.4 KB (highest 644.1 KB; main alone 641.6 KB)
+- `/bedchart` 641.6 to 645.0 KB (highest 644.5 KB, a local build; main alone 641.6 KB)
 - `/bedchart/referrals` 628.3 to 633.2 KB (highest 632.9 KB; main alone 627.2 KB)
 - `/bedchart/ed` 584.0 to 588.8 KB (highest 588.5 KB; main alone 583.6 KB)
 - `/bedchart/ward/rph-adult-secure` 680.8 to 683.5 KB (highest 683.2 KB; main alone 680.3 KB)
