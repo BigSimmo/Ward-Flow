@@ -222,6 +222,7 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
               <Field label="Home region" htmlFor={`${sectionId}-region`}>
                 <SelectBox>
                   <select
+                    autoComplete="off"
                     id={`${sectionId}-region`}
                     className={styles.fieldSelect}
                     value={homeRegion}
@@ -242,6 +243,7 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
               <Field label="Service area" htmlFor={`${sectionId}-service`} hint="optional">
                 <SelectBox>
                   <select
+                    autoComplete="off"
                     id={`${sectionId}-service`}
                     className={styles.fieldSelect}
                     value={catchmentService}

@@ -160,6 +160,7 @@ export function seatStays(
   stays: readonly SeatedStay[],
   lockedBeds = 0,
   closures: readonly BedClosureSpan[] = [],
+  includeEnded = false,
 ): Map<string, number> {
   type Span = { id: string; start: number; end: number; kind?: "locked" | "open"; recorded?: number };
   const spans: Span[] = stays.flatMap((stay) => {
@@ -212,7 +213,7 @@ export function seatStays(
     else bed = firstFree(1, beds, span);
     if (bed === 0) continue;
     taken[bed] = span;
-    if (span.end === Number.POSITIVE_INFINITY) seats.set(span.id, bed);
+    if (includeEnded || span.end === Number.POSITIVE_INFINITY) seats.set(span.id, bed);
   }
   return seats;
 }
@@ -233,6 +234,8 @@ export function wardStaySeats(
     seatHistoryStays?: readonly SeatedStay[];
   },
   admissions: readonly (SeatedStay & { unitId: string })[],
+  /** Also return the seat an ended stay held (used to find the bed a discharge vacated). */
+  includeEnded = false,
 ): Map<string, number> {
   const releasedSpans = (unit.releasedPullSpans ?? []).map((span) => ({
     ...span,
@@ -254,5 +257,6 @@ export function wardStaySeats(
       from: mark.at,
       to: mark.reopenedAt ?? Number.POSITIVE_INFINITY,
     })),
+    includeEnded,
   );
 }

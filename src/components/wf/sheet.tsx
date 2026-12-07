@@ -16,6 +16,9 @@ import { OverlayPortal } from "./overlay-root";
 import { cn } from "@/components/ui-primitives";
 import styles from "./sheet.module.css";
 import { handleModalKeyDown, openingFocusTarget } from "./use-modal-focus";
+import { swallowClickAfterPress, useSwallowRepeatClickAfterClose } from "./swallow-click";
+/** Re-exported for the shell's own popovers: they reach it through this approved, already-loaded leaf (ward-flow-seam). */
+export { swallowClickAfterPress };
 import {
   canRestoreFocusTo,
   overlayOpener,
@@ -382,6 +385,8 @@ export function Sheet({
     };
   }, [open, initialFocusRef, resolveReturnFocusRefTarget, resolveReturnFocusTarget, sheetId]);
 
+  useSwallowRepeatClickAfterClose(open);
+
   if (!open) return null;
 
   // Empty-string titles still satisfy the type-level union (`title: string`) but
@@ -407,6 +412,7 @@ export function Sheet({
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a backdrop click closes it for the pointer, and Escape closes it from the keyboard
     <div
       ref={setBackdropRef}
+      data-wf-layer-surface=""
       className={cn(
         // The modal rung is kept on the backdrop itself so the non-portal
         // branch still stacks above sibling chrome.

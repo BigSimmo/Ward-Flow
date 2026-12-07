@@ -389,6 +389,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
               >
                 <SelectBox>
                   <select
+                    autoComplete="off"
                     id={`${sectionId}-origin`}
                     className={styles.fieldSelect}
                     value={originSiteCode}
@@ -443,6 +444,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
             >
               <SelectBox>
                 <select
+                  autoComplete="off"
                   className={styles.fieldSelect}
                   id={`${sectionId}-refLegalSelect`}
                   value={legalStatus}
@@ -551,6 +553,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
               error={doctorNote.length > reasonRoom ? `Shorten to ${reasonRoom} characters or fewer` : null}
             >
               <input
+                autoComplete="off"
                 type="text"
                 className={styles.fieldInput}
                 id="refDocInput"
@@ -564,7 +567,6 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                 data-gramm="false"
                 data-enable-grammarly="false"
                 spellCheck={false}
-                autoComplete="off"
               />
             </Field>
           </div>
@@ -612,6 +614,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
               >
                 <SelectBox>
                   <select
+                    autoComplete="off"
                     id={`${sectionId}-atsCategory`}
                     data-testid="ward-referral-drawer-atsCategory"
                     className={styles.fieldSelect}
@@ -633,6 +636,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
             <Field label="Provisional diagnosis" htmlFor={`${sectionId}-refDiagSelect`}>
               <SelectBox>
                 <select
+                  autoComplete="off"
                   className={styles.fieldSelect}
                   id={`${sectionId}-refDiagSelect`}
                   value={provisionalDiag}
@@ -654,6 +658,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
               wide
             >
               <textarea
+                autoComplete="off"
                 className={styles.clinicalTextarea}
                 id={`${sectionId}-refSummaryText`}
                 maxLength={10000}
@@ -664,7 +669,6 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                 data-gramm="false"
                 data-enable-grammarly="false"
                 spellCheck={false}
-                autoComplete="off"
               />
             </Field>
           </div>
@@ -707,6 +711,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                     <Field label="Recorded sex" htmlFor={`${sectionId}-sex`}>
                       <SelectBox>
                         <select
+                          autoComplete="off"
                           id={`${sectionId}-sex`}
                           className={styles.fieldSelect}
                           value={referralSex}
@@ -730,6 +735,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                     >
                       <SelectBox>
                         <select
+                          autoComplete="off"
                           id={`${sectionId}-gender`}
                           className={styles.fieldSelect}
                           value={referralGender}

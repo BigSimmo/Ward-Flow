@@ -19,6 +19,8 @@ export interface WardHomeTabProps {
   accepted: Movement[];
   heldAfterStop?: Movement[];
   incoming: Movement[];
+  /** Referral-inbox entries still waiting for this ward's answer (the Referrals tab's other half). */
+  inboxWaiting?: number;
   withdrawn: Movement[];
   overridesHere: OverrideEntry[];
   now: Instant;
@@ -133,4 +135,15 @@ export interface WardHomeTabProps {
   onOpenBoard?: () => void;
   /** People accepted for this ward and waiting to be placed in a bed. */
   boardWaitingCount?: number;
+}
+
+/** The Movements card's empty line: referrals in the ward's inbox still count as waiting (FLOW-2). */
+export function referralsEmptyLine(inboxWaiting: number): string {
+  if (inboxWaiting <= 0) return "No referrals waiting.";
+  return `${inboxWaiting} ${inboxWaiting === 1 ? "referral is" : "referrals are"} waiting in the Referrals tab.`;
+}
+
+/** The "Unanswered referrals: none waiting" tick: clear only when nothing is incoming and the inbox is empty (FLOW-2). */
+export function referralsAreClear(incomingCount: number, inboxWaiting: number): boolean {
+  return incomingCount + inboxWaiting === 0;
 }

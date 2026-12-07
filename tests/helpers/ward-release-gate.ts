@@ -549,9 +549,18 @@ export async function openBedBeingMadeReady(page: Page, unitName: string): Promi
   // "being made ready" in lower case).
   const beingMadeReady = /Being made ready/u;
   if (isPhoneLayout(page)) {
-    const showMore = wardScreen.getByRole("button", { name: /^Show \d+ more beds?$/u });
-    if (await showMore.isVisible()) await showMore.click();
-    await wardScreen.getByTestId("ward-phone-round-list").getByRole("button", { name: beingMadeReady }).click();
+    // The round list shows its first beds, then "Show all N" (ward-phone-round-list.tsx); the bed a
+    // discharge vacated sits at its own number, which can be past the first beds (CARE-2).
+    const roundList = wardScreen.getByTestId("ward-phone-round-list");
+    // isVisible does not wait, so let the list draw before asking whether it has more beds.
+    await expect(roundList.getByRole("button").first()).toBeVisible();
+    const more = roundList.locator("xpath=following-sibling::button[1]");
+    if (await more.filter({ hasText: /^Show all \d+$/u }).isVisible()) {
+      await more.click();
+      // Let the longer list settle before tapping a row in it.
+      await expect(more).toHaveText("Show fewer");
+    }
+    await roundList.getByRole("button", { name: beingMadeReady }).click();
     await wardScreen
       .getByTestId("ward-walk-round")
       .getByRole("button", { name: "Update this bed", exact: true })

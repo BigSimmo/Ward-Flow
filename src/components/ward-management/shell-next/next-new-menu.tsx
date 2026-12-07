@@ -20,6 +20,7 @@ import {
 } from "react";
 
 import { Icon, OverlayPortal, Sheet } from "@/components/wf";
+import { swallowClickAfterPress } from "@/components/wf/sheet";
 
 import {
   NEW_CHOICES,
@@ -162,6 +163,8 @@ function ChoiceMenu({
       // A press on the trigger toggles it closed through the shell, so it is left to that.
       if (panel.current?.contains(target) || trigger?.contains(target)) return;
       onClose(false);
+      // NAV-2: the press only dismisses; its click must not also activate what is underneath.
+      swallowClickAfterPress(event);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);

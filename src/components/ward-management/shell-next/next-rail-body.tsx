@@ -27,7 +27,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { useIsActiveRailEntry } from "@/components/ward-management/hub/find-active-tab";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Sheet } from "@/components/wf/sheet";
+import { Sheet, swallowClickAfterPress } from "@/components/wf/sheet";
 import { Tooltip } from "@/components/wf/tooltip";
 import { InfoTip } from "@/components/wf/info-tip";
 import { NETWORK_SCOPE_WORD } from "@/components/ward-management/figures/figure-scope-words";
@@ -476,9 +476,17 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, setOpen, setMoreOpen, openOverlay, isTabletLandscape, canRefer, canOpen, router, deskHome]);
 
+  const openOverlayRef = useRef(openOverlay);
+  useEffect(() => {
+    openOverlayRef.current = openOverlay;
+  }, [openOverlay]);
+
   useEffect(() => {
     function onPointerDown(event: MouseEvent) {
       const target = event.target as Node;
+      const shown = openOverlayRef.current;
+      const container = shown === "appearance" ? appearanceRef.current : shown === "alerts" ? alertsRef.current : null;
+      const dismissed = container !== null && !container.contains(target);
       setOpenOverlay((current) => {
         if (current === "appearance" && appearanceRef.current && !appearanceRef.current.contains(target)) {
           return null;
@@ -488,6 +496,8 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
         }
         return current;
       });
+      // NAV-2: the press only dismisses; its click must not also activate what is underneath.
+      if (dismissed) swallowClickAfterPress(event);
     }
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);

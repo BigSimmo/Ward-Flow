@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { useOptionalToast } from "@/components/wf";
+import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import {
   forgetJourneyUndoToasts,
@@ -42,6 +43,14 @@ export function WardUndoWorldClear() {
     }
     seen.current = generation;
   }, [generation, toast]);
+  // FLOW-9: an Undo belongs to the desk that did the action, so switching desk closes waiting Undos.
+  const role = useRouteRole();
+  const seenRole = useRef(role);
+  useEffect(() => {
+    if (seenRole.current === role) return;
+    seenRole.current = role;
+    toast?.dismissUndo?.();
+  }, [role, toast]);
   useEffect(() => {
     if (!movements || !toast) return;
     for (const toastId of journeyUndoToastsMovedOn(movements, toast.isShown)) toast.dismiss(toastId);

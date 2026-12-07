@@ -75,6 +75,7 @@ export function Select({
     <div className={cx(styles.in, fieldProps["aria-invalid"] && styles.invalid, off && styles.locked, boxClassName)}>
       <select
         className={cx(styles.control, styles.select, off && styles.refusedSelect, className)}
+        autoComplete="off"
         {...fieldProps}
         {...rest}
         {...refuse}

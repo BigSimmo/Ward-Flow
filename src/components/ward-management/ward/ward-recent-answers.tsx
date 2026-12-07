@@ -5,6 +5,7 @@
 
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-pull";
 import { isWaitlistReason } from "@/components/ward-management/ward-waitlist";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import type { DeclineReason, Movement } from "@/components/ward-management/ward-model";
@@ -22,10 +23,12 @@ export type WardRecentAnswer = {
 
 /** Newest first: each acceptance in principle and each decline this ward recorded. */
 export function wardRecentAnswers(movements: readonly Movement[], unitId: string): WardRecentAnswer[] {
+  // FLOW-3: an undone pull is not a second acceptance; one acceptance shows once.
+  const repeated = repeatedAcceptanceIds(movements, unitId);
   return movements
     .flatMap((movement) => {
       const answers: WardRecentAnswer[] = [];
-      if (movement.acceptedUnitId === unitId) {
+      if (movement.acceptedUnitId === unitId && !repeated.has(movement.id)) {
         answers.push({
           key: `${movement.id}-accepted`,
           movementId: movement.id,
