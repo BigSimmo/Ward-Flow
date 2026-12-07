@@ -7,7 +7,7 @@ import { seedWardFlowState, wardFlowReducer } from "../src/components/ward-manag
 import { STATEWIDE_COORDINATOR } from "../src/components/ward-management/ward-role-access";
 import { WARD_SCENARIOS } from "../src/components/ward-management/ward-scenarios";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
-import { wardStaySeats } from "../src/components/ward-management/ward/ward-bed-layout";
+import { seatStays, wardStaySeats } from "../src/components/ward-management/ward/ward-bed-layout";
 
 /**
  * F-150 (audit G FS-4): a stay's bed number depends only on the saved state, never on the desk. The
@@ -85,5 +85,22 @@ describe("bed numbers are the same on every desk", () => {
     const desk = seatsOn(scopeWorkspace(world, access, options), unitId);
     expect(desk.get(tied.id)).toBe(whole.get(tied.id));
     expect([...desk.entries()].sort()).toEqual([...whole.entries()].sort());
+  });
+});
+
+/** CARE-2: the bed a discharge vacated is found from the ended stay's seat, so "Making ready" lands on it. */
+describe("seats of ended stays", () => {
+  const stays = [
+    { id: "a", state: "occupied", arrivedAt: 1_000 },
+    { id: "b", state: "discharged", arrivedAt: 2_000, leftAt: 9_000 },
+  ] as unknown as Parameters<typeof seatStays>[1];
+
+  it("returns only current stays by default and the ended stay's seat when asked", () => {
+    const current = seatStays(3, stays);
+    expect(current.has("b")).toBe(false);
+    const withEnded = seatStays(3, stays, 0, [], true);
+    expect(withEnded.get("a")).toBe(1);
+    expect(withEnded.get("b")).toBe(2);
+    expect(withEnded.get("a")).toBe(current.get("a"));
   });
 });

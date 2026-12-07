@@ -78,6 +78,14 @@ describe("preloadWhenIdle", () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
+  // STRESS-5: the New menu preload runs when its module loads, which also happens on the server.
+  it("is a safe no-op with no window (server render) and never calls a loader", () => {
+    vi.stubGlobal("window", undefined);
+    const load = vi.fn(() => Promise.resolve());
+    expect(() => preloadWhenIdle(load)).not.toThrow();
+    expect(load).not.toHaveBeenCalled();
+  });
+
   it("treats a browser with no connection hint as a normal connection", () => {
     expect(shouldSkipIdlePreload(undefined)).toBe(false);
     expect(shouldSkipIdlePreload({ effectiveType: "3g" })).toBe(false);
