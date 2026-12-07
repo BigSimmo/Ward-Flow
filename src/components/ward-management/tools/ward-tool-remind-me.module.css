@@ -138,11 +138,17 @@
   color: var(--wf-ink-2);
 }
 
-/* Phone: each choice row is one sliding row (Josh, 7 Dec 2026, D-400; replaces the 8 Nov wrap). The
-   edge fade shows there is more, which the old sideways row lacked. `div.chips` outranks the kit's
-   single class. */
+/* Phone: the ward and reason rows each slide as one row (Josh, 7 Dec 2026, D-400; replaces the 8 Nov
+   wrap). The edge fade shows there is more, which the old sideways row lacked. The bed numbers and
+   the full ward list keep wrapping. `div.chips` outranks the kit's single class. */
 @media (max-width: 46.4375rem) {
   div.chips {
+    flex-wrap: wrap;
+    row-gap: var(--wf-s-2);
+    overflow-x: visible;
+  }
+
+  div.chips.slide {
     flex-wrap: nowrap;
     margin-block: -4px;
     padding-block: 4px;
@@ -170,13 +176,13 @@
     );
   }
 
-  div.chips > * {
+  div.chips.slide > * {
     flex: 0 0 auto;
     scroll-snap-align: start;
   }
 
   @supports (animation-timeline: scroll()) {
-    div.chips {
+    div.chips.slide {
       animation-name: wfRowFadeStart, wfRowFadeEnd;
       animation-duration: 1ms;
       animation-timing-function: linear;
