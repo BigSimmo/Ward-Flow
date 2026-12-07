@@ -15,7 +15,12 @@ import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { allEmergencyDepartments, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
-import type { Movement } from "@/components/ward-management/ward-model";
+import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import {
+  acceptedInEdAt,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 
 function PlanHarness() {
   const [labels, setLabels] = useState<string[]>([]);
@@ -75,8 +80,8 @@ describe("ED plan labels", () => {
 });
 
 function ClinicalStateProbe() {
-  const { movements, referrals } = useWardFlow();
-  return <output data-testid="clinical-state">{JSON.stringify({ movements, referrals })}</output>;
+  const { movements, referrals, units } = useWardFlow();
+  return <output data-testid="clinical-state">{JSON.stringify({ movements, referrals, units })}</output>;
 }
 
 describe("ED compact draft selectors", () => {
@@ -90,14 +95,22 @@ describe("ED compact draft selectors", () => {
       );
       // The board keeps transit rows it is still accountable for; the strip's "waiting" counts
       // only the board rows physically waiting in the department (isWaitingInEd).
-      const { movements } = JSON.parse(screen.getByTestId("clinical-state").textContent!) as {
+      const { movements, referrals, units } = JSON.parse(screen.getByTestId("clinical-state").textContent!) as {
         movements: Movement[];
+        referrals: Referral[];
+        units: Unit[];
       };
       const byId = new Map<string, Movement>(movements.map((movement) => [movement.id, movement]));
-      const count = screen
-        .queryAllByTestId(/^ward-ed-patient-WF-/)
-        .map((row) => byId.get(row.dataset.testid!.replace("ward-ed-patient-", "")))
-        .filter((movement) => movement !== undefined && isWaitingInEd(movement)).length;
+      const count =
+        screen
+          .queryAllByTestId(/^ward-ed-patient-WF-/)
+          .map((row) => byId.get(row.dataset.testid!.replace("ward-ed-patient-", "")))
+          .filter((movement) => movement !== undefined && isWaitingInEd(movement)).length +
+        // FLOW-1 (D-420): people accepted in this ED with no bed pulled wait here too (no board row yet).
+        acceptedInEdAt(
+          acceptedNotPulledInEd(acceptedReferralsAwaitingPull(referrals, units, movements)),
+          department.siteCode,
+        );
       // Page tops (Josh, 9 Nov 2026): the department strip is the hero's "Switch ED" band. A department
       // with someone waiting has its own cell (this one is not a link); the rest share a "no wait" cell.
       const strip = screen.getByRole("list", { name: "Switch ED" });

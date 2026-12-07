@@ -162,7 +162,7 @@ interface WardBedDossierDrawerProps {
   /** Item #5a: role-locked notice with 1-click Switch to Ward desk action when not on Ward desk. */
   roleLockNote?: React.ReactNode;
   /** Top 25 item 5: records the stay's discharge barrier (`SET_DISCHARGE_BARRIER`). Absent when the role cannot. */
-  onSetBarrier?: (admissionId: string, barrier: DischargeBarrier | null) => void;
+  onSetBarrier?: (admissionId: string, barrier: DischargeBarrier | null, alsoHoldUp?: boolean) => void;
   /** Top 25 item 9 (D-60): set when the criteria led discharge flag is on. */
   criteriaEligibility?: CriteriaEligibility;
   /** Records the stay's discharge criteria (`SET_DISCHARGE_CRITERIA`). Absent when the role cannot. */

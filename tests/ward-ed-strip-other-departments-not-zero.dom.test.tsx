@@ -82,7 +82,8 @@ describe("an ED desk shows no false zero for another department (WT-24)", () => 
     const strip = screen.getByRole("list", { name: "Switch ED" });
     // The departments with nobody waiting share one quiet cell, which says so in words, never "0".
     const rph = within(strip).getByText("RPH").closest("li")!;
-    expect(rph).toHaveTextContent("no wait");
+    // FLOW-1 (D-420): RPH's one accepted patient with no bed pulled waits there, so it reads 1, never "0".
+    expect(rph).toHaveTextContent(/^RPH\s*1\b/u);
     expect(within(strip).getByTestId("ward-ed-switch-peel-ed")).toHaveTextContent("2");
   });
 });

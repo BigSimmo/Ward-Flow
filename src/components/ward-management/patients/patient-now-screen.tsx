@@ -126,6 +126,7 @@ preloadWhenIdle(
   loadDocumentsTab,
 );
 import { useUndoableStep } from "../use-undoable-step";
+import { absentUndo, edStepUndo, returnFromLeaveUndo, useStayStepUndo } from "../use-stay-step-undo";
 import { resolvePatientNowRecord } from "./patient-now-adapter";
 import { PATIENT_MODES, patientMode } from "./patient-mode";
 import {
@@ -262,6 +263,8 @@ export function PatientNowScreen({
   const router = useOptionalRouter();
   // Audit A3-10 (13 Oct 2026): Mark absent offers the standard toast with Undo, as other moves do.
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
+  // Bug-hunt card 4 (Josh, 7 Dec 2026): a leave start or a new discharge date comes back from its toast.
+  const offerStayUndo = useStayStepUndo(routeRole);
   // A question can stay open while the board clock moves on, so a step recorded after one reads
   // the latest board minute, not the one from the press (review of #1709: Undo's 5 minute window).
   const latestNowRef = useRef(now);
@@ -725,13 +728,7 @@ export function PatientNowScreen({
       {
         success: "Returned from leave",
         who: displayName,
-        undo: (at) => ({
-          type: "UNDO_BED_STEP",
-          role: routeRole,
-          now: at,
-          leaveBedId: leaveBed.id,
-          ...(routeRole === "ward" ? { actingUnitId: leaveBed.unitId } : {}),
-        }),
+        undo: (at) => returnFromLeaveUndo(routeRole, at, leaveBed),
         undone: "Undone: Back on leave",
       },
     );
@@ -763,13 +760,7 @@ export function PatientNowScreen({
         {
           success: "Marked absent without leave",
           who: displayName,
-          undo: (at) => ({
-            type: "UNDO_ABSENT_WITHOUT_LEAVE",
-            role: routeRole,
-            now: at,
-            admissionId: stay.id,
-            ...(routeRole === "ward" ? { actingUnitId: stay.unitId } : {}),
-          }),
+          undo: (at) => absentUndo(routeRole, at, stay),
           undone: fromLeave ? "Undone: Back on leave" : "Undone: Back on the ward",
         },
       );
@@ -792,31 +783,42 @@ export function PatientNowScreen({
     type: Parameters<typeof gate>[0],
     send: (stay: LiveStay) => void,
     done = () => showWardForm("none"),
+    undoStep?: Parameters<typeof offerStayUndo>[0],
   ) {
     const stay = resolved?.liveAdmission;
     if (!stay || !gate(type).allowed) return;
     setWardAttemptFor({ admissionId: stay.id, start: rejections.length });
-    wardSave.submit(() => send(stay), done);
+    wardSave.submit(
+      () => send(stay),
+      (outcome) => {
+        done();
+        if (undoStep) offerStayUndo(undoStep, stay.id, stay.unitId, outcome);
+      },
+    );
   }
   // The fields every stay change carries: who, when, which admission and its own ward acting.
   const onStay = (stay: LiveStay) => ({ role: routeRole, now, admissionId: stay.id, actingUnitId: stay.unitId });
   const recordLeave: RecordLeave = (expectedReturn, kind, psychiatristAuthorised, carerTold, span) => {
-    submitStayChange("RECORD_LEAVE_BED", (stay) =>
-      dispatch({
-        type: "RECORD_LEAVE_BED",
-        role: routeRole,
-        now,
-        unitId: stay.unitId,
-        actingUnitId: stay.unitId,
-        admissionId: stay.id,
-        expectedReturn,
-        kind,
-        ...(span === undefined ? {} : { span }),
-        // #101 (Josh, 27 Oct 2026): the authority tick, asked only for a patient on an order.
-        ...(psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised }),
-        // Item 15 (27a): the advisory carer-told tick.
-        ...(carerTold === undefined ? {} : { carerTold }),
-      }),
+    submitStayChange(
+      "RECORD_LEAVE_BED",
+      (stay) =>
+        dispatch({
+          type: "RECORD_LEAVE_BED",
+          role: routeRole,
+          now,
+          unitId: stay.unitId,
+          actingUnitId: stay.unitId,
+          admissionId: stay.id,
+          expectedReturn,
+          kind,
+          ...(span === undefined ? {} : { span }),
+          // #101 (Josh, 27 Oct 2026): the authority tick, asked only for a patient on an order.
+          ...(psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised }),
+          // Item 15 (27a): the advisory carer-told tick.
+          ...(carerTold === undefined ? {} : { carerTold }),
+        }),
+      undefined,
+      "leave-start",
     );
   };
   // D-332 item 12: the ward retypes the return time; the earlier one is kept on the leave bed.
@@ -848,8 +850,11 @@ export function PatientNowScreen({
     );
   }
   function saveDischarge(expectedDischargeAt: number) {
-    submitStayChange("UPDATE_EXPECTED_DISCHARGE", (stay) =>
-      dispatch({ type: "UPDATE_EXPECTED_DISCHARGE", ...onStay(stay), expectedDischargeAt }),
+    submitStayChange(
+      "UPDATE_EXPECTED_DISCHARGE",
+      (stay) => dispatch({ type: "UPDATE_EXPECTED_DISCHARGE", ...onStay(stay), expectedDischargeAt }),
+      undefined,
+      "discharge-date",
     );
   }
   const wardAttemptStart =
@@ -968,13 +973,7 @@ export function PatientNowScreen({
           who: displayName,
           // A ward recorded it as the sending ward, so its Undo names that ward too, or the
           // engine's "only the ward that made this decision" check refuses it.
-          undo: (at) => ({
-            type: "UNDO_ED_STEP",
-            role: routeRole,
-            now: at,
-            movementId,
-            ...(transportActingUnitId ? { actingUnitId: transportActingUnitId } : {}),
-          }),
+          undo: (at) => edStepUndo(routeRole, at, movementId, transportActingUnitId),
           undone: "Undone: Back as it was",
         },
       );

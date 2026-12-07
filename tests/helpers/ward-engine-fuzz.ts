@@ -1142,6 +1142,9 @@ function undoSubjectField(state: WardFlowState, subjectId: string): Record<strin
   if (prefix === "leave") return { leaveBedId: rest.join(":") };
   if (prefix === "planned") return { plannedAdmissionId: rest.join(":") };
   if (prefix === "patient") return { patientId: rest.join(":") };
+  // Bug-hunt card 4 (7 Dec 2026): stay-level bed steps are filed as `<kind>:<admission id>`.
+  if (prefix === "leave-start" || prefix === "hold-up" || prefix === "discharge-date" || prefix === "seclusion-start")
+    return { admissionId: rest.join(":"), stayStep: prefix };
   if (prefix === "bed" && rest.length >= 2)
     return { unitId: rest.slice(0, -1).join(":"), bedNumber: Number(rest.at(-1)) };
   if (state.movements.some((movement) => movement.id === subjectId)) return { movementId: subjectId };

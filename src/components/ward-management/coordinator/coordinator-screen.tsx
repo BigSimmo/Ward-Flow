@@ -50,6 +50,7 @@ import { CountBreakdown } from "@/components/ward-management/count-breakdown";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import {
   movementBreakdownRows,
+  acceptedNotPulledFacts,
   waitingTransitFacts,
   wardReadyBreakdownRows,
 } from "@/components/ward-management/count-breakdown-rows";
@@ -570,9 +571,11 @@ export function CoordinatorScreen() {
   );
   // Journey accountability continues through transit; the ED strip keeps physical inpatient waits.
   // With a service chosen, the hero's ED figures count that service's journeys (stress test, 3 Nov 2026).
+  // FLOW-1: people accepted into a ward with no bed pulled yet are still in the department, so they
+  // count here as they do in Home's "Accepted, bed not pulled" list (`toPull`, in the same service scope).
   const edJourneys = useMemo(
-    () => openEdJourneys(isInServiceScope ? movements.filter(isInServiceScope) : movements, now),
-    [now, movements, isInServiceScope],
+    () => openEdJourneys(isInServiceScope ? movements.filter(isInServiceScope) : movements, now, toPull),
+    [now, movements, isInServiceScope, toPull],
   );
   // The bed figures (beds ready, occupancy) stay network-wide on purpose (a placement may use any
   // ward), so with a service chosen they say so beside the figure.
@@ -906,9 +909,10 @@ export function CoordinatorScreen() {
                           countedAt={now}
                           rows={() => movementBreakdownRows(edJourneys.people, breakdownPerson, now, canOpenHref)}
                           // Audit two #91 (T11): the Waiting and In transit split reads here, not on the ED band.
-                          facts={() =>
-                            waitingTransitFacts({ waiting: edJourneys.stillInEd, inTransit: edJourneys.inTransit })
-                          }
+                          facts={() => [
+                            ...waitingTransitFacts({ waiting: edJourneys.stillInEd, inTransit: edJourneys.inTransit }),
+                            ...acceptedNotPulledFacts(edJourneys.acceptedNotPulled),
+                          ]}
                           className={press.className}
                           id={press.id}
                           labelledBy={press.labelledBy}
@@ -1014,6 +1018,7 @@ export function CoordinatorScreen() {
                   onHero
                   now={now}
                   movements={movements}
+                  accepted={toPull}
                   edHref={(edId) => waitingHref(undefined, edId)}
                   service={service}
                   population={

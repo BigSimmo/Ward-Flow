@@ -6,6 +6,12 @@ import type { WardFlowState } from "../ward-flow-reducer";
 import { accessIsValid, edInScope, unitInScope, type PlaceLookup, type WardAccess } from "../ward-role-access";
 import { allEmergencyDepartments, siteDirectory } from "../ward-sites";
 import { smallNumberParts, smallNumberText } from "../ward-access-scope";
+import {
+  acceptedInEdAt,
+  acceptedNotPulled,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "../ward-accepted-awaiting-pull";
 import { waitingInEds, openEdJourneys } from "../ward-shared-figures";
 import {
   admissionStagePosition,
@@ -172,12 +178,13 @@ export function projectExecutiveNetworkStatistics(
   const refused = refusedAndNothingPending(movements, units, now);
   // D-220: the report's ED figure is "Open ED movements" on every path (`openEdJourneys`), the
   // population Statistics and the executive chrome label it with; Waiting in ED stays the ED tables'.
-  const waiting = openEdJourneys(movements, now).total;
+  // FLOW-1: accepted, bed-not-pulled people in an ED count here as on Home (same helper).
+  const accepted = acceptedReferralsAwaitingPull(scoped.referrals, units, movements);
+  const waiting = openEdJourneys(movements, now, accepted).total;
+  const openCount = refused.openMovementCount + acceptedNotPulled(accepted).length;
   const movementFigures = releaseFamily(
-    [waiting, refused.openMovementCount, refused.count, refused.escalatedCount],
-    [refused.openMovementCount - waiting, refused.openMovementCount - refused.count - refused.escalatedCount].some(
-      smallPositive,
-    ),
+    [waiting, openCount, refused.count, refused.escalatedCount],
+    [openCount - waiting, openCount - refused.count - refused.escalatedCount].some(smallPositive),
   );
   const aggregate = {
     kind: "executive-statistics",
@@ -271,8 +278,10 @@ export function projectExecutiveReportingFoundation(
   release.subset(admissionStages.ended!, endedToday);
   const refused = refusedAndNothingPending([...input.movements], units, input.now);
   const open = input.movements.filter(isOpen);
-  const stillOpen = c("movements:open", open.length, 0);
-  const journeyWaiting = c("movements:edJourneys", openEdJourneys(input.movements, input.now).total);
+  const acceptedPulls = acceptedReferralsAwaitingPull(input.referrals, units, input.movements);
+  // FLOW-1: Movements' Open count includes accepted, bed-not-pulled people, so this does.
+  const stillOpen = c("movements:open", open.length + acceptedNotPulled(acceptedPulls).length, 0);
+  const journeyWaiting = c("movements:edJourneys", openEdJourneys(input.movements, input.now, acceptedPulls).total);
   const refusedCount = c("movements:refused", refused.count);
   const escalated = c("movements:escalated", refused.escalatedCount);
   release.subset(stillOpen, journeyWaiting);
@@ -314,7 +323,13 @@ export function projectExecutiveReportingFoundation(
   });
   const listedEdJourneys = c(
     "movements:listedEdJourneys",
-    eds.reduce((sum, ed) => sum + edJourneyWaitFigures(input.movements, ed.id, input.now).onTheList, 0),
+    eds.reduce(
+      (sum, ed) =>
+        sum +
+        edJourneyWaitFigures(input.movements, ed.id, input.now).onTheList +
+        acceptedInEdAt(acceptedNotPulledInEd(acceptedPulls), ed.siteCode),
+      0,
+    ),
   );
   release.partition(
     listedEdJourneys,

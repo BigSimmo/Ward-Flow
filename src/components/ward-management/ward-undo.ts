@@ -81,6 +81,8 @@ export const UNDO_STEP_ACTIONS = {
     "RECORD_LEGAL_FORM_CODE",
     "RECORD_LEGAL_FORM_RECEIVED",
     "RECORD_LEGAL_FORM_EXPIRY",
+    // Bug-hunt card 4 (7 Dec 2026): saving form details, including "How it ended: Revoked".
+    "RECORD_LEGAL_FORM_DETAILS",
   ],
   UNDO_SUPPORT_NOTIFICATION: ["RECORD_SUPPORT_NOTIFICATION"],
   UNDO_REPATRIATION: ["RECORD_REPATRIATION"],
@@ -104,6 +106,8 @@ export const UNDO_STEP_ACTIONS = {
     "RECORD_LEFT_DEPARTMENT",
     "RECORD_NO_REFERRAL",
     "WITHDRAW_REFERRAL",
+    // Bug-hunt card 4 (7 Dec 2026): "Escalate to State bed desk" comes back from its toast.
+    "RECORD_ESCALATION",
   ],
   UNDO_TRANSPORT_STEP: ["TRANSPORT_ACCEPTED", "TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED", "PATIENT_ARRIVED"],
   // Audit A1-12 / A4-24 (13 Oct 2026): "Has left" is reversible from its toast, like Move bed.
@@ -115,7 +119,18 @@ export const UNDO_STEP_ACTIONS = {
   // Chase Undo (Josh, 3 Nov 2026): a recorded action, such as a Chase tapped by mistake, comes back too.
   UNDO_BED_MEETING_ACTION: ["COMPLETE_BED_MEETING_ACTION", "RECORD_BED_MEETING_ACTION"],
   // Tier 1 item 6 (Josh, 4 Nov 2026): Undo by default wherever the engine can restore exactly.
-  UNDO_BED_STEP: ["SET_BED_CLOSED", "END_LEAVE_BED"],
+  // Bug-hunt card 4 (Josh, 7 Dec 2026): leave start, the hold-up (why not leaving), the discharge date
+  // and a seclusion start come back from their toast too, each filed against its own stay (`STAY_STEP_KIND`).
+  UNDO_BED_STEP: [
+    "SET_BED_CLOSED",
+    "END_LEAVE_BED",
+    "RECORD_LEAVE_BED",
+    "RECORD_STAY_DISCHARGE_BLOCKER",
+    "CLEAR_STAY_DISCHARGE_BLOCKER",
+    "SET_DISCHARGE_BARRIER",
+    "UPDATE_EXPECTED_DISCHARGE",
+    "RECORD_RESTRICTIVE_PRACTICE_START",
+  ],
   UNDO_RELEASE_STEP: [
     "RELEASE_PULL",
     "RELEASE_HELD_BED",
@@ -140,6 +155,16 @@ export function undoStepTypeFor(action: string): UndoStepType | undefined {
 }
 
 const BED_STEP_TYPES: ReadonlySet<string> = new Set(["SET_BED_CLOSED", "END_LEAVE_BED", "UNDO_BED_STEP"]);
+/** Stay-level steps under `UNDO_BED_STEP`: each kind keeps its own record per stay, so a date change never replaces a leave's. */
+export const STAY_STEP_KIND: Readonly<Record<string, string>> = {
+  RECORD_LEAVE_BED: "leave-start",
+  RECORD_STAY_DISCHARGE_BLOCKER: "hold-up",
+  CLEAR_STAY_DISCHARGE_BLOCKER: "hold-up",
+  SET_DISCHARGE_BARRIER: "hold-up",
+  UPDATE_EXPECTED_DISCHARGE: "discharge-date",
+  RECORD_RESTRICTIVE_PRACTICE_START: "seclusion-start",
+};
+const STAY_STEP_KINDS: readonly string[] = [...new Set(Object.values(STAY_STEP_KIND))];
 /** Steps filed against the patient record they change; see `stepUndoSubjectId` (archived D-14 allowlisted). */
 export const PATIENT_RECORD_UNDO_TYPES: ReadonlySet<string> = new Set([
   "RECORD_COMMUNITY_TREATMENT_ORDER",
@@ -168,6 +193,11 @@ export function undoStepSubjectId(event: object): string {
   // change, so each one's Undo takes back only its own subject. Patient record steps are filed in
   // `stepUndoSubjectId` (ward-flow-subject-id.ts), the archived D-14 allowlisted file that reads the link.
   const type = typeof fields.type === "string" ? fields.type : "";
+  const stayStep = (fields as { stayStep?: unknown }).stayStep;
+  const stayKind =
+    STAY_STEP_KIND[type] ?? (type === "UNDO_BED_STEP" && typeof stayStep === "string" ? stayStep : undefined);
+  if (stayKind && STAY_STEP_KINDS.includes(stayKind) && typeof fields.admissionId === "string" && fields.admissionId)
+    return `${stayKind}:${fields.admissionId}`;
   if (BED_STEP_TYPES.has(type)) {
     if (typeof fields.leaveBedId === "string" && fields.leaveBedId.length > 0) return `leave:${fields.leaveBedId}`;
     if (typeof fields.unitId === "string" && typeof fields.bedNumber === "number")

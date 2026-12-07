@@ -2,6 +2,10 @@ import { expect, test, type Locator, type Page } from "playwright/test";
 
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import {
+  acceptedNotPulled,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { edById, unitById } from "@/components/ward-management/ward-sites";
 import { clearToasts } from "./helpers/clear-toasts";
 import { openWardList } from "./helpers/ward-release-gate";
@@ -647,7 +651,11 @@ test.describe("@mockup Movements — transport panel", () => {
     // seed with the screen's own `withoutTransport` filter, not adjusted by guesswork.
     await expect(tile(/No transport leg$/)).toHaveText("8");
     // The default seed (worked examples off), counted with the screen's own `isOpen`.
-    const openInSeed = seedWardFlowState().movements.filter(isOpen).length;
+    // FLOW-1 (D-420): the Open figure also counts accepted referrals whose bed is not yet pulled.
+    const seed = seedWardFlowState();
+    const openInSeed =
+      seed.movements.filter(isOpen).length +
+      acceptedNotPulled(acceptedReferralsAwaitingPull(seed.referrals, seed.units, seed.movements)).length;
     // r10: the hero figure reads "Open movements", capitalised as a figure label.
     await expect(dayMetric(/open movements$/iu)).toHaveText(String(openInSeed));
   });

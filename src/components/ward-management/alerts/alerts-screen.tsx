@@ -3,6 +3,8 @@
 import { useWardFormSave } from "../use-ward-form-save";
 import { useAlertCommandFeedback, type TrackAlertCommand } from "./use-alert-command-feedback";
 
+import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
 import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
@@ -180,6 +182,7 @@ function AlertsWorkspace() {
     "leaveBeds",
     "eventLog",
     "dayZero",
+    "rejections",
   );
   const {
     movements,
@@ -198,6 +201,8 @@ function AlertsWorkspace() {
   // Events carry the engine clock; what the page shows follows the Live chip, which can pause.
   const clockNow = useWardFlowClock();
   const raise = useWardRaise(deskRole);
+  const routeRole = useRouteRole();
+  const { offer: offerStep } = useUndoableStep({ dispatch, rejections: state.rejections, now: clockNow, routeRole });
   const live = usePageLive();
   const now = live.now;
   const isPhone = useIsPhone();
@@ -751,7 +756,9 @@ function AlertsWorkspace() {
       setChosenId(item.id);
       const movement = movements.find((candidate: Movement) => candidate.id === item.movementId);
       if (item.movementId && escalationAppliesTo(item, movement, units, now)) {
-        track(
+        const movementId = item.movementId;
+        // Bug-hunt card 4 (Josh, 7 Dec 2026, D-421): Escalate here comes back from its toast, as on Waiting.
+        const completion = track(
           {
             type: "RECORD_ESCALATION",
             ok: `Escalated "${item.title}" for ${nameOf(item)} to ${ESCALATION_CONTACTS[0]}.`,
@@ -759,10 +766,25 @@ function AlertsWorkspace() {
           },
           () =>
             raise("RECORD_ESCALATION", {
-              movementId: item.movementId,
+              movementId,
               triedUnitIds: movement?.declines.map((decline) => decline.unitId) ?? [],
               contact: ESCALATION_CONTACTS[0],
             }),
+        );
+        void Promise.resolve(completion).then(
+          (outcome) => {
+            if (outcome?.status !== "accepted" || outcome.isCurrent?.() === false) return;
+            offerStep(
+              {
+                success: `Escalated to ${ESCALATION_CONTACTS[0]}`,
+                who: nameOf(item),
+                undo: (at) => ({ type: "UNDO_ED_STEP", role: routeRole, now: at, movementId }),
+                undone: `Escalation to ${ESCALATION_CONTACTS[0]} undone for ${nameOf(item)}`,
+              },
+              { completion: outcome },
+            );
+          },
+          () => {},
         );
       }
       // An alert with no movement, or not about a bed search, has nothing to escalate: the button is disabled, so no notice is made.

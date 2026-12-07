@@ -582,7 +582,22 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     if (!recordGate.allowed) return;
     const formCode = target.legalForm?.code;
     if (!formCode) return;
-    return raise("RECORD_LEGAL_FORM_DETAILS", { movementId: target.id, formCode, ...details });
+    const movementId = target.id;
+    const completion = raise("RECORD_LEGAL_FORM_DETAILS", { movementId, formCode, ...details });
+    // Bug-hunt card 4 (Josh, 7 Dec 2026): details saved, or a form ended as revoked, come back from the toast.
+    const ended = details.endedBy === "revoked" ? "revoked" : details.endedBy ? "ended" : null;
+    offerStep(
+      {
+        success: ended ? `Form ${formCode} ${ended}` : "Form details saved",
+        who: nameOf(target),
+        undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId }),
+        undone: ended
+          ? `Form ${formCode} no longer ${ended} for ${nameOf(target)}`
+          : `Form details undone for ${nameOf(target)}`,
+      },
+      { completion },
+    );
+    return completion;
   };
   // Export (feature 44, D-157): everyone on a form on the list, including admitted on a form;
   // never names; legal times exactly as typed (D-93, D-102).

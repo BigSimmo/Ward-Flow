@@ -74,7 +74,7 @@ describe("Why are they not leaving: a clinically ready stay asks for a delay rea
     );
     expect(submit).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "SAT / Public Guardian" }));
-    expect(onSetBarrier).toHaveBeenCalledWith("ADM-SYN-1", "SAT / Public Guardian");
+    expect(onSetBarrier).toHaveBeenCalledWith("ADM-SYN-1", "SAT / Public Guardian", true);
     expect(submit).toHaveBeenCalledWith("Awaiting pharmacy");
   });
 

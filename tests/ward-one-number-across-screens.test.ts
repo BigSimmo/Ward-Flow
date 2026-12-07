@@ -21,6 +21,11 @@ import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { wardOccupancy } from "@/components/ward-management/ward-occupancy";
 import { edPressure } from "@/components/ward-management/ward-pressure";
+import {
+  acceptedInEdAt,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { openEdJourneys, waitingInEds } from "@/components/ward-management/ward-shared-figures";
 import { NOW_ANCHOR, wardSites } from "@/components/ward-management/ward-sites";
 import { transportPendingFor, waitingForTransport } from "@/components/ward-management/ward-left-ward";
@@ -61,8 +66,12 @@ function homeFigures(state: WardFlowState, now: Instant) {
 /** Home's ED strip, per department: `edPressure` for "N waiting", `isUnderAForm` over the open list. */
 function homeEdTile(state: WardFlowState, now: Instant, edId: string) {
   const row = edPressure(now, state.movements).find((each) => each.ed.id === edId);
+  const accepted = acceptedInEdAt(
+    acceptedNotPulledInEd(acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements)),
+    row?.ed.siteCode ?? "",
+  );
   const open = edOpenSummaries(state.movements, now).find((each) => each.ed.id === edId)?.open ?? [];
-  return { waiting: row?.waiting ?? 0, onForms: open.filter(isUnderAForm).length };
+  return { waiting: (row?.waiting ?? 0) + accepted, onForms: open.filter(isUnderAForm).length };
 }
 
 /** The ward board's hero for one ward, as `WardBoard` computes it. */
@@ -242,7 +251,14 @@ describe("one number, one answer across Home, the board, the TV, Statistics and 
       { screen: "TV, all services", value: tv.waitingInEd },
       { screen: "TV, service rows summed", value: tv.serviceRowsWaiting },
       { screen: "printed sheet", value: print.waitingInEd },
-      { screen: "menu badge and service picker (waitingInEds)", value: waitingInEds(state.movements, now).total },
+      {
+        screen: "menu badge and service picker (waitingInEds)",
+        value: waitingInEds(
+          state.movements,
+          now,
+          acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements),
+        ).total,
+      },
     ]);
   });
 

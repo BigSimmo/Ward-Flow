@@ -110,10 +110,10 @@ describe("the network figures export (issue #618)", () => {
   async function networkFigures() {
     const view = render(
       executive ? (
-        executiveReport({ ...seedWardFlowStateAt(0), movements }, <StatisticsScreen />)
+        executiveReport({ ...seedWardFlowStateAt(0), movements, referrals: [] }, <StatisticsScreen />)
       ) : (
         <WardFlowProvider initialNow={NOW_ANCHOR}>
-          <StatisticsScreen movements={movements} />
+          <StatisticsScreen movements={movements} referrals={[]} />
         </WardFlowProvider>
       ),
     );

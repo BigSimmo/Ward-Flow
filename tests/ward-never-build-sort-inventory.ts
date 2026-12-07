@@ -257,10 +257,12 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   {
     file: "coordinator/home-ed-pressure.tsx",
     match: "b.longestWaitMinutes - a.longestWaitMinutes || b.waiting - a.waiting",
+    occurrences: 2,
     list: "places",
     key: "longest wait, then waiting count",
     order: "capacity display",
-    reason: "Home ED pressure card: EDs by longest wait; not a ward pick.",
+    reason:
+      "Home ED pressure card: EDs by longest wait; not a ward pick. The second call re-applies edPressure's order once accepted, bed-not-pulled people join each department's count (FLOW-1, D-420).",
   },
   {
     file: "ward-pressure.ts",
@@ -711,7 +713,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     reason: "Step-down candidates longest wait first (CS-04, NB-7).",
   },
   {
-    file: "referrals/accepted-awaiting-pull.ts",
+    file: "ward-accepted-awaiting-pull.ts",
     match: "a.decidedAt - b.decidedAt",
     list: "patients",
     key: "time accepted, oldest first",
