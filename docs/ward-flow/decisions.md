@@ -396,6 +396,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-399](#d-399-help-how-to-lists-each-job-once-and-tiles-show-a-chevron-7-december-2026)                                                                                       | Help How to lists each job once; tiles show a chevron                                                         | Active                                           |
 | [D-400](#d-400-the-seam-guard-parses-each-file-once-and-may-take-120-seconds-7-december-2026)                                                                                  | The seam guard parses each file once and may take 120 seconds                                                 | Active                                           |
 | [D-401](#d-401-phone-button-rows-slide-as-one-line-with-edge-fades-7-december-2026)                                                                                            | Phone button rows slide as one line with edge fades                                                           | Active                                           |
+| [D-425](#d-425-back-closes-an-open-sheet-before-it-leaves-the-page-7-december-2026)                                                                                            | Back closes an open sheet before it leaves the page                                                           | Active                                           |
 
 ---
 

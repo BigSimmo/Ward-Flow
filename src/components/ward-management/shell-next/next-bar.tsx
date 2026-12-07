@@ -764,7 +764,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       if (closing !== null) withdrawDrawerCloseTraversal();
       if (closing !== null) setOpenPanel(closing.id);
     }
-    function onPopState() {
+    function onPopState(event: PopStateEvent) {
       const closing = closingViaHistoryRef.current;
       if (closing !== null) {
         // The drawer already closed when Back was asked for; this is that Back landing. An open
@@ -783,7 +783,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       }
       if (openPanel === null) return;
       // NAV-1: Back closed a sheet opened over this drawer and landed on the drawer's own entry.
-      if (window.history.state?.wardDrawer === openPanel) return;
+      if ((event.state as { wardDrawer?: unknown } | null)?.wardDrawer === openPanel) return;
       setOpenPanel(null);
       // Announce in the event, outside React's state updater/render phase.
       announceToWardShell("Closed.");

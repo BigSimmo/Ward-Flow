@@ -129,6 +129,9 @@ function install(): void {
   window.addEventListener("popstate", onPopState);
 }
 
+// From the first import, so the press that opens the first sheet is already seen.
+install();
+
 function closeEntry(entry: SheetEntry): void {
   const index = stack.indexOf(entry);
   // Back already took the entry.
@@ -169,7 +172,6 @@ export function useCloseOnBack(open: boolean, onClose: () => void): () => void {
 
   useEffect(() => {
     if (!open || typeof window === "undefined" || typeof window.history?.pushState !== "function") return;
-    install();
     let mounted = true;
     counter += 1;
     const entry: SheetEntry = {
