@@ -3946,4 +3946,16 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** On phones (up to 743px), four rows that wrapped onto two or three lines become one row that slides sideways, as the Help Reference chips (D-398): Home's quick actions, Today's review and Governance filters, Find a bed's gender filter, and Remind me's ward and reason chips. Each slides under the shared edge fade (a right fade while more remains, a left fade once scrolled, the right fade lifting at the end), snaps per chip and keeps keyboard focus clear of the fades. Replaces U39's two wrapped lines on Home and the 8 Nov wraps in the two tools.
 - **Limits:** Tablet and desktop are unchanged. Answer choices inside clinical forms (triage risk flags, legal status, Add patient) keep wrapping so every option stays in view, as do Remind me's bed numbers and its full ward list after "Show more". Synthetic data only.
 
-The next free number is D-402.
+## D-420. Accepted patients with no bed pulled count as waiting everywhere (7 December 2026)
+
+- **Date:** 7 December 2026, about 5:45 pm AWST (09:45 UTC). **Decided by:** Josh, on bug-hunt decision card 1 (FLOW-1, report https://claude.ai/artifact/P2fBfPRctpJPoPH6Deg7X4).
+- **What:** A person whose referral a ward has accepted but whose bed is not yet pulled is counted in Movements (Open), Open ED movements, Waiting in ED, the ED board, the menu badges, Statistics, the executive report, the TV, the print sheet and the tools figures, as Home already lists them. The ED and waiting figures count only people whose referral was made in an emergency department. Screens whose rows are one short say "Includes N accepted, bed not pulled; pull the bed from Home." The engine is unchanged: accepting still creates no movement, and a journey whose pull was undone is counted once.
+- **Limits:** Counts only; no new rows or layouts. The Statistics EDs index total still counts movements only (no referrals input yet). Synthetic data only.
+
+## D-421. Undo after hold-up, date, leave, seclusion, form and Escalate steps (7 December 2026)
+
+- **Date:** 7 December 2026, about 5:45 pm AWST (09:45 UTC). **Decided by:** Josh, on bug-hunt decision card 4 (CARE-9, CARE-4, CARE-5, STRESS-7).
+- **What:** The standard 5-minute Undo toast now follows setting or clearing a hold-up, changing the discharge date, starting leave, starting seclusion or restraint, saving form details and revoking or ending a form, and Escalate to State bed desk. Each restores exactly the records the step changed and refuses if they have changed since, like the existing Undo steps.
+- **Limits:** The Alerts screen's Escalate keeps no toast for now (the engine supports it). A hold-up pick that also writes a long-stay reason gives one toast. Synthetic data only.
+
+The next free number is D-402 (D-410 to D-425 are claimed by 7 December bug-hunt threads).
