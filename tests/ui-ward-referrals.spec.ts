@@ -1164,9 +1164,9 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
     // list says that is for want of a travel time, never that nobody is far.
     await expect(page.locator('[data-testid^="ward-out-of-area-card-"]')).toHaveCount(0);
     await page.setViewportSize({ width: 769, height: 900 });
-    // Audit three #68 (r10): nobody away gives one empty state, titled "Nobody is in a bed far from
+    // Audit three #68 (r10): nobody away gives one empty state, titled "Nobody is shown as far from
     // home", whose line still says how many have no travel time recorded (D-174).
-    await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText("Nobody is in a bed far from home");
+    await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText("Nobody is shown as far from home");
     await expect(page.getByTestId("ward-out-of-area-empty")).toHaveText(
       /^[1-9]\d* (?:person has|people have) no travel time recorded\. Checked at .+\.$/u,
     );
