@@ -223,8 +223,14 @@ function isWardPath(path: string): boolean {
  * path named in a comment or a string is not mistaken for a dependency — several files here discuss
  * the ward route in prose, and one of them is on the approved list for an unrelated reason.
  */
+const specifierCache = new Map<string, string[]>();
+
 function moduleSpecifiers(file: string): string[] {
-  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+  // Parsed once per file: several checks below walk the same files, and on a busy CI runner the
+  // repeated full parses pushed the first check past the 30 s default timeout.
+  const cached = specifierCache.get(file);
+  if (cached) return cached;
+  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, false);
   const specifiers: string[] = [];
   const visit = (node: ts.Node): void => {
     if (
@@ -237,6 +243,7 @@ function moduleSpecifiers(file: string): string[] {
     ts.forEachChild(node, visit);
   };
   visit(source);
+  specifierCache.set(file, specifiers);
   return specifiers;
 }
 
@@ -249,7 +256,8 @@ function resolveSpecifier(fromFile: string, specifier: string): string | null {
   return null;
 }
 
-describe("ward flow keeps its seam with the rest of the repository", () => {
+// Parsing every Ward Flow file takes about 3 s alone but can pass 30 s in a crowded CI shard.
+describe("ward flow keeps its seam with the rest of the repository", { timeout: 120_000 }, () => {
   const wardFiles = WARD_DIRS.flatMap(sourceFiles);
   const allSourceFiles = sourceFiles("src");
 

@@ -226,7 +226,7 @@
     scroll-snap-align: start;
   }
 
-  /* One sliding row, not two wrapped lines (Josh, 7 Dec 2026, D-402). It runs to the card's edges
+  /* One sliding row, not two wrapped lines (Josh, 7 Dec 2026, D-401). It runs to the card's edges
      and slides under a soft fade; the 4px top and bottom padding holds each tab's 48px tap band.
      `html` and the doubled class outrank the kit's phone `.pt` rule, which lets it overflow. */
   :global(html) .filterRow .quiet.quiet {
@@ -319,7 +319,7 @@
   max-width: 100%;
 }
 
-/* Sliding row edge fades (D-402), as the shared HeroQuickChips (F-61, B18): a start fade that
+/* Sliding row edge fades (D-401), as the shared HeroQuickChips (F-61, B18): a start fade that
    appears once the row scrolls, and an end fade that lifts at the row's end. */
 @property --wf-row-fade-start {
   syntax: "<length>";

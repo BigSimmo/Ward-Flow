@@ -168,7 +168,7 @@ export function ToolRemindMe({ onNavigate }: { onNavigate: () => void }) {
       ) : (
         <div className={styles.step}>
           <span className={styles.label}>Which ward</span>
-          {/* Phone: the short ward list slides as one row (D-402); once every ward shows, it wraps so the
+          {/* Phone: the short ward list slides as one row (D-401); once every ward shows, it wraps so the
               added wards appear in view rather than off the row's right edge. */}
           <ChipGroup label="Which ward" className={allWards ? styles.chips : `${styles.chips} ${styles.slide}`}>
             {shownWards.map((unit) => (

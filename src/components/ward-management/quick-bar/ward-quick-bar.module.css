@@ -157,7 +157,7 @@
     /* A control focused from the keyboard scrolls clear of the right-hand fade. */
     scroll-padding-right: 48px;
     scroll-snap-type: x proximity;
-    /* One sliding row on every phone page, Home included (Josh, 7 Dec 2026, D-402; replaces U39's
+    /* One sliding row on every phone page, Home included (Josh, 7 Dec 2026, D-401; replaces U39's
        two wrapped lines). F-61: the start fade is 0 until the row scrolls (below). */
     -webkit-mask-image: linear-gradient(
       90deg,
