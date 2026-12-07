@@ -394,6 +394,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-397](#d-397-help-audit-fixes-built-without-a-mock-up-landing-redesign-mocked-up-first-6-december-2026)                                                                      | Help audit fixes built; landing mocked up first                                                               | Active                                           |
 | [D-398](#d-398-help-landing-built-as-mocked-up-reference-chips-slide-mental-health-act-help-wording-approved-6-december-2026)                                                  | Help landing built as mocked up; MHA Help wording approved                                                    | Active                                           |
 | [D-399](#d-399-help-how-to-lists-each-job-once-and-tiles-show-a-chevron-7-december-2026)                                                                                       | Help How to lists each job once; tiles show a chevron                                                         | Active                                           |
+| [D-400](#d-400-the-seam-guard-parses-each-file-once-and-may-take-120-seconds-7-december-2026)                                                                                  | The seam guard parses each file once and may take 120 seconds                                                 | Active                                           |
 
 ---
 
@@ -3932,4 +3933,10 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** (1) A job shown as a tile in On this screen is left out of Most useful jobs, so each job is listed once. (2) On this screen's tiles show the open chevron, not the play mark, because a tap opens the steps (D-398 item 29); the play mark stays beside Show me.
 - **Limits:** D-398 stands. Synthetic data only.
 
-The next free number is D-400.
+## D-400. The seam guard parses each file once and may take 120 seconds (7 December 2026)
+
+- **Date:** 7 December 2026, 4:25 pm AWST (08:25 UTC). **Decided by:** Josh, on a decision card: "Yes, push the speed-up" to "Let me speed up the seam guard test so the release can go out?"
+- **What:** `tests/ward-flow-seam.test.ts` keeps every check but parses each file once (shared between its checks) and allows 120 seconds instead of the 30 second default. It took about 3 seconds alone but passed 30 seconds in a crowded CI unit shard three times running.
+- **Limits:** No check is loosened and the approved list is unchanged. Synthetic data only.
+
+The next free number is D-401.
