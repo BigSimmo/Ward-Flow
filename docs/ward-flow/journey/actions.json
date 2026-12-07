@@ -3665,7 +3665,7 @@
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 292,
-          "sha256": "2ed99a157185991955e94df7c982cee2616417390196be1148c863284eea8326"
+          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -3744,7 +3744,7 @@
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 494,
-          "sha256": "2ed99a157185991955e94df7c982cee2616417390196be1148c863284eea8326"
+          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -3823,7 +3823,7 @@
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 526,
-          "sha256": "2ed99a157185991955e94df7c982cee2616417390196be1148c863284eea8326"
+          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -5945,7 +5945,7 @@
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 528,
-          "sha256": "2ed99a157185991955e94df7c982cee2616417390196be1148c863284eea8326"
+          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
@@ -6014,7 +6014,7 @@
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 606,
-          "sha256": "2ed99a157185991955e94df7c982cee2616417390196be1148c863284eea8326"
+          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
@@ -6201,7 +6201,7 @@
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
           "line": 428,
-          "sha256": "2ed99a157185991955e94df7c982cee2616417390196be1148c863284eea8326"
+          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",

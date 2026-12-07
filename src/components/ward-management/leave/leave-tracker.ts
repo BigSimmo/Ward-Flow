@@ -116,8 +116,7 @@ export function leaveTrackerRows(
         bedLabel: labels.get(leave.id) ?? "Bed on leave",
         admission: input.admissions.find((admission) => admission.id === leave.admissionId),
         // MOCK-UP CARE-5: an overnight leave says so, as recorded.
-        kind:
-          LEAVE_KIND_LABEL[leave.kind ?? "off_ward"] + (leaveSpanOf(leave) === "overnight" ? " · Overnight" : ""),
+        kind: LEAVE_KIND_LABEL[leave.kind ?? "off_ward"] + (leaveSpanOf(leave) === "overnight" ? " · Overnight" : ""),
         leftAt: leave.confirmedAt,
         expectedReturn: leave.expectedReturn,
         status: leaveStatus(leave, now),

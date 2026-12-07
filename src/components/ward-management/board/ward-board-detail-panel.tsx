@@ -628,7 +628,7 @@ export function WardBoardDetailPanel({
                       dispatchAndReport={dispatchAndReport}
                       nameFor={nameFor}
                       linkedReason={readyLinkedReason(whyStored)}
-        holdUp={whyAnswer[0]}
+                      holdUp={whyAnswer[0]}
                     />
                   )}
                 </section>
