@@ -77,6 +77,24 @@ function pushEntry(entry: SheetEntry): void {
   stack.push(entry);
 }
 
+/**
+ * The entry left behind when the screen closed a sheet, and how many closed sheets' entries sit at the
+ * top of history with it. Each looks exactly like the entry under it, so a `history.back()` made
+ * from it (a bed panel or drawer stepping back over its own entry, or a Back link) steps over them
+ * too: otherwise that Back would land on the closed sheet's twin and do nothing, or reopen a panel.
+ */
+let leftEntry: { state: unknown; count: number } | null = null;
+
+function onPageBack(back: () => void): void {
+  const left = leftEntry;
+  if (left && window.history.state === left.state) {
+    leftEntry = null;
+    window.history.go(-(left.count + 1));
+    return;
+  }
+  back();
+}
+
 function clearPendingBack(): void {
   if (!pendingBack) return;
   window.clearTimeout(pendingBack.timer);
@@ -103,6 +121,7 @@ function onClick(event: MouseEvent): void {
 }
 
 function onPopState(event: PopStateEvent): void {
+  leftEntry = null;
   const live = tokensOf(event.state);
   if (pendingBack) {
     const { token } = pendingBack;
@@ -137,6 +156,8 @@ function install(): void {
   document.addEventListener("keydown", onPress, true);
   document.addEventListener("click", onClick, true);
   window.addEventListener("popstate", onPopState);
+  const back = window.history.back.bind(window.history);
+  window.history.back = () => onPageBack(back);
 }
 
 // From the first import, so the press that opens the first sheet is already seen.
@@ -153,7 +174,9 @@ function closeEntry(entry: SheetEntry): void {
   if (!entry.closedByUser() || linkFollowed || pendingBack || typeof window.history.back !== "function") {
     // The screen closed it (perhaps to open another page), or a link is opening another page: Back
     // now could cancel that. Unmark the entry instead.
+    const count = leftEntry && window.history.state === leftEntry.state ? leftEntry.count + 1 : 1;
     writeHistory(() => window.history.replaceState({ ...currentState(), [TOKENS_KEY]: tokens.slice(0, -1) }, ""));
+    leftEntry = { state: window.history.state, count };
     return;
   }
   const timer = window.setTimeout(() => {

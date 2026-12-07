@@ -193,6 +193,20 @@ describe("Back closes an open sheet (NAV-1)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Other sheet" })).toBeNull());
   });
 
+  it("a page's own history.back() steps over an entry the screen left behind", async () => {
+    // A bed panel keeps its own entry and closes by stepping back over it.
+    window.history.replaceState({ mark: "page" }, "");
+    window.history.pushState({ mark: "owner" }, "");
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await waitFor(() => expect(sheetTokens()).toHaveLength(1));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(sheetTokens()).toHaveLength(0);
+    await back();
+    expect((window.history.state as { mark?: string }).mark).toBe("page");
+  });
+
   it("Back closes only the top sheet when one opens over another", async () => {
     const user = userEvent.setup();
     render(<Harness />);
