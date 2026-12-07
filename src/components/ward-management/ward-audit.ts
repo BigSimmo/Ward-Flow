@@ -535,6 +535,7 @@ function typedAuditCategory(event: WardFlowEvent): AuditCategory | null {
     case "UNDO_ABSENT_WITHOUT_LEAVE":
     case "UNDO_BED_MEETING_ACTION":
     case "UNDO_BED_STEP":
+    case "UNDO_STAY_STEP":
     case "UNDO_RELEASE_STEP":
     case "UNDO_PATIENT_RECORD":
       return "undo";
@@ -910,6 +911,7 @@ export function captureAuditEvent(
     case "UNDO_ABSENT_WITHOUT_LEAVE":
     case "UNDO_BED_MEETING_ACTION":
     case "UNDO_BED_STEP":
+    case "UNDO_STAY_STEP":
     case "UNDO_RELEASE_STEP":
     case "UNDO_PATIENT_RECORD": {
       const record = UNDO_STEP_TYPES.includes(event.type)

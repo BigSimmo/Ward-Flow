@@ -81,6 +81,8 @@ export const UNDO_STEP_ACTIONS = {
     "RECORD_LEGAL_FORM_CODE",
     "RECORD_LEGAL_FORM_RECEIVED",
     "RECORD_LEGAL_FORM_EXPIRY",
+    // D-411 (Josh, 7 Dec 2026): saving or revoking a form's details comes back from its toast too.
+    "RECORD_LEGAL_FORM_DETAILS",
   ],
   UNDO_SUPPORT_NOTIFICATION: ["RECORD_SUPPORT_NOTIFICATION"],
   UNDO_REPATRIATION: ["RECORD_REPATRIATION"],
@@ -104,6 +106,8 @@ export const UNDO_STEP_ACTIONS = {
     "RECORD_LEFT_DEPARTMENT",
     "RECORD_NO_REFERRAL",
     "WITHDRAW_REFERRAL",
+    // D-411 (Josh, 7 Dec 2026): "Escalate to State bed desk" comes back from its toast.
+    "RECORD_ESCALATION",
   ],
   UNDO_TRANSPORT_STEP: ["TRANSPORT_ACCEPTED", "TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED", "PATIENT_ARRIVED"],
   // Audit A1-12 / A4-24 (13 Oct 2026): "Has left" is reversible from its toast, like Move bed.
@@ -116,6 +120,17 @@ export const UNDO_STEP_ACTIONS = {
   UNDO_BED_MEETING_ACTION: ["COMPLETE_BED_MEETING_ACTION", "RECORD_BED_MEETING_ACTION"],
   // Tier 1 item 6 (Josh, 4 Nov 2026): Undo by default wherever the engine can restore exactly.
   UNDO_BED_STEP: ["SET_BED_CLOSED", "END_LEAVE_BED"],
+  // D-411 (Josh, 7 Dec 2026, "Yes, add Undo to all"): a stay's hold-up, discharge date, leave start and
+  // seclusion or restraint start or end come back from their toasts. Filed per kind (see
+  // `STAY_STEP_ASPECT`), so one kind's record never replaces another's.
+  UNDO_STAY_STEP: [
+    "RECORD_STAY_DISCHARGE_BLOCKER",
+    "CLEAR_STAY_DISCHARGE_BLOCKER",
+    "UPDATE_EXPECTED_DISCHARGE",
+    "RECORD_LEAVE_BED",
+    "RECORD_RESTRICTIVE_PRACTICE_START",
+    "RECORD_RESTRICTIVE_PRACTICE_END",
+  ],
   UNDO_RELEASE_STEP: [
     "RELEASE_PULL",
     "RELEASE_HELD_BED",
@@ -127,6 +142,9 @@ export const UNDO_STEP_ACTIONS = {
     "CANCEL_PLANNED_ADMISSION",
     // M37 (D-129, 10 Nov 2026): a discharge signed off from Ward Decisions, filed against its bed release.
     "CONFIRM_BED_RELEASE",
+    // D-411 (Josh, 7 Dec 2026): a hold-up put on, or taken off, a pending discharge's bed release.
+    "BLOCK_BED_RELEASE",
+    "CLEAR_BED_RELEASE_BLOCK",
   ],
   UNDO_PATIENT_RECORD: ["RECORD_COMMUNITY_TREATMENT_ORDER", "END_COMMUNITY_TREATMENT_ORDER", "ARCHIVE_PATIENT"],
 } as const;
@@ -138,6 +156,17 @@ export const UNDO_STEP_TYPES = Object.keys(UNDO_STEP_ACTIONS) as UndoStepType[];
 export function undoStepTypeFor(action: string): UndoStepType | undefined {
   return UNDO_STEP_TYPES.find((type) => (UNDO_STEP_ACTIONS[type] as readonly string[]).includes(action));
 }
+
+/** The kind of stay step each `UNDO_STAY_STEP` action is, and the field of the event that names its subject. */
+export type StayStepAspect = "hold-up" | "discharge-date" | "leave-start" | "restrictive-start" | "restrictive-end";
+const STAY_STEP_ASPECT: Readonly<Record<string, StayStepAspect>> = {
+  RECORD_STAY_DISCHARGE_BLOCKER: "hold-up",
+  CLEAR_STAY_DISCHARGE_BLOCKER: "hold-up",
+  UPDATE_EXPECTED_DISCHARGE: "discharge-date",
+  RECORD_LEAVE_BED: "leave-start",
+  RECORD_RESTRICTIVE_PRACTICE_START: "restrictive-start",
+  RECORD_RESTRICTIVE_PRACTICE_END: "restrictive-end",
+};
 
 const BED_STEP_TYPES: ReadonlySet<string> = new Set(["SET_BED_CLOSED", "END_LEAVE_BED", "UNDO_BED_STEP"]);
 /** Steps filed against the patient record they change; see `stepUndoSubjectId` (archived D-14 allowlisted). */
@@ -163,6 +192,8 @@ export function undoStepSubjectId(event: object): string {
     bedNumber?: unknown;
     plannedAdmissionId?: unknown;
     releaseId?: unknown;
+    aspect?: unknown;
+    episodeId?: unknown;
   };
   // Tier 1 item 6 (4 Nov 2026): these steps are filed against the bed, leave record or booking they
   // change, so each one's Undo takes back only its own subject. Patient record steps are filed in
@@ -173,8 +204,18 @@ export function undoStepSubjectId(event: object): string {
     if (typeof fields.unitId === "string" && typeof fields.bedNumber === "number")
       return `bed:${fields.unitId}:${fields.bedNumber}`;
   }
+  // D-411: a stay step is filed per kind (hold-up, discharge date, leave, seclusion start or end), so
+  // a later step of another kind on the same stay never replaces this one's record.
+  const aspect = type === "UNDO_STAY_STEP" ? fields.aspect : STAY_STEP_ASPECT[type];
+  if (typeof aspect === "string") {
+    const target = aspect === "restrictive-end" ? fields.episodeId : fields.admissionId;
+    if (typeof target === "string" && target.length > 0) return `${aspect}:${target}`;
+  }
   if (
-    (type === "CONFIRM_BED_RELEASE" || type === "UNDO_RELEASE_STEP") &&
+    (type === "CONFIRM_BED_RELEASE" ||
+      type === "BLOCK_BED_RELEASE" ||
+      type === "CLEAR_BED_RELEASE_BLOCK" ||
+      type === "UNDO_RELEASE_STEP") &&
     typeof fields.releaseId === "string" &&
     fields.releaseId.length > 0
   )

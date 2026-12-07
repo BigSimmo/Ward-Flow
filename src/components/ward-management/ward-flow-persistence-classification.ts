@@ -449,6 +449,7 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "UNDO_ABSENT_WITHOUT_LEAVE",
   "UNDO_BED_MEETING_ACTION",
   "UNDO_BED_STEP",
+  "UNDO_STAY_STEP",
   "UNDO_RELEASE_STEP",
   "UNDO_PATIENT_RECORD",
 ] as const satisfies readonly WardFlowEvent["type"][];

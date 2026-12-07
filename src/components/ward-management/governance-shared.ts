@@ -154,6 +154,7 @@ export const actionLabels: Record<AuditEvent["action"], string> = {
   UNDO_ABSENT_WITHOUT_LEAVE: "Undo mark absent",
   UNDO_BED_MEETING_ACTION: "Undo bed meeting action done",
   UNDO_BED_STEP: "Undo bed closed, reopened or returned from leave",
+  UNDO_STAY_STEP: "Undo hold-up, discharge date, leave or seclusion record",
   UNDO_RELEASE_STEP: "Undo release or cancellation",
   UNDO_PATIENT_RECORD: "Undo order or archive",
   ARCHIVE_PATIENT: "Archive record added in error",

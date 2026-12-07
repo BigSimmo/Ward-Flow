@@ -582,7 +582,18 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     if (!recordGate.allowed) return;
     const formCode = target.legalForm?.code;
     if (!formCode) return;
-    return raise("RECORD_LEGAL_FORM_DETAILS", { movementId: target.id, formCode, ...details });
+    const movementId = target.id;
+    const completion = raise("RECORD_LEGAL_FORM_DETAILS", { movementId, formCode, ...details });
+    // D-411 (Josh, 7 Dec 2026): saving, editing or revoking a form's details comes back from its toast.
+    offerStep(
+      {
+        success: `Form details saved for ${nameOf(target)}`,
+        undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId }),
+        undone: `Undone: Form details for ${nameOf(target)}`,
+      },
+      { completion },
+    );
+    return completion;
   };
   // Export (feature 44, D-157): everyone on a form on the list, including admitted on a form;
   // never names; legal times exactly as typed (D-93, D-102).

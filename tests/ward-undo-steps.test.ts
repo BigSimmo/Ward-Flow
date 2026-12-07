@@ -25,7 +25,7 @@ import {
   type UndoStepType,
 } from "../src/components/ward-management/ward-undo";
 
-import { applyFirstAccepted, undoComparableWorld, undoOf } from "./helpers/ward-legal-figure-sweep";
+import { applyFirstAccepted, stayStepUndoFields, undoComparableWorld, undoOf } from "./helpers/ward-legal-figure-sweep";
 
 const NOW = NOW_ANCHOR;
 const stored = (state: WardFlowState) => JSON.parse(JSON.stringify({ ...state, rejections: [] })) as unknown;
@@ -74,6 +74,7 @@ function undoEventFor(event: WardFlowEvent, role: WardFlowRole, now = NOW + 1, a
     // M37 (D-129): a discharge sign-off's Undo names its bed release.
     ...(undoType === "UNDO_RELEASE_STEP" && fields.releaseId ? { releaseId: fields.releaseId } : {}),
     ...(undoType === "UNDO_PATIENT_RECORD" ? { patientId: fields.patientId } : {}),
+    ...(undoType === "UNDO_STAY_STEP" ? stayStepUndoFields(event) : {}),
     ...(event.type === "COMPLETE_BED_MEETING_ACTION" || event.type === "RECORD_BED_MEETING_ACTION"
       ? { subject: event.subject, action: event.action }
       : {}),
@@ -196,7 +197,10 @@ describe("step undos restore exactly, by the role that acted or the coordinator"
             type !== "ARCHIVE_PATIENT" &&
             // D-330 item 7: RECORD_LEFT_DEPARTMENT needs a recorded ED outcome, which no seeded journey
             // has; it is taken back exactly in tests/ward-ed-step-undo-d330.test.ts.
-            type !== "RECORD_LEFT_DEPARTMENT",
+            type !== "RECORD_LEFT_DEPARTMENT" &&
+            // D-411: ending seclusion needs a started episode; it is taken back exactly in
+            // tests/ward-undo-stay-steps.test.ts.
+            type !== "RECORD_RESTRICTIVE_PRACTICE_END",
         )
         .map((type) => [undoType, type] as const),
     ),

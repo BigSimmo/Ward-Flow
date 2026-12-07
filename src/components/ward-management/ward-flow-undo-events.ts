@@ -56,6 +56,7 @@ export type UndoEvent = Extract<
       | "UNDO_ABSENT_WITHOUT_LEAVE"
       | "UNDO_BED_MEETING_ACTION"
       | "UNDO_BED_STEP"
+      | "UNDO_STAY_STEP"
       | "UNDO_RELEASE_STEP"
       | "UNDO_PATIENT_RECORD";
   }
@@ -299,6 +300,7 @@ export function reduceUndoEvent(
     case "UNDO_ABSENT_WITHOUT_LEAVE":
     case "UNDO_BED_MEETING_ACTION":
     case "UNDO_BED_STEP":
+    case "UNDO_STAY_STEP":
     case "UNDO_RELEASE_STEP":
     case "UNDO_PATIENT_RECORD": {
       // v10 pass 3: takes back the newest step of this kind on this subject, exactly (`ward-undo.ts`).

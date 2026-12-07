@@ -133,6 +133,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   UNDO_ABSENT_WITHOUT_LEAVE: "undo",
   UNDO_BED_MEETING_ACTION: "undo",
   UNDO_BED_STEP: "undo",
+  UNDO_STAY_STEP: "undo",
   UNDO_RELEASE_STEP: "undo",
   UNDO_PATIENT_RECORD: "undo",
   PLACE_IN_BED: "bed-placement",

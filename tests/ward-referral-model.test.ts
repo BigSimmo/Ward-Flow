@@ -809,6 +809,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     UNDO_SITE_HANDOVER_SIGN_OFF: false,
     // Tier 1 item 6 (4 Nov 2026): Undo of a bed, release or record step; refuses nobody.
     UNDO_BED_STEP: false,
+    UNDO_STAY_STEP: false,
     UNDO_RELEASE_STEP: false,
     UNDO_PATIENT_RECORD: false,
     // Care plans and safety flags (9 Nov 2026): facts on the person, never a refusal of a referral.

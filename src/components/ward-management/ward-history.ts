@@ -293,6 +293,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   UNDO_ABSENT_WITHOUT_LEAVE: { category: "patient", plainWording: "Absent without leave record undone" },
   UNDO_BED_MEETING_ACTION: { category: "both", plainWording: "Bed meeting action done undone" },
   UNDO_BED_STEP: { category: "bed", plainWording: "Bed closure or return from leave undone" },
+  UNDO_STAY_STEP: { category: "patient", plainWording: "Hold-up, discharge date, leave or seclusion record undone" },
   UNDO_RELEASE_STEP: { category: "both", plainWording: "Release or cancellation undone" },
   UNDO_PATIENT_RECORD: { category: "patient", plainWording: "Order or archive undone" },
 

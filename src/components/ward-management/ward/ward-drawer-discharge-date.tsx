@@ -8,6 +8,7 @@ import { clockInputValue } from "../capacity/planned-admissions-draft";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
 import { useWardFormSave } from "../use-ward-form-save";
+import { useUndoableStep } from "../use-undoable-step";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { DISCHARGE_DAYS, dayOptionLabel, typedTimeToInstant } from "../patients/patient-ward-change-card";
 import { DischargeDateMoveReason } from "@/components/ward-management/discharge-date-move-reason";
@@ -34,9 +35,11 @@ export function WardDrawerDischargeDate({
   /** The expected discharge already recorded, or null. */
   recordedAt: Instant | null;
 }) {
-  const { dayZero } = useWardFlowSelect("dayZero");
+  const { dayZero, dispatch, rejections } = useWardFlowSelect("dayZero", "dispatch", "rejections");
   const now = useWardFlowClock();
   const routeRole = useRouteRole();
+  // D-411 (Josh, 7 Dec 2026): a date saved by mistake comes back from its toast.
+  const { offer: offerUndo } = useUndoableStep({ dispatch, rejections, now, routeRole });
   const raise = useWardRaise(routeRole);
   const gate = useRoleGate()("UPDATE_EXPECTED_DISCHARGE", `drawer-${admissionId}`);
   const save = useWardFormSave(`drawer-discharge-${admissionId}`);
@@ -96,10 +99,25 @@ export function WardDrawerDischargeDate({
           ...(hasDate && reason !== null ? { reason } : {}),
           ...(routeRole === "ward" ? { actingUnitId: unitId } : {}),
         }),
-      () => {
+      (outcome) => {
         setOpen(false);
         setTime("");
         setDay(0);
+        offerUndo(
+          {
+            success: "Discharge date saved",
+            undo: (at) => ({
+              type: "UNDO_STAY_STEP",
+              role: routeRole,
+              now: at,
+              aspect: "discharge-date",
+              admissionId,
+              ...(routeRole === "ward" ? { actingUnitId: unitId } : {}),
+            }),
+            undone: "Undone: Discharge date",
+          },
+          { completion: outcome },
+        );
       },
     );
   };

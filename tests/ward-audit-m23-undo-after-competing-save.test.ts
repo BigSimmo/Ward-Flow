@@ -21,7 +21,7 @@ import {
   type UndoStepType,
 } from "../src/components/ward-management/ward-undo";
 
-import { applyFirstAccepted, undoComparableWorld } from "./helpers/ward-legal-figure-sweep";
+import { applyFirstAccepted, stayStepUndoFields, undoComparableWorld } from "./helpers/ward-legal-figure-sweep";
 
 const NOW = NOW_ANCHOR;
 const world = undoComparableWorld;
@@ -74,6 +74,7 @@ function undoEventFor(event: WardFlowEvent, undoType: UndoStepType, role: WardFl
     // M37 (D-129): a discharge sign-off's Undo names its bed release, as in tests/ward-undo-steps.test.ts.
     ...(undoType === "UNDO_RELEASE_STEP" && fields.releaseId ? { releaseId: fields.releaseId } : {}),
     ...(undoType === "UNDO_PATIENT_RECORD" ? { patientId: fields.patientId } : {}),
+    ...(undoType === "UNDO_STAY_STEP" ? stayStepUndoFields(event) : {}),
     ...(event.type === "COMPLETE_BED_MEETING_ACTION" || event.type === "RECORD_BED_MEETING_ACTION"
       ? { subject: event.subject, action: event.action }
       : {}),
@@ -139,7 +140,9 @@ const CASES = UNDO_STEP_TYPES.flatMap((undoType) =>
         type !== "RECORD_SUPPORT_NOTIFICATION" &&
         type !== "RELEASE_HELD_BED" &&
         type !== "ARCHIVE_PATIENT" &&
-        type !== "RECORD_LEFT_DEPARTMENT",
+        type !== "RECORD_LEFT_DEPARTMENT" &&
+        // D-411: ending seclusion needs a started episode; tests/ward-undo-stay-steps.test.ts takes it back exactly.
+        type !== "RECORD_RESTRICTIVE_PRACTICE_END",
     )
     .map((type) => [undoType, type] as const),
 );

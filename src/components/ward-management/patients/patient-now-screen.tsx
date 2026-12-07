@@ -126,6 +126,8 @@ preloadWhenIdle(
   loadDocumentsTab,
 );
 import { useUndoableStep } from "../use-undoable-step";
+import { stayUndoStep } from "./patient-stay-undo";
+import { lastWardChangeRefusal } from "./patient-ward-change-refusal";
 import { resolvePatientNowRecord } from "./patient-now-adapter";
 import { PATIENT_MODES, patientMode } from "./patient-mode";
 import {
@@ -261,7 +263,7 @@ export function PatientNowScreen({
   const pathname = usePathname() ?? "";
   const router = useOptionalRouter();
   // Audit A3-10 (13 Oct 2026): Mark absent offers the standard toast with Undo, as other moves do.
-  const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
+  const { run: runStep, offer: offerStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
   // A question can stay open while the board clock moves on, so a step recorded after one reads
   // the latest board minute, not the one from the press (review of #1709: Undo's 5 minute window).
   const latestNowRef = useRef(now);
@@ -796,8 +798,17 @@ export function PatientNowScreen({
     const stay = resolved?.liveAdmission;
     if (!stay || !gate(type).allowed) return;
     setWardAttemptFor({ admissionId: stay.id, start: rejections.length });
-    wardSave.submit(() => send(stay), done);
+    // D-411 (Josh, 7 Dec 2026): a leave started or a date changed offers Undo once the engine accepts it.
+    const undo = stayUndoStep(stay, routeRole, type, displayName);
+    wardSave.submit(
+      () => send(stay),
+      (outcome) => {
+        done();
+        if (undo) offerStep(undo, { completion: outcome });
+      },
+    );
   }
+
   // The fields every stay change carries: who, when, which admission and its own ward acting.
   const onStay = (stay: LiveStay) => ({ role: routeRole, now, admissionId: stay.id, actingUnitId: stay.unitId });
   const recordLeave: RecordLeave = (expectedReturn, kind, psychiatristAuthorised, carerTold, span) => {
@@ -855,19 +866,7 @@ export function PatientNowScreen({
   const wardAttemptStart =
     wardAttemptFor && wardAttemptFor.admissionId === resolved?.liveAdmission?.id ? wardAttemptFor.start : undefined;
   const wardRejection =
-    wardAttemptStart !== undefined
-      ? rejections
-          .slice(wardAttemptStart)
-          .filter(
-            (rejection) =>
-              rejection.attempted === "RECORD_LEAVE_BED" ||
-              rejection.attempted === "CHANGE_LEAVE_RETURN_TIME" ||
-              rejection.attempted === "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT" ||
-              rejection.attempted === "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT" ||
-              rejection.attempted === "UPDATE_EXPECTED_DISCHARGE",
-          )
-          .at(-1)
-      : undefined;
+    wardAttemptStart !== undefined ? lastWardChangeRefusal(rejections, wardAttemptStart) : undefined;
   const edReturnRefusal =
     wardRejection?.attempted === "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT" ? wardRejection.reason : undefined;
   const wardRefusal = edReturnRefusal ? undefined : wardRejection?.reason;

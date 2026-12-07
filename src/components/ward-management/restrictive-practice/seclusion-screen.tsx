@@ -42,6 +42,8 @@ import { canDispatch } from "../ward-role-permissions";
 import type { WardCommandDispatch } from "../ward-shared-client";
 import { siteByCode } from "../ward-sites";
 import { useWardFormSave, type WardFormSave } from "../use-ward-form-save";
+import { useUndoableStep } from "../use-undoable-step";
+import { seclusionEndStep, seclusionStartStep } from "./seclusion-undo-steps";
 import {
   RESTRICTIVE_PRACTICES,
   WARD_INCIDENT_CATEGORIES,
@@ -424,6 +426,9 @@ function WardCard({
   view: SeclusionView;
 }) {
   const raise = useWardRaise(role);
+  // D-411 (Josh, 7 Dec 2026): a start or end recorded by mistake comes back from its toast.
+  const { dispatch, rejections } = useWardFlowSelect("dispatch", "rejections");
+  const { offer: offerStep } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
   // D-80: a record about one patient on one ward is made by the ward that is present. The site's bed
   // manager keeps this view and the room status, so it is offered no recording form.
   const mayRecord = canDispatch(role, "RECORD_RESTRICTIVE_PRACTICE_START");
@@ -531,13 +536,25 @@ function WardCard({
                   now={now}
                   onEnd={
                     mayRecord
-                      ? (endedAt, lateEntryReason) =>
-                          raise("RECORD_RESTRICTIVE_PRACTICE_END", {
+                      ? (endedAt, lateEntryReason) => {
+                          const completion = raise("RECORD_RESTRICTIVE_PRACTICE_END", {
                             ...acting,
                             episodeId: episode.id,
                             endedAt,
                             lateEntryReason,
-                          })
+                          });
+                          offerStep(
+                            seclusionEndStep({
+                              role,
+                              unitId: ward.id,
+                              episodeId: episode.id,
+                              practice: episode.practice,
+                              who: nameOf(episode.admissionId),
+                            }),
+                            { completion },
+                          );
+                          return completion;
+                        }
                       : undefined
                   }
                 />
@@ -548,15 +565,20 @@ function WardCard({
             <StartForm
               ward={ward}
               now={now}
-              onStart={(admissionId, practice, startedAt, lateEntryReason) =>
-                raise("RECORD_RESTRICTIVE_PRACTICE_START", {
+              onStart={(admissionId, practice, startedAt, lateEntryReason) => {
+                const completion = raise("RECORD_RESTRICTIVE_PRACTICE_START", {
                   ...acting,
                   admissionId,
                   practice,
                   startedAt,
                   lateEntryReason,
-                })
-              }
+                });
+                offerStep(
+                  seclusionStartStep({ role, unitId: ward.id, admissionId, practice, who: nameOf(admissionId) }),
+                  { completion },
+                );
+                return completion;
+              }}
             />
           ) : open.length === 0 ? null : (
             <p className={styles.note} data-testid="seclusion-recorded-by-ward">

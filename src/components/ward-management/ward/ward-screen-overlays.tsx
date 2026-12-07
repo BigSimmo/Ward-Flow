@@ -10,7 +10,7 @@ import { bedReviewLine } from "../ward-bed-closure-review";
 import { reviewAtFrom } from "../ward-closure-choice";
 import { admissionCriteriaEligibility } from "@/components/ward-management/ward-flow-reducer";
 import { useWardCommandCompletion, wardCommandFailure } from "./use-ward-command-completion";
-import { useUndoableStep } from "../use-undoable-step";
+import { useUndoableStep, type UndoableStep } from "../use-undoable-step";
 import { bedLabel, wardClosureReasonLabel, type WardClosureReason } from "../ward-bed-closure-reason";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { WardBedDossierDrawer } from "./ward-screen-lazy";
@@ -106,14 +106,19 @@ export function WardScreenBedDrawer({
   // INV-ACTION-067 (14 Nov 2026): "Move to another bed" is offered only to a desk that may place a
   // stay (D-192), so the site bed manager is not refused after pressing it.
   const moveGate = useRoleGate()("PLACE_IN_BED");
-  const { run: runBedStep } = useUndoableStep({
+  const { run: runBedStep, offer: offerBedStep } = useUndoableStep({
     dispatch,
     rejections,
     now,
     routeRole: !pathname || routeRole === "ward" ? "ward" : routeRole,
   });
-  function recordFeedback(record: () => ReturnType<WardCommandDispatch>, success: string) {
+  function recordFeedback(record: () => ReturnType<WardCommandDispatch>, success: string, undo?: UndoableStep) {
     completeCommand(`bed:${selectedBed}`, record, (outcome) => {
+      // D-411 (Josh, 7 Dec 2026): an accepted step that can be taken back says so on the Undo toast.
+      if (undo && outcome?.status === "accepted" && outcome.isCurrent?.() !== false) {
+        offerBedStep(undo, { completion: outcome });
+        return;
+      }
       // A refusal says what was refused and that nothing changed; a failed save stays unconfirmed.
       // Walk-through WT-10: a refusal or a save not confirmed shows as a warning.
       const failure = outcome?.status === "refused" ? notRecordedMessage(outcome.message) : wardCommandFailure(outcome);
@@ -228,6 +233,25 @@ export function WardScreenBedDrawer({
                     const raiseBlocker = !pathname || routeRole === "ward" ? raise : raiseAsRouteRole;
                     // Audit 24-3 SV-1..4: the same answer keeps the blocker form open until accepted.
                     let completion: ReturnType<WardCommandDispatch> = undefined;
+                    // D-411: the hold-up comes back from its toast, on the release it was put on or on the stay.
+                    const holdUpRole: WardFlowRole = !pathname || routeRole === "ward" ? "ward" : routeRole;
+                    const holdUpUndo = (at: number) =>
+                      pendingRelease && (blocker !== null || pendingRelease.blocker !== null)
+                        ? ({
+                            type: "UNDO_RELEASE_STEP",
+                            role: holdUpRole,
+                            now: at,
+                            releaseId: pendingRelease.id,
+                            ...(holdUpRole === "ward" ? { actingUnitId: unitId } : {}),
+                          } as const)
+                        : ({
+                            type: "UNDO_STAY_STEP",
+                            role: holdUpRole,
+                            now: at,
+                            aspect: "hold-up",
+                            admissionId,
+                            ...(holdUpRole === "ward" ? { actingUnitId: unitId } : {}),
+                          } as const);
                     recordFeedback(
                       () =>
                         (completion = (() => {
@@ -264,6 +288,11 @@ export function WardScreenBedDrawer({
                           });
                         })()),
                       blocker === null ? "Today's hold-up cleared." : `Hold-up recorded: ${blocker}`,
+                      {
+                        success: blocker === null ? "Hold-up cleared" : `Hold-up recorded: ${blocker}`,
+                        undo: holdUpUndo,
+                        undone: blocker === null ? "Undone: Hold-up cleared" : "Undone: Hold-up recorded",
+                      },
                     );
                     return completion;
                   }

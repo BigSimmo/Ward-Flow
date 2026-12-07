@@ -2547,6 +2547,20 @@ export function undoComparableWorld(state: WardFlowState) {
   };
 }
 
+/** D-411: which kind of stay step an `UNDO_STAY_STEP` takes back, and the stay or episode it names. */
+export function stayStepUndoFields(event: WardFlowEvent): Record<string, string | undefined> {
+  const fields = event as { admissionId?: string; episodeId?: string };
+  const aspect: Partial<Record<WardFlowEvent["type"], string>> = {
+    RECORD_STAY_DISCHARGE_BLOCKER: "hold-up",
+    CLEAR_STAY_DISCHARGE_BLOCKER: "hold-up",
+    UPDATE_EXPECTED_DISCHARGE: "discharge-date",
+    RECORD_LEAVE_BED: "leave-start",
+    RECORD_RESTRICTIVE_PRACTICE_START: "restrictive-start",
+    RECORD_RESTRICTIVE_PRACTICE_END: "restrictive-end",
+  };
+  return { aspect: aspect[event.type], admissionId: fields.admissionId, episodeId: fields.episodeId };
+}
+
 /** The step undo for an accepted undoable `event`, applied to `applied`, when the reducer accepts it. */
 export function undoOf(
   event: WardFlowEvent,
@@ -2591,6 +2605,7 @@ export function undoOf(
     // M37 (D-129): a discharge sign-off's Undo names its bed release.
     ...(undoType === "UNDO_RELEASE_STEP" && fields.releaseId !== undefined ? { releaseId: fields.releaseId } : {}),
     ...(undoType === "UNDO_PATIENT_RECORD" ? { patientId: fields.patientId } : {}),
+    ...(undoType === "UNDO_STAY_STEP" ? stayStepUndoFields(event) : {}),
     ...(event.type === "COMPLETE_BED_MEETING_ACTION" || event.type === "RECORD_BED_MEETING_ACTION"
       ? { subject: event.subject, action: event.action }
       : {}),

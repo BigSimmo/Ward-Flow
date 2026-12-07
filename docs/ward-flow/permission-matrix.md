@@ -18,7 +18,7 @@ and the reducer still limit each desk to records in its own place.
 | Backend  | `deskCommand`, the role clause of `validSharedCommand` and `commandRefusal` (`backend/ward-flow/engine.ts`): the role refusal, and a place refusal that holds whatever record is named (`FIXED_PLACE_REFUSALS`, L11); no role is refused 403 in `shared-http.mjs`                                                                                                    | Called per cell                                     |
 | Database | Row level security policies and grants in `backend/ward-flow/migrations/` and `infra/`                                                                                                                                                                                                                                                                               | SQL read as text                                    |
 
-**214 actions x 10 desks = 2140 cells.**
+**215 actions x 10 desks = 2150 cells.**
 
 ## Matrix
 
@@ -228,6 +228,7 @@ and the reducer still limit each desk to records in its own place.
 | `UNDO_RELEASE_STEP`                         |            Y            |             Y             |         -         |     Y     |        Y         |      Y       |       Y        |     -     |      -       |    -    |
 | `UNDO_REPATRIATION`                         |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UNDO_SITE_HANDOVER_SIGN_OFF`               |            -            |             -             |         -         |     -     |        Y         |      -       |       -        |     -     |      -       |    -    |
+| `UNDO_STAY_STEP`                            |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `UNDO_SUPPORT_NOTIFICATION`                 |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UNDO_TRANSPORT_STEP`                       |            Y            |             Y             |         Y         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UNDO_WARD_DECLINE`                         |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |

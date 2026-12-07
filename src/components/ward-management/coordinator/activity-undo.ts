@@ -3,7 +3,7 @@ import type { WardFlowEvent, WardFlowRole } from "../ward-flow-events";
 import type { WardFlowState } from "../ward-flow-reducer";
 import type { PatientId } from "../ward-patients";
 import { roleLimitReason } from "../ward-role-permissions";
-import { undoRoleRefusal, undoWindowRefusal, type UndoRecord } from "../ward-undo";
+import { undoRoleRefusal, undoWindowRefusal, type StayStepAspect, type UndoRecord } from "../ward-undo";
 import { BED_MEETING_ACTION_KINDS } from "../bed-meeting/bed-meeting-actions";
 
 type Subjects = Pick<WardFlowState, "movements" | "referrals" | "admissions">;
@@ -82,6 +82,19 @@ export function activityUndo(
       if (bed && Number(bed[2]) >= 1)
         return { event: { ...base, type: record.undoType, unitId: bed[1], bedNumber: Number(bed[2]) } };
       break;
+    }
+    case "UNDO_STAY_STEP": {
+      const stay = /^(hold-up|discharge-date|leave-start|restrictive-start|restrictive-end):(.+)$/.exec(id);
+      if (!stay) break;
+      const aspect = stay[1] as StayStepAspect;
+      return {
+        event: {
+          ...base,
+          type: record.undoType,
+          aspect,
+          ...(aspect === "restrictive-end" ? { episodeId: stay[2] } : { admissionId: stay[2] }),
+        },
+      };
     }
     case "UNDO_RELEASE_STEP":
       if (id.startsWith("planned:"))

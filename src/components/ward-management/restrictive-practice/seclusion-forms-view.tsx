@@ -32,6 +32,7 @@ import { wardScrollBehavior } from "../ward-scroll";
 import { ROLE_SCREENS } from "../ward-role-access";
 import { useWardFormSave, type WardFormSave } from "../use-ward-form-save";
 import { useUndoableStep } from "../use-undoable-step";
+import { seclusionEndStep, seclusionStartStep } from "./seclusion-undo-steps";
 import {
   RESTRICTIVE_PRACTICES,
   WARD_INCIDENT_CATEGORIES,
@@ -172,7 +173,8 @@ export function SeclusionFormsView({
   // one tap with Undo, which marks it back. Room availability only: an episode's start and end stay
   // deliberate entries in their own dialogs. A room nobody has marked keeps the two-choice dialog.
   const { dispatch, rejections } = useWardFlowSelect("dispatch", "rejections");
-  const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
+  const { run: runStep, offer: offerStep } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
+  const patientOf = usePatientOf();
   const markRoom = (unit: Unit, from: SeclusionRoomStatus) => {
     const to: SeclusionRoomStatus = from === "available" ? "out_of_service" : "available";
     const mark = (status: SeclusionRoomStatus, at: number) =>
@@ -352,15 +354,28 @@ export function SeclusionFormsView({
           now={now}
           initialStay={startable?.id}
           onClose={() => setStartOpen(false)}
-          onStart={(unit, admissionId, practice, startedAt, lateEntryReason) =>
-            raise("RECORD_RESTRICTIVE_PRACTICE_START", {
+          onStart={(unit, admissionId, practice, startedAt, lateEntryReason) => {
+            const completion = raise("RECORD_RESTRICTIVE_PRACTICE_START", {
               ...acting(unit),
               admissionId,
               practice,
               startedAt,
               lateEntryReason,
-            })
-          }
+            });
+            // D-411 (Josh, 7 Dec 2026): a start recorded by mistake comes back from its toast.
+            const stay = admissions.find((entry) => entry.id === admissionId);
+            offerStep(
+              seclusionStartStep({
+                role,
+                unitId: unit.id,
+                admissionId,
+                practice,
+                who: stay ? patientOf(stay).formalName : undefined,
+              }),
+              { completion },
+            );
+            return completion;
+          }}
         />
       ) : null}
       {ending ? (
@@ -368,14 +383,25 @@ export function SeclusionFormsView({
           row={ending}
           now={now}
           onClose={() => setEnding(null)}
-          onEnd={(endedAt, lateEntryReason) =>
-            raise("RECORD_RESTRICTIVE_PRACTICE_END", {
+          onEnd={(endedAt, lateEntryReason) => {
+            const completion = raise("RECORD_RESTRICTIVE_PRACTICE_END", {
               ...acting(ending.unit),
               episodeId: ending.episode.id,
               endedAt,
               lateEntryReason,
-            })
-          }
+            });
+            offerStep(
+              seclusionEndStep({
+                role,
+                unitId: ending.unit.id,
+                episodeId: ending.episode.id,
+                practice: ending.episode.practice,
+                who: ending.name,
+              }),
+              { completion },
+            );
+            return completion;
+          }}
         />
       ) : null}
       {roomFor ? (

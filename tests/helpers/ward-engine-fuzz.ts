@@ -1142,6 +1142,10 @@ function undoSubjectField(state: WardFlowState, subjectId: string): Record<strin
   if (prefix === "leave") return { leaveBedId: rest.join(":") };
   if (prefix === "planned") return { plannedAdmissionId: rest.join(":") };
   if (prefix === "patient") return { patientId: rest.join(":") };
+  // D-411: a stay step (hold-up, discharge date, leave start, seclusion start or end) is filed `<kind>:<id>`.
+  if (prefix === "restrictive-end") return { aspect: prefix, episodeId: rest.join(":") };
+  if (prefix === "hold-up" || prefix === "discharge-date" || prefix === "leave-start" || prefix === "restrictive-start")
+    return { aspect: prefix, admissionId: rest.join(":") };
   if (prefix === "bed" && rest.length >= 2)
     return { unitId: rest.slice(0, -1).join(":"), bedNumber: Number(rest.at(-1)) };
   if (state.movements.some((movement) => movement.id === subjectId)) return { movementId: subjectId };
@@ -2785,6 +2789,24 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
         ...(record ? { role: record.role, ...undoSubjectField(state, record.subjectId) } : {}),
         ...(record?.unitId ? { actingUnitId: record.unitId } : {}),
         ...(record ? {} : { unitId: id(pick(random, state.units)), bedNumber: 9999 }),
+      };
+    },
+  ],
+  // D-411: the same for a stay step's Undo (hold-up, discharge date, leave start, seclusion start or
+  // end): aimed at the newest such step, or at a missing stay (refused) when there is none.
+  [
+    0,
+    (state) => {
+      const record = (state.undoRecords ?? []).findLast(
+        (candidate) => candidate.kind === "step" && candidate.undoType === "UNDO_STAY_STEP",
+      );
+      if (!record || record.kind !== "step")
+        return { type: "UNDO_STAY_STEP", aspect: "hold-up", admissionId: MISSING_ID };
+      return {
+        type: "UNDO_STAY_STEP",
+        role: record.role,
+        ...undoSubjectField(state, record.subjectId),
+        ...(record.unitId ? { actingUnitId: record.unitId } : {}),
       };
     },
   ],

@@ -593,6 +593,7 @@ describe("who may raise which event", () => {
     UNDO_BED_MEETING_ACTION: ["coordinator", "ward", "ed", "community", "bed_manager"],
     UNDO_SITE_HANDOVER_SIGN_OFF: ["bed_manager"],
     UNDO_BED_STEP: ["ward", "bed_manager", "coordinator"],
+    UNDO_STAY_STEP: ["ward", "bed_manager", "coordinator"],
     UNDO_RELEASE_STEP: ["coordinator", "ward", "ed", "community", "bed_manager"],
     UNDO_PATIENT_RECORD: ["community", "coordinator"],
     // Care plans and safety flags (Josh, 9 Nov 2026, care plans and safety flags thread: defaults approved).

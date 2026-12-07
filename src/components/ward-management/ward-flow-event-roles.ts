@@ -699,6 +699,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   UNDO_BED_MEETING_ACTION: ["coordinator", "ward", "ed", "community", "bed_manager"],
   // Tier 1 item 6 (Josh, 4 Nov 2026): whoever may take each listed step may take it back.
   UNDO_BED_STEP: ["ward", "bed_manager", "coordinator"],
+  // D-411 (Josh, 7 Dec 2026): a hold-up, discharge date, leave start or seclusion record taken back from its toast.
+  UNDO_STAY_STEP: ["ward", "bed_manager", "coordinator"],
   UNDO_RELEASE_STEP: ["coordinator", "ward", "ed", "community", "bed_manager"],
   UNDO_PATIENT_RECORD: ["community", "coordinator"],
   // Care plans and safety flags (Josh, 9 Nov 2026, defaults approved): any clinical desk that can
