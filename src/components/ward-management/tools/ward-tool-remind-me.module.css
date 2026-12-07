@@ -138,7 +138,7 @@
   color: var(--wf-ink-2);
 }
 
-/* Phone: each choice row is one sliding row (Josh, 6 Dec 2026, D-400; replaces the 8 Nov wrap). The
+/* Phone: each choice row is one sliding row (Josh, 7 Dec 2026, D-400; replaces the 8 Nov wrap). The
    edge fade shows there is more, which the old sideways row lacked. `div.chips` outranks the kit's
    single class. */
 @media (max-width: 46.4375rem) {

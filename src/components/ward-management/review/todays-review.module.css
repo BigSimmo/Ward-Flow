@@ -226,7 +226,7 @@
     scroll-snap-align: start;
   }
 
-  /* One sliding row, not two wrapped lines (Josh, 6 Dec 2026, D-400). It runs to the card's edges
+  /* One sliding row, not two wrapped lines (Josh, 7 Dec 2026, D-400). It runs to the card's edges
      and slides under a soft fade; the 4px top and bottom padding holds each tab's 48px tap band.
      `html` and the doubled class outrank the kit's phone `.pt` rule, which lets it overflow. */
   :global(html) .filterRow .quiet.quiet {

@@ -394,6 +394,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-397](#d-397-help-audit-fixes-built-without-a-mock-up-landing-redesign-mocked-up-first-6-december-2026)                                                                      | Help audit fixes built; landing mocked up first                                                               | Active                                           |
 | [D-398](#d-398-help-landing-built-as-mocked-up-reference-chips-slide-mental-health-act-help-wording-approved-6-december-2026)                                                  | Help landing built as mocked up; MHA Help wording approved                                                    | Active                                           |
 | [D-399](#d-399-help-how-to-lists-each-job-once-and-tiles-show-a-chevron-7-december-2026)                                                                                       | Help How to lists each job once; tiles show a chevron                                                         | Active                                           |
+| [D-400](#d-400-phone-button-rows-slide-as-one-line-with-edge-fades-7-december-2026)                                                                                            | Phone button rows slide as one line with edge fades                                                           | Active                                           |
 
 ---
 
@@ -3932,4 +3933,10 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** (1) A job shown as a tile in On this screen is left out of Most useful jobs, so each job is listed once. (2) On this screen's tiles show the open chevron, not the play mark, because a tap opens the steps (D-398 item 29); the play mark stays beside Show me.
 - **Limits:** D-398 stands. Synthetic data only.
 
-The next free number is D-400.
+## D-400. Phone button rows slide as one line with edge fades (7 December 2026)
+
+- **Date:** 7 December 2026, 4:25 pm AWST (08:25 UTC). **Decided by:** Josh, on a decision card: "Build all four" to "Build the four phone rows as one sliding line?" (review page https://claude.ai/artifact/HMS5YQ9MrAyXgc1Lgs2b6P).
+- **What:** On phones (up to 743px), four rows that wrapped onto two or three lines become one row that slides sideways, as the Help Reference chips (D-398): Home's quick actions, Today's review and Governance filters, Find a bed's gender filter, and Remind me's ward and reason chips. Each slides under the shared edge fade (a right fade while more remains, a left fade once scrolled, the right fade lifting at the end), snaps per chip and keeps keyboard focus clear of the fades. Replaces U39's two wrapped lines on Home and the 8 Nov wraps in the two tools.
+- **Limits:** Tablet and desktop are unchanged. Answer choices inside clinical forms (triage risk flags, legal status, Add patient) keep wrapping so every option stays in view. Synthetic data only.
+
+The next free number is D-401.
