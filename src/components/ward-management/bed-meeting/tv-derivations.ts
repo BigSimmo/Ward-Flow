@@ -25,6 +25,11 @@ import {
   type EdSummary,
   isUnderAForm,
 } from "@/components/ward-management/ed/ed-home-derivations";
+import {
+  acceptedInEdAt,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { groupDischarges } from "@/components/ward-management/discharges/discharge-board-model";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
 import { isEdInitiatedWithdrawal } from "@/components/ward-management/ed/ed-screen-model";
@@ -39,7 +44,14 @@ import {
   isStoppedTransportAwaitingRelease,
   wardServiceOrder,
 } from "@/components/ward-management/ward-derivations";
-import type { BedRelease, HealthService, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
+import type {
+  BedRelease,
+  HealthService,
+  LeaveBed,
+  Movement,
+  Referral,
+  Unit,
+} from "@/components/ward-management/ward-model";
 import {
   edHealthService,
   healthServiceAcronym,
@@ -92,6 +104,8 @@ type TvInputs = {
   nameOf: (movement: Movement) => string;
   /** WF-FIG-017: journeys and referrals that may hold a named bed; defaults to `movements`. */
   namedHolds?: readonly ReservationReferral[];
+  /** FLOW-1: referrals, so people accepted with no bed pulled count as waiting in their ED. */
+  referrals?: readonly Referral[];
 };
 
 function byWaitThenId(a: TvJourneyRow, b: TvJourneyRow): number {
@@ -328,8 +342,14 @@ export type EdTvSheet = {
 
 export function edTvSheet(input: TvInputs & { edId: string; accessTargetMinutes: number }): EdTvSheet | undefined {
   const { edId, units, movements, bedReleases, admissions, leaveBeds, now, nameOf, accessTargetMinutes } = input;
-  const summary = edHomeSummaries(movements, now, accessTargetMinutes).find((row) => row.ed.id === edId);
-  if (!summary) return undefined;
+  const found = edHomeSummaries(movements, now, accessTargetMinutes).find((row) => row.ed.id === edId);
+  if (!found) return undefined;
+  // FLOW-1: accepted, bed not pulled, in this department: waiting there, as Home counts them.
+  const accepted = acceptedInEdAt(
+    acceptedNotPulledInEd(acceptedReferralsAwaitingPull(input.referrals ?? [], units, movements)),
+    found.ed.siteCode,
+  );
+  const summary = { ...found, waiting: found.waiting + accepted };
   const unitName = (unitId: string | undefined) =>
     unitId === undefined ? undefined : units.find((unit) => unit.id === unitId)?.name;
   const people = summary.open

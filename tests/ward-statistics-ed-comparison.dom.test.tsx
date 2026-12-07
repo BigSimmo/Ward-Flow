@@ -71,7 +71,7 @@ function renderEd(movements: Movement[]) {
 
 /** Explicit released executive fixture: no operational provider is mounted for these cases. */
 function renderExecutiveEd(children: ReactNode, movements: Movement[]) {
-  const state = { ...SEED, movements };
+  const state = { ...SEED, movements, referrals: [] };
   const data = projectExecutiveReportingFoundation(
     state,
     { role: "executive", scope: { kind: "statewide" } },

@@ -35,6 +35,10 @@ import { useServiceScope } from "@/components/ward-management/shell/ward-service
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { formatSheetMoment, dayOf, splitDuration } from "@/components/ward-management/ward-clock";
+import {
+  acceptedNotPulled,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { openEdJourneys } from "@/components/ward-management/ward-shared-figures";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { readyBedsNow, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
@@ -355,8 +359,11 @@ function OperationalStatisticsScreen({
   // Ready beds still being cleaned count as ready (the owner's ruling); the label says how many.
   const pendingPreparation = siteUnits.reduce((sum, u) => sum + bedsPendingPreparation(u.id, sourceBedReleases), 0);
   // Open ED-origin journeys retain accountability through transit; Still open also includes other origins.
-  const waitingCount = openEdJourneys(sourceMovements, now).total;
-  const stillOpenCount = refused.openMovementCount;
+  // FLOW-1: accepted, bed-not-pulled people in an ED count as on Home (same helper).
+  const acceptedPulls = acceptedReferralsAwaitingPull(sourceReferrals, units, sourceMovements);
+  const waitingCount = openEdJourneys(sourceMovements, now, acceptedPulls).total;
+  // ...and Movements' Open count includes them too.
+  const stillOpenCount = refused.openMovementCount + acceptedNotPulled(acceptedPulls).length;
 
   const admissionsCount = sourceAdmissions.filter(
     (a) => a.arrivedAt !== null && dayOf(a.arrivedAt) === dayOf(now),

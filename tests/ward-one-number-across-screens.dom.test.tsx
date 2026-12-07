@@ -105,7 +105,11 @@ describe("Home and Statistics print the same figures as the bed meeting sheet (A
       "discharged today vs print",
     ).toBe(sheet.discharges.dischargedToday);
     expect(leadingNumber(figureOf(/^Open ED movements$/u)), "Open ED movements").toBe(
-      openEdJourneys(state.movements, NOW_ANCHOR).total,
+      openEdJourneys(
+        state.movements,
+        NOW_ANCHOR,
+        acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements),
+      ).total,
     );
   });
 });
