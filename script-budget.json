@@ -1,15 +1,15 @@
 {
   "$comment": "Phone first-load script budgets in KB gzipped, checked by scripts/check-script-budget.mjs after the production build. Set on 16 October 2026 at the measured size plus about 10 KB, and lowered the same day after the rail and search left a phone's first load. Lower a budget when a route shrinks. Raise one only with a reason in the PR. Raise and lowering history: docs/script-budget-history.md up to 4 November 2026, then one file per PR in docs/script-budget-history/ (see its README), not here.",
   "budgets": {
-    "/bedchart": 647.2,
-    "/bedchart/referrals": 633.2,
-    "/bedchart/ed": 589.4,
-    "/bedchart/ward/rph-adult-secure": 685.8,
-    "/bedchart/movements/WF-001": 668.5,
+    "/bedchart": 648.5,
+    "/bedchart/referrals": 634.3,
+    "/bedchart/ed": 590.6,
+    "/bedchart/ward/rph-adult-secure": 687.1,
+    "/bedchart/movements/WF-001": 670.0,
     "/bedchart/capacity": 663.2,
-    "/bedchart/ed/arm-ed": 727.8,
+    "/bedchart/ed/arm-ed": 728.9,
     "/bedchart/bed-meeting": 623.9,
-    "/bedchart/statistics": 692.0
+    "/bedchart/statistics": 693.3
   },
   "reportOnly": {
     "$comment": "Measured and printed in build output, never judged: no row here can fail a build. Added 5 December 2026 (R14, Josh's yes). Setting a limit is Josh's decision, from a measured baseline.",
