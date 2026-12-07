@@ -148,7 +148,7 @@ async function expectOutOfAreaNotRecorded(page: Page, admissionId: string): Prom
     if ((await awayNow.getAttribute("aria-checked")) !== "true") await awayNow.click();
     await expect(awayNow).toHaveAttribute("aria-checked", "true");
     await expect(page.getByTestId("ward-out-of-area-phone-needs-empty")).toContainText(
-      "Nobody is in a bed far from home",
+      "Nobody is shown as far from home",
     );
     await expect(page.getByTestId("ward-out-of-area-phone-empty")).toHaveText(
       `${notBanded} ${notBanded === 1 ? "person has" : "people have"} no travel time recorded.`,
@@ -161,7 +161,7 @@ async function expectOutOfAreaNotRecorded(page: Page, admissionId: string): Prom
   } else {
     // Audit three #68 (r10): with nobody away, the register and the overview cards give way to one
     // empty state on Away now, which still counts those with no travel time (out-of-area-board.tsx).
-    await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText("Nobody is in a bed far from home");
+    await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText("Nobody is shown as far from home");
     await expect(page.getByTestId("ward-out-of-area-empty")).toHaveText(
       new RegExp(
         `^${notBanded} ${notBanded === 1 ? "person has" : "people have"} no travel time recorded\\. Checked at .+\\.$`,

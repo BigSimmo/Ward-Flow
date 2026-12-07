@@ -395,6 +395,8 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-398](#d-398-help-landing-built-as-mocked-up-reference-chips-slide-mental-health-act-help-wording-approved-6-december-2026)                                                  | Help landing built as mocked up; MHA Help wording approved                                                    | Active                                           |
 | [D-399](#d-399-help-how-to-lists-each-job-once-and-tiles-show-a-chevron-7-december-2026)                                                                                       | Help How to lists each job once; tiles show a chevron                                                         | Active                                           |
 | [D-400](#d-400-the-seam-guard-parses-each-file-once-and-may-take-120-seconds-7-december-2026)                                                                                  | The seam guard parses each file once and may take 120 seconds                                                 | Active                                           |
+| [D-410](#d-410-the-journey-record-is-refreshed-so-two-held-bug-hunt-fixes-ship-7-december-2026)                                                                                | The journey record is refreshed so two held bug-hunt fixes ship                                               | Active                                           |
+| [D-411](#d-411-inpatient-form-recording-and-six-small-fixes-are-mocked-up-first-7-december-2026)                                                                               | Inpatient form recording and six small fixes are mocked up first                                              | Active                                           |
 
 ---
 
@@ -3940,3 +3942,17 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **Limits:** No check is loosened and the approved list is unchanged. Synthetic data only.
 
 The next free number is D-401.
+
+## D-410. The journey record is refreshed so two held bug-hunt fixes ship (7 December 2026)
+
+- **Date:** 7 December 2026, 4:55 pm AWST (08:55 UTC). **Decided by:** Josh, on a decision card: "Yes, refresh and ship" to "Card 6: Refresh the journey record so two built fixes can ship?" (bug hunt of 7 December). D-401 is reserved for other threads, noted in PR #1814. D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for other threads, noted in PR #1814. D-404 is reserved for other threads, noted in PR #1814. D-405 is reserved for other threads, noted in PR #1814. D-406 is reserved for other threads, noted in PR #1814. D-407 is reserved for other threads, noted in PR #1814. D-408 is reserved for other threads, noted in PR #1814. D-409 is reserved for other threads, noted in PR #1814.
+- **What:** CARE-7: a hold-up saved from the ward's blocker editor shows one confirmation (the editor's own timed toast), not two. CARE-8: the out-of-area board's empty states no longer say everyone has a return plan, or that nobody is far from home, while some records are unchecked. The journey review digests for `ward/ward-screen-overlays.tsx` and `out-of-area/out-of-area-board.tsx` are re-recorded after a line-by-line review (journey README).
+- **Limits:** Wording and toast changes only; no event, guard or count changes. Synthetic data only.
+
+## D-411. Inpatient form recording and six small fixes are mocked up first (7 December 2026)
+
+- **Date:** 7 December 2026, 4:55 pm AWST (08:55 UTC). **Decided by:** Josh, on two decision cards: "Yes, mock it up first" to "Card 2: Let wards record Mental Health Act forms for people already admitted?" and "Yes, mock up all six" to "Card 5: Mock up the small layout and clinical fixes on one review page?".
+- **What:** Mock-ups, on one review page, of: recording a Mental Health Act form for a person already on a ward (CARE-3); "Record ready" for every hold-up reason (CARE-1, D-394 item 6); the ward referral answer card's decline reasons (FLOW-7); an "Overnight" leave label (CARE-5); seclusion start times later than now (CARE-11); the ward name cut off in the tablet top bar (LOOK-2); and the Movements table's Legal and Waited overlap (FLOW-6).
+- **Limits:** Nothing is built until Josh approves the mock-ups. Cards 1, 3 and 4 of the same set are D-420, D-425 and D-421.
+
+The next free number is D-412.

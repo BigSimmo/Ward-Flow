@@ -3738,8 +3738,8 @@
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
-          "line": 303,
-          "sha256": "73ac39b97dd6f09ea2b0b15d70042443853aacfc63e67a1431036b9f4af5261c"
+          "line": 308,
+          "sha256": "f92f17cb73e3cfe80353ed5fd54e6ac159e9d9349f5ac3fd3912440e069913d6"
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
@@ -3817,8 +3817,8 @@
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
-          "line": 314,
-          "sha256": "73ac39b97dd6f09ea2b0b15d70042443853aacfc63e67a1431036b9f4af5261c"
+          "line": 319,
+          "sha256": "f92f17cb73e3cfe80353ed5fd54e6ac159e9d9349f5ac3fd3912440e069913d6"
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
@@ -4383,8 +4383,8 @@
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
-          "line": 326,
-          "sha256": "73ac39b97dd6f09ea2b0b15d70042443853aacfc63e67a1431036b9f4af5261c"
+          "line": 331,
+          "sha256": "f92f17cb73e3cfe80353ed5fd54e6ac159e9d9349f5ac3fd3912440e069913d6"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
@@ -6008,8 +6008,8 @@
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
-          "line": 375,
-          "sha256": "73ac39b97dd6f09ea2b0b15d70042443853aacfc63e67a1431036b9f4af5261c"
+          "line": 380,
+          "sha256": "f92f17cb73e3cfe80353ed5fd54e6ac159e9d9349f5ac3fd3912440e069913d6"
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
@@ -7308,7 +7308,7 @@
         {
           "path": "src/components/ward-management/out-of-area/out-of-area-board.tsx",
           "line": 454,
-          "sha256": "06c7ce4013b56f2b00737f49fce2960e8d4d05b83a8b0be295242d13ec9a2a70"
+          "sha256": "d1065f1c433cb69a085c7a988ebd9be3dde028642e6e00c4b4af6fe416ff9d4c"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
