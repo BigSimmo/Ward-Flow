@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { PhoneSheet } from "@/components/wf/phone";
 import { Sheet } from "@/components/wf/sheet";
+import { registerSheetBackApproval } from "@/components/wf/sheet-history";
 
 // NAV-1 (bug hunt 7 Dec 2026): Back closes an open sheet first instead of leaving the page.
 
@@ -249,6 +250,20 @@ describe("Back closes an open sheet (NAV-1)", () => {
     await waitFor(() => expect(sheetTokens()).toHaveLength(1));
     // Its Back still works next time.
     expect(screen.getByRole("dialog", { name: "Test sheet" })).toBeTruthy();
+  });
+
+  it("a Back the unsaved-changes guard undoes leaves the sheet open", async () => {
+    const user = userEvent.setup();
+    registerSheetBackApproval({ approve: () => {}, withdraw: () => {}, cancelled: () => true });
+    try {
+      render(<Harness />);
+      await user.click(screen.getByRole("button", { name: "Open" }));
+      await waitFor(() => expect(sheetTokens()).toHaveLength(1));
+      await back();
+      expect(screen.getByRole("dialog", { name: "Test sheet" })).toBeTruthy();
+    } finally {
+      registerSheetBackApproval(null);
+    }
   });
 
   it("the phone sheet closes on Back too", async () => {

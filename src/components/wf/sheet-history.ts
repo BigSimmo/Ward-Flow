@@ -25,7 +25,12 @@ const REOPEN_CHECK_MS = 120;
 
 type SheetEntry = { token: string; close: () => void; isOpen: () => boolean; closedByUser: () => boolean };
 
-type BackStepApproval = { approve: () => void; withdraw: () => void };
+type BackStepApproval = {
+  approve: () => void;
+  withdraw: () => void;
+  /** The last Back or Forward was undone to keep unsaved work, so it closes nothing. */
+  cancelled?: () => boolean;
+};
 
 /** Sheets whose own entry is in history, bottom first. */
 const stack: SheetEntry[] = [];
@@ -187,21 +192,23 @@ function onPopState(event: PopStateEvent): void {
     if (live.includes(token)) window.history.forward();
     return;
   }
-  for (let index = stack.length - 1; index >= 0; index -= 1) {
-    const entry = stack[index];
-    if (live.includes(entry.token)) continue;
-    stack.splice(index, 1);
-    // After this event, so an owner that closes on Back (the bar) is not asked twice.
-    window.setTimeout(() => {
-      if (!entry.isOpen()) return;
+  // After this event's other listeners: an unsaved-changes guard may undo this step to keep a form, and
+  // an owner that closes on Back (the bar) is then not asked twice.
+  window.setTimeout(() => {
+    if (approval?.cancelled?.()) return;
+    for (let index = stack.length - 1; index >= 0; index -= 1) {
+      const entry = stack[index];
+      if (live.includes(entry.token)) continue;
+      stack.splice(index, 1);
+      if (!entry.isOpen()) continue;
       entry.close();
       // A close that asks first ("Discard?") and is kept open keeps its Back, too. Checked once the
       // close has had time to render, so a sheet that is closing is not given its entry back.
       window.setTimeout(() => {
         if (entry.isOpen() && !stack.includes(entry)) pushEntry(entry);
       }, REOPEN_CHECK_MS);
-    }, 0);
-  }
+    }
+  }, 0);
 }
 
 function install(): void {
@@ -281,6 +288,9 @@ export function useCloseOnBack(open: boolean, onClose: () => void): () => void {
     queueMicrotask(() => {
       if (!mounted) return;
       if (historyChangedSinceInput()) return;
+      // Browser tests of the unsaved-changes guard's own Forward and Back handling switch sheet entries
+      // off, as opening a sheet would otherwise drop the Forward entries they test.
+      if ((window as Window & { __wfSheetHistoryOff?: boolean }).__wfSheetHistoryOff) return;
       pushEntry(entry);
     });
     return () => {
