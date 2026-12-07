@@ -88,7 +88,9 @@ describe("the app bar's Activity button opens the one shared Activity panel", ()
     const trigger = screen.getByTestId("ward-bar-activity-trigger");
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "Activity · Statewide" });
-    expect(within(dialog).getByRole("tab", { name: /^Changes/u })).toHaveAttribute("aria-selected", "true");
+    await waitFor(() =>
+      expect(within(dialog).getByRole("tab", { name: /^Changes/u })).toHaveAttribute("aria-selected", "true"),
+    );
     // One panel: Home draws no copy of its own.
     expect(screen.getAllByRole("dialog", { name: "Activity · Statewide" })).toHaveLength(1);
     expect(screen.queryByTestId("home-activity-panel")).toBeNull();
@@ -99,7 +101,11 @@ describe("the app bar's Activity button opens the one shared Activity panel", ()
 
     // A request for a tab opens there; the bar's own button then opens plainly again.
     act(() => openActivityPanel({ tab: "notices" }));
-    const again = await screen.findByRole("dialog", { name: "Activity · Statewide" });
-    expect(within(again).getByRole("tab", { name: /^Notices/u })).toHaveAttribute("aria-selected", "true");
+    // The reopened panel can mount a moment after the request under load (CI shard 2, 7 Dec 2026),
+    // so wait for the Notices tab to be the chosen one rather than reading it once.
+    await waitFor(() => {
+      const again = screen.getByRole("dialog", { name: "Activity · Statewide" });
+      expect(within(again).getByRole("tab", { name: /^Notices/u })).toHaveAttribute("aria-selected", "true");
+    });
   });
 });
