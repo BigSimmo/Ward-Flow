@@ -298,7 +298,12 @@ function handleGuardedPopState(event: PopStateEvent): void {
     rememberEntry();
     return;
   }
-  if (!hasAnyDirtyGuard(approved)) {
+  // NAV-1 (D-412): a sheet or dialog stepping back over its own entry (the kit's `wfLayer` depth) or
+  // Back closing the top-most one stays on the same address, so no form is being left.
+  const layerDepth = (state: unknown) => Number((state as { wfLayer?: unknown } | null)?.wfLayer) || 0;
+  const layerStep =
+    sourceEntry?.url === window.location.href && layerDepth(sourceEntry.state) !== layerDepth(event.state);
+  if (layerStep || !hasAnyDirtyGuard(approved)) {
     lastHistoryIndex = targetIndex ?? lastHistoryIndex;
     lastNavigationIndex = targetNavigationIndex;
     rememberEntry();

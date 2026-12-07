@@ -29,6 +29,7 @@ import {
   updateSheetRoot,
   type SheetFocusController,
 } from "./sheet-focus";
+import { useBackClosesLayer } from "./use-back-closes-layer";
 
 type SheetMobileSize = "content" | "viewport";
 type SheetMobileHeaderSafeArea = "none" | "padding" | "offset";
@@ -202,6 +203,7 @@ export function Sheet({
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+  useBackClosesLayer(open, onClose);
 
   useEffect(() => {
     unmountingRef.current = false;

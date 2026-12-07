@@ -326,7 +326,11 @@ describe("Add patient uncertain shared save", () => {
     await screen.findByTestId("ward-add-patient-rejection");
     // The leave guard learns the form is dirty in an effect after this render; Back must wait for it.
     await act(async () => {});
-    const navigate = vi.fn(() => view.unmount());
+    // The router's answer to a Back off the page. The confirm dialog's own step back over its history
+    // entry (NAV-1) is a real traversal without the router's marker, and stays on this page.
+    const navigate = vi.fn((event: PopStateEvent) => {
+      if (event.state?.__NA) view.unmount();
+    });
     window.addEventListener("popstate", navigate);
     try {
       const index = window.history.state.__wfHistoryIndex as number;
@@ -335,7 +339,7 @@ describe("Add patient uncertain shared save", () => {
       );
       const leave = await screen.findByRole("alertdialog", { name: "Leave this page?" });
       fireEvent.click(within(leave).getByRole("button", { name: "Keep editing" }));
-      expect(navigate).not.toHaveBeenCalled();
+      expect(navigate.mock.calls.filter(([event]) => event.state?.__NA)).toHaveLength(0);
       expectDraft();
       act(() =>
         window.dispatchEvent(new PopStateEvent("popstate", { state: { __NA: true, __wfHistoryIndex: index } })),

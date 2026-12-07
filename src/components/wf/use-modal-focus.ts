@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, type RefObject } from "react";
 import { modalFocusTargets } from "./focus-targets";
+import { useBackClosesLayer } from "./use-back-closes-layer";
 import {
   canRestoreFocusTo,
   isTopmostSheet,
@@ -218,6 +219,7 @@ export function useModalFocus({
     onCloseRef.current = onClose;
     closeOnEscapeRef.current = closeOnEscape;
   }, [onClose, closeOnEscape]);
+  useBackClosesLayer(open && closeOnEscape, onClose);
 
   const rootRef = useCallback(
     (node: HTMLElement | null) => {
