@@ -782,6 +782,8 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
         return;
       }
       if (openPanel === null) return;
+      // NAV-1: Back closed a sheet opened over this drawer and landed on the drawer's own entry.
+      if (window.history.state?.wardDrawer === openPanel) return;
       setOpenPanel(null);
       // Announce in the event, outside React's state updater/render phase.
       announceToWardShell("Closed.");

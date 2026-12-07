@@ -3946,4 +3946,10 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** On phones (up to 743px), four rows that wrapped onto two or three lines become one row that slides sideways, as the Help Reference chips (D-398): Home's quick actions, Today's review and Governance filters, Find a bed's gender filter, and Remind me's ward and reason chips. Each slides under the shared edge fade (a right fade while more remains, a left fade once scrolled, the right fade lifting at the end), snaps per chip and keeps keyboard focus clear of the fades. Replaces U39's two wrapped lines on Home and the 8 Nov wraps in the two tools.
 - **Limits:** Tablet and desktop are unchanged. Answer choices inside clinical forms (triage risk flags, legal status, Add patient) keep wrapping so every option stays in view, as do Remind me's bed numbers and its full ward list after "Show more". Synthetic data only.
 
-The next free number is D-402.
+## D-425. Back closes an open sheet before it leaves the page (7 December 2026)
+
+- **Date:** 7 December 2026 (Perth). **Decided by:** Josh, yes to bug-hunt card 3 (NAV-1), "Back closes sheets", built in its own PR. Number from the D-425..D-429 block, as the bug-hunt thread holds D-410..D-419.
+- **What:** The phone or browser Back button closes the open sheet or slide-out first (New, Menu, Help, Capacity, Switch team or ward, Pull the bed, Placement, the transport panels, Filter and the rest) instead of leaving the page or leaving the sheet open on the previous screen. One shared rule in the kit's Sheet and PhoneSheet: opening adds one entry on the same address; Back from it closes the sheet; closing any other way steps back over that entry, so the next Back leaves the page as before. With two sheets open, Back closes the top one.
+- **Limits:** Overlays that already keep their own Back entry (Alerts, Tools, Activity, the service picker, the referral slide-out, a bed's panel, a movement's record, the round's card) are unchanged and get no second entry. A sheet that asks before closing and is kept open keeps its Back. With unsaved changes on the page, Back still asks first, as before. Popovers that are not sheets are unchanged. Synthetic data only.
+
+The next free number is D-402 (D-425 used from its own block).

@@ -3,6 +3,7 @@
 import { useEffect, useCallback, useRef, useState } from "react";
 
 import { hasConfirmHost, requestConfirm } from "@/components/wf";
+import { registerSheetBackApproval } from "@/components/wf/sheet-history";
 
 import {
   clearWardFlowDraftCaches,
@@ -355,6 +356,8 @@ function syncNavigationConfirm(): void {
 }
 
 installHistoryTracking();
+// NAV-1: a kit sheet closing steps Back over its own entry on the same page, as a shell drawer does.
+registerSheetBackApproval({ approve: approveDrawerCloseTraversal, withdraw: withdrawDrawerCloseTraversal });
 
 /** Navigation protection for every form; D-67 recovery requires an explicitly opted-in storage key. */
 export function useDirtyStateGuard(options: DirtyStateGuardOptions | boolean) {
