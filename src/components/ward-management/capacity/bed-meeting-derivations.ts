@@ -1,4 +1,9 @@
 import {
+  acceptedInEdAt,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "../referrals/accepted-awaiting-pull";
+import {
   barrierCategory,
   barrierLabel,
   groupDischarges,
@@ -355,12 +360,19 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
   };
 
   // Emergency departments — the ED home's own per-department summaries, narrowed to the service.
-  const edSummaries = edOpenSummaries(movements, now).filter(
-    (summary) =>
-      summary.waiting > 0 &&
-      (service === null || edHealthService(summary.ed.id) === service) &&
-      (input.edIds === undefined || input.edIds.includes(summary.ed.id)),
+  // FLOW-1: people accepted into a ward with no bed pulled are still in the department, so each
+  // department's waiting count includes them, as Home's do (same helper, no movement exists yet).
+  const edAccepted = acceptedNotPulledInEd(
+    acceptedReferralsAwaitingPull(input.wholeLists?.referrals ?? input.referrals ?? [], units, movements),
   );
+  const edSummaries = edOpenSummaries(movements, now)
+    .map((summary) => ({ ...summary, waiting: summary.waiting + acceptedInEdAt(edAccepted, summary.ed.siteCode) }))
+    .filter(
+      (summary) =>
+        summary.waiting > 0 &&
+        (service === null || edHealthService(summary.ed.id) === service) &&
+        (input.edIds === undefined || input.edIds.includes(summary.ed.id)),
+    );
   const edPeople = edSummaries
     .flatMap((summary) =>
       summary.open.map((movement) => ({

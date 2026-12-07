@@ -19,6 +19,11 @@ import {
   referralBelongsToService,
   unitHealthService,
 } from "@/components/ward-management/ward-service-scope";
+import {
+  acceptedNotPulled,
+  acceptedReferralsAwaitingPull,
+  acceptedWaitingInEd,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { waitingInEds } from "@/components/ward-management/ward-shared-figures";
 import { readyBedsByWard } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -199,6 +204,8 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
     : movements;
 
   const open = movements.filter(isOpen);
+  // FLOW-1: accepted, bed not pulled, counts beside Home's list (`accepted-awaiting-pull.ts`).
+  const acceptedItems = acceptedReferralsAwaitingPull(referrals, units, movements);
   // Item 11 (30 Nov 2026 rulings, R2): with a service chosen, the held-up figure counts that service's
   // wards, as Capacity does. A ward with no recorded service stays in, as `movementBelongsToService` keeps one.
   const serviceUnits = service
@@ -247,11 +254,12 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
       urgent: false,
       readyWards,
     },
-    movements: { value: open.length, noun: "still open", urgent: false },
+    movements: { value: open.length + acceptedNotPulled(acceptedItems).length, noun: "still open", urgent: false },
     // Overall review, 20 Oct 2026: the badge is Waiting's own title figure, in its words. The severe
     // causes (Josh, 25 Sept 2026) stay as the Needs you figure, which opens Waiting filtered to them.
     delays: {
-      value: waitingInEds(waitingMovements, now).total,
+      value:
+        waitingInEds(waitingMovements, now).total + acceptedWaitingInEd(referrals, units, movements, service ?? null),
       noun: "waiting in ED",
       urgent: false,
       need: { value: severe, noun: "at a time limit or with nowhere to go" },

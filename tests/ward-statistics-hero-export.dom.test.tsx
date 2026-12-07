@@ -74,7 +74,7 @@ describe("Statistics hero: Export the figures", () => {
         { ...base, id: "WF-SYN-DEPARTED", leftDepartmentAt: NOW_ANCHOR - 1 },
         { ...base, id: "WF-SYN-TRANSFER", sourceAdmissionId: "ADM-SYN-TRANSFER" },
       ];
-      inProvider(<StatisticsScreen movements={movements} />);
+      inProvider(<StatisticsScreen movements={movements} referrals={[]} />);
       const hero = screen.getByRole("heading", { level: 1 }).closest("section")!;
       // Page-top redesign (9 Nov 2026): a figure; the phone shows a short label and keeps the full words.
       const label = within(hero).getByText("Open ED movements", { exact: true });
