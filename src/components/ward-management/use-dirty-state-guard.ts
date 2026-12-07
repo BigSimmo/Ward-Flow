@@ -2,8 +2,7 @@
 
 import { useEffect, useCallback, useRef, useState } from "react";
 
-import { hasConfirmHost, requestConfirm } from "@/components/wf";
-import { registerSheetBackApproval } from "@/components/wf/sheet-history";
+import { hasConfirmHost, registerSheetBackApproval, requestConfirm } from "@/components/wf";
 
 import {
   clearWardFlowDraftCaches,

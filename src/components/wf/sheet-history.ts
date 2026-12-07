@@ -38,6 +38,20 @@ let counter = 0;
  * object, so an owner has already given this open its own entry.
  */
 let stateAtInput: unknown = null;
+/** The history position at the last press, where the guard stamps one (some browsers hand back a new state object each read). */
+let positionAtInput: number | null = null;
+
+function markInput(): void {
+  stateAtInput = window.history.state;
+  positionAtInput = positionOf(stateAtInput);
+}
+
+/** History changed since the last press: a push, Back, or (without positions) any write. */
+function historyChangedSinceInput(): boolean {
+  const position = positionOf(window.history.state);
+  if (position !== null && positionAtInput !== null) return position !== positionAtInput;
+  return window.history.state !== stateAtInput;
+}
 /** Counts presses, so a close asked for by the sheet's own control is known to be this press's. */
 let pressCount = 0;
 /** The press number of the last click on a control marked `data-sheet-close` (a sheet's own X drawn by its content). */
@@ -66,14 +80,29 @@ function currentState(): Record<string, unknown> {
 
 /** Changes history for this module; its own change is not an owner's, so the next sheet still gets its entry. */
 function writeHistory(write: () => void): void {
-  const unchanged = window.history.state === stateAtInput;
+  const unchanged = !historyChangedSinceInput();
   write();
-  if (unchanged) stateAtInput = window.history.state;
+  if (unchanged) markInput();
 }
 
 function pushEntry(entry: SheetEntry): void {
   const state = currentState();
-  writeHistory(() => window.history.pushState({ ...state, [TOKENS_KEY]: [...tokensOf(state), entry.token] }, ""));
+  const tokens = [...tokensOf(state), entry.token];
+  const left = leftBehind(state) || (leftEntry && window.history.state === leftEntry.state ? leftEntry.count : 0);
+  if (left > 0) {
+    // The entry a closed sheet left behind is reused, so closed sheets never pile up entries.
+    const { [LEFT_KEY]: _left, ...rest } = state;
+    void _left;
+    const next =
+      left > 1
+        ? { ...rest, [TOKENS_KEY]: tokens, [LEFT_KEY]: { at: positionOf(state), count: left - 1 } }
+        : { ...rest, [TOKENS_KEY]: tokens };
+    leftEntry = left > 1 ? leftEntry : null;
+    writeHistory(() => window.history.replaceState(next, ""));
+    if (left > 1 && leftEntry) leftEntry = { state: window.history.state, count: left - 1 };
+  } else {
+    writeHistory(() => window.history.pushState({ ...state, [TOKENS_KEY]: tokens }, ""));
+  }
   stack.push(entry);
 }
 
@@ -85,11 +114,38 @@ function pushEntry(entry: SheetEntry): void {
  */
 let leftEntry: { state: unknown; count: number } | null = null;
 
+const LEFT_KEY = "wfLeft";
+
+/** The history position the unsaved-changes guard stamps on every entry, when it is loaded. */
+function positionOf(state: unknown): number | null {
+  const position = state && typeof state === "object" ? (state as Record<string, unknown>).__wfHistoryIndex : null;
+  return typeof position === "number" ? position : null;
+}
+
+/** How many closed sheets' entries the current entry stands for, read from the entry itself. */
+function leftBehind(state: unknown): number {
+  if (!state || typeof state !== "object") return 0;
+  const left = (state as Record<string, unknown>)[LEFT_KEY] as { at?: unknown; count?: unknown } | undefined;
+  const position = positionOf(state);
+  // An entry pushed on top copies the mark, but at another position, so it does not count there.
+  if (!left || position === null || left.at !== position || typeof left.count !== "number") return 0;
+  return left.count;
+}
+
+/** How many entries at the top of history belong to sheets on this page (open, or closed and left behind). */
+export function sheetHistoryEntries(): number {
+  if (typeof window === "undefined") return 0;
+  const state = window.history.state;
+  const left = leftBehind(state) || (leftEntry && state === leftEntry.state ? leftEntry.count : 0);
+  return tokensOf(state).length + left;
+}
+
 function onPageBack(back: () => void): void {
-  const left = leftEntry;
-  if (left && window.history.state === left.state) {
+  const state = window.history.state;
+  const left = leftBehind(state) || (leftEntry && state === leftEntry.state ? leftEntry.count : 0);
+  if (left > 0) {
     leftEntry = null;
-    window.history.go(-(left.count + 1));
+    window.history.go(-(left + 1));
     return;
   }
   back();
@@ -104,7 +160,7 @@ function clearPendingBack(): void {
 function onPress(event?: Event): void {
   // Escape is the sheet's own close, which may be handled before this listener runs.
   if (!(event instanceof KeyboardEvent && event.key === "Escape")) pressCount += 1;
-  stateAtInput = window.history.state;
+  markInput();
   linkFollowed = false;
 }
 
@@ -151,7 +207,7 @@ function onPopState(event: PopStateEvent): void {
 function install(): void {
   if (installed || typeof window === "undefined") return;
   installed = true;
-  stateAtInput = window.history.state;
+  markInput();
   document.addEventListener("pointerdown", onPress, true);
   document.addEventListener("keydown", onPress, true);
   document.addEventListener("click", onClick, true);
@@ -174,8 +230,15 @@ function closeEntry(entry: SheetEntry): void {
   if (!entry.closedByUser() || linkFollowed || pendingBack || typeof window.history.back !== "function") {
     // The screen closed it (perhaps to open another page), or a link is opening another page: Back
     // now could cancel that. Unmark the entry instead.
-    const count = leftEntry && window.history.state === leftEntry.state ? leftEntry.count + 1 : 1;
-    writeHistory(() => window.history.replaceState({ ...currentState(), [TOKENS_KEY]: tokens.slice(0, -1) }, ""));
+    const state = currentState();
+    const count =
+      (leftBehind(state) || (leftEntry && window.history.state === leftEntry.state ? leftEntry.count : 0)) + 1;
+    writeHistory(() =>
+      window.history.replaceState(
+        { ...state, [TOKENS_KEY]: tokens.slice(0, -1), [LEFT_KEY]: { at: positionOf(state), count } },
+        "",
+      ),
+    );
     leftEntry = { state: window.history.state, count };
     return;
   }
@@ -217,7 +280,7 @@ export function useCloseOnBack(open: boolean, onClose: () => void): () => void {
     // After every effect of this commit, so an owner that pushes from its own effect has done so.
     queueMicrotask(() => {
       if (!mounted) return;
-      if (window.history.state !== stateAtInput) return;
+      if (historyChangedSinceInput()) return;
       pushEntry(entry);
     });
     return () => {

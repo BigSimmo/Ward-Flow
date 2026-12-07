@@ -203,6 +203,11 @@ describe("Back closes an open sheet (NAV-1)", () => {
     await waitFor(() => expect(sheetTokens()).toHaveLength(1));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(sheetTokens()).toHaveLength(0);
+    // A second sheet reuses the entry the first left behind, so closed sheets never pile up.
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await waitFor(() => expect(sheetTokens()).toHaveLength(1));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(sheetTokens()).toHaveLength(0);
     await back();
     expect((window.history.state as { mark?: string }).mark).toBe("page");
   });
