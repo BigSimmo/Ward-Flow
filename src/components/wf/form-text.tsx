@@ -69,6 +69,7 @@ export function TextInput({
         className={cx(styles.control, className)}
         readOnly={locked || off || readOnly}
         aria-disabled={off || undefined}
+        autoComplete="off"
         spellCheck={false}
         data-gramm="false"
         data-gramm_editor="false"
@@ -130,6 +131,7 @@ export function Textarea({
       <textarea
         className={cx(styles.control, styles.areaControl, className)}
         maxLength={maxLength}
+        autoComplete="off"
         spellCheck={false}
         data-gramm="false"
         data-gramm_editor="false"

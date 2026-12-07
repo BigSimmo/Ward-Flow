@@ -98,7 +98,7 @@ import {
   type WardFlowTab,
   type WardShiftView,
 } from "./ward-home-tab-model";
-import type { WardHomeTabProps } from "./ward-home-tab-props";
+import { referralsAreClear, referralsEmptyLine, type WardHomeTabProps } from "./ward-home-tab-props";
 import { useAcceptPullOffer } from "./use-accept-pull-offer";
 import { useRovingTileGrid } from "./use-roving-tile-grid";
 
@@ -144,6 +144,7 @@ export function WardHomeTab({
   accepted,
   heldAfterStop = [],
   incoming,
+  inboxWaiting = 0,
   withdrawn,
   overridesHere,
   now,
@@ -332,7 +333,7 @@ export function WardHomeTab({
   const capacityConfirmed = unit.allocatable.confirmedAt !== undefined;
   // Done only when the figures were confirmed during this shift; an older confirmation is not.
   const capacityConfirmedThisShift = capacityConfirmed && unit.allocatable.confirmedAt >= currentShiftStartInstant(now);
-  const referralsClear = incoming.length === 0;
+  const referralsClear = referralsAreClear(incoming.length, inboxWaiting);
   // UX audit 21 Oct 2026: the three local ticks are reminders kept on this screen only, so they are
   // not counted as shift checks done. Only recorded facts count.
   const shiftChecks = [capacityConfirmedThisShift, morningRollupConfirmed, referralsClear];
@@ -1129,7 +1130,7 @@ export function WardHomeTab({
         arrivals={comingArrivals}
         laterArrivals={laterArrivals}
         backFromLeave={comingLeave}
-        referralsWaiting={incoming.length}
+        referralsWaiting={incoming.length + inboxWaiting}
         answeredToday={recentAnswers.length}
         referrals={
           <>
@@ -1145,7 +1146,7 @@ export function WardHomeTab({
                 </p>
               ) : null}
               {incoming.length === 0 ? (
-                <p className={styles.groupEmpty}>No referrals waiting.</p>
+                <p className={styles.groupEmpty}>{referralsEmptyLine(inboxWaiting)}</p>
               ) : (
                 <ul className={styles.awaitingList}>
                   {visibleIncoming.map((movement) => {

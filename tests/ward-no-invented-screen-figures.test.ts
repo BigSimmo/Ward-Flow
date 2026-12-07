@@ -205,8 +205,8 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
   },
   {
     id: "accept-second-tap-guard",
-    why: "How long a second tap after Accept presentation is ignored, so a double tap cannot confirm it (audit CS3-08); a UI pause, not a limit.",
-    file: /^referrals\/use-referral-match-state\.tsx$/,
+    why: "How long a second tap after Accept presentation, or after a decision on the referral board, is ignored, so a double tap cannot confirm it or open the next referral (audit CS3-08, STRESS-2 7 Dec 2026); a UI pause, not a limit.",
+    file: /^referrals\/(use-referral-match-state\.tsx|referral-tap-guard\.ts)$/,
     name: /^ACCEPT_SECOND_TAP_GUARD_MS$/,
   },
   {

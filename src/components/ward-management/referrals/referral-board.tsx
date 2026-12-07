@@ -65,6 +65,7 @@ import { HistoryFoldProvider } from "./folded-history-context";
 import { HistoryCutShortNote } from "./history-cut-short-note";
 import { allClinicalValuesSigned } from "@/components/ward-management/ward-clinical-values";
 import { useReferralDecisionUndo } from "./use-referral-decision-undo";
+import { ACCEPT_SECOND_TAP_GUARD_MS } from "./referral-tap-guard";
 import { WardOffersTable } from "./ward-offers-table";
 import redesign from "./referral-page.module.css";
 import { getReferralPriority, referralPriorityLabel } from "./referral-priority";
@@ -352,6 +353,9 @@ export function ReferralBoard({
   const [decidedHereId, setDecidedHereId] = useState<string>();
   const [leftNotice, setLeftNotice] = useState<string>();
 
+  // STRESS-2: a double tap on "Accept at ..." lands its second tap on the queue row that slides
+  // under the closing panel; a pick this soon after a decision is the same double tap, so ignore it.
+  const lastDecisionAtRef = useRef(Number.NEGATIVE_INFINITY);
   const handleSelect = useCallback((referralId: string) => {
     // Usability review, 24 Oct 2026: Safari leaves focus on <body> after a tap, so take the shared
     // opener (the last pressed control stands in) rather than the active element alone.
@@ -360,6 +364,14 @@ export function ReferralBoard({
     setSelectedReferralId(referralId);
     setInspectorTab("place");
   }, []);
+  // Pointer picks (queue rows and the footer Next referral) are held back; keyboard and next-overdue steps still select.
+  const handleRowPick = useCallback(
+    (referralId: string) => {
+      if (Date.now() - lastDecisionAtRef.current < ACCEPT_SECOND_TAP_GUARD_MS) return;
+      handleSelect(referralId);
+    },
+    [handleSelect],
+  );
   const closeDetail = useCallback(() => {
     // `null`, not `undefined`: a closed detail stays closed rather than falling back to the default.
     setSelectedReferralId(null);
@@ -569,6 +581,7 @@ export function ReferralBoard({
   // them. A default "first in queue" detail used to slide to the next person, Accept showing, as
   // soon as the decided one left the queue; the next is opened only when the coordinator picks it.
   const decide = (referral: Referral) => (title: string, completion: ReturnType<WardCommandDispatch>) => {
+    lastDecisionAtRef.current = Date.now();
     setSelectedReferralId(referral.id);
     setDecidedHereId(referral.id);
     watchDecision(referral.id, `${title} · ${nameOf(referral)}`, completion);
@@ -1168,7 +1181,7 @@ export function ReferralBoard({
                         type="button"
                         className={a.rowSelect}
                         key={referral.id}
-                        onClick={() => handleSelect(referral.id)}
+                        onClick={() => handleRowPick(referral.id)}
                       >
                         {resolveSubjectPatient(referral, resolverState).umrn}
                       </button>
@@ -1188,7 +1201,7 @@ export function ReferralBoard({
                     filterMiss={phoneFiltered}
                     now={now}
                     selectedId={selectedReferralId}
-                    onSelect={handleSelect}
+                    onSelect={handleRowPick}
                     units={units}
                     movements={movements}
                     patients={patients}
@@ -1227,7 +1240,7 @@ export function ReferralBoard({
                     patients={patients}
                     now={now}
                     selectedId={selectedReferralId}
-                    onSelect={handleSelect}
+                    onSelect={handleRowPick}
                     undoRole={readOnly ? undefined : routeRole}
                     onPull={!readOnly && routeRole === "coordinator" ? setPulling : undefined}
                   />
@@ -1318,7 +1331,7 @@ export function ReferralBoard({
                   variant={followUp ? "sec" : "pri"}
                   size="md"
                   // eslint-disable-next-line react-hooks/refs -- runs on a press, never in render
-                  onClick={() => handleSelect(nextWaiting.id)}
+                  onClick={() => handleRowPick(nextWaiting.id)}
                   data-testid="ward-referral-foot-next"
                 >
                   Next referral: {nameOf(nextWaiting)}

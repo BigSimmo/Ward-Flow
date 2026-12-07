@@ -23,8 +23,14 @@ export { movementProgressText, type MovementPresentation } from "../ward-partial
 
 export const MS_PER_MINUTE = 60_000;
 
+/** The hold-up a one-tap pull's journey starts with (`ward-flow-referral-send-events.ts`). */
+const AWAITING_BED_PULL_BLOCKER = "Awaiting bed pull";
+
 export function meaningfulBlocker(movement: Movement): string | null {
   const blocker = movement.blocker.trim();
+  // FLOW-5: the pull sets the stage but leaves this creation-time hold-up behind, so once the stage
+  // has moved past "accepted, bed not pulled" it no longer holds anything up.
+  if (blocker === AWAITING_BED_PULL_BLOCKER && movement.stage !== "accepted_awaiting_bed") return null;
   return blocker && !BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === blocker)
     ? movement.blocker
     : null;

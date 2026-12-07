@@ -416,6 +416,7 @@ export function ReferralPatientStep({
             <div ref={searchWrapRef} className={styles.patientSearchWrap}>
               <Search className={styles.patientSearchIcon} aria-hidden="true" />
               <input
+                autoComplete="off"
                 ref={searchInputRef}
                 type="search"
                 role="combobox"
@@ -468,7 +469,6 @@ export function ReferralPatientStep({
                   } else return;
                   event.preventDefault();
                 }}
-                autoComplete="off"
                 spellCheck="false"
                 data-gramm="false"
                 data-enable-grammarly="false"
@@ -699,6 +699,7 @@ export function ReferralPatientStep({
                   >
                     <SelectBox>
                       <select
+                        autoComplete="off"
                         id={`${sectionId}-not-on-ward`}
                         className={styles.fieldSelect}
                         value={notOnWardReason}
@@ -725,6 +726,7 @@ export function ReferralPatientStep({
               >
                 <SelectBox>
                   <select
+                    autoComplete="off"
                     id={`${sectionId}-age-band`}
                     className={styles.fieldSelect}
                     value={ageBand}

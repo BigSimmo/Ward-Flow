@@ -18,7 +18,7 @@ import {
   type RefObject,
 } from "react";
 
-import { Sheet } from "@/components/wf/sheet";
+import { Sheet, swallowClickAfterPress } from "@/components/wf/sheet";
 import { canRestoreFocusTo, hasOpenSheet, isTopmostSheet, popSheet, pushSheet } from "@/components/wf/sheet-focus";
 import { publishLiveClock, useIsPhone, useWfBandActive, cycleTabWithin, focusIsLost } from "@/components/wf";
 import { formatInstant } from "@/components/ward-management/ward-clock";
@@ -930,6 +930,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       // The phone service sheet's scrim closes it on its own click, so the tap never reaches the page.
       if (target instanceof Element && target.closest("[data-ward-service-scrim]")) return;
       closePopover(activePanel, false);
+      swallowClickAfterPress(event);
     }
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
@@ -1118,6 +1119,9 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the row click is a pointer shortcut, and its own button is the keyboard route */}
       <div
         className={styles.title}
+        // NAV-3: where a closed sheet hands focus when its opener has gone (the desktop has no phone Menu button).
+        tabIndex={-1}
+        data-wf-focus-fallback=""
         onClick={
           isPhone
             ? (event) => {

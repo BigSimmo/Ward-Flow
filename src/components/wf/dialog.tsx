@@ -8,6 +8,7 @@ import { cx, present } from "./cx";
 import styles from "./dialog.module.css";
 import { useModalFocus } from "./use-modal-focus";
 import { useScrollBodyFocus } from "./use-scroll-body-focus";
+import { useSwallowRepeatClickAfterClose } from "./swallow-click";
 
 export type DialogAction = {
   label: string;
@@ -102,6 +103,8 @@ export function Dialog({
   });
   // A body that scrolls with nothing to focus inside takes a named tab stop, so arrow keys scroll it.
   useScrollBodyFocus(bodyRef, title, open);
+
+  useSwallowRepeatClickAfterClose(open);
 
   if (!open) return null;
 

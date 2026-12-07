@@ -26,6 +26,7 @@ import {
 
 import { useAddressTab } from "@/components/ward-management/ward-url-state";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
 import {
   byLongestWait,
   corridorCounts,
@@ -304,7 +305,10 @@ export function MovementsScreen() {
   const closedToday = useMemo(
     () =>
       closedMovements.filter(
-        (movement) => movement.closure !== undefined && workingDayOf(movement.closure.at) === workingDayOf(now),
+        (movement) =>
+          movement.closure !== undefined &&
+          !isUndonePullJourney(movement) &&
+          workingDayOf(movement.closure.at) === workingDayOf(now),
       ),
     [closedMovements, now],
   );

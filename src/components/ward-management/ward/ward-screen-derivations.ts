@@ -392,6 +392,8 @@ export function wardBedRoster({
   // Audit 24-1 CS2-03: a released pull's span still held its bed, so later stays keep theirs.
   // H-0978: no stay is seated in a bed closed by number. The reducer reads the same seats.
   const seatedBeds = wardStaySeats(unit, admissions ?? []);
+  // CARE-2: a discharged stay is no longer current, so its seat is read with ended stays included.
+  const vacatedSeats = wardStaySeats(unit, admissions ?? [], true);
   // H-0978 / WS-15 (Josh 26 Oct 2026, "close the exact bed"): a bed closed by number is counted in
   // Closed by `bedStates`, and the layout puts its own number on a Closed tile.
   // H10, D-210 (Josh, 14 Nov 2026): on a mixed ward the Ready tiles sit in beds of the kinds the
@@ -427,7 +429,7 @@ export function wardBedRoster({
   const preparingByBed = new Map<number, string>();
   const unplacedReleases: string[] = [];
   for (const release of preparingReleases) {
-    const vacated = recordedBeds.get(release.admissionId) ?? seatedBeds.get(release.admissionId);
+    const vacated = recordedBeds.get(release.admissionId) ?? vacatedSeats.get(release.admissionId);
     if (vacated !== undefined && readyBedNumbers.includes(vacated) && !preparingByBed.has(vacated)) {
       preparingByBed.set(vacated, release.id);
     } else {

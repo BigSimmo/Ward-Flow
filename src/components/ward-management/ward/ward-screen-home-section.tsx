@@ -232,7 +232,11 @@ export function WardScreenHomeSection({
   // several KB to the phone download (script-budget.json).
   "use no memo";
   // Q4 (D-330): "Accept and pull bed" records the accept, then the existing pull once it has landed.
-  const { movements } = useWardFlowSelect("movements");
+  const { movements, wardReferralInbox } = useWardFlowSelect("movements", "wardReferralInbox");
+  // FLOW-2 (7 Dec 2026): the Movements card counts the ward's referral inbox too, as the Referrals tab does.
+  const inboxWaiting = (wardReferralInbox?.(unit.id) ?? []).filter(
+    (entry) => entry.state === "queued" && entry.withdrawnAt === undefined,
+  ).length;
   const handleAcceptAndPull = useAcceptThenPull(
     movements,
     (movementId) => handlePullPatient(movementId, unit.id),
@@ -299,6 +303,7 @@ export function WardScreenHomeSection({
         accepted={accepted}
         heldAfterStop={heldAfterStop}
         incoming={incoming}
+        inboxWaiting={inboxWaiting}
         withdrawn={withdrawn}
         overridesHere={overridesHere}
         now={now}
