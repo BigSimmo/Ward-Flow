@@ -51,7 +51,7 @@ import { numberedBedKindRefusal } from "@/components/ward-management/ward-bed-de
 import { TRANSPORT_PAPERWORK, uploadedTransportOrder } from "@/components/ward-management/ward-transport-paperwork";
 import { ABSENCE_STEPS, SUPPORT_SERVICE_TYPES } from "@/components/ward-management/ward-model";
 import { EVENT_ROLE, type WardFlowEvent } from "../../src/components/ward-management/ward-flow-events";
-import { undoStepTypeFor } from "../../src/components/ward-management/ward-undo";
+import { STAY_STEP_KIND, undoStepTypeFor } from "../../src/components/ward-management/ward-undo";
 import {
   seedWardFlowState,
   wardFlowReducer,
@@ -2583,7 +2583,9 @@ export function undoOf(
     ...(undoType === "UNDO_BED_STEP"
       ? fields.leaveBedId !== undefined
         ? { leaveBedId: fields.leaveBedId }
-        : { unitId: fields.unitId, bedNumber: fields.bedNumber }
+        : STAY_STEP_KIND[event.type] !== undefined
+          ? { stayStep: STAY_STEP_KIND[event.type] }
+          : { unitId: fields.unitId, bedNumber: fields.bedNumber }
       : {}),
     ...(undoType === "UNDO_RELEASE_STEP" && fields.plannedAdmissionId !== undefined
       ? { plannedAdmissionId: fields.plannedAdmissionId }

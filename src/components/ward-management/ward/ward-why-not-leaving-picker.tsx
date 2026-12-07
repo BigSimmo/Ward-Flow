@@ -48,7 +48,7 @@ export function WhyNotLeavingPicker({
   admission: Admission | undefined;
   stored: WhyNotLeavingStored;
   blockerSave: BlockerSave;
-  onSetBarrier?: (admissionId: string, barrier: DischargeBarrier | null) => void;
+  onSetBarrier?: (admissionId: string, barrier: DischargeBarrier | null, alsoHoldUp?: boolean) => void;
   boardTools?: WardBedBoardTools;
   unitId: string;
   groupRef: RefObject<HTMLDivElement | null>;
@@ -111,7 +111,11 @@ export function WhyNotLeavingPicker({
     const reason = whyNotLeavingDelayReason(next);
     setAsk(null);
     setBacked(false);
-    if (writes.barrier !== undefined) onSetBarrier?.(admissionId, writes.barrier);
+    if (writes.barrier !== undefined) {
+      // Only a pick that also records a hold-up says so, so the one Undo is on the hold-up (the later step).
+      if (writes.blocker !== undefined && blockerSave.submit) onSetBarrier?.(admissionId, writes.barrier, true);
+      else onSetBarrier?.(admissionId, writes.barrier);
+    }
     if (admission && boardTools && since != null && reason && reason !== admission.delayedDischargeReason) {
       boardTools.record(
         () =>
