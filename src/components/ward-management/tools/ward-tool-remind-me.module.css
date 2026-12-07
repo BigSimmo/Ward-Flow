@@ -138,7 +138,7 @@
   color: var(--wf-ink-2);
 }
 
-/* Phone: the ward and reason rows each slide as one row (Josh, 7 Dec 2026, D-400; replaces the 8 Nov
+/* Phone: the ward and reason rows each slide as one row (Josh, 7 Dec 2026, D-402; replaces the 8 Nov
    wrap). The edge fade shows there is more, which the old sideways row lacked. The bed numbers and
    the full ward list keep wrapping. `div.chips` outranks the kit's single class. */
 @media (max-width: 46.4375rem) {
@@ -192,7 +192,7 @@
   }
 }
 
-/* Sliding row edge fades (D-400), as the shared HeroQuickChips (F-61, B18): a start fade that
+/* Sliding row edge fades (D-402), as the shared HeroQuickChips (F-61, B18): a start fade that
    appears once the row scrolls, and an end fade that lifts at the row's end. */
 @property --wf-row-fade-start {
   syntax: "<length>";

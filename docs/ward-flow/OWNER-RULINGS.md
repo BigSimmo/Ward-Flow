@@ -542,7 +542,7 @@ safe global key across 30 files.
 | `D-397` | `decisions.md`:3918 | D-397. Help audit fixes built without a mock-up; landing redesign mocked up first (6 December 2026) |
 | `D-398` | `decisions.md`:3924 | D-398. Help landing built as mocked up, Reference chips slide, Mental Health Act Help wording approved (6 December 2026) |
 | `D-399` | `decisions.md`:3930 | D-399. Help How to lists each job once and tiles show a chevron (7 December 2026) |
-| `D-400` | `decisions.md`:3936 | D-400. Phone button rows slide as one line with edge fades (7 December 2026) |
+| `D-402` | `decisions.md`:3936 | D-402. Phone button rows slide as one line with edge fades (7 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1224,7 +1224,7 @@ safe global key across 30 files.
 - `D-397` — line 3918, heading: "D-397. Help audit fixes built without a mock-up; landing redesign mocked up first (6 December 2026)"
 - `D-398` — line 3924, heading: "D-398. Help landing built as mocked up, Reference chips slide, Mental Health Act Help wording approved (6 December 2026)"
 - `D-399` — line 3930, heading: "D-399. Help How to lists each job once and tiles show a chevron (7 December 2026)"
-- `D-400` — line 3936, heading: "D-400. Phone button rows slide as one line with edge fades (7 December 2026)"
+- `D-402` — line 3936, heading: "D-402. Phone button rows slide as one line with edge fades (7 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 

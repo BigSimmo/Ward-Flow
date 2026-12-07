@@ -175,7 +175,7 @@ a.row:focus-visible {
     gap: var(--wf-s-1);
   }
 
-  /* One sliding row per filter (Josh, 7 Dec 2026, D-400; replaces the States B wrap). The edge fade
+  /* One sliding row per filter (Josh, 7 Dec 2026, D-402; replaces the States B wrap). The edge fade
      shows there is more, so the last chip is no longer cut without a cue. html wins over the kit rule. */
   html .filterRow > [role="group"] {
     flex-wrap: nowrap;
@@ -221,7 +221,7 @@ a.row:focus-visible {
   }
 }
 
-/* Sliding row edge fades (D-400), as the shared HeroQuickChips (F-61, B18): a start fade that
+/* Sliding row edge fades (D-402), as the shared HeroQuickChips (F-61, B18): a start fade that
    appears once the row scrolls, and an end fade that lifts at the row's end. */
 @property --wf-row-fade-start {
   syntax: "<length>";
