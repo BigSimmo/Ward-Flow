@@ -11,7 +11,7 @@ import {
   acceptedNotPulled,
   acceptedNotPulledInEd,
   acceptedReferralsAwaitingPull,
-} from "../referrals/accepted-awaiting-pull";
+} from "../ward-accepted-awaiting-pull";
 import { wardReferralTally } from "./statistics-ward-referrals";
 import { ED_WAIT_BANDS, edStatisticsFigures, edWaitBands } from "./statistics-ed-waits";
 import { countedDeclines, declinesByReason } from "./statistics-derivations";

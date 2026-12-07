@@ -11,7 +11,7 @@ import {
   acceptedNotPulled,
   acceptedNotPulledInEd,
   acceptedReferralsAwaitingPull,
-} from "../referrals/accepted-awaiting-pull";
+} from "../ward-accepted-awaiting-pull";
 import { waitingInEds, openEdJourneys } from "../ward-shared-figures";
 import {
   admissionStagePosition,

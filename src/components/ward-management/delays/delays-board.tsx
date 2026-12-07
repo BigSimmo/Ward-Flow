@@ -98,10 +98,7 @@ import {
 import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
 import { filtersFromSearch, filtersKey, filtersKeyOf, filtersToParams } from "./delays-url-state";
 import { DelaysBoardGraphs } from "./delays-board-graphs";
-import {
-  acceptedNotPulledNote,
-  acceptedWaitingInEd,
-} from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import { acceptedNotPulledNote, acceptedWaitingInEd } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import { WAITING_VIEWS } from "./waiting-href";
 import { inWaitingView, queuedReferralCount } from "./waiting-views";

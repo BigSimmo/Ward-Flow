@@ -8,7 +8,7 @@ import {
   acceptedNotPulled,
   acceptedNotPulledNote,
   acceptedReferralsAwaitingPull,
-} from "@/components/ward-management/referrals/accepted-awaiting-pull";
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { SEVERE_CAUSES, delayGroups, type DelayCause } from "@/components/ward-management/delays/delays-derivations";
 import {

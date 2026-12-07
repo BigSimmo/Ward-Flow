@@ -38,7 +38,7 @@ import { formatSheetMoment, dayOf, splitDuration } from "@/components/ward-manag
 import {
   acceptedNotPulled,
   acceptedReferralsAwaitingPull,
-} from "@/components/ward-management/referrals/accepted-awaiting-pull";
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { openEdJourneys } from "@/components/ward-management/ward-shared-figures";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { readyBedsNow, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";

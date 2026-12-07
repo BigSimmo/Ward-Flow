@@ -57,6 +57,7 @@ import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
 import { resolveWardPrimaryAction } from "@/components/ward-management/ward-nav";
 import { waitingInEds } from "@/components/ward-management/ward-shared-figures";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 
 function ServiceScopeProbe() {
   const service = useServiceScope();
@@ -166,7 +167,13 @@ describe("WardBar's Service selector, wired to the store", () => {
     renderBar();
     await user.click(screen.getByTestId("ward-bar-service-trigger"));
     const panel = within(screen.getByTestId("ward-bar-service-panel"));
-    const total = waitingInEds(seedWardFlowState().movements, NOW_ANCHOR).total;
+    const seed = seedWardFlowState();
+    // FLOW-1 (D-420): the picker counts accepted, bed-not-pulled people in an ED too, as Home does.
+    const total = waitingInEds(
+      seed.movements,
+      NOW_ANCHOR,
+      acceptedReferralsAwaitingPull(seed.referrals, seed.units, seed.movements),
+    ).total;
     expect(panel.getByText(`${total} waiting`, { exact: true })).toBeVisible();
     expect(panel.queryByRole("button", { name: "Close Service" })).toBeNull();
   });
@@ -196,8 +203,8 @@ describe("WardBar's Service selector, wired to the store", () => {
   // L1 (site review, 12 Oct 2026): the picker counts people waiting in each service's EDs
   // (`waitingInEds`), the same figure Home and Network print, so the services add up to All services.
   it("shows each service option's waiting count exactly as waitingInEds computes it over the real seed", async () => {
-    const { movements } = seedWardFlowState();
-    const waiting = waitingInEds(movements, NOW_ANCHOR);
+    const { movements, referrals, units } = seedWardFlowState();
+    const waiting = waitingInEds(movements, NOW_ANCHOR, acceptedReferralsAwaitingPull(referrals, units, movements));
     const user = userEvent.setup();
     renderBar("/bedchart", RetiredWardBar);
     await user.click(screen.getByTestId("ward-bar-service-trigger"));

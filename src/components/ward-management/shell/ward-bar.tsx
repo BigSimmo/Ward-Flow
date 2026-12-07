@@ -1,6 +1,6 @@
 "use client";
 
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import dynamic from "next/dynamic";
 import { WardBarFrame } from "./ward-chrome-frame";
 import { ChevronDown, Wrench } from "lucide-react";

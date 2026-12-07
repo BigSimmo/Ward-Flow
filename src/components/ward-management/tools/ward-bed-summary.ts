@@ -2,7 +2,7 @@ import { standingFigures } from "../ward-standing-strip";
 import { bedsPendingPreparation, capacityBreakdown } from "../ward-bed-availability";
 import { readyBedsNow } from "../ward-bed-states";
 import { unitHealthService } from "../ward-service-scope";
-import { acceptedReferralsAwaitingPull } from "../referrals/accepted-awaiting-pull";
+import { acceptedReferralsAwaitingPull } from "../ward-accepted-awaiting-pull";
 import { openEdJourneys } from "../ward-shared-figures";
 import { clockZoneLabel, type ClockZoneLabel, type DueSoonThresholds, formatInstant } from "../ward-clock";
 import { HEALTH_SERVICES, type HealthService } from "../ward-model";

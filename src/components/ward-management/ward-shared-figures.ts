@@ -24,7 +24,7 @@ import {
   acceptedInEdOfService,
   acceptedNotPulledInEd,
   type AcceptedAwaitingPull,
-} from "@/components/ward-management/referrals/accepted-awaiting-pull";
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { HEALTH_SERVICES, type HealthService, type Movement } from "@/components/ward-management/ward-model";

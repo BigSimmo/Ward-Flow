@@ -16,7 +16,7 @@ import {
   acceptedInEdAt,
   acceptedNotPulledInEd,
   type AcceptedAwaitingPull,
-} from "@/components/ward-management/referrals/accepted-awaiting-pull";
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { WARD_ED_HREF } from "@/components/ward-management/ward-nav";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";

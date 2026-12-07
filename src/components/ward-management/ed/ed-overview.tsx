@@ -11,7 +11,7 @@ import {
   acceptedInEdAt,
   acceptedNotPulledInEd,
   acceptedReferralsAwaitingPull,
-} from "@/components/ward-management/referrals/accepted-awaiting-pull";
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { edById } from "@/components/ward-management/ward-sites";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { CountBreakdown } from "@/components/ward-management/count-breakdown";

@@ -16,7 +16,7 @@ import { standingFigures } from "@/components/ward-management/ward-standing-stri
 import { bedsPendingPreparation, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { bedStates, readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { longestWaitingInEd, openEdJourneys } from "@/components/ward-management/ward-shared-figures";
 import {
   clockZoneLabel,

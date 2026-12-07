@@ -6,7 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { occupancyPercent, occupiedBeds } from "@/components/ward-management/statistics/statistics-occupancy";
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { openEdJourneys } from "@/components/ward-management/ward-shared-figures";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";

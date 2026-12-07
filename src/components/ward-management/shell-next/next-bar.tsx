@@ -2,7 +2,7 @@
 
 // shell-next (Josh, 30 Oct 2026): the sidebar and header redesign, forked from shell/. Fork of src/components/ward-management/shell/ward-bar.tsx: the mock-ups' app bar, with Josh's 30 Oct 2026 fixes.
 
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { nextRouteTitle } from "@/components/ward-management/shell-next/next-route-title";
 import dynamic from "next/dynamic";
 import { WardBarFrame } from "@/components/ward-management/shell/ward-chrome-frame";

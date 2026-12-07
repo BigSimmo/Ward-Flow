@@ -1,8 +1,4 @@
-import {
-  acceptedInEdAt,
-  acceptedNotPulledInEd,
-  acceptedReferralsAwaitingPull,
-} from "../referrals/accepted-awaiting-pull";
+import { acceptedInEdAt, acceptedNotPulledInEd, acceptedReferralsAwaitingPull } from "../ward-accepted-awaiting-pull";
 import {
   barrierCategory,
   barrierLabel,

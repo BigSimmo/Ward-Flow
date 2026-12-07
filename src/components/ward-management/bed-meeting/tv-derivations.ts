@@ -29,7 +29,7 @@ import {
   acceptedInEdAt,
   acceptedNotPulledInEd,
   acceptedReferralsAwaitingPull,
-} from "@/components/ward-management/referrals/accepted-awaiting-pull";
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { groupDischarges } from "@/components/ward-management/discharges/discharge-board-model";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
 import { isEdInitiatedWithdrawal } from "@/components/ward-management/ed/ed-screen-model";

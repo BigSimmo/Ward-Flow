@@ -5,7 +5,7 @@ import {
   acceptedInEdAt,
   acceptedNotPulledInEd,
   acceptedReferralsAwaitingPull,
-} from "@/components/ward-management/referrals/accepted-awaiting-pull";
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { useMemo, useState, type ReactNode } from "react";
 
 import dynamic from "next/dynamic";
