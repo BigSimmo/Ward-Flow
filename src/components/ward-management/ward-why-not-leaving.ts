@@ -140,7 +140,7 @@ export function whyNotLeavingDelayReason(stored: WhyNotLeavingStored): DelayedDi
 }
 
 /**
- * MOCK-UP CARE-1 (D-394 item 6): the ready form's reason. A delay-list answer is shown read-only;
+ * CARE-1 (D-394 item 6): the ready form's reason. A delay-list answer is shown read-only;
  * an answer that is not on the list (undefined) lets the form ask which delay reason applies;
  * no answer yet (null) keeps "Record why they are not leaving first".
  */
