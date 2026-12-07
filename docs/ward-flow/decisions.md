@@ -395,6 +395,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-398](#d-398-help-landing-built-as-mocked-up-reference-chips-slide-mental-health-act-help-wording-approved-6-december-2026)                                                  | Help landing built as mocked up; MHA Help wording approved                                                    | Active                                           |
 | [D-399](#d-399-help-how-to-lists-each-job-once-and-tiles-show-a-chevron-7-december-2026)                                                                                       | Help How to lists each job once; tiles show a chevron                                                         | Active                                           |
 | [D-400](#d-400-the-seam-guard-parses-each-file-once-and-may-take-120-seconds-7-december-2026)                                                                                  | The seam guard parses each file once and may take 120 seconds                                                 | Active                                           |
+| [D-401](#d-401-phone-button-rows-slide-as-one-line-with-edge-fades-7-december-2026)                                                                                            | Phone button rows slide as one line with edge fades                                                           | Active                                           |
 
 ---
 
@@ -3939,4 +3940,10 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 - **What:** `tests/ward-flow-seam.test.ts` keeps every check but parses each file once (shared between its checks) and allows 120 seconds instead of the 30 second default. It took about 3 seconds alone but passed 30 seconds in a crowded CI unit shard three times running.
 - **Limits:** No check is loosened and the approved list is unchanged. Synthetic data only.
 
-The next free number is D-401.
+## D-401. Phone button rows slide as one line with edge fades (7 December 2026)
+
+- **Date:** 7 December 2026, 4:25 pm AWST (08:25 UTC). **Decided by:** Josh, on a decision card: "Build all four" to "Build the four phone rows as one sliding line?" (review page https://claude.ai/artifact/HMS5YQ9MrAyXgc1Lgs2b6P).
+- **What:** On phones (up to 743px), four rows that wrapped onto two or three lines become one row that slides sideways, as the Help Reference chips (D-398): Home's quick actions, Today's review and Governance filters, Find a bed's gender filter, and Remind me's ward and reason chips. Each slides under the shared edge fade (a right fade while more remains, a left fade once scrolled, the right fade lifting at the end), snaps per chip and keeps keyboard focus clear of the fades. Replaces U39's two wrapped lines on Home and the 8 Nov wraps in the two tools.
+- **Limits:** Tablet and desktop are unchanged. Answer choices inside clinical forms (triage risk flags, legal status, Add patient) keep wrapping so every option stays in view, as do Remind me's bed numbers and its full ward list after "Show more". Synthetic data only.
+
+The next free number is D-402.

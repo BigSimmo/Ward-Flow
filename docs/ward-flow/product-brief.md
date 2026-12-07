@@ -102,7 +102,7 @@ _Refreshed 5 December 2026. The detail is in [STATUS.md](STATUS.md); open work i
 - **Releases.** Merging does not change the live site: it follows the `live` branch, which only the daily
   release moves. The public demo asks for a demo code.
 - **Size.** <!-- fact:ward-route-count -->63<!-- /fact --> screens under `/bedchart`; the newest decision is
-  <!-- fact:latest-decision -->D-400<!-- /fact -->.
+  <!-- fact:latest-decision -->D-401<!-- /fact -->.
 - **Every screen redesigned** to the approved mock-ups, with Help, a triage and risk form, and phone
   and tablet layouts.
 - **Next:** pilot readiness. No real data until every item of the real-data gate is signed (D-87).
