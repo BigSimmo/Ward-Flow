@@ -1759,8 +1759,8 @@
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
-          "line": 763,
-          "sha256": "b9c7eb8b658b5d2354bf0dc4a095b10320d898aa7931c392e5f53b93f2599931"
+          "line": 770,
+          "sha256": "79220d926a962d4eb3726f470377c1d665608585200c3e809d67ccb565d507bc"
         },
         {
           "path": "src/components/ward-management/delays/delays-screen.tsx",
@@ -2048,8 +2048,8 @@
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
-          "line": 743,
-          "sha256": "b9c7eb8b658b5d2354bf0dc4a095b10320d898aa7931c392e5f53b93f2599931"
+          "line": 748,
+          "sha256": "79220d926a962d4eb3726f470377c1d665608585200c3e809d67ccb565d507bc"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -5058,8 +5058,8 @@
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
-          "line": 699,
-          "sha256": "b9c7eb8b658b5d2354bf0dc4a095b10320d898aa7931c392e5f53b93f2599931"
+          "line": 704,
+          "sha256": "79220d926a962d4eb3726f470377c1d665608585200c3e809d67ccb565d507bc"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -7522,8 +7522,8 @@
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
-          "line": 857,
-          "sha256": "b9c7eb8b658b5d2354bf0dc4a095b10320d898aa7931c392e5f53b93f2599931"
+          "line": 879,
+          "sha256": "79220d926a962d4eb3726f470377c1d665608585200c3e809d67ccb565d507bc"
         },
         {
           "path": "src/components/ward-management/alerts/ward-broadcast-reducer.ts",
@@ -7650,8 +7650,8 @@
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
-          "line": 867,
-          "sha256": "b9c7eb8b658b5d2354bf0dc4a095b10320d898aa7931c392e5f53b93f2599931"
+          "line": 889,
+          "sha256": "79220d926a962d4eb3726f470377c1d665608585200c3e809d67ccb565d507bc"
         },
         {
           "path": "src/components/ward-management/shell/ward-broadcast-banner.tsx",
