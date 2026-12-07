@@ -128,7 +128,7 @@ describe("next step, stay progress and readiness from the recorded stay", () => 
 });
 
 describe("the ward patient's Now tab", () => {
-  it("leads with the next step card, keeps readiness as ticks and drops Legal now", () => {
+  it("leads with the next step card, keeps readiness as ticks and shows Legal now only to record a first form (D-430)", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <PatientNowScreen patientId={occupied.patientId!} />
@@ -150,7 +150,10 @@ describe("the ward patient's Now tab", () => {
     }
     expect(readiness).not.toHaveTextContent(/%|score/iu);
 
-    expect(screen.queryByTestId("ward-patient-legal-now")).not.toBeInTheDocument();
+    // D-430: a ward stay with no form keeps Legal now, only to offer Record a form.
+    const legalNow = screen.getByTestId("ward-patient-legal-now");
+    expect(legalNow).toHaveTextContent("No form recorded");
+    expect(within(legalNow).getByRole("link", { name: "Record a form" })).toBeInTheDocument();
     expect(within(status).getByTestId("ward-patient-change-card")).toBeInTheDocument();
     expect(screen.getByTestId("ward-patient-last-day")).toBeInTheDocument();
   });
