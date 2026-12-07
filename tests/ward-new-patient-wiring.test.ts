@@ -5,6 +5,12 @@ import { alertGroupOf, isQueueItem } from "@/components/ward-management/alerts/a
 import { bedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
 import { boardRows } from "@/components/ward-management/delays/delays-board-model";
 import { delayGroups } from "@/components/ward-management/delays/delays-derivations";
+import {
+  acceptedInEdAt,
+  acceptedNotPulled,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { edHomeSummaries, edOpenSummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import { deriveEdScreen } from "@/components/ward-management/ed/ed-screen-derivations";
 import { buildCensus } from "@/components/ward-management/search/patient-census";
@@ -19,7 +25,7 @@ import { queueOrder } from "@/components/ward-management/ward-priority";
 import { coordinatorReferralQueue, referralQueueOrder } from "@/components/ward-management/ward-referrals";
 import { openJourneySplit, waitingInEds, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import type { PatientId } from "@/components/ward-management/ward-patients";
-import { NOW_ANCHOR, wardSites } from "@/components/ward-management/ward-sites";
+import { edById, NOW_ANCHOR, wardSites } from "@/components/ward-management/ward-sites";
 import { RECEIVE_REFERRAL_CANDIDATE } from "./helpers/ward-legal-figure-sweep";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
 
@@ -109,6 +115,8 @@ function surfaces(state: WardFlowState) {
     now,
     thresholds,
     service: null,
+    // FLOW-1: the TV counts people accepted with no bed pulled when it is given the referrals.
+    referrals: state.referrals,
     nameOf: (movement) => movement.id,
   });
   const census = buildCensus({ ...state, now, thresholds, dayZero: DAY_ZERO });
@@ -117,32 +125,48 @@ function surfaces(state: WardFlowState) {
     now,
   ).filter(isQueueItem);
   const alertsActive = partitionSnoozed(alertsAll, state.inboxSnoozes, now).active;
+  // FLOW-1: accepted, bed not pulled, in an ED: waiting there, though they have no movement yet.
+  const acceptedItems = acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements);
+  const acceptedEd = acceptedNotPulledInEd(acceptedItems);
+  const rphAccepted = acceptedInEdAt(acceptedEd, edById(ED_ID)?.siteCode ?? "");
   const rph = edOpenSummaries(state.movements, now).find((summary) => summary.ed.id === ED_ID)!;
   return {
     // "waiting in ED": one set, many places.
     waiting: {
-      homeHero: waitingInEds(state.movements, now).total,
+      homeHero: waitingInEds(
+        state.movements,
+        now,
+        acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements),
+      ).total,
       menuBadge: counts.delays?.value,
-      waitingTitle: waitingSplit(waitingRows.map((row) => row.movement)).waiting,
-      edTiles: edOpenSummaries(state.movements, now).reduce((sum, summary) => sum + summary.waiting, 0),
-      edIndex: edHomeSummaries(state.movements, now, 24 * 60).reduce((sum, summary) => sum + summary.waiting, 0),
+      waitingTitle: waitingSplit(waitingRows.map((row) => row.movement)).waiting + acceptedEd.length,
+      edTiles:
+        edOpenSummaries(state.movements, now).reduce((sum, summary) => sum + summary.waiting, 0) + acceptedEd.length,
+      // ed-index.tsx adds the accepted people per department to edHomeSummaries' movement count.
+      edIndex:
+        edHomeSummaries(state.movements, now, 24 * 60).reduce((sum, summary) => sum + summary.waiting, 0) +
+        acceptedEd.length,
       tv: tv.ed.waiting,
-      homeQueueSplit: openJourneySplit(state.movements).waiting,
+      homeQueueSplit: openJourneySplit(state.movements).waiting + acceptedEd.length,
     },
     // "still open": every open journey, on Home's queue, Waiting, Movements and the TV.
     open: {
       homeQueue: queue.length,
       waitingList: waitingRows.length,
-      movementsBadge: counts.movements?.value,
-      movementsScreen: state.movements.filter(isOpen).length,
       tv: tv.delays.total,
     },
+    // FLOW-1: Movements' badge and its worklist head also count accepted, bed not pulled (all of them,
+    // with no service chosen), which have no movement, so Home's queue, Waiting and the TV list omit them.
+    openWithAccepted: {
+      movementsBadge: counts.movements?.value,
+      movementsScreen: state.movements.filter(isOpen).length + acceptedNotPulled(acceptedItems).length,
+    },
     rph: {
-      tile: rph.waiting,
+      tile: rph.waiting + rphAccepted,
       // The header's service picker, for RPH's own service.
       servicePicker: waitingInEds(state.movements, now).byService.get(rph.service),
-      board: edBoard.length,
-      boardWaiting: waitingSplit(edBoard).waiting,
+      board: edBoard.length + rphAccepted,
+      boardWaiting: waitingSplit(edBoard).waiting + rphAccepted,
     },
     referrals: {
       menuBadge: counts.referrals?.value,
@@ -188,7 +212,11 @@ describe("a new patient flows to every place and every count (local mode, real r
   it("on the seed, each measure already reads the same on every surface", () => {
     const seed = surfaces(seeded);
     expectOneValue(seed.waiting, "waiting in ED");
-    expectOneValue(seed.open, "still open");
+    const openValue = expectOneValue(seed.open, "still open");
+    expect(expectOneValue(seed.openWithAccepted, "Movements open"), "Movements adds the accepted people").toBe(
+      openValue +
+        acceptedNotPulled(acceptedReferralsAwaitingPull(seeded.referrals, seeded.units, seeded.movements)).length,
+    );
     expectOneValue(seed.referrals, "awaiting a decision");
     expectOneValue(seed.actNow, "act now");
     expect(seed.rph.tile, "the RPH tile and the RPH board's waiting part").toBe(seed.rph.boardWaiting);
@@ -203,6 +231,7 @@ describe("a new patient flows to every place and every count (local mode, real r
     expect(after.lists.census.rows.some((row) => row.patientRecordId === patient.id)).toBe(true);
     expect(after.waiting).toEqual(before.waiting);
     expect(after.open).toEqual(before.open);
+    expect(after.openWithAccepted).toEqual(before.openWithAccepted);
   });
 
   it("raising the bed request lists them on Home, Waiting, the RPH board and the census", () => {
@@ -220,6 +249,7 @@ describe("a new patient flows to every place and every count (local mode, real r
     const after = surfaces(raised);
     plusOne(before.waiting, after.waiting);
     plusOne(before.open, after.open);
+    plusOne(before.openWithAccepted, after.openWithAccepted);
     plusOne(before.rph, after.rph);
     expect(expectOneValue(after.waiting, "waiting in ED")).toBe(expectOneValue(before.waiting, "waiting in ED") + 1);
     expect(expectOneValue(after.open, "still open")).toBe(expectOneValue(before.open, "still open") + 1);
@@ -276,7 +306,9 @@ describe("shared mode: the same commands through the shared engine flow the same
     const edBefore = scopeWorld(addResult.world, edDesk, at);
     const edAfter = scopeWorld(raiseResult.world, edDesk, at);
 
-    const waitingAt = (state: WardFlowState) => waitingInEds(state.movements, now).total;
+    const waitingAt = (state: WardFlowState) =>
+      waitingInEds(state.movements, now, acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements))
+        .total;
     const openAt = (state: WardFlowState) => queueOrder(state.movements, now).length;
     const badge = (state: WardFlowState) =>
       wardNavCounts({ ...state, now, sites: wardSites, thresholds }).delays?.value;

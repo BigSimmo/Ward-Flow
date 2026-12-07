@@ -168,7 +168,9 @@ export function ToolRemindMe({ onNavigate }: { onNavigate: () => void }) {
       ) : (
         <div className={styles.step}>
           <span className={styles.label}>Which ward</span>
-          <ChipGroup label="Which ward" className={styles.chips}>
+          {/* Phone: the short ward list slides as one row (D-401); once every ward shows, it wraps so the
+              added wards appear in view rather than off the row's right edge. */}
+          <ChipGroup label="Which ward" className={allWards ? styles.chips : `${styles.chips} ${styles.slide}`}>
             {shownWards.map((unit) => (
               <FilterChip
                 key={unit.id}
@@ -217,7 +219,7 @@ export function ToolRemindMe({ onNavigate }: { onNavigate: () => void }) {
 
       <div className={styles.step}>
         <span className={styles.label}>Reason</span>
-        <ChipGroup label="Reason" className={styles.chips}>
+        <ChipGroup label="Reason" className={`${styles.chips} ${styles.slide}`}>
           {REMIND_REASONS.map((item) => (
             <FilterChip key={item} pressed={item === reason} onPressedChange={(on) => setReason(on ? item : null)}>
               {item}

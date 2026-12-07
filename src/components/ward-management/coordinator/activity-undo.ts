@@ -78,6 +78,16 @@ export function activityUndo(
       break;
     case "UNDO_BED_STEP": {
       if (id.startsWith("leave:")) return { event: { ...base, type: record.undoType, leaveBedId: id.slice(6) } };
+      const stayStep = /^(leave-start|hold-up|discharge-date|seclusion-start):(.+)$/.exec(id);
+      if (stayStep)
+        return {
+          event: {
+            ...base,
+            type: record.undoType,
+            admissionId: stayStep[2],
+            stayStep: stayStep[1] as "leave-start" | "hold-up" | "discharge-date" | "seclusion-start",
+          },
+        };
       const bed = /^bed:(.+):(\d+)$/.exec(id);
       if (bed && Number(bed[2]) >= 1)
         return { event: { ...base, type: record.undoType, unitId: bed[1], bedNumber: Number(bed[2]) } };

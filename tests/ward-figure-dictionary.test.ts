@@ -136,7 +136,8 @@ describe("the ED figures: Waiting in ED and open ED movements are two population
 
   it("the rail's Waiting badge is the Waiting in ED row", () => {
     const counts = wardNavCounts({ ...state, sites: wardSites, now, thresholds: DEFAULT_DUE_SOON_THRESHOLDS });
-    expect(counts.delays?.value).toBe(waitingInEds(state.movements, now).total);
+    const accepted = acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements);
+    expect(counts.delays?.value).toBe(waitingInEds(state.movements, now, accepted).total);
   });
 });
 

@@ -164,8 +164,9 @@ describe("Ward command feedback", () => {
     chooseChip("Why are they not leaving?", "Awaiting pharmacy", drawerEl);
     expect(control.record).toHaveBeenCalledTimes(1);
     await act(async () => control.accept());
-    expect(screen.queryByText(/^Hold-up recorded:/)).toBeNull();
-    expect(screen.getAllByText(/Hold-up saved: Awaiting pharmacy/)).toHaveLength(1);
+    // CARE-7 (D-410): one confirmation, the ward screen's own (with Undo where D-421 gives one).
+    expect(screen.queryByText(/Hold-up saved:/)).toBeNull();
+    expect(screen.getAllByText(/Hold-up recorded: Awaiting pharmacy/)).toHaveLength(1);
     expect(screen.queryByText(/Review the shared board/)).toBeNull();
   });
 

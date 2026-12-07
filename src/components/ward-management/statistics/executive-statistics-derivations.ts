@@ -6,6 +6,12 @@ import { currentLegalDueAt } from "../ward-legal-form-progression";
 import { openBedsNow, bedsPendingPreparation } from "../ward-bed-availability";
 import { dischargeDateCoverage } from "./statistics-ward-discharge-dates";
 import { readyNotYetGone } from "./statistics-ward-ready";
+import {
+  acceptedInEdAt,
+  acceptedNotPulled,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "../ward-accepted-awaiting-pull";
 import { wardReferralTally } from "./statistics-ward-referrals";
 import { ED_WAIT_BANDS, edStatisticsFigures, edWaitBands } from "./statistics-ed-waits";
 import { countedDeclines, declinesByReason } from "./statistics-derivations";
@@ -254,6 +260,14 @@ export function executiveWardSummary(ward: PublicWard, input: ExecutivePrivateIn
   };
 }
 
+/** FLOW-1: accepted, bed-not-pulled people in the department at `siteCode` (the one helper Home reads). */
+function acceptedAtEd(input: ExecutivePrivateInput, siteCode: string): number {
+  return acceptedInEdAt(
+    acceptedNotPulledInEd(acceptedReferralsAwaitingPull(input.referrals, input.units, input.movements)),
+    siteCode,
+  );
+}
+
 export function executiveEdSummary(
   ed: Omit<PublicWard, "beds">,
   input: ExecutivePrivateInput,
@@ -263,7 +277,9 @@ export function executiveEdSummary(
   // median and the longest wait count the people still waiting in ED.
   const figures = edStatisticsFigures(input.movements, ed.id, input.now);
   const c = (suffix: string, value: number) => release.count(`ed:${ed.id}:${suffix}`, value);
-  const total = c("waiting", figures.onTheList);
+  // FLOW-1: accepted, bed-not-pulled people in this ED are open here as on Home.
+  const acceptedHere = acceptedAtEd(input, ed.siteCode);
+  const total = c("waiting", figures.onTheList + acceptedHere);
   const physicalWaiting = c("physicalWaiting", figures.waitingInEd);
   release.subset(total, physicalWaiting);
   const bands = edWaitBands(input.movements, ed.id, input.now).map((band) => ({
@@ -318,7 +334,7 @@ export function executiveEdSummary(
   const notSuitable = declines.totalCount >= noFree ? c("declines:notSuitable", declines.totalCount - noFree) : null;
   if (notSuitable) release.partition(declineTotal, [noFreeBed, notSuitable]);
   const journey = edJourneySummaries(input.movements, input.now).find((summary) => summary.ed.id === ed.id)!;
-  const stillInEd = c("stillInEd", journey.stillInEd);
+  const stillInEd = c("stillInEd", journey.stillInEd + acceptedHere);
   const inTransit = c("inTransit", journey.inTransit);
   release.partition(total, [stillInEd, inTransit]);
   release.subset(stillInEd, physicalWaiting);
@@ -686,7 +702,11 @@ export function executiveServices(
     );
     const waiting = c(
       "waiting",
-      ownEds.reduce((sum, ed) => sum + edStatisticsFigures(input.movements, ed.id, input.now).onTheList, 0),
+      ownEds.reduce(
+        (sum, ed) =>
+          sum + edStatisticsFigures(input.movements, ed.id, input.now).onTheList + acceptedAtEd(input, ed.siteCode),
+        0,
+      ),
     );
     const over24h = c(
       "over24h",
@@ -830,7 +850,15 @@ export function executiveJourney(
     },
   ];
   const upstream = groups.map((group) => {
-    const total = c(group.id, group.rows.length);
+    // FLOW-1: the Accepted group also holds people accepted with no bed pulled (no movement yet),
+    // so the open total, which counts them, still splits into these groups.
+    const total = c(
+      group.id,
+      group.rows.length +
+        (group.id === "accepted"
+          ? acceptedNotPulled(acceptedReferralsAwaitingPull(input.referrals, input.units, input.movements)).length
+          : 0),
+    );
     let rows;
     if (group.id === "moving") {
       rows = transit.map((stage) =>

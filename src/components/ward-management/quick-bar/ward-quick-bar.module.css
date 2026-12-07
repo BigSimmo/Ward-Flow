@@ -101,6 +101,38 @@
   }
 }
 
+@property --wf-row-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes wfRowFadeStart {
+  0% {
+    --wf-row-fade-start: 0px;
+  }
+  10%,
+  100% {
+    --wf-row-fade-start: 36px;
+  }
+}
+
+@property --wf-row-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 36px;
+}
+
+@keyframes wfRowFadeEnd {
+  0%,
+  90% {
+    --wf-row-fade-end: 36px;
+  }
+  100% {
+    --wf-row-fade-end: 0px;
+  }
+}
+
 /* Phone: one row of 40px chips (48px tap area) that runs to the screen's edges, scrolls sideways
    under a soft fade and snaps per chip, as the shared HeroQuickChips do. */
 @media (max-width: 46.4375rem) {
@@ -125,25 +157,40 @@
     /* A control focused from the keyboard scrolls clear of the right-hand fade. */
     scroll-padding-right: 48px;
     scroll-snap-type: x proximity;
-    -webkit-mask-image: linear-gradient(90deg, black calc(100% - 36px), transparent);
-    mask-image: linear-gradient(90deg, black calc(100% - 36px), transparent);
+    /* One sliding row on every phone page, Home included (Josh, 7 Dec 2026, D-401; replaces U39's
+       two wrapped lines). F-61: the start fade is 0 until the row scrolls (below). */
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      black var(--wf-row-fade-start),
+      black calc(100% - var(--wf-row-fade-end)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      black var(--wf-row-fade-start),
+      black calc(100% - var(--wf-row-fade-end)),
+      transparent
+    );
+  }
+
+  /* F-61 and B18, as the shared HeroQuickChips: once scrolled the row fades at the start too, and at
+     its end the right-hand fade lifts so the last chip reads in full. Without scroll timelines the
+     row keeps the right-hand fade only. */
+  @supports (animation-timeline: scroll()) {
+    .list {
+      scroll-padding-left: 48px;
+      animation-name: wfRowFadeStart, wfRowFadeEnd;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(self inline);
+    }
   }
 
   .list > li {
     scroll-snap-align: start;
-  }
-
-  /* U39 (30 Nov 2026): on Home (the only page that shows this row) the phone chips wrap onto a second
-     line, left aligned, so "Call and contacts" is never cut at the screen's edge and nothing scrolls
-     sideways. The 4px block padding still holds each chip's 48px tap band. */
-  .bar[data-in-hero] .list {
-    flex-wrap: wrap;
-    row-gap: var(--wf-s-2);
-    margin: -4px 0;
-    padding: 4px 0;
-    overflow: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
   }
 
   /* While a chip's menu is open it is pinned to the window below the row (wf/menu usePanelFit). The

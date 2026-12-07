@@ -2,6 +2,7 @@ import { standingFigures } from "../ward-standing-strip";
 import { bedsPendingPreparation, capacityBreakdown } from "../ward-bed-availability";
 import { readyBedsNow } from "../ward-bed-states";
 import { unitHealthService } from "../ward-service-scope";
+import { acceptedReferralsAwaitingPull } from "../ward-accepted-awaiting-pull";
 import { openEdJourneys } from "../ward-shared-figures";
 import { clockZoneLabel, type ClockZoneLabel, type DueSoonThresholds, formatInstant } from "../ward-clock";
 import { HEALTH_SERVICES, type HealthService } from "../ward-model";
@@ -60,7 +61,7 @@ export function bedSummaryText(input: BedSummaryInput): string {
     heldUp += capacity.blockedToday;
   }
   const beds = units.reduce((sum, unit) => sum + unit.beds, 0);
-  const waiting = openEdJourneys(movements, now);
+  const waiting = openEdJourneys(movements, now, acceptedReferralsAwaitingPull(referrals, units, movements));
   const flagged = standingFigures(
     {
       movements,

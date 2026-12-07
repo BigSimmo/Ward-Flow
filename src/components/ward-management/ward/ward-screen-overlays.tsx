@@ -106,7 +106,7 @@ export function WardScreenBedDrawer({
   // INV-ACTION-067 (14 Nov 2026): "Move to another bed" is offered only to a desk that may place a
   // stay (D-192), so the site bed manager is not refused after pressing it.
   const moveGate = useRoleGate()("PLACE_IN_BED");
-  const { run: runBedStep } = useUndoableStep({
+  const { run: runBedStep, runRecorded: runBedRecorded } = useUndoableStep({
     dispatch,
     rejections,
     now,
@@ -117,17 +117,13 @@ export function WardScreenBedDrawer({
       // A refusal says what was refused and that nothing changed; a failed save stays unconfirmed.
       // Walk-through WT-10: a refusal or a save not confirmed shows as a warning.
       const failure = outcome?.status === "refused" ? notRecordedMessage(outcome.message) : wardCommandFailure(outcome);
-      // CARE-7: an empty `success` leaves the confirmation to the control's own timed toast.
-      if (failure) setToastMessage({ warning: failure });
-      else setToastMessage(success || null);
+      setToastMessage(failure ? { warning: failure } : success);
       // Audit 24-3 SV-7: a Retry that saves replaces this save's "not confirmed" message, not a newer one.
       const unconfirmed = outcome?.status === "failed" ? wardCommandFailure(outcome) : undefined;
       void outcome?.confirmation?.then(
         (later) => {
           if (unconfirmed && later.status === "accepted" && later.isCurrent?.() !== false)
-            setToastMessage((shown) =>
-              typeof shown !== "string" && shown?.warning === unconfirmed ? success || null : shown,
-            );
+            setToastMessage((shown) => (typeof shown !== "string" && shown?.warning === unconfirmed ? success : shown));
         },
         () => {},
       );
@@ -189,6 +185,21 @@ export function WardScreenBedDrawer({
   // never reopened on the way, so leaving the page mid-save cannot leave it open (review: Codex).
   const addBedClosureReason = (bedNumber: number, reasonId: string) =>
     setBedClosed(bedNumber, true, "", { reason: reasonId });
+  // Bug-hunt card 4 (Josh, 7 Dec 2026): a hold-up or long-stay reason set or cleared comes back from its toast.
+  const holdUpStep = (admissionId: string, success: string, undone: string) => ({
+    success,
+    who: bedsList.find((bed) => bed.admissionId === admissionId)?.patientAlias,
+    undo: (at: number) =>
+      ({
+        type: "UNDO_BED_STEP",
+        role: bedClosureRole,
+        now: at,
+        admissionId,
+        stayStep: "hold-up",
+        ...(bedClosureRole === "ward" ? { actingUnitId: unitId } : {}),
+      }) as const,
+    undone,
+  });
   return selectedBed !== null
     ? (() => {
         const selectedBedItem = bedsList.find((b) => b.bedNumber === selectedBed);
@@ -232,44 +243,55 @@ export function WardScreenBedDrawer({
                     const raiseBlocker = !pathname || routeRole === "ward" ? raise : raiseAsRouteRole;
                     // Audit 24-3 SV-1..4: the same answer keeps the blocker form open until accepted.
                     let completion: ReturnType<WardCommandDispatch> = undefined;
-                    recordFeedback(
-                      () =>
-                        (completion = (() => {
-                          if (blocker === null) {
-                            if (pendingRelease && pendingRelease.blocker !== null) {
-                              return raiseBlocker("CLEAR_BED_RELEASE_BLOCK", {
-                                releaseId: pendingRelease.id,
-                                actingUnitId: unitId,
-                              });
-                            }
-                            if (stay && stay.blockReason !== null) {
-                              return raiseBlocker("CLEAR_STAY_DISCHARGE_BLOCKER", {
-                                admissionId,
-                                actingUnitId: unitId,
-                              });
-                            }
-                            return {
-                              commandId: "",
-                              status: "refused",
-                              message: "Nothing is recorded holding this discharge up.",
-                            };
-                          }
-                          if (pendingRelease) {
-                            return raiseBlocker("BLOCK_BED_RELEASE", {
+                    const record = () =>
+                      (completion = (() => {
+                        if (blocker === null) {
+                          if (pendingRelease && pendingRelease.blocker !== null) {
+                            return raiseBlocker("CLEAR_BED_RELEASE_BLOCK", {
                               releaseId: pendingRelease.id,
                               actingUnitId: unitId,
-                              blocker: blocker as BedReleaseBlocker,
                             });
                           }
-                          return raiseBlocker("RECORD_STAY_DISCHARGE_BLOCKER", {
-                            admissionId,
+                          if (stay && stay.blockReason !== null) {
+                            return raiseBlocker("CLEAR_STAY_DISCHARGE_BLOCKER", {
+                              admissionId,
+                              actingUnitId: unitId,
+                            });
+                          }
+                          return {
+                            commandId: "",
+                            status: "refused",
+                            message: "Nothing is recorded holding this discharge up.",
+                          };
+                        }
+                        if (pendingRelease) {
+                          return raiseBlocker("BLOCK_BED_RELEASE", {
+                            releaseId: pendingRelease.id,
                             actingUnitId: unitId,
                             blocker: blocker as BedReleaseBlocker,
                           });
-                        })()),
-                      // CARE-7: the blocker editor shows the one timed toast ("Hold-up saved ..." / "Hold-up cleared").
-                      "",
-                    );
+                        }
+                        return raiseBlocker("RECORD_STAY_DISCHARGE_BLOCKER", {
+                          admissionId,
+                          actingUnitId: unitId,
+                          blocker: blocker as BedReleaseBlocker,
+                        });
+                      })());
+                    // A hold-up on the stay comes back from its toast; one on a release keeps the plain message.
+                    if (!pendingRelease && stay)
+                      runBedRecorded(
+                        record,
+                        holdUpStep(
+                          admissionId,
+                          blocker === null ? "Hold-up cleared" : `Hold-up recorded: ${blocker}`,
+                          "Hold-up change undone",
+                        ),
+                      );
+                    else
+                      recordFeedback(
+                        record,
+                        blocker === null ? "Today's hold-up cleared." : `Hold-up recorded: ${blocker}`,
+                      );
                     return completion;
                   }
                 : undefined
@@ -373,19 +395,31 @@ export function WardScreenBedDrawer({
             boardTools={{ raise: raiseAsRouteRole, record: recordFeedback }}
             onSetBarrier={
               barrierGate.allowed
-                ? (admissionId, barrier) => {
-                    recordFeedback(
-                      () =>
-                        dispatch({
-                          type: "SET_DISCHARGE_BARRIER",
-                          role: routeRole,
-                          now,
-                          actingUnitId: unitId,
+                ? (admissionId, barrier, alsoHoldUp) => {
+                    const record = () =>
+                      dispatch({
+                        type: "SET_DISCHARGE_BARRIER",
+                        role: routeRole,
+                        now,
+                        actingUnitId: unitId,
+                        admissionId,
+                        barrier,
+                      });
+                    // One pick that also records a hold-up offers the one Undo, on the hold-up (the later step).
+                    if (alsoHoldUp)
+                      recordFeedback(
+                        record,
+                        barrier ? `Long-stay reason recorded: ${barrier}` : "Long-stay reason cleared.",
+                      );
+                    else
+                      runBedRecorded(
+                        record,
+                        holdUpStep(
                           admissionId,
-                          barrier,
-                        }),
-                      barrier ? `Long-stay reason recorded: ${barrier}` : "Long-stay reason cleared.",
-                    );
+                          barrier ? `Long-stay reason recorded: ${barrier}` : "Long-stay reason cleared",
+                          "Long-stay reason change undone",
+                        ),
+                      );
                   }
                 : undefined
             }
