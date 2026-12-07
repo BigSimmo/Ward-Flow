@@ -192,6 +192,7 @@ export function PanelDrawer<T extends string = string>({
         onClick={onClose}
         aria-label={closeLabel}
         data-sheet-autofocus="true"
+        data-sheet-close=""
         data-testid="wf-drawer-close"
       >
         <X size={14} aria-hidden="true" />

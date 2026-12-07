@@ -2,7 +2,7 @@
 
 import { useEffect, useCallback, useRef, useState } from "react";
 
-import { hasConfirmHost, requestConfirm } from "@/components/wf";
+import { hasConfirmHost, registerSheetBackApproval, requestConfirm } from "@/components/wf";
 
 import {
   clearWardFlowDraftCaches,
@@ -251,7 +251,11 @@ function askThenRepeatTraversal(message: string, delta: number | null, targetHre
   });
 }
 
+/** True when the last Back or Forward was undone (kept for a dirty form, or the undo step itself). */
+let lastTraversalCancelled = false;
+
 function handleGuardedPopState(event: PopStateEvent): void {
+  lastTraversalCancelled = false;
   // A custom Keep/Discard decision applies only to its own form and this one traversal.
   // Consume it even if another dirty form cancels, or this is a compensating traversal.
   const approved = new Set<NavigationGuardEntry>();
@@ -261,6 +265,7 @@ function handleGuardedPopState(event: PopStateEvent): void {
   }
   if (suppressNextPopState) {
     suppressNextPopState = false;
+    lastTraversalCancelled = true;
     // A legacy/hash entry may make an index ambiguous. Never leave the retained form under
     // a different URL or router state, even if the compensating cursor was inexact.
     // A drawer-close approval must not outlive a step that was taken as this compensation.
@@ -313,6 +318,7 @@ function handleGuardedPopState(event: PopStateEvent): void {
     rememberEntry();
     return;
   }
+  lastTraversalCancelled = true;
   // Undo the browser traversal in the opposite direction (Back -> go(1), Forward -> go(-1))
   // and ignore the compensating popstate event fired by `history.go(...)`.
   // Navigation API indices also cover old entries made before this code was loaded. Otherwise
@@ -355,6 +361,12 @@ function syncNavigationConfirm(): void {
 }
 
 installHistoryTracking();
+// NAV-1: a kit sheet closing steps Back over its own entry on the same page, as a shell drawer does.
+registerSheetBackApproval({
+  approve: approveDrawerCloseTraversal,
+  withdraw: withdrawDrawerCloseTraversal,
+  cancelled: () => lastTraversalCancelled,
+});
 
 /** Navigation protection for every form; D-67 recovery requires an explicitly opted-in storage key. */
 export function useDirtyStateGuard(options: DirtyStateGuardOptions | boolean) {

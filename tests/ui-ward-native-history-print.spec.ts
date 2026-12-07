@@ -53,6 +53,12 @@ test.describe("native history and handover print @mockup", () => {
     await context.route("**/*", (route) =>
       new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
     );
+    // These tests drive the unsaved-changes guard's own Back and Forward handling through the booking
+    // sheet. Opening a sheet adds a Back entry (NAV-1, D-425), which drops the Forward entries they
+    // test, so sheet entries are off here; tests/wf-sheet-back.dom.test.tsx covers them.
+    await context.addInitScript(() => {
+      (window as Window & { __wfSheetHistoryOff?: boolean }).__wfSheetHistoryOff = true;
+    });
   });
 
   test.afterEach(async ({ page }) => {

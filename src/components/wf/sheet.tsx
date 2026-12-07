@@ -17,6 +17,7 @@ import { cn } from "@/components/ui-primitives";
 import styles from "./sheet.module.css";
 import { handleModalKeyDown, openingFocusTarget } from "./use-modal-focus";
 import { swallowClickAfterPress, useSwallowRepeatClickAfterClose } from "./swallow-click";
+import { useCloseOnBack } from "./sheet-history";
 /** Re-exported for the shell's own popovers: they reach it through this approved, already-loaded leaf (ward-flow-seam). */
 export { swallowClickAfterPress };
 import {
@@ -202,6 +203,9 @@ export function Sheet({
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+  // NAV-1: the phone or browser Back closes the sheet first. The sheet's own controls close through
+  // `closeByUser`, which also steps Back over the sheet's history entry.
+  const closeByUser = useCloseOnBack(open, onClose);
 
   useEffect(() => {
     unmountingRef.current = false;
@@ -246,7 +250,7 @@ export function Sheet({
     if (!dragRef.current.dragging) return;
     const delta = Math.max(0, event.clientY - dragRef.current.startY);
     resetGripDrag();
-    if (delta > 96) onClose();
+    if (delta > 96) closeByUser();
   }
 
   function resetGripDrag() {
@@ -301,7 +305,7 @@ export function Sheet({
       handleModalKeyDown(event, {
         modalId: sheetId,
         panel: panelRef.current,
-        onClose: () => onCloseRef.current(),
+        onClose: () => closeByUser(),
         emptyTabPasses: true,
       });
     }
@@ -383,7 +387,7 @@ export function Sheet({
         }, 50);
       });
     };
-  }, [open, initialFocusRef, resolveReturnFocusRefTarget, resolveReturnFocusTarget, sheetId]);
+  }, [open, initialFocusRef, resolveReturnFocusRefTarget, resolveReturnFocusTarget, sheetId, closeByUser]);
 
   useSwallowRepeatClickAfterClose(open);
 
@@ -442,7 +446,7 @@ export function Sheet({
       onClick={(event) => {
         if (event.target !== event.currentTarget || !backdropPointerDownRef.current) return;
         backdropPointerDownRef.current = false;
-        onClose();
+        closeByUser();
       }}
     >
       <div
@@ -560,7 +564,7 @@ export function Sheet({
               <button
                 ref={closeRef}
                 type="button"
-                onClick={onClose}
+                onClick={closeByUser}
                 aria-label={closeLabel}
                 className={closeButtonClassName ?? styles.close}
               >
