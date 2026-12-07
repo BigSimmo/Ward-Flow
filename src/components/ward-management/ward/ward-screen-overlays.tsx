@@ -119,7 +119,7 @@ export function WardScreenBedDrawer({
       const failure = outcome?.status === "refused" ? notRecordedMessage(outcome.message) : wardCommandFailure(outcome);
       // CARE-7: an empty `success` leaves the confirmation to the control's own timed toast.
       if (failure) setToastMessage({ warning: failure });
-      else if (success) setToastMessage(success);
+      else setToastMessage(success || null);
       // Audit 24-3 SV-7: a Retry that saves replaces this save's "not confirmed" message, not a newer one.
       const unconfirmed = outcome?.status === "failed" ? wardCommandFailure(outcome) : undefined;
       void outcome?.confirmation?.then(
