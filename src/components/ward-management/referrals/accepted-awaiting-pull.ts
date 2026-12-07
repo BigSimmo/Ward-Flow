@@ -164,15 +164,20 @@ export function acceptedInEdOfService(edItems: readonly AcceptedAwaitingPull[], 
   }).length;
 }
 
-/** How many of those wait in an ED in `service` (all services when null): Waiting's own count. */
+/**
+ * How many of those wait in an ED, all of them when `inScope` is null, else those whose referral
+ * belongs to the chosen service (`referralBelongsToService`, passed in by the caller to keep this
+ * shell module free of the service-scope module): Waiting's own count, with the same membership
+ * Waiting and Home use (origin site or accepting ward).
+ */
 export function acceptedWaitingInEd(
   referrals: readonly Referral[],
   units: readonly Pick<Unit, "id" | "name">[],
   movements: readonly PullJourney[],
-  service: HealthService | null,
+  inScope: ((referral: Referral) => boolean) | null,
 ): number {
   const inEd = acceptedNotPulledInEd(acceptedReferralsAwaitingPull(referrals, units, movements));
-  return service === null ? inEd.length : acceptedInEdOfService(inEd, service);
+  return inScope === null ? inEd.length : inEd.filter((item) => inScope(item.referral)).length;
 }
 
 /** The short line a list shows when its count includes them but its rows (movements) do not. */

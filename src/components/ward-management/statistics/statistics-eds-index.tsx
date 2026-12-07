@@ -2,7 +2,11 @@
 
 import { BROWSE_ROWS, LeadsBrowse, useBrowseEmbedded } from "./statistics-browse-slot";
 import { openEdJourneys } from "@/components/ward-management/ward-shared-figures";
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import {
+  acceptedInEdAt,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -189,10 +193,16 @@ function OperationalEdsIndex() {
   const live = useStatisticsLive();
   const { movements, referrals, units } = live.state;
   const now = live.now;
+  // FLOW-1 (D-420): accepted, bed-not-pulled people in an ED count as on Home and the Statistics hero.
+  const acceptedPulls = useMemo(
+    () => acceptedReferralsAwaitingPull(referrals, units, movements),
+    [referrals, units, movements],
+  );
   const departments = useMemo(
     () =>
       allEmergencyDepartments().map((department) => {
         const figures = edStatisticsFigures(movements, department.id, now);
+        const accepted = acceptedInEdAt(acceptedNotPulledInEd(acceptedPulls), department.siteCode);
         const waits = figures.waitingMovements.map((entry) => entry.waitMinutes);
         return {
           id: department.id,
@@ -200,7 +210,7 @@ function OperationalEdsIndex() {
           code: department.siteCode,
           service: siteByCode(department.siteCode)?.service,
           entries: figures.waitingMovements,
-          waiting: figures.onTheList,
+          waiting: figures.onTheList + accepted,
           unplaced: figures.unplaced,
           over24: figures.over24h,
           over48: figures.over48h,
@@ -210,7 +220,7 @@ function OperationalEdsIndex() {
           waits,
         };
       }),
-    [movements, now],
+    [movements, now, acceptedPulls],
   );
   type Row = (typeof departments)[number];
   const swarmRows = [...departments]
@@ -219,8 +229,7 @@ function OperationalEdsIndex() {
 
   const total = (pick: (row: Row) => number) => departments.reduce((sum, row) => sum + pick(row), 0);
   const waiting = total((row) => row.waiting);
-  // FLOW-1 (D-420): accepted, bed-not-pulled people in an ED count as on Home and the Statistics hero.
-  const edJourneys = openEdJourneys(movements, now, acceptedReferralsAwaitingPull(referrals, units, movements));
+  const edJourneys = openEdJourneys(movements, now, acceptedPulls);
   const over24 = total((row) => row.over24);
   const over48 = total((row) => row.over48);
   const unplaced = total((row) => row.unplaced);

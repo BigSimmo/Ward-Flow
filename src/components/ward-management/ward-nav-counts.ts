@@ -259,7 +259,13 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
     // causes (Josh, 25 Sept 2026) stay as the Needs you figure, which opens Waiting filtered to them.
     delays: {
       value:
-        waitingInEds(waitingMovements, now).total + acceptedWaitingInEd(referrals, units, movements, service ?? null),
+        waitingInEds(waitingMovements, now).total +
+        acceptedWaitingInEd(
+          referrals,
+          units,
+          movements,
+          service ? (referral) => referralBelongsToService(referral, service, units) : null,
+        ),
       noun: "waiting in ED",
       urgent: false,
       need: { value: severe, noun: "at a time limit or with nowhere to go" },

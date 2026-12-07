@@ -26,7 +26,7 @@ import { SNOOZE_REASON_IDS } from "@/components/ward-management/ward-inbox-snooz
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
 import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
-import { movementBelongsToService } from "@/components/ward-management/ward-service-scope";
+import { movementBelongsToService, referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 import { wardOccupancy } from "@/components/ward-management/ward-occupancy";
 import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
 import { edPressure } from "@/components/ward-management/ward-pressure";
@@ -195,7 +195,9 @@ describe("the shared figures agree on the seed (hero, chip, badge and list)", ()
         thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
         service,
       });
-      const acceptedHere = acceptedWaitingInEd(state.referrals, state.units, state.movements, service);
+      const acceptedHere = acceptedWaitingInEd(state.referrals, state.units, state.movements, (referral) =>
+        referralBelongsToService(referral, service, state.units),
+      );
       expect(counts.delays?.value, service).toBe(waitingSplit(rows.map((row) => row.movement)).waiting + acceptedHere);
       if (counts.delays?.value !== statewide) narrower += 1;
     }

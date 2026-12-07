@@ -40,6 +40,7 @@ import { useServiceScope } from "@/components/ward-management/shell/ward-service
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
+import { referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 import { bandIncludes, originCode, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
 import { FormalName, ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
@@ -414,7 +415,12 @@ export function DelaysBoard({
   const split = useMemo(() => waitingSplit(rows.map((row) => row.movement)), [rows]);
   // FLOW-1: people in an ED accepted into a ward, bed not pulled, are waiting too (no movement yet).
   const scope = useServiceScope();
-  const acceptedWaiting = acceptedWaitingInEd(allReferrals, units, allMovements, scope);
+  const acceptedWaiting = acceptedWaitingInEd(
+    allReferrals,
+    units,
+    allMovements,
+    scope === null ? null : (referral) => referralBelongsToService(referral, scope, units),
+  );
   // Decision 1: the colour key shows only when a row carries a typed legal time for it to explain.
   const urgentMinutes = thresholds.urgentMinutes;
   // B4 (Josh, 19 Oct 2026): the 1 hour chip names its noun, beside the 3 hour Form due view.
