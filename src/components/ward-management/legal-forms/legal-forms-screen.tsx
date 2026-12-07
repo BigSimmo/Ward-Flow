@@ -398,7 +398,10 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const writtenGate = gate("RECORD_LEGAL_FORM_WRITTEN", "record-a-form");
   // WT-03: a ward records only for a person admitted to its bed, never on an open journey.
   const recordGate = routeRole === "ward" ? { allowed: false, reason: WARD_RECORDS_ADMITTED } : writtenGate;
-  const sheetReason = routeRole === "ward" && admitted.length === 0 ? WARD_RECORDS_ADMITTED : writtenGate.reason;
+  const sheetReason =
+    routeRole === "ward" && admitted.length === 0 && stayStandIns.length === 0
+      ? WARD_RECORDS_ADMITTED
+      : writtenGate.reason;
   const extendGate = gate("RECORD_LEGAL_FORM_EXPIRY");
   const receivedTextOf = (movementId: string) => (receivedDraft?.id === movementId ? receivedDraft.text : "");
   const markReceived = (movement: Movement, receivedAt?: Instant) => {
@@ -437,7 +440,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   }));
   // Ward role: with nobody admitted on a form the ward cannot record here. The Admitted on a form
   // group says so, so the greyed Record a form is left out rather than repeated.
-  const recordOffered = !(routeRole === "ward" && admitted.length === 0);
+  const recordOffered = !(routeRole === "ward" && admitted.length === 0 && stayStandIns.length === 0);
   // Ward role: the ward's own place, named in the title.
   const ownUnitIds = access.scope.kind === "ward" ? access.scope.unitIds : [];
   const ownWardName = units.find((unit) => ownUnitIds.includes(unit.id))?.name;
