@@ -2,6 +2,7 @@
 
 import { BROWSE_ROWS, LeadsBrowse, useBrowseEmbedded } from "./statistics-browse-slot";
 import { openEdJourneys } from "@/components/ward-management/ward-shared-figures";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -186,7 +187,7 @@ function ExecutiveEdsIndex() {
 }
 function OperationalEdsIndex() {
   const live = useStatisticsLive();
-  const { movements } = live.state;
+  const { movements, referrals, units } = live.state;
   const now = live.now;
   const departments = useMemo(
     () =>
@@ -218,7 +219,8 @@ function OperationalEdsIndex() {
 
   const total = (pick: (row: Row) => number) => departments.reduce((sum, row) => sum + pick(row), 0);
   const waiting = total((row) => row.waiting);
-  const edJourneys = openEdJourneys(movements, now);
+  // FLOW-1 (D-420): accepted, bed-not-pulled people in an ED count as on Home and the Statistics hero.
+  const edJourneys = openEdJourneys(movements, now, acceptedReferralsAwaitingPull(referrals, units, movements));
   const over24 = total((row) => row.over24);
   const over48 = total((row) => row.over48);
   const unplaced = total((row) => row.unplaced);

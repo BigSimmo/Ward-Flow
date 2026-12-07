@@ -3950,7 +3950,7 @@ D-387 is reserved for the Settings redesign thread, noted in PR #1798. D-388 is 
 
 - **Date:** 7 December 2026, about 5:45 pm AWST (09:45 UTC). **Decided by:** Josh, on bug-hunt decision card 1 (FLOW-1, report https://claude.ai/artifact/P2fBfPRctpJPoPH6Deg7X4).
 - **What:** A person whose referral a ward has accepted but whose bed is not yet pulled is counted in Movements (Open), Open ED movements, Waiting in ED, the ED board, the menu badges, Statistics, the executive report, the TV, the print sheet and the tools figures, as Home already lists them. The ED and waiting figures count only people whose referral was made in an emergency department. Screens whose rows are one short say "Includes N accepted, bed not pulled; pull the bed from Home." The engine is unchanged: accepting still creates no movement, and a journey whose pull was undone is counted once.
-- **Limits:** Counts only; no new rows or layouts. The Statistics EDs index total still counts movements only (no referrals input yet). Synthetic data only.
+- **Limits:** Counts only; no new rows or layouts. The executive report's "physically in ED" figure stays movements only. Synthetic data only.
 
 ## D-421. Undo after hold-up, date, leave, seclusion, form and Escalate steps (7 December 2026)
 

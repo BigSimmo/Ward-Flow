@@ -592,7 +592,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         who: nameOf(target),
         undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId }),
         undone: ended
-          ? `Form ${formCode} ${ended} undone for ${nameOf(target)}`
+          ? `Form ${formCode} no longer ${ended} for ${nameOf(target)}`
           : `Form details undone for ${nameOf(target)}`,
       },
       { completion },
