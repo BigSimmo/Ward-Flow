@@ -1,16 +1,22 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Send, Tv, UserPlus, Zap } from "lucide-react";
 import { bedMeetingTvHref, WARD_REFERRAL_INTAKE_HREF } from "@/components/ward-management/ward-nav";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
-import { useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
+import {
+  acceptedInEdAt,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import { edById } from "@/components/ward-management/ward-sites";
+import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { CountBreakdown } from "@/components/ward-management/count-breakdown";
 import type { BreakdownRow } from "@/components/ward-management/count-breakdown-model";
-import { waitingTransitFacts } from "@/components/ward-management/count-breakdown-rows";
+import { acceptedNotPulledFacts, waitingTransitFacts } from "@/components/ward-management/count-breakdown-rows";
 import { useSinceLastLookReview } from "@/components/ward-management/since-last-look-pill";
 
 import {
@@ -60,6 +66,8 @@ type Props = {
     rows: () => readonly BreakdownRow[];
     waiting: number;
     inTransit: number;
+    /** FLOW-1: accepted, bed not pulled: counted above, listed on Home, not a row here. */
+    acceptedNotPulled?: number;
   };
   /** Audit two #115: the act button opens the longest-waiting person over the access target. */
   onOpenNext?: () => void;
@@ -91,9 +99,9 @@ const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
  */
 export function EdOverview({
   departmentId,
-  departments,
-  onBoard,
-  onBoardBreakdown,
+  departments: reported,
+  onBoard: reportedOnBoard,
+  onBoardBreakdown: reportedBreakdown,
   onOpenNext,
   chips,
   highlight,
@@ -115,6 +123,25 @@ export function EdOverview({
   const barHasReferral = !isPhone && canOpen(WARD_REFERRAL_INTAKE_HREF);
   // The Demo pill reads the clock, as on every other page top ("Demo 10:42").
   const now = useWardFlowClock();
+  // FLOW-1: people accepted into a ward, bed not pulled, have no movement but are still in the
+  // department, so every count here includes them, as Home's "Accepted, bed not pulled" list does.
+  const { referrals, units, movements } = useWardFlowSelect("referrals", "units", "movements");
+  const edAccepted = useMemo(
+    () => acceptedNotPulledInEd(acceptedReferralsAwaitingPull(referrals, units, movements)),
+    [referrals, units, movements],
+  );
+  const acceptedAt = (edId: string) => acceptedInEdAt(edAccepted, edById(edId)?.siteCode ?? "");
+  const departments = reported.map((department) => ({
+    ...department,
+    waiting: department.waiting + acceptedAt(department.id),
+  }));
+  const acceptedHere = acceptedAt(departmentId);
+  const onBoard = reportedOnBoard + acceptedHere;
+  const onBoardBreakdown = reportedBreakdown && {
+    ...reportedBreakdown,
+    waiting: reportedBreakdown.waiting + acceptedHere,
+    acceptedNotPulled: acceptedHere,
+  };
   // Page tops (QA, 10 Nov 2026): the since-you-last-looked review is a hero chip, as on the ward
   // ("Updates 2"); it shows only while there is something to review (Simplification A4).
   const updates = useSinceLastLookReview(`ed:${departmentId}`);
@@ -172,12 +199,13 @@ export function EdOverview({
                           noun={onBoard === 1 ? "person on the board" : "people on the board"}
                           countedAt={now}
                           rows={onBoardBreakdown.rows}
-                          facts={() =>
-                            waitingTransitFacts({
+                          facts={() => [
+                            ...waitingTransitFacts({
                               waiting: onBoardBreakdown.waiting,
                               inTransit: onBoardBreakdown.inTransit,
-                            })
-                          }
+                            }),
+                            ...acceptedNotPulledFacts(onBoardBreakdown.acceptedNotPulled ?? 0),
+                          ]}
                           className={press.className}
                           id={press.id}
                           labelledBy={press.labelledBy}

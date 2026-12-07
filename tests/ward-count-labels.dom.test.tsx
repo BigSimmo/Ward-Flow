@@ -1,3 +1,8 @@
+import {
+  acceptedInEdAt,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -25,7 +30,6 @@ import { HandoverPage } from "@/components/ward-management/handover/handover-pag
 import { heroHighlights } from "@/components/ward-management/movements/movements-screen-helpers";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
 import { activeActNowItems } from "@/components/ward-management/ward-act-now-items";
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
@@ -59,7 +63,10 @@ describe("count labels say what they count", () => {
     // Page tops (Josh, 9 Nov 2026): the title is "ED waits right now"; the figures lead with the
     // one waiting count and name the people in transit beside it.
     const stats = within(hero).getByRole("group", { name: "Filter by the headline counts" });
-    expect(within(stats).getByTestId("delays-stat-waiting").textContent).toBe(`${split.waiting} in ED`);
+    expect(within(stats).getByTestId("delays-stat-waiting").textContent).toBe(
+      // FLOW-1: accepted, bed not pulled, in an ED are waiting too.
+      `${split.waiting + acceptedNotPulledInEd(acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements)).length} in ED`,
+    );
     expect(stats).toHaveTextContent(`${split.notWaiting.in_transit} in transit`);
     // Audit four item 54: the list head says "Waiting" only; its "N of N" count shows only once the list is
     // narrowed, since the hero already gives the counts. Unnarrowed, the list holds everybody.
@@ -81,7 +88,16 @@ describe("count labels say what they count", () => {
 
   it("an ED's title says how its board splits, and the waiting part is its own tile", () => {
     inProvider(<EdScreen edId="rph-ed" />);
-    const rph = edOpenSummaries(state.movements, NOW_ANCHOR).find((summary) => summary.ed.id === "rph-ed")!;
+    const rphSummary = edOpenSummaries(state.movements, NOW_ANCHOR).find((summary) => summary.ed.id === "rph-ed")!;
+    // FLOW-1: accepted, bed not pulled, in this ED are waiting too.
+    const rph = {
+      waiting:
+        rphSummary.waiting +
+        acceptedInEdAt(
+          acceptedNotPulledInEd(acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements)),
+          rphSummary.ed.siteCode,
+        ),
+    };
     // Audit two #91: the split is read in the first figure's breakdown, over the people it counts.
     fireEvent.click(screen.getByTestId("ward-ed-figure-on-board-breakdown"));
     const popup = screen.getByRole("dialog");

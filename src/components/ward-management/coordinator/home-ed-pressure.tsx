@@ -12,6 +12,11 @@ import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-manag
 import type { HealthService, Movement } from "@/components/ward-management/ward-model";
 import { edLongestWaitTone, edPressure } from "@/components/ward-management/ward-pressure";
 import { edHealthService, healthServiceAcronym } from "@/components/ward-management/ward-service-scope";
+import {
+  acceptedInEdAt,
+  acceptedNotPulledInEd,
+  type AcceptedAwaitingPull,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { WARD_ED_HREF } from "@/components/ward-management/ward-nav";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";
@@ -44,6 +49,12 @@ type HomeEdPressureProps = {
   onHero?: boolean;
   /** With `onHero`, the short population line beside the label ("62 in ED · 8 in transit"). */
   population?: ReactNode;
+  /**
+   * FLOW-1: accepted referrals with no bed pulled (`acceptedReferralsAwaitingPull`), whose people in an
+   * ED wait there with no movement yet, so each department's waiting count includes them as Home's
+   * "Accepted, bed not pulled" list does.
+   */
+  accepted?: readonly AcceptedAwaitingPull[];
 };
 
 /**
@@ -60,13 +71,32 @@ type HomeEdPressureProps = {
  *
  * These tiles measure physical inpatient-bed waits; Home's hero separately retains open journeys through transit.
  */
-export function HomeEdPressure({ now, movements, edHref, service, onHero = false, population }: HomeEdPressureProps) {
+export function HomeEdPressure({
+  now,
+  movements,
+  edHref,
+  service,
+  onHero = false,
+  population,
+  accepted = [],
+}: HomeEdPressureProps) {
   // A longest wait past the configured ED access target is red; past the severe line it is amber.
   const thresholds = useDueSoonThresholds();
   const { configuration } = useWardFlowSelect("configuration");
   const urgentWindow = dueWindowLabel(configuration.dueSoonUrgentMinutes);
   const soonWindow = dueWindowLabel(configuration.dueSoonMinutes);
-  const pressure = useMemo(() => edPressure(now, movements), [now, movements]);
+  const pressure = useMemo(() => {
+    const edAccepted = acceptedNotPulledInEd(accepted);
+    return edPressure(now, movements)
+      .map((row) => ({
+        ...row,
+        movementWaiting: row.waiting,
+        waiting: row.waiting + acceptedInEdAt(edAccepted, row.ed.siteCode),
+      }))
+      .sort(
+        (a, b) => b.breaching - a.breaching || b.longestWaitMinutes - a.longestWaitMinutes || b.waiting - a.waiting,
+      );
+  }, [now, movements, accepted]);
   const summaries = useMemo(() => edOpenSummaries(movements, now), [movements, now]);
   // F-19: the phone tile hides the service, so its spoken name leads without it.
   const isPhone = useIsPhone();
@@ -151,7 +181,9 @@ export function HomeEdPressure({ now, movements, edHref, service, onHero = false
           configuration.edAccessTargetMinutes,
         );
 
-        const waitText = row.waiting > 0 ? durMinutes(row.longestWaitMinutes) : "No wait";
+        // A department whose only waiting people are accepted with no bed pulled has no recorded wait yet.
+        const waitText =
+          row.movementWaiting > 0 ? durMinutes(row.longestWaitMinutes) : row.waiting > 0 ? "Bed not pulled" : "No wait";
         // The hero strip shows no service, and its count comes last in reading order (it sits top right),
         // so the name starts with the visible words in the order they are read, even when a phone's
         // sideways strip cuts the last tile short (axe label-in-name).

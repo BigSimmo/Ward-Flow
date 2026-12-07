@@ -1,5 +1,6 @@
 "use client";
 
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import dynamic from "next/dynamic";
 import { WardBarFrame } from "./ward-chrome-frame";
 import { ChevronDown, Wrench } from "lucide-react";
@@ -463,7 +464,10 @@ export function WardBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
    * service's emergency departments. A person waits in one department, so the services add up to
    * All services.
    */
-  const waiting = useMemo(() => waitingInEds(movements, now), [movements, now]);
+  const waiting = useMemo(
+    () => waitingInEds(movements, now, acceptedReferralsAwaitingPull(referrals, units, movements)),
+    [movements, now, referrals, units],
+  );
   const { scopedNotices, unreadNoticeCount } = useWardBarNotices({ role, placeId, now, notices });
 
   const navigationPendingRef = useNavigationPendingRef(pathname);

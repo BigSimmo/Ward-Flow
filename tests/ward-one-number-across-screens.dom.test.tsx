@@ -1,3 +1,4 @@
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { act, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -74,7 +75,11 @@ describe("Home and Statistics print the same figures as the bed meeting sheet (A
     );
     expect(leadingNumber(screen.getByTestId("home-figure-beds")), "beds ready vs print").toBe(sheet.capacity.ready);
     expect(leadingNumber(screen.getByTestId("home-figure-ed")), "Open ED movements").toBe(
-      openEdJourneys(state.movements, NOW_ANCHOR).total,
+      openEdJourneys(
+        state.movements,
+        NOW_ANCHOR,
+        acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements),
+      ).total,
     );
     const beds = state.units.reduce((sum, unit) => sum + unit.beds, 0);
     expect(leadingNumber(screen.getByTestId("home-figure-occupancy")), "occupancy vs print").toBe(

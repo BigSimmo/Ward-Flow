@@ -1,3 +1,9 @@
+import {
+  acceptedNotPulled,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+  acceptedWaitingInEd,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { describe, expect, it } from "vitest";
 
 import { alertGroupOf, alertKindOf, isQueueItem } from "@/components/ward-management/alerts/alerts-model";
@@ -13,7 +19,6 @@ import {
   alertGroupOfId,
   alertsNowFigures,
 } from "@/components/ward-management/ward-alerts-figures";
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { networkNamedHolds, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
@@ -164,10 +169,12 @@ describe("the shared figures agree on the seed (hero, chip, badge and list)", ()
     const counts = wardNavCounts({ ...state, now, sites: wardSites, thresholds: DEFAULT_DUE_SOON_THRESHOLDS });
     const rows = boardRows(delayGroups(state.movements, state.units, now, DEFAULT_DUE_SOON_THRESHOLDS), now);
     const title = waitingSplit(rows.map((row) => row.movement));
-    expect(counts.delays?.value).toBe(title.waiting);
+    // FLOW-1: accepted, bed not pulled, in an ED are waiting too, though they have no movement yet.
+    const accepted = acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements);
+    expect(counts.delays?.value).toBe(title.waiting + acceptedNotPulledInEd(accepted).length);
     expect(counts.delays?.noun).toBe("waiting in ED");
     // Movements' badge counts every open journey, so it differs from Waiting's by the people in transit.
-    expect(counts.movements?.value).toBe(rows.length);
+    expect(counts.movements?.value).toBe(rows.length + acceptedNotPulled(accepted).length);
     expect(counts.movements?.value).not.toBe(counts.delays?.value);
     // The severe causes stay available for the phone menu's Needs you row, under their own noun.
     expect(counts.delays?.need?.noun).toBe("at a time limit or with nowhere to go");
@@ -188,7 +195,8 @@ describe("the shared figures agree on the seed (hero, chip, badge and list)", ()
         thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
         service,
       });
-      expect(counts.delays?.value, service).toBe(waitingSplit(rows.map((row) => row.movement)).waiting);
+      const acceptedHere = acceptedWaitingInEd(state.referrals, state.units, state.movements, service);
+      expect(counts.delays?.value, service).toBe(waitingSplit(rows.map((row) => row.movement)).waiting + acceptedHere);
       if (counts.delays?.value !== statewide) narrower += 1;
     }
     expect(narrower, "the seed spreads waiting people across services").toBeGreaterThan(0);

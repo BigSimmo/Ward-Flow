@@ -3,9 +3,9 @@
  * Q260 review (#1296): split out of `accepted-ward-referral.ts`, which re-exports them, so the
  * shell bundle carries these two queries and not the pull sheet's legal-form wording beside them.
  */
-import type { Movement, Referral, ReferralSource, Unit } from "../ward-model";
+import type { HealthService, Movement, Referral, ReferralSource, Unit } from "../ward-model";
 import { acceptedAddressing } from "../ward-referrals";
-import { allEmergencyDepartments } from "../ward-sites";
+import { allEmergencyDepartments, siteByCode } from "../ward-sites";
 import type { WardChromeRole } from "../ward-chrome-role";
 import type { WardAccess } from "../ward-role-access";
 
@@ -130,6 +130,54 @@ export function acceptedReferralsAwaitingPull(
       startsJourney,
       ...(movementId === undefined ? {} : { movementId }),
     }));
+}
+
+/**
+ * FLOW-1 (owner ruling, 7 Dec 2026): a person a ward has accepted whose bed is not yet pulled is
+ * listed on Home, so the counts that sit beside Home's list count them too, or every figure jumps by
+ * one the moment the bed is pulled. Accepting makes no movement (by design), so these are added to
+ * the movement counts here, from the one query Home's list reads. An item with a `movementId` is a
+ * released pull journey: already an open movement, so it is left out (no double count).
+ */
+export function acceptedNotPulled(items: readonly AcceptedAwaitingPull[]): AcceptedAwaitingPull[] {
+  return items.filter((item) => item.movementId === undefined);
+}
+
+/** The ones of those whose person is in an emergency department: the Waiting in ED population. */
+export function acceptedNotPulledInEd(items: readonly AcceptedAwaitingPull[]): AcceptedAwaitingPull[] {
+  return acceptedNotPulled(items).filter(
+    (item) =>
+      startsAcceptedJourneyAtEd(item.referral.source) &&
+      allEmergencyDepartments().some((department) => department.siteCode === item.referral.originSiteCode),
+  );
+}
+
+/** Those in `edItems` in one department (by site code), or in one health service. */
+export function acceptedInEdAt(edItems: readonly AcceptedAwaitingPull[], siteCode: string): number {
+  return edItems.filter((item) => item.referral.originSiteCode === siteCode).length;
+}
+
+export function acceptedInEdOfService(edItems: readonly AcceptedAwaitingPull[], service: HealthService): number {
+  return edItems.filter((item) => {
+    const code = item.referral.originSiteCode;
+    return code !== undefined && siteByCode(code)?.service === service;
+  }).length;
+}
+
+/** How many of those wait in an ED in `service` (all services when null): Waiting's own count. */
+export function acceptedWaitingInEd(
+  referrals: readonly Referral[],
+  units: readonly Pick<Unit, "id" | "name">[],
+  movements: readonly PullJourney[],
+  service: HealthService | null,
+): number {
+  const inEd = acceptedNotPulledInEd(acceptedReferralsAwaitingPull(referrals, units, movements));
+  return service === null ? inEd.length : acceptedInEdOfService(inEd, service);
+}
+
+/** The short line a list shows when its count includes them but its rows (movements) do not. */
+export function acceptedNotPulledNote(count: number): string {
+  return `Includes ${count} accepted, bed not pulled; pull the bed from Home.`;
 }
 
 /** Read out when a desk other than the accepting ward or the coordinator opens Pull the bed. */
