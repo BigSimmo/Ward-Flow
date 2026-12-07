@@ -1,0 +1,1980 @@
+// Live deletion guard for Claude Code and Codex (PreToolUse), run in-process by
+// run-ward-shell-hook.mjs and ~/.codex/hooks/ward-boundary.mjs. Ported from
+// ~/.claude/hooks/protect-ward-flow.sh (now frozen, never executed; read it for WHY each original
+// rule exists), then hardened after an adversarial review on 2026-10-16. Existing behaviour and
+// execution-envelope/literal-data distinctions are pinned by the maintained synthetic guard suites.
+//
+// Why the port (2026-10-16): the Bash version starts jq, sed and grep a dozen times per call, which
+// took 2-7 s per checked command on this PC and came close to the hook timeout. This takes ~0.1 ms.
+// Reject unsupported inputs on known execution routes; inspect other input lexically where possible.
+// Unknown benign tools/data remain outside this guard. No payload command is executed; nothing is
+// granted. The guard may run a few read-only git queries (status, rev-list, ls-remote, clean -n) to
+// learn whether a branch delete or discard would lose work.
+//
+// 17 Nov 2026 narrowing (Josh: "Narrow the deletion guard"). It now protects only what the hard line
+// names: (1) the protected roots (Backups, D:/secrets, memory stores, the rule master and the
+// local-only non-git folders listed in PROTECTED) wherever a command names them; (2) deleting or
+// moving a whole worktree or repository checkout; (3) deleting a branch whose commits exist nowhere
+// else; (4) git clean / reset --hard / whole-tree restore that would throw away uncommitted work.
+// Ordinary file deletes, moves and single-file restores inside a worktree or Ward Flow checkout pass.
+// The session folder only resolves relative paths; it is never a reason to block on its own.
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+
+// Fast pre-filter only: it decides nothing, it skips the full checks when no destructive word appears.
+const DESTRUCTIVE_STEM = /rm|shred|unlink|del|erase|remove|prune|branch|clean|reset|checkout|restore|push|update-ref|find|truncate|mv|move|rename|trash|purge|robocopy|rimraf|discard|uncommitted|\b(?:apply|am)\b|(?:^|[^A-Za-z0-9])(?:rd|ri|ren|rni|mi)(?:[^A-Za-z0-9]|$)/i;
+// Whole-name boundaries for the protected-name patterns (Stage 1, lane D): a protected name must start
+// at a name edge, so "ward-flow" no longer matches "reward-flow" and "global-rules.md" no longer matches
+// "notglobal-rules.md". A JSON escape (backslash + n, r, t, b or f) or a URL escape (%2F, %5C, ...)
+// directly before the name also counts as an edge, because the decoded text has a separator there.
+// A name may still continue after a separator ("ward-flow-fix-x", "D--Repos-Ward-Flow", "Ward-Flow/src"):
+// those suffixes are real protected folders and branches.
+const L = String.raw`(?:(?<![A-Za-z0-9])|(?<=\\[nrtbf])|(?<=\\u[0-9A-Fa-f]{4})|(?<=%[0-9A-Fa-f]{2}))`;
+const R = String.raw`(?![A-Za-z0-9])`;
+
+// Every pattern is applied one line at a time, like grep and sed, so \s never meets a newline.
+const LEAD = String.raw`(^|[;&|\s"'(])`;
+const DESTRUCTIVE = new RegExp([
+  String.raw`${LEAD}(rm|rmdir|rd|ri|shred|unlink|del|erase|move|ren|rni|mi)(\s|$)`,
+  'Remove-Item', 'Move-Item', 'Rename-Item', 'rm -rf', 'rm -fr',
+  String.raw`git\s+worktree\s+(remove|prune|move)`,
+  // Flag forms stay inside one command: `[^;&|\s]` stops a match at the next ; & or |.
+  String.raw`git\s+branch\s+([^;&|\s]+\s+)*(-[a-zA-Z]*[dD][a-zA-Z]*|--delete)(\s|$)`,
+  String.raw`git\s+clean`, String.raw`git\s+reset\s+--hard`, String.raw`git\s+checkout\s+--`, String.raw`git\s+checkout\s+(?:\S+\s+)*(?:\.|:/)(\s|$)`,
+  String.raw`git\s+restore`, String.raw`git\s+push\s[^;&|]*--delete`, String.raw`git\s+push([^;&|]*)?\s-d(\s|$)`,
+  String.raw`git\s+push\s[^;&|]*\s:\S`, String.raw`git\s+update-ref\s+-d`,
+  String.raw`find\s[^;&|]*-delete`, String.raw`find\s[^;&|]*-exec\s+rm`, String.raw`truncate\s+-s\s*0`,
+  // Codex apply_patch deletes and renames files with these header lines.
+  String.raw`^\s*\*\*\*\s+(Delete File|Move to):`,
+  // `git apply` diffs say the same thing in git's own words.
+  String.raw`^\s*deleted file mode\s`, String.raw`^\s*rename (from|to)\s`, String.raw`^\s*\+\+\+\s+\/dev\/null(?:\s|$)`,
+  String.raw`(^|\s)mv\s`,
+  String.raw`\[(System\.)?IO\.(Directory|File)\]::(Delete|Move)`, String.raw`robocopy[^;&|]*/(mir|purge|mov|move)(\s|$)`,
+  'rimraf', 'rmtree', 'rmSync', 'rmdirSync', 'unlinkSync', 'renameSync',
+  String.raw`os\.remove(?:dirs)?\s*\(`,
+  String.raw`\.unlink\s*\(`, String.raw`\.rmdir\s*\(`,
+  String.raw`\bfs\.(?:promises\.)?(?:rm|rmdir|unlink|rename)\s*\(`,
+  String.raw`\bpromises\.(?:rm|rmdir|unlink|rename)\s*\(`,
+].join('|'), 'i');
+const STRUCTURED_DESTRUCTIVE = /[Dd]elete|[Rr]emove|[Rr]ename|[Tt]rash|[Mm]ove([^a-zA-Z]|$)|[Uu]nlink|[Ee]rase|[Pp]urge/i;
+const GIT_OPTIONS = /git(\.exe)?(\s+(-C|-c|--git-dir|--work-tree|--namespace)(\s+|=)("[^"]*"|'[^']*'|\S+)|\s+(--no-pager|-P|-p|--paginate|--bare|--no-replace-objects|--literal-pathspecs))+\s+/gi;
+// Protected roots: anything in them, wherever a command NAMES them (or the tool's own working folder
+// is inside them). 17 Nov 2026: the Ward-name, wardquestions, nostalgic-vaughan, pr-2390-fix and
+// outstanding-issues entries were dropped. Those paths and branches still exist, but they are git
+// checkouts, git-tracked files or branches, now covered by the structural checks below (whole
+// checkout, unpushed branch, uncommitted work) instead of by name. Kept by name: the non-git,
+// local-only folders (D:/Ward Flow, D:/Ward-Flow-Mockups, D:/CarePlanHandoff, D:/Archive), every
+// Claude project memory folder (was only D--Repos-Database), BasicMemory and the rule master.
+const PROTECTED = new RegExp([
+  String.raw`${L}joshs[/\\]+Backups${R}`,
+  // Windows, drive-relative, admin-share, Git Bash and WSL spellings of the D: roots.
+  String.raw`${L}(?:D:[/\\]*|D\$[/\\]+|(?:/mnt/d|/d)[/\\]+)(?:secrets|Backups|Archive|Ward[ _-]Flow|Ward-Flow-Mockups|CarePlanHandoff)${R}`,
+  String.raw`\.claude[/\\]+projects[/\\]+[^/\\\s"';&|]+[/\\]+memory${R}`,
+  `${L}BasicMemory${R}`, String.raw`${L}global-rules\.md`,
+].join('|'), 'i');
+// Whole folders that are protected only when the command NAMES them as the target, not things inside
+// them: ai-rules has local history (deleting the folder loses it) but `git restore core.md` inside it is
+// routine. A Claude project folder holds that project's memory and transcripts.
+// Checked against each resolved deletion target (not the raw text), so `cd ~/ai-rules && rm x` passes.
+const HOME = homedir().replaceAll('\\', '/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const TARGET_ONLY = new RegExp(String.raw`^${HOME}/(?:ai-rules|LocalNotes|\.claude|\.codex)$|/\.claude/projects(?:/[^/]+)?$`, 'i');
+// 8 Nov 2026 overhaul: plain `git worktree remove`/`prune` are allowed (git refuses a dirty worktree and
+// the branch keeps its commits). Forced removal and moves stay blocked.
+const WORKTREE_GIT = /git\s+worktree\s+(move|remove\s+[^;&|\n]*(-f\b|--force))/i;
+const SHELL_SHAPED = /[Pp]ower[Ss]hell|[Bb]ash|[Ss]hell|[Ee]xec|[Tt]erminal|[Cc]ommand|FileSystem|[Pp]rocess|[Cc]omputer|[Mm]ove_file|[Dd]elete_file|[Dd]elete_directory|[Rr]emove_directory|[Rr]ename_file|[Ww]orktree/;
+// These browser/UI tool names are excluded from lexical disk-command inspection to avoid treating
+// page text as disk operations. Their actual terminal/execution capabilities need host-specific proof.
+const NOT_DISK = /Claude_Browser|claude-in-chrome|Control_Chrome|computer-use/;
+// Identify actual quote spans rather than regex-matching across other quote types.
+// Only bounded prose/search argument positions are masked. Command substitutions
+// were extracted first; pipelines retain their text unless every consumer is the
+// narrowly recognized module-qualified PowerShell output selector below.
+function stripProse(text, shell) {
+  let quote='', start=0, segment=0;
+  const spans=[], pipes=[];
+  for(let i=0;i<text.length;i++) {
+    const c=text[i];
+    if((shell==='powershell'&&c==='`')||(shell!=='powershell'&&c==='\\'&&quote!=="'")){i++;continue;}
+    if(quote){if(c===quote){spans.push({start,end:i+1,prefix:text.slice(segment,start)});quote='';}continue;}
+    if(c==='"'||c==="'"){quote=c;start=i;continue;}
+    if(c==='|')pipes.push(i);
+    if(/[;&\n]/.test(c))segment=i+1;
+  }
+  if(pipes.length && !(shell==='powershell' && pipes.every(i=>
+    /^\s*Microsoft\.PowerShell\.Utility\\Select-Object\s+-(?:First|Last)\s+\d{1,5}\s*$/i
+      .test(text.slice(i+1).split(/[;&\n]/,1)[0]))))return text;
+  const edits=spans.filter(({prefix})=>{
+    const p=prefix.trimStart();
+    return /^(?:echo|printf|Write-Output|Write-Host)(?:\s+-[A-Za-z]+)*\s+$/i.test(p)||
+      /^(?:grep|rg|findstr)(?:\s+-(?:[A-Za-z]+|-(?:fixed-strings|line-number|ignore-case|regexp)))*\s+$/i.test(p)||
+      /(?:^|\s)(?:-m|--message|-Pattern)\s+$/i.test(p);
+  });
+  for(const {start,end} of edits.reverse())text=text.slice(0,start)+'PROSE'+text.slice(end);
+  return text;
+}
+// Reversible, version-controlled changes that read like deletions.
+const REVERSIBLE = [[/git\s+worktree\s+(remove|prune)(?![^;&|\n]*(\s-f\b|--force))[^;&|\n]*/g, 'git WORKTREE-SAFE'], [/git\s+restore\s+--staged/g, 'git UNSTAGE-ONLY'], [/git\s+mv(\s)/g, 'git TRACKED-RENAME$1'], [/\b(npm|pnpm|yarn)\s+(rm|remove|uninstall|un|r)(\s|$)/g, '$1 PACKAGE-REMOVE$3']];
+// Anchored to the start of the whole command. The PowerShell form exists because `NAME=1 cmd` is a
+// syntax error there, which made the advertised override unusable from the PowerShell tool.
+const OVERRIDE = /^\s*(CLAUDE_ALLOW_PROTECTED_DELETE=1\s|\$env:CLAUDE_ALLOW_PROTECTED_DELETE\s*=\s*["']?1["']?\s*;)/;
+
+const WORKTREE_REASON = 'BLOCKED: this command deletes or moves a whole git worktree or repository checkout (or a folder of them), or force-removes a worktree. Worktree removal has destroyed in-use work on this machine twice (2026-08-21), because a sweeping session cannot tell which worktrees other live chats are holding. A worktree can hold unpushed branches or uncommitted work that exists nowhere else. Deleting or moving individual files inside a checkout is allowed; plain `git worktree remove <path>` is allowed (git refuses a dirty worktree).';
+const PROTECTED_REASON = 'BLOCKED: this command deletes or moves a protected root: Josh\'s Backups, D:/secrets, D:/Backups, D:/Archive, a Claude memory folder, BasicMemory, the rule master (ai-rules, global-rules.md), or a local-only folder with no git copy (D:/Ward Flow, D:/Ward-Flow-Mockups, D:/CarePlanHandoff). These have no remote copy to restore from.';
+const BRANCH_REASON = 'BLOCKED: this deletes a branch whose commits exist on no other branch or remote (or the hook could not confirm that they do). Unpushed commits deleted with the branch are unrecoverable in practice. Push the branch first, or for a remote branch run `git fetch` and make sure its commits are on another branch.';
+const DISCARD_REASON = 'BLOCKED: this git command would throw away uncommitted work (git clean with files to remove, reset --hard with local changes, or a whole-folder checkout/restore over modified files), or the hook could not check. Commit, stash or back up the changes first. Restoring a single named file is allowed.';
+const OVERRIDE_NOTE = ' Ask the user before deleting any of this, and say exactly what would be lost. If they explicitly approve, re-run the command prefixed with CLAUDE_ALLOW_PROTECTED_DELETE=1 (in PowerShell: $env:CLAUDE_ALLOW_PROTECTED_DELETE=1; ) — never by editing or disabling this hook. THE OVERRIDE MUST BE THE VERY FIRST TOKEN OF THE COMMAND: the check is anchored, so a leading "cd ...;" defeats it and the refusal repeats. Use an absolute path instead of cd-ing first. If this is inert test or example text rather than a real deletion, save it in a test file and run that file instead of passing it inline; do not use the override for that.';
+
+const lines = text => text.split(/\r?\n/);
+// Bounded lexical inspection only: never evaluate a command. Inspect expansions BEFORE
+// removing prose/patch data. Single quotes suppress expansion in shell source; quotes in
+// an unquoted Bash heredoc body do not. PowerShell backticks are escapes, not commands.
+function substitutions(text, shell, heredoc = false) {
+  const found = []; let quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if ((shell === 'powershell' && c === '`') || (shell !== 'powershell' && c === '\\')) { i++; continue; }
+    if (!heredoc) {
+      if (quote === "'") { if (c === "'") quote = ''; continue; }
+      if (c === "'" && !quote) { quote = "'"; continue; }
+      if (c === '"') { quote = quote === '"' ? '' : '"'; continue; }
+    }
+    if (c === '`' && shell !== 'powershell') {
+      let j = i + 1;
+      for (; j < text.length; j++) { if (text[j] === '\\') { j++; continue; } if (text[j] === '`') break; }
+      if (j < text.length) { found.push(text.slice(i + 1, j)); i = j; }
+    } else if (c === '$' && text[i + 1] === '(') {
+      let j = i + 2, level = 1, inner = '';
+      for (; j < text.length; j++) {
+        const x = text[j];
+        if ((shell === 'powershell' && x === '`') || (shell !== 'powershell' && x === '\\')) { j++; continue; }
+        if (inner) { if (x === inner) inner = ''; continue; }
+        if (x === '"' || x === "'") { inner = x; continue; }
+        if (x === '(') level++;
+        if (x === ')' && --level === 0) break;
+      }
+      if (j < text.length) { found.push(text.slice(i + 2, j)); i = j; }
+    }
+  }
+  return found.join('\n');
+}
+// A patch body is file CONTENT: code that mentions "move" or "delete" is not a deletion. Only the
+// `*** ...` header lines (Delete File, Move to, Update File) say what the patch does to files.
+// For Codex's apply_patch TOOL the whole input is a patch, so every body line goes. For a shell
+// command, only the body of an `apply_patch <<'WORD'` here-document goes (up to its WORD line):
+// a bare "*** Begin Patch" line in a shell script is not a patch, and stripping after it would let
+// a real deletion hide inside a fake patch.
+function stripPatchBodies(text, wholeIsPatch, shell) {
+  let terminator = wholeIsPatch ? '\u0000never' : null;
+  let expands = false;
+  const executable = [];
+  let expansionLines = [];
+  const flushExpansion = () => {
+    if (expansionLines.length) executable.push(substitutions(expansionLines.join('\n'), 'bash', true));
+    expansionLines = [];
+  };
+  const stripped = lines(text).map(line => {
+    if (terminator === null) {
+      // apply_patch must be the command word that owns the here-document, the line must hold
+      // exactly one `<<`, and the WORD is everything up to whitespace or a quote (END-PATCH too).
+      const heredoc = line.split('<<').length === 2 && /(^|[;&|(]\s*)apply_patch\s*<<-?\s*(["']?)([^\s'"]+)\2/.exec(line);
+      // A recognized shell heredoc keeps the existing exec_command compatibility
+      // route even when the host's default shell is unspecified/PowerShell.
+      if (heredoc) { terminator = heredoc[3]; expands = !heredoc[2]; }
+      executable.push(substitutions(line, shell));
+      return line;
+    }
+    if (!wholeIsPatch && line.trim() === terminator) { flushExpansion(); terminator = null; return line; }
+    if (expands) expansionLines.push(line);
+    return /^\s*\*\*\*\s/.test(line) ? line : '';
+  }).join('\n');
+  flushExpansion();
+  return { stripped, executable: executable.join('\n') };
+}
+
+// Lane Q, 22 Nov 2026: a Bash here-document fed to `cat` or `tee` (printed, or written or appended to a
+// file, and not piped on) is file CONTENT, like a patch body: a log note that says "remove" or "move" is not
+// a deletion (this was most of the week's false alarms). Its body is set aside only when nothing else in the
+// same command could run that content: no shell, interpreter, eval, source, xargs or start word outside the
+// bodies. `$(...)` and backticks in an unquoted body are still inspected, because the shell runs those while
+// building the text. PowerShell here-strings keep the conservative treatment (owner policy).
+const DATA_HEREDOC = /(^|[;&(]\s*)(?:cat|tee)\b[^|<;&]*<<-?\s*(["']?)([A-Za-z_][\w.-]*)\2(?![^|]*\|)/;
+const RUNS_CONTENT = /\b(?:bash|sh|zsh|dash|ksh|pwsh|powershell(?:\.exe)?|cmd(?:\.exe)?|node|deno|bun|python[\d.]*|py|perl|ruby|php|source|eval|exec|xargs|iex|Invoke-Expression|Start-Process|Invoke-Item|chmod|wsl|env|nohup|schtasks|crontab|git\s+apply|git\s+am|patch)\b|(?:^|[;&|]\s*)\.\s+\S/i;
+function stripDataHeredocs(text, shell) {
+  if (shell === 'powershell' || !text.includes('<<')) return { text, executable: '' };
+  let terminator = null, expands = false;
+  const outside = [], kept = [], expansion = [];
+  for (const line of lines(text)) {
+    if (terminator === null) {
+      const m = line.split('<<').length === 2 && DATA_HEREDOC.exec(line);
+      if (m) { terminator = m[3]; expands = !m[2]; }
+      outside.push(line); kept.push(line);
+      continue;
+    }
+    if (line.trim() === terminator) { terminator = null; outside.push(line); kept.push(line); continue; }
+    if (expands) expansion.push(line);
+    kept.push('');
+  }
+  // An unterminated body, or a command that could run what it writes, keeps full inspection.
+  if (terminator !== null || RUNS_CONTENT.test(outside.join('\n'))) return { text, executable: '' };
+  return { text: kept.join('\n'), executable: expansion.length ? substitutions(expansion.join('\n'), 'bash', true) : '' };
+}
+
+// Share the established patch-body treatment; do not infer PowerShell here-string dataflow.
+// A body can be captured, wrapped or piped into execution later in the same request.
+// 22 Nov 2026 (lane B, after an independent review): the here-document shortcut above is OFF. A `<<` inside a
+// comment or quotes, or a body run through process substitution, hid a real Backups delete from inspection.
+// Kept for a stricter rewrite; set HEREDOC_DATA = true only with the reviewer's bypass cases as tests.
+const HEREDOC_DATA = false;
+export function prepareCommandForInspection(text, wholeIsPatch, shell) {
+  if (wholeIsPatch || !HEREDOC_DATA) return stripPatchBodies(text, wholeIsPatch, shell);
+  const data = stripDataHeredocs(text, shell);
+  const prepared = stripPatchBodies(data.text, wholeIsPatch, shell);
+  return { stripped: prepared.stripped, executable: [prepared.executable, data.executable].filter(Boolean).join('\n') };
+}
+
+const EXECUTION_TOOL = /^(?:Bash|PowerShell|run_terminal_command|exec_command|functions\.exec_command|mcp__Windows-MCP__PowerShell|mcp__Windows-MCP__Shell|mcp__(?:plugin_desktop-commander_desktop-commander|desktop-commander|desktop_commander|Desktop_Commander)__start_process|mcp__[aA][gG][eE][nN][tT][vV][aA][uU][lL][tT]__[rR][uU][nN])$/;
+const MALFORMED_EXECUTION_TOOL = /"(?:tool_name|toolName)"\s*:\s*"(?:Bash|PowerShell|run_terminal_command|exec_command|functions\.exec_command|mcp__Windows-MCP__PowerShell|mcp__Windows-MCP__Shell|mcp__(?:plugin_desktop-commander_desktop-commander|desktop-commander|desktop_commander|Desktop_Commander)__start_process|mcp__[aA][gG][eE][nN][tT][vV][aA][uU][lL][tT]__[rR][uU][nN])"(?:\s*[,}]|\s*$)/;
+// The agentvault connector's run tool executes its `command` string in the `shell` it names (agentvault/agentvault-mcp.mjs),
+// so every guard inspects it exactly like a shell call. Any letter case counts (that only adds checks);
+// mcp__agentvault_x__run is a different server and gets no special treatment.
+export const AGENTVAULT_RUN_TOOL = /^mcp__agentvault__run$/i;
+// Desktop Commander's interactive endpoint carries process text in its own field.
+export const DESKTOP_PROCESS_INPUT = /^mcp__(?:plugin_desktop-commander_desktop-commander|desktop-commander|desktop_commander|Desktop_Commander)__interact_with_process$/;
+export const MAX_EXECUTABLE_CHARS = 64_000;
+const ENVELOPE_REASON = 'BLOCKED: this execution request cannot be safely inspected. Send a valid hook/tool object with one supported string command, split executable source above 64000 characters into reviewable steps, and use the supported file/patch route for literal content. No command was run and no approval assertion changes this inspection requirement.';
+
+// Preserve the original executable-field compatibility, with one selection for every guard.
+// `shell` describes the interpreter; it cannot replace missing executable source.
+export function executionCommandInput(input, {processInput = false} = {}) {
+  const fields = processInput ? ['input','command','CommandLine','commandLine','script','cmd','code','powershell'] : ['command','CommandLine','commandLine','script','cmd','code','powershell'];
+  const values = fields.filter(key => input[key] !== undefined && input[key] !== null).map(key => input[key]);
+  return {command:values[0], conflicting:values.some(value => value !== values[0])};
+}
+
+export function inspectionShellKind(tool, input) {
+  return /powershell/i.test(tool) || /powershell|pwsh/i.test(input.shell || '') ||
+    (['exec_command', 'functions.exec_command', 'mcp__Windows-MCP__Shell'].includes(tool) && !input.shell && process.platform === 'win32') ? 'powershell' : 'bash';
+}
+
+function executionEnvelopeDecision(payload) {
+  const tool = payload?.tool_name ?? payload?.toolName;
+  if (typeof tool !== 'string' || !(EXECUTION_TOOL.test(tool) || DESKTOP_PROCESS_INPUT.test(tool))) return null;
+  const input = payload.tool_input ?? payload.toolInput;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return ENVELOPE_REASON;
+  const {command, conflicting} = executionCommandInput(input, {processInput: DESKTOP_PROCESS_INPUT.test(tool)});
+  if (typeof command !== 'string' || !command.trim()) return ENVELOPE_REASON;
+  if (conflicting) return ENVELOPE_REASON;
+  const shell = inspectionShellKind(tool, input);
+  if (command.length <= MAX_EXECUTABLE_CHARS) return null;
+  const prepared = prepareCommandForInspection(command, false, shell);
+  return prepared.stripped.length + prepared.executable.length > MAX_EXECUTABLE_CHARS ? ENVELOPE_REASON : null;
+}
+const perLine = (text, fn) => lines(text).map(fn).join('\n');
+const anyLine = (text, re) => lines(text).some(line => re.test(line));
+const jqText = value => (typeof value === 'string' ? value : JSON.stringify(value));
+const present = value => value != null && value !== false;
+
+const ENCODED_CMD_FLAG_RE = /^-(?:e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)$/i;
+const PS_COMMAND_FLAG_RE = /^-(?:c|co|com|comm|comma|comman|command)$/i;
+const ENCODED_CMD_REASON = 'BLOCKED: obfuscated or undecodable PowerShell -EncodedCommand cannot be safely inspected. Pass a plain PowerShell command instead.';
+
+/** Normalize cmd `^` and PowerShell backtick obfuscation for lexical inspection. */
+export function deobfuscateShell(text, shell = 'bash') {
+  if (typeof text !== 'string' || !text) return text;
+  let out = text;
+  if (out.includes('^')) {
+    out = out.replace(/\^(?=[A-Za-z0-9_.\-/\\:])/g, '');
+  }
+  if (out.includes('`') && (shell === 'powershell' || /\b(?:powershell|pwsh)(?:\.exe)?\b/i.test(out))) {
+    // Strip PowerShell backtick escapes outside single quotes.
+    let res = '', quote = '';
+    for (let i = 0; i < out.length; i++) {
+      const c = out[i];
+      if (quote === "'") {
+        if (c === "'") quote = '';
+        res += c;
+        continue;
+      }
+      if (c === "'" && !quote) { quote = "'"; res += c; continue; }
+      if (c === '"') { quote = quote === '"' ? '' : '"'; res += c; continue; }
+      if (c === '`' && i + 1 < out.length && /[A-Za-z0-9_.\-/\\:]/.test(out[i + 1])) {
+        continue;
+      }
+      res += c;
+    }
+    out = res;
+  }
+  return out;
+}
+
+
+function hasEncodedCommandFlag(text) {
+  if (typeof text !== 'string' || !text) return false;
+  const norm = deobfuscateShell(text, 'powershell');
+  return segments(norm, 'powershell').some(tokens => tokens.some(token => ENCODED_CMD_FLAG_RE.test(token)));
+}
+
+function decodeUtf16LeBase64(token) {
+  if (typeof token !== 'string') return null;
+  const raw = token.trim().replace(/^["']|["']$/g, '');
+  if (!raw || /[$`%\s]/.test(raw) || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return null;
+  const padded = raw.length % 4 === 0 ? raw : raw + '='.repeat(4 - (raw.length % 4));
+  let buf;
+  try { buf = Buffer.from(padded, 'base64'); } catch { return null; }
+  if (!buf || buf.length < 2 || buf.length % 2 !== 0) return null;
+  const decoded = buf.toString('utf16le');
+  if (!decoded.trim() || decoded.includes('\u0000')) return null;
+  // Reject binary garbage (allow printable UTF-16 plus tab/LF/CR).
+  if (/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(decoded)) return null;
+  return decoded;
+}
+
+/** Extract and base64-decode PowerShell -EncodedCommand / -enc / -ec / -e payloads.
+ *  Returns { decoded: string[], undecodable: boolean }. */
+export function decodeEncodedCommands(text, shell = 'powershell', depth = 0) {
+  const result = { decoded: [], undecodable: false };
+  if (typeof text !== 'string' || !text || depth > 2) return result;
+  const norm = deobfuscateShell(text, shell);
+  if (!/\b(?:powershell|pwsh)(?:\.exe)?\b/i.test(norm)) return result;
+  for (const tokens of segments(norm, shell)) {
+    const at = programOf(tokens);
+    if (!at) continue;
+    const { program, args } = at;
+    if (READ_ONLY.has(program) || TEXT_WRITERS.has(program)) continue;
+    if (program === 'powershell' || program === 'pwsh') {
+      for (let k = 0; k < args.length; k++) {
+        if (!ENCODED_CMD_FLAG_RE.test(args[k])) continue;
+        const payload = args[k + 1];
+        const dec = decodeUtf16LeBase64(payload);
+        if (!dec) {
+          result.undecodable = true;
+        } else {
+          result.decoded.push(dec);
+          if (depth < 2 && /\b(?:powershell|pwsh)(?:\.exe)?\b/i.test(deobfuscateShell(dec, 'powershell'))) {
+            const nested = decodeEncodedCommands(dec, 'powershell', depth + 1);
+            result.decoded.push(...nested.decoded);
+            if (nested.undecodable) result.undecodable = true;
+          } else if (depth >= 2 && hasEncodedCommandFlag(dec)) {
+            result.undecodable = true;
+          }
+        }
+        k++;
+      }
+      for (let k = 0; k < args.length; k++) {
+        if (!PS_COMMAND_FLAG_RE.test(args[k])) continue;
+        const inner = args[k + 1];
+        if (typeof inner !== 'string' || !inner) {
+          result.undecodable = true;
+          continue;
+        }
+        if (depth < 2) {
+          const nested = decodeEncodedCommands(inner, 'powershell', depth + 1);
+          result.decoded.push(...nested.decoded);
+          if (nested.undecodable) result.undecodable = true;
+        } else if (hasEncodedCommandFlag(inner)) {
+          result.undecodable = true;
+        }
+        k++;
+      }
+    } else if (program === 'cmd' || program === 'bash' || program === 'sh' || program === 'zsh') {
+      const idx = args.findIndex(a => ['-c', '/c', '/k'].includes(a.toLowerCase()));
+      if (idx >= 0) {
+        const inner = decodeEncodedCommands(args.slice(idx + 1).join(' '), program === 'cmd' ? 'powershell' : 'bash', depth + 1);
+        result.decoded.push(...inner.decoded);
+        if (inner.undecodable) result.undecodable = true;
+      }
+    }
+  }
+  return result;
+}
+
+// ---- ESTOP & Kill-Switch Self-Release Guard (C6 + Phase A1 ESTOP v2) ---------------------------
+const KILL_SWITCH_SELF_RELEASE_RE = /(?:^|\s)-ReleaseKillSwitch(?=$|\s)|(?:^|[\s"'/\\])release-kill-switch(?=$|[\s"'.)])|stop-all-agents(?:\.ps1)?\b[^;&|\n]*\s-Release(?=$|\s)|timed_resume(?:\.py)?\b[^;&|\n]*\s+release(?=$|\s)|(?:^|[\s"'/\\])estop(?:\.mjs)?\b[^;&|\n]*\s+release(?=$|\s)|(?:^|[;&|\s])hermes(?:\.exe)?\s+resume(?=$|\s)|emergency_stop_holds(?:\.py)?\b[^;&|\n]*\brelease-hold\b|(?:^|[\s"'/\\])release-hold(?:\.sh|\.ps1)?(?=$|[\s"'])|\/api\/estop\/(?:go|release)\b|\/api\/kill-switch\/(?:restore|enable)\b|(?:wrangler|cf)\s+kv\b[^;&|\n]*(?:estop:global|config:remote_pc_bridge_enabled)|edge-hub(?:\.ps1)?\b[^;&|\n]*(?:estop-go|estop-release|restore)/i;
+const ESTOP_TARGET_FILE_RE = /(?:[/\\]hermes[/\\](?:ESTOP|scripts[/\\]state[/\\](?:stop-all-agents|timed_resume|estop-edge-cache)\.json)|(?:^|[\s"'/\\])(?:stop-all-agents|timed_resume|estop-edge-cache)\.json(?=$|[\s"';&|)])|(?:^|[\s"'/\\])holds\.json(?=$|[\s"';&|)]))/i;
+const ESTOP_FILE_DELETE_RE = /(?:(?:^|[;&|\s])(?:(?:rm|del|erase|remove-item|ri|unlink|mv|move|move-item|mi|ren|rename|rename-item|rni|rmdir|unlinkSync|rmSync|rmdirSync|set-content|sc|out-file|tee|tee-object|truncate|cp|copy|copy-item)\b|(?:\w+\.)*(?:promises\.)?(?:unlink|rmdir|rm|unlinkSync|rmSync|rmdirSync|writeFileSync|writeFile)\s*\(|os\.(?:remove|unlink|rmdir)|(?:pathlib\.)?Path\s*\([^;&|\n)]*\)\s*\.(?:unlink|rmdir|rmtree|write_text|write_bytes)|\[(?:System\.)?IO\.File\]::WriteAll(?:Text|Bytes))|>{1,2}\s*)[^;&|\n]*(?:[/\\]hermes[/\\](?:ESTOP|scripts[/\\]state[/\\](?:stop-all-agents|timed_resume|estop-edge-cache)\.json)|(?:stop-all-agents|timed_resume|estop-edge-cache|holds)\.json)/i;
+const ESTOP_PLAIN_EXPIRY_RE = /(?:expires(?:_at)?|auto-resume)[:=\s]+(\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?(?:\s*(?:Z|UTC|GMT|AWST|WST|ACST|ACDT|AEST|AEDT|[+-]\d{2}:?\d{2}))?)/i;
+
+// ---- ESTOP lifetime rules (Phase A1 unified estop.v2) ------------------------------------------
+// Hold until cleared by default, with a 7-day hard maximum (hard_max_at) and 12h reminder interval.
+// Corrupt or tampered stop files ALWAYS fail closed (HARD STOP) with ZERO automatic lapse.
+// Offline Edge Hub cache >=5 min stale: ordinary work continues with warning; unattended send/spend/delete pauses.
+export const ESTOP_MAX_HOLD_MS = 7 * 24 * 3_600_000;
+export const ESTOP_REMINDER_MS = 12 * 3_600_000;
+export const ESTOP_OFFLINE_PAUSE_MS = 5 * 60_000;
+export const ESTOP_DEFAULT_HOLD_MS = ESTOP_MAX_HOLD_MS; // until cleared, 7d hard max
+export const ESTOP_RELEASE_COMMAND = 'node scripts/estop.mjs release';
+const AWST_OFFSET_MIN = 480; // Josh's zone (UTC+8, no daylight saving); used when a time names no zone.
+const TZ_OFFSET_MIN = { Z: 0, UTC: 0, GMT: 0, AWST: 480, WST: 480, ACST: 570, ACDT: 630, AEST: 600, AEDT: 660 };
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+export function fmtAwstIso(ms) {
+  return new Date(ms + AWST_OFFSET_MIN * 60_000).toISOString().replace(/\.\d{3}Z$/, '+08:00');
+}
+
+/** Deterministic SHA-256 digest over the canonical estop.v2 tuple (excludes last_reminded_at). */
+export function computeEstopDigest(obj) {
+  const tuple = [
+    obj.schema_version,
+    obj.active,
+    obj.mode,
+    obj.stop_id,
+    obj.reason,
+    obj.source,
+    obj.set_by,
+    obj.created_at,
+    obj.expires_at ?? null,
+    obj.hard_max_at,
+    obj.reminder_interval_hours,
+  ];
+  return createHash('sha256').update(JSON.stringify(tuple)).digest('hex');
+}
+
+/** True when filePath targets a protected ESTOP/state file that agents may never write or edit. */
+export function isEstopProtectedPath(filePath) {
+  if (typeof filePath !== 'string' || !filePath.trim()) return false;
+  const norm = filePath.trim().replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase();
+  if (/(?:^|\/)hermes\/estop$/.test(norm)) return true;
+  const base = norm.split('/').pop();
+  if (base === 'stop-all-agents.json' || base === 'timed_resume.json' || base === 'estop-edge-cache.json' || base === 'holds.json') {
+    return true;
+  }
+  const envHold = String(process.env.EMERGENCY_HOLD_STATE ?? '').trim();
+  if (envHold) {
+    const envNorm = envHold.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase();
+    const envBase = envNorm.split('/').pop();
+    if (norm === envNorm || (envBase && base === envBase)) return true;
+  }
+  return false;
+}
+
+/** Parses ISO-8601 and common AWST/Australian date-times to epoch ms, or null. Zone-less times are AWST. */
+export function parseEstopTime(value) {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value) || value <= 0) return null;
+    if (value > 1e11) return Math.round(value); // epoch milliseconds
+    if (value > 1e9) return Math.round(value * 1000); // epoch seconds
+    return null;
+  }
+  if (typeof value !== 'string') return null;
+  let s = value.trim();
+  if (!s || s.length > 80) return null;
+  let offsetMin = AWST_OFFSET_MIN;
+  // A numeric offset only counts after a time of day, so "2026-12-03" and "03-12-2026" keep their dashes.
+  const tz = (s.includes(':')
+    ? /\s*(Z|UTC|GMT|AWST|WST|ACST|ACDT|AEST|AEDT|[+-]\d{2}(?::?\d{2})?)$/i
+    : /\s*(Z|UTC|GMT|AWST|WST|ACST|ACDT|AEST|AEDT)$/i).exec(s);
+  if (tz) {
+    const t = tz[1].toUpperCase();
+    if (t in TZ_OFFSET_MIN) offsetMin = TZ_OFFSET_MIN[t];
+    else {
+      const sign = t[0] === '-' ? -1 : 1;
+      const digits = t.slice(1).replace(':', '');
+      const hh = Number(digits.slice(0, 2)); const mm = Number(digits.slice(2) || '0');
+      if (hh > 14 || mm > 59) return null;
+      offsetMin = sign * (hh * 60 + mm);
+    }
+    s = s.slice(0, tz.index).trim();
+  }
+  let y; let mo; let d; let rest;
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:(?:T|\s+)(.*))?$/.exec(s);
+  if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; rest = m[4]; } else if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:,?\s+(.*))?$/.exec(s))) {
+    d = +m[1]; mo = +m[2]; y = +m[3]; rest = m[4]; // Australian day-first
+  } else if ((m = /^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})(?:,?\s+(?:at\s+)?(.*))?$/i.exec(s))) {
+    d = +m[1]; mo = MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1; y = +m[3]; rest = m[4];
+  } else if ((m = /^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?:,?\s+(?:at\s+)?(.*))?$/i.exec(s))) {
+    mo = MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1; d = +m[2]; y = +m[3]; rest = m[4];
+  } else return null;
+  let hh = 0; let mi = 0; let ss = 0; let ms = 0;
+  if (rest !== undefined && rest.trim()) {
+    const t = /^(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?\s*(am|pm)?$/i.exec(rest.trim());
+    if (!t) return null;
+    hh = +t[1]; mi = +t[2]; ss = t[3] ? +t[3] : 0; ms = t[4] ? Math.round(Number(`0.${t[4]}`) * 1000) : 0;
+    if (t[5]) {
+      if (hh < 1 || hh > 12) return null;
+      hh = (hh % 12) + (t[5].toLowerCase() === 'pm' ? 12 : 0);
+    }
+  }
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || hh > 23 || mi > 59 || ss > 59) return null;
+  const utc = Date.UTC(y, mo - 1, d, hh, mi, ss, ms);
+  const check = new Date(utc);
+  if (check.getUTCDate() !== d || check.getUTCMonth() !== mo - 1) return null; // e.g. 31 Feb
+  const out = utc - offsetMin * 60_000;
+  return Number.isFinite(out) ? out : null;
+}
+
+/** true/false for booleans and the usual strings and numbers; undefined when absent or unrecognised. */
+export function normalizeActive(v) {
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v === 1 ? true : v === 0 ? false : undefined;
+  if (typeof v === 'string') {
+    const s = v.trim().toLowerCase();
+    if (['true', 'yes', 'y', '1', 'on', 'active'].includes(s)) return true;
+    if (['false', 'no', 'n', '0', 'off', 'inactive', 'released', 'expired'].includes(s)) return false;
+  }
+  return undefined;
+}
+
+/** Reads a stop file's text. kind: empty | json | text | corrupt. Never throws. */
+export function parseEstopContent(text) {
+  const t = typeof text === 'string' ? text.replace(/^\uFEFF/, '') : '';
+  if (!t.trim()) return { kind: 'empty', active: undefined, expiryMs: null, hardMaxMs: null, createdMs: null, reason: null };
+  let obj;
+  try { obj = JSON.parse(t); } catch { obj = undefined; }
+  if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+    const hasV2Field = 'schema_version' in obj || 'integrity' in obj || 'hard_max_at' in obj
+      || 'stop_id' in obj || 'reminder_interval_hours' in obj || 'mode' in obj;
+    if (hasV2Field && obj.schema_version !== 2) {
+      return { kind: 'corrupt', corruptReason: 'invalid_schema', active: undefined, expiryMs: null, hardMaxMs: null, createdMs: null, reason: null };
+    }
+    if (obj.schema_version === 2) {
+      const createdMs = parseEstopTime(obj.created_at);
+      const hardMaxMs = parseEstopTime(obj.hard_max_at);
+      const hasValidTypes = typeof obj.active === 'boolean' && createdMs !== null && hardMaxMs !== null
+        && (obj.expires_at === null || obj.expires_at === undefined || parseEstopTime(obj.expires_at) !== null);
+      if (!hasValidTypes) {
+        return { kind: 'corrupt', corruptReason: 'invalid_schema', active: undefined, expiryMs: null, hardMaxMs: null, createdMs: null, reason: null };
+      }
+      const ig = obj.integrity;
+      if (!ig || ig.alg !== 'sha256' || typeof ig.value !== 'string' || !/^[0-9a-f]{64}$/.test(ig.value)) {
+        return { kind: 'corrupt', corruptReason: 'invalid_schema', active: undefined, expiryMs: null, hardMaxMs: null, createdMs: null, reason: null };
+      }
+      if (ig.value !== computeEstopDigest(obj)) {
+        return { kind: 'corrupt', corruptReason: 'integrity_mismatch', active: undefined, expiryMs: null, hardMaxMs: null, createdMs: null, reason: null };
+      }
+      const expiryMs = obj.expires_at != null ? parseEstopTime(obj.expires_at) : null;
+      return {
+        kind: 'json',
+        schemaVersion: 2,
+        mode: obj.mode ?? 'until_cleared',
+        active: obj.active,
+        createdMs,
+        expiryMs,
+        hardMaxMs,
+        reason: typeof obj.reason === 'string' ? obj.reason.slice(0, 120) : null,
+      };
+    }
+    const rawExpiry = obj.expires_at ?? obj.expiresAt;
+    return {
+      kind: 'json',
+      schemaVersion: 1,
+      active: normalizeActive(obj.active),
+      createdMs: parseEstopTime(obj.created_at),
+      expiryMs: parseEstopTime(rawExpiry),
+      hardMaxMs: parseEstopTime(obj.hard_max_at),
+      reason: typeof obj.reason === 'string' ? obj.reason.slice(0, 120) : null,
+    };
+  }
+  if (/^\s*[{[]/.test(t)) return { kind: 'corrupt', corruptReason: 'invalid_json', active: undefined, expiryMs: null, hardMaxMs: null, createdMs: null, reason: null }; // torn or invalid JSON
+  const m = ESTOP_PLAIN_EXPIRY_RE.exec(t);
+  return { kind: 'text', active: undefined, expiryMs: m ? parseEstopTime(m[1]) : null, hardMaxMs: null, createdMs: null, reason: t.trim().slice(0, 120) || null };
+}
+
+function defaultEstopPath() {
+  if (process.env.HERMES_ESTOP_PATH) return process.env.HERMES_ESTOP_PATH;
+  const localAppData = process.env.LOCALAPPDATA || path.join(homedir(), 'AppData', 'Local');
+  return path.join(localAppData, 'hermes', 'ESTOP');
+}
+
+export function estopStateCandidates({ estopPath, stateDir } = {}) {
+  const target = estopPath ?? defaultEstopPath();
+  const baseDir = path.dirname(target);
+  const sDir = stateDir ?? path.join(baseDir, 'scripts', 'state');
+  return {
+    target,
+    edgeCache: path.join(sDir, 'estop-edge-cache.json'),
+    state: [path.join(sDir, 'stop-all-agents.json'), path.join(baseDir, 'stop-all-agents.json')],
+    all: [
+      path.join(sDir, 'stop-all-agents.json'), path.join(sDir, 'timed_resume.json'),
+      path.join(baseDir, 'stop-all-agents.json'), path.join(baseDir, 'timed_resume.json'),
+    ],
+  };
+}
+
+function finalExpiry(explicitMs, mtimeMs, { defaultHoldMs, maxHoldMs }, { hardMaxMs = null, createdMs = null } = {}) {
+  const anchorMs = createdMs ?? mtimeMs;
+  const ceiling = hardMaxMs !== null ? Math.min(hardMaxMs, anchorMs + maxHoldMs) : anchorMs + maxHoldMs;
+  const defaulted = explicitMs === null;
+  const raw = defaulted ? Math.min(anchorMs + defaultHoldMs, ceiling) : explicitMs;
+  return { ms: Math.min(raw, ceiling), defaulted, capped: !defaulted && raw > ceiling };
+}
+
+const fmtAwst = ms => new Date(ms + AWST_OFFSET_MIN * 60_000).toISOString().replace('T', ' ').slice(0, 16) + ' AWST';
+
+function blockedMessage(label, reason, expiry) {
+  const suffix = reason ? ` (${reason})` : '';
+  const note = expiry.defaulted ? ' (hold until cleared; 7d hard max)' : '';
+  return `BLOCKED: Global emergency stop (${label}) is active${suffix}. All agent tool calls are paused until Josh releases the hold (${ESTOP_RELEASE_COMMAND}, /go in Telegram, or stop-all-agents.ps1 -Release) or it reaches hard max at ${fmtAwst(expiry.ms)}${note}.`;
+}
+
+/** Classifies a tool payload for the offline >=5 min Edge Hub ESTOP policy. */
+export function classifyToolRisk(rawOrPayload) {
+  let payload = rawOrPayload;
+  if (typeof rawOrPayload === 'string') {
+    try { payload = JSON.parse(rawOrPayload); } catch { payload = null; }
+  }
+  const toolName = String(payload?.tool_name ?? payload?.toolName ?? payload?.toolCall?.name ?? '');
+  const { command } = commandFromPayload(rawOrPayload);
+  const isUnattended = process.env.HERMES_HEADLESS_NO_ASK === '1'
+    || process.env.OPENCLAW_UNATTENDED === '1'
+    || Boolean(process.env.PAPERCLIP_RUN_ID)
+    || Boolean(payload?.extra && typeof payload.extra === 'object' && payload.extra.kanban_task_id);
+  let actionClass = 'ordinary';
+  if (/(?:send[_-]?(?:mail|email|message|sms|telegram)|messages_send|outlook.*send|gmail.*send|slack.*post|webhook)/i.test(toolName)
+      || /\b(?:sendmail|send-mailmessage|gmail.*send|telegram.*send|curl\b[^;&|\n]*api\.telegram\.org)/i.test(command)) {
+    actionClass = 'send';
+  } else if (/(?:browser[_-]?use|billing|stripe|cloud[_-]?run|colab)/i.test(toolName)
+      || /\b(?:bu-session|colab\s+run|gcloud\s+run\s+jobs\s+execute|gcloud\s+billing)/i.test(command)) {
+    actionClass = 'spend';
+  } else if (STRUCTURED_DESTRUCTIVE.test(toolName)
+      || (command && (anyLine(command, DESTRUCTIVE) || /\b(?:git\s+push|cf\s+deploy|wrangler\s+deploy|railway\s+up)\b/i.test(command)))) {
+    actionClass = 'delete';
+  }
+  return { actionClass, isUnattended };
+}
+
+function evaluateEdgeCache({ edgeCachePath, now, limits, isUnattended, actionClass, warn }) {
+  let exists = false;
+  try { lstatSync(edgeCachePath); exists = true; } catch (err) {
+    if (err?.code !== 'ENOENT') {
+      return `BLOCKED: Edge Hub ESTOP cache (${path.basename(edgeCachePath)}) could not be verified (fail-closed).`;
+    }
+  }
+  if (!exists) {
+    if (process.env.ESTOP_EDGE_REQUIRED === '1') {
+      warn('WARNING: Edge Hub ESTOP cache missing while ESTOP_EDGE_REQUIRED=1; ordinary work continues, unattended send/spend/delete is paused.');
+      if (isUnattended || ['send', 'spend', 'delete'].includes(actionClass)) {
+        return 'BLOCKED: Edge Hub ESTOP unreachable (cache missing); unattended send/spend/delete paused until connectivity returns or Josh overrides.';
+      }
+    }
+    return null;
+  }
+  let cache;
+  try {
+    cache = JSON.parse(readFileSync(edgeCachePath, 'utf8').replace(/^\uFEFF/, ''));
+  } catch {
+    return `BLOCKED: Edge Hub ESTOP cache (estop-edge-cache.json) is corrupt or tampered (fail-closed, invalid_json).`;
+  }
+  if (!cache || typeof cache !== 'object' || Array.isArray(cache)) {
+    return `BLOCKED: Edge Hub ESTOP cache (estop-edge-cache.json) is corrupt or tampered (fail-closed, invalid_schema).`;
+  }
+  if (cache.estop !== null && cache.estop !== undefined) {
+    if (typeof cache.estop !== 'object' || Array.isArray(cache.estop)) {
+      return `BLOCKED: Edge Hub ESTOP cache payload is corrupt or tampered (fail-closed, invalid_schema).`;
+    }
+    if (cache.estop.schema_version !== 2) {
+      return `BLOCKED: Edge Hub ESTOP cache payload is corrupt or tampered (fail-closed, invalid_schema_version).`;
+    }
+    const parsed = parseEstopContent(JSON.stringify(cache.estop));
+    if (parsed.kind !== 'json' || parsed.schemaVersion !== 2) {
+      return `BLOCKED: Edge Hub ESTOP cache payload is corrupt or tampered (fail-closed, ${parsed.corruptReason || 'corrupt'}).`;
+    }
+    if (parsed.active === true) {
+      const expiry = finalExpiry(parsed.expiryMs, parsed.createdMs ?? now, limits, { hardMaxMs: parsed.hardMaxMs, createdMs: parsed.createdMs });
+      if (now < expiry.ms) return blockedMessage('Edge Hub ESTOP', parsed.reason, expiry);
+    }
+  }
+  const lastOkMs = parseEstopTime(cache.last_success_at);
+  if (lastOkMs === null) {
+    return `BLOCKED: Edge Hub ESTOP cache has invalid last_success_at (fail-closed, invalid_schema).`;
+  }
+  const staleMs = now - lastOkMs;
+  if (staleMs >= ESTOP_OFFLINE_PAUSE_MS) {
+    const mins = Math.max(5, Math.floor(staleMs / 60_000));
+    warn(`WARNING: Edge Hub ESTOP unreachable for ${mins}m; ordinary work continues, unattended send/spend/delete is paused.`);
+    if (isUnattended || ['send', 'spend', 'delete'].includes(actionClass)) {
+      return `BLOCKED: Edge Hub ESTOP unreachable for >=5 min (${mins}m); unattended send/spend/delete paused until connectivity returns or Josh overrides.`;
+    }
+  }
+  return null;
+}
+
+function activeEstopReason({ estopPath, stateDir, edgeCachePath, now = Date.now(), defaultHoldMs = ESTOP_DEFAULT_HOLD_MS, maxHoldMs = ESTOP_MAX_HOLD_MS, isUnattended = false, actionClass = 'ordinary', warn = msg => { try { process.stderr.write(`${msg}\n`); } catch {} } } = {}) {
+  const { target, state, edgeCache } = estopStateCandidates({ estopPath, stateDir });
+  const limits = { defaultHoldMs, maxHoldMs };
+
+  let estopStat = null;
+  try {
+    estopStat = lstatSync(target);
+  } catch (err) {
+    if (err?.code !== 'ENOENT') {
+      return `BLOCKED: Global emergency stop (ESTOP) status could not be verified (fail-closed). All agent tool calls are paused until Josh inspects the ESTOP path or releases the hold (${ESTOP_RELEASE_COMMAND}).`;
+    }
+  }
+
+  if (estopStat) {
+    let info = { kind: 'empty', active: undefined, expiryMs: null, hardMaxMs: null, createdMs: null, reason: null };
+    try {
+      info = parseEstopContent(readFileSync(target, 'utf8'));
+    } catch {
+      info = { kind: 'corrupt', corruptReason: 'unreadable', active: undefined, expiryMs: null, hardMaxMs: null, createdMs: null, reason: null };
+    }
+    if (info.kind === 'corrupt') {
+      return `BLOCKED: Global emergency stop (ESTOP) is corrupt or tampered (fail-closed, ${info.corruptReason || 'corrupt'}). All agent tool calls are paused indefinitely until Josh inspects or releases the hold (${ESTOP_RELEASE_COMMAND}).`;
+    }
+    // An ESTOP that says it is not active is released; fall through to the state-file check.
+    if (info.active !== false) {
+      let expiryMs = info.expiryMs;
+      if (expiryMs === null && info.schemaVersion !== 2) {
+        // Legacy ESTOP with no usable expiry: check sibling state JSON written at/after ESTOP.
+        for (const candidate of estopStateCandidates({ estopPath, stateDir }).all) {
+          let st;
+          try { st = lstatSync(candidate); } catch { continue; }
+          if (st.mtimeMs + 60_000 < estopStat.mtimeMs) continue;
+          try {
+            const parsed = parseEstopContent(readFileSync(candidate, 'utf8'));
+            if (parsed.reason && !info.reason) info.reason = parsed.reason;
+            if (parsed.expiryMs !== null) { expiryMs = parsed.expiryMs; break; }
+          } catch {}
+        }
+      }
+      const expiry = finalExpiry(expiryMs, estopStat.mtimeMs, limits, { hardMaxMs: info.hardMaxMs, createdMs: info.createdMs });
+      if (now < expiry.ms) return blockedMessage('ESTOP', info.reason, expiry);
+      if (expiry.defaulted) warn(`ESTOP at ${target} reached its 7d hard maximum. Remove it with: ${ESTOP_RELEASE_COMMAND}`);
+    }
+  }
+
+  // No active ESTOP file: honour an explicit active, unexpired stop-all-agents.json state file.
+  for (const candidate of state) {
+    let st;
+    try { st = lstatSync(candidate); } catch (err) {
+      if (err?.code === 'ENOENT') continue;
+      return `BLOCKED: Global emergency stop state (stop-all-agents.json) could not be verified (fail-closed).`;
+    }
+    let info;
+    try { info = parseEstopContent(readFileSync(candidate, 'utf8')); } catch { info = { kind: 'corrupt', corruptReason: 'unreadable' }; }
+    if (info.kind === 'corrupt' || info.kind === 'empty') {
+      return `BLOCKED: Global emergency stop state (stop-all-agents.json) is corrupt or tampered (fail-closed, ${info.corruptReason || info.kind}). All agent tool calls are paused indefinitely until Josh inspects or releases it (${ESTOP_RELEASE_COMMAND}).`;
+    }
+    if (info.active !== true) continue;
+    const expiry = finalExpiry(info.expiryMs, st.mtimeMs, limits, { hardMaxMs: info.hardMaxMs, createdMs: info.createdMs });
+    if (now < expiry.ms) return blockedMessage('stop-all-agents', info.reason, expiry);
+  }
+
+  // Check synced Edge Hub ESTOP cache (offline 5m policy).
+  const cachePath = edgeCachePath ?? edgeCache;
+  if (cachePath) {
+    const edgeDeny = evaluateEdgeCache({ edgeCachePath: cachePath, now, limits, isUnattended, actionClass, warn });
+    if (edgeDeny) return edgeDeny;
+  }
+  return null;
+}
+
+/** Inspects the stop files without enforcing anything; used by scripts/estop.mjs status. */
+export function estopStatus(opts = {}) {
+  const reason = activeEstopReason({ ...opts, warn: () => {} });
+  return { blocked: Boolean(reason), reason };
+}
+
+function commandFromPayload(rawOrPayload) {
+  let payload = rawOrPayload;
+  if (typeof rawOrPayload === 'string') {
+    try { payload = JSON.parse(rawOrPayload); } catch { return { command: rawOrPayload, shell: 'bash' }; }
+  }
+  if (!payload || typeof payload !== 'object') return { command: '', shell: 'bash' };
+  const tool = String(payload.tool_name ?? payload.toolName ?? payload.toolCall?.name ?? '');
+  const input = payload.tool_input ?? payload.toolInput ?? payload.toolCall?.args ?? payload.args;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return { command: '', shell: 'bash' };
+  const command = ['command', 'CommandLine', 'commandLine', 'cmd', 'script', 'code', 'powershell', 'input']
+    .map(k => input[k]).find(v => typeof v === 'string') ?? '';
+  return { command, shell: inspectionShellKind(tool, input) };
+}
+
+function estopFileWriteTarget(rawOrPayload) {
+  let payload = rawOrPayload;
+  if (typeof rawOrPayload === 'string') {
+    try { payload = JSON.parse(rawOrPayload); } catch { return null; }
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  const tool = String(payload.tool_name ?? payload.toolName ?? payload.toolCall?.name ?? '').replace(/^functions\./, '');
+  const suffix = tool.startsWith('mcp__') ? tool.split('__').at(-1) : tool;
+  const input = payload.tool_input ?? payload.toolInput ?? payload.toolCall?.args ?? payload.args;
+  const cwd = (input && typeof input === 'object' && !Array.isArray(input) ? (input.workdir ?? input.cwd) : null) ?? payload.cwd ?? null;
+  const matchesEstop = candidate => {
+    if (typeof candidate !== 'string' || !candidate.trim()) return false;
+    if (isEstopProtectedPath(candidate)) return true;
+    const abs = absolutePath(candidate, cwd);
+    return Boolean(abs && isEstopProtectedPath(abs));
+  };
+  if (/^(?:apply_patch|patch)$/i.test(suffix)) {
+    const bodies = typeof input === 'string'
+      ? [input]
+      : (input && typeof input === 'object' && !Array.isArray(input)
+        ? ['command', 'input', 'patch', 'diff', 'patch_text'].map(k => input[k]).filter(v => typeof v === 'string')
+        : []);
+    for (const body of bodies) {
+      for (const m of body.matchAll(/^\s*\*\*\*\s+(?:(?:Add|Update|Delete)\s+File|Move\s+to):\s*(.+?)\s*$/gm)) {
+        if (matchesEstop(m[1])) return m[1];
+      }
+      for (const m of body.matchAll(/^--- (?:[ab]\/)?(\S.*?)(?:\t.*)?\r?\n\+\+\+ (?:[ab]\/)?(\S.*?)(?:\t.*)?$/gm)) {
+        for (const v of [m[1], m[2]]) if (v !== '/dev/null' && matchesEstop(v)) return v;
+      }
+    }
+    if (input && typeof input === 'object' && !Array.isArray(input)) {
+      for (const key of ['TargetFile', 'target_file', 'Path', 'path', 'file_path', 'filePath', 'notebook_path', 'file']) {
+        if (typeof input[key] === 'string' && matchesEstop(input[key])) return input[key];
+      }
+    }
+    return null;
+  }
+  if (!/^(?:Write|Edit|MultiEdit|NotebookEdit|write_file|edit_file|replace|replace_file_content|multi_replace_file_content|write_to_file|write|create_file|search_replace|hashline_edit|str_replace_editor)$/i.test(suffix)) {
+    return null;
+  }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  for (const key of ['TargetFile', 'target_file', 'Path', 'path', 'file_path', 'filePath', 'notebook_path', 'file']) {
+    if (typeof input[key] === 'string' && matchesEstop(input[key])) return input[key];
+  }
+  return null;
+}
+
+/** Fail-closed ESTOP + kill-switch self-release check for all agent hooks (C6 + A1). */
+export function estopDecision(rawOrPayload, opts = {}) {
+  const risk = classifyToolRisk(rawOrPayload);
+  const activeDeny = activeEstopReason({
+    ...opts,
+    actionClass: opts.actionClass ?? risk.actionClass,
+    isUnattended: opts.isUnattended ?? risk.isUnattended,
+  });
+  if (activeDeny) return activeDeny;
+  const estopTarget = estopFileWriteTarget(rawOrPayload);
+  if (estopTarget) {
+    return `BLOCKED: agents cannot self-release or overwrite ESTOP/state files (${estopTarget}). Only Josh may release an active hold or kill switch.`;
+  }
+  const { command, shell } = commandFromPayload(rawOrPayload);
+  if (!command) return null;
+  const norm = deobfuscateShell(command, shell);
+  const enc = decodeEncodedCommands(norm, shell);
+  const texts = [command, norm, ...enc.decoded];
+  for (const text of texts) {
+    if (!/release|kill|estop|stop-all-agents|timed_resume|resume|holds\.json|edge-hub|kv/i.test(text)) continue;
+    for (const stmt of statements(text, shell)) {
+      const hasRedirect = />{1,2}/.test(stmt);
+      const segs = segments(stmt, shell).map(programOf).filter(Boolean);
+      if (!hasRedirect && segs.length && segs.every(s => READ_ONLY.has(s.program) || TEXT_WRITERS.has(s.program))) continue;
+      if (KILL_SWITCH_SELF_RELEASE_RE.test(stmt) || ESTOP_FILE_DELETE_RE.test(stmt)) {
+        return 'BLOCKED: agents cannot self-release a kill switch or emergency stop (-ReleaseKillSwitch, release-kill-switch, stop-all-agents.ps1 -Release, timed_resume release, estop.mjs release, release-hold, /api/estop/go, KV mutations, hermes resume, or modifying/removing ESTOP files). Only Josh may release an active hold or kill switch.';
+      }
+    }
+  }
+  return null;
+}
+
+/** Returns the denial reason (or { decision, reason } when an override assertion is present and overrideMode !== 'allow'), or null to allow. `raw` is the hook's stdin text. */
+export function protectDecision(raw, { overrideMode = 'allow' } = {}) {
+  if (typeof raw !== 'string' || !raw) return null;
+  let payload = null;
+  try { payload = JSON.parse(raw); } catch {
+    if (MALFORMED_EXECUTION_TOOL.test(raw)) return ENVELOPE_REASON;
+  }
+  const envelopeDeny = executionEnvelopeDecision(payload);
+  if (envelopeDeny) return envelopeDeny;
+  if (!raw.includes('\\u') && !raw.includes('\\U') && !raw.includes('^') && !raw.includes('`') && !/powershell|pwsh/i.test(raw) && !DESTRUCTIVE_STEM.test(raw)) return null;
+  const rawToolName = payload && typeof payload === 'object' && !Array.isArray(payload) ? (payload.tool_name ?? payload.toolName) : undefined;
+  const rawToolInput = payload && typeof payload === 'object' && !Array.isArray(payload) ? (payload.tool_input ?? payload.toolInput) : undefined;
+  const parsed = present(rawToolName) && rawToolName !== '';
+  const toolName = parsed ? jqText(rawToolName).replace(/^functions\.apply_patch$/, 'apply_patch') : '';
+  const input = parsed && toolName === 'apply_patch' && typeof rawToolInput === 'string' ? {command:rawToolInput} : parsed && rawToolInput && typeof rawToolInput === 'object' && !Array.isArray(rawToolInput) ? rawToolInput : {};
+  // An MCP tool does not run in the session's folder, so the session cwd is not its scope.
+  const sessionCwd = parsed && present(payload.cwd) && !toolName.startsWith('mcp__') ? jqText(payload.cwd) : '';
+  // The tool's own working folder (Codex exec_command `workdir`, desktop-commander `cwd`) always is.
+  const toolCwd = parsed ? [input.workdir, input.cwd].filter(present).map(jqText).join('\n') : '';
+  let commandText = '';
+  let structured = false;
+  if (parsed) {
+    // Codex documents the patch under `command`; `input` and `patch` are read too in case a version differs.
+    if (EXECUTION_TOOL.test(toolName) || DESKTOP_PROCESS_INPUT.test(toolName)) {
+      commandText = executionCommandInput(input, {processInput: DESKTOP_PROCESS_INPUT.test(toolName)}).command;
+    }
+    else {
+      const keys = ['command', 'script', 'cmd', 'code', 'shell', 'powershell', ...(toolName === 'apply_patch' ? ['input', 'patch'] : [])];
+      for (const key of keys) {
+        if (present(input[key])) { commandText = jqText(input[key]); break; }
+      }
+    }
+    // Windows-MCP `Type` can type into a terminal window, so its text is read as a command line.
+    if (!commandText && /^Windows-MCP$/.test(toolName.split('__')[1] ?? '') && toolName.endsWith('__Type') && present(input.text)) commandText = jqText(input.text);
+    if (NOT_DISK.test(toolName)) return null;
+    if (!commandText) {
+      if (!SHELL_SHAPED.test(toolName.split('__').pop())) return null;
+      commandText = `${toolName} ${JSON.stringify(rawToolInput === undefined ? null : rawToolInput)}`;
+      structured = true;
+    }
+  }
+  if (!commandText) commandText = raw;
+  const hasOverride = OVERRIDE.test(commandText);
+  if (hasOverride && overrideMode === 'allow') return null;
+
+  const computeReason = () => {
+    let executable = '';
+    let shell = 'bash';
+    if (!structured) {
+      shell = inspectionShellKind(toolName, input);
+      const encoded = decodeEncodedCommands(commandText, shell);
+      if (encoded.undecodable) return ENCODED_CMD_REASON;
+      const deobf = deobfuscateShell(commandText, shell);
+      if (deobf !== commandText) commandText = `${commandText}\n${deobf}`;
+      if (encoded.decoded.length) commandText = `${commandText}\n${encoded.decoded.join('\n')}`;
+      const prepared = prepareCommandForInspection(commandText, toolName === 'apply_patch', shell);
+      commandText = prepared.stripped; executable = prepared.executable;
+    }
+
+    // Worktree tools (ExitWorktree, ccd clean_up/discard_kept_worktree) name no path: block the forms
+    // that throw away uncommitted work.
+    if (structured && /worktree/i.test(toolName) && /"discard_changes":true|"include_uncommitted":true|discard_kept/i.test(commandText)) return WORKTREE_REASON + OVERRIDE_NOTE;
+
+    let scan = commandText;
+    if (!structured) {
+      scan = perLine(scan, line => line.replace(/^\s*#.*$/, ''));
+      scan = stripProse(scan, shell);
+    }
+    // These are executable source fragments, so do not pass them through prose stripping.
+    scan += '\n' + executable;
+    // The structural checks need git's own -C folder, so they read the text before option normalising.
+    const scanForStructure = scan;
+    scan = perLine(scan, line => line.replace(GIT_OPTIONS, 'git '));
+    const gitNormalised = scan;
+    for (const [re, to] of REVERSIBLE) {
+      if (re.source.includes('restore') && scan.includes('--worktree')) continue;
+      scan = perLine(scan, line => line.replace(re, to));
+    }
+    const base = toolCwd.split('\n')[0] || sessionCwd;
+    const hasGitApply = !structured && /\bgit\s+(?:apply|am)\b/i.test(gitNormalised);
+    if (hasGitApply) {
+      const applyDeny = gitApplyProtectedDecision(scanForStructure, shell, base);
+      if (applyDeny) return applyDeny + OVERRIDE_NOTE;
+    }
+    if (!anyLine(scan, DESTRUCTIVE) && !(structured && anyLine(scan, STRUCTURED_DESTRUCTIVE)) && !(INLINE_INPUT_READ.test(scan) && INLINE_RECURSIVE_DELETE.test(scan))) return null;
+
+    if (anyLine(gitNormalised, WORKTREE_GIT)) return WORKTREE_REASON + OVERRIDE_NOTE;
+    // Protected roots count when the command names them or the tool's own folder is inside them.
+    // The session folder alone never makes a command protected (17 Nov 2026).
+    const archiveSource = !structured ? literalArchiveSource(commandText, shell) : null;
+    // 21 Nov 2026 (lane B, stage 1.7): a protected name counts only inside the same statement as the
+    // deleting or moving word. Before this, a search of Backups and an unrelated `Remove-Item` elsewhere in
+    // the command were blocked together. Structured tools and the tool's own folder keep the whole-text rule.
+    if (toolCwd && anyLine(toolCwd, PROTECTED)) return PROTECTED_REASON + OVERRIDE_NOTE;
+    if (structured || archiveSource !== null) {
+      const named = [archiveSource ?? commandText, archiveSource ?? gitNormalised].join('\n');
+      if (anyLine(named, PROTECTED)) return PROTECTED_REASON + OVERRIDE_NOTE;
+    } else if (namedProtectedDecision(scanForStructure, shell, base)) {
+      return PROTECTED_REASON + OVERRIDE_NOTE;
+    }
+    // Relative paths resolve against the tool's folder, else the session folder.
+    if (structured) {
+      for (const value of stringValues(rawToolInput)) {
+        const deny = targetDecision(value, base);
+        if (deny) return deny + OVERRIDE_NOTE;
+      }
+      return null;
+    }
+    // Only this proven one-command archive drops its new destination from deletion targets.
+    // Source/checkouts still go through the same structural checks; other guards see the original.
+    const deny = archiveSource === null
+      ? structuralDecision(scanForStructure, base, shell, 0)
+      : targetDecision(archiveSource, base);
+    return deny ? deny + OVERRIDE_NOTE : null;
+  };
+
+  const reason = computeReason();
+  if (!reason) return null;
+  if (hasOverride) {
+    return { decision: overrideMode === 'ask' ? 'ask' : 'deny', reason };
+  }
+  return reason;
+}
+
+// ---- Statement-level protected-root check (21 Nov 2026, lane B) ----------------------------------
+// A statement ends at ; & | or a newline outside quotes. Parentheses and braces do NOT end it, so
+// `Remove-Item -Path (Join-Path C:/Users/joshs/Backups x)` is still one statement and still blocked.
+// A PowerShell here-string (@'...'@ / @"..."@) stays inside its statement; triple-quoted Python/JS blocks split on
+// newlines, so reading/copying into Backups never merges with an unrelated temp-file cleanup on a later line.
+function splitStatements(text, shell, splitPipes = true) {
+  const out = []; let cur = '', quote = '', triple = '', parenDepth = 0;
+  const flush = () => { if (cur.trim()) out.push(cur); cur = ''; };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    // A PowerShell here-string is data inside the statement that contains it: its body stays attached to that
+    // statement (`Remove-Item -Recurse -Path @'<newline>D:/Backups/x<newline>'@` and `$p = @'...'@; Remove-Item $p`
+    // must still see the path). The statement ends at the next ; & | or newline after the closing `'@`.
+    if (shell === 'powershell' && !quote && !triple && c === '@' && (text[i + 1] === "'" || text[i + 1] === '"') &&
+        (text[i + 2] === '\n' || (text[i + 2] === '\r' && text[i + 3] === '\n'))) {
+      const closeAt = text.indexOf('\n' + text[i + 1] + '@', i + 2);
+      if (closeAt < 0) { cur += text.slice(i); break; }   // unterminated: keep the rest in this statement (fail closed)
+      cur += text.slice(i, closeAt + 3); i = closeAt + 2; continue;
+    }
+    if (triple) {
+      if (c === '\n') {
+        if (parenDepth === 0) { flush(); continue; }
+        cur += c; continue;
+      }
+      if (text.startsWith(triple, i)) { cur += triple; triple = ''; parenDepth = 0; i += 2; continue; }
+      if (c === '(') parenDepth++;
+      else if (c === ')' && parenDepth > 0) parenDepth--;
+      cur += c; continue;
+    }
+    if ((shell === 'powershell' && c === '`') || (shell !== 'powershell' && c === '\\' && quote !== "'")) { cur += c + (text[i + 1] ?? ''); i++; continue; }
+    if (quote) { if (c === quote) quote = ''; cur += c; continue; }
+    if (text.startsWith('"""', i) || text.startsWith("'''", i)) { triple = text.slice(i, i + 3); cur += triple; i += 2; continue; }
+    if (c === '"' || c === "'") { quote = c; cur += c; continue; }
+    // A newline inside an open unquoted parenthesis belongs to one multiline call (`Remove-Item -Recurse (\n  Join-Path
+    // 'D:/Backups' 'x'\n)`), so it must not split the statement and hide the protected path from the verb (3 Dec 2026).
+    if (c === '(') parenDepth++;
+    else if (c === ')' && parenDepth > 0) parenDepth--;
+    if (c === '\n' && parenDepth > 0) { cur += c; continue; }
+    if (splitPipes ? /[;&|\n]/.test(c) : /[;&\n]/.test(c)) { flush(); continue; }
+    cur += c;
+  }
+  flush();
+  return out;
+}
+function statements(text, shell) {
+  return splitStatements(text, shell, true);
+}
+// Programs that only read or search. A delete or move word in their arguments is a pattern or a file
+// name, not an action (`Select-String -Path C:/Users/joshs/Backups/x -Pattern rm`).
+const READ_ONLY = new Set(['grep', 'rg', 'findstr', 'select-string', 'sls', 'get-childitem', 'gci', 'ls', 'dir', 'cat',
+  'get-content', 'gc', 'type', 'test-path', 'where-object', 'where', '?', 'select-object', 'select', 'measure-object',
+  'head', 'tail', 'wc', 'echo', 'write-output', 'write-host', 'get-item', 'gi', 'resolve-path', 'get-filehash',
+  'format-table', 'ft', 'format-list', 'fl', 'out-string', 'tree', 'stat', 'less', 'more', 'du', 'join-path',
+  'split-path', 'get-date', 'out-null', 'compare-object', 'sha256sum', 'md5sum', 'printf']);
+// Programs that only write text into a file or the console (22 Nov 2026, lane B): a delete or move word inside
+// their text is data ("lane F can move the token" in a log line). They cannot delete or move anything themselves.
+const TEXT_WRITERS = new Set(['add-content', 'ac', 'set-content', 'out-file', 'write-output', 'write-host', 'echo', 'printf', 'tee-object']);
+const MOVERS = new Set(['mv', 'move', 'move-item', 'mi', 'ren', 'rename', 'rename-item', 'rni']);
+// Content stays inside these roots when a move starts and ends in the same one.
+const MOVE_ROOTS = () => [`${homedir().replaceAll('\\', '/')}/Backups`, 'D:/Backups', 'D:/secrets', 'D:/Archive'];
+function programOf(tokens) {
+  let i = 0;
+  while (i < tokens.length && (WRAPPERS.has(tokens[i].toLowerCase()) || /^\w+=/.test(tokens[i]) || /^\$env:\w+=/i.test(tokens[i]))) i++;
+  return i < tokens.length ? { program: path.win32.basename(path.posix.basename(tokens[i])).toLowerCase().replace(/\.exe$/, ''), args: tokens.slice(i + 1) } : null;
+}
+function rootOf(p) {
+  if (!p) return null;
+  return MOVE_ROOTS().find(r => p.toLowerCase().startsWith(r.toLowerCase() + '/')) ?? null;
+}
+// True only for a plain move or rename whose sources and destination are all inside one protected root,
+// below its top, with no wildcard or variable, onto a name that does not exist yet (nothing overwritten).
+export function moveWithinProtected(program, args, cwd) {
+  if (!MOVERS.has(program) || args.some(a => /[*?[\]$`%{}()]/.test(a))) return false;
+  const named = {}, plain = [];
+  const ps = ['move-item', 'mi', 'rename-item', 'rni'].includes(program);
+  for (let k = 0; k < args.length; k++) {
+    const a = args[k];
+    if (ps && /^-/.test(a)) {
+      const key = a.toLowerCase();
+      if (/^-(?:literalpath|lp|path|pspath)$/.test(key)) { named.src = args[++k]; continue; }
+      if (/^-(?:dest|destination)$/.test(key)) { named.dest = args[++k]; continue; }
+      if (key === '-newname') { named.newName = args[++k]; continue; }
+      if (/^-(?:force|verbose|confirm:?\$?false)$/.test(key)) continue;
+      return false;
+    }
+    if (!ps && /^-/.test(a)) { if (/^-[nvi]+$|^--(?:no-clobber|verbose)$/.test(a)) continue; return false; }
+    if (!ps && /^\/[a-z]$/i.test(a)) { if (/^\/y$/i.test(a)) return false; continue; }
+    plain.push(a);
+  }
+  const rename = ['ren', 'rename', 'rename-item', 'rni'].includes(program);
+  let sources, dest;
+  if (ps) {
+    const src = named.src ?? plain.shift();
+    sources = src ? [src] : [];
+    dest = rename ? (named.newName ?? plain.shift()) : (named.dest ?? plain.shift());
+    if (plain.length) return false;
+  } else {
+    if (plain.length < 2) return false;
+    dest = plain.pop(); sources = plain;
+  }
+  if (!sources.length || !dest) return false;
+  const absSources = sources.map(s => absolutePath(s, cwd)?.replace(/\/+$/, ''));
+  if (absSources.some(s => !s)) return false;
+  const root = rootOf(absSources[0]);
+  if (!root || absSources.some(s => rootOf(s) !== root)) return false;
+  for (const s of absSources) {
+    let absDest;
+    if (rename) { if (/[\\/]/.test(dest)) return false; absDest = `${path.posix.dirname(s)}/${dest}`; }
+    else absDest = absolutePath(dest, cwd)?.replace(/\/+$/, '');
+    if (!absDest || rootOf(absDest) !== root) return false;
+    let final = absDest;
+    try { if (statSync(absDest).isDirectory()) final = `${absDest}/${path.posix.basename(s)}`; } catch {}
+    if (final.toLowerCase() === s.toLowerCase()) return false;
+    try { lstatSync(final); return false; } catch (error) { if (error.code !== 'ENOENT') return false; }
+  }
+  return true;
+}
+const INLINE_INPUT_READ = /\bsys\.(?:argv|stdin)\b|\bargv\b|\bos\.(?:environ|getenv)\b|\bgetenv\b|\benviron\b|\bprocess\.(?:env|argv|stdin)\b|\bstdin\b|\binput\s*\(|readFileSync\s*\(\s*(?:0|['"]\/dev\/stdin['"])|\$env:|\$args\b|\bRead-Host\b|\[Console\]::In|\$input\b/i;
+// Recursive or whole-directory deletes. A single-file unlink (os.remove, fs.unlink, rm without -r, Remove-Item
+// without -Recurse) does not match, so the argv/env/stdin backstop does not block ordinary file cleanup.
+const INLINE_RECURSIVE_DELETE = /(?:shutil\.)?rmtree|\bos\.removedirs\b|\brimraf\b|(?:^|[^A-Za-z])(?:Remove-Item|ri)\b[\s\S]*-(?:Recurse|r)\b|-(?:Recurse|r)\b[\s\S]*(?:Remove-Item|ri)\b|\brm\s+-[a-zA-Z]*[rR]|\b(?:del|erase|rd|rmdir)\s+\/s\b|\[(?:System\.)?IO\.Directory\]::Delete\s*\([^)]*,\s*\$?true\b|(?:System\.)?Directory\.Delete\s*\([^)]*,\s*true\b|(?:\bfs(?:\.promises)?\.)?(?:rm|rmSync|rmdir|rmdirSync)\s*\([\s\S]*?recursive\s*:\s*true|\bpromises\.(?:rm|rmdir)\s*\([\s\S]*?recursive\s*:\s*true/i;
+const INLINE_CODE_RUNNERS = new Set(['node', 'deno', 'bun', 'python', 'python3', 'py', 'bash', 'sh', 'zsh', 'powershell', 'pwsh']);
+function inlineCodeScriptSafe(stmt, seg, shell) {
+  if (!INLINE_CODE_RUNNERS.has(seg.program)) return false;
+  const flagIdx = seg.args.findIndex(a => /^-(?:e|c|command)$/i.test(a));
+  if (flagIdx < 0) return false;
+  const code = seg.args[flagIdx + 1];
+  if (typeof code !== 'string' || !code.includes(';') && !code.includes('\n')) return false;
+  // If anything outside the inline script string names a protected root or destructive verb, keep blocking.
+  const outside = stmt.replace(code, '');
+  // Anything outside the script that names a protected root (`python -c "...rmtree(sys.argv[1])" D:/Backups/x`) keeps
+  // the block. Scripts that take a target from argv, the environment or stdin are blocked only when they also do a
+  // recursive or whole-directory delete; a single-file unlink of a non-protected path stays allowed (3 Dec 2026).
+  if (PROTECTED.test(outside)) return false;
+  if (INLINE_INPUT_READ.test(code) && INLINE_RECURSIVE_DELETE.test(code)) return false;
+  if (/\b(?:eval|exec|Function|Invoke-Expression|iex|chdir|set-location|sl|pushd|push-location|def|function)\b|=>|(?:const|let|var)\s*[\[{]/i.test(code)) return false;
+  const subShell = ['powershell', 'pwsh'].includes(seg.program) ? 'powershell' : 'bash';
+  const protectedVars = new Set();
+  for (const sub of statements(code, subShell)) {
+    const normal = sub.replace(GIT_OPTIONS, 'git ');
+    const subAssign = /^(?:\s*(?:const|let|var|export|local|declare|set)\s+)?(?:\$env:|\$)?([A-Za-z_]\w*)\s*=(?!=)([\s\S]*)$/i.exec(sub.trim());
+    if (subAssign) {
+      const varName = subAssign[1].toLowerCase();
+      const rhs = subAssign[2];
+      const rhsHasProtected = PROTECTED.test(rhs) || [...rhs.matchAll(/\b([A-Za-z_]\w*)\b/g)].some(m => protectedVars.has(m[1].toLowerCase()));
+      if (rhsHasProtected) protectedVars.add(varName);
+    }
+    if (DESTRUCTIVE.test(sub) || DESTRUCTIVE.test(normal)) {
+      if (PROTECTED.test(sub)) return false;
+      const subSegs = segments(sub, subShell).map(programOf).filter(Boolean);
+      if (subSegs.length && subSegs.every(s => READ_ONLY.has(s.program) || TEXT_WRITERS.has(s.program))) continue;
+      if ([...sub.matchAll(/\b([A-Za-z_]\w*)\b/g)].some(m => protectedVars.has(m[1].toLowerCase()))) return false;
+    }
+  }
+  return true;
+}
+function stripDiffPath(raw) {
+  let s = String(raw ?? '').trim().replace(/^["']|["']$/g, '').split('\t')[0].trim();
+  if (s === '/dev/null') return '/dev/null';
+  return s.replace(/^[ab]\//, '');
+}
+
+function diffDeletesProtected(diffText, targetDir, isReverse) {
+  let entry = null;
+  const checkEntry = e => {
+    if (!e || !e.deleted) return false;
+    if (e.header.some(h => PROTECTED.test(h))) return true;
+    for (const rel of e.paths) {
+      if (!rel || rel === '/dev/null') continue;
+      if (PROTECTED.test(rel)) return true;
+      const resolved = targetDir ? absolutePath(rel, targetDir) : absolutePath(rel, '');
+      if (resolved && (PROTECTED.test(resolved) || TARGET_ONLY.test(resolved))) return true;
+    }
+    return false;
+  };
+  for (const ln of lines(diffText)) {
+    const dg = /^diff\s+--git\s+(.+)$/i.exec(ln);
+    if (dg) {
+      if (checkEntry(entry)) return true;
+      entry = { header: [ln], paths: [], deleted: false, seenMinus: false, seenPlus: false };
+      for (const m of dg[1].matchAll(/(?:"([^"]+)"|'([^']+)'|(\S+))/g)) {
+        const p = stripDiffPath(m[1] ?? m[2] ?? m[3]);
+        if (p && p !== '/dev/null') entry.paths.push(p);
+      }
+      continue;
+    }
+    const minus = /^---\s+(.+?)(?:\t.*)?$/.exec(ln);
+    if (minus) {
+      if (!entry || entry.seenMinus || entry.seenPlus) {
+        if (checkEntry(entry)) return true;
+        entry = { header: [], paths: [], deleted: false, seenMinus: false, seenPlus: false };
+      }
+      entry.seenMinus = true;
+      entry.header.push(ln);
+      const p = stripDiffPath(minus[1]);
+      if (p === '/dev/null') {
+        if (isReverse) entry.deleted = true;
+      } else if (p) {
+        entry.paths.push(p);
+      }
+      continue;
+    }
+    const plus = /^\+\+\+\s+(.+?)(?:\t.*)?$/.exec(ln);
+    if (plus) {
+      entry ??= { header: [], paths: [], deleted: false, seenMinus: false, seenPlus: false };
+      entry.seenPlus = true;
+      entry.header.push(ln);
+      const p = stripDiffPath(plus[1]);
+      if (p === '/dev/null') {
+        entry.deleted = true;
+      } else if (p) {
+        entry.paths.push(p);
+      }
+      continue;
+    }
+    if (/^\s*deleted file mode\s/i.test(ln)) {
+      entry ??= { header: [], paths: [], deleted: false, seenMinus: false, seenPlus: false };
+      entry.deleted = true;
+      entry.header.push(ln);
+      continue;
+    }
+    if (isReverse && /^\s*new file mode\s/i.test(ln)) {
+      entry ??= { header: [], paths: [], deleted: false, seenMinus: false, seenPlus: false };
+      entry.deleted = true;
+      entry.header.push(ln);
+      continue;
+    }
+    const ren = /^\s*rename (?:from|to)\s+(.+)$/i.exec(ln);
+    if (ren) {
+      entry ??= { header: [], paths: [], deleted: false, seenMinus: false, seenPlus: false };
+      entry.deleted = true;
+      entry.header.push(ln);
+      const p = stripDiffPath(ren[1]);
+      if (p && p !== '/dev/null') entry.paths.push(p);
+    }
+  }
+  return checkEntry(entry);
+}
+
+const GIT_APPLY_VAL_FLAGS = new Set(['-p', '-C', '--directory', '--include', '--exclude', '--whitespace']);
+
+function gitApplyProtectedDecision(scanForStructure, shell, base) {
+  let curDir = base || '';
+  for (const chunk of statementChunks(scanForStructure, shell)) {
+    const rawSegs = segments(chunk, shell);
+    for (const rawSeg of rawSegs) {
+      const seg = programOf(rawSeg);
+      if (!seg) continue;
+      const hasPipeStdin = Boolean(rawSeg.piped);
+      if (['cd', 'pushd', 'chdir', 'set-location', 'sl'].includes(seg.program) && seg.args[0]) {
+        const next = absolutePath(seg.args[0], curDir);
+        if (next) curDir = next;
+        continue;
+      }
+      if (seg.program !== 'git') continue;
+      let repoDir = curDir;
+      let i = 0;
+      const args = seg.args;
+      while (i < args.length && args[i].startsWith('-')) {
+        const a = args[i];
+        if (a === '-C') { repoDir = absolutePath(args[i + 1] ?? '', repoDir) || repoDir; i += 2; continue; }
+        if (a.startsWith('-C') && a.length > 2) { repoDir = absolutePath(a.slice(2), repoDir) || repoDir; i++; continue; }
+        if (a === '--work-tree') { repoDir = absolutePath(args[i + 1] ?? '', repoDir) || repoDir; i += 2; continue; }
+        if (a.startsWith('--work-tree=')) { repoDir = absolutePath(a.slice(12), repoDir) || repoDir; i++; continue; }
+        if (['-c', '--git-dir', '--namespace', '--config-env', '--exec-path'].includes(a)) { i += 2; continue; }
+        i++;
+      }
+      const sub = args[i];
+      if (sub !== 'apply' && sub !== 'am') continue;
+      const rest = args.slice(i + 1);
+      let targetDir = repoDir;
+      let isReverse = false;
+      const patchFiles = [];
+      for (let k = 0; k < rest.length; k++) {
+        const a = rest[k];
+        if (a === '--reverse' || (/^-[A-Za-z]+$/.test(a) && a.includes('R'))) { isReverse = true; continue; }
+        if (a === '--directory' && rest[k + 1]) {
+          targetDir = absolutePath(rest[++k], repoDir) || targetDir;
+          continue;
+        }
+        if (a.startsWith('--directory=')) {
+          targetDir = absolutePath(a.slice(12), repoDir) || targetDir;
+          continue;
+        }
+        if (GIT_APPLY_VAL_FLAGS.has(a)) { k++; continue; }
+        if (a.startsWith('-')) continue;
+        if (/^<<?/.test(a)) {
+          if (a.startsWith('<') && !a.startsWith('<<')) {
+            const pf = a.length > 1 ? a.slice(1) : rest[++k];
+            if (pf) patchFiles.push({ file: pf, fromRedirect: true });
+          }
+          continue;
+        }
+        patchFiles.push({ file: a, fromRedirect: false });
+      }
+      // Also detect `< file` stdin redirects in the raw chunk (not `<<` heredoc).
+      for (const m of chunk.matchAll(/(?<!<)<(?!<)\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|<>]+))/g)) {
+        const pf = m[1] ?? m[2] ?? m[3];
+        if (pf && !patchFiles.some(x => x.file === pf)) patchFiles.push({ file: pf, fromRedirect: true });
+      }
+      // 1. Check inline patch text in the whole command (e.g. heredoc).
+      if (diffDeletesProtected(scanForStructure, targetDir, isReverse)) return PROTECTED_REASON;
+      // 2. Check external patch files (Hole 5).
+      let readsStdin = hasPipeStdin;
+      let checkedExternalFile = false;
+      for (const { file, fromRedirect } of patchFiles) {
+        if (file === '-' || /^\/dev\/stdin$/i.test(file)) { readsStdin = true; continue; }
+        const candidates = fromRedirect
+          ? [absolutePath(file, curDir), absolutePath(file, repoDir)]
+          : [absolutePath(file, repoDir), absolutePath(file, curDir)];
+        const existing = candidates.find(p => p && existsSync(p));
+        if (!existing) {
+          if (targetDir && (PROTECTED.test(targetDir) || TARGET_ONLY.test(targetDir))) return PROTECTED_REASON;
+          continue;
+        }
+        try {
+          const content = readFileSync(existing, 'utf8').slice(0, 512 * 1024);
+          checkedExternalFile = true;
+          if (diffDeletesProtected(content, targetDir, isReverse)) return PROTECTED_REASON;
+        } catch {
+          if (targetDir && (PROTECTED.test(targetDir) || TARGET_ONLY.test(targetDir))) return PROTECTED_REASON;
+        }
+      }
+      // 3. Fail closed when piped/stdin diff targets a protected root without a readable patch file.
+      if (readsStdin && !checkedExternalFile && targetDir && (PROTECTED.test(targetDir) || TARGET_ONLY.test(targetDir))) {
+        return PROTECTED_REASON;
+      }
+    }
+  }
+  return null;
+}
+
+function namedProtectedDecision(text, shell, cwd) {
+  for (const stmt of statements(text, shell)) {
+    const normal = stmt.replace(GIT_OPTIONS, 'git ');
+    if (!(DESTRUCTIVE.test(stmt) || DESTRUCTIVE.test(normal)) || !PROTECTED.test(stmt)) continue;
+    const segs = segments(stmt, shell).map(programOf).filter(Boolean);
+    if (segs.length && segs.every(s => READ_ONLY.has(s.program) || TEXT_WRITERS.has(s.program))) continue;
+    if (segs.length === 1 && moveWithinProtected(segs[0].program, segs[0].args, cwd)) continue;
+    if (segs.length === 1 && inlineCodeScriptSafe(stmt, segs[0], shell)) continue;
+    return true;
+  }
+  return false;
+}
+
+// ---- Guard files (21 Nov 2026, lane B, stage 1.7; Josh approved the guard list) --------------------
+// Guard files change only with Josh's yes. Claude Code answers "ask" (Josh sees a prompt); Codex, which
+// cannot ask, is denied. The list is the tripwire's guards.json, plus whole guard folders, plus a fixed
+// fallback in case the list cannot be read. Overwriting an existing file in Backups with a whole-file
+// Write also asks (the lane boards and claims are the agents' own working files and are exempt).
+const HOME_FWD = () => homedir().replaceAll('\\', '/');
+// Use the same filesystem identity as the adapter when Windows supplies an alias
+// for the profile. Retain the original spelling for non-canonicalized callers.
+let canonicalGuardHomeCache;
+export function canonicalGuardHome() {
+  if (canonicalGuardHomeCache) return canonicalGuardHomeCache;
+  try {
+    canonicalGuardHomeCache = realpathSync.native(homedir()).replaceAll('\\', '/').replace(/^\/\/\?\//, '');
+  } catch { canonicalGuardHomeCache = HOME_FWD(); }
+  return canonicalGuardHomeCache;
+}
+const GUARD_ROOTS = () => [...new Set([HOME_FWD(), canonicalGuardHome()])];
+const GUARD_LIST_FILE = () => `${HOME_FWD()}/Backups/claude-work/agent-estate/tripwire/guards.json`;
+const GUARD_DIRS = () => GUARD_ROOTS().flatMap(home => [
+  `${home}/.claude/hooks`, `${home}/.codex/hooks`, `${home}/Backups/claude-work/agent-estate/tripwire`]);
+const GUARD_FALLBACK = ['.claude/settings.json', '.codex/hooks.json', '.codex/config.toml', '.codex/browser/config.toml',
+  'ai-rules/core.md', 'ai-rules/global-rules.md', 'ai-rules/sync.sh', 'ai-rules/run-ward-shell-hook.mjs',
+  'ai-rules/ward-host-hooks.mjs', 'ai-rules/protect-ward-flow.mjs', 'ai-rules/shared-guard-adapter.mjs',
+  'ai-rules/browser-secret-guard.mjs', 'ai-rules/sensitive-patterns.json', 'ai-rules/agentvault/agentvault-mcp.mjs',
+  'ai-rules/hermes-mail-guard-adapter.mjs', 'ai-rules/guard-tripwire.ps1',
+  'ai-rules/daily-rules-check.ps1', '.gemini/settings.json', '.gemini/config/config.json',
+  '.grok/hooks/supermemory.json', '.grok/hooks/supermemory_hook.py', '.openclaw-windows-browser/openclaw.json',
+  'AppData/Local/hermes/config.yaml', 'AppData/Local/hermes/healthwa/PERMISSIONS.md', 'AppData/Local/hermes/hermes-agent/tools/file_tools_write_guards.py'];
+// Distinctive guard file names, recognised in a shell command even without a folder.
+const GUARD_NAMES = /(?:^|[\\/\s"'=(])(?:protect-ward-flow\.mjs|run-ward-shell-hook\.mjs|ward-host-hooks\.mjs|browser-secret-guard\.mjs|agentvault-mcp\.mjs|sensitive-patterns\.json|guard-tripwire\.ps1|daily-rules-check\.ps1|file_tools_write_guards\.py|guard-gmail-send\.py|ward-boundary\.mjs|global-rules\.md|PERMISSIONS\.md)(?=$|[\s"';)|&])/i;
+let guardSetCache;
+export function guardPaths() {
+  if (guardSetCache) return guardSetCache;
+  const set = new Set(GUARD_ROOTS().flatMap(home => GUARD_FALLBACK.map(p => `${home}/${p}`.toLowerCase())));
+  try {
+    const list = JSON.parse(readFileSync(GUARD_LIST_FILE(), 'utf8').replace(/^\uFEFF/, ''));
+    for (const g of Array.isArray(list) ? list : []) if (typeof g?.Path === 'string') set.add(g.Path.replaceAll('\\', '/').toLowerCase());
+  } catch {}
+  return (guardSetCache = set);
+}
+export function isGuardPath(p) {
+  const n = absolutePath(p, null)?.toLowerCase();
+  if (!n) return false;
+  return guardPaths().has(n) || GUARD_DIRS().some(d => n === d.toLowerCase() || n.startsWith(d.toLowerCase() + '/'));
+}
+function isBackupsOverwrite(p) {
+  const n = absolutePath(p, null);
+  if (!n || !/^(?:C:\/Users\/[^/]+|D:)\/Backups\//i.test(n)) return false;
+  if (/\/agent-estate\/(?:lanes|claims)\//i.test(n)) return false;
+  // Lane Q, 22 Nov 2026: the rest of agent-estate is the lanes' live working area too (boards, designs, scripts,
+  // morning lists); rewriting those asked six times this week. Snapshots, evidence, fixtures, live tests and the
+  // tripwire's own files stay protected: they are the copies of past work this gate exists for.
+  if (/\/claude-work\/agent-estate\//i.test(n) &&
+      !/\/[^/]*(?:snapshot|evidence|fixture|live-test|tripwire|good|quarantine|prepared|backup)[^/]*\//i.test(n.replace(/^.*?\/agent-estate/i, ''))) return false;
+  try { return statSync(n).isFile(); } catch { return false; }
+}
+const FILE_TOOLS = /^(?:Write|Edit|MultiEdit|NotebookEdit|write_file|edit_file|replace|replace_file_content|multi_replace_file_content|write_to_file|write|search_replace|hashline_edit)$/i;
+// Write targets in a shell statement: what a redirect, copy, move, rename, delete or in-place edit would
+// change. Copying FROM a guard file, or running or reading one, is not a change.
+const COPIERS = new Set(['cp', 'copy', 'copy-item', 'cpi', 'robocopy', 'xcopy', 'install']);
+const MOVE_OR_DELETE = new Set(['mv', 'move', 'move-item', 'mi', 'ren', 'rename', 'rename-item', 'rni', 'rm', 'del',
+  'erase', 'remove-item', 'ri', 'rmdir', 'rd', 'unlink', 'shred', 'truncate']);
+const WRITERS = new Set(['set-content', 'sc', 'add-content', 'ac', 'out-file', 'clear-content', 'clc', 'new-item', 'ni',
+  'tee', 'tee-object', 'sed', 'perl']);
+const CODE_WRITE = /WriteAll(?:Text|Bytes|Lines)|AppendAll(?:Text|Lines)|\]::(?:Copy|Move|Delete|Replace)|writeFileSync|appendFileSync|copyFileSync|renameSync|rmSync|unlinkSync|write_text|write_bytes|shutil\.(?:copy|move)|os\.(?:replace|rename|remove|unlink|rmdir)|open\([^)]*,\s*['"][wax]|fs\.(?:promises\.)?(?:writeFile|appendFile|copyFile|rename|rm|rmdir|unlink)\s*\(|\bpromises\.(?:writeFile|appendFile|copyFile|rename|rm|rmdir|unlink)\s*\(|\.unlink\s*\(|\.rmdir\s*\(/i;
+const GIT_REWRITE = /git\s+(?:checkout|restore|apply|am|stash|reset|mv|rm|switch|merge|pull|rebase|cherry-pick|revert)\b/i;
+// Redirects that discard output are not writes.
+const HARMLESS_REDIRECT = /\d?>>?\s*(?:&\d|\$null|\/dev\/null|nul\b)/gi;
+// sed and perl only change a file in place (-i, -pi, -i.bak, --in-place) or through a sed w/W command;
+// otherwise they just print (lane Q, 22 Nov 2026: "sed -n 1,5p <guard file>" was refused as a change).
+// Redirects (> file) are still caught above, whatever the program.
+// Hardened 22 Nov 2026 after review: an allow-list of plainly read-only forms, everything else is a writer.
+// sed: only -n/-E/-r/-s/-u/-z flags (no --i... abbreviations), and scripts that only print (Np, /re/p, $p, ranges)
+// or substitute with g/i/p/number flags. perl: only -n/-p/-l/-a/-E/-e style flags with inline code that contains
+// no in-place, file, process or module operation; a script file or -M/-I makes it a writer.
+const SED_FLAG_OK = /^-(?:[nErsuz]+|e)$/;
+// Addresses may not contain a backslash (GNU sed reads `\/` differently and a `w` command can hide behind it).
+const SED_SCRIPT_OK = /^(?:(?:\d+|\$|\/[^\/\\]*\/)(?:,(?:\d+|\$|\/[^\/\\]*\/))?)?\s*!?\s*p$|^s(.)(?:(?!\1).|\\\1)*\1(?:(?!\1).|\\\1)*\1[gIip0-9]*$/;
+// perl (second review, 22 Nov): an allow-list of words, not a deny-list. Every word in the inline code must be one
+// of these, and the code may not use ${...}, $^..., backticks or package names. Anything else counts as a write.
+const PERL_WORDS = new Set(['print', 'say', 'if', 'unless', 'and', 'or', 'not', 's', 'tr', 'y', 'm', 'chomp', 'chop',
+  'lc', 'uc', 'length', 'next', 'last', 'split', 'join', 'eq', 'ne', 'lt', 'gt', 'le', 'ge', 'x', 'g', 'i']);
+function perlCodeReadOnly(code) {
+  if (/\$\{|\$\^|`|::|\bq[qxw]?\s*[^\w\s]/.test(code)) return false;
+  const words = code.replace(/\\./g, ' ').match(/[A-Za-z_]\w*/g) ?? [];
+  return words.every(w => PERL_WORDS.has(w) || /^_$|^\d/.test(w));
+}
+const PERL_DANGER = { test: code => !perlCodeReadOnly(code) };
+function readOnlyStream(program, args) {
+  if (program === 'sed') {
+    let scripts = 0;
+    for (let k = 0; k < args.length; k++) {
+      const a = args[k];
+      if (a === '-e') { if (!SED_SCRIPT_OK.test(args[++k] ?? '')) return false; scripts++; continue; }
+      if (a.startsWith('-')) { if (!SED_FLAG_OK.test(a)) return false; continue; }
+      if (!scripts) { if (!SED_SCRIPT_OK.test(a)) return false; scripts++; }
+    }
+    return true;
+  }
+  if (program === 'perl') {
+    let code = false;
+    for (let k = 0; k < args.length; k++) {
+      const a = args[k];
+      if (/^-[nplaE]*[eE]$/.test(a)) { const c = args[++k] ?? ''; if (PERL_DANGER.test(c)) return false; code = true; continue; }
+      if (a.startsWith('-')) { if (!/^-[nplaw]+$/.test(a)) return false; continue; }
+      if (!code) return false; // a script file: its code cannot be inspected
+    }
+    return code;
+  }
+  return false;
+}
+function writeTargets(stmt, shell) {
+  const targets = [];
+  for (const m of stmt.matchAll(/>>?\s*("[^"]+"|'[^']+'|[^\s;&|]+)/g)) targets.push(m[1].replace(/^["']|["']$/g, ''));
+  for (const tokens of segments(stmt, shell)) {
+    const at = programOf(tokens);
+    if (!at) continue;
+    const { program, args } = at;
+    const plain = [];
+    for (let k = 0; k < args.length; k++) {
+      const a = args[k];
+      if (/^-(?:dest|destination|path|literalpath|lp|filepath|newname)$/i.test(a)) { plain.push(args[++k] ?? ''); continue; }
+      if (/^-/.test(a) || /^\/[a-z]+$/i.test(a)) continue;
+      plain.push(a);
+    }
+    if (COPIERS.has(program)) {
+      const named = args.findIndex(a => /^-(?:dest|destination)$/i.test(a));
+      targets.push(named >= 0 ? args[named + 1] : plain[plain.length - 1]);
+    } else if (MOVE_OR_DELETE.has(program) || (WRITERS.has(program) && !readOnlyStream(program, args))) targets.push(...plain);
+  }
+  if (CODE_WRITE.test(stmt) || GIT_REWRITE.test(stmt)) targets.push(...(stmt.match(EMBEDDED_PATH) ?? []), ...segments(stmt, shell).flat());
+  return targets.filter(t => typeof t === 'string' && t);
+}
+// Accepting a change, re-baselining or pausing the tripwire is Josh's decision (lane B review, 21 Nov 2026).
+const TRIPWIRE_CONTROL = /guard-tripwire(?:\.ps1)?\b[^;&|\n]*\s-(?:Accept|Init|PauseHours)\b/i;
+export function guardShellDecision(command, shell, cwd) {
+  if (typeof command !== 'string' || !command) return null;
+  const encoded = decodeEncodedCommands(command, shell);
+  if (encoded.undecodable) return 'an obfuscated PowerShell -EncodedCommand';
+  const deobf = deobfuscateShell(command, shell);
+  if (deobf !== command) command = `${command}\n${deobf}`;
+  if (encoded.decoded.length) command = `${command}\n${encoded.decoded.join('\n')}`;
+  // Lane Q, 22 Nov 2026: text in a cat/tee here-document is content, not a write to the files it names.
+  // The redirect line itself (cat > <file> <<E) stays in the command, so writing INTO a guard file is still caught.
+  // Command substitutions in an unquoted body still run, so they are checked like any other statement.
+  if (HEREDOC_DATA) {
+    const data = stripDataHeredocs(command, shell);
+    command = data.executable ? `${data.text}\n${data.executable}` : data.text;
+  }
+  for (const stmt of statements(command, shell)) {
+    if (TRIPWIRE_CONTROL.test(stmt)) return 'the tripwire baseline or pause (guard-tripwire.ps1 -Accept, -Init or -PauseHours)';
+    const cleaned = stmt.replace(HARMLESS_REDIRECT, ' ');
+    for (const t of writeTargets(cleaned, shell)) {
+      if (GUARD_NAMES.test(` ${t}`)) return t;
+      if (!/[\\/.]/.test(t)) continue;
+      const abs = absolutePath(t, cwd);
+      if (abs && isGuardPath(abs)) return abs;
+    }
+  }
+  return null;
+}
+const GUARD_REASON = target => `GUARD FILE: this changes ${target}, which is on Josh's approved guard list (agent-estate/tripwire/guards.json). Guard files change only with Josh's yes in this conversation, with a claim in agent-estate/claims and a snapshot first. Do not retry it another way (shell, script, copy, git) and do not edit the hook or the list to get past this.`;
+const BACKUPS_WRITE_REASON = target => `BACKUPS: this overwrites the existing file ${target} inside Backups. Backups keep the only copy of past work, so overwriting needs Josh's yes. Write a new file beside it instead, or ask.`;
+/** Stage 1.7 ask-gate. Returns { reason } when the call changes a guard file or overwrites a file in
+ *  Backups, else null. The host decides what to do: Claude Code asks Josh; Codex denies. */
+export function guardFileDecision(raw) {
+  let payload; try { payload = JSON.parse(raw); } catch { return null; }
+  if (!payload || typeof payload !== 'object') return null;
+  const tool = String(payload.tool_name ?? payload.toolName ?? '').replace(/^functions\./, '');
+  const input = payload.tool_input ?? payload.toolInput;
+  const cwd = typeof payload.cwd === 'string' ? payload.cwd : null;
+  const fileTool = tool.startsWith('mcp__') ? tool.split('__').at(-1) : tool;
+  if (FILE_TOOLS.test(fileTool) && input && typeof input === 'object') {
+    const target = input.TargetFile ?? input.target_file ?? input.Path ?? input.file_path ?? input.notebook_path ?? input.path ?? input.file;
+    if (typeof target !== 'string') return null;
+    const abs = absolutePath(target, cwd) ?? target;
+    if (isGuardPath(abs)) return { reason: GUARD_REASON(abs) };
+    if (/(?:^|[\\/])healthwa[\\/]PERMISSIONS\.md$/i.test(String(target).replaceAll('\\', '/')) ||
+        /(?:^|[\\/])healthwa[\\/]PERMISSIONS\.md$/i.test(String(abs).replaceAll('\\', '/'))) {
+      return { reason: GUARD_REASON(abs) };
+    }
+    if (/^(?:write|write_file|write_to_file)$/i.test(fileTool) && isBackupsOverwrite(abs)) return { reason: BACKUPS_WRITE_REASON(abs) };
+    return null;
+  }
+  if (tool === 'apply_patch') {
+    const text = typeof input === 'string' ? input : jqText(input?.command ?? input?.input ?? input?.patch ?? '');
+    for (const m of text.matchAll(/^\s*\*\*\*\s+(?:Update File|Add File|Delete File|Move to):\s*(.+?)\s*$/gm)) {
+      const abs = absolutePath(m[1], input?.workdir ?? cwd);
+      if (abs && isGuardPath(abs)) return { reason: GUARD_REASON(abs) };
+    }
+    return null;
+  }
+  if ((EXECUTION_TOOL.test(tool) || DESKTOP_PROCESS_INPUT.test(tool)) && input && typeof input === 'object') {
+    const { command } = executionCommandInput(input, {processInput: DESKTOP_PROCESS_INPUT.test(tool)});
+    const prepared = prepareCommandForInspection(String(command ?? ''), false, inspectionShellKind(tool, input));
+    const hit = guardShellDecision(`${prepared.stripped}\n${prepared.executable}`, inspectionShellKind(tool, input), input.workdir ?? input.cwd ?? cwd);
+    if (hit) return { reason: GUARD_REASON(hit) };
+  }
+  return null;
+}
+
+// ---- Structural checks (17 Nov 2026) -------------------------------------------------------------
+// Tokenise one shell command line into segments without evaluating anything. Quotes group words;
+// separators inside quotes are data. In Bash a backslash escapes the next character except before a
+// letter or digit (kept literal so a Windows path such as D:\Worktrees\x stays recognisable).
+function segments(text, shell) {
+  // Each segment records whether it reads a pipe from the previous one (`a | b`, not `a || b`).
+  const out = []; let tokens = [], token = '', quote = '', has = false, piped = false;
+  const flush = () => { if (has) { tokens.push(token); token = ''; has = false; } };
+  const end = () => { flush(); if (tokens.length) { tokens.piped = piped; out.push(tokens); tokens = []; } };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (shell === 'powershell' && c === '`' && quote !== "'") { token += text[++i] ?? ''; has = true; continue; }
+    if (shell !== 'powershell' && c === '\\' && quote !== "'") {
+      const next = text[i + 1] ?? '';
+      if (/[A-Za-z0-9]/.test(next) || (quote === '"' && !/[$`"\\]/.test(next))) { token += c; has = true; continue; }
+      token += next; i++; has = true; continue;
+    }
+    if (quote) { if (c === quote) quote = ''; else token += c; continue; }
+    if (c === '"' || c === "'") { quote = c; has = true; continue; }
+    if (/[;&|\n(){}]/.test(c)) { end(); piped = c === '|' && text[i + 1] !== '|' && text[i - 1] !== '|'; continue; }
+    if (/\s/.test(c)) { flush(); continue; }
+    token += c; has = true;
+  }
+  end();
+  return out;
+}
+
+const WRAPPERS = new Set(['sudo', 'command', 'exec', 'then', 'do', 'if', 'else', 'elif', 'time', 'nohup', 'env', '&', '.', 'call']);
+const CD = new Set(['cd', 'set-location', 'sl', 'pushd', 'chdir', 'push-location']);
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'powershell', 'pwsh', 'cmd']);
+
+function statementChunks(text, shell) {
+  return splitStatements(text, shell, false);
+}
+
+// Parent and child arguments of a Join-Path / [IO.Path]::Combine / path.join call, as raw tokens.
+function unquoteArg(a) { return String(a).replace(/^(['"])([\s\S]*)\1$/, '$2'); }
+function joinCallArgs(rhs) {
+  const call = /(?:\[(?:System\.)?IO\.Path\]::Combine|\bpath\.(?:win32\.|posix\.)?join)\s*\(([^)]*)\)/i.exec(rhs);
+  let tokens;
+  if (call) tokens = call[1].match(/'[^']*'|"[^"]*"|[^\s,]+/g) ?? [];
+  else {
+    const jp = /\bJoin-Path\b([^;|)]*)/i.exec(rhs);
+    if (!jp) return null;
+    tokens = (jp[1].match(/'[^']*'|"[^"]*"|[^\s,]+/g) ?? []).filter(t => !/^-(?:Path|ChildPath|AdditionalChildPath|Resolve)$/i.test(t));
+  }
+  if (tokens.length < 2) return null;
+  return { parent: tokens[0], children: tokens.slice(1) };
+}
+
+function structuralDecision(text, base, shell, depth) {
+  if (depth > 2) return null;
+  // Delete calls written as code ([IO.Directory]::Delete('x'), shutil.rmtree, fs.rmSync) can span
+  // several shell segments, so their whole line is searched for absolute paths.
+  for (const line of lines(text)) {
+    if (!CODE_DELETE.test(line)) continue;
+    // 22 Nov 2026 (lane B): a code-delete word inside a search or read (`Select-String -Pattern "rmtree"`)
+    // is text, not code. Only statements that are not wholly read-only programs are scanned.
+    const live = statements(line, shell).filter(stmt => {
+      if (!CODE_DELETE.test(stmt)) return false;
+      const segs = segments(stmt, shell).map(programOf).filter(Boolean);
+      if (segs.length && segs.every(s => READ_ONLY.has(s.program))) return false;
+      if (segs.length === 1 && inlineCodeScriptSafe(stmt, segs[0], shell)) return false;
+      return true;
+    });
+    for (const stmt of live) for (const candidate of stmt.match(EMBEDDED_PATH) ?? []) { const deny = targetDecision(candidate, base); if (deny) return deny; }
+  }
+  let cwd = base, pipeline = [];
+  const assignedVars = new Map();
+  const unscopedAssignPaths = [];
+  const loopStack = [];
+  for (const stmt of statementChunks(text, shell)) {
+    const trimmedStmt = stmt.trim();
+    const stmtPaths = stmt.match(EMBEDDED_PATH) ?? [];
+    const opensLoop = /^(?:for|foreach|while|until)\b|\|\s*(?:for|foreach|while|until)\b/i.test(trimmedStmt);
+    const closesLoop = /^(?:done(?=$|\s)|\}\s*$)/i.test(trimmedStmt);
+    const assignText = trimmedStmt.replace(/^(?:(?:for|foreach|while|until|if)\b[^{]*|\s*(?:try|else|finally)\s*)\{\s*/i, '');
+    const assignMatch = /^(?:(?:export|local|declare|readonly|typeset|set)\s+)?(?:\$env:|\$)?([A-Za-z_]\w*)\s*=(?!=)([\s\S]*)$/i.exec(assignText);
+    if (opensLoop && !closesLoop) {
+      const loopHeader = trimmedStmt.split(/\{|\bdo\b/i, 1)[0];
+      loopStack.push(loopHeader.match(EMBEDDED_PATH) ?? []);
+    }
+    if ((!opensLoop || trimmedStmt.includes('{')) && assignMatch) {
+      const varName = assignMatch[1].toLowerCase();
+      const rhs = assignMatch[2];
+      const rhsRefs = [...rhs.matchAll(/(?:\$env:|\$\{?|\b%)([A-Za-z_]\w*)/gi)].map(m => m[1].toLowerCase());
+      const rhsIdRefs = CODE_DELETE.test(text) ? [...rhs.matchAll(/\b([A-Za-z_]\w*)\b/g)].map(m => m[1].toLowerCase()) : [];
+      let combined = [...new Set([...stmtPaths, ...[...rhsRefs, ...rhsIdRefs].flatMap(v => assignedVars.get(v) ?? [])])];
+      // Joining a non-empty child subpath onto a non-protected parent (e.g. Join-Path 'C:/Users/joshs' "$rel/SKILL.md"
+      // or Join-Path $dir '.tmp') produces a child path, not the parent directory itself; keep protected roots
+      // (whose entire subtree is protected) and direct worktree-container children (e.g. Join-Path D:/Worktrees $x).
+      if (/\bJoin-Path\b|\[(?:System\.)?IO\.Path\]::Combine|\bpath\.(?:win32\.|posix\.)?join\b/i.test(rhs)) {
+        // Nesting is decided from the child argument(s) only, never from the parent: a quoted parent such as
+        // 'D:/Worktrees' contains a slash but `Join-Path 'D:/Worktrees' 'repo'` is still a whole checkout (3 Dec 2026).
+        const joined = joinCallArgs(rhs);
+        const hasNestedChild = !!joined && (joined.children.length > 1 || joined.children.some(c => {
+          const v = unquoteArg(c).replace(/^[\\/]+|[\\/]+$/g, '');
+          return /[\\/]/.test(v) || /\.(?:tmp|md|txt|json|js|mjs|cjs|py|ps1)$/i.test(v);
+        }));
+        combined = combined.filter(p => {
+          const norm = absolutePath(p, cwd)?.replace(/\/+$/, '');
+          if (!norm) return true;
+          if (PROTECTED.test(norm) || TARGET_ONLY.test(norm)) return true;
+          if (hasNestedChild) return false;
+          return ROOT_SHAPE.test(norm) && !/\/(?:Worktrees|Repos|\.claude\/worktrees|\.codex\/worktrees)\/[^/]+$/i.test(norm);
+        });
+        // Resolve a fully literal join so a direct checkout target (D:/Worktrees/repo) is still checked as itself.
+        if (joined && [joined.parent, ...joined.children].every(a => a && !/[$%`]/.test(a))) {
+          combined.push([joined.parent, ...joined.children].map(a => unquoteArg(a).replace(/[\\/]+$/, '')).join('/'));
+        }
+      }
+      // A reassignment may sit inside a conditional, a try block or after && / || that statement splitting cannot
+      // see, so it adds possible paths rather than replacing the earlier binding (fail closed, 3 Dec 2026).
+      assignedVars.set(varName, [...new Set([...(assignedVars.get(varName) ?? []), ...combined])]);
+    } else if (/\b(?:eval|Invoke-Expression|iex|Set-Variable|sv)\b/i.test(trimmedStmt)) {
+      unscopedAssignPaths.push(...stmtPaths);
+    }
+    const chdirCall = /^(?:os\.chdir|process\.chdir)\s*\(\s*(['"])([^'"]+)\1\s*\)/i.exec(trimmedStmt);
+    if (chdirCall) cwd = absolutePath(chdirCall[2], cwd) ?? cwd;
+    if (CODE_DELETE.test(trimmedStmt)) {
+      const liveCode = statements(trimmedStmt, shell).filter(s => CODE_DELETE.test(s) && !segments(s, shell).map(programOf).filter(Boolean).every(p => READ_ONLY.has(p.program)));
+      for (const s of liveCode) {
+        for (const id of s.match(/\b[A-Za-z_]\w*\b/g) ?? []) {
+          for (const candidate of assignedVars.get(id.toLowerCase()) ?? []) {
+            const deny = targetDecision(candidate, cwd);
+            if (deny) return deny;
+          }
+        }
+        for (const m of s.matchAll(/\(\s*(['"])([^'"]+)\1/g)) {
+          const deny = targetDecision(m[2], cwd);
+          if (deny) return deny;
+        }
+      }
+    }
+    for (const tokens of segments(stmt, shell)) {
+      // Paths named earlier in the same pipeline reach a later deleting command (`ls x | xargs rm -rf`).
+      if (!tokens.piped) pipeline = [];
+      const upstream = pipeline;
+      pipeline = [...pipeline, ...tokens.filter(t => !t.startsWith('-')), ...(tokens.join(' ').match(EMBEDDED_PATH) ?? [])].slice(-64);
+      let i = 0;
+      while (i < tokens.length && (WRAPPERS.has(tokens[i].toLowerCase()) || /^\w+=/.test(tokens[i]) || /^\$env:\w+=/i.test(tokens[i]))) i++;
+      if (i >= tokens.length) continue;
+      const program = path.win32.basename(path.posix.basename(tokens[i])).toLowerCase().replace(/\.exe$/, '');
+      const args = tokens.slice(i + 1);
+      if (CD.has(program) || /^(?:os\.chdir|process\.chdir)$/i.test(program)) { const target = args.find(t => !t.startsWith('-')); if (target) cwd = absolutePath(target, cwd) ?? cwd; continue; }
+      if (program === 'git') { const deny = gitDecision(args, cwd); if (deny) return deny; continue; }
+      if (SHELLS.has(program)) {
+        const at = args.findIndex(t => ['-c', '-command', '/c', '/k'].includes(t.toLowerCase()));
+        if (at >= 0) {
+          const deny = structuralDecision(args.slice(at + 1).join(' '), cwd, ['powershell', 'pwsh'].includes(program) ? 'powershell' : 'bash', depth + 1);
+          if (deny) return deny;
+          continue;
+        }
+        // 26 Nov 2026 (Josh's yes, lane C1): text piped into a shell with no -c is executed by it, so earlier
+        // multi-word pipeline text (`echo "rm -rf X" | bash`) is inspected as a command.
+        if (tokens.piped) {
+          for (const innerText of upstream) {
+            if (!/\s/.test(innerText)) continue;
+            const deny = structuralDecision(innerText, cwd, shell, depth + 1);
+            if (deny) return deny;
+          }
+          continue;
+        }
+      }
+      if (INLINE_CODE_RUNNERS.has(program)) {
+        const at = args.findIndex(t => /^-(?:e|c)$/i.test(t));
+        if (at >= 0 && typeof args[at + 1] === 'string' && args[at + 1]) {
+          const code = args[at + 1];
+          // argv/env/stdin plus a recursive or whole-directory delete: the target is not in the text, so
+          // refuse here rather than only withholding the inline-script exemption (3 Dec 2026).
+          if (INLINE_INPUT_READ.test(code) && INLINE_RECURSIVE_DELETE.test(code)) return PROTECTED_REASON;
+          const subShell = ['powershell', 'pwsh'].includes(program) ? 'powershell' : 'bash';
+          const deny = structuralDecision(code, cwd, subShell, depth + 1);
+          if (deny) return deny;
+          // A path piped into the script is a deletion target (`echo D:/Backups/x | node -e '...readFileSync(0)...'`).
+          // Do not skip it: the previous revision continued here and allowed a protected path that main blocks.
+          if (tokens.piped && !READ_ONLY.has(program)) {
+            for (const candidate of upstream) {
+              const pipedDeny = targetDecision(candidate, cwd);
+              if (pipedDeny) return pipedDeny;
+            }
+          }
+          continue;
+        }
+      }
+      const line = tokens.slice(i).join(' ');
+      if (!DESTRUCTIVE.test(line) && !/^(?:os\.(?:remove|rename|unlink|rmdir)|fs\.(?:promises\.)?(?:rm|rmdir|unlink|rename)|shutil\.(?:rmtree|move))$/i.test(program)) continue;
+      // 21 Nov 2026 (lane B): a read-only program's delete word is an argument, and a move that stays
+      // inside one protected root onto a new name loses nothing. Neither is a deletion target.
+      if (READ_ONLY.has(program) && !args.some(a => /\$|%\w+%|\{\}/.test(a))) continue;
+      if (TEXT_WRITERS.has(program)) continue;
+      if (moveWithinProtected(program, args, cwd)) continue;
+      const targets = deletionTargets(program, args, line);
+      // Paths from earlier in a pipeline reach only a program that acts on its input (`ls x | rm`), not a
+      // search such as `Get-ChildItem C:/Users/joshs/Backups | Select-String del`.
+      if (tokens.piped && !READ_ONLY.has(program)) targets.push(...upstream);
+      // A target held in a variable cannot be resolved: sweep the current statement, any bound variable
+      // references (falling back to unscoped eval/Set-Variable paths only for unbound variables), and active loops.
+      if (args.some(a => /\$|%\w+%|\{\}/.test(a))) {
+        // References come from the raw statement: tokenizing splits `${b}` into pieces and would lose the name.
+        const varRefs = [...stmt.matchAll(/(?:\$env:|\$\{?|\b%)([A-Za-z_]\w*)/gi)].map(m => m[1].toLowerCase());
+        const varPaths = varRefs.flatMap(v => (assignedVars.has(v) ? assignedVars.get(v) : unscopedAssignPaths));
+        targets.push(...stmtPaths, ...varPaths, ...loopStack.flat());
+      }
+      for (const candidate of targets) {
+        const deny = targetDecision(candidate, cwd);
+        if (deny) return deny;
+      }
+    }
+    if (!opensLoop && closesLoop && loopStack.length) loopStack.pop();
+  }
+  return null;
+}
+
+function realPathFor(p) {
+  if (!p) return null;
+  const norm = s => s.replaceAll('\\', '/').replace(/\/+$/, '');
+  try {
+    return norm(realpathSync(p));
+  } catch {
+    let cur = p;
+    const tail = [];
+    for (let i = 0; i < 32; i++) {
+      const parent = path.posix.dirname(cur);
+      if (!parent || parent === cur) break;
+      tail.unshift(path.posix.basename(cur));
+      cur = parent;
+      try {
+        const base = norm(realpathSync(cur));
+        return base ? `${base}/${tail.join('/')}` : null;
+      } catch {}
+    }
+    return null;
+  }
+}
+
+function targetDecision(candidate, cwd) {
+  const p = absolutePath(candidate, cwd)?.replace(/\/+$/, '');
+  const realP = realPathFor(p);
+  // A relative target (`cd D:/secrets && rm a.txt`) is checked after it is resolved, too.
+  if (p && (TARGET_ONLY.test(p) || PROTECTED.test(p))) return PROTECTED_REASON;
+  if (realP && realP !== p && (TARGET_ONLY.test(realP) || PROTECTED.test(realP))) return PROTECTED_REASON;
+  if (isCheckoutRoot(candidate, cwd)) return WORKTREE_REASON;
+  if (realP && realP !== p && isCheckoutRoot(realP, cwd)) return WORKTREE_REASON;
+  return null;
+}
+
+function literalArchiveSource(command, shell) {
+  if (shell !== 'powershell' || /[$`%*?\[\]{}();|&\r\n#]/.test(command)) return null;
+  // Exactly the two named operands: no wrappers, switches, wildcard expansion or overwrite flags.
+  const literal = String.raw`(?:'[^']*'|"[^"]*"|[^\s'"]+)`;
+  const match = new RegExp(String.raw`^\s*(?:Move-Item|Microsoft\.PowerShell\.Management\\Move-Item)\s+-LiteralPath\s+(${literal})\s+-Destination\s+(${literal})\s*$`, 'i').exec(command);
+  if (!match) return null;
+  const operands = match.slice(1).map(value => /^["']/.test(value) ? value.slice(1, -1) : value);
+  if (operands.some(value => !/^[A-Za-z]:[\\/]/.test(value) || /:/.test(value.slice(2)))) return null;
+  const destination = absolutePath(operands[1], null);
+  if (!/^(?:C:\/Users\/joshs|D:)\/Backups\/.+/i.test(destination ?? '')) return null;
+  // A present/unknown destination could replace protected work or move into an existing folder.
+  try { lstatSync(destination); return null; } catch (error) { if (error.code !== 'ENOENT') return null; }
+  return operands[0];
+}
+
+// Paths a deleting/moving command may act on: its plain arguments plus absolute paths written inside
+// code (e.g. node -e "fs.rmSync('D:/Worktrees/x')"). `find` acts on its start folder only when no
+// filter narrows what it deletes.
+const EMBEDDED_PATH = /(?:(?:[\\/]{2,}[?.][\\/]+)?[A-Za-z]:[\\/]+|\/(?:mnt\/)?[a-z]\/|~[\\/])[^\s"'`;&|,()<>[\]{}]*|\.(?:claude|codex)[\\/]+worktrees[^\s"'`;&|,()<>[\]{}]*/g;
+const CODE_DELETE = /\[(?:System\.)?IO\.(?:Directory|File)\]::(?:Delete|Move)|rmtree|rmSync|rmdirSync|unlinkSync|renameSync|rimraf|shutil\.move|os\.(?:remove|rename|unlink|rmdir)|\.unlink\s*\(|\.rmdir\s*\(|\bfs\.(?:promises\.)?(?:rm|rmdir|unlink|rename)\s*\(|\bpromises\.(?:rm|rmdir|unlink|rename)\s*\(/i;
+function deletionTargets(program, args, line) {
+  let plain = args.filter(a => a && !/^-/.test(a));
+  if (program === 'find') {
+    if (args.some(a => /^-(?:i?name|i?path|i?regex|type|mtime|mmin|newer|size|empty|wholename)$/.test(a))) return [];
+    plain = args.slice(0, Math.max(0, args.findIndex(a => a.startsWith('-')))).filter(Boolean);
+    if (!args.some(a => a.startsWith('-'))) plain = args;
+  }
+  return [...new Set([...plain, ...(line.match(EMBEDDED_PATH) ?? [])])].slice(0, 64);
+}
+
+function stringValues(value, out = [], depth = 0) {
+  if (depth > 6 || out.length > 64) return out;
+  if (typeof value === 'string') out.push(value);
+  else if (value && typeof value === 'object') for (const item of Object.values(value)) stringValues(item, out, depth + 1);
+  return out;
+}
+
+const TEMP_PATH = /(?:^|\/)(?:temp|tmp)(?:\/|$)/i;
+// A worktree container (D:/Worktrees, D:/Repos, ~/.claude/worktrees, ~/.codex/worktrees) or a folder
+// directly inside one. Matched even when the path does not exist, so the check needs no disk state.
+// Codex keeps each checkout one level deeper (~/.codex/worktrees/<id>/<repo>).
+const ROOT_SHAPE = /^[A-Za-z]:\/(?:Worktrees|Repos)(?:\/[^/]+)?$|\/\.claude\/worktrees(?:\/[^/]+)?$|\/\.codex\/worktrees(?:\/[^/]+){0,2}$/i;
+
+// Resolve a literal path argument to an absolute Windows path with forward slashes, or null when it
+// is not a plain literal (variables, substitutions) or a relative path has no folder to resolve from.
+function absolutePath(value, cwd) {
+  if (typeof value !== 'string' || !value || value.length > 1024) return null;
+  let p = value.trim();
+  if (/%[0-9A-Fa-f]{2}/.test(p)) { try { p = decodeURIComponent(p); } catch {} }
+  const home = homedir().replaceAll('\\', '/');
+  p = p.replace(/^(?:~|\$HOME|\$env:USERPROFILE|%USERPROFILE%)(?=[\\/]|$)/i, home);
+  p = p.replace(/^(?:\$env:LOCALAPPDATA|%LOCALAPPDATA%)(?=[\\/]|$)/i, `${home}/AppData/Local`);
+  if (/[$`%]/.test(p) || p.includes('\n')) return null;
+  p = p.replaceAll('\\', '/');
+  p = p.replace(/^\/+[?.]\/+(?:UNC\/+)?/i, m => (/UNC\/+$/i.test(m) ? '//' : ''));
+  const mount = /^\/(?:mnt\/)?([a-zA-Z])(?:\/|$)(.*)$/.exec(p);
+  if (mount) p = `${mount[1].toUpperCase()}:/${mount[2]}`;
+  if (/^[A-Za-z]:\//.test(p)) return path.win32.resolve(p).replaceAll('\\', '/');
+  if (/^[A-Za-z]:/.test(p) || p.startsWith('/')) return null; // drive-relative or unknown POSIX root
+  const from = absolutePath(cwd, null);
+  return from ? path.win32.resolve(from, p).replaceAll('\\', '/') : null;
+}
+
+const hasGit = dir => { try { return existsSync(`${dir}/.git`); } catch { return false; } };
+// True when the path is a whole checkout (it holds .git), a folder of checkouts, or a worktree container.
+function isCheckoutRoot(value, cwd) {
+  let candidate = value;
+  // A bare "everything" glob acts on the folder itself.
+  if (/(?:^|[\\/])(?:\*|\.\*|\*\.\*)$/.test(candidate)) candidate = candidate.replace(/[\\/]?(?:\*|\.\*|\*\.\*)$/, '') || '.';
+  if (/[*?[]/.test(candidate)) return false;
+  const p = absolutePath(candidate, cwd)?.replace(/\/+$/, '');
+  if (!p || /^[A-Za-z]:$/.test(p)) return !!p; // a whole drive
+  let stat = null;
+  try { stat = statSync(p); } catch {}
+  if (ROOT_SHAPE.test(p) && !stat?.isFile()) return true;
+  if (!stat?.isDirectory() || TEMP_PATH.test(p)) return false;
+  if (hasGit(p)) return true;
+  try {
+    let seen = 0;
+    for (const entry of readdirSync(p, { withFileTypes: true })) {
+      if (++seen > 500) break;
+      if (entry.isDirectory() && hasGit(`${p}/${entry.name}`)) return true;
+    }
+  } catch {}
+  return false;
+}
+
+function gitRead(dir, args, timeout = 5000) {
+  try {
+    return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout, maxBuffer: 1_000_000,
+      env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' } });
+  } catch { return null; }
+}
+
+// Commits on the branch that no other local branch and no remote-tracking ref holds.
+function localBranchAtRisk(dir, name) {
+  if (!dir || gitRead(dir, ['rev-parse', '--git-dir']) === null) return true;
+  const branch = name.replace(/^refs\/heads\//, '');
+  if (gitRead(dir, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]) === null) return false; // nothing to lose
+  const count = gitRead(dir, ['rev-list', '--count', `refs/heads/${branch}`, '--not', '--remotes', `--exclude=${branch}`, '--branches']); // --exclude takes the name without refs/heads/
+  return count === null || Number(count.trim()) !== 0;
+}
+
+// The remote branch's CURRENT tip (one live ls-remote) must be held locally and reachable from another
+// branch or remote-tracking ref. A branch already gone from the remote has nothing to lose.
+function remoteBranchAtRisk(dir, remote, name) {
+  if (!dir || !remote) return true;
+  const branch = name.replace(/^refs\/heads\//, '');
+  const listing = gitRead(dir, ['ls-remote', remote, `refs/heads/${branch}`], 20000);
+  if (listing === null) return true;
+  const sha = listing.split(/\r?\n/).map(l => l.split('\t')).find(([, ref]) => ref === `refs/heads/${branch}`)?.[0];
+  if (!sha) return false;
+  if (!/^[0-9a-f]{40}$/.test(sha) || gitRead(dir, ['cat-file', '-e', `${sha}^{commit}`]) === null) return true;
+  const count = gitRead(dir, ['rev-list', '--count', sha, '--not', `--exclude=${remote}/${branch}`, '--remotes', '--branches']);
+  return count === null || Number(count.trim()) !== 0;
+}
+
+// A checkout/restore over a folder, glob or the whole tree, when those paths have modified files.
+function pathspecDiscards(dir, specs) {
+  if (!dir) return true;
+  const wide = specs.some(s => /^(?:\.|\.\/|:\/|:\/\*|\*)$/.test(s) || /[*?[]/.test(s) || s.startsWith(':(') ||
+    (() => { try { return statSync(absolutePath(s, dir) ?? '').isDirectory(); } catch { return false; } })());
+  if (!wide) return false;
+  const status = gitRead(dir, ['status', '--porcelain', '--untracked-files=no', '--', ...specs]);
+  return status === null || status.trim() !== '';
+}
+
+const SHORT_FLAGS = f => /^-[A-Za-z]+$/.test(f);
+function gitDecision(args, cwd) {
+  let i = 0, dir = cwd;
+  while (i < args.length && args[i].startsWith('-')) {
+    const a = args[i];
+    if (a === '-C') { dir = absolutePath(args[i + 1] ?? '', dir); i += 2; continue; }
+    if (a.startsWith('-C') && a.length > 2) { dir = absolutePath(a.slice(2), dir); i++; continue; }
+    if (['-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--exec-path'].includes(a)) { i += 2; continue; }
+    i++;
+  }
+  const sub = args[i], rest = args.slice(i + 1);
+  const flags = rest.filter(a => a.startsWith('-')), plain = rest.filter(a => !a.startsWith('-'));
+  if (sub === 'worktree') {
+    if (rest[0] === 'move' || (rest[0] === 'remove' && rest.some(a => a === '--force' || (SHORT_FLAGS(a) && a.includes('f'))))) return WORKTREE_REASON;
+    return null;
+  }
+  if (sub === 'branch') {
+    const deleting = flags.some(f => f === '--delete' || (SHORT_FLAGS(f) && /[dD]/.test(f)));
+    if (!deleting || flags.some(f => f === '--remotes' || (SHORT_FLAGS(f) && f.includes('r')))) return null; // -r: tracking refs only
+    return plain.some(name => localBranchAtRisk(dir, name)) ? BRANCH_REASON : null;
+  }
+  if (sub === 'update-ref' && rest.includes('-d')) {
+    const ref = plain[0] ?? '';
+    return ref.startsWith('refs/heads/') && localBranchAtRisk(dir, ref) ? BRANCH_REASON : null;
+  }
+  if (sub === 'push') {
+    const deleting = flags.some(f => f === '--delete' || f === '-d');
+    const colon = plain.slice(1).filter(a => a.startsWith(':') && a.length > 1);
+    if (!deleting && !colon.length) return null;
+    const [remote, ...refs] = plain;
+    const branches = deleting ? refs : colon.map(a => a.slice(1));
+    if (!branches.length) return null;
+    return branches.some(b => remoteBranchAtRisk(dir, remote, b)) ? BRANCH_REASON : null;
+  }
+  if (sub === 'clean') {
+    if (!flags.some(f => f === '--force' || (SHORT_FLAGS(f) && f.includes('f')))) return null;
+    if (!dir) return DISCARD_REASON;
+    const dry = ['clean', '-n'];
+    for (let k = 0; k < rest.length; k++) {
+      const a = rest[k];
+      if (a === '-e' || a === '--exclude') { dry.push(a, rest[++k] ?? ''); continue; }
+      if (a.startsWith('--exclude=')) { dry.push(a); continue; }
+      if (SHORT_FLAGS(a)) { for (const letter of a.slice(1)) if ('dxX'.includes(letter)) dry.push(`-${letter}`); continue; }
+      if (a.startsWith('-')) continue;
+      dry.push(a);
+    }
+    const out = gitRead(dir, dry); // dry run: lists exactly what clean would remove
+    return out === null || out.trim() !== '' ? DISCARD_REASON : null;
+  }
+  if (sub === 'reset') {
+    if (!rest.includes('--hard')) return null;
+    if (!dir) return DISCARD_REASON;
+    const status = gitRead(dir, ['status', '--porcelain', '--untracked-files=no']);
+    return status === null || status.trim() !== '' ? DISCARD_REASON : null;
+  }
+  if (sub === 'checkout') {
+    const dash = rest.indexOf('--');
+    const specs = dash >= 0 ? rest.slice(dash + 1) : (plain.length && plain.every(a => a === '.' || a === ':/') ? plain : null);
+    return specs?.length && pathspecDiscards(dir, specs) ? DISCARD_REASON : null;
+  }
+  if (sub === 'restore') {
+    if (rest.some(a => a === '--staged' || a === '-S') && !rest.some(a => a === '--worktree' || a === '-W')) return null;
+    const specs = [];
+    for (let k = 0; k < rest.length; k++) {
+      const a = rest[k];
+      if (a === '-s' || a === '--source') { k++; continue; }
+      if (a.startsWith('-')) continue;
+      specs.push(a);
+    }
+    return specs.length && pathspecDiscards(dir, specs) ? DISCARD_REASON : null;
+  }
+  return null;
+}
