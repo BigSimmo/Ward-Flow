@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**935 rulings/items extracted, across 43 of 44 files.**
+**936 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 685 distinct IDs
+## ID index — 686 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -544,6 +544,7 @@ safe global key across 30 files.
 | `D-399` | `decisions.md`:3931 | D-399. Help How to lists each job once and tiles show a chevron (7 December 2026) |
 | `D-400` | `decisions.md`:3937 | D-400. The seam guard parses each file once and may take 120 seconds (7 December 2026) |
 | `D-401` | `decisions.md`:3943 | D-401. Phone button rows slide as one line with edge fades (7 December 2026) |
+| `D-425` | `decisions.md`:3949 | D-425. Back closes an open sheet before it leaves the page (7 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -852,7 +853,7 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-373 item(s):
+374 item(s):
 
 - `D-1` — line 402, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
 - `D-2` — line 406, heading: "D-2. Railway is disconnected"
@@ -1227,6 +1228,7 @@ safe global key across 30 files.
 - `D-399` — line 3931, heading: "D-399. Help How to lists each job once and tiles show a chevron (7 December 2026)"
 - `D-400` — line 3937, heading: "D-400. The seam guard parses each file once and may take 120 seconds (7 December 2026)"
 - `D-401` — line 3943, heading: "D-401. Phone button rows slide as one line with edge fades (7 December 2026)"
+- `D-425` — line 3949, heading: "D-425. Back closes an open sheet before it leaves the page (7 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
