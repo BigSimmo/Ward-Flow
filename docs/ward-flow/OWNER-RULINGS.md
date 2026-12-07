@@ -543,7 +543,7 @@ safe global key across 30 files.
 | `D-398` | `decisions.md`:3925 | D-398. Help landing built as mocked up, Reference chips slide, Mental Health Act Help wording approved (6 December 2026) |
 | `D-399` | `decisions.md`:3931 | D-399. Help How to lists each job once and tiles show a chevron (7 December 2026) |
 | `D-400` | `decisions.md`:3937 | D-400. The seam guard parses each file once and may take 120 seconds (7 December 2026) |
-| `D-401` | `decisions.md`:3944 | D-401. Phone button rows slide as one line with edge fades (7 December 2026) |
+| `D-401` | `decisions.md`:3943 | D-401. Phone button rows slide as one line with edge fades (7 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1226,7 +1226,7 @@ safe global key across 30 files.
 - `D-398` — line 3925, heading: "D-398. Help landing built as mocked up, Reference chips slide, Mental Health Act Help wording approved (6 December 2026)"
 - `D-399` — line 3931, heading: "D-399. Help How to lists each job once and tiles show a chevron (7 December 2026)"
 - `D-400` — line 3937, heading: "D-400. The seam guard parses each file once and may take 120 seconds (7 December 2026)"
-- `D-401` — line 3944, heading: "D-401. Phone button rows slide as one line with edge fades (7 December 2026)"
+- `D-401` — line 3943, heading: "D-401. Phone button rows slide as one line with edge fades (7 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
