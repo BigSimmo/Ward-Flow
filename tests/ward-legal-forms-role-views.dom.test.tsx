@@ -92,7 +92,7 @@ describe("Legal forms redesign, coordinator desk", () => {
 });
 
 describe("Legal forms redesign, nurse in charge (ward desk)", () => {
-  it("drops the hero's Next to end card and the greyed Record a form while nobody is admitted on a form", () => {
+  it("drops the hero's Next to end card while nobody is admitted on a form, and still offers Record a form for the ward's stays with no form (D-430)", () => {
     expect(noDeadline.length).toBeGreaterThan(0);
     const ward = allUnits()[0]!;
     act(() => {
@@ -104,7 +104,8 @@ describe("Legal forms redesign, nurse in charge (ward desk)", () => {
     expect(screen.queryByText(/^Next to end/)).toBeNull();
     // The title names the ward's own place.
     expect(screen.getByTestId("ward-legal-figure-on")).toHaveTextContent(new RegExp(`^\\d+ on moves to ${ward.name}$`));
-    expect(screen.queryByRole("button", { name: "Record a form" })).toBeNull();
+    // D-430: the ward's own patients with no journey can have their first form recorded.
+    expect(screen.getByRole("button", { name: "Record a form" })).toBeEnabled();
     const admitted = screen.getByTestId("ward-legal-forms-admitted");
     expect(admitted).toHaveTextContent("Admitted on a form");
     expect(admitted).toHaveTextContent(

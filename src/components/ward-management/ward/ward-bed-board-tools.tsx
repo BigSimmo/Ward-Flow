@@ -35,6 +35,7 @@ export function WardBedBoardTool({
   tools,
   linkedReason,
   askingWhy,
+  holdUp,
 }: {
   which: Which;
   unit: Unit;
@@ -44,6 +45,8 @@ export function WardBedBoardTool({
   linkedReason?: DelayedDischargeReason | null;
   /** The picker is asking for the reason right now, so the read-only line does not say to record it first. */
   askingWhy?: boolean;
+  /** MOCK-UP CARE-1: the recorded hold-up word, named when it is not on the delay list. */
+  holdUp?: string;
 }) {
   const { admissions, dayZero, leaveBeds, resolvePatientIdentity } = useWardFlowSelect(
     "admissions",
@@ -108,6 +111,7 @@ export function WardBedBoardTool({
         nameFor={nameFor}
         linkedReason={linkedReason}
         askingWhy={askingWhy}
+        holdUp={holdUp}
       />
     </div>
   );

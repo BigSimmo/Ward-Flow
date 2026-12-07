@@ -6,6 +6,8 @@ import { useWardRaise } from "../ward-flow-raise";
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { stayPickerLabel } from "./stay-stand-in";
+import { isStayStandIn, stayStandInMovements } from "@/components/ward-management/ward-stay-form-movement";
 import { useLegalFormsCopy } from "./use-legal-forms-copy";
 import { BookOpen, ClipboardCopy, ClipboardList, Copy, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
@@ -261,8 +263,15 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const openMovements = movements.filter(isOpen);
   // WT-03 (Josh, 26 Oct 2026): a person admitted on a form stays here, and the ward records the next one.
   const admitted = admittedOnAForm(movements, admissions);
+  // CARE-3: a person on a ward with no journey is listed through their stay's stand-in Movement; the
+  // first form saved for it makes that Movement real (`ward-stay-form-movement.ts`).
+  const stayStandIns = stayStandInMovements({ admissions, movements, patients, referrals, units });
   const recordable =
-    routeRole === "ed" ? openMovements : routeRole === "ward" ? admitted : [...openMovements, ...admitted];
+    routeRole === "ed"
+      ? openMovements
+      : routeRole === "ward"
+        ? [...admitted, ...stayStandIns]
+        : [...openMovements, ...admitted, ...stayStandIns];
   const withDeadline = legalFormGroupRows(movements, now, "with-deadline");
   // "Time not written" is never folded (audit A3-6, 13 Oct 2026) and keeps the longest wait in ED
   // first (`legalFormGroupRows`). Owner, 20 Oct 2026: nothing here works out an Act period, so no
@@ -389,7 +398,10 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const writtenGate = gate("RECORD_LEGAL_FORM_WRITTEN", "record-a-form");
   // WT-03: a ward records only for a person admitted to its bed, never on an open journey.
   const recordGate = routeRole === "ward" ? { allowed: false, reason: WARD_RECORDS_ADMITTED } : writtenGate;
-  const sheetReason = routeRole === "ward" && admitted.length === 0 ? WARD_RECORDS_ADMITTED : writtenGate.reason;
+  const sheetReason =
+    routeRole === "ward" && admitted.length === 0 && stayStandIns.length === 0
+      ? WARD_RECORDS_ADMITTED
+      : writtenGate.reason;
   const extendGate = gate("RECORD_LEGAL_FORM_EXPIRY");
   const receivedTextOf = (movementId: string) => (receivedDraft?.id === movementId ? receivedDraft.text : "");
   const markReceived = (movement: Movement, receivedAt?: Instant) => {
@@ -428,7 +440,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   }));
   // Ward role: with nobody admitted on a form the ward cannot record here. The Admitted on a form
   // group says so, so the greyed Record a form is left out rather than repeated.
-  const recordOffered = !(routeRole === "ward" && admitted.length === 0);
+  const recordOffered = !(routeRole === "ward" && admitted.length === 0 && stayStandIns.length === 0);
   // Ward role: the ward's own place, named in the title.
   const ownUnitIds = access.scope.kind === "ward" ? access.scope.unitIds : [];
   const ownWardName = units.find((unit) => ownUnitIds.includes(unit.id))?.name;
@@ -1355,7 +1367,11 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
           draft={recordDraft}
           onDraft={setRecordDraft}
           openMovements={recordable}
-          labelOf={(movement) => movementPickerLabel(nameOf(movement), umrnOf(movement), movement)}
+          labelOf={(movement) =>
+            isStayStandIn(movement.id)
+              ? stayPickerLabel(nameOf(movement), umrnOf(movement), movement, admissions, units)
+              : movementPickerLabel(nameOf(movement), umrnOf(movement), movement)
+          }
           now={now}
           recordUnavailable={sheetReason}
           targetMovement={recordOnOpen ? initialMovementId : undefined}

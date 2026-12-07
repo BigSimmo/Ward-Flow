@@ -31,6 +31,7 @@ import {
 } from "@/components/ward-management/alerts/ward-broadcast-model";
 import { directiveDesks, wardsInBroadcastScope } from "@/components/ward-management/alerts/global-alert-view";
 import { admittedStayForArrival } from "@/components/ward-management/ward-admissions";
+import { stayStandInById } from "@/components/ward-management/ward-stay-form-movement";
 import { communityTeamKey } from "@/components/ward-management/ward-access-scope";
 import { movementSourceAdmission, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -357,7 +358,10 @@ export const PLACE_RULES: readonly PlaceRule[] = [
     ],
     check: ({ access, command, places, state }) => {
       if (access.role !== "ward") return null;
-      const movement = state.movements.find((candidate) => candidate.id === command.movementId);
+      // CARE-3: a stay with no journey is named by its stand-in until its first form is saved.
+      const movement =
+        state.movements.find((candidate) => candidate.id === command.movementId) ??
+        (typeof command.movementId === "string" ? stayStandInById(state, command.movementId) : undefined);
       const stay = movement ? admittedStayForArrival(movement, state.admissions) : undefined;
       return !stay || !unitInScope(access.scope, stay.unitId, places) ? OUTSIDE_PLACE : null;
     },

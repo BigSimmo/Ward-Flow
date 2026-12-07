@@ -304,7 +304,14 @@
   }
   .titleGroup .place {
     min-width: 0;
-    max-width: 13rem;
+    /* MOCK-UP LOOK-2: a long ward name takes two lines at tablet width instead of an ellipsis. */
+    display: -webkit-box;
+    max-width: 14rem;
+    font-size: var(--wf-fs-16);
+    line-height: 19px;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .bar .primaryPrefix,

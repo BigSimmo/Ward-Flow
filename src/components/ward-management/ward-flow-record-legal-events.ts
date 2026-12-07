@@ -26,6 +26,7 @@ import {
 } from "./ward-model-vocabulary";
 import { ED_PRESENTATION_CHOICES, isEdPresentation } from "./ed/ed-presentation";
 import { legalFormTimeOrderProblem } from "./ward-legal-form-time-order";
+import { stayStandInById, withStayFormMovement } from "./ward-stay-form-movement";
 import { AFTER_3E_REFUSAL, isAfter3EReason, refusedAfter3E } from "./ward-legal-after-3e";
 
 type RecordedLegalEvent = Extract<
@@ -305,6 +306,14 @@ export function reduceRecordedLegalEvent(
 
     case "RECORD_LEGAL_FORM_CODE":
     case "RECORD_LEGAL_FORM_WRITTEN": {
+      // CARE-3: a form for a person already on a ward with no journey first makes the stay's Movement,
+      // then records the form on it here; a refusal keeps neither (`ward-stay-form-movement.ts`).
+      const standIn = findMovement(state, event.movementId) ? undefined : stayStandInById(state, event.movementId);
+      if (standIn) {
+        return withStayFormMovement(state, standIn, (withStay) =>
+          reduceRecordedLegalEvent(withStay, event, decision, helpers),
+        );
+      }
       // Q124 (Josh, 1 Nov 2026): the form-only record carries no written time. The time stays blank
       // until typed on the Forms page; it is never defaulted to now (Q120).
       const writtenAt = event.type === "RECORD_LEGAL_FORM_WRITTEN" ? event.writtenAt : undefined;

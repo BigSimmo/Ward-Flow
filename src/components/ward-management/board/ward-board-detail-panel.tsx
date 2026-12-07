@@ -43,7 +43,7 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import { PersonEntry } from "./ward-board-person-entry";
 import { WardDiagnosisControl } from "./ward-board-ward-diagnosis";
 import { ClinicallyReadyControl } from "./ward-board-clinically-ready";
-import { whyNotLeavingAnswer, whyNotLeavingDelayReason } from "@/components/ward-management/ward-why-not-leaving";
+import { readyLinkedReason, whyNotLeavingAnswer } from "@/components/ward-management/ward-why-not-leaving";
 import Link from "next/link";
 import { WardStepDownRequest } from "@/components/ward-management/referrals/step-down-request";
 import dynamic from "next/dynamic";
@@ -627,7 +627,8 @@ export function WardBoardDetailPanel({
                       raise={raise}
                       dispatchAndReport={dispatchAndReport}
                       nameFor={nameFor}
-                      linkedReason={whyNotLeavingDelayReason(whyStored)}
+                      linkedReason={readyLinkedReason(whyStored)}
+                      holdUp={whyAnswer[0]}
                     />
                   )}
                 </section>

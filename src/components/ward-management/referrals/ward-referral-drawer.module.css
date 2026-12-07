@@ -2255,6 +2255,26 @@ details.refCard > summary {
   border-top: 1px solid var(--wf-line);
 }
 
+/* MOCK-UP FLOW-7: decline reasons on their own labelled row, chips wrapping across the card. */
+.inboxDecline {
+  display: grid;
+  flex: 1 1 100%;
+  justify-items: start;
+  gap: var(--wf-s-2);
+}
+
+/* The kit's button-with-reason lines up with the chips' left edge here. */
+.inboxDecline > span {
+  align-items: flex-start;
+}
+
+.inboxDeclineLabel {
+  margin: 0;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+  font-weight: 600;
+}
+
 .inboxPane .flowField {
   grid-auto-flow: column;
   align-items: center;

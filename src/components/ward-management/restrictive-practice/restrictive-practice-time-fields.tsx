@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Checkbox, DateField, Field } from "@/components/wf";
 import {
+  dayOf,
   formatClock24,
+  formatInstantWithDay,
   MINUTES_PER_DAY,
   minuteOfDayFromClockText,
   pastInstantFromClockText,
@@ -50,9 +52,15 @@ export function useRestrictivePracticeTime(now: Instant, after?: Instant, allowL
           ? "The time cannot be later than now"
           : typedTimeRefusal(at, now, after, allowLateEntry ? { reason } : undefined);
 
+  // MOCK-UP CARE-11: a clock-only time later than now reads as yesterday; the form says so.
+  const rolledBackNote =
+    !dateEntered && at !== undefined && !refusal && dayOf(at) < dayOf(now)
+      ? `Records as ${formatInstantWithDay(at, now)}`
+      : undefined;
   return {
     at,
     refusal,
+    rolledBackNote,
     text,
     setText(value: string) {
       setClockText(value);
@@ -89,6 +97,11 @@ export function RestrictivePracticeDateFields({
   if (!time.allowLateEntry) return null;
   return (
     <>
+      {time.rolledBackNote ? (
+        <p role="status" data-testid="ward-rp-rolled-back">
+          <strong>{time.rolledBackNote}.</strong> Add a date if that is wrong.
+        </p>
+      ) : null}
       <Field label={`${label} date (optional)`}>
         <DateField
           value={time.date}

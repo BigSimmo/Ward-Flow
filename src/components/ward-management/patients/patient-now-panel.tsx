@@ -234,7 +234,18 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
   const movements = useOptionalWardFlowSelect("movements")?.movements;
   const stayMovement =
     stay?.movementId != null ? movements?.find((movement) => movement.id === stay.movementId) : undefined;
+  // CARE-3: a stay with a Movement by either link (seeded stays carry only `movement.admissionId`).
+  const stayHasMovement =
+    stay !== undefined &&
+    (stay.movementId != null || Boolean(movements?.some((movement) => movement.admissionId === stay.id)));
   // D-332 item 12: on leave (not absent), the same row offers only "Change return time".
+  // CARE-3: an occupied stay with no journey at all and no form gets the card, to record the first one.
+  const wardStayNoForm =
+    mode === "ward" &&
+    stay !== undefined &&
+    !(liveMovement && movementInForce) &&
+    !stayHasMovement &&
+    resolved.legalNow.form === undefined;
   const onLeaveNow = mode === "leave" && stayLeaveBed !== undefined && !stayLeaveBed.absentWithoutLeave;
   const wardChangeRow =
     (mode === "ward" || onLeaveNow) && wardChangeOpen ? (
@@ -314,9 +325,11 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
       // Josh's approved list (3 Nov 2026): on the ward, Legal now lives in the top band and the Forms
       // tab, so the ward patient's Now tab does not repeat it.
       legal={
-        mode !== "ward" && (mode !== "idle" || isPhone) ? (
+        // CARE-3: a ward patient with no journey and no form still gets the card, to record one.
+        (mode !== "ward" || wardStayNoForm) && (mode !== "idle" || isPhone) ? (
           <PatientLegalNowCard
             movement={movementInForce ? liveMovement : undefined}
+            stayId={wardStayNoForm && stay ? stay.id : undefined}
             patient={livePatient}
             legalNow={resolved.legalNow}
             onAllForms={() => openTab("documents")}

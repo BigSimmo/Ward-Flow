@@ -50,6 +50,7 @@ import { CLINICAL_VALUES } from "./ward-clinical-values";
 import { MINUTES_PER_DAY } from "./ward-clock";
 import { isBreakGlassReviewId } from "./ward-break-glass-review-id";
 import { stepUndoFor } from "./ward-undo";
+import { isStayStandIn, stayAdmissionId } from "./ward-stay-form-movement";
 
 type Context = {
   readonly state: WardFlowState;
@@ -743,7 +744,15 @@ function collectCommandRecordReferences(
 
 /** The record targets used by both command scope checks and shared-save conflicts. */
 export function commandRecordReferences(command: Record<string, unknown>): CommandRecordReference[] {
-  const references = collectCommandRecordReferences(command);
+  const references = collectCommandRecordReferences(command).map((reference) =>
+    // CARE-3: a form for a stay with no journey names the stay's Movement before the save makes it,
+    // so the stay itself is the record checked (`ward-stay-form-movement.ts`).
+    (command.type === "RECORD_LEGAL_FORM_WRITTEN" || command.type === "RECORD_LEGAL_FORM_CODE") &&
+    reference.collection === "movements" &&
+    isStayStandIn(reference.id)
+      ? { collection: "admissions" as const, id: stayAdmissionId(reference.id) }
+      : reference,
+  );
   if (
     (command.type === "RECORD_BED_MEETING_ACTION" ||
       command.type === "COMPLETE_BED_MEETING_ACTION" ||

@@ -56,6 +56,7 @@ export function ClinicallyReadyControl({
   linkedReason,
   reasonLink,
   askingWhy,
+  holdUp,
 }: {
   occupant: Occupant;
   arrivedAt: Instant | null;
@@ -74,6 +75,8 @@ export function ClinicallyReadyControl({
   reasonLink?: ReactNode;
   /** The reason is being asked for beside this form, so the "record why first" line stays out. */
   askingWhy?: boolean;
+  /** MOCK-UP CARE-1 (D-394 item 6): the hold-up recorded above when it is not a delay reason. */
+  holdUp?: string;
 }) {
   const recorded = occupant.clinicallyReady;
   const recordedDay = recorded ? perthIsoDay(calendarDateOf(recorded.since, dayZero)) : "";
@@ -172,6 +175,11 @@ export function ClinicallyReadyControl({
       ) : (
         <div>
           <span className={styles.readyReasonLabel}>Why not gone</span>
+          {holdUp ? (
+            <p className={styles.personLine} data-testid="ward-board-ready-reason-ask">
+              {holdUp} is not a delay reason. Choose the one that applies.
+            </p>
+          ) : null}
           <ChoiceChips
             label="Why not gone"
             items={REASON_CHOICES}

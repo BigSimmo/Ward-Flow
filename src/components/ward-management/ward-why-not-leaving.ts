@@ -139,6 +139,17 @@ export function whyNotLeavingDelayReason(stored: WhyNotLeavingStored): DelayedDi
   return null;
 }
 
+/**
+ * CARE-1 (D-394 item 6): the ready form's reason. A delay-list answer is shown read-only;
+ * an answer that is not on the list (undefined) lets the form ask which delay reason applies;
+ * no answer yet (null) keeps "Record why they are not leaving first".
+ */
+export function readyLinkedReason(stored: WhyNotLeavingStored): DelayedDischargeReason | null | undefined {
+  const reason = whyNotLeavingDelayReason(stored);
+  if (reason) return reason;
+  return whyNotLeavingAnswer(stored).length > 0 ? undefined : null;
+}
+
 export type WhyNotLeavingWrites = {
   /** Absent: leave the long-stay reason as it is. */
   barrier?: DischargeBarrier | null;

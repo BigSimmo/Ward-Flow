@@ -504,7 +504,8 @@ export function StageRow({
       </span>
       <span className={flow.wait}>
         {waitedMinutes === undefined ? (
-          <span>{ED_ARRIVAL_NOT_RECORDED}</span>
+          // MOCK-UP FLOW-6: the words wrap inside the Waited column instead of running into Legal.
+          <span className={flow.waitNone}>{ED_ARRIVAL_NOT_RECORDED}</span>
         ) : (
           <Timer
             at={movement.openedAt * MS_PER_MINUTE}

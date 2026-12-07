@@ -51,7 +51,12 @@ export function legalStatusesDiffer(
   movement: Pick<Movement, "legalStatus"> | undefined,
   patient: Pick<Patient, "legalStatus"> | undefined,
 ): boolean {
-  return movement !== undefined && patient !== undefined && movement.legalStatus !== patient.legalStatus;
+  if (movement === undefined || patient === undefined) return false;
+  // CARE-3: a stay's Movement made to hold a form says "Not recorded" when nothing is; that is the
+  // same as a patient record with no status, not a difference.
+  const notRecorded = (status: string | undefined) => classifyLegalStatus(status) === "not_recorded";
+  if (notRecorded(movement.legalStatus) && notRecorded(patient.legalStatus)) return false;
+  return movement.legalStatus !== patient.legalStatus;
 }
 
 /**
