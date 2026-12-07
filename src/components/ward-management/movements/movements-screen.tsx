@@ -4,6 +4,11 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 
 import { workingDayOf } from "@/components/ward-management/ward-clock";
+import {
+  acceptedNotPulled,
+  acceptedNotPulledNote,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { SEVERE_CAUSES, delayGroups, type DelayCause } from "@/components/ward-management/delays/delays-derivations";
 import {
@@ -42,6 +47,7 @@ import { WardServiceScopeBar } from "@/components/ward-management/shell/ward-ser
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import {
   movementBelongsToService,
+  referralBelongsToService,
   noRecordedServiceMovementCount,
   urgentMovementsOutsideService,
 } from "@/components/ward-management/ward-service-scope";
@@ -762,13 +768,22 @@ export function MovementsScreen() {
             : "Longest wait first";
   // The worklist head's meta: what the list holds now. The All tab also lists closed movements, so it
   // gives both figures (audit, 17 Nov 2026); a stage filter names its open movements only.
-  const worklistOpenCount = worklistMovements.filter(isOpen).length;
+  // FLOW-1: a ward's accepted referral with no bed pulled yet has no movement, but Home lists it, so
+  // the open counts include it, in the same service scope as the rows above.
+  const acceptedNotPulledItems = acceptedNotPulled(acceptedReferralsAwaitingPull(referrals, units, movements));
+  const acceptedNotPulledAll = acceptedNotPulledItems.length;
+  const acceptedNotPulledCount = acceptedNotPulledItems.filter(
+    (item) => service === null || referralBelongsToService(item.referral, service, units),
+  ).length;
+  const worklistOpenCount = worklistMovements.filter(isOpen).length + acceptedNotPulledCount;
   const worklistHeadMeta =
     boardTab === "resolved"
       ? `${worklistClosedToday.length} resolved today`
       : stageFilter !== null
         ? `${stageMovements.length} open at this stage`
-        : undefined;
+        : acceptedNotPulledCount > 0
+          ? acceptedNotPulledNote(acceptedNotPulledCount)
+          : undefined;
   const renderRow = (movement: Movement) => (
     <StageRow
       key={movement.id}
@@ -1015,7 +1030,7 @@ export function MovementsScreen() {
                   items={[
                     {
                       id: "open",
-                      value: openMovements.length,
+                      value: openMovements.length + acceptedNotPulledAll,
                       label: "Open movements",
                       testId: "movements-day-metric",
                     },

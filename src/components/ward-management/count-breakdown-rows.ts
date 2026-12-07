@@ -106,3 +106,13 @@ export function waitingTransitFacts(counts: { waiting: number; inTransit: number
     { id: "in-transit", label: "In transit", value: counts.inTransit },
   ];
 }
+
+/**
+ * FLOW-1: a figure that counts accepted, bed-not-pulled patients (no movement yet) lists one fewer
+ * row than its number; this fact line says how many, so the rows and the figure still add up.
+ */
+export function acceptedNotPulledFacts(count: number): BreakdownFact[] {
+  return count > 0
+    ? [{ id: "accepted-not-pulled", label: "Accepted, bed not pulled (pull from Home)", value: count }]
+    : [];
+}

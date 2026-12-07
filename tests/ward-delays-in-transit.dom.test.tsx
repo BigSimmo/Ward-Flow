@@ -13,6 +13,7 @@ vi.mock("next/link", () => ({
 import { DelaysScreen } from "@/components/ward-management/delays/delays-screen";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { acceptedWaitingInEd } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -45,7 +46,10 @@ describe("Waiting names the people in transit beside its waiting count", () => {
     expect(notWaitingParts(split)).toEqual(["1 in transit"]);
     // Page tops (9 Nov 2026): the title is "ED waits right now"; the figures carry the counts.
     const stats = within(hero).getByRole("group", { name: "Filter by the headline counts" });
-    expect(within(stats).getByTestId("delays-stat-waiting")).toHaveTextContent(`${split.waiting} in ED`);
+    // FLOW-1 (D-420): Waiting's figure adds people accepted in an ED with no bed pulled yet.
+    const seed = seedWardFlowState();
+    const accepted = acceptedWaitingInEd(seed.referrals, seed.units, movements, null);
+    expect(within(stats).getByTestId("delays-stat-waiting")).toHaveTextContent(`${split.waiting + accepted} in ED`);
     expect(stats).toHaveTextContent("1 in transit");
     expect(within(stats).getByTestId("delays-stat-over8")).toBeInTheDocument();
 
@@ -102,7 +106,11 @@ describe("Waiting names the people in transit beside its waiting count", () => {
       </WardFlowProvider>,
     );
     const hero = screen.getByTestId("delays-hero");
-    expect(within(hero).getByTestId("delays-stat-waiting")).toHaveTextContent(`${waitingSplit(waiting).waiting} in ED`);
+    const seed = seedWardFlowState();
+    const accepted = acceptedWaitingInEd(seed.referrals, seed.units, waiting, null);
+    expect(within(hero).getByTestId("delays-stat-waiting")).toHaveTextContent(
+      `${waitingSplit(waiting).waiting + accepted} in ED`,
+    );
     expect(screen.queryByText(/in transit/u)).toBeNull();
     expect(screen.queryByTestId("delays-band-transit")).toBeNull();
     for (const band of screen.getAllByTestId(/^delays-band-/u)) {

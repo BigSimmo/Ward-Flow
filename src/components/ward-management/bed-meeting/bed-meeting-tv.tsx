@@ -1243,6 +1243,8 @@ export function BedMeetingTvScreen({
       now: shownNow,
       nameOf,
       namedHolds: [...movements, ...referrals],
+      // FLOW-1: so people accepted with no bed pulled count as waiting in their ED, as on Home.
+      referrals,
     };
     const records = { movements, referrals, patients, plannedAdmissions, dayZero };
     if (ward !== undefined) {

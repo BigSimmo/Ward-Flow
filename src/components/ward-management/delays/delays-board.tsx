@@ -40,6 +40,7 @@ import { useServiceScope } from "@/components/ward-management/shell/ward-service
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
+import { referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 import { bandIncludes, originCode, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
 import { FormalName, ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
@@ -97,6 +98,7 @@ import {
 import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
 import { filtersFromSearch, filtersKey, filtersKeyOf, filtersToParams } from "./delays-url-state";
 import { DelaysBoardGraphs } from "./delays-board-graphs";
+import { acceptedNotPulledNote, acceptedWaitingInEd } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import { WAITING_VIEWS } from "./waiting-href";
 import { inWaitingView, queuedReferralCount } from "./waiting-views";
@@ -408,12 +410,19 @@ export function DelaysBoard({
   // menu badge's figure too), then name whoever else is on this list ("8 in transit"), so they add
   // up to the list's own count.
   const split = useMemo(() => waitingSplit(rows.map((row) => row.movement)), [rows]);
+  // FLOW-1: people in an ED accepted into a ward, bed not pulled, are waiting too (no movement yet).
+  const scope = useServiceScope();
+  const acceptedWaiting = acceptedWaitingInEd(
+    allReferrals,
+    units,
+    allMovements,
+    scope === null ? null : (referral) => referralBelongsToService(referral, scope, units),
+  );
   // Decision 1: the colour key shows only when a row carries a typed legal time for it to explain.
   const urgentMinutes = thresholds.urgentMinutes;
   // B4 (Josh, 19 Oct 2026): the 1 hour chip names its noun, beside the 3 hour Form due view.
   const dueSoonLabel = `Form ends within ${windowText(urgentMinutes)}`;
   // Referrals in the Referrals decision queue are not movements yet, so the list only counts them.
-  const scope = useServiceScope();
   const queuedReferrals = useMemo(() => queuedReferralCount(allReferrals, scope, units), [allReferrals, scope, units]);
   const referralsLine = (
     <p className={`${styles.footNote} ${waitingKeys.referralsLine}`} data-testid="delays-referrals-line">
@@ -421,6 +430,7 @@ export function DelaysBoard({
       {queuedReferrals === 0
         ? `No referrals awaiting ${wardDesk ? "your ward's" : "a"} decision.`
         : `${queuedReferrals} ${queuedReferrals === 1 ? "referral" : "referrals"} awaiting ${wardDesk ? "your ward's" : "a"} decision, not yet on this list.`}{" "}
+      {acceptedWaiting > 0 ? `${acceptedNotPulledNote(acceptedWaiting)} ` : null}
       <Link href="/bedchart/referrals" className={styles.lnk}>
         {wardDesk ? "Open Referrals to answer" : "Open Referrals"}
       </Link>
@@ -1151,7 +1161,12 @@ export function DelaysBoard({
             <HeroFigures
               label="Filter by the headline counts"
               items={[
-                { id: "waiting", value: split.waiting, label: "in ED", testId: "delays-stat-waiting" },
+                {
+                  id: "waiting",
+                  value: split.waiting + acceptedWaiting,
+                  label: "in ED",
+                  testId: "delays-stat-waiting",
+                },
                 ...notWaitingParts(split).map((part) => {
                   const space = part.indexOf(" ");
                   return { id: part, value: part.slice(0, space), label: part.slice(space + 1) };
