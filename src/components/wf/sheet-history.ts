@@ -192,14 +192,22 @@ function onPopState(event: PopStateEvent): void {
     if (live.includes(token)) window.history.forward();
     return;
   }
+  const gone: SheetEntry[] = [];
+  for (let index = stack.length - 1; index >= 0; index -= 1) {
+    if (live.includes(stack[index].token)) continue;
+    gone.push(stack[index]);
+    stack.splice(index, 1);
+  }
+  if (gone.length === 0) return;
   // After this event's other listeners: an unsaved-changes guard may undo this step to keep a form, and
   // an owner that closes on Back (the bar) is then not asked twice.
   window.setTimeout(() => {
-    if (approval?.cancelled?.()) return;
-    for (let index = stack.length - 1; index >= 0; index -= 1) {
-      const entry = stack[index];
-      if (live.includes(entry.token)) continue;
-      stack.splice(index, 1);
+    if (approval?.cancelled?.()) {
+      // The guard steps back to the sheet's entry, so the sheets stay open and keep their Back.
+      for (const entry of gone.reverse()) if (entry.isOpen() && !stack.includes(entry)) stack.push(entry);
+      return;
+    }
+    for (const entry of gone) {
       if (!entry.isOpen()) continue;
       entry.close();
       // A close that asks first ("Discard?") and is kept open keeps its Back, too. Checked once the
