@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { leaveSpanOf } from "@/components/ward-management/ward-model-leave";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -863,7 +864,10 @@ function statusFor(
           icon: DoorOpen,
           label: "Leave",
           owner: "Ward",
-          value: bed.kind === "medical_trip" ? "Medical trip" : "Off ward leave",
+          // MOCK-UP CARE-5: an overnight leave says so, as recorded.
+          value:
+            (bed.kind === "medical_trip" ? "Medical trip" : "Off ward leave") +
+            (leaveSpanOf(bed) === "overnight" ? " · Overnight" : ""),
           sub: "Bed held while away",
           time: `Left ${clockOn(bed.confirmedAt, now)}`,
         },

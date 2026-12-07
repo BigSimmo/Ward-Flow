@@ -22,6 +22,7 @@ import { formTimeLeft } from "@/components/ward-management/legal-forms/legal-for
 import { clockOn } from "./patient-now-records";
 import { patientLegalNow, type PatientLegalNow } from "./patient-now-adapter";
 import styles from "./patient-now-cards.module.css";
+import { stayRecordFormHref } from "../legal-forms/stay-stand-in";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -140,7 +141,10 @@ export function PatientLegalNowCard({
   now,
   absent = false,
   legalNow,
+  stayId,
 }: {
+  /** MOCK-UP CARE-3: the current stay's id, when the person has no journey to hold a form. */
+  stayId?: string;
   movement?: Movement;
   patient?: Patient;
   /** The page's one legal reading, the same value the top band reads (D-186 Q7). */
@@ -157,6 +161,9 @@ export function PatientLegalNowCard({
   // Access audit (31 Oct 2026): a desk that cannot open Legal forms (the site bed manager) gets no link.
   const canOpenHref = useCanOpenHref();
   const canRecordForm = movement !== undefined && canOpenHref(recordFormHref(movement.id));
+  // MOCK-UP CARE-3: an inpatient with no journey and no form offers the same row, on a stand-in id.
+  const stayHref = stayId !== undefined ? stayRecordFormHref(stayId) : undefined;
+  const canRecordStayForm = stayHref !== undefined && canOpenHref(stayHref);
   // The page passes its one legal reading; a card drawn on its own reads its props by the same rule.
   const legal = legalNow ?? patientLegalNow({ liveMovement: movement, patient });
   // The movement whose forms are listed: the one passed as in force, else the band's own source
@@ -232,7 +239,8 @@ export function PatientLegalNowCard({
   const statusNote = "As recorded";
   // With a stay or placement current, the band names the status, so the card says only that no form
   // is on record. With nothing current, the band reads "No order in force" and the card agrees.
-  const showNoForm = rows.length === 0 && !movement && !(absent && onOrder);
+  const stayNoForm = stayId !== undefined && !movement && rows.length === 0 && !(absent && onOrder);
+  const showNoForm = rows.length === 0 && !movement && !(absent && onOrder) && !stayNoForm;
   const noFormTitle = current ? "No form recorded" : "No form in force";
   const isPhone = useIsPhone();
   if (isPhone)
@@ -307,6 +315,19 @@ export function PatientLegalNowCard({
               ) : null}
             </li>
           ) : null}
+          {stayNoForm ? (
+            <li className={styles.phItem}>
+              <StatusGlyph tone="neutral" size={10} />
+              <span className={styles.phItemText}>
+                <strong>No form recorded</strong>
+              </span>
+              {canRecordStayForm && stayHref ? (
+                <Link className={styles.phLink} href={stayHref}>
+                  Record a form
+                </Link>
+              ) : null}
+            </li>
+          ) : null}
         </ul>
       </section>
     );
@@ -362,6 +383,19 @@ export function PatientLegalNowCard({
             </span>
             {isOpen(movement) && canRecordForm ? (
               <Link className={buttonClass({ size: "sm", variant: "ghost" })} href={recordFormHref(movement.id)}>
+                Record a form
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+        {stayNoForm ? (
+          <div className={styles.item}>
+            <StatusGlyph tone="neutral" size={10} />
+            <span className={styles.itemText}>
+              <strong>No form recorded</strong>
+            </span>
+            {canRecordStayForm && stayHref ? (
+              <Link className={buttonClass({ size: "sm", variant: "ghost" })} href={stayHref}>
                 Record a form
               </Link>
             ) : null}

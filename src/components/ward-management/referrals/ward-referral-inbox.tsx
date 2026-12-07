@@ -260,41 +260,47 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
             >
               Waiting list
             </Button>
-            <ChipGroup label="Decline reason" className={styles.flowField}>
-              {REFERRAL_DECLINE_REASONS.map((reason) => (
-                <FilterChip
-                  key={reason}
-                  pressed={reasons[entry.id] === reason}
-                  onPressedChange={(on) => setReasons((current) => ({ ...current, [entry.id]: on ? reason : "" }))}
-                >
-                  {DECLINE_REASON_LABELS[reason]}
-                </FilterChip>
-              ))}
-            </ChipGroup>
-            {(() => {
-              const declineRefusal = roleRefusal ?? (!reasons[entry.id] ? "Choose a decline reason" : undefined);
-              return (
-                <Button
-                  variant="sec"
-                  size="sm"
-                  disabledReason={declineRefusal}
-                  aria-disabled={save.pending ? "true" : undefined}
-                  onClick={() => {
-                    const reason = reasons[entry.id];
-                    if (!reason || save.pending) return;
-                    // F-109 (A14-18): this ward declined; the referral's other destinations may still be waiting.
-                    answer(entry.id, `${unitName} declined`, {
-                      type: "DECLINE_REFERRAL",
-                      ...decisionBase,
-                      referralId: entry.id,
-                      reason,
-                    });
-                  }}
-                >
-                  Decline referral
-                </Button>
-              );
-            })()}
+            {/* MOCK-UP FLOW-7: the decline reasons get their own labelled row under the answers. */}
+            <div className={styles.inboxDecline}>
+              <p id={`decline-label-${entry.id}`} className={styles.inboxDeclineLabel}>
+                Decline reason
+              </p>
+              <ChipGroup label="Decline reason" labelledBy={`decline-label-${entry.id}`}>
+                {REFERRAL_DECLINE_REASONS.map((reason) => (
+                  <FilterChip
+                    key={reason}
+                    pressed={reasons[entry.id] === reason}
+                    onPressedChange={(on) => setReasons((current) => ({ ...current, [entry.id]: on ? reason : "" }))}
+                  >
+                    {DECLINE_REASON_LABELS[reason]}
+                  </FilterChip>
+                ))}
+              </ChipGroup>
+              {(() => {
+                const declineRefusal = roleRefusal ?? (!reasons[entry.id] ? "Choose a decline reason" : undefined);
+                return (
+                  <Button
+                    variant="sec"
+                    size="sm"
+                    disabledReason={declineRefusal}
+                    aria-disabled={save.pending ? "true" : undefined}
+                    onClick={() => {
+                      const reason = reasons[entry.id];
+                      if (!reason || save.pending) return;
+                      // F-109 (A14-18): this ward declined; the referral's other destinations may still be waiting.
+                      answer(entry.id, `${unitName} declined`, {
+                        type: "DECLINE_REFERRAL",
+                        ...decisionBase,
+                        referralId: entry.id,
+                        reason,
+                      });
+                    }}
+                  >
+                    Decline referral
+                  </Button>
+                );
+              })()}
+            </div>
           </div>
         )}
         {live ? (

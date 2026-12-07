@@ -6,6 +6,7 @@ import { useWardRaise } from "../ward-flow-raise";
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { isStayStandIn, stayPickerLabel, stayStandInMovements } from "./stay-stand-in";
 import { useLegalFormsCopy } from "./use-legal-forms-copy";
 import { BookOpen, ClipboardCopy, ClipboardList, Copy, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
@@ -261,8 +262,14 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const openMovements = movements.filter(isOpen);
   // WT-03 (Josh, 26 Oct 2026): a person admitted on a form stays here, and the ward records the next one.
   const admitted = admittedOnAForm(movements, admissions);
+  // MOCK-UP CARE-3: inpatients with no journey are listed through synthetic stand-in movements.
+  const stayStandIns = stayStandInMovements(admissions, [...movements.filter(isOpen), ...admitted], patients);
   const recordable =
-    routeRole === "ed" ? openMovements : routeRole === "ward" ? admitted : [...openMovements, ...admitted];
+    routeRole === "ed"
+      ? openMovements
+      : routeRole === "ward"
+        ? [...admitted, ...stayStandIns]
+        : [...openMovements, ...admitted, ...stayStandIns];
   const withDeadline = legalFormGroupRows(movements, now, "with-deadline");
   // "Time not written" is never folded (audit A3-6, 13 Oct 2026) and keeps the longest wait in ED
   // first (`legalFormGroupRows`). Owner, 20 Oct 2026: nothing here works out an Act period, so no
@@ -1340,7 +1347,11 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
           draft={recordDraft}
           onDraft={setRecordDraft}
           openMovements={recordable}
-          labelOf={(movement) => movementPickerLabel(nameOf(movement), umrnOf(movement), movement)}
+          labelOf={(movement) =>
+            isStayStandIn(movement.id)
+              ? stayPickerLabel(nameOf(movement), umrnOf(movement), movement, admissions, units)
+              : movementPickerLabel(nameOf(movement), umrnOf(movement), movement)
+          }
           now={now}
           recordUnavailable={sheetReason}
           targetMovement={recordOnOpen ? initialMovementId : undefined}

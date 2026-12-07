@@ -3,6 +3,7 @@ import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 
+import { leaveSpanOf } from "@/components/ward-management/ward-model-leave";
 import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-warning";
 
 import { LEAVE_BED_OPEN_WARNING_MINUTES } from "@/components/ward-management/ward-operational-defaults";
@@ -114,7 +115,9 @@ export function leaveTrackerRows(
         wardName: wardName(unit),
         bedLabel: labels.get(leave.id) ?? "Bed on leave",
         admission: input.admissions.find((admission) => admission.id === leave.admissionId),
-        kind: LEAVE_KIND_LABEL[leave.kind ?? "off_ward"],
+        // MOCK-UP CARE-5: an overnight leave says so, as recorded.
+        kind:
+          LEAVE_KIND_LABEL[leave.kind ?? "off_ward"] + (leaveSpanOf(leave) === "overnight" ? " · Overnight" : ""),
         leftAt: leave.confirmedAt,
         expectedReturn: leave.expectedReturn,
         status: leaveStatus(leave, now),

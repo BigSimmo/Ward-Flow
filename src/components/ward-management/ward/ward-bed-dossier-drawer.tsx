@@ -21,7 +21,7 @@ import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-valu
 import { deriveAfternoonDischarges } from "@/components/ward-management/ward-derivations";
 import { stalePreparingReleases } from "@/components/ward-management/ward-bed-availability";
 import { useBlockerSave } from "./ward-bed-blocker-editor";
-import { whyNotLeavingAnswer, whyNotLeavingDelayReason } from "@/components/ward-management/ward-why-not-leaving";
+import { readyLinkedReason, whyNotLeavingAnswer } from "@/components/ward-management/ward-why-not-leaving";
 import { WhyNotLeavingPicker } from "./ward-why-not-leaving-picker";
 import { WardBedBoardTool, type WardBedBoardTools } from "./ward-bed-board-tools";
 import { BedClosureControls, closedBedWords, type BedClosureActions } from "./ward-bed-closure-controls";
@@ -934,7 +934,8 @@ export function WardBedDossierDrawer({
         unit={unit}
         admissionId={bedItem.admissionId}
         tools={boardTools}
-        linkedReason={whyNotLeavingDelayReason(whyStored)}
+        linkedReason={readyLinkedReason(whyStored)}
+        holdUp={whyAnswer[0]}
         askingWhy={askingWhy}
       />
     ) : null;
