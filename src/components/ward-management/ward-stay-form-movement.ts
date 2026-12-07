@@ -5,7 +5,6 @@
 // is fixed by the stay ("WF-STAY-<admission id>"), and the first form saved for it creates that
 // Movement for real, linked both ways to the stay, then records the form on it through the ordinary
 // `RECORD_LEGAL_FORM_WRITTEN` path (`withStayFormMovement`, in the reducer). Synthetic data only.
-import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { stayBedKind } from "@/components/ward-management/ward-bed-numbers";
 import type { LegalStatus, Movement, MovementId, Unit } from "@/components/ward-management/ward-model";
@@ -14,6 +13,14 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { stayLegalStatus, type StayLegalSource } from "@/components/ward-management/ward-stay-legal";
 
 const STAY_MOVEMENT_PREFIX = "WF-STAY-";
+
+/**
+ * `isOpen` from `ward-derivations.ts`, kept here: this module sits on the reducer path, and importing
+ * `ward-derivations` there changes module order enough to break scenario mocks in tests.
+ */
+function isOpenJourney(movement: Movement): boolean {
+  return !movement.closure && movement.stage !== "arrived";
+}
 
 /** The words a stay's status carries on its new Movement when none is recorded anywhere. */
 const STATUS_NOT_RECORDED = "Not recorded";
@@ -56,7 +63,9 @@ function stayStandIn(admission: Admission, source: StayFormSource): Movement | u
   if (
     source.movements.some(
       (movement) =>
-        movement.id === id || movement.admissionId === admission.id || (isOpen(movement) && samePerson(movement)),
+        movement.id === id ||
+        movement.admissionId === admission.id ||
+        (isOpenJourney(movement) && samePerson(movement)),
     )
   )
     return undefined;
