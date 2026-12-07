@@ -7,6 +7,7 @@ import { dayOf, formatInstantWithDay, type Instant } from "../ward-clock";
 import { clockInputValue } from "../capacity/planned-admissions-draft";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
+import { useStayStepUndo } from "../use-stay-step-undo";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { DISCHARGE_DAYS, dayOptionLabel, typedTimeToInstant } from "../patients/patient-ward-change-card";
@@ -40,6 +41,7 @@ export function WardDrawerDischargeDate({
   const raise = useWardRaise(routeRole);
   const gate = useRoleGate()("UPDATE_EXPECTED_DISCHARGE", `drawer-${admissionId}`);
   const save = useWardFormSave(`drawer-discharge-${admissionId}`);
+  const offerUndo = useStayStepUndo(routeRole);
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(0);
   const [time, setTime] = useState("");
@@ -96,10 +98,11 @@ export function WardDrawerDischargeDate({
           ...(hasDate && reason !== null ? { reason } : {}),
           ...(routeRole === "ward" ? { actingUnitId: unitId } : {}),
         }),
-      () => {
+      (outcome) => {
         setOpen(false);
         setTime("");
         setDay(0);
+        offerUndo("discharge-date", admissionId, unitId, outcome);
       },
     );
   };

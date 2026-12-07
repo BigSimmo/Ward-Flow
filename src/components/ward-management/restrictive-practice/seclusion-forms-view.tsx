@@ -172,7 +172,7 @@ export function SeclusionFormsView({
   // one tap with Undo, which marks it back. Room availability only: an episode's start and end stay
   // deliberate entries in their own dialogs. A room nobody has marked keeps the two-choice dialog.
   const { dispatch, rejections } = useWardFlowSelect("dispatch", "rejections");
-  const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
+  const { run: runStep, offer: offerStep } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
   const markRoom = (unit: Unit, from: SeclusionRoomStatus) => {
     const to: SeclusionRoomStatus = from === "available" ? "out_of_service" : "available";
     const mark = (status: SeclusionRoomStatus, at: number) =>
@@ -352,15 +352,33 @@ export function SeclusionFormsView({
           now={now}
           initialStay={startable?.id}
           onClose={() => setStartOpen(false)}
-          onStart={(unit, admissionId, practice, startedAt, lateEntryReason) =>
-            raise("RECORD_RESTRICTIVE_PRACTICE_START", {
+          onStart={(unit, admissionId, practice, startedAt, lateEntryReason, who) => {
+            const completion = raise("RECORD_RESTRICTIVE_PRACTICE_START", {
               ...acting(unit),
               admissionId,
               practice,
               startedAt,
               lateEntryReason,
-            })
-          }
+            });
+            // Bug-hunt card 4 (Josh, 7 Dec 2026): a start recorded in error comes back from its toast.
+            offerStep(
+              {
+                success: `${restrictivePracticeLabel(practice)} started`,
+                who,
+                undo: (at) => ({
+                  type: "UNDO_BED_STEP",
+                  role,
+                  now: at,
+                  admissionId,
+                  stayStep: "seclusion-start",
+                  ...(role === "ward" ? { actingUnitId: unit.id } : {}),
+                }),
+                undone: `${restrictivePracticeLabel(practice)} start undone for ${who}`,
+              },
+              { completion },
+            );
+            return completion;
+          }}
         />
       ) : null}
       {ending ? (
@@ -415,7 +433,8 @@ function StartDialog({
     admissionId: string,
     practice: RestrictivePractice,
     startedAt: Instant,
-    lateEntryReason?: RestrictivePracticeLateEntryReason,
+    lateEntryReason: RestrictivePracticeLateEntryReason | undefined,
+    who: string,
   ) => Raised;
 }) {
   const { admissions } = useWardFlowSelect("admissions");
@@ -456,7 +475,10 @@ function StartDialog({
         onAction: () => {
           if (!chosen || practice === "" || time.at === undefined || refusal) return;
           const startedAt = time.at;
-          save.submit(() => onStart(chosen.unit, chosen.stay.id, practice, startedAt, time.lateEntryReason), onClose);
+          save.submit(
+            () => onStart(chosen.unit, chosen.stay.id, practice, startedAt, time.lateEntryReason, chosen.name),
+            onClose,
+          );
         },
       }}
       data-testid="seclusion-start-dialog"

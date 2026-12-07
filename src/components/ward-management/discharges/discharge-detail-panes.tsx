@@ -1,5 +1,6 @@
 "use client";
 
+import { useStayStepUndo } from "@/components/ward-management/use-stay-step-undo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DischargeCareJourney } from "./discharge-care-journey";
 import Link from "next/link";
@@ -152,6 +153,7 @@ export function DischargeRecordDetail({
   }, []);
   const actor = s.recordActorFor(activeRecord.unitId);
   const canUpdateDate = actor.role === "ward" || actor.role === "coordinator";
+  const offerDateUndo = useStayStepUndo(actor.role);
   const {
     dayZero,
     dispatch,
@@ -317,6 +319,8 @@ export function DischargeRecordDetail({
                       if (outcome?.status === "accepted" && outcome.isCurrent?.() !== false) {
                         setShowUpdateDate(false);
                         setDateMessage(DATE_UPDATED);
+                        // Bug-hunt card 4 (7 Dec 2026): the new date comes back from its toast.
+                        offerDateUndo("discharge-date", activeRecord.admissionId, activeRecord.unitId, outcome);
                       } else {
                         setDateMessage(
                           outcome?.message ??

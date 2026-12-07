@@ -2,6 +2,7 @@
 
 // shell-next (Josh, 30 Oct 2026): the sidebar and header redesign, forked from shell/. Fork of src/components/ward-management/shell/ward-bar.tsx: the mock-ups' app bar, with Josh's 30 Oct 2026 fixes.
 
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { nextRouteTitle } from "@/components/ward-management/shell-next/next-route-title";
 import dynamic from "next/dynamic";
 import { WardBarFrame } from "@/components/ward-management/shell/ward-chrome-frame";
@@ -488,7 +489,10 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
    * service's emergency departments. A person waits in one department, so the services add up to
    * All services.
    */
-  const waiting = useMemo(() => waitingInEds(movements, now), [movements, now]);
+  const waiting = useMemo(
+    () => waitingInEds(movements, now, acceptedReferralsAwaitingPull(referrals, units, movements)),
+    [movements, now, referrals, units],
+  );
   const { scopedNotices, unreadNoticeCount } = useWardBarNotices({ role, placeId, now, notices });
 
   const navigationPendingRef = useNavigationPendingRef(pathname);
@@ -764,7 +768,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       if (closing !== null) withdrawDrawerCloseTraversal();
       if (closing !== null) setOpenPanel(closing.id);
     }
-    function onPopState() {
+    function onPopState(event: PopStateEvent) {
       const closing = closingViaHistoryRef.current;
       if (closing !== null) {
         // The drawer already closed when Back was asked for; this is that Back landing. An open
@@ -782,6 +786,8 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
         return;
       }
       if (openPanel === null) return;
+      // NAV-1: Back closed a sheet opened over this drawer and landed on the drawer's own entry.
+      if ((event.state as { wardDrawer?: unknown } | null)?.wardDrawer === openPanel) return;
       setOpenPanel(null);
       // Announce in the event, outside React's state updater/render phase.
       announceToWardShell("Closed.");

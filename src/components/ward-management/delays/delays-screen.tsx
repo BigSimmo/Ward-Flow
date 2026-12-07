@@ -16,8 +16,10 @@ import {
   useWardFlowSelect,
 } from "@/components/ward-management/ward-flow-provider";
 import { useActionToast } from "@/components/ward-management/use-action-toast";
+import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
-import { useRoleGate } from "@/components/ward-management/ward-role-gate";
+import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { WardServiceScopeBar } from "@/components/ward-management/shell/ward-service-scope-bar";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
@@ -74,12 +76,25 @@ export function DelaysScreen({ movements: movementsOverride }: DelaysScreenProps
     referrals,
     patients,
     inboxCompletions,
-  } = useWardFlowSelect("movements", "units", "configuration", "referrals", "patients", "inboxCompletions");
+    dispatch,
+    rejections,
+  } = useWardFlowSelect(
+    "movements",
+    "units",
+    "configuration",
+    "referrals",
+    "patients",
+    "inboxCompletions",
+    "dispatch",
+    "rejections",
+  );
   const service = useServiceScope();
   // Role views (nurse in charge, ED clinician): the coordinator's own group named from the desk's side.
   const desk = useWaitingDeskWords(units);
   const now = useWardFlowClock();
   const raise = useWardRaise("coordinator");
+  const routeRole = useRouteRole();
+  const patientOf = usePatientOf();
   // The daily check's count for the hero chip (coordinator only), over the whole network as its list.
   const dailyCheckItems = useMemo(
     () => (showMissedRequests ? missedRequestCheck({ movements: liveMovements, referrals, patients, now }) : []),
@@ -99,6 +114,7 @@ export function DelaysScreen({ movements: movementsOverride }: DelaysScreenProps
   // Prototype notices (owner rule D4), in the shared toast region. The latest replaces the last; a
   // refusal or an escalation not confirmed stays until it is closed.
   const showNotice = useActionToast({ testId: "delays-notice", tone: "info" });
+  const { offer: offerStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
 
   const open = useMemo(() => movements.filter(isOpen), [movements]);
   const openNetworkWide = useMemo(
@@ -177,11 +193,19 @@ export function DelaysScreen({ movements: movementsOverride }: DelaysScreenProps
         // The fixed escalation vocabulary's entry (ward-change-reasons.ts), as the coordinator picker records it.
         contact: ESCALATION_CONTACT,
       });
-      showNotice(
-        outcome?.status === "accepted" && outcome.isCurrent?.() !== false
-          ? `Escalated to ${ESCALATION_CONTACT}.`
-          : { warning: "Escalation not confirmed. Review the movement before trying again." },
-      );
+      if (outcome?.status === "accepted" && outcome.isCurrent?.() !== false) {
+        // Bug-hunt card 4 (Josh, 7 Dec 2026): an escalation sent by mistake comes back from its toast.
+        showNotice(null);
+        offerStep(
+          {
+            success: `Escalated to ${ESCALATION_CONTACT}`,
+            who: patientOf(movement).formalName,
+            undo: (at) => ({ type: "UNDO_ED_STEP", role: routeRole, now: at, movementId: movement.id }),
+            undone: `Escalation to ${ESCALATION_CONTACT} undone for ${patientOf(movement).formalName}`,
+          },
+          { completion: outcome },
+        );
+      } else showNotice({ warning: "Escalation not confirmed. Review the movement before trying again." });
     } catch {
       showNotice({ warning: "Escalation not confirmed. Review the movement before trying again." });
     } finally {

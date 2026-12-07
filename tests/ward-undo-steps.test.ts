@@ -19,6 +19,7 @@ import { numberedBedKindRefusal } from "../src/components/ward-management/ward-b
 import { OVERRIDE_REASONS, URGENCY_CHANGE_REASONS } from "../src/components/ward-management/ward-change-reasons";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 import {
+  STAY_STEP_KIND,
   UNDO_STEP_ACTIONS,
   UNDO_STEP_TYPES,
   UNDO_WINDOW_MINUTES,
@@ -66,7 +67,9 @@ function undoEventFor(event: WardFlowEvent, role: WardFlowRole, now = NOW + 1, a
     ...(undoType === "UNDO_BED_STEP"
       ? fields.leaveBedId
         ? { leaveBedId: fields.leaveBedId }
-        : { unitId: fields.unitId, bedNumber: fields.bedNumber }
+        : STAY_STEP_KIND[event.type]
+          ? { stayStep: STAY_STEP_KIND[event.type] }
+          : { unitId: fields.unitId, bedNumber: fields.bedNumber }
       : {}),
     ...(undoType === "UNDO_RELEASE_STEP" && fields.plannedAdmissionId
       ? { plannedAdmissionId: fields.plannedAdmissionId }

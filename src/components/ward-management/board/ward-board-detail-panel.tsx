@@ -37,6 +37,7 @@ import redesign from "./ward-board-panels.module.css";
 import { departureTimeInputValue, type Occupant, type ShiftTileItem, type Tile } from "./ward-board-model";
 
 import { useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
+import { useStayStepUndo } from "@/components/ward-management/use-stay-step-undo";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { PersonEntry } from "./ward-board-person-entry";
@@ -199,6 +200,7 @@ export function WardBoardDetailPanel({
   // D-223: permit() also asks this ward's place, so a desk outside it is offered none of them.
   const roleGate = useRoleGate();
   const permitFor = usePermitFor();
+  const offerDateUndo = useStayStepUndo("ward");
   const may = (eventType: Parameters<typeof roleGate>[0]) =>
     roleGate(eventType).allowed && permitFor({ type: eventType, actingUnitId: unit.id } as Change).kind !== "never";
   // Nothing chosen: no drawer. The bed grid itself is the prompt (drawer review, 6 Nov 2026).
@@ -434,18 +436,19 @@ export function WardBoardDetailPanel({
                                 Math.floor(now / MINUTES_PER_DAY)) *
                                 MINUTES_PER_DAY
                             : today;
-                        dispatchAndReport(
-                          () =>
-                            raise("UPDATE_EXPECTED_DISCHARGE", {
-                              actingUnitId: unit.id,
-                              admissionId: admission.id,
-                              expectedDischargeAt,
-                              ...(admission.expectedDischargeAt !== null && moveReason !== null
-                                ? { reason: moveReason }
-                                : {}),
-                            }),
-                          "Expected discharge updated.",
-                          nameFor(admission.id),
+                        // Bug-hunt card 4 (7 Dec 2026): the new date comes back from its toast.
+                        offerDateUndo(
+                          "discharge-date",
+                          admission.id,
+                          unit.id,
+                          raise("UPDATE_EXPECTED_DISCHARGE", {
+                            actingUnitId: unit.id,
+                            admissionId: admission.id,
+                            expectedDischargeAt,
+                            ...(admission.expectedDischargeAt !== null && moveReason !== null
+                              ? { reason: moveReason }
+                              : {}),
+                          }),
                         );
                         setDateEdit(null);
                       }}

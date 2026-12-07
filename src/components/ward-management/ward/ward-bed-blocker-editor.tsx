@@ -1,8 +1,5 @@
 "use client";
 
-import { useOptionalToast } from "@/components/wf";
-import { savedAtToast } from "@/components/ward-management/ward-saved-at-toast";
-import { useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
@@ -20,18 +17,14 @@ export function useBlockerSave(
   setOpen: (open: boolean) => void,
 ) {
   const save = useWardFormSave(`blocker:${stayKey ?? ""}`);
-  const toast = useOptionalToast();
-  const now = useWardFlowClock();
   const submit =
     onUpdateBlocker && admissionId
       ? (blocker: BedReleaseBlocker | null) => {
-          const submittedAt = now;
           return save.submit(
             () => onUpdateBlocker(admissionId, blocker),
             () => {
+              // CARE-7 (D-410): the ward screen shows the one confirmation, with its Undo (D-421).
               setOpen(false);
-              // a clear on-screen confirmation with the time of the save.
-              savedAtToast(toast, blocker ? `Hold-up saved: ${blocker}` : "Hold-up cleared", submittedAt);
             },
           );
         }

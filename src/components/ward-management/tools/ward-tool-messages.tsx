@@ -16,6 +16,7 @@ import { standingFigures } from "@/components/ward-management/ward-standing-stri
 import { bedsPendingPreparation, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { bedStates, readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { longestWaitingInEd, openEdJourneys } from "@/components/ward-management/ward-shared-figures";
 import {
   clockZoneLabel,
@@ -130,7 +131,7 @@ function operationalFigures(input: BedSummaryInput) {
   }
   // Occupancy is Occupied + Pulled, the one figure every other page prints (L1, 12 Oct 2026).
   const occupied = occupiedBeds(units, admissions, bedReleases, leaveBeds);
-  const waiting = openEdJourneys(movements, now);
+  const waiting = openEdJourneys(movements, now, acceptedReferralsAwaitingPull(referrals, units, movements));
   // Mechanism review (1 Dec 2026), item 9: the longest wait among people still waiting in the ED, from
   // their recorded arrival. In transit and no recorded arrival are left out (D-296), so the figure
   // is the one "Longest in ED" names.

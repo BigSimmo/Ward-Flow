@@ -20,6 +20,11 @@
  */
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { edJourneySummaries, edOpenSummaries } from "@/components/ward-management/ed/ed-home-derivations";
+import {
+  acceptedInEdOfService,
+  acceptedNotPulledInEd,
+  type AcceptedAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { HEALTH_SERVICES, type HealthService, type Movement } from "@/components/ward-management/ward-model";
@@ -45,7 +50,8 @@ export type WaitingFigure = {
 export function waitingInEds(
   movements: readonly Movement[],
   now: Instant,
-): WaitingFigure & { people: readonly Movement[] } {
+  accepted: readonly AcceptedAwaitingPull[] = [],
+): WaitingFigure & { people: readonly Movement[]; acceptedNotPulled: number } {
   const byService = new Map<HealthService, number>(HEALTH_SERVICES.map((service) => [service, 0]));
   // Item 5 (count breakdown): the people are the figure; the total is their number, never a second sum.
   const people: Movement[] = [];
@@ -53,7 +59,13 @@ export function waitingInEds(
     people.push(...summary.open);
     byService.set(summary.service, (byService.get(summary.service) ?? 0) + summary.open.length);
   }
-  return { total: people.length, byService, people };
+  // FLOW-1: people in an ED whose accepting ward has not pulled the bed are waiting too.
+  const edAccepted = acceptedNotPulledInEd(accepted);
+  for (const service of HEALTH_SERVICES) {
+    byService.set(service, (byService.get(service) ?? 0) + acceptedInEdOfService(edAccepted, service));
+  }
+  const extra = HEALTH_SERVICES.reduce((sum, service) => sum + acceptedInEdOfService(edAccepted, service), 0);
+  return { total: people.length + extra, byService, people, acceptedNotPulled: extra };
 }
 
 /**
@@ -166,7 +178,8 @@ export function longestWaitingInEd(movements: readonly Movement[], now: Instant)
 export function openEdJourneys(
   movements: readonly Movement[],
   now: Instant,
-): WaitingFigure & { stillInEd: number; inTransit: number; people: readonly Movement[] } {
+  accepted: readonly AcceptedAwaitingPull[] = [],
+): WaitingFigure & { stillInEd: number; inTransit: number; people: readonly Movement[]; acceptedNotPulled: number } {
   const byService = new Map<HealthService, number>(HEALTH_SERVICES.map((service) => [service, 0]));
   // Item 5 (count breakdown): the journeys are the figure; the total is their number.
   const people: Movement[] = [];
@@ -178,7 +191,19 @@ export function openEdJourneys(
     inTransit += summary.inTransit;
     byService.set(summary.service, (byService.get(summary.service) ?? 0) + summary.open.length);
   }
-  return { total: people.length, stillInEd, inTransit, byService, people };
+  // FLOW-1: accepted, bed not pulled, in an ED: still in the department, so Waiting counts them.
+  const edAccepted = acceptedNotPulledInEd(accepted);
+  for (const service of HEALTH_SERVICES) {
+    byService.set(service, (byService.get(service) ?? 0) + acceptedInEdOfService(edAccepted, service));
+  }
+  return {
+    total: people.length + edAccepted.length,
+    stillInEd: stillInEd + edAccepted.length,
+    inTransit,
+    byService,
+    people,
+    acceptedNotPulled: edAccepted.length,
+  };
 }
 
 /** "35 waiting", "none waiting": the picker's words, so the noun never leaves the number. */

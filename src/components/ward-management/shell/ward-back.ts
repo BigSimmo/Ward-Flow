@@ -5,6 +5,7 @@
  * The pages in the rail and the dock are starting points and keep Menu.
  */
 
+import { sheetHistoryEntries } from "@/components/wf";
 import { WARD_DEVELOPER_HUB_HREF as BASE } from "@/components/ward-management/ward-nav";
 
 import { patientSearchHref, unitHref } from "./ward-facade";
@@ -114,7 +115,8 @@ export function noteWardRoute(pathname: string): void {
 
 export function hasMovedInWardFlow(): boolean {
   const index = historyIndex();
-  if (index !== undefined && landingIndex !== undefined) return index > landingIndex;
+  // A sheet's own Back entries (NAV-1, D-425) sit on this page, so they are not a move.
+  if (index !== undefined && landingIndex !== undefined) return index - sheetHistoryEntries() > landingIndex;
   return routeStack.length > 1;
 }
 

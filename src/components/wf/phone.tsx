@@ -30,6 +30,7 @@ import foldStyles from "./phone-fold.module.css";
 import { useModalFocus } from "./use-modal-focus";
 import { useScrollRegionFocus } from "./use-scroll-region-focus";
 import { useSwallowRepeatClickAfterClose } from "./swallow-click";
+import { useCloseOnBack } from "./sheet-history";
 
 /*
  * v9 phone parts (design system v9 section 7, "Phone"). Phone is its own design at 390 by 844,
@@ -119,11 +120,13 @@ export function PhoneSheet({
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+  // NAV-1: the phone or browser Back closes the sheet first; its own controls close through `closeByUser`.
+  const closeByUser = useCloseOnBack(open, onClose);
 
   // Stack, inert background, opening focus, Tab wrap, top-layer Escape and focus return.
   const { rootRef: setScrimRef } = useModalFocus({
     open,
-    onClose,
+    onClose: closeByUser,
     panelRef,
     initialFocusRef,
     fallbackFocusRef: closeRef,
@@ -160,7 +163,7 @@ export function PhoneSheet({
     if (!dragRef.current.dragging) return;
     const delta = Math.max(0, event.clientY - dragRef.current.startY);
     endDrag();
-    if (delta > DRAG_CLOSE_PX) onCloseRef.current();
+    if (delta > DRAG_CLOSE_PX) closeByUser();
   }
 
   // An interrupted gesture puts the sheet back and never closes it.
@@ -187,7 +190,7 @@ export function PhoneSheet({
         onClick={(event) => {
           const startedOnScrim = scrimPressRef.current;
           scrimPressRef.current = false;
-          if (closeOnScrim && startedOnScrim && event.target === event.currentTarget) onCloseRef.current();
+          if (closeOnScrim && startedOnScrim && event.target === event.currentTarget) closeByUser();
         }}
       >
         <div
@@ -233,7 +236,7 @@ export function PhoneSheet({
               icon={X}
               aria-label={closeLabel}
               className={styles.sheetClose}
-              onClick={() => onCloseRef.current()}
+              onClick={closeByUser}
             />
           </div>
           <div

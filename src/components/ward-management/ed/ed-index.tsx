@@ -1,6 +1,11 @@
 "use client";
 
 import { minutesInEd, minutesSinceReferral } from "@/components/ward-management/ward-shared-figures";
+import {
+  acceptedInEdAt,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { useMemo, useState, type ReactNode } from "react";
 
 import dynamic from "next/dynamic";
@@ -146,7 +151,13 @@ export function EdIndex({
   const rows: EdRow[] = useMemo(() => {
     // Archived D-14: names come through the shared resolver, the same one the ED board uses.
     const resolve = createPatientResolver({ patients, referrals, movements });
-    return edHomeSummaries(movements, now, accessTarget).map((summary) => {
+    // FLOW-1 (D-420): people in an ED accepted into a ward, bed not pulled, wait here too (no movement yet).
+    const acceptedInEd = acceptedNotPulledInEd(acceptedReferralsAwaitingPull(referrals, units, movements));
+    return edHomeSummaries(movements, now, accessTarget).map((movementSummary) => {
+      const summary = {
+        ...movementSummary,
+        waiting: movementSummary.waiting + acceptedInEdAt(acceptedInEd, movementSummary.ed.siteCode),
+      };
       const people = summary.open
         .map((movement): EdPerson => {
           // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past a wait line.

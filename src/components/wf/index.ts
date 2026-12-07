@@ -89,6 +89,7 @@ export {
 } from "./choice";
 export { DataRow, TierTile, tableClasses } from "./table";
 export { Sheet, Drawer } from "./sheet";
+export { registerSheetBackApproval, sheetHistoryEntries } from "./sheet-history";
 export { DrawerPager, type DrawerPagerProps } from "./drawer-pager";
 export {
   PanelDrawer,
