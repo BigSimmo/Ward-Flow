@@ -260,6 +260,33 @@ jobs:
             gh issue create --label site-down --title "Signed-in site is not answering" --body "@$OWNER The signed-in Ward Flow site ($SITE_URL/api/health) did not answer three times in a row during staffed hours ($run). Check the ward-flow-shared service in Railway. This issue closes itself when it answers again."
             echo "alert=Ward Flow: the signed-in site is not answering." >> "$GITHUB_OUTPUT"
           fi
+      - name: Prepare bounded GitHub reads for the uptime issue handlers
+        if: ${{ !inputs.test_alert }}
+        id: issue_lookup
+        run: |
+          cat > "$RUNNER_TEMP/ward-uptime-github.sh" <<'BASH'
+          # Retry reads only. Failed lookups never stand in for an empty result.
+          github_read() (
+            errors=$(mktemp) || return
+            trap 'rm -f -- "$errors"' EXIT
+            for attempt in 1 2 3; do
+              if response=$(timeout --kill-after=1s 15s gh "$@" 2>"$errors"); then
+                cat "$errors" >&2
+                printf '%s\n' "$response"
+                return 0
+              else
+                status=$?
+              fi
+              cat "$errors" >&2
+              if [ "$attempt" -eq 3 ]; then return "$status"; fi
+              if [ "$status" -ne 124 ] && ! grep -Eiq 'HTTP (429|500|502|503|504)([^0-9]|$)|i/o timeout|context deadline exceeded|TLS handshake timeout|connection reset by peer' "$errors"; then
+                return "$status"
+              fi
+              printf 'GitHub read failed on attempt %d; retrying.\n' "$attempt" >&2
+              sleep "$((attempt * 2))"
+            done
+          )
+          BASH
       - name: Raise or close the monitor-not-set-up issue
         if: ${{ !inputs.test_alert }}
         env:
@@ -286,8 +313,13 @@ jobs:
           if [ "$HEALTH" = "up" ] && [ "$WORKSPACE" = "up" ]; then clear=yes; fi
           # An outage or a rate limit says nothing about the set-up: leave the count alone.
           if [ -z "$gap" ] && [ -z "$clear" ]; then echo "Monitor coverage: not known this run"; exit 0; fi
-          open=$(gh issue list --label "$GAP_LABEL" --state open --json number --jq '.[0].number // empty')
-          described=$(gh label list --search "$GAP_LABEL" --json name,description --jq ".[] | select(.name == \"$GAP_LABEL\") | .description")
+          if [ -n "${RUNNER_TEMP:-}" ] && [ -f "$RUNNER_TEMP/ward-uptime-github.sh" ]; then
+            source "$RUNNER_TEMP/ward-uptime-github.sh"
+          else
+            github_read() { gh "$@"; }
+          fi
+          open=$(github_read issue list --label "$GAP_LABEL" --state open --json number --jq '.[0].number // empty')
+          described=$(github_read label list --search "$GAP_LABEL" --json name,description --jq ".[] | select(.name == \"$GAP_LABEL\") | .description")
           since=$(printf '%s' "$described" | sed -n 's/.*since run \([0-9][0-9]*\).*/\1/p')
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           if [ -n "$clear" ]; then
@@ -311,14 +343,20 @@ jobs:
           fi
           exit 0
       - name: Raise or close the backend-down issue
-        if: ${{ !inputs.test_alert }}
+        # The setup step retains the normal prerequisites. A monitor-gap issue failure is independent.
+        if: ${{ !cancelled() && !inputs.test_alert && steps.issue_lookup.outcome == 'success' }}
         id: raise
         env:
           HEALTH: ${{ steps.check.outputs.state }}
           WORKSPACE: ${{ steps.workspace.outputs.state }}
           WORKSPACE_DETAIL: ${{ steps.workspace.outputs.detail }}
         run: |
-          open=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')
+          if [ -n "${RUNNER_TEMP:-}" ] && [ -f "$RUNNER_TEMP/ward-uptime-github.sh" ]; then
+            source "$RUNNER_TEMP/ward-uptime-github.sh"
+          else
+            github_read() { gh "$@"; }
+          fi
+          open=$(github_read issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           # A failure anywhere wins. Up needs the health check up and the workspace up, or not set up.
           if [ "$HEALTH" = "down" ] || [ "$HEALTH" = "database" ]; then state=$HEALTH

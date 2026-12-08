@@ -15,6 +15,7 @@ on:
       - "Ward Flow CI tidy"
       - "Ward Flow living-page reminder"
     types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
