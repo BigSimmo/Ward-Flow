@@ -13,7 +13,7 @@ ruling here. Do not start new `owner-*.md` files; the existing ones stay as date
 decision in one or two sentences, and why. Never rewrite an old entry's decision; a wording or citation correction is allowed when a later entry discloses it (D-107). If a decision is reversed,
 add a new entry that says which one it replaces, and mark the old one "Replaced by D-n".
 
-_Updated 2026-11-10 - added D-139, added D-121 and D-122 and corrected the D-58, D-74, D-94 and D-100 status rows; Documentation owns. Earlier changes are in Git history._
+_Updated 2026-12-09 - added D-433; earlier: added D-139, added D-121 and D-122 and corrected the D-58, D-74, D-94 and D-100 status rows; Documentation owns. Earlier changes are in Git history._
 
 ---
 
@@ -404,6 +404,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-430](#d-430-record-a-form-works-for-patients-already-on-a-ward-7-december-2026)                                                                                             | Record a form works for patients already on a ward                                                            | Active                                           |
 | [D-431](#d-431-six-bug-hunt-fixes-built-as-mocked-up-7-december-2026)                                                                                                          | Six bug-hunt fixes built as mocked up                                                                         | Active                                           |
 | [D-432](#d-432-a-seclusion-or-restraint-start-later-than-now-warns-that-it-records-as-yesterday-7-december-2026)                                                               | A seclusion or restraint start later than now warns that it records as yesterday                              | Active                                           |
+| [D-433](#d-433-agents-use-ward-flow-providers-and-merge-their-own-prs-without-asking-at-each-step-9-december-2026)                                                             | Agents use Ward Flow providers and merge their own PRs without asking at each step                            | Active                                           |
 
 ---
 
@@ -4004,5 +4005,12 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Date:** 7 December 2026, about 3:10 am AWST (19:10 UTC). **Decided by:** Josh, card 3: warn (recommended) rather than refuse, confirmed by building as shown.
 - **What:** When a start time typed without a date is later than the current time, the sheet shows "Records as <time> yesterday. Add a date if that is wrong." before saving, instead of saving it silently.
 - **Limits:** Saving is still allowed. Synthetic data only.
+
+## D-433. Agents use Ward Flow providers and merge their own PRs without asking at each step (9 December 2026)
+
+- **Date:** 9 December 2026 (Perth). **Decided by:** Josh, in his own words at 1:28 am AWST: "Go ahead with all recommendations except number 6 (resolution for review threads in PRs)". This is recommendation 5 (relax Ward Flow hard rules 3, 5, 9 and 10), made while reviewing old restrictive rules.
+- **What:** For Ward Flow's own repository and resources only, hard rule 3 no longer needs a yes before GitHub, hosted CI, Supabase, Railway or network Git such as `git fetch`. Hard rule 5 no longer needs a yes before an agent merges its own PR into `main` or closes its own PR; it uses a normal merge once the required checks pass and every review thread is resolved. Hard rule 10 treats commit, push, PR and merge for a task Josh gave as one flow instead of separate approvals.
+- **Kept:** Hard rules 1 and 2 (synthetic data only; Ward Flow repository only and the PsychSift and Database isolation) are unchanged word for word. Review-thread resolution stays required. The `hold` label, the bot-author policy and the claim guard still apply with no bypass. Force-push, `--admin`, deleting or renaming branches, settings and credentials, migrations, deployments and production data keep their own authority. Hard rule 9 (spending) is unchanged: billable runs still need the owner's approval first.
+- **Not covered:** PsychSift, Database and any real patient data. The `WARD_ALLOW_PUSH` hook and the shared rule block are changed elsewhere, not here. Replaces the ask-before-any-provider wording of the earlier rule 3 (and the narrower fetch pre-approval in D-107).
 
 The next free number is D-402 (D-410 to D-432 are claimed by 7 December bug-hunt threads).
