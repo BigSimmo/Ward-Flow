@@ -313,7 +313,11 @@ jobs:
           if [ "$HEALTH" = "up" ] && [ "$WORKSPACE" = "up" ]; then clear=yes; fi
           # An outage or a rate limit says nothing about the set-up: leave the count alone.
           if [ -z "$gap" ] && [ -z "$clear" ]; then echo "Monitor coverage: not known this run"; exit 0; fi
-          source "$RUNNER_TEMP/ward-uptime-github.sh"
+          if [ -n "${RUNNER_TEMP:-}" ] && [ -f "$RUNNER_TEMP/ward-uptime-github.sh" ]; then
+            source "$RUNNER_TEMP/ward-uptime-github.sh"
+          else
+            github_read() { gh "$@"; }
+          fi
           open=$(github_read issue list --label "$GAP_LABEL" --state open --json number --jq '.[0].number // empty')
           described=$(github_read label list --search "$GAP_LABEL" --json name,description --jq ".[] | select(.name == \"$GAP_LABEL\") | .description")
           since=$(printf '%s' "$described" | sed -n 's/.*since run \([0-9][0-9]*\).*/\1/p')
@@ -347,7 +351,11 @@ jobs:
           WORKSPACE: ${{ steps.workspace.outputs.state }}
           WORKSPACE_DETAIL: ${{ steps.workspace.outputs.detail }}
         run: |
-          source "$RUNNER_TEMP/ward-uptime-github.sh"
+          if [ -n "${RUNNER_TEMP:-}" ] && [ -f "$RUNNER_TEMP/ward-uptime-github.sh" ]; then
+            source "$RUNNER_TEMP/ward-uptime-github.sh"
+          else
+            github_read() { gh "$@"; }
+          fi
           open=$(github_read issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           # A failure anywhere wins. Up needs the health check up and the workspace up, or not set up.
