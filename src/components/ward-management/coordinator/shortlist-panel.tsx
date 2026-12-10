@@ -16,10 +16,7 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { createPortal, flushSync } from "react-dom";
 import { movementHref, patientHref, unitHref } from "@/components/ward-management/shell/ward-facade";
-import {
-  acceptedReferralsAwaitingPull,
-  type AcceptedAwaitingPull,
-} from "@/components/ward-management/referrals/accepted-ward-referral";
+import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { holdOpenForm } from "@/components/wf/sheet-focus";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
@@ -121,7 +118,8 @@ import shortlistStyles from "./shortlist-panel.module.css";
 import { WardDetailIntakeNotes } from "./shortlist-ward-intake-notes";
 import { FIT_LABEL, fitGroups, fitReasonWords, type FitKind } from "./home-fit";
 import { NextWardAfterRefusal } from "./next-ward-after-refusal";
-import { HomeReferralNote, HomeReferralPlacementAction } from "./home-referral-decision";
+import { HomeReferralNote, HomeReferralPlacementAction, HomeReferralPlacementStatus } from "./home-referral-decision";
+import type { HomeReferralPlacement } from "./home-referral-placement-state";
 import { PreMatchCleaningNote } from "./prematch-cleaning-note";
 import { TIER_TARGETS_NOTE, queueWaitThresholds } from "./priority-queue";
 import {
@@ -287,11 +285,13 @@ function legalFormLine(movement: Movement, now: Instant, dayZero: Date | undefin
  */
 export function ReferralPlacementPanel({
   referral,
+  placement,
   now,
   footerSlot,
   onPullAccepted,
 }: {
   referral: Referral;
+  placement: HomeReferralPlacement;
   now: Instant;
   /** The placement drawer's pinned foot (H9, Josh 3 Nov 2026): Decide sits there, never scrolled away. */
   footerSlot?: HTMLElement | null;
@@ -304,16 +304,10 @@ export function ReferralPlacementPanel({
   const { patients, referrals, movements, units } = useWardFlowSelect("patients", "referrals", "movements", "units");
   const patientInfo = resolveSubjectPatient(referral, { patients, referrals, movements });
   const patientLabel = patientInfo.patient ? patientInfo.formalName : "Not recorded";
-  const acceptedEntry = acceptedReferralsAwaitingPull([referral], units, movements)[0];
   return (
     <div data-testid={`ward-referral-placement-${referral.id}`}>
       <div className={drawer.status}>
-        <p className={drawer.statusLine}>
-          <StatusGlyph tone={acceptedEntry ? "success" : "info"} size={9} />
-          <strong>{acceptedEntry ? `Accepted at ${acceptedEntry.unitName}` : "Awaiting a decision"}</strong>
-          <span className={drawer.spacer} />
-          <span className={drawer.waitValue}>{waitingLabel}</span>
-        </p>
+        <HomeReferralPlacementStatus placement={placement} waitingLabel={waitingLabel} />
         <span className={drawer.ticks}>
           <span>{urgencyTierLabel(referral.urgency)}</span>
         </span>
@@ -327,11 +321,11 @@ export function ReferralPlacementPanel({
               area and never an address (PD-3), in the wording every reader uses. Never a filter (Q-2). */}
           <Fact label="Suburb" value={referralSuburbLabel(referral.suburb)} testId="ward-referral-placement-suburb" />
         </dl>
-        <HomeReferralNote className={shortlistStyles.listNote} referral={referral} acceptedEntry={acceptedEntry} />
+        <HomeReferralNote className={shortlistStyles.listNote} referral={referral} placement={placement} />
       </div>
       <HomeReferralPlacementAction
         referral={referral}
-        acceptedEntry={acceptedEntry}
+        placement={placement}
         patientLabel={patientLabel}
         umrn={patientInfo.umrn}
         buttonClassName={drawer.wide}

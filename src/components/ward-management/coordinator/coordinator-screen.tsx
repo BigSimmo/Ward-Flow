@@ -848,8 +848,16 @@ export function CoordinatorScreen() {
         {bedChecks ? (
           <>
             <span className={heroStyles.longText}>
-              {staleBedCounts} {staleBedCounts === 1 ? "bed count to confirm" : "bed counts to confirm"},{" "}
-              {wardsNotReporting} {wardsNotReporting === 1 ? "ward" : "wards"} not reporting
+              {[
+                staleBedCounts > 0
+                  ? `${staleBedCounts} bed ${staleBedCounts === 1 ? "count" : "counts"} to confirm`
+                  : "",
+                wardsNotReporting > 0
+                  ? `${wardsNotReporting} ${wardsNotReporting === 1 ? "ward" : "wards"} not reporting`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(", ")}
             </span>
             <span className={heroStyles.shortText}>
               {[

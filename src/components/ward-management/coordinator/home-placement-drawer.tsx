@@ -39,10 +39,8 @@ import {
   type DrawerPagerProps,
 } from "@/components/wf";
 
-import {
-  acceptedWardOf,
-  type AcceptedAwaitingPull,
-} from "@/components/ward-management/referrals/accepted-ward-referral";
+import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { homeReferralPlacement } from "./home-referral-placement-state";
 import { ChosenAlertCard } from "./chosen-alert-card";
 import p from "./home-placement-drawer.module.css";
 import {
@@ -131,10 +129,18 @@ export function HomePlacementDrawer({
   const recordHref =
     entry?.subject.patientHref ??
     (person?.patient ? patientHref(person.patient.id) : movement ? movementHref(movement.id) : undefined);
+  const referralPlacement = referral ? homeReferralPlacement(referral, flow.units, flow.movements) : undefined;
   const acceptedUnitId =
-    movement?.acceptedUnitId ?? (referral ? acceptedWardOf(referral, flow.units)?.unitId : undefined);
+    movement?.acceptedUnitId ??
+    (referralPlacement && referralPlacement.kind !== "pending" ? referralPlacement.ward.unitId : undefined);
   const accepted = acceptedUnitId ? flow.units.find((unit) => unit.id === acceptedUnitId) : undefined;
-  const title = referral ? (accepted ? "Placement" : "Decide referral") : movement ? "Placement" : "Alert";
+  const title = referralPlacement
+    ? referralPlacement.kind === "pending"
+      ? "Decide referral"
+      : "Placement"
+    : movement
+      ? "Placement"
+      : "Alert";
 
   const foot = (
     <>
@@ -218,8 +224,14 @@ export function HomePlacementDrawer({
           {networkNote}
         </p>
       ) : null}
-      {referral ? (
-        <ReferralPlacementPanel referral={referral} now={now} footerSlot={slot} onPullAccepted={onPullAccepted} />
+      {referral && referralPlacement ? (
+        <ReferralPlacementPanel
+          referral={referral}
+          placement={referralPlacement}
+          now={now}
+          footerSlot={slot}
+          onPullAccepted={onPullAccepted}
+        />
       ) : null}
       {entry && !movement ? <AlertFacts entry={entry} /> : null}
       {movement ? (

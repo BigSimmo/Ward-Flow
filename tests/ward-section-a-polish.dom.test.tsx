@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
@@ -26,9 +26,10 @@ import { NextBar as WardBar } from "@/components/ward-management/shell-next/next
 import { CompactBedMap } from "@/components/ward-management/statistics/statistics-ward-compact-bed-map";
 import type { AuditEvent } from "@/components/ward-management/ward-audit";
 import { perthMidnight } from "@/components/ward-management/ward-clock";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { WardFlowProvider, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import type { Referral } from "@/components/ward-management/ward-model";
+import { homeReferralPlacement } from "@/components/ward-management/coordinator/home-referral-placement-state";
+import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { ToastProvider } from "@/components/wf";
 
@@ -40,6 +41,26 @@ afterEach(() => {
 function FindTabBarHost({ tab }: { tab: string }) {
   useReportFindTab(tab);
   return <WardBar primaryAction={{ kind: "none" }} />;
+}
+
+function TestPlacement({ referral, onPullAccepted }: { referral: Referral; onPullAccepted?: () => void }) {
+  return (
+    <HomePlacementDrawer
+      subject={{ kind: "referral", referral }}
+      now={NOW_ANCHOR}
+      onClose={() => undefined}
+      selectedUnitId={undefined}
+      onSelectUnit={() => undefined}
+      onRefer={() => undefined}
+      onPullAccepted={onPullAccepted}
+    />
+  );
+}
+
+function LiveTestPlacement({ referralId }: { referralId: string }) {
+  const { referrals } = useWardFlowSelect("referrals");
+  const referral = referrals.find((entry) => entry.id === referralId);
+  return referral ? <TestPlacement referral={referral} onPullAccepted={() => undefined} /> : null;
 }
 
 describe("Section A polish fixes", () => {
@@ -182,6 +203,69 @@ describe("Section A polish fixes", () => {
     fireEvent.click(pullBtn);
     expect(onPullAccepted).toHaveBeenCalledTimes(1);
     expect(onPullAccepted.mock.calls[0]?.[0]?.unitId).toBe(targetUnit.id);
+  });
+
+  it("keeps the same Home drawer, offers Undo and restores focus when a queued ward referral is accepted", async () => {
+    route.pathname = "/bedchart";
+    const referralId = "RF-005"; // A synthetic ward request that can accept and start an ED journey.
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ToastProvider>
+          <LiveTestPlacement referralId={referralId} />
+        </ToastProvider>
+      </WardFlowProvider>,
+    );
+    const status = screen.getByTestId("ward-referral-placement-status");
+    expect(status).toHaveTextContent("Awaiting a decision");
+    fireEvent.click(await screen.findByTestId("ward-referral-match-phone-cand-rph-older-adult"));
+    const accept = screen.getByTestId("ward-referral-match-phone-accept");
+    expect(accept).toHaveTextContent(/^Accept at/u);
+    accept.focus();
+    fireEvent.click(accept);
+    await waitFor(() => expect(status).toHaveTextContent("Accepted at"));
+    expect(screen.getByTestId("ward-referral-placement-status")).toBe(status);
+    expect(status).toHaveFocus();
+    expect(screen.getByTestId("ward-referral-placement-pull")).toHaveTextContent("Pull the bed");
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(status).toHaveTextContent("Awaiting a decision"));
+    expect(screen.queryByTestId("ward-referral-placement-pull")).not.toBeInTheDocument();
+  });
+
+  it("keeps accepted/held and linked transfers separate from pending decisions", () => {
+    const seeded = seedWardFlowState();
+    const [entry] = acceptedReferralsAwaitingPull(seeded.referrals, seeded.units, seeded.movements);
+    expect(entry).toBeDefined();
+    const referral: Referral = {
+      ...entry!.referral,
+      destinations: entry!.referral.destinations.map((arm) =>
+        arm.state === "accepted" && arm.destination.kind === "psychiatric_ward" ? { ...arm, heldBedNumber: 1 } : arm,
+      ),
+    };
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ToastProvider>
+          <TestPlacement referral={referral} />
+        </ToastProvider>
+      </WardFlowProvider>,
+    );
+    const status = screen.getByTestId("ward-referral-placement-status");
+    expect(status).toHaveTextContent(`Accepted at ${entry!.unitName}`);
+    expect(screen.getByText(/A bed is already held/u)).toBeInTheDocument();
+    expect(screen.getByTestId("ward-referral-placement-pull")).toHaveAttribute(
+      "href",
+      expect.stringContaining("?tab=board"),
+    );
+    expect(screen.queryByTestId("ward-referral-placement-decide")).not.toBeInTheDocument();
+    const transfer: Movement = {
+      ...seeded.movements[0]!,
+      referralId: referral.id,
+      closure: undefined,
+      stage: "pulled",
+    };
+    expect(homeReferralPlacement(referral, seeded.units, [transfer])).toMatchObject({
+      kind: "transfer",
+      movementId: transfer.id,
+    });
   });
 
   it("renders Pilot measures in sequential 1, 2, 3, 4 order on Weekly reports", () => {

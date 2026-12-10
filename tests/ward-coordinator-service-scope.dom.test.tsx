@@ -231,9 +231,12 @@ describe("Command narrows to a chosen service (item 44, task B1)", () => {
     if (stale + notReporting === 0) {
       expect(line?.textContent ?? "").not.toMatch(/bed counts? to confirm/u);
     } else {
-      expect(line?.textContent ?? "").toContain(
-        `${stale} ${stale === 1 ? "bed count to confirm" : "bed counts to confirm"}, ${notReporting} ${notReporting === 1 ? "ward" : "wards"} not reporting`,
-      );
+      const checks = [
+        stale > 0 ? `${stale} bed ${stale === 1 ? "count" : "counts"} to confirm` : "",
+        notReporting > 0 ? `${notReporting} ${notReporting === 1 ? "ward" : "wards"} not reporting` : "",
+      ].filter(Boolean);
+      expect(line?.textContent ?? "").toContain(checks.join(", "));
+      expect(line?.textContent ?? "").not.toMatch(/0 (?:bed counts to confirm|wards not reporting)/u);
     }
   });
 });

@@ -23,7 +23,7 @@ export function useReportFindTab(tab: string | null) {
   }, [tab]);
 }
 
-export function useOpenFindTab(): string | null {
+function useOpenFindTab(): string | null {
   return useSyncExternalStore(
     (listener) => {
       listeners.add(listener);
