@@ -1193,16 +1193,23 @@ function Waits({
                           </span>
                         </th>
                         <td>
-                          <span className={styles.flagged}>
-                            {movement.acceptedUnitId !== undefined ? (
-                              <StatusGlyph tone="success" size={9} />
-                            ) : (
-                              <StatusGlyph tone="neutral" size={9} />
-                            )}
-                            {movement.acceptedUnitId !== undefined ? "Ward accepted" : "No ward yet"}
-                            {movement.flaggedUrgent ? <span className={styles.code}>urgent</span> : null}
+                          <span className={ed.wardStatusCell}>
+                            <span className={ed.wardStatusLead}>
+                              {movement.acceptedUnitId !== undefined ? (
+                                <StatusGlyph tone="success" size={9} />
+                              ) : (
+                                <StatusGlyph tone="neutral" size={9} />
+                              )}
+                              {movement.acceptedUnitId !== undefined ? "Ward accepted" : "No ward yet"}
+                            </span>
+                            {movement.flaggedUrgent ? (
+                              <span className={cx(styles.code, ed.nextCountdown)}>urgent</span>
+                            ) : null}
                             {nextIds.has(movement.id) && !notRecorded ? (
-                              <span className={styles.code} data-testid={`ward-stat-ed-next-${movement.id}`}>
+                              <span
+                                className={cx(styles.code, ed.nextCountdown)}
+                                data-testid={`ward-stat-ed-next-${movement.id}`}
+                              >
                                 {`${longHours}h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
                               </span>
                             ) : null}

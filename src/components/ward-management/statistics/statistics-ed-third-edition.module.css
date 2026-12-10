@@ -599,6 +599,27 @@ html .waitScroll thead th {
   font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
 }
 
+/* COPY-03: keep the 24h countdown badge on one unbroken line inside the narrow Ward status column. */
+.wardStatusCell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px 6px;
+}
+
+.wardStatusLead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.nextCountdown {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
 @media (max-width: 64rem) {
   .waitScroll {
     overflow-y: visible;
