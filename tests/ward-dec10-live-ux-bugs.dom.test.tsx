@@ -126,9 +126,12 @@ describe("Dec 10 live UX polish regressions (synthetic data)", () => {
       </WardFlowProvider>,
     );
 
-    const abbrs = screen.getAllByTestId("ward-code-peek");
-    const titles = abbrs.map((node) => node.getAttribute("title"));
-    expect(titles.some((title) => title === "WA Country Health Service")).toBe(true);
+    const region = screen.getByRole("region", { name: "WA Country Health Service" });
+    expect(screen.queryByRole("region", { name: "WACHS" })).not.toBeInTheDocument();
+    expect(within(region).getByTestId("ward-code-peek")).toHaveAttribute("title", "WA Country Health Service");
+    expect(
+      within(region).getByRole("button", { name: /^Great Southern Acute Psychiatric Unit\b/ }),
+    ).toBeInTheDocument();
   });
 
   it("DESK-06: does not duplicate 'left before signing' in phone Hero eyebrow when phone bar is shown", () => {

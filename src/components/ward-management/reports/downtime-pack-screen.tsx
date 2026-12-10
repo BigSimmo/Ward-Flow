@@ -41,7 +41,7 @@ import {
   useIsPhone,
 } from "@/components/wf";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
+import { codeName, SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { BED_STATE_DETAILS, BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import {
   calendarDateOf,
@@ -980,7 +980,11 @@ export function DowntimePackScreen() {
             </p>
             {shownSection === "beds" ? (
               groups.map((group) => (
-                <section key={group.service} className={styles.phoneGroup} aria-label={group.service}>
+                <section
+                  key={group.service}
+                  className={styles.phoneGroup}
+                  aria-label={codeName(group.service) ?? group.service}
+                >
                   <GroupHead
                     title={<SpelledCodes text={group.service} />}
                     aside={
