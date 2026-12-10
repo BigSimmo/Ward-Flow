@@ -72,7 +72,6 @@ import { announceToWardShell } from "@/components/ward-management/shell/ward-liv
 import { WARD_BAR_PAGE_TOOLS_ID, useWardBarPageTitleFor } from "@/components/ward-management/shell/ward-bar-page-tools";
 import { WardHelpHost } from "@/components/ward-management/help/ward-help-host";
 import { WardBarHelpButton } from "@/components/ward-management/shell-next/next-bar-help";
-import { PLACES_CATCHMENTS_HREF } from "@/components/ward-management/hub/places-hrefs";
 import { subscribeWardDrawer, subscribeWardDrawerClose } from "@/components/ward-management/shell/ward-drawer-bus";
 import { dischargeHref, movementHref, patientSearchHref } from "@/components/ward-management/shell/ward-facade";
 import type { WardPrimaryAction } from "@/components/ward-management/shell/ward-shell-types";
@@ -122,7 +121,6 @@ import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { accessIsWholeNetwork, type WardAccess } from "@/components/ward-management/ward-role-access";
 import polish from "@/components/ward-management/shell-next/next-bar.module.css";
-import { useOpenFindTab } from "@/components/ward-management/hub/find-active-tab";
 // The shell's one close-menus event, from its own small module so the bar does not carry the rail's parts.
 import { CLOSE_MENUS_EVENT } from "@/components/ward-management/shell/ward-menu-events";
 /**
@@ -345,17 +343,9 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
   const oneAlertsQueue = alertsScreenOpen && alertsQueueForDesk;
   const path = pathname.replace(/\/+$/u, "");
   const onAlertsScreen = oneAlertsQueue && path === WARD_ALERTS_HREF;
-  // Find (mock-up, 26 Nov 2026): Find's People tab is the Patients page, so its own search box stands alone too.
-  const openFindTab = useOpenFindTab();
-  // Audit three #51 (Josh, 28 Nov 2026): Find's Teams and Suburbs tabs have their own search too, so
-  // the header search steps aside there as well (D-92: one search box per page). Help keeps its
-  // place (D-244). Every other page keeps the header search, which finds a person from anywhere.
-  const onPatientsPage =
-    path === patientSearchHref() ||
-    path === PLACES_CATCHMENTS_HREF ||
-    openFindTab === "people" ||
-    openFindTab === "teams" ||
-    openFindTab === "suburbs";
+  // Audit A5 (D-342): keep global Search BedChart visible across every Find tab; only the standalone
+  // legacy /bedchart/search route steps aside for its own full-page search box.
+  const onPatientsPage = path === patientSearchHref();
   const roleCategory = roleReferralCategory(role);
   const checksPublication = useWardChecks();
   // Access audit (31 Oct 2026): the referral slide-out is referral intake, so a desk that may not

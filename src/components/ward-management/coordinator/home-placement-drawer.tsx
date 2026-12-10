@@ -39,6 +39,10 @@ import {
   type DrawerPagerProps,
 } from "@/components/wf";
 
+import {
+  acceptedWardOf,
+  type AcceptedAwaitingPull,
+} from "@/components/ward-management/referrals/accepted-ward-referral";
 import { ChosenAlertCard } from "./chosen-alert-card";
 import p from "./home-placement-drawer.module.css";
 import {
@@ -72,6 +76,7 @@ export function HomePlacementDrawer({
   selectedUnitId,
   onSelectUnit,
   onRefer,
+  onPullAccepted,
   networkNote,
   pager,
 }: {
@@ -81,6 +86,8 @@ export function HomePlacementDrawer({
   selectedUnitId: string | undefined;
   onSelectUnit: (unitId: string) => void;
   onRefer: (movement: Movement, unitIds: string[]) => void;
+  /** Opens the one-step Pull the bed sheet when an accepted referral has no movement yet. */
+  onPullAccepted?: (entry: AcceptedAwaitingPull) => void;
   /** Shown when a service is chosen: the shortlist still weighs every ward in the network. */
   networkNote?: string;
   /** Audit four #31: the kit pager in the head, through My list in its order. */
@@ -124,10 +131,10 @@ export function HomePlacementDrawer({
   const recordHref =
     entry?.subject.patientHref ??
     (person?.patient ? patientHref(person.patient.id) : movement ? movementHref(movement.id) : undefined);
-  const accepted = movement?.acceptedUnitId
-    ? flow.units.find((unit) => unit.id === movement.acceptedUnitId)
-    : undefined;
-  const title = referral ? "Decide referral" : movement ? "Placement" : "Alert";
+  const acceptedUnitId =
+    movement?.acceptedUnitId ?? (referral ? acceptedWardOf(referral, flow.units)?.unitId : undefined);
+  const accepted = acceptedUnitId ? flow.units.find((unit) => unit.id === acceptedUnitId) : undefined;
+  const title = referral ? (accepted ? "Placement" : "Decide referral") : movement ? "Placement" : "Alert";
 
   const foot = (
     <>
@@ -211,7 +218,9 @@ export function HomePlacementDrawer({
           {networkNote}
         </p>
       ) : null}
-      {referral ? <ReferralPlacementPanel referral={referral} now={now} footerSlot={slot} /> : null}
+      {referral ? (
+        <ReferralPlacementPanel referral={referral} now={now} footerSlot={slot} onPullAccepted={onPullAccepted} />
+      ) : null}
       {entry && !movement ? <AlertFacts entry={entry} /> : null}
       {movement ? (
         <>

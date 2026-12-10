@@ -255,9 +255,8 @@ export function WeeklyBody(props: WeeklyBodyProps) {
           </Foot>
         }
       >
-        {/* Audit two (#99): measures 1 and 3 hold figures, on halves; 2 and 4 hold no figure here, so
-            one line under the tiles names both, as counted outside BedChart. */}
-        <Strip label="Pilot measures" cols={2}>
+        {/* Render all four pilot measures in sequential 1, 2, 3, 4 order so readers never jump 1, 3, 2, 4. */}
+        <Strip label="Pilot measures" cols={2} testId="ward-pilot-measures">
           <Tile
             title={
               <>
@@ -280,6 +279,21 @@ export function WeeklyBody(props: WeeklyBodyProps) {
             }
           />
           <Tile
+            muted
+            title={
+              <>
+                <span className={s.mnum}>2</span>Calls per placed referral
+              </>
+            }
+            sub="Counted outside BedChart"
+            testId="ward-pilot-outside-measures"
+          >
+            <p className={s.outside}>
+              <ClipboardList size={15} aria-hidden="true" />
+              On the paper tally
+            </p>
+          </Tile>
+          <Tile
             title={
               <>
                 <span className={s.mnum}>3</span>Bed figures on time
@@ -297,20 +311,21 @@ export function WeeklyBody(props: WeeklyBodyProps) {
               valueText={null}
             />
           </Tile>
+          <Tile
+            muted
+            title={
+              <>
+                <span className={s.mnum}>4</span>Wrong-patient and lost changes
+              </>
+            }
+            sub="Counted outside BedChart"
+          >
+            <p className={s.outside}>
+              <ShieldAlert size={15} aria-hidden="true" />
+              Through the incident route
+            </p>
+          </Tile>
         </Strip>
-        <p className={s.outsideLine} data-testid="ward-pilot-outside-measures">
-          <span className={s.outsideItem}>
-            <span className={s.mnum}>2</span>
-            <ClipboardList size={15} aria-hidden="true" />
-            Calls per placed referral, on the paper tally
-          </span>
-          <span className={s.outsideItem}>
-            <span className={s.mnum}>4</span>
-            <ShieldAlert size={15} aria-hidden="true" />
-            Wrong-patient and lost changes, through the incident route
-          </span>
-          <span>Both counted outside BedChart</span>
-        </p>
       </StatCardR>
 
       <Grid layout="wide">

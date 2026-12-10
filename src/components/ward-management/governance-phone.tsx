@@ -193,7 +193,11 @@ export function GovernancePhone({
   const phoneEventRow = (event: AuditEvent) => {
     const state = reviewState(event);
     const tone: WfTone =
-      state === "reviewed" ? "success" : state === "follow-up-required" ? "warning" : OUTCOME_TONE[event.outcome];
+      state === "reviewed"
+        ? "success"
+        : state === "follow-up-required" || (event.action === "BREAK_GLASS" && event.outcome === "accepted")
+          ? "warning"
+          : OUTCOME_TONE[event.outcome];
     return (
       <PhoneListRow
         key={`${event.generation}-${event.id}`}

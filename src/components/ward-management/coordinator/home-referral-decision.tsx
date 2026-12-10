@@ -6,8 +6,13 @@
  * Decline with the same role rules and the same Undo, drawn in Home's placement drawer so the
  * coordinator stays on Home. Accept and Decline land in the drawer's pinned foot.
  */
+import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
-import { focusIsLost } from "@/components/wf";
+import { createPortal } from "react-dom";
+import { Button, buttonClass, focusIsLost } from "@/components/wf";
+import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
+import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
+import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { HistoryFoldProvider } from "@/components/ward-management/referrals/folded-history-context";
@@ -36,15 +41,97 @@ export function HomeReferralDecision({
   );
 }
 
-/** The referral's note: other desks are told where they decide, since only the coordinator decides here. */
-export function HomeReferralNote({ className, referral }: { className: string; referral: Referral }) {
+/** The referral's note: accepted guidance when accepted, or awaiting-decision guidance by desk. */
+export function HomeReferralNote({
+  className,
+  referral,
+  acceptedEntry,
+}: {
+  className: string;
+  referral: Referral;
+  acceptedEntry?: AcceptedAwaitingPull;
+}) {
   const here = useRouteRole() === "coordinator";
+  if (acceptedEntry) {
+    return (
+      <p className={className}>
+        {acceptedEntry.startsJourney
+          ? `Accepted at ${acceptedEntry.unitName}. Pull the bed when ready to start the transfer.`
+          : `Accepted at ${acceptedEntry.unitName}. Open the ward's bed board to finish the transfer.`}
+      </p>
+    );
+  }
   return (
     <p className={className}>
       {referralAskSentence(referral)}
       {here ? "" : " Accept or decline it on the Referrals board."}
     </p>
   );
+}
+
+/** Pinned drawer action or full decision view for a queued or accepted referral. */
+export function HomeReferralPlacementAction({
+  referral,
+  acceptedEntry,
+  patientLabel,
+  umrn,
+  buttonClassName,
+  actionsClassName,
+  footerSlot,
+  onPullAccepted,
+}: {
+  referral: Referral;
+  acceptedEntry?: AcceptedAwaitingPull;
+  patientLabel: string;
+  umrn: string;
+  buttonClassName: string;
+  actionsClassName: string;
+  footerSlot?: HTMLElement | null;
+  onPullAccepted?: (entry: AcceptedAwaitingPull) => void;
+}) {
+  const decide = (
+    <Link
+      href={referralBoardHref(referral.id)}
+      className={buttonClass({ variant: "pri", className: buttonClassName })}
+      aria-label={`Decide on this referral for ${patientLabel}`}
+      data-testid="ward-referral-placement-decide"
+    >
+      Decide on this referral
+    </Link>
+  );
+  if (!acceptedEntry) {
+    return (
+      <HomeReferralDecision
+        referral={referral}
+        patientInfo={{ displayName: patientLabel, umrn }}
+        footSlot={footerSlot}
+        otherDesk={footerSlot ? createPortal(decide, footerSlot) : <div className={actionsClassName}>{decide}</div>}
+      />
+    );
+  }
+  const action = !acceptedEntry.startsJourney ? (
+    <Link
+      href={`${unitHref(acceptedEntry.unitId)}?tab=board`}
+      className={buttonClass({ variant: "pri", className: buttonClassName })}
+      aria-label={`Open bed board for ${patientLabel} at ${acceptedEntry.unitName}`}
+      data-testid="ward-referral-placement-pull"
+    >
+      Open bed board
+    </Link>
+  ) : onPullAccepted ? (
+    <Button
+      variant="pri"
+      className={buttonClassName}
+      aria-label={`Pull the bed for ${patientLabel} at ${acceptedEntry.unitName}`}
+      data-testid="ward-referral-placement-pull"
+      onClick={() => onPullAccepted(acceptedEntry)}
+    >
+      Pull the bed
+    </Button>
+  ) : (
+    decide
+  );
+  return footerSlot ? createPortal(action, footerSlot) : <div className={actionsClassName}>{action}</div>;
 }
 
 /** U34: the note's first sentence names what was asked, so an ED review never reads as a bed request. */

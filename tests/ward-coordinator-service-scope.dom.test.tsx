@@ -229,10 +229,10 @@ describe("Command narrows to a chosen service (item 44, task B1)", () => {
     ).length;
     const line = screen.queryByTestId("home-next-checking");
     if (stale + notReporting === 0) {
-      expect(line?.textContent ?? "").not.toMatch(/stale bed/u);
+      expect(line?.textContent ?? "").not.toMatch(/bed counts? to confirm/u);
     } else {
       expect(line?.textContent ?? "").toContain(
-        `${stale} stale bed ${stale === 1 ? "count" : "counts"}, ${notReporting} ${notReporting === 1 ? "ward" : "wards"} not reporting`,
+        `${stale} ${stale === 1 ? "bed count to confirm" : "bed counts to confirm"}, ${notReporting} ${notReporting === 1 ? "ward" : "wards"} not reporting`,
       );
     }
   });
