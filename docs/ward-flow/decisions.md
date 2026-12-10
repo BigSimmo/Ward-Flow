@@ -4021,4 +4021,10 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Kept:** Real spending still needs the owner's approval first: any billable run, new charge, paid plan or billing change, or work beyond an approved bound. The Standing decisions "Money" line and the shared "Spending approval for a bounded task" section are unchanged.
 - **Hook:** The `WARD_ALLOW_PUSH` hook lives in ai-rules (`ward-host-hooks.mjs`), not in this repository, so it is not changed here. Since 17 Nov 2026 it no longer blocks feature-branch pushes; it now gates `gh pr merge` on the four protected repositories (Ward-Flow, Database, PsychSift, ai-rules).
 
+## D-435. Keep global search visible on Find (10 December 2026)
+
+- **Date:** 10 December 2026, 8:10 pm AWST (12:10 UTC). **Decided by:** Josh, in chat ("Yes to your recommendation") confirming D-342.
+- **What:** Remove the Find-tab special-case hide (`openFindTab` and `PLACES_CATCHMENTS_HREF` in `src/components/ward-management/shell-next/next-bar.tsx`) so global Search (`/` and `Ctrl+K`) stays visible across every Find tab, matching the rest of the app. Supersedes the Audit three #51 / `D-92` Find-tab header hide.
+- **Implementation:** Already carried in peer PR #1826 (`fix/dec10-section-a-polish`, `next-bar.tsx`); this entry records the owner ruling in `decisions.md` without duplicating edits to `next-bar.tsx`.
+
 The next free number is D-402 (D-410 to D-432 are claimed by 7 December bug-hunt threads).
