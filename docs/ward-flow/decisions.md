@@ -406,6 +406,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-432](#d-432-a-seclusion-or-restraint-start-later-than-now-warns-that-it-records-as-yesterday-7-december-2026)                                                               | A seclusion or restraint start later than now warns that it records as yesterday                              | Active                                           |
 | [D-433](#d-433-agents-use-ward-flow-providers-and-merge-their-own-prs-without-asking-at-each-step-9-december-2026)                                                             | Agents use Ward Flow providers and merge their own PRs without asking at each step                            | Active                                           |
 | [D-434](#d-434-rule-9-no-per-step-spending-check-for-included-ward-flow-work-money-approval-kept-9-december-2026)                                                              | Rule 9: no per-step spending check for included Ward Flow work; money approval kept                           | Active                                           |
+| [D-435](#d-435-keep-global-search-visible-on-find-10-december-2026)                                                                                                            | Keep global search visible on Find                                                                            | Active                                           |
 
 ---
 
