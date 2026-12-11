@@ -41,6 +41,7 @@ import {
   useIsPhone,
 } from "@/components/wf";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import { codeName, SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { BED_STATE_DETAILS, BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import {
   calendarDateOf,
@@ -657,7 +658,7 @@ export function DowntimePackScreen() {
                   <Fragment key={group.service}>
                     <tr className={cx(styles.subtotal, tabsStyles.groupHead)} data-testid="ward-downtime-subtotal">
                       <th scope="rowgroup">
-                        {group.service}
+                        <SpelledCodes text={group.service} />
                         <span className={styles.subtotalCount}>
                           {group.wards.length} {group.wards.length === 1 ? "ward" : "wards"}
                         </span>
@@ -674,7 +675,9 @@ export function DowntimePackScreen() {
                     </tr>
                     {group.wards.map((ward) => (
                       <tr key={ward.unitId}>
-                        <th scope="row">{ward.name}</th>
+                        <th scope="row">
+                          <SpelledCodes text={ward.name} />
+                        </th>
                         <td className={styles.num}>{ward.beds}</td>
                         <td className={styles.num}>
                           {ward.counts.ready > 0 ? (
@@ -977,9 +980,13 @@ export function DowntimePackScreen() {
             </p>
             {shownSection === "beds" ? (
               groups.map((group) => (
-                <section key={group.service} className={styles.phoneGroup} aria-label={group.service}>
+                <section
+                  key={group.service}
+                  className={styles.phoneGroup}
+                  aria-label={codeName(group.service) ?? group.service}
+                >
                   <GroupHead
-                    title={group.service}
+                    title={<SpelledCodes text={group.service} />}
                     aside={
                       <>
                         <b className={styles.phoneGroupFigure}>{group.total.ready}</b> ready

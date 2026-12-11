@@ -406,6 +406,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-432](#d-432-a-seclusion-or-restraint-start-later-than-now-warns-that-it-records-as-yesterday-7-december-2026)                                                               | A seclusion or restraint start later than now warns that it records as yesterday                              | Active                                           |
 | [D-433](#d-433-agents-use-ward-flow-providers-and-merge-their-own-prs-without-asking-at-each-step-9-december-2026)                                                             | Agents use Ward Flow providers and merge their own PRs without asking at each step                            | Active                                           |
 | [D-434](#d-434-rule-9-no-per-step-spending-check-for-included-ward-flow-work-money-approval-kept-9-december-2026)                                                              | Rule 9: no per-step spending check for included Ward Flow work; money approval kept                           | Active                                           |
+| [D-435](#d-435-keep-global-search-visible-on-find-10-december-2026)                                                                                                            | Keep global search visible on Find                                                                            | Active                                           |
 
 ---
 
@@ -4020,5 +4021,11 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **What:** For Ward Flow's own repository and services, hard rule 9 no longer asks for a spending approval at each step when the work is demonstrably included, nonmetered or within a standing allowance.
 - **Kept:** Real spending still needs the owner's approval first: any billable run, new charge, paid plan or billing change, or work beyond an approved bound. The Standing decisions "Money" line and the shared "Spending approval for a bounded task" section are unchanged.
 - **Hook:** The `WARD_ALLOW_PUSH` hook lives in ai-rules (`ward-host-hooks.mjs`), not in this repository, so it is not changed here. Since 17 Nov 2026 it no longer blocks feature-branch pushes; it now gates `gh pr merge` on the four protected repositories (Ward-Flow, Database, PsychSift, ai-rules).
+
+## D-435. Keep global search visible on Find (10 December 2026)
+
+- **Date:** 10 December 2026, 8:10 pm AWST (12:10 UTC). **Decided by:** Josh, in chat ("Yes to your recommendation") confirming D-342.
+- **What:** Remove the Find-tab special-case hide (`openFindTab` and `PLACES_CATCHMENTS_HREF` in `src/components/ward-management/shell-next/next-bar.tsx`) so global Search (`/` and `Ctrl+K`) stays visible across every Find tab, matching the rest of the app. Supersedes the Audit three #51 / `D-92` Find-tab header hide.
+- **Implementation:** Already carried in peer PR #1826 (`fix/dec10-section-a-polish`, `next-bar.tsx`); this entry records the owner ruling in `decisions.md` without duplicating edits to `next-bar.tsx`.
 
 The next free number is D-402 (D-410 to D-432 are claimed by 7 December bug-hunt threads).

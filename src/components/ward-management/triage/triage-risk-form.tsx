@@ -695,7 +695,7 @@ function TriageForm({ initial, onStartNew }: { initial: TriageState; onStartNew:
         <main id="main-content" className={styles.main}>
           <Hero
             level={1}
-            eyebrow={`Triage and risk · Synthetic · ${signed ? "Signed" : left ? (isPhone ? `${left} left before signing` : "Not signed") : "Ready to sign"}`}
+            eyebrow={`Triage and risk · Synthetic · ${signed ? "Signed" : left ? "Not signed" : "Ready to sign"}`}
             title={<FormalName name={person.name} />}
             titleMeta={person.meta}
             // 9 Nov 2026 (Josh): How to joins the record row at every width, so the banner's actions sit
