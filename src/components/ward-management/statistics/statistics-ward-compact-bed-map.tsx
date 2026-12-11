@@ -110,6 +110,13 @@ export function CompactBedMap({ map, wardName }: { map: BedMap; wardName: string
               <b>{item.kinds.reduce((sum, kind) => sum + map.counts[kind], 0)}</b>
             </li>
           ))}
+          {countsOnly ? null : (
+            <li>
+              <StatusGlyph tone="warning" size={9} />
+              Discharge blocked
+              <b>{blocked}</b>
+            </li>
+          )}
         </ul>
         <p className={base.note}>
           Grouped by state. Bed numbers are not recorded.

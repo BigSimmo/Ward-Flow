@@ -400,3 +400,7 @@ Josh approved the ten friction mock-ups (D3 to D17) on 6 December 2026 (D-396), 
 | File                                                                        | Change                                                                          |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `src/components/ward-management/referrals/referral-history-corrections.tsx` | D15: Corrections folds into one "Add correction" link until a correction exists |
+
+## 10 December 2026: Home referral placement review (PR 1826)
+
+Compared `coordinator/shortlist-panel.tsx` with main `bf6ec1a` before refreshing the two source-review digests. The Home referral drawer now keeps acceptance separate from the next placement step and keeps the decision outcome watcher mounted during the footer swap. Neither registered journey changed: `REFER_TO_UNITS` still sends the selected wards for the same movement with the same coordinator role, and `WITHDRAW_WARD_REQUEST` still sends the movement, one ward and a listed reason without changing the other requests. The command handlers and the remainder of the source after `handleRefer` are unchanged against main. No reducer, policy or action contract changed.

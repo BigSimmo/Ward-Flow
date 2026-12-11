@@ -672,6 +672,8 @@ export function CoordinatorScreen() {
           noun: "person",
           onStep: (delta: -1 | 1) => listSteps[(listStepIndex + delta + listSteps.length) % listSteps.length]?.open(),
         };
+  const pull = useAcceptedPull();
+  const { setPulling } = pull;
   const placementNode = placementSubject ? (
     <HomePlacementDrawer
       // A new subject is a new drawer, so its foot slot and scroll start fresh.
@@ -682,6 +684,10 @@ export function CoordinatorScreen() {
       selectedUnitId={selectedUnitId}
       onSelectUnit={setSelectedUnitId}
       onRefer={referFromSheet}
+      onPullAccepted={(entry) => {
+        closeShortlist();
+        setPulling(entry);
+      }}
       networkNote={service ? "Every ward in the network is considered." : undefined}
       pager={placementPager}
     />
@@ -690,8 +696,6 @@ export function CoordinatorScreen() {
   // Plan item 2i (proposal): the hero's next step, from the same figures as the hero's toggles.
   // Act now first, then referrals to decide, then past-target waits in the flow; one at a time.
   const actPressed = shownView === "needs" && needsFocus === "act";
-  const pull = useAcceptedPull();
-  const { setPulling } = pull;
   const firstPull = toPull[0];
   const firstPullBoard = firstPull && acceptedPullWardBoardHref(firstPull);
   // Open the same action as the first row in Act now, including its alternate ward-board route.
@@ -844,12 +848,20 @@ export function CoordinatorScreen() {
         {bedChecks ? (
           <>
             <span className={heroStyles.longText}>
-              {staleBedCounts} stale bed {staleBedCounts === 1 ? "count" : "counts"}, {wardsNotReporting}{" "}
-              {wardsNotReporting === 1 ? "ward" : "wards"} not reporting
+              {[
+                staleBedCounts > 0
+                  ? `${staleBedCounts} bed ${staleBedCounts === 1 ? "count" : "counts"} to confirm`
+                  : "",
+                wardsNotReporting > 0
+                  ? `${wardsNotReporting} ${wardsNotReporting === 1 ? "ward" : "wards"} not reporting`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(", ")}
             </span>
             <span className={heroStyles.shortText}>
               {[
-                staleBedCounts > 0 ? `${staleBedCounts} stale ${staleBedCounts === 1 ? "count" : "counts"}` : "",
+                staleBedCounts > 0 ? `${staleBedCounts} ${staleBedCounts === 1 ? "count" : "counts"} to confirm` : "",
                 wardsNotReporting > 0 ? `${wardsNotReporting} not reporting` : "",
               ]
                 .filter(Boolean)

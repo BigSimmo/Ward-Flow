@@ -6,8 +6,15 @@
  * Decline with the same role rules and the same Undo, drawn in Home's placement drawer so the
  * coordinator stays on Home. Accept and Decline land in the drawer's pinned foot.
  */
-import { useRef, useState, type ReactNode } from "react";
-import { focusIsLost } from "@/components/wf";
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Button, StatusGlyph, buttonClass, focusIsLost } from "@/components/wf";
+import drawer from "@/components/ward-management/movements/movement-drawer.module.css";
+import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
+import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
+import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { HistoryFoldProvider } from "@/components/ward-management/referrals/folded-history-context";
@@ -15,35 +22,140 @@ import { ReferralMatchView } from "@/components/ward-management/referrals/referr
 import { useReferralDecisionUndo } from "@/components/ward-management/referrals/use-referral-decision-undo";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import styles from "./home-referral-decision.module.css";
+import type { HomeReferralPlacement } from "./home-referral-placement-state";
 
-export function HomeReferralDecision({
-  referral,
-  patientInfo,
-  footSlot,
-  otherDesk,
+type DecisionOutcome = (title: string, completion: ReturnType<WardCommandDispatch>) => void;
+
+/** Keep the decision status in place when accepting a referral removes the focused control. */
+export function HomeReferralPlacementStatus({
+  placement,
+  waitingLabel,
 }: {
-  referral: Referral;
-  patientInfo: { displayName: string; umrn: string };
-  /** The placement drawer's pinned foot, where Accept and Decline render. */
-  footSlot: HTMLElement | null | undefined;
-  /** What a desk other than the coordinator sees instead: the Decide link to the board (WS-04). */
-  otherDesk: ReactNode;
+  placement: HomeReferralPlacement;
+  waitingLabel: string;
 }) {
-  return useRouteRole() === "coordinator" ? (
-    <Decision referral={referral} patientInfo={patientInfo} footSlot={footSlot} />
-  ) : (
-    <>{otherDesk}</>
+  const pending = placement.kind === "pending";
+  const wasPending = useRef(pending);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    // Accept removes the focused control. The status survives the footer swap.
+    if (wasPending.current && !pending && focusIsLost()) statusRef.current?.focus({ preventScroll: true });
+    wasPending.current = pending;
+  }, [pending]);
+  return (
+    <p ref={statusRef} tabIndex={-1} className={drawer.statusLine} data-testid="ward-referral-placement-status">
+      <StatusGlyph tone={pending ? "info" : "success"} size={9} />
+      <strong>{pending ? "Awaiting a decision" : `Accepted at ${placement.ward.unitName}`}</strong>
+      <span className={drawer.spacer} />
+      <span className={drawer.waitValue}>{waitingLabel}</span>
+    </p>
   );
 }
 
-/** The referral's note: other desks are told where they decide, since only the coordinator decides here. */
-export function HomeReferralNote({ className, referral }: { className: string; referral: Referral }) {
+/** The referral's note distinguishes accepted placement from the next action. */
+export function HomeReferralNote({
+  className,
+  referral,
+  placement,
+}: {
+  className: string;
+  referral: Referral;
+  placement: HomeReferralPlacement;
+}) {
   const here = useRouteRole() === "coordinator";
-  return (
-    <p className={className}>
-      {referralAskSentence(referral)}
-      {here ? "" : " Accept or decline it on the Referrals board."}
-    </p>
+  const note =
+    placement.kind === "pending"
+      ? `${referralAskSentence(referral)}${here ? "" : " Accept or decline it on the Referrals board."}`
+      : placement.kind === "transfer"
+        ? "A transfer is recorded. Open it to review the next step."
+        : placement.kind === "held"
+          ? "A bed is already held. Open the ward's bed board to review the placement."
+          : placement.kind === "pull" && placement.entry.startsJourney
+            ? "Pull the bed when ready to start the transfer."
+            : "Open the ward's bed board to review the placement.";
+  return <p className={className}>{note}</p>;
+}
+
+/** Only the visible footer swaps. Its confirmation and Undo remain mounted. */
+export function HomeReferralPlacementAction({
+  referral,
+  placement,
+  patientLabel,
+  umrn,
+  buttonClassName,
+  actionsClassName,
+  footerSlot,
+  onPullAccepted,
+}: {
+  referral: Referral;
+  placement: HomeReferralPlacement;
+  patientLabel: string;
+  umrn: string;
+  buttonClassName: string;
+  actionsClassName: string;
+  footerSlot?: HTMLElement | null;
+  onPullAccepted?: (entry: AcceptedAwaitingPull) => void;
+}) {
+  const here = useRouteRole() === "coordinator";
+  const watchDecision = useReferralDecisionUndo("coordinator");
+  const primary = buttonClass({ variant: "pri", className: buttonClassName });
+  const pin = (action: ReactNode) =>
+    footerSlot ? createPortal(action, footerSlot) : <div className={actionsClassName}>{action}</div>;
+  if (placement.kind === "pending") {
+    return here ? (
+      <Decision
+        referral={referral}
+        patientInfo={{ displayName: patientLabel, umrn }}
+        footSlot={footerSlot}
+        onDecision={(title, completion) => watchDecision(referral.id, `${title} · ${patientLabel}`, completion)}
+      />
+    ) : (
+      pin(
+        <Link
+          href={referralBoardHref(referral.id)}
+          className={primary}
+          aria-label={`Decide on this referral for ${patientLabel}`}
+          data-testid="ward-referral-placement-decide"
+        >
+          Decide on this referral
+        </Link>,
+      )
+    );
+  }
+  if (placement.kind === "transfer") {
+    return pin(
+      <Link
+        href={movementHref(placement.movementId)}
+        className={primary}
+        aria-label={`Open transfer for ${patientLabel}`}
+        data-testid="ward-referral-placement-transfer"
+      >
+        Open transfer
+      </Link>,
+    );
+  }
+  if (placement.kind === "pull" && placement.entry.startsJourney && onPullAccepted) {
+    return pin(
+      <Button
+        variant="pri"
+        className={buttonClassName}
+        aria-label={`Pull the bed for ${patientLabel} at ${placement.ward.unitName}`}
+        data-testid="ward-referral-placement-pull"
+        onClick={() => onPullAccepted(placement.entry)}
+      >
+        Pull the bed
+      </Button>,
+    );
+  }
+  return pin(
+    <Link
+      href={`${unitHref(placement.ward.unitId)}?tab=board`}
+      className={primary}
+      aria-label={`Open bed board for ${patientLabel} at ${placement.ward.unitName}`}
+      data-testid="ward-referral-placement-pull"
+    >
+      Open bed board
+    </Link>,
   );
 }
 
@@ -60,15 +172,15 @@ function Decision({
   referral,
   patientInfo,
   footSlot,
+  onDecision,
 }: {
   referral: Referral;
   patientInfo: { displayName: string; umrn: string };
   footSlot: HTMLElement | null | undefined;
+  onDecision: DecisionOutcome;
 }) {
   const { units, dispatch, rejections } = useWardFlowSelect("units", "dispatch", "rejections");
   const now = useWardFlowClock();
-  // Home's decisions are the coordinator's, as on the board (CO-D2), so Undo is too.
-  const watchDecision = useReferralDecisionUndo("coordinator");
   const [historyOpen, setHistoryOpen] = useState(false);
   const region = useRef<HTMLElement>(null);
   return (
@@ -90,7 +202,7 @@ function Decision({
           patientInfo={patientInfo}
           hideDossierHeader
           onDecision={(title, completion) => {
-            watchDecision(referral.id, `${title} · ${patientInfo.displayName}`, completion);
+            onDecision(title, completion);
             // BA-1, as on the board: the pressed button goes, so focus moves to the outcome.
             window.requestAnimationFrame(() => {
               if (focusIsLost()) region.current?.focus({ preventScroll: true });

@@ -189,6 +189,7 @@
     [data-testid="ward-shortlist-book-transport"],
     [data-testid="ward-shortlist-refer"],
     [data-testid="ward-referral-placement-decide"],
+    [data-testid="ward-referral-placement-pull"],
     [data-testid^="ward-referral-match-accept"],
     [data-testid="ward-referral-match-phone-accept"]
   ) {
@@ -206,6 +207,7 @@
     [data-testid="ward-shortlist-book-transport"],
     [data-testid="ward-shortlist-refer"],
     [data-testid="ward-referral-placement-decide"],
+    [data-testid="ward-referral-placement-pull"],
     [data-testid^="ward-referral-match-accept"],
     [data-testid="ward-referral-match-phone-accept"]
   ):hover:not([aria-disabled="true"]) {

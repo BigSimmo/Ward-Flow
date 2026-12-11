@@ -77,6 +77,8 @@ describe("typed-text copy whose code failed to load (A4-02)", () => {
 
     await act(async () => {
       window.dispatchEvent(new Event("online"));
+      // The online listener starts a lazy import and does not return its promise.
+      await vi.dynamicImportSettled();
     });
     await waitFor(() => expect(window.sessionStorage.getItem(storageKey)).toContain(TYPED_TEXT_NOT_KEPT));
     expect(window.sessionStorage.getItem(storageKey)).not.toContain(typed);
@@ -93,6 +95,7 @@ describe("typed-text copy whose code failed to load (A4-02)", () => {
     // The server is back but the browser never went offline: the next step loads the copy.
     const later = "Synthetic typed blocker words 5rf";
     typeBlocker(later);
+    await act(vi.dynamicImportSettled);
     await waitFor(() => expect(window.sessionStorage.getItem(storageKey)).toContain(TYPED_TEXT_NOT_KEPT));
     expect(window.sessionStorage.getItem(storageKey)).not.toContain(later);
     expect(now().savingOnDevice).toBe(true);

@@ -185,7 +185,10 @@ export function EventTable({
                   </span>
                 ) : (
                   <span className={thirdEdition.statusText}>
-                    <StatusGlyph tone={OUTCOME_TONE[event.outcome]} size={9} />
+                    <StatusGlyph
+                      tone={glass && event.outcome === "accepted" ? "warning" : OUTCOME_TONE[event.outcome]}
+                      size={9}
+                    />
                     {glass && event.at !== null && glass.until !== null
                       ? `Opened ${Math.max(0, glass.until - event.at)} min`
                       : outcomeLabels[event.outcome]}

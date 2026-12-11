@@ -39,7 +39,7 @@ describe("phone Home Checking line", () => {
       return clone.textContent ?? "";
     };
     expect(longText(line)).toMatch(
-      /^Checking: [1-9]\d* stale bed counts?, 0 wards not reporting(, \d+ downtime packs? never printed)?(, \d+ over 24h old)?$/,
+      /^Checking: [1-9]\d* bed counts? to confirm(, \d+ downtime packs? never printed)?(, \d+ over 24h old)?$/,
     );
     expect(longText(screen.getByTestId("home-next-old-packs"))).toMatch(/^\d+ downtime packs? never printed$/);
     expect(screen.getAllByTestId("home-next-checking")).toHaveLength(1);
