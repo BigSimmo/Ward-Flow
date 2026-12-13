@@ -65,6 +65,7 @@ import {
   heldUpByReason,
   pastWords,
   releaseActionLabel,
+  releaseRowActionLabel,
   releaseActionPart,
   type ReleasePanelPart,
   useOpenGroupsForPrint,
@@ -1495,7 +1496,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                         );
                                       }}
                                     >
-                                      {releaseActionLabel(release, canChangeDate)}
+                                      {releaseRowActionLabel(release, canChangeDate)}
                                     </Button>
                                   )}
                                 </td>

@@ -21,6 +21,17 @@ export function releaseActionLabel(release: Pick<BedRelease, "state" | "blocker"
   return "Open";
 }
 
+/**
+ * The words on a list row's button. A confirmed release with no blocker is waiting only for the person
+ * to leave, so the row says "Record discharge" (WORDS-36); it opens the same milestones, where that
+ * is recorded. A desk that cannot change dates keeps "Open".
+ */
+export function releaseRowActionLabel(release: Pick<BedRelease, "state" | "blocker">, canChangeDate = true): string {
+  return release.blocker === null && release.state === "confirmed" && canChangeDate
+    ? "Record discharge"
+    : releaseActionLabel(release, canChangeDate);
+}
+
 /** The part of the release panel a row's action opens on. */
 export type ReleasePanelPart = "milestones" | "barriers" | "date";
 
