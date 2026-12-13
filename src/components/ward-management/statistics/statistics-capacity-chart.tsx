@@ -573,7 +573,9 @@ function CapacityChartView({
                 ) : null}
               </>
             )}
-            {scale === "share" ? (
+            {/* Third visual review (13 Dec 2026): no "at or over the alert line 0" chip; it shows while a row
+                is over the line, or while it is pressed so it can be turned off. */}
+            {scale === "share" && (overLine > 0 || overOnly) ? (
               <FilterChip
                 className={styles.footOver}
                 pressed={overOnly}

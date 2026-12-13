@@ -139,6 +139,11 @@ describe("current-capacity explorer", () => {
     );
   });
 
+  it("hides the alert-line chip while no row is at or over the line (third visual review, 13 Dec 2026)", () => {
+    render(<StatisticsCapacityChart units={units.slice(0, 2)} bedReleases={[]} />);
+    expect(screen.queryByRole("button", { name: /at or over the alert line/i })).toBeNull();
+  });
+
   it("can aggregate hospitals from a service ward view and reset to that view", () => {
     render(
       <StatisticsCapacityChart

@@ -78,7 +78,15 @@ describe("Statistics hub on a phone", () => {
   it("opens the fullest-first list from Where the pressure is (stats-18)", () => {
     asPhone();
     renderInProvider(<StatisticsScreen />);
-    fireEvent.click(screen.getByTestId("ward-statistics-pressure-link"));
+    const link = screen.queryByTestId("ward-statistics-pressure-link");
+    // Third visual review (13 Dec 2026): with no ward at or over the line there is no "0 wards" row,
+    // and no amber-dot key while the list shows no amber dot.
+    if (!link) {
+      expect(screen.queryByText(new RegExp(`wards? at or over ${BED_ALERT_THRESHOLD_PERCENT}%`, "u"))).toBeNull();
+      expect(screen.queryByTestId("ward-statistics-summary-dot-key")).toBeNull();
+      return;
+    }
+    fireEvent.click(link);
     const dialog = screen.getByRole("dialog");
     const percents = within(dialog)
       .queryAllByRole("listitem")

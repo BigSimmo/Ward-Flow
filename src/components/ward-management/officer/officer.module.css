@@ -290,13 +290,14 @@
   white-space: normal;
 }
 
+/* Third visual review (13 Dec 2026): the provider and escort line wraps in full ("escort required",
+   "nurse escort"), never cut with "…" once the Stage column widened at 1280. */
 .jobMeta {
   display: block;
-  overflow: hidden;
   color: var(--wf-ink-2);
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  white-space: normal;
 }
 
 .stageFor {
@@ -2138,6 +2139,22 @@
 
   .jobsTable .formsCell > span:last-child {
     white-space: normal;
+  }
+}
+
+/* Third visual review (13 Dec 2026): on a phone card the late note sits under the ETA time, so the
+   ETA column stays narrow and the patient's name keeps one line beside it. */
+@media (max-width: 46.4375rem) {
+  .jobsTable .etaCell {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    justify-items: end;
+    column-gap: var(--wf-s-1);
+    row-gap: 0;
+  }
+
+  .jobsTable .etaCell > :last-child {
+    grid-column: 1 / -1;
   }
 }
 

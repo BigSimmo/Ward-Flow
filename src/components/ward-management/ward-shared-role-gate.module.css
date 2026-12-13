@@ -3,30 +3,12 @@
  * door's stylesheet, so this screen and the sign-in page share one entrance. Tokens only.
  */
 
-/* The ask sits below the headline as its own part of the card. */
-.ask {
-  padding-top: 16px;
+/* The ask sits below the headline as its own part of the card. Third visual review (13 Dec 2026):
+   no heading of its own and tighter spacing, so at 390 by 844 the card fits as sign-in does. */
+form.ask {
+  gap: 12px;
+  padding-top: 14px;
   border-top: 1px solid var(--wf-line);
-}
-
-.askHead {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.askHead h2 {
-  margin: 0;
-  color: var(--wf-ink-1);
-  font: 600 16px/22px var(--wf-font);
-  letter-spacing: -0.01em;
-}
-
-.askHead p {
-  margin: 0;
-  color: var(--wf-ink-3);
-  font-size: 13px;
-  line-height: 18px;
 }
 
 /* The browser's own list, drawn like the sign-in fields: lead icon left, chevron right. */

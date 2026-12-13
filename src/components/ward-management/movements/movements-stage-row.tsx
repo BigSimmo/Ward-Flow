@@ -485,10 +485,14 @@ export function StageRow({
           <span className="sr-only">Legal status: </span>
           {legalShort}
         </span>
-        {/* R-LEGAL-4 (Josh, 14 Nov 2026): a recorded legal mismatch as a chip on the list. */}
-        <LegalMismatchBadge movement={movement} />
-        {/* H-32 (5 Dec 2026): the journey and the patient record hold different legal statuses. */}
-        <StatusesDifferBadge movement={movement} patient={patientInfo.patient} />
+        {/* Third visual review (13 Dec 2026): the legal chips share one box, so a phone row places them
+            on their own line under the stage, as before V2-50, rather than under the legal status. */}
+        <span className={flow.legalFlags}>
+          {/* R-LEGAL-4 (Josh, 14 Nov 2026): a recorded legal mismatch as a chip on the list. */}
+          <LegalMismatchBadge movement={movement} />
+          {/* H-32 (5 Dec 2026): the journey and the patient record hold different legal statuses. */}
+          <StatusesDifferBadge movement={movement} patient={patientInfo.patient} />
+        </span>
         {legalText ? (
           <span className={cx(flow.sub, legalRow.legalLine)} data-tone={legalTagTone}>
             {dueAt !== undefined && legalTagTone ? (

@@ -165,7 +165,12 @@ export function WardAskForAccess({
             ) : (
               <>
                 <h1>No BedChart role yet</h1>
-                <p>An access admin gives roles.</p>
+                {/* Third visual review (13 Dec 2026): who gives roles is said once, here, and the form
+                    below has no heading of its own, so "Ask for access" names only the button. */}
+                <p>
+                  An access admin gives roles.
+                  {live && !asked ? " Bed coordinator and Access admin are given, not asked for." : null}
+                </p>
               </>
             )}
           </header>
@@ -199,10 +204,6 @@ export function WardAskForAccess({
                 );
               }}
             >
-              <div className={gate.askHead}>
-                <h2>Ask for access</h2>
-                <p>Bed coordinator and Access admin roles are given by an access admin. Ask yours if you need one.</p>
-              </div>
               <GateSelect id={roleId} label="Role" icon={<Shield aria-hidden="true" />}>
                 <select
                   id={roleId}

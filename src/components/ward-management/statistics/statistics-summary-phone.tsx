@@ -301,6 +301,8 @@ function StatisticsSummaryPhoneView({
     null,
   );
   const listLength = group === "hospital" ? hospitals.length : wards.length;
+  // Third visual review (13 Dec 2026): the amber-dot key shows only while the list carries a dot.
+  const anyAmberDot = group === "hospital" ? hospitals.some((hospital) => overLine(hospital.percent)) : overCount > 0;
   const samples = useStatisticsSamples();
   // Audit two (#97, #118): Export and Example history are items of the tabs row's Share menu, and
   // Open a unit went (Browse and the four lists under More find a unit). The "…" menu (D-265)
@@ -555,9 +557,11 @@ function StatisticsSummaryPhoneView({
               </li>
             ) : null}
           </ul>
-          <PhoneDotKey testId="ward-statistics-summary-dot-key">
-            {`Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use`}
-          </PhoneDotKey>
+          {anyAmberDot ? (
+            <PhoneDotKey testId="ward-statistics-summary-dot-key">
+              {`Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use`}
+            </PhoneDotKey>
+          ) : null}
         </div>
 
         <section className={styles.group} aria-label="Referrals today">
@@ -604,7 +608,8 @@ function StatisticsSummaryPhoneView({
               line, fullest first. */}
           {/* Role view (site bed manager): its few wards are listed above already, fullest marked, so
               no second list. */}
-          {siteDesk ? null : (
+          {/* Third visual review (13 Dec 2026, D-438): no "0 wards at or over 95%" row; it shows when one is. */}
+          {siteDesk || overCount === 0 ? null : (
             <button
               type="button"
               className={styles.navRow}

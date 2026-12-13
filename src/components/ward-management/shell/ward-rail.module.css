@@ -751,11 +751,13 @@
 
 .meterTick {
   position: absolute;
-  /* D-438: the 85% marker tick. Full ink and taller than the bar, so it reads in light and dark. */
-  top: -3px;
-  width: 2px;
-  height: 11px;
-  margin-left: -1px;
+  /* D-438: the 85% marker tick. Full ink and taller than the bar, so it reads in light and dark.
+     Third visual review (13 Dec 2026): thinner and reaching well above and below the bar, so at
+     85 to 87% it reads as a marker across the bar, not as the fill's end-cap. */
+  top: -5px;
+  width: 1.5px;
+  height: 15px;
+  margin-left: -0.75px;
   border-radius: 1px;
   background: var(--wf-ink-1);
   box-shadow: 0 0 0 1.5px var(--wf-surface);
