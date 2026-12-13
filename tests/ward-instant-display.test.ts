@@ -85,6 +85,10 @@ const MAY_ASSERT_TODAY = new Map([
   // name a time on every day and no day applies.
   ["minutesFromMidnight", "Settings morning bed numbers time: a daily setting, a minute of the day."],
   ["morningRollupDeadlineMinutes", "Ward morning bed numbers due time: the daily setting, a minute of the day."],
+  [
+    "configuredMinuteOfDay",
+    "Reports pilot measures (WORDS-11, D-436): the configured daily bed-numbers deadline, a minute of the day rather than a point in history.",
+  ],
   ["quiet.start", "Alert quiet hours: a daily window the person chose, a minute of the day."],
   ["quiet.end", "Alert quiet hours: the closing end of the same daily window."],
   [

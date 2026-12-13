@@ -86,8 +86,8 @@ function windowText(minutes: number): string {
 }
 
 /** A configured time of day on screen ("9:30 am", WORDS-11), from minutes after midnight. */
-function clockText(minutes: number): string {
-  return formatInstant(minutes);
+function clockText(configuredMinuteOfDay: number): string {
+  return formatInstant(configuredMinuteOfDay);
 }
 
 function rateNote(count: ReportCount, of: ReportCount): string | undefined {
