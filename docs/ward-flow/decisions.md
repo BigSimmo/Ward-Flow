@@ -407,6 +407,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-433](#d-433-agents-use-ward-flow-providers-and-merge-their-own-prs-without-asking-at-each-step-9-december-2026)                                                             | Agents use Ward Flow providers and merge their own PRs without asking at each step                            | Active                                           |
 | [D-434](#d-434-rule-9-no-per-step-spending-check-for-included-ward-flow-work-money-approval-kept-9-december-2026)                                                              | Rule 9: no per-step spending check for included Ward Flow work; money approval kept                           | Active                                           |
 | [D-435](#d-435-keep-global-search-visible-on-find-10-december-2026)                                                                                                            | Keep global search visible on Find                                                                            | Active                                           |
+| [D-436](#d-436-build-the-13-december-full-audit-fixes-with-mock-ups-first-for-layouts-13-december-2026)                                                                        | Build the 13 December full audit fixes, mock-ups first for layouts                                            | Active                                           |
 
 ---
 
@@ -4027,5 +4028,12 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Date:** 10 December 2026, 8:10 pm AWST (12:10 UTC). **Decided by:** Josh, in chat ("Yes to your recommendation") confirming D-342.
 - **What:** Remove the Find-tab special-case hide (`openFindTab` and `PLACES_CATCHMENTS_HREF` in `src/components/ward-management/shell-next/next-bar.tsx`) so global Search (`/` and `Ctrl+K`) stays visible across every Find tab, matching the rest of the app. Supersedes the Audit three #51 / `D-92` Find-tab header hide.
 - **Implementation:** Already carried in peer PR #1826 (`fix/dec10-section-a-polish`, `next-bar.tsx`); this entry records the owner ruling in `decisions.md` without duplicating edits to `next-bar.tsx`.
+
+## D-436. Build the 13 December full audit fixes, mock-ups first for layouts (13 December 2026)
+
+- **Date:** 13 December 2026, 11:56 to 11:57 am AWST (03:56 to 03:57 UTC). **Decided by:** Josh, on eight decision cards in the thread "Audit every screen for look and ease" (later "Build the full audit's fixes"), after the full live audit review page https://claude.ai/artifact/FvMSwp5XenG5FwSyqFAkZf (279 findings).
+- **Decision:** (1) Build all the audit's recommendations. Small fixes (wording, numbers that disagree, clipping, missing buttons, feedback and Undo, accessibility, dark-mode colours) are built directly; new layouts go to Josh as mock-ups first. (2) Home groups the "Accepted, bed not pulled" rows under one header with the chip and count, oldest first, five rows then "Show all". (3) The ward board keeps Confirm numbers, Since you looked and Contact as pills, and folds Staff needed, Open on TV and Switch ward into one More pill. (4) Booking transport pre-fills voluntary or involuntary from the legal status, with Change. (5) The phone bottom bar's default is Home, Waiting, +, Alerts, Menu; staff can still customise it (D-256). (6) Capacity's hero has one filled "Find a bed" button; the bed meeting buttons become outline buttons. (7) The "Sample statistics" block is labelled "Example trend", ends on today's live figure and shows on the Network page only. (8) A new referral collapses Catchment to one confirmed line with Change once the address is known.
+- **Why:** the audit found too many controls before the content, main actions off screen on the phone, lists without one pattern and numbers that disagree.
+- **Boundary:** items 2, 3, 4 and 8 and every other layout change are mock-ups first. No permission or saved-record change; referral to a full ward still always works. Synthetic data only.
 
 The next free number is D-402 (D-410 to D-432 are claimed by 7 December bug-hunt threads).
