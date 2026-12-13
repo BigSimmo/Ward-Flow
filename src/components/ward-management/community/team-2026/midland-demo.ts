@@ -897,5 +897,43 @@ export const DEMO_FIGURES = {
   actNow: 3,
 } as const;
 
+/** The sample people the Midland screens name in fixed text (the team's day log, the leaving and
+ * admitted lists, the phone glance). Kept here, with the rest of the demo, so a live shared build's
+ * stand-in leaves them blank (D-440, SEC-1; tests/ward-real-data-build-sample-names.test.ts). */
+export type MidlandSamplePerson =
+  | "calderbrook"
+  | "rendlesham"
+  | "yarrowdale"
+  | "brackwater"
+  | "pembury"
+  | "marrowby"
+  | "castleburn"
+  | "foxglenn"
+  | "driftwood"
+  | "thornbury"
+  | "sallowfield"
+  | "greymantle"
+  | "elmsworth"
+  | "jessop"
+  | "dunmore"
+  | "emberfall";
+export const MIDLAND_SAMPLE_PEOPLE: Readonly<Record<MidlandSamplePerson, string>> = {
+  calderbrook: "Calderbrook, Jonah",
+  rendlesham: "Rendlesham, Otto",
+  yarrowdale: "Yarrowdale, Ben",
+  brackwater: "Brackwater, Meredith",
+  pembury: "Pembury, Ada",
+  marrowby: "Marrowby, Ines",
+  castleburn: "Castleburn, Thaddeus",
+  foxglenn: "Foxglenn, Marguerite",
+  driftwood: "Driftwood, Yolanda",
+  thornbury: "Thornbury, Cleo",
+  sallowfield: "Sallowfield, June",
+  greymantle: "Greymantle, Ottoline",
+  elmsworth: "Elmsworth, Kai",
+  jessop: "Jessop, Rowan",
+  dunmore: "Dunmore, Felicity",
+  emberfall: "Emberfall, Cassia",
+};
 /** The team page that carries this demo team: Midland (Q132). */
 export const MIDLAND_DEMO_TEAM = /^midland$/i;
