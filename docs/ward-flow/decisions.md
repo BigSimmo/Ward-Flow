@@ -4075,4 +4075,4 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** these review against a design system; the repository skill keeps the house rules in front of every build.
 - **Boundary:** The skill restates `docs/design/DESIGN-SYSTEM.md` and the master design; it never overrides them or this file.
 
-The next free number is D-441.
+D-441 is held by open PR 1828. The next free number is D-443.

@@ -30,8 +30,8 @@ BedChart (this repository) is a psychiatric bed-flow prototype on synthetic data
 - Phone controls 40px with a 48px tap cover; desktop tabs 30px.
 - One signature part per page, inside the variation-zone limits.
 - No clinical choice pre-selected. Referring to a full ward must always work.
-- Words: plain Australian English, sentence case, one to three word labels; on-screen times am/pm.
-- Every print and export carries the synthetic-data label and print time on every page.
+- Words: plain Australian English, sentence case, one to three word labels; on-screen times am/pm, printed legal times 24-hour (D-219, D-254).
+- Every print and export carries the synthetic-data label and print time on every page (extra-audit STATES-4, approved under D-440).
 
 ## Process
 
@@ -45,4 +45,4 @@ BedChart (this repository) is a psychiatric bed-flow prototype on synthetic data
 
 - Real patient data, names or typed text in URLs, screenshots, logs or memory.
 - A look that is plainer, emptier or more generic than before.
-- Building with Fable: Fable judges design; Opus or Sonnet build.
+- Building with Fable: Fable judges design; Opus or Sonnet build (Josh, 19 Nov 2026, on cost).
