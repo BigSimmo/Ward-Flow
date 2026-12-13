@@ -73,6 +73,10 @@ import {
 } from "./statistics-small-numbers";
 
 /** A sortable column head: the button inside carries the sort, the cell carries `aria-sort`. */
+
+/** V4-6: the Browse table's occupancy bars draw 60 to 100% (a display window, not a clinical figure). */
+const OCC_WINDOW_MIN = 60;
+
 export function SortTh<K extends string>({
   id,
   label,
@@ -558,7 +562,8 @@ function WardsIndexView({
                       {/* Audit two (#113, D-224): the two definitions were hover-only; one info mark
                         at the list head says both. */}
                       <th scope="col">
-                        {IN_USE_NOUN} %{" "}
+                        {IN_USE_NOUN} % {/* V4-6: the bars start at the window's floor so 88% and 94% read apart. */}
+                        <small className={redesign.nameSub}>{`bars ${OCC_WINDOW_MIN} to 100%`}</small>{" "}
                         <InfoTip about={`${IN_USE_NOUN} and ${OCCUPIED_NOUN.toLowerCase()}`}>
                           {`${IN_USE_NOUN}: ${IN_USE_CAPTION.toLowerCase()}. ${OCCUPIED_NOUN}: ${OCCUPIED_CAPTION.toLowerCase()}.`}
                         </InfoTip>
@@ -616,6 +621,7 @@ function WardsIndexView({
                                   pct={row.rate}
                                   threshold={BED_ALERT_THRESHOLD_PERCENT}
                                   marker={BED_MARKER_TICK_PERCENT}
+                                  min={OCC_WINDOW_MIN}
                                   label={`${row.name} beds in use`}
                                 />
                               </td>

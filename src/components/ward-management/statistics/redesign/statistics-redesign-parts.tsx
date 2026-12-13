@@ -283,19 +283,23 @@ export function Occ({
   pct,
   threshold,
   marker,
+  min,
   label,
 }: {
   pct: number;
   threshold: number;
   marker?: number;
+  /** V4-6: start the drawn track here (a 60 to 100 window) so near-full rows differ in length. */
+  min?: number;
   label: string;
 }) {
   const hot = pct >= threshold;
   return (
-    <span className={s.occ}>
+    <span className={s.occ} data-window={min ? "true" : undefined}>
       <Meter
         value={pct}
         max={100}
+        min={min}
         threshold={marker ?? threshold}
         fill={hot ? "warning" : "data-1"}
         label={label}

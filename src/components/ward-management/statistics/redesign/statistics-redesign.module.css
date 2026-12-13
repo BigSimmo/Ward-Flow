@@ -452,6 +452,13 @@ html .group > th > span {
 .occ > :first-child {
   flex: 1 1 64px;
 }
+/* V4-6: a windowed bar is wider so the rows read as a ranking. */
+.occ[data-window="true"] {
+  min-width: 200px;
+}
+.occ[data-window="true"] > :first-child {
+  flex-basis: 150px;
+}
 
 /* Heat map */
 .heat {
