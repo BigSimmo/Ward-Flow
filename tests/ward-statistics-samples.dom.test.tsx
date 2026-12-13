@@ -2,6 +2,9 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR, allUnits } from "@/components/ward-management/ward-sites";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { leftSinceMidnight } from "@/components/ward-management/ward-leaving-today";
+import { dayOf } from "@/components/ward-management/ward-clock";
 import { StatisticsSampleFigures } from "@/components/ward-management/statistics/statistics-sample-figures";
 import { StatisticsWardScreen } from "@/components/ward-management/statistics/statistics-ward-screen";
 import {
@@ -58,6 +61,23 @@ describe("optional sample statistics", () => {
     fireEvent.click(toggle);
     expect(screen.getByTestId("statistics-sample-figures").querySelector("polyline")!.getAttribute("points")).toBe(
       geometry,
+    );
+  });
+
+  it("ends the admissions and discharges trends on today's live counts (D-436 item 7)", () => {
+    const state = seedWardFlowState();
+    const arrived = state.admissions.filter(
+      (admission) => admission.arrivedAt !== null && dayOf(admission.arrivedAt) === dayOf(NOW_ANCHOR),
+    ).length;
+    const left = leftSinceMidnight(state.admissions, NOW_ANCHOR).length;
+    setStatisticsSamples(true);
+    render(<Workspace />);
+    const samples = screen.getByTestId("statistics-sample-figures");
+    expect(within(samples).getByTestId("statistics-sample-daily-admissions").querySelector("strong")).toHaveTextContent(
+      new RegExp(`^${arrived}\\b`, "u"),
+    );
+    expect(within(samples).getByTestId("statistics-sample-daily-discharges").querySelector("strong")).toHaveTextContent(
+      new RegExp(`^${left}\\b`, "u"),
     );
   });
 
