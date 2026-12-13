@@ -156,6 +156,8 @@ export function BedActions({
   phone = false,
   band = false,
   link,
+  compact = false,
+  linkItem,
 }: {
   actions: BedAction[];
   mainId: BedAction["id"] | null;
@@ -164,15 +166,27 @@ export function BedActions({
   link?: ReactNode;
   /** WH1: in the drawer's foot band, the filled step full width above the others (light kit foot, 6 Nov 2026). */
   band?: boolean;
+  /** D-442 (V5-14): the phone sheet's foot is one row, the main step and More; every other step is in More. */
+  compact?: boolean;
+  /** With `compact`, the Patient page entry in More (the roomy foot draws it as `link`). */
+  linkItem?: { label: string; href: string };
 }) {
   const router = useOptionalRouter();
-  const main = actions.find((action) => action.id === mainId);
+  // D-442: with no step marked for this stay, the first step on offer leads (plain, not filled).
+  const found = actions.find((action) => action.id === mainId);
+  const main = found ?? (compact ? actions[0] : undefined);
   const rest = actions.filter((action) => action !== main);
   // One bed record (batch 3, A): the plain step is "Record hold-up" whenever the stay has one, so the
   // row reads main step, hold-up, More; a step marked `out` ("Mark them back") also stays in the row.
-  const second = rest.find((action) => action.id === "blocker") ?? rest.find((action) => !action.href);
-  const outs = rest.filter((action) => action !== second && action.out === true && !action.href);
-  const more = rest.filter((action) => action !== second && !outs.includes(action));
+  const second = compact
+    ? undefined
+    : (rest.find((action) => action.id === "blocker") ?? rest.find((action) => !action.href));
+  const outs = compact ? [] : rest.filter((action) => action !== second && action.out === true && !action.href);
+  const more: Array<Pick<BedAction, "id" | "label" | "onAction" | "href" | "disabledReason">> = rest.filter(
+    (action) => action !== second && !outs.includes(action),
+  );
+  if (compact && linkItem)
+    more.push({ id: "patient-page" as BedAction["id"], label: linkItem.label, href: linkItem.href });
   const size = band ? "md" : "lg";
   const plain = "sec";
   const draw = (action: BedAction, variant: "pri" | "sec" | "onHero", className?: string) =>
@@ -224,6 +238,16 @@ export function BedActions({
         )}
       />
     ) : null;
+  if (band && compact) {
+    return (
+      <div className={styles.bandActions} data-testid="bed-record-actions">
+        <div className={styles.bandRow}>
+          {main ? draw(main, "pri", styles.bandLead) : null}
+          {menu}
+        </div>
+      </div>
+    );
+  }
   if (band) {
     return (
       <div className={styles.bandActions} data-testid="bed-record-actions">
