@@ -323,11 +323,13 @@ export function useWardReferralDrawerState({
       "",
   );
   const [recordedRegion] = useState(() => fromRecord.recordedHomeRegion(patientRecord?.id, liveMovement, recordState));
-  const [catchmentConfirmed, setCatchmentConfirmed] = useState(
+  // The step the sheet opens on reads this, as before D-436 item 8: an address alone skips no step.
+  const confirmedOnOpen =
     kept?.catchmentConfirmed ??
-      ((fromEntryPoint && !!(initialTeams?.length === 1 ? initialTeams[0] : defaultPatient.catchment)?.trim()) ||
-        fromRecord.catchmentFromRecord(patientRecord, catchmentTeam, recordedRegion) ||
-        !!initialFromAddress),
+    ((fromEntryPoint && !!(initialTeams?.length === 1 ? initialTeams[0] : defaultPatient.catchment)?.trim()) ||
+      fromRecord.catchmentFromRecord(patientRecord, catchmentTeam, recordedRegion));
+  const [catchmentConfirmed, setCatchmentConfirmed] = useState(
+    confirmedOnOpen || (kept?.catchmentConfirmed === undefined && !!initialFromAddress),
   );
   const [catchmentEditing, setCatchmentEditing] = useState(false);
   // Finding 40 (Josh, 27 Oct 2026): "Catchment not known" answers it for ward/ED; community still needs it.
@@ -338,7 +340,7 @@ export function useWardReferralDrawerState({
   );
   const [activeSection, setActiveSection] = useState<DrawerSection>(
     (kept?.destType === "community" && kept.activeSection === "documentation" ? "referral" : kept?.activeSection) ??
-      (catchmentConfirmed && !!homeRegion && !!liveMovement?.cohort ? "referral" : "patient"),
+      (confirmedOnOpen && !!(kept?.homeRegion ?? recordedRegion) && !!liveMovement?.cohort ? "referral" : "patient"),
   );
   const [unidentified, setUnidentified] = useState<string | null>(kept?.unidentified ?? null);
   const liveOriginSite = liveMovement ? edById(liveMovement.originEdId)?.siteCode : undefined;

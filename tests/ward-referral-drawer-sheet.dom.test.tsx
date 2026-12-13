@@ -38,6 +38,12 @@ afterEach(() => {
   discardReferralDraft();
 });
 
+/** D-436 item 8: a catchment the address gives is one line; Change opens its fields. */
+function openCatchmentFields() {
+  const line = screen.queryByTestId("ward-referral-catchment-line");
+  if (line) fireEvent.click(within(line).getByRole("button", { name: "Change" }));
+}
+
 function renderDrawer(props: Partial<Parameters<typeof WardReferralDrawer>[0]> = {}) {
   const onClose = vi.fn();
   const view = render(
@@ -75,8 +81,9 @@ describe("referral slide-out, option B", () => {
 
   it("clears Catchment not known when the referral moves to Community, which hides it", () => {
     renderDrawer();
-    // RF1 (3 Nov 2026): this person's team is confirmed but no home region is stored, so the region
-    // fields (and the tick) stay open for it.
+    // D-436 item 8 (V3-13): the address gives this person's catchment, one confirmed line; Change
+    // opens the fields and the tick.
+    openCatchmentFields();
     const chip = () => within(screen.getByTestId("ward-referral-catchment-not-known")).getByRole("checkbox");
     fireEvent.click(chip());
     expect(chip()).toBeChecked();
@@ -88,6 +95,7 @@ describe("referral slide-out, option B", () => {
 
   it("allows the ward referral to reach its details with an unticked catchment and an unanswered source", () => {
     const opened = renderDrawer({ initialPatientId: "PT-002" });
+    openCatchmentFields();
     const unknown = within(screen.getByTestId("ward-referral-catchment-not-known")).getByRole("checkbox");
     expect(unknown).not.toBeChecked();
     fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });

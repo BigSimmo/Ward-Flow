@@ -71,7 +71,8 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
   };
 
   // Mock-up U35 / R2 (30 Nov 2026): with a suburb on the record and a catchment found for it, the
-  // card is one line with Use (when not yet accepted) and Change. Nothing is filled silently (Q223).
+  // card is one line with Use (when not yet accepted) and Change. D-436 item 8 (V3-13): an address
+  // whose reviewed lookup gives one team and its region arrives confirmed (`catchmentFromAddress`).
   if (suburbKnown && catchmentTeam && !catchmentEditing && region && !catchmentNotKnown) {
     return (
       <section className={styles.refCard} data-testid="ward-referral-catchment-line">
