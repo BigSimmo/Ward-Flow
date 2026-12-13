@@ -76,7 +76,8 @@ describe("Movement so far", () => {
     expect([...times].sort((a, b) => b - a)).toEqual(times);
     // CL-6 (5 Nov 2026): the machine-readable time is the real moment, not minutes read as 1970 milliseconds.
     for (const time of times) expect(new Date(time).getUTCFullYear()).toBeGreaterThan(2000);
-    expect(screen.getByRole("button", { name: "Full history" })).toBeInTheDocument();
+    // V3-23 (D-436): one way to the full list, "Show all N" inside the card; no second Full history link.
+    expect(screen.queryByRole("button", { name: "Full history" })).toBeNull();
     // The near-empty duration bar is gone.
     expect(screen.queryByText("Journey since this movement opened")).toBeNull();
   });

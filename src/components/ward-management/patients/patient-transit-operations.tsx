@@ -61,6 +61,7 @@ import {
   buttonClass,
   RowUndo,
   useToastShown,
+  cx,
 } from "@/components/wf";
 import { undoWindowEnds } from "../ward-undo-until";
 import { useUndoableStep } from "../use-undoable-step";
@@ -696,7 +697,7 @@ export function PatientTransitOperations({
         </div>
       ) : null}
       {referAllowed ? (
-        <div className={styles.cardFooter}>
+        <div className={cx(styles.cardFooter, styles.askFoot)}>
           <span data-testid="ward-ask-count">
             {selectedTargets.length} of {askSlots} chosen
           </span>

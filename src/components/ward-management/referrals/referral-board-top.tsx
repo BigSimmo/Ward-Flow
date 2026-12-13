@@ -42,7 +42,6 @@ export function ReferralCoordinatorTop({
   title,
   titleMeta,
   overdueCount,
-  oldest,
   overdueHighlighted,
   onOverdueFigure,
   nextOverdue,
@@ -70,8 +69,6 @@ export function ReferralCoordinatorTop({
   /** "Oldest 3d 3h · decided in 4h 30m (median)", worded by the board. */
   titleMeta: ReactNode;
   overdueCount: number;
-  /** Desktop: the oldest wait since referral, as the hero's second figure (the line then says the median). */
-  oldest?: string;
   overdueHighlighted: boolean;
   onOverdueFigure: () => void;
   /** The referral Next overdue opens: how long overdue, and who (named on a desktop). */
@@ -151,18 +148,7 @@ export function ReferralCoordinatorTop({
                   onClick: overdueCount > 0 || overdueHighlighted ? onOverdueFigure : undefined,
                   testId: "ward-referral-figure-overdue",
                 },
-                // Simplification 26 Nov 2026 (plan flag 3): one figure looked thin beside the act card,
-                // so the oldest wait moves out of the line under the title into a second figure.
-                ...(!isPhone && oldest !== undefined
-                  ? [
-                      {
-                        id: "oldest",
-                        value: oldest,
-                        label: "Longest referral wait",
-                        testId: "ward-referral-figure-oldest",
-                      },
-                    ]
-                  : []),
+                // V3-5 (D-436): the longest wait is not a second figure; the Next overdue banner carries it.
                 // Desktop: the Beds ready band below carries the same total with type and stale age.
                 ...(isPhone
                   ? [
@@ -219,19 +205,22 @@ export function ReferralCoordinatorTop({
                 aside={updated === undefined ? undefined : `oldest ward count confirmed ${durMinutes(updated)} ago`}
                 testId="ward-referral-beds-ready"
                 cells={[
-                  // P29 (D-375): Locked and Being made ready are parts of the total, so they say "of which".
+                  // V3-6 (D-436, refining P29 D-375): Locked and Being made ready are parts of the total;
+                  // each is named plainly with a small "of the N ready" line.
                   ...beds.cells.map((cell) => ({
                     id: cell.label,
-                    label: cell.label === "Locked" ? "of which locked" : cell.label,
+                    label: cell.label,
                     value: cell.value,
+                    sub: cell.label === "Locked" ? `of the ${beds.total} ready` : undefined,
                   })),
                   ...(beds.preparing > 0
                     ? [
                         {
                           id: "preparing",
-                          label: "of which still being made ready",
+                          label: "Being made ready",
                           value: beds.preparing,
                           tone: "warning" as const,
+                          sub: `of the ${beds.total} ready`,
                         },
                       ]
                     : []),
@@ -347,20 +336,22 @@ export function ReferralBedsBand({ beds }: { beds: BedsReadySummary }) {
       aside={updated === undefined ? undefined : `oldest ward count confirmed ${durMinutes(updated)} ago`}
       testId="ward-referral-beds-ready"
       cells={[
-        // P29 (psychology audit, D-375): Locked and Being made ready are parts of the total, not more
-        // beds beside it, so they say so ("of which") and nobody adds them to Adult, Older adult, Youth.
+        // V3-6 (D-436, refining P29 D-375): Locked and Being made ready are parts of the total, not more
+        // beds beside it, so each carries a small "of the N ready" line.
         ...beds.cells.map((cell) => ({
           id: cell.label,
-          label: cell.label === "Locked" ? "of which locked" : cell.label,
+          label: cell.label,
           value: cell.value,
+          sub: cell.label === "Locked" ? `of the ${beds.total} ready` : undefined,
         })),
         ...(beds.preparing > 0
           ? [
               {
                 id: "preparing",
-                label: "of which still being made ready",
+                label: "Being made ready",
                 value: beds.preparing,
                 tone: "warning" as const,
+                sub: `of the ${beds.total} ready`,
               },
             ]
           : []),

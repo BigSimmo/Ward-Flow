@@ -299,6 +299,7 @@ export function WaitRunway({
               )}
               style={{ left: `${group.x}%` }}
               aria-label={label}
+              title={many ? `${group.entries.length} referrals at about this wait` : undefined}
               aria-pressed={many ? undefined : selectedId === first.referral.id}
               aria-expanded={many ? pinned === group.key : undefined}
               aria-controls={many && open ? cardId : undefined}

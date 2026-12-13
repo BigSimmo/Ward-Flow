@@ -58,7 +58,6 @@ import type { ResolvedPatientNow } from "./patient-now-adapter";
 import type { StagePresentationDetail } from "./patient-now-screen-helpers";
 import { usePatientPinChip } from "./patient-pin-button";
 import type { WfTone } from "@/components/wf";
-import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
 
 /** The values `PatientNowScreen` has derived that its summary section reads. */
 export type PatientNowSummaryProps = {
@@ -301,8 +300,17 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
             },
             // UX review 20 Nov 2026: a next step in the figure's place reads as a sentence
             // ("Bed agreed"), in the text face; a ward ETA stays a mono clock time.
+            // V3-18: while the bed is still being sought, "Bed agreed" read as done; it says "No bed yet" in amber.
             clear.value === clear.next
-              ? { id: "clear", value: sentenceCase(clear.value), label: clear.label, word: true }
+              ? mode === "find"
+                ? {
+                    id: "clear",
+                    value: "No bed yet",
+                    label: `next: ${clear.next}`,
+                    word: true,
+                    tone: "warning" as const,
+                  }
+                : { id: "clear", value: sentenceCase(clear.value), label: clear.label, word: true }
               : { id: "clear", value: clear.value, label: clear.label },
             ...(movementTimeLeft && !glance
               ? [
@@ -454,9 +462,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
     <>
       <span className={styles.ptTag}>{tierChipText(urgencyTier)}</span>
       {isPhone ? null : <span className={styles.ptTag}>{bedTypeChipText(movementTop.security)}</span>}
-      {isConstantObservation(movementTop.observation) ? (
-        <span className={styles.ptTag}>{observationSummary(movementTop.observation)}</span>
-      ) : null}
+      {/* V3-17: constant observation is in the Obs column, so it is not a chip as well. */}
     </>
   ) : undefined;
   const newReferralHref = livePatient ? raiseReferralHref({ patientId: livePatient.id }) : "/bedchart/referrals/new";

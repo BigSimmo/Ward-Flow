@@ -1,6 +1,6 @@
 import { ArrowUpRight, FileText, History, IdCard, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { formatDateOfBirth, type Patient } from "@/components/ward-management/ward-patients";
+import type { Patient } from "@/components/ward-management/ward-patients";
 import type { PatientNowRecord } from "./patient-now-records";
 import { hasCommunityEngagement, recordExtrasFor } from "./patient-record-extras";
 import styles from "./patient-record-overview.module.css";
@@ -35,12 +35,14 @@ export function PatientRecordOverview({
       tab: "history",
       icon: History,
       label: "History",
-      value: presentations === 0 ? "None" : String(presentations),
+      value: presentations === 0 ? "0" : String(presentations),
       sub: lastDischarge?.end
         ? `episodes · last discharged ${lastDischarge.end}`
-        : presentations === 1
-          ? "episode recorded"
-          : "episodes recorded",
+        : presentations === 0
+          ? "No episodes"
+          : presentations === 1
+            ? "episode recorded"
+            : "episodes recorded",
     },
     ...(showCommunity
       ? [
@@ -59,15 +61,16 @@ export function PatientRecordOverview({
       tab: "details",
       icon: IdCard,
       label: "Details",
-      value: patient?.umrn ?? "Not recorded",
-      sub: patient ? `DOB ${formatDateOfBirth(patient.dateOfBirth)}` : "Demographics not recorded",
+      // WORDS-25: the UMRN and date of birth are in the header; the tile says what else is kept here.
+      value: "Contact",
+      sub: "Address, next of kin, GP",
     },
     {
       tab: "documents",
       icon: FileText,
       label: "Documents",
-      value: documents === 0 ? "None" : String(documents),
-      sub: documents === 1 ? "document on record" : "documents on record",
+      value: documents === 0 ? "0" : String(documents),
+      sub: documents === 0 ? "No documents" : documents === 1 ? "document on record" : "documents on record",
     },
   ];
   return (

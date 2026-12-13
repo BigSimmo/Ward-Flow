@@ -181,7 +181,7 @@ const FOLDS: readonly FoldSpec[] = [
   {
     id: "culture",
     title: "Culture and language",
-    holds: "Aboriginal or Torres Strait Islander status, language, interpreter",
+    holds: "Aboriginal status, language, interpreter",
     fields: [
       { key: "countryOfBirth", label: "Country of birth" },
       { key: "interpreterLanguage", label: "Preferred language" },

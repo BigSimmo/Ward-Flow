@@ -1154,7 +1154,7 @@ export function AddPatientForm() {
               </div>
               <div className={styles.submitActions}>
                 {/* Mock-up U64 (30 Nov 2026): Reset is a quiet link. While blocked, both add buttons are
-                    drawn the same; once ready, Add patient is the one filled button. */}
+                    drawn the same; once ready, Add and start referral is the one filled button (V3-36, D-436). */}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -1168,7 +1168,7 @@ export function AddPatientForm() {
                 </Button>
                 <Button
                   type="submit"
-                  variant="sec"
+                  variant="pri"
                   icon={FilePlusCorner}
                   className={answered && !isSubmitting ? undefined : styles.submitOff}
                   data-testid="ward-add-patient-register-and-refer"
@@ -1188,7 +1188,7 @@ export function AddPatientForm() {
                 </Button>
                 <Button
                   type="submit"
-                  variant="pri"
+                  variant="sec"
                   icon={UserPlus}
                   className={answered && !isSubmitting ? undefined : styles.submitOff}
                   data-testid="ward-add-patient-submit"
