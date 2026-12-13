@@ -1121,7 +1121,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
         <div className={styles.utilityLinks}>
           <div className={styles.appearanceWrap} ref={appearanceRef}>
             <div
-              className={`night ${styles.appearancePopover}`}
+              className={styles.appearancePopover}
               role="group"
               aria-label="Appearance"
               data-open={appearanceOpen ? "true" : undefined}
@@ -1153,6 +1153,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                       <span className={styles.appearanceRadio} aria-hidden="true" />
                       {choice.label}
                     </span>
+                    <span className={styles.appearanceHint}>{choice.hint}</span>
                   </>
                 )}
               />

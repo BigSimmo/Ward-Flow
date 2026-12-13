@@ -13,10 +13,10 @@ import { announceToWardShell } from "./ward-live-region";
 
 // UX audit (21 Oct 2026): the same four themes as Settings, Display (settings-15 made Glare a fourth).
 const APPEARANCE_CHOICES = [
-  { id: "auto", label: "Auto" },
-  { id: "light", label: "Light" },
-  { id: "dark", label: "Dark" },
-  { id: "glare", label: "Bright light" },
+  { id: "auto", label: "Auto", hint: "Follows this device" },
+  { id: "light", label: "Light", hint: "Soft light colours" },
+  { id: "dark", label: "Dark", hint: "Easy on the eyes at night" },
+  { id: "glare", label: "Bright light", hint: "Higher contrast for sunny rooms" },
 ] as const;
 
 export type AppearanceChoice = (typeof APPEARANCE_CHOICES)[number]["id"];
