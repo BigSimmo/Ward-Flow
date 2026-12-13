@@ -497,9 +497,7 @@ export function WardTasksDrawer({
   // One row at a time shows its full detail; the first visible row until someone picks another.
   const expanded = filteredItems.some((item) => item.id === expandedId) ? expandedId : (filteredItems[0]?.id ?? null);
 
-  // pop-alerts (Josh, 31 Oct 2026): the drawer's one filled button belongs to its most urgent row,
-  // the first one shown.
-  const urgentId = (filteredFacts[0] ?? filteredCommitments[0])?.id;
+  // WORDS-23 (D-436): every row action is one style; the footer's Open Alerts is the one filled button.
   // Audit two (#49): a section that is the only one showing drops its count; the head pill carries it.
   const loneSection =
     [filteredFacts.length, filteredCommitments.length, snoozedItems.length].filter((length) => length > 0).length === 1;
@@ -800,7 +798,7 @@ export function WardTasksDrawer({
         }
         onClick={closeFromLink}
         data-testid={`ward-task-action-${item.id}`}
-        className={`${styles.btn} ${item.id === urgentId ? styles.btnPrimary : ""}`}
+        className={styles.btn}
       >
         {action.label}
       </Link>
@@ -960,7 +958,7 @@ export function WardTasksDrawer({
             ) : isFact ? (
               <button
                 type="button"
-                className={`${styles.btn} ${isExpanded && !latestAck && escalating !== item.id ? styles.btnPrimary : ""}`}
+                className={styles.btn}
                 onClick={() => {
                   acknowledge(item.id);
                 }}
@@ -986,7 +984,7 @@ export function WardTasksDrawer({
               <button
                 type="button"
                 data-testid={`ward-task-complete-${item.id}`}
-                className={`${styles.btn} ${isExpanded ? styles.btnPrimary : ""}`}
+                className={styles.btn}
                 onClick={() => {
                   complete(item.id);
                 }}
@@ -1243,7 +1241,7 @@ export function WardTasksDrawer({
                   <div className={styles.sectionHead}>
                     <ShieldCheck aria-hidden="true" />
                     <h3 id={`${sectionId}-facts`} className={styles.sectionTitle}>
-                      Needs attention
+                      Act now
                     </h3>
                     {loneSection ? null : <span className={styles.count}>{filteredFacts.length}</span>}
                   </div>
@@ -1352,7 +1350,7 @@ export function WardTasksDrawer({
               href={WARD_ALERTS_HREF}
               onClick={closeFromLink}
               data-testid="ward-tasks-open-alerts"
-              className={buttonClass({ variant: "sec", size: "sm" })}
+              className={buttonClass({ variant: "pri", size: "sm" })}
             >
               Open Alerts
             </Link>
@@ -1364,7 +1362,7 @@ export function WardTasksDrawer({
                   href={WARD_ALERTS_HREF}
                   onClick={closeFromLink}
                   data-testid="ward-tasks-open-alerts"
-                  className={buttonClass({ variant: "ghost", size: "sm" })}
+                  className={buttonClass({ variant: "pri", size: "sm" })}
                   style={{ marginLeft: "auto" }}
                 >
                   Open Alerts
