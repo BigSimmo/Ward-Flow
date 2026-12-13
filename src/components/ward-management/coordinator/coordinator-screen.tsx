@@ -7,12 +7,12 @@ import {
   alertActionFor,
   alertGroupOf,
   alertKindOf,
-  byOldest,
   effectiveOwner,
   isQueueItem,
   raisedAt,
   resolveAlertSubject,
 } from "@/components/ward-management/alerts/alerts-model";
+import { actNowOrder } from "@/components/ward-management/alerts/act-now-order";
 import type { QueueEntry, QueueHandlers } from "@/components/ward-management/alerts/alerts-queue";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
@@ -459,45 +459,51 @@ export function CoordinatorScreen() {
   const umrnLookup = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
   const alertEntries = useMemo(() => {
     const coordinator = WARD_FLOW_ROLE_LABELS.coordinator;
-    return actionInbox
-      .filter(isQueueItem)
-      .map((item: InboxItem): QueueEntry => {
-        const movement = movements.find((candidate) => candidate.id === item.movementId);
-        const booking = item.plannedAdmission
-          ? { planned: item.plannedAdmission, personLabel: item.personLabel }
-          : undefined;
-        const stayId = admissionIdOfInboxId(item.id);
-        const admission = stayId !== undefined ? admissions.find((stay) => stay.id === stayId) : undefined;
-        const subject = resolveAlertSubject(
-          movement,
-          item.movementId,
-          umrnLookup,
-          units,
-          booking,
-          admission,
-          item.personId,
-        );
-        const owner = effectiveOwner(item, inboxOwnership[item.id]);
-        return {
-          item,
-          movement,
-          subject,
-          group: alertGroupOf(item),
-          owner,
-          mine: owner === coordinator,
-          raised: raisedAt(item, movement),
-          seen: inboxAcknowledgements[item.id]?.at(-1),
-          ownedSince: currentInboxOwner(inboxOwnership[item.id], item.since)?.at,
-          snooze: undefined,
-          // On Home the placement alerts act in place (Placement opens beside the list),
-          // so "Find a bed" no longer sends the coordinator to another screen.
-          action: IN_PLACE_KINDS.has(alertKindOf(item.id) ?? "")
-            ? { kind: "release" as const, label: alertKindOf(item.id) === "hold" ? "Release pulled bed" : "Find a bed" }
-            : alertActionFor(item, subject),
-          highlighted: false,
-        };
-      })
-      .sort((a, b) => byOldest({ at: a.raised }, { at: b.raised }));
+    return (
+      actionInbox
+        .filter(isQueueItem)
+        .map((item: InboxItem): QueueEntry => {
+          const movement = movements.find((candidate) => candidate.id === item.movementId);
+          const booking = item.plannedAdmission
+            ? { planned: item.plannedAdmission, personLabel: item.personLabel }
+            : undefined;
+          const stayId = admissionIdOfInboxId(item.id);
+          const admission = stayId !== undefined ? admissions.find((stay) => stay.id === stayId) : undefined;
+          const subject = resolveAlertSubject(
+            movement,
+            item.movementId,
+            umrnLookup,
+            units,
+            booking,
+            admission,
+            item.personId,
+          );
+          const owner = effectiveOwner(item, inboxOwnership[item.id]);
+          return {
+            item,
+            movement,
+            subject,
+            group: alertGroupOf(item),
+            owner,
+            mine: owner === coordinator,
+            raised: raisedAt(item, movement),
+            seen: inboxAcknowledgements[item.id]?.at(-1),
+            ownedSince: currentInboxOwner(inboxOwnership[item.id], item.since)?.at,
+            snooze: undefined,
+            // On Home the placement alerts act in place (Placement opens beside the list),
+            // so "Find a bed" no longer sends the coordinator to another screen.
+            action: IN_PLACE_KINDS.has(alertKindOf(item.id) ?? "")
+              ? {
+                  kind: "release" as const,
+                  label: alertKindOf(item.id) === "hold" ? "Release pulled bed" : "Find a bed",
+                }
+              : alertActionFor(item, subject),
+            highlighted: false,
+          };
+        })
+        // V1-3 (D-436): the one Act now order Alerts uses, so both pages list the same items alike.
+        .sort(actNowOrder)
+    );
   }, [actionInbox, movements, admissions, umrnLookup, units, inboxOwnership, inboxAcknowledgements]);
   // Josh, 3 Nov 2026 (stress test): with a service chosen, Act now lists only that service's
   // patients, like the queue below it. A task with no movement is never hidden.
@@ -617,8 +623,8 @@ export function CoordinatorScreen() {
       : deferredPanelMovement
         ? { kind: "movement", movement: deferredPanelMovement }
         : undefined;
-  // Audit four #31: the placement drawer's kit pager steps through My list in its own order: beds to
-  // pull, the Act now alerts, then the referrals to decide (the chosen focus narrows it, as the card does).
+  // Audit four #31: the placement drawer's kit pager steps through My list in its own order: the Act
+  // now alerts, then beds to pull (V1-3: as Alerts lists them), then the referrals to decide (the chosen focus narrows it, as the card does).
   const listSteps: { key: string; open: () => void }[] =
     shownView === "planned"
       ? []
@@ -626,6 +632,10 @@ export function CoordinatorScreen() {
           ...(needsFocus === "decide"
             ? []
             : [
+                ...actEntries.map((entry) => ({
+                  key: `alert:${entry.item.id}`,
+                  open: () => alertHandlers.onSelect(entry),
+                })),
                 ...toPull.map((entry) => ({
                   key: `pull:${entry.referral.id}`,
                   open: () => {
@@ -636,10 +646,6 @@ export function CoordinatorScreen() {
                       selectReferral(entry.referral.id);
                     }
                   },
-                })),
-                ...actEntries.map((entry) => ({
-                  key: `alert:${entry.item.id}`,
-                  open: () => alertHandlers.onSelect(entry),
                 })),
               ]),
           ...(needsFocus === "act"

@@ -34,6 +34,7 @@ import { changeReasonLabels } from "@/components/ward-management/ward-change-rea
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
+import { ACT_NOW_ORDER_LINE } from "@/components/ward-management/alerts/act-now-order";
 import { ACT_NOW_TARGET_ID } from "@/components/ward-management/shell/ward-skip-to-act-now";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { Button, buttonClass, Card, Sheet, StatusGlyph } from "@/components/wf";
@@ -45,7 +46,8 @@ import {
   promiseOverdue,
 } from "@/components/ward-management/referrals/referral-commitments-model";
 
-import { AcceptedPullRows, type useAcceptedPull } from "./accepted-pull-rows";
+import { AcceptedPullGroup } from "./accepted-pull-group";
+import type { useAcceptedPull } from "./accepted-pull-rows";
 import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
 import { groupLinkedAlerts } from "@/components/ward-management/ward-alert-linked-groups";
 import { groupSameKind, KindGroup } from "@/components/ward-management/ward-alerts-queue-groups";
@@ -443,11 +445,14 @@ export function MyListCard({
   const actGroup = (
     // WS-18: the target of the shell's "Skip to Act now" link (shell/ward-skip-to-act-now.tsx).
     <section className={alertStyles.group} aria-label="Act now" id={ACT_NOW_TARGET_ID} tabIndex={-1}>
-      {/* Home mock-up (390 to 1440): Act now has no right-hand note; the hero says "need a person now". */}
-      <GroupHead tone="danger" label="Act now" count={actCount} />
-      {/* Wave 4 H5 (ruling item 3): a bed just pulled keeps its row, with Undo, until its window ends. */}
+      {/* V1-3 (D-436): Act now prints its order, the one Alerts uses and states (`act-now-order.ts`). */}
+      <GroupHead tone="danger" label="Act now" count={actCount} aside={ACT_NOW_ORDER_LINE} />
+      {/* V1-3: the alerts first, in that order, then the accepted beds to pull, as Alerts lists them. */}
+      {act.length > 0 ? alertRows(act) : null}
+      {/* V1-1 (D-436 item 2): the accepted rows under one header, oldest first, five then Show all.
+          Wave 4 H5 (ruling item 3): a bed just pulled keeps its row, with Undo, until its window ends. */}
       {toPull.length > 0 || pull.kept.length > 0 ? (
-        <AcceptedPullRows
+        <AcceptedPullGroup
           toPull={toPull}
           now={now}
           phone={phone}
@@ -457,10 +462,7 @@ export function MyListCard({
           kept={pull.kept}
           onUndo={pull.undo}
         />
-      ) : null}
-      {act.length > 0 ? (
-        alertRows(act)
-      ) : toPull.length > 0 || pull.kept.length > 0 ? null : (
+      ) : act.length > 0 ? null : (
         <CalmEmpty>None firing now. The checks run are named in the header.</CalmEmpty>
       )}
     </section>

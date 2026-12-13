@@ -14,6 +14,8 @@ import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { Badge, Button, StatusGlyph, buttonClass } from "@/components/wf";
 import Link from "next/link";
 
+import { ACCEPTED_PULL_TONE } from "@/components/ward-management/coordinator/accepted-pull-tone";
+
 import { minutesText } from "./alerts-model";
 import { AlertPhoneRowLayout } from "./alerts-queue";
 import styles from "./alerts.module.css";
@@ -61,10 +63,10 @@ export function AlertPullPhoneRows({
             data={{
               "data-referral-id": referral.id,
               "data-pull-unit-id": entry.unitId,
-              "data-act": "true",
               "data-selected": pulling?.referral.id === referral.id ? "true" : undefined,
             }}
-            glyph={<StatusGlyph tone="danger" />}
+            // D-437 (MIND-10): a routine accepted row is neutral, as on Home.
+            glyph={<StatusGlyph tone={ACCEPTED_PULL_TONE} />}
             open={
               holdHref ? (
                 <Link href={holdHref} className={styles.rowOpen} aria-label={`${openLabel}: Accepted, bed not pulled`}>

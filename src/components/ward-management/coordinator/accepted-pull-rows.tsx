@@ -17,6 +17,7 @@ import { Button, buttonClass } from "@/components/wf";
 import Link from "next/link";
 
 import { AcceptedPullPhoneRow } from "./accepted-pull-phone-row";
+import { ACCEPTED_PULL_TONE } from "./accepted-pull-tone";
 import { HomeRow } from "./home-rows";
 import styles from "./home-list.module.css";
 import { originPlace } from "@/components/ward-management/origin-place";
@@ -47,6 +48,7 @@ export function AcceptedPullRows({
   setPulling,
   kept = [],
   onUndo,
+  grouped = false,
 }: {
   toPull: readonly AcceptedAwaitingPull[];
   now: Instant;
@@ -57,6 +59,8 @@ export function AcceptedPullRows({
   /** Wave 4 H5: beds just pulled, kept at the top with their Undo (`useAcceptedPull().kept`). */
   kept?: readonly PulledBed[];
   onUndo?: (pulled: PulledBed) => void;
+  /** V1-1 (D-436 item 2): drawn under Home's "Accepted, bed not pulled" header, which carries the tag once. */
+  grouped?: boolean;
 }) {
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
@@ -80,7 +84,8 @@ export function AcceptedPullRows({
           decidedAt !== undefined ? "since accepted" : askedAt !== undefined ? "since asked" : "Time not recorded";
         const shared = {
           data: { "data-referral-id": referral.id, "data-pull-unit-id": entry.unitId },
-          tone: "danger" as const,
+          // D-437 (MIND-10): neutral; no pull limit runs before the pull (`accepted-pull-tone.ts`).
+          tone: ACCEPTED_PULL_TONE,
           // P22: no pull-overdue limit exists, so an accepted row is never past its limit: plain surface.
           act: false,
           selected: pulling?.referral.id === referral.id,
@@ -112,12 +117,14 @@ export function AcceptedPullRows({
             holdHref={holdHref}
             holdTitle={`Open ${entry.unitName} bed board`}
             filled={false}
+            tag={!grouped}
           />
         ) : (
           <HomeRow
             key={referral.id}
             {...shared}
             {...(holdHref ? { href: holdHref } : { onOpen: () => setPulling(entry) })}
+            hideTag={grouped}
             where={`${entry.unitName} · ${from}`}
             age={age}
             ageNote={ageNote}
