@@ -1197,7 +1197,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
           ref={toggleRef}
           className={styles.railToggle}
           // UX audit (21 Oct 2026): "Close" alone named no object for a screen reader.
-          aria-label="Menu"
+          aria-label="Sidebar menu"
           aria-expanded={open}
           data-testid="ward-rail-toggle"
           onClick={() => setOpen(!open)}

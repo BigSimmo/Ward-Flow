@@ -688,7 +688,7 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
                 type="button"
                 className={rail.railToggle}
                 onClick={() => setRailOpenPreference(!preferences.open)}
-                aria-label="Menu"
+                aria-label="Sidebar menu"
                 aria-expanded={preferences.open}
                 data-testid="ward-rail-toggle"
               >
