@@ -116,7 +116,7 @@ import {
   transportLegalStatusLabel,
 } from "./officer-screen-helpers";
 import { renderArrivalsCard } from "./officer-arrivals-card";
-import { OfficerOrderNote, useOfficerDelayedFilter } from "./officer-order-note";
+import { NEXT_ACTION_ORDER_TIP, useOfficerDelayedFilter } from "./officer-order-note";
 import { DIVERTED_END_LINE, type OfficerDetailTab, type OfficerJobDetailContext } from "./officer-job-detail";
 import { OfficerJobPanel, formsMissingNote } from "./officer-job-panel";
 import { OfficerDeliveredRow, deliveredEmptyWords } from "./officer-history-row";
@@ -584,19 +584,19 @@ export function OfficerScreen() {
       return { leg, verb: "Accept", blocked: acceptedBlockedReason(movement, who), run: runAccepted };
     }
     if (leg === "Accepted") {
-      return { leg, verb: "En route", blocked: enRouteBlockedReason(movement, who), run: runEnRoute };
+      return { leg, verb: "Mark en route", blocked: enRouteBlockedReason(movement, who), run: runEnRoute };
     }
     if (leg === "En route") {
       return {
         leg,
-        verb: "Collected",
+        verb: "Record collected",
         blocked: collectedBlockedReason(movement, who, identityCheckedIds.has(identityCheckKey(movement))),
         run: runCollected,
       };
     }
     return {
       leg,
-      verb: "Arrived at ward",
+      verb: "Record arrival",
       blocked: arrivedBlockedReason(movement, unitFor(movement), who),
       run: runDelivered,
     };
@@ -1081,7 +1081,8 @@ export function OfficerScreen() {
               {nextButton(
                 topJob,
                 "ward-officer-nextcard",
-                "pri",
+                // V5-38: one blue primary per phone page; while jobs still need a booking, "Record booking" is it.
+                needing.length > 0 ? "sec" : "pri",
                 "lg",
                 isPhone ? `ward-officer-nextcard-unavailable-${topJob.id}` : undefined,
                 isPhone,
@@ -1133,7 +1134,11 @@ export function OfficerScreen() {
                     </span>
                   ) : null}
                   <span className={styles.toolbarSpacer} />
-                  <span className={styles.sortGroup}>
+                  {/* Audit 24-1 decision 5, V5-37: the next-action order is the sort's tooltip. */}
+                  <span
+                    className={styles.sortGroup}
+                    title={sortKey === "next" ? `Next action: ${NEXT_ACTION_ORDER_TIP}` : undefined}
+                  >
                     <span className={styles.sortLabel}>Sort</span>
                     <Segmented
                       className={styles.sortControl}
@@ -1150,8 +1155,6 @@ export function OfficerScreen() {
                 </div>
 
                 {delayed.phoneRow}
-                {/* Audit 24-1 decision 5: the next-action order is said on screen (not on the officer's phone). */}
-                <OfficerOrderNote shown={jobs.length > 0 && sortKey === "next" && !(officerDesk && isPhone)} />
                 {delayed.note}
                 {jobs.length === 0 ? (
                   <p className={styles.placeholder} data-testid="ward-officer-empty">

@@ -19,10 +19,14 @@ describe("officer job list order is stated (audit 24-1 decision 5)", () => {
         <OfficerScreen />
       </WardFlowProvider>,
     );
-    expect(screen.getByTestId("ward-officer-order-note").textContent).toBe(
-      "Late or delayed jobs first, then forms to upload, then furthest along.",
+    // V5-37: the order is the sort's tooltip, no longer a sentence under the toolbar.
+    const sortGroup = () => screen.getByRole("radiogroup", { name: "Sort jobs" }).parentElement!;
+    expect(screen.queryByTestId("ward-officer-order-note")).toBeNull();
+    expect(sortGroup()).toHaveAttribute(
+      "title",
+      "Next action: Late or delayed jobs first, then forms to upload, then furthest along.",
     );
     fireEvent.click(within(screen.getByRole("radiogroup", { name: "Sort jobs" })).getByText("Longest wait"));
-    expect(screen.queryByTestId("ward-officer-order-note")).toBeNull();
+    expect(sortGroup()).not.toHaveAttribute("title");
   });
 });
