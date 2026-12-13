@@ -147,7 +147,7 @@ export type DelaysBoardProps = {
    * The coordinator's daily check, as a hero chip (page tops, 9 Nov 2026): how many to check, whether
    * today's check is recorded, and whether its list is open. The chip opens or closes the list.
    */
-  dailyCheck?: { count: number; done: boolean; open: boolean; onToggle: () => void };
+  dailyCheck?: { count: number; label?: string | undefined; done: boolean; open: boolean; onToggle: () => void };
   /**
    * Note 8, issue 4 (Josh, 8 Nov 2026): another part of the page (the daily check) asks to open a
    * person here, on a given drawer tab. `n` changes on every ask, so the same person can reopen.
@@ -545,6 +545,15 @@ export function DelaysBoard({
           Ask wards
         </PatientPeekLink>
       ) : null;
+    // WORDS-30: a row with no Ask wards button says why in one short line, so it is never unexplained.
+    const askedNote =
+      wardDesk || edDesk || askWards !== null
+        ? undefined
+        : movement.acceptedUnitId
+          ? "Ward accepted"
+          : movement.referredUnitIds.length > 0
+            ? "Ward asked"
+            : undefined;
     const formLine =
       isPhone && row.movement.legalForm !== undefined && currentLegalDueAt(row.movement) !== undefined
         ? phonePrefix(row, now, thresholds, dayZero)
@@ -592,7 +601,6 @@ export function DelaysBoard({
                   ]
                 : [
                     `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-                    transitNote(movement, now),
                     edDesk ? undefined : originCode(movement),
                   ]
               )
@@ -612,31 +620,36 @@ export function DelaysBoard({
           <span className={styles.wcell}>
             <span className={`${styles.wt} ${styles.num}`} data-ward-type-floor="delays-wait">
               <Glyph tone={waitTone(row.waited)} />
+              {splitDuration(row.waited)}
+              <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
+                {" "}
+                in ED
+              </span>
+              {/* V1-47, WORDS-30: the bold figure is always the ED clock; the referral clock is the muted
+                  second line, on its own line on every width. */}
               {row.sinceReferral !== undefined ? (
-                <>
-                  {splitDuration(row.sinceReferral)}
-                  {/* Phone: "since referral" and "8 h 00 min in ED" each take a whole line of the
-                      time column, rather than breaking mid-figure. */}
-                  <span className={`${styles.lg} ${polish.waitTwo}`}>
-                    <span> since referral</span>
-                    <span className={polish.waitSep}> · </span>
-                    <span>{`${splitDuration(row.waited)} in ED`}</span>
-                  </span>
-                </>
-              ) : (
-                <>
-                  {splitDuration(row.waited)}
-                  <span className={styles.lg}> in ED</span>
-                </>
-              )}
+                <span className={`${styles.lg} ${polish.waitTwo}`}>
+                  <span>{`${splitDuration(row.sinceReferral)} since referral`}</span>
+                </span>
+              ) : null}
             </span>
             <WaitBar row={row} />
           </span>
         </td>
         <td role="cell" className={styles.cWard} data-ward-type-floor="delays-cause">
           <span className={styles.lg}>
-            <span className={styles.ell}>{desk.causeTitle(row.cause)}</span>
+            {/* V5-43: "Waiting on you" is the standing default, so it is muted and the reasons that need a look stand out. */}
+            <span
+              className={styles.ell}
+              data-quiet={row.cause === "awaiting_coordinator" && !wardDesk ? "true" : undefined}
+            >
+              {desk.causeTitle(row.cause)}
+            </span>
           </span>
+          {/* V3-39: "In transit since 10:17" sits here, not as a third line under the name. */}
+          {isPhone || (transitNote(movement, now) ?? askedNote) === undefined ? null : (
+            <span className={polish.causeSub}>{transitNote(movement, now) ?? askedNote}</span>
+          )}
           {isPhone ? null : askWards}
         </td>
         <td role="cell" className={styles.cLegal}>
@@ -909,8 +922,8 @@ export function DelaysBoard({
         figure:
           row.sinceReferral !== undefined ? (
             <>
-              <span className={polish.figLine}>{`${splitDuration(row.sinceReferral)} since referral`}</span>
               <span className={polish.figLine}>{`${splitDuration(row.waited)} in ED`}</span>
+              <span className={polish.figLine}>{`${splitDuration(row.sinceReferral)} since referral`}</span>
             </>
           ) : (
             `${splitDuration(row.waited)} in ED`
@@ -1222,7 +1235,7 @@ export function DelaysBoard({
                 action={
                   longestOwn
                     ? {
-                        label: "Open",
+                        label: "Open longest wait",
                         testId: "delays-next-action",
                         onClick: () => reveal(longestOwn.movement.id),
                       }
@@ -1247,7 +1260,7 @@ export function DelaysBoard({
                       {
                         id: "check",
                         // U27: it counts bed requests missed or sent twice, so it says so.
-                        label: "Missed requests",
+                        label: dailyCheck.label ?? "Missed requests",
                         icon: <ClipboardList {...CHIP_ICON} />,
                         count: dailyCheck.done ? undefined : dailyCheck.count,
                         countLabel: " to check",
@@ -1344,6 +1357,7 @@ export function DelaysBoard({
               tiles={tiles}
               pressed={filters.owner}
               isPhone={isPhone}
+              bannerOwner={ownCount > 0 ? ownOwner : undefined}
               onPress={(owner) =>
                 setFilters((current) => ({ ...current, owner: current.owner === owner ? null : owner, cause: null }))
               }
@@ -1436,7 +1450,7 @@ export function DelaysBoard({
                   <thead role="rowgroup">
                     <tr role="row">
                       <th scope="col" role="columnheader">
-                        <abbr title="Urgency tier">T</abbr>
+                        <abbr title="Urgency tier">Tier</abbr>
                       </th>
                       <th scope="col" role="columnheader">
                         Person

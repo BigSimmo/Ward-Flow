@@ -70,8 +70,12 @@ export function NextCrossings({
   const pass24 = list.filter((item) => item.kind === "24h").length;
   const forms = list.filter((item) => item.kind === "form").length;
   const shown = all ? list : list.slice(0, LIMIT);
-  const hours = Array.from({ length: RUNWAY_WINDOW / 60 + 1 }, (_, index) => index * 60);
-  const x = (minutes: number) => `${(minutes / RUNWAY_WINDOW) * 100}%`;
+  // V1-49: the axis fits the data, now to the latest crossing rounded up to the hour, at least 2 h,
+  // never past the 4 h window, so a short list does not sit in the first fifth of an empty track.
+  const latest = list.length === 0 ? 0 : list[list.length - 1].at;
+  const span = Math.min(RUNWAY_WINDOW, Math.max(120, Math.ceil(latest / 60) * 60));
+  const hours = Array.from({ length: span / 60 + 1 }, (_, index) => index * 60);
+  const x = (minutes: number) => `${(minutes / span) * 100}%`;
   const what = (item: Crossing) =>
     item.kind === "form"
       ? `Form ${item.row.movement.legalForm?.code ?? ""} ${typedTimePhrase(now + item.at, now, dayZero)}`

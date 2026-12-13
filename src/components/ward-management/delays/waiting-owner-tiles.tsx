@@ -20,11 +20,14 @@ export function WaitingOwnerTiles({
   tiles,
   pressed,
   isPhone,
+  bannerOwner,
   onPress,
 }: {
   tiles: OwnerTile[];
   pressed: DelayOwnerId | null;
   isPhone: boolean;
+  /** The tile whose longest wait the hero banner already names, so the tile does not repeat it (V3-38). */
+  bannerOwner?: DelayOwnerId | undefined;
   onPress: (owner: DelayOwnerId) => void;
 }) {
   const patientOf = usePatientOf();
@@ -67,7 +70,7 @@ export function WaitingOwnerTiles({
                 )}
               </span>
               <BandBar bands={tile.bands} className={isPhone ? undefined : styles.ownBar} />
-              {isPhone || first === undefined ? null : (
+              {isPhone || first === undefined || bannerOwner === tile.owner ? null : (
                 <span className={styles.ownFirst}>
                   <span className={styles.ownFirstLabel}>Longest</span>{" "}
                   <span className={styles.ownFirstName}>{patientOf(first.movement).formalName}</span>

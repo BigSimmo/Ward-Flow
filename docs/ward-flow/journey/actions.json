@@ -1765,7 +1765,7 @@
         {
           "path": "src/components/ward-management/delays/delays-screen.tsx",
           "line": 190,
-          "sha256": "e25d7760abd1ebde41126deb0b6bac2791b773e61ae82434511a31d6671ebce0"
+          "sha256": "e34ede1f0c516a37238592a48ac184e113850d83a7f0ac1d6e296d21958bd596"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -4701,7 +4701,7 @@
         {
           "path": "src/components/ward-management/movements/movement-drawer.tsx",
           "line": 88,
-          "sha256": "3b763997999255d95213880e3dfcce80cbd0a1b54a46fe292187a8f0c08677aa"
+          "sha256": "0e68a6dae4a04bbc10bc218b95648fde52c2f184ed8f3c0e0b5fa11a1c6513ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
@@ -4770,7 +4770,7 @@
         {
           "path": "src/components/ward-management/movements/movement-drawer.tsx",
           "line": 92,
-          "sha256": "3b763997999255d95213880e3dfcce80cbd0a1b54a46fe292187a8f0c08677aa"
+          "sha256": "0e68a6dae4a04bbc10bc218b95648fde52c2f184ed8f3c0e0b5fa11a1c6513ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
@@ -5136,7 +5136,7 @@
         {
           "path": "src/components/ward-management/delays/daily-check-line.tsx",
           "line": 300,
-          "sha256": "a145b78a303e18bf120187468df684d34571f052c2b8613b5b72d7362e0022a7"
+          "sha256": "a4fcc31724dbc1ba714f8491dd3c39b53511c6db299df12fd01c5c13af5990ba"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -5210,7 +5210,7 @@
         {
           "path": "src/components/ward-management/delays/daily-check-line.tsx",
           "line": 285,
-          "sha256": "a145b78a303e18bf120187468df684d34571f052c2b8613b5b72d7362e0022a7"
+          "sha256": "a4fcc31724dbc1ba714f8491dd3c39b53511c6db299df12fd01c5c13af5990ba"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",

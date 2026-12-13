@@ -272,6 +272,11 @@ export function DelaysScreen({ movements: movementsOverride }: DelaysScreenProps
             showMissedRequests
               ? {
                   count: dailyCheckItems.length,
+                  // WORDS-29: said as what it is when every open item is a request with no ward asked.
+                  label:
+                    dailyCheckItems.length > 0 && dailyCheckItems.every((item) => item.kind === "no_ward_asked")
+                      ? "No ward asked yet"
+                      : undefined,
                   done: dailyCheckRecord(inboxCompletions, now) !== undefined,
                   open: checkOpen,
                   onToggle: () => setCheckOpen((current) => !current),
