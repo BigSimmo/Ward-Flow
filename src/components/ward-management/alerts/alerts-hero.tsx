@@ -22,6 +22,7 @@ import {
   Menu,
   SrOnly,
   type HeroChipItem,
+  type MenuItem,
 } from "@/components/wf";
 import { formatInstant, type Instant } from "@/components/ward-management/ward-clock";
 import type { usePageLive } from "@/components/ward-management/ward-page-live";
@@ -72,15 +73,18 @@ export function AlertsToolsMenu({
   onCopy,
   notifyOn,
   onNotify,
+  arrange = [],
 }: {
   canCopy: boolean;
   onCopy: () => void;
   notifyOn: boolean;
   onNotify: () => void;
+  /** V1-23: the Group by radios (`arrangeMenuItems`), first in the menu; none for a desk without owners. */
+  arrange?: MenuItem[];
 }) {
   // Simplification R4 (mock-up, 26 Nov 2026): with nothing to copy the menu held one item, so that
   // item stands as a plain button with its own label.
-  if (!canCopy)
+  if (!canCopy && arrange.length === 0)
     return (
       <Button
         variant="ghost"
@@ -100,6 +104,7 @@ export function AlertsToolsMenu({
       label="More"
       align="end"
       items={[
+        ...arrange,
         ...(canCopy ? [{ id: "copy", label: "Copy for handover", icon: Copy, onSelect: onCopy }] : []),
         {
           id: "notify",

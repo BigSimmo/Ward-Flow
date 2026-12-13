@@ -325,7 +325,10 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
 
   // Every figure below comes from the derivation. Over-the-line words count places, never Alerts (#793).
   const servicesByOccupancy = bedAlerts.services.toSorted((a, b) => b.occupancyPercent - a.occupancyPercent);
-  const hottest: ServiceBedAlert | null = servicesByOccupancy[0] ?? null;
+  // ROLES-6 (13 Dec 2026 audit): the transport officer and the access admin cannot act on beds, so
+  // their rail has no Beds nearly full card (the executive keeps it).
+  const bedCardDesk = deskAccess.role !== "officer" && deskAccess.role !== "admin";
+  const hottest: ServiceBedAlert | null = bedCardDesk ? (servicesByOccupancy[0] ?? null) : null;
   // R-HOME-2: the rail names the shift and the handover time, with the time left; the one clock is the bar's Board time pill.
   const handoverText = shiftProgress.handoverDue
     ? null

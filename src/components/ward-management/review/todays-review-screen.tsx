@@ -401,7 +401,11 @@ function EverythingTodayList({ model }: { model: TodaysReviewModel }) {
       <div className={styles.filterRow}>
         <PillTabs
           label="Show"
-          items={FILTERS.map((item) => ({ ...item, count: review.counts[item.id] }))}
+          // V2-21 (13 Dec 2026 audit): a filter with nothing in it today is left out (All and the
+          // chosen one always stay), so "Stopped by the app 0" is not one more control.
+          items={FILTERS.filter((item) => item.id === "all" || item.id === filter || review.counts[item.id] > 0).map(
+            (item) => ({ ...item, count: review.counts[item.id] }),
+          )}
           value={filter}
           onChange={setFilter}
           idPrefix="review-filter"

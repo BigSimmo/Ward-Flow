@@ -22,15 +22,16 @@ describe("Alerts — Command queue (9 October 2026, round 2 option A)", () => {
 
   it("arranges the queue by urgency or owner", () => {
     renderScreen();
-    const arrange = screen.getByRole("radiogroup", { name: "Group by" });
-    expect(within(arrange).getByRole("radio", { name: /Urgency/ })).toHaveAttribute("aria-checked", "true");
+    // V1-23: Group by sits in the More menu.
+    fireEvent.click(screen.getByRole("button", { name: "More alert tools" }));
+    expect(screen.getByRole("menuitemradio", { name: /Urgency/ })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("region", { name: "Act now" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Waiting" })).toBeInTheDocument();
 
     // r10: the Lanes arrangement is gone from the switch; Urgency and Owner remain.
-    expect(within(arrange).queryByRole("radio", { name: /Lanes/ })).toBeNull();
+    expect(screen.queryByRole("menuitemradio", { name: /Lanes/ })).toBeNull();
 
-    fireEvent.click(within(arrange).getByRole("radio", { name: /Owner/ }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Owner/ }));
     expect(screen.getByRole("region", { name: "Bed coordinator" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "ED mental health team" })).toBeInTheDocument();
   });

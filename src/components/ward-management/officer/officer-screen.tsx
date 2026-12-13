@@ -563,6 +563,8 @@ export function OfficerScreen() {
       message: `Record that ${officerPatientName(movement)} has arrived at the ward. You can undo it for ${UNDO_WINDOW_MINUTES} minutes after.`,
       confirmLabel: "Record arrival",
       cancelLabel: "Not yet",
+      // FLOW-5: routine and undoable, so the normal primary rather than red.
+      confirmTone: "default",
     });
     if (!confirmed) return;
     return reportOutcome(

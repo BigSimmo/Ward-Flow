@@ -922,6 +922,11 @@
   border-color: var(--ink-soft);
 }
 
+/* V2-10: an empty filter stays reachable but steps back, at the row's end. */
+.boardChip[data-zero="true"] {
+  color: var(--ink-soft);
+}
+
 .boardChip[aria-pressed="true"] {
   background: var(--accent-soft);
   color: var(--accent-ink);

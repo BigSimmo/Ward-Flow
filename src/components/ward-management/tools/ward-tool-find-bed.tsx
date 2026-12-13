@@ -249,9 +249,13 @@ function FilterPanel({ filters, onChange }: { filters: Filters; onChange: (next:
           }}
         />
       </FilterRow>
-      <p className={styles.note} role="note" data-testid="ward-bed-finder-authorisation-hint">
-        {BED_FINDER_AUTHORISATION_HINT}
-      </p>
+      {/* V5-29 (13 Dec 2026 audit): until a status is picked, the tool's own "Pick a legal status to
+          filter" line says it, so this second caption waits until there is a choice. */}
+      {filters.legalStatus ? (
+        <p className={styles.note} role="note" data-testid="ward-bed-finder-authorisation-hint">
+          {BED_FINDER_AUTHORISATION_HINT}
+        </p>
+      ) : null}
     </div>
   );
 }

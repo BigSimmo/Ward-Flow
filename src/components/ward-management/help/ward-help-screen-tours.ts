@@ -1042,10 +1042,10 @@ const AROUND: readonly Around[] = [
         title: "Show open alerts",
         body: "Act now, Waiting, Notices or Yours. All shows every one again.",
       }),
-      step(named("Group by", '[role="radiogroup"]'), {
+      step(named("More alert tools", "button"), {
         device: "desk",
         title: "Group by",
-        body: "Urgency lists act now first. Owner groups the alerts by who has them.",
+        body: "More holds Group by: Urgency lists act now first. Owner groups the alerts by who has them.",
       }),
       step(id("ward-alerts-open"), { title: "Open an alert", body: "Each alert opens the record it is about." }),
       // With no forecast line today the group is not drawn, so the open alerts list it joins stands in.

@@ -84,7 +84,7 @@ import { AlertDetail, type AlertDetailHandlers } from "./alert-detail";
 import { TodayChart } from "./alerts-visuals";
 import { TodayBand } from "./alerts-today-band";
 import { todayMarks } from "./alerts-today-marks";
-import { ArrangeSwitch, type ArrangeBy } from "./alerts-view-switch";
+import { arrangeMenuItems, type ArrangeBy } from "./alerts-view-switch";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 import { alertChecks } from "./alerts-checks";
 import { useAlertsHistory } from "./alerts-history";
@@ -1359,14 +1359,16 @@ function AlertsWorkspace() {
           lens={quietWard ? undefined : lens}
           end={
             <span className={parts.tabsEnd}>
-              {!isPhone && shownTab === "now" && wardName === undefined && namedOwners.length > 0 ? (
-                <ArrangeSwitch value={arrangeBy} onChange={setArrangeBy} withOwner={namedOwners.length > 0} />
-              ) : null}
               <AlertsToolsMenu
                 canCopy={access.role !== "officer"}
                 onCopy={handleCopy}
                 notifyOn={notifyOn}
                 onNotify={handleNotify}
+                arrange={
+                  !isPhone && shownTab === "now" && wardName === undefined && namedOwners.length > 0
+                    ? arrangeMenuItems(arrangeBy, setArrangeBy)
+                    : undefined
+                }
               />
             </span>
           }

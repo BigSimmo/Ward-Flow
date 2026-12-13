@@ -79,6 +79,8 @@ export function PhoneMenuTop({
       </span>
     </>
   );
+  // ROLES-6: no Beds nearly full card for the transport officer or the access admin (as the rail).
+  if (access.role === "officer" || access.role === "admin") return null;
   return (
     <div className={railStyles.phoneTop} data-testid="ward-phone-menu-top">
       {canOpen(WARD_CAPACITY_HREF) ? (
