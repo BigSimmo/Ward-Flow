@@ -25,8 +25,10 @@ describe("one record, two alerts (psychology audit P25)", () => {
         onOpen={onOpen}
       />,
     );
-    // The folded alert is counted in the Act now figure, so the row says it is there.
-    expect(screen.getByText("+1 more on this record:")).toBeInTheDocument();
+    // The folded alert is counted in the Act now figure, so the row says it is there. V1-11: one
+    // "+N more" chip that opens the other alerts in place.
+    expect(screen.getByText("+1 more on this record")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("+1 more on this record"));
     expect(screen.getAllByText("Chase transport")).toHaveLength(1);
     expect(screen.getAllByText("Bed hold expired")).toHaveLength(1);
     expect(screen.getByText("Bed hold expired").tagName).toBe("BUTTON");

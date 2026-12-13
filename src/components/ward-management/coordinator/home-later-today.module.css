@@ -66,11 +66,29 @@
   padding: 6px 0 4px;
 }
 
+/* V1-10 (13 Dec 2026): the run's label is a small-caps sub-header with a count pill, the same
+   treatment as the list's "Referrals to decide" heading, so it no longer floats as plain grey text. */
 .runLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-2);
   margin: 0;
-  padding: 0 var(--wf-s-4) 2px calc(72px + var(--wf-s-3) + var(--wf-s-4));
+  padding: 0 var(--wf-s-4) var(--wf-s-1) calc(72px + var(--wf-s-3) + var(--wf-s-4));
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--wf-ink-2);
+}
+
+/* V1-10: the ED forecast is a heads-up, not a person's time: a tinted row led by the info glyph. */
+.row[data-kind="forecast"] {
+  background: var(--wf-accent-tint);
+}
+
+.headsUpGlyph {
+  display: inline-flex;
+  margin-right: var(--wf-s-2);
+  vertical-align: middle;
 }
 
 .runRows {

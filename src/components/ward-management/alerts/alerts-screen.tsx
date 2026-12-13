@@ -61,6 +61,7 @@ import {
   serialiseBroadcastDraft,
   type BroadcastDraft,
 } from "./broadcast-draft";
+import { ACT_NOW_ORDER_LINE, actNowOrder } from "./act-now-order";
 import {
   alertActionFor,
   alertGroupOf,
@@ -602,14 +603,8 @@ function AlertsWorkspace() {
 
   // "Next alert": act now before waiting, yours first, unacknowledged only, oldest first. Act now is
   // listed in this same order, so Next is always its top row.
-  const nextRule = useCallback(
-    (a: QueueEntry, b: QueueEntry) =>
-      (a.group === "act" ? 0 : 1) - (b.group === "act" ? 0 : 1) ||
-      (a.mine ? 0 : 1) - (b.mine ? 0 : 1) ||
-      (a.seen ? 1 : 0) - (b.seen ? 1 : 0) ||
-      byOldest({ at: a.raised }, { at: b.raised }),
-    [],
-  );
+  // V1-3: the one Act now order, shared with Home (`act-now-order.ts`).
+  const nextRule = actNowOrder;
   const nextQueue = useMemo(() => {
     const open = countedActive.filter((entry) => !entry.seen);
     const ranked = [...open].sort(nextRule);
@@ -1105,7 +1100,7 @@ function AlertsWorkspace() {
               "act",
               "Act now",
               actListed,
-              <GroupHead tone="danger" label="Act now" count={actHead} aside="yours first, then oldest first" />,
+              <GroupHead tone="danger" label="Act now" count={actHead} aside={ACT_NOW_ORDER_LINE} />,
               "Nothing to act on now.",
               urgencyLink(0),
               pullRows,

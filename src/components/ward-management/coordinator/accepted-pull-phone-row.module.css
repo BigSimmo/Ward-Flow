@@ -29,16 +29,19 @@
   gap: 4px;
 }
 
+/* V3-42: the name line carries the action at its end, so the row is two short lines, not a stack. */
 .head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--wf-s-2);
   width: 100%;
 }
 
 .who {
+  flex: 1 1 auto;
   min-width: 0;
+  padding-top: var(--wf-s-1);
   overflow-wrap: anywhere;
   color: var(--wf-ink-3);
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
@@ -91,5 +94,5 @@ a.name:focus-visible {
 
 .action {
   display: flex;
-  padding-top: var(--wf-s-1);
+  flex: none;
 }

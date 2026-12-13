@@ -90,6 +90,7 @@ export function HomeRow({
   action,
   inlineTitle = false,
   nameSkipsTab = false,
+  hideTag = false,
 }: {
   data: Record<string, string | undefined>;
   tone: "danger" | "warning" | "info" | "neutral";
@@ -114,6 +115,8 @@ export function HomeRow({
    * suitable ward · from Royal Perth ED · …"), one line instead of a tag over two more lines.
    */
   inlineTitle?: boolean;
+  /** V1-1 (D-436 item 2): the group header above already carries the tag once, so the row leaves it out. */
+  hideTag?: boolean;
 }) {
   const linkRef = useRef<HTMLAnchorElement>(null);
   return (
@@ -149,7 +152,7 @@ export function HomeRow({
             skipTab={nameSkipsTab}
           />{" "}
           <span className={styles.hrowUmrn}>{umrn}</span>
-          {inlineTitle ? null : (
+          {inlineTitle || hideTag ? null : (
             <Badge size="sm" className={styles.hrowTag}>
               {title}
             </Badge>

@@ -191,7 +191,11 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     );
     const rows = screen.getByTestId("home-accepted-to-pull");
     const row = rows.querySelector(`[data-referral-id="${first!.referral.id}"]`) as HTMLElement;
-    expect(row).toHaveTextContent("Accepted, bed not pulled");
+    // V1-1 (D-436 item 2): the group header carries the tag once; the row's open control still says it.
+    expect(within(screen.getByTestId("home-accepted-group")).getByRole("heading")).toHaveTextContent(
+      "Accepted, bed not pulled",
+    );
+    expect(within(row).getByRole("button", { name: /Accepted, bed not pulled/u })).toBeInTheDocument();
     // The site code may be spelt out on first use ("FSH (Fiona Stanley Hospital) Adult Secure").
     expect(row).toHaveTextContent(`${first!.unitName.split(" ").slice(1).join(" ")} · from`);
     // The row's title and its Pull the bed button both open the sheet.
