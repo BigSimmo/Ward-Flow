@@ -109,9 +109,13 @@
   font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
 }
 
-/* A banner figure with nothing chosen yet reads quietly in words, not as a loud mono value. */
+/* A banner figure with nothing chosen yet reads in words, not as a loud mono value. V3-30 (13 Dec
+   2026 audit): it keeps the figure's own size, as every hero's stat blocks do, so the four figures
+   line up as one row of big values; the second ink keeps it quiet. */
 .statEmpty {
-  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+  font-family: var(--wf-font);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--wf-hero-ink-2);
 }
 
