@@ -1,4 +1,4 @@
-import type { Movement } from "@/components/ward-management/ward-model";
+import type { LegalStatus, Movement } from "@/components/ward-management/ward-model";
 
 /**
  * D-170 item 4 (Josh, 13 Nov 2026), as a rule for every sample ED stay rather than an edit to each
@@ -19,4 +19,21 @@ export function withSampleLegalStatusFromForm<T extends Movement>(movement: T): 
     return { ...movement, legalStatus: "Referred for psychiatric examination" };
   }
   return movement;
+}
+
+/**
+ * D-439 (MIND-8, Josh 13 Dec 2026): the synthetic sample shows a realistic spread of voluntary and
+ * involuntary legal status, so legal-status chips and the transport pre-fill (D-436 item 4) can be
+ * seen behaving both ways. Before it, every generated bed occupant's record held no status.
+ *
+ * Deterministic: the occupant's own generated index steps through a fixed five-place cycle (two
+ * involuntary, three voluntary). Only a ward whose hospital the register lists for its service takes
+ * an involuntary occupant, so no generated stay sits on a ward not set up for its status. Synthetic
+ * sample data only; the cycle is not a clinical rate.
+ */
+const OCCUPANT_INVOLUNTARY_CYCLE: readonly boolean[] = [true, false, false, true, false];
+
+export function sampleOccupantLegalStatus(index: number, wardAuthorised: boolean): LegalStatus {
+  const involuntary = OCCUPANT_INVOLUNTARY_CYCLE[index % OCCUPANT_INVOLUNTARY_CYCLE.length]!;
+  return wardAuthorised && involuntary ? "Involuntary inpatient" : "Voluntary";
 }

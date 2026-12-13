@@ -7,6 +7,7 @@ import { WardBoard } from "../src/components/ward-management/board/ward-board";
 import { useWardFlow, WardFlowProvider } from "../src/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
 import { WARD_ADMISSIONS_ANCHOR } from "../src/components/ward-management/ward-admissions-seed";
+import { unitAuthorisation } from "@/components/ward-management/ward-authorisation";
 
 /*
  * DISCHARGING SOMEBODY FROM THE BOARD, end to end through the real screen.
@@ -31,7 +32,14 @@ const OFF_ANCHOR = WARD_ADMISSIONS_ANCHOR + 40;
  *  so a fixture change cannot quietly make this file test an empty ward. */
 function aWardWithAnOccupant() {
   const state = seedWardFlowState();
-  const occupied = state.admissions.find((admission) => admission.state === "occupied");
+  // D-439: the sample holds involuntary stays, whose discharge waits on an order being revoked. These
+  // cases record a plain departure, so they use a ward whose sample stays are all voluntary.
+  const voluntaryWard = new Set(
+    state.units.filter((unit) => unitAuthorisation(unit) !== "on_register").map((unit) => unit.id),
+  );
+  const occupied = state.admissions.find(
+    (admission) => admission.state === "occupied" && voluntaryWard.has(admission.unitId),
+  );
   if (!occupied) throw new Error("the seed contains nobody occupying a bed");
   const unit = state.units.find((candidate) => candidate.id === occupied.unitId);
   if (!unit) throw new Error(`the seed has no unit ${occupied.unitId}`);

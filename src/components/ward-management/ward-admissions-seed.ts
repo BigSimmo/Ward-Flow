@@ -16,6 +16,8 @@ import type { Patient, PatientId } from "@/components/ward-management/ward-patie
 import { generateSeedPatient, type GeneratedSeedPatientCohort } from "@/components/ward-management/ward-patients-seed";
 import { GENERAL_OBSERVATION } from "@/components/ward-management/ward-observation";
 import { seededPullHoldForMovement, seededPulledAt } from "@/components/ward-management/ward-seeded-pull-holds";
+import { sampleOccupantLegalStatus } from "@/components/ward-management/ward-sample-legal-status";
+import { unitAuthorisation } from "@/components/ward-management/ward-authorisation";
 
 /**
  * The synthetic people occupying beds across the network.
@@ -1405,19 +1407,35 @@ function occupantCohort(unitId: string): GeneratedSeedPatientCohort {
 const UNDER_18_ON_ADULT_WARD = "PT-G-AD-SCGA-09";
 
 /**
+ * D-439: an occupied stay with no discharge confirmed, on a ward whose hospital the register lists for
+ * its service (read through `ward-authorisation.ts`, D-189 item 8(a)), may be involuntary. A stay with its discharge confirmed keeps a voluntary record, so a seeded
+ * confirmed discharge is never waiting on an order to be revoked first.
+
+ */
+function involuntaryFits(admission: Admission): boolean {
+  return (
+    admission.state === "occupied" &&
+    admission.dischargeConfirmedAt === null &&
+    unitAuthorisation({ id: admission.unitId }) === "on_register"
+  );
+}
+
+/**
  * The generated people in these beds (seed-link plan task T1 names them `PT-G-<admission id>`),
  * built here, next to the records they describe, as `ward-patients-seed.ts` asks. Owner rule,
  * 25 Sept 2026: every seeded record belongs to a patient who exists.
  */
 export const generatedOccupantPatients: Patient[] = wardAdmissions
   .filter((admission) => admission.patientId?.startsWith("PT-G-"))
-  .map((admission, index) =>
-    generateSeedPatient({
+  .map((admission, index) => ({
+    ...generateSeedPatient({
       recordId: (admission.patientId as string).slice("PT-G-".length),
       sex: admission.sex,
       gender: admission.gender,
       cohort: occupantCohort(admission.unitId),
       index,
     }),
-  )
+    // D-439 (MIND-8): a deterministic mix of voluntary and involuntary on the record.
+    legalStatus: sampleOccupantLegalStatus(index, involuntaryFits(admission)),
+  }))
   .map((patient) => (patient.id === UNDER_18_ON_ADULT_WARD ? { ...patient, dateOfBirth: "2009-09-20" } : patient));
