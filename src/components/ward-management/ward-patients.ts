@@ -830,6 +830,19 @@ export function sameRecordNumber(left: string, right: string): boolean {
   return left.trim().toLowerCase() === right.trim().toLowerCase();
 }
 
+/**
+ * Whether a typed UMRN is only a placeholder word ("UMRN not recorded", "to allocate", "TBC"), which
+ * is no record number. No format is enforced beyond that: the app accepts the UMRNs the wards use.
+ */
+export function umrnIsPlaceholder(umrn: string): boolean {
+  const letters = umrn.toLowerCase().replace(/[^a-z]/gu, "");
+  if (/\d/u.test(umrn)) return false;
+  if (letters === "") return true;
+  return /^(umrn)?(notrecorded|notallocated|toallocate|toallocatelater|allocatelater|unknown|none|nil|na|tbc|tba|pending)$/u.test(
+    letters,
+  );
+}
+
 // Letters NFD does not split into a base letter and a mark (CL-5, 5 Nov 2026): "ostergaard" finds
 // Østergaard and "lukasz" finds Łukasz.
 const UNSPLIT_LETTERS: Readonly<Record<string, string>> = { ø: "o", ł: "l", đ: "d", æ: "ae", œ: "oe", ß: "ss" };

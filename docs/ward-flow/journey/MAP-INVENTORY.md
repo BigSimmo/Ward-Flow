@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 215 CURRENT ENGINE EVENTS
-Source-contract SHA256: 4b0485387e966f9124c688dff1138a34c94d8f73d0db8eead96aee934edd9e7a
+Source-contract SHA256: a06d97d9b3668b1c31d634457acfd582eee10134a4b6aacf44ee4403a1432a40
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -1133,7 +1133,7 @@ Source-contract SHA256: 4b0485387e966f9124c688dff1138a34c94d8f73d0db8eead96aee93
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:409
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1749
-  Event/dispatch reference: src/components/ward-management/ward-patient-registration-reducer.ts:34
+  Event/dispatch reference: src/components/ward-management/ward-patient-registration-reducer.ts:41
 - RECORD_PATIENT_UMRN — modelled; event roles: ed, community, ward, coordinator
   Reviewed command model: FLOW-17 (D-441 item 5) fills a UMRN that was added as to allocate later, from the person's record.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:411
@@ -1153,7 +1153,7 @@ Source-contract SHA256: 4b0485387e966f9124c688dff1138a34c94d8f73d0db8eead96aee93
   tests: tests/ward-add-patient.dom.test.tsx
   tests: tests/ward-event-permissions.test.ts
   Reviewed source: src/components/ward-management/ward-patient-umrn-events.ts:9; SHA256 a65f4a2d6cb02d0922c5bce5e08912410afb79d019771f1321867caa34c887f4
-  Reviewed source: src/components/ward-management/ward-patient-registration-reducer.ts:135; SHA256 6ebd7041ade7af285694745dc308db2f1b8fbaa0036e4364283eacdb891f60b4
+  Reviewed source: src/components/ward-management/ward-patient-registration-reducer.ts:135; SHA256 25ea3388c2d0db7c1108322c83930db047af7b03325e6bcb23e2ce7676bf7ab4
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:411; SHA256 dba384921b61bae9c9fa962b44d968e60513714a8dda978bec1c831791d5715d
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1752; SHA256 6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36
 - ARCHIVE_PATIENT — modelled; event roles: coordinator

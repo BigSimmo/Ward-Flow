@@ -5217,7 +5217,7 @@
         {
           "path": "src/components/ward-management/ward-patient-registration-reducer.ts",
           "line": 135,
-          "sha256": "6ebd7041ade7af285694745dc308db2f1b8fbaa0036e4364283eacdb891f60b4"
+          "sha256": "25ea3388c2d0db7c1108322c83930db047af7b03325e6bcb23e2ce7676bf7ab4"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",

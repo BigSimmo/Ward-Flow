@@ -111,7 +111,7 @@ describe("ward-patient-resolver", () => {
     expect(patientIdentityLine(resolveSubjectPatient(null, { patients }))).toBe(
       "Name not recorded · UMRN not recorded",
     );
-    expect(patientIdentityLine({ formalName: ", ", umrn: "" })).toBe("Name not recorded · UMRN not recorded");
+    expect(patientIdentityLine({ formalName: ", ", umrn: "" })).toBe("Name not recorded · UMRN to allocate");
   });
 
   it("labels a UMRN once, and says when none is recorded", () => {

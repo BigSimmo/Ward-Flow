@@ -5,6 +5,7 @@ import {
   wardFlowReducer,
   type WardFlowState,
 } from "../src/components/ward-management/ward-flow-reducer";
+import { formatInstant } from "../src/components/ward-management/ward-clock";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 import {
   amendSubmission,
@@ -126,5 +127,19 @@ describe("FLOW-15: change a booked CAD number and ETA in place", () => {
     expect(amendSubmission({ cad: "", eta: "soon" }, current, NOW)).toMatchObject({ ok: false });
     const eta = amendSubmission({ cad: "", eta: "14:40" }, current, NOW);
     expect(eta.ok && eta.change.estimatedAt).toBeTypeOf("number");
+  });
+
+  it("a CAD-only change keeps an overdue or next-day ETA where it is", () => {
+    const prefilled = (at: number) => formatInstant(at);
+    for (const estimatedAt of [NOW - 90, NOW + 26 * 60]) {
+      const current = { cadNumber: "CAD-55120", estimatedAt };
+      expect(amendSubmission({ cad: "CAD-55121", eta: prefilled(estimatedAt) }, current, NOW)).toEqual({
+        ok: true,
+        change: { cadNumber: "CAD-55121" },
+      });
+      expect(amendSubmission({ cad: "CAD-55120", eta: prefilled(estimatedAt) }, current, NOW)).toMatchObject({
+        ok: false,
+      });
+    }
   });
 });

@@ -6,7 +6,7 @@
  */
 import { cadNumberProblem } from "@/components/ward-management/ward-cad-number";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { formatInstant, type Instant } from "@/components/ward-management/ward-clock";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import type { TransportAmendment, TransportJob } from "@/components/ward-management/ward-model-movement-parts";
 import {
@@ -56,7 +56,10 @@ export function amendSubmission(
     if (cad !== job.cadNumber?.trim()) change.cadNumber = cad;
   }
   const eta = draft.eta.trim();
-  if (eta !== "") {
+  // The box is prefilled with the booked clock time, so only a changed text is read again: a
+  // CAD-only change must not move an overdue or next-day ETA by a day.
+  const prefilled = job.estimatedAt === undefined ? "" : formatInstant(job.estimatedAt);
+  if (eta !== "" && eta !== prefilled.trim()) {
     const at = amendedEtaInstant(eta, now);
     if (at === undefined) return { ok: false, reason: `${eta} is not a clock time. Type it like 2:40 pm or 14:40.` };
     if (at !== job.estimatedAt) change.estimatedAt = at;

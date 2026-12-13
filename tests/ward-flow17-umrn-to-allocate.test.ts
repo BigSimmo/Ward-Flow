@@ -75,7 +75,10 @@ describe("FLOW-17: UMRN to allocate later", () => {
         patientId: person.id,
         umrn,
       });
-    expect(fill(added, taken).rejections.at(-1)?.reason).toContain("collision");
+    expect(fill(added, taken).rejections.at(-1)?.reason).toBe("This UMRN is already on file.");
+    for (const word of ["UMRN not recorded", "to allocate", "UMRN to allocate", "TBC", "---"]) {
+      expect(fill(added, word).rejections.at(-1)?.reason).toBe("Type the real UMRN, not a placeholder.");
+    }
     const filled = fill(added, " UM900888 ");
     expect(filled.rejections).toEqual(added.rejections);
     expect(filled.patients.find((patient) => patient.id === person.id)?.umrn).toBe("UM900888");

@@ -2,7 +2,14 @@ import type { WardFlowState } from "./ward-flow-reducer";
 import type { AuditDecision } from "./ward-audit";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { RecordPatientUmrnEvent } from "./ward-patient-umrn-events";
-import { ADMIN_DETAIL_FIELDS, GENDERS, sameRecordNumber, type AdminDetailField, type Patient } from "./ward-patients";
+import {
+  ADMIN_DETAIL_FIELDS,
+  GENDERS,
+  sameRecordNumber,
+  umrnIsPlaceholder,
+  type AdminDetailField,
+  type Patient,
+} from "./ward-patients";
 import { isCalendarDay, isPatientRegistrationScope, latestDateOfBirth } from "./ward-patient-registration";
 import { RECORDED_SEXES } from "./ward-model-vocabulary";
 import { ABORIGINAL_OR_TORRES_STRAIT_ISLANDER_STATUSES } from "./ward-patient-aboriginal-status";
@@ -143,9 +150,9 @@ export function reducePatientUmrn(
   if (patient.umrn.trim() !== "") return reject(state, event, "This person already has a UMRN");
   const umrn = typeof event.umrn === "string" ? event.umrn.trim() : "";
   if (umrn === "") return reject(state, event, "RECORD_PATIENT_UMRN needs a UMRN");
+  if (umrnIsPlaceholder(umrn)) return reject(state, event, "Type the real UMRN, not a placeholder.");
   const owner = state.patients.find((other) => other.id !== patient.id && sameRecordNumber(other.umrn, umrn));
-  if (owner)
-    return reject(state, event, `RECORD_PATIENT_UMRN UMRN collision: ${umrn} already belongs to patient ${owner.id}`);
+  if (owner) return reject(state, event, "This UMRN is already on file.");
   decision.outcome = "accepted";
   decision.reasonCode = "none";
   return {
