@@ -344,13 +344,21 @@ export function ReferralDrawerPhoneSheetHead({ s }: { s: WardReferralDrawerState
                 : `${needed[activeSection] === 0 ? "Complete" : `${needed[activeSection]} needed`} · step ${phStepIndex + 1} of ${sectionIds.length}`}
           </p>
           {previewOpen || confirmationOpen ? null : (
-            <span className={styles.phSheetDots} aria-hidden="true">
+            // V3-15 (D-436): each dot carries its step's name, so the four steps read without guessing.
+            <span className={styles.phSheetDots} aria-hidden="true" data-labelled="">
               {sectionIds.map((id, index) => (
-                <i
+                <span
                   key={id}
+                  className={styles.phSheetStep}
                   data-on={index === phStepIndex ? "true" : undefined}
                   data-done={needed[id] === 0 ? "true" : undefined}
-                />
+                >
+                  <i
+                    data-on={index === phStepIndex ? "true" : undefined}
+                    data-done={needed[id] === 0 ? "true" : undefined}
+                  />
+                  {sectionLabel(id, destType)}
+                </span>
               ))}
             </span>
           )}
