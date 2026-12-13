@@ -15,7 +15,7 @@ import { Badge, Button, Count, StatusGlyph, buttonClass } from "@/components/wf"
 import Link from "next/link";
 import { useId } from "react";
 
-import { ACCEPTED_PULL_TONE } from "@/components/ward-management/coordinator/accepted-pull-tone";
+import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 
 import { minutesText } from "./alerts-model";

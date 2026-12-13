@@ -25,8 +25,18 @@ import { NOW_ANCHOR, allUnits } from "@/components/ward-management/ward-sites";
 
 const current = allUnits().find((unit) => unit.id === "rph-adult-secure")!;
 const others = allUnits().filter((unit) => unit.id !== current.id && unit.siteCode === current.siteCode);
-// Page tops (9 Nov 2026): Switch ward is a hero chip; its spoken name still says which ward is current.
-const switchName = `Switch ward, now ${current.name}`;
+// D-436 item 3 (13 Dec 2026, audit V5-6): Switch ward moved from its own hero chip into the hero's
+// More menu; the item still says which ward is current (its meta is the ward's name).
+const switchName = new RegExp(`^Switch ward.*${current.name}`, "u");
+
+/** Opens the hero's More menu, when there is one, and returns the Switch ward item or null. */
+async function switchWardItem(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement | null> {
+  // The hero draws the pill in each of its layouts; any one opens the same menu.
+  const [more] = screen.queryAllByRole("button", { name: "More ward actions" });
+  if (!more) return null;
+  await user.click(more);
+  return screen.queryByRole("menuitem", { name: switchName });
+}
 
 afterEach(() => {
   cleanup();
@@ -67,17 +77,18 @@ function wardChoices(panel: HTMLElement): HTMLElement[] {
 }
 
 describe("ward switch destinations", () => {
-  it("does not offer a switch when the desk can open only its current ward", () => {
+  it("does not offer a switch when the desk can open only its current ward", async () => {
+    const user = userEvent.setup();
     expect(others.length).toBeGreaterThan(0);
     showWard([current.id]);
-    expect(screen.queryByRole("button", { name: switchName })).toBeNull();
+    expect(await switchWardItem(user)).toBeNull();
   });
 
   it("offers only a covered ward and navigates to that ward", async () => {
     const user = userEvent.setup();
     const covered = others[0];
     showWard([current.id, covered.id]);
-    await user.click(screen.getByRole("button", { name: switchName }));
+    await user.click((await switchWardItem(user))!);
     const panel = screen.getByRole("dialog", { name: "Switch ward" });
     expect(wardChoices(panel).map((item) => item.textContent)).toEqual([expect.stringContaining(covered.name)]);
     // The panel's own stylesheet turns pointer events back on inside the overlay layer; jsdom loads
@@ -89,7 +100,7 @@ describe("ward switch destinations", () => {
   it("retains the nearby ward choices when role access is disabled", async () => {
     const user = userEvent.setup();
     showWard([current.id], false);
-    await user.click(screen.getByRole("button", { name: switchName }));
+    await user.click((await switchWardItem(user))!);
     expect(wardChoices(screen.getByRole("dialog", { name: "Switch ward" })).length).toBe(others.length);
   });
 });

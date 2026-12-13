@@ -1,5 +1,7 @@
 /* Alerts redesign, 1 Nov 2026: the Today track and at-a-glance line in the header band. Kit tokens only. */
 .band {
+  /* Width of the "Earlier" lane beside the Today track; the axis below indents by the same amount. */
+  --alerts-lane-w: 72px;
   display: flex;
   flex-direction: column;
   gap: var(--wf-s-1);
@@ -136,7 +138,7 @@
   min-width: 0;
 }
 .earlier {
-  flex: 0 0 var(--alerts-lane-w, 72px);
+  flex: 0 0 var(--alerts-lane-w);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -161,5 +163,5 @@
   transform: none;
 }
 .axis[data-lane="true"] {
-  margin-left: calc(var(--alerts-lane-w, 72px) + var(--wf-s-2) * 2 + 1px);
+  margin-left: calc(var(--alerts-lane-w) + var(--wf-s-2) * 2 + 1px);
 }

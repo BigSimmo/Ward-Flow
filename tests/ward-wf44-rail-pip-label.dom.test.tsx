@@ -23,10 +23,14 @@ describe("WF-44 live rail occupancy labels", () => {
   });
 
   it("draws the ring's figure, filled to the percent, amber only when a place is over the line", () => {
-    const { container, rerender } = render(<RailOccupancyRing percent={85.9} />);
+    // D-438 (13 Dec 2026): amber from 95% full; 86% is no longer over the colour line.
+    const { container, rerender } = render(<RailOccupancyRing percent={95.4} />);
     const svg = container.querySelector("svg")!;
-    expect(svg).toHaveTextContent("86");
+    expect(svg).toHaveTextContent("95");
     expect(svg).toHaveAttribute("data-alert", "true");
+    rerender(<RailOccupancyRing percent={85.9} />);
+    expect(container.querySelector("svg")).toHaveTextContent("86");
+    expect(container.querySelector("svg")).not.toHaveAttribute("data-alert");
     rerender(<RailOccupancyRing percent={null} />);
     expect(container.querySelector("svg")).toHaveTextContent("—");
     expect(container.querySelector("svg")).not.toHaveAttribute("data-alert");

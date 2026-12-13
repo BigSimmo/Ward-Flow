@@ -18,8 +18,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { actNowOrder } from "@/components/ward-management/alerts/act-now-order";
-import { acceptedPullShown } from "@/components/ward-management/coordinator/accepted-pull-group";
+import { actNowOrder } from "@/components/ward-management/act-now-order";
+import { acceptedPullShown } from "@/components/ward-management/accepted-pull-group";
 import { CoordinatorScreen } from "@/components/ward-management/coordinator/coordinator-screen";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";

@@ -8,9 +8,9 @@ import { useId, useState } from "react";
 
 import { Badge, Count, StatusGlyph } from "@/components/wf";
 
-import { AcceptedPullRows } from "./accepted-pull-rows";
+import { AcceptedPullRows } from "./coordinator/accepted-pull-rows";
 import { ACCEPTED_PULL_TONE } from "./accepted-pull-tone";
-import styles from "./home-list.module.css";
+import styles from "./coordinator/home-list.module.css";
 
 /** How many accepted rows show before "Show all" (D-436 item 2). */
 const ACCEPTED_PULL_SHOWN = 5;

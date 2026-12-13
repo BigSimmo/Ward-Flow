@@ -22,7 +22,7 @@ import { triagesFor, type TriageSignedRecord } from "./triage-record";
 /** Start a triage: the step that asks who the triage is for (`ward-nav.ts`). */
 export { WARD_TRIAGE_NEW_HREF as TRIAGE_NEW_HREF } from "@/components/ward-management/ward-nav";
 
-export { triageHrefFor } from "./triage-href";
+export { triageHrefFor } from "@/components/ward-management/triage-href";
 
 const SOURCE_WORDS: Readonly<Record<string, string>> = {
   community: "Community team",

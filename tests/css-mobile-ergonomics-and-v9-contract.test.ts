@@ -123,7 +123,7 @@ describe("Mobile 16px input floor, 44x44px touch targets, 320px DOB overflow & v
     expect(css).toMatch(/\.readyMetro\s*\{[^}]*white-space:\s*nowrap/u);
     expect(css, "no empty rule").not.toMatch(/\{\s*\}/u);
     const body = readCss("src/components/ward-management/shell-next/next-rail-body.tsx");
-    expect(body).toMatch(/className=\{railParts\.compactAlertCaption\}>\{compactPipPlace\(firstRow\)\}/u);
+    expect(body).toMatch(/className=\{railParts\.compactAlertCaption\}[^>]*>\s*\{compactPipPlace\(firstRow\)\}/u);
   });
 });
 

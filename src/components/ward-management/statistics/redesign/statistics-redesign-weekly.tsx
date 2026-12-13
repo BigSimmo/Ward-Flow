@@ -15,6 +15,7 @@ import { countInSentence, PeopleNotListed } from "@/components/ward-management/s
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { READMISSION_WINDOW_DAYS } from "@/components/ward-management/ward-readmission";
 import { splitDuration } from "@/components/ward-management/ward-clock";
+import { occupancyPercent } from "@/components/ward-management/statistics/statistics-occupancy";
 
 import {
   Bars,
@@ -148,7 +149,7 @@ function StepShare({ steps, longestId }: { steps: PilotFigures["steps"]; longest
       />
       {longest ? (
         <p className={s.stepShareNote}>
-          <b>{`${Math.round(((longest.minutes ?? 0) / sum) * 100)}%`}</b>
+          <b>{`${occupancyPercent({ beds: sum, inUse: longest.minutes ?? 0 })}%`}</b>
           {` of the summed typical step times is ${longest.label.toLowerCase()}`}
         </p>
       ) : null}

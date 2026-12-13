@@ -892,7 +892,6 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               className={styles.compactAlertPip}
               data-alert={overLine.over > 0 ? "true" : undefined}
               data-testid="ward-rail-compact-alert-pip"
-              aria-label={capacityCardLabel}
               aria-expanded={alertsOpen}
               aria-haspopup="dialog"
               onClick={(event) => {
@@ -904,8 +903,12 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
             >
               {/* Note 3 (Josh, 8 Nov 2026): a small ring with the figure inside, never cut-off words.
                   It fills to the occupancy and turns amber at or over the line; the place sits underneath. */}
+              {/* The name is screen-reader text, not an aria-label, so it never disagrees with the visible figure. */}
+              <SrOnly>{capacityCardLabel}</SrOnly>
               <RailOccupancyRing percent={firstRow?.percent ?? null} />
-              <span className={railParts.compactAlertCaption}>{compactPipPlace(firstRow)}</span>
+              <span className={railParts.compactAlertCaption} aria-hidden="true">
+                {compactPipPlace(firstRow)}
+              </span>
             </button>
           </Tooltip>
 
@@ -921,7 +924,6 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
             data-open={alertsOpen ? "true" : undefined}
             data-alert={overLine.over > 0 ? "true" : undefined}
             data-testid="ward-rail-capacity-alerts-trigger"
-            aria-label={capacityCardLabel}
             aria-expanded={alertsOpen}
             aria-haspopup="dialog"
             onClick={(event) => {
@@ -929,6 +931,8 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               setOpenOverlay((prev) => (prev === "alerts" ? null : "alerts"));
             }}
           >
+            {/* The name is screen-reader text, not an aria-label, so it never disagrees with the visible card. */}
+            <SrOnly>{capacityCardLabel}</SrOnly>
             <span className={railParts.capacityHead} aria-hidden="true">
               <span className={styles.alertsEyebrow}>Beds nearly full</span>{" "}
               <span className={styles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>

@@ -10,8 +10,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { InboxSnoozeEntry } from "@/components/ward-management/ward-inbox-snooze";
 import { snoozedLine } from "@/components/ward-management/inbox-snooze-control";
-import { Badge, Button, Count, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
-import { RowEnd } from "@/components/wf/list-row";
+import { Badge, Button, Count, RowEnd, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
 
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import {
