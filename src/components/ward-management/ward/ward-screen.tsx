@@ -1954,8 +1954,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     openShiftTodo,
   };
   // D-276: the checks card's counts on one line while it is folded (one-column layouts).
-  const pastDateCount = bedsList.filter((bed) => bed.pastDate).length;
-  const wardChecksSummary = `${bedCountsStale ? "Bed counts old · " : ""}Releases held up ${blockedReleases.length} · Past expected date ${pastDateCount} · Obs not recorded ${obsNotRecorded}`;
+  // V1-36 (D-442): the past-date count is not repeated here; the tile flag, hero and Needs a look carry it.
+  const wardChecksSummary = `${bedCountsStale ? "Bed counts old · " : ""}Releases held up ${blockedReleases.length} · Obs not recorded ${obsNotRecorded}`;
   // Audit V5-7 (13 Dec 2026): the ward's facts as label and value rows (`ward-checks-foot.tsx`).
   const wardHeroFoot = (
     <WardChecksFoot

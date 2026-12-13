@@ -36,6 +36,7 @@ import ward from "@/components/ward-management/ward/ward.module.css";
 import type { CommunityTeamSection } from "../community-screen-hero";
 import { perthClockTime } from "@/components/ward-management/ward-clock";
 import { CLIENTS, DEMO_FIGURES as f } from "./midland-demo";
+import { useMidlandLiveFigures } from "./midland-live-figures";
 import { todaysMidlandContacts, useMidlandDecisions } from "./midland-decisions";
 import { useMidlandBoardMoment } from "./use-midland-board-moment";
 import { useMidlandDemo } from "./use-midland-demo";
@@ -128,6 +129,7 @@ export function MidlandTop({
   age,
 }: MidlandTopProps) {
   const { STAFF } = useMidlandDemo();
+  const live = useMidlandLiveFigures();
   const decisions = useMidlandDecisions();
   const lastContact = todaysMidlandContacts(decisions, useMidlandBoardMoment())[0];
   // The newest contact recorded today, beside Record contact: its time.
@@ -340,8 +342,8 @@ export function MidlandTop({
                 {
                   id: "discharges",
                   label: "Discharges",
-                  value: f.homeIn7Days,
-                  sub: `${f.datesPassed} dates passed`,
+                  value: live.homeIn7Days,
+                  sub: `${live.datesPassed} dates passed`,
                   subTone: "warning",
                   onClick: () => open("hospital"),
                 },
