@@ -1025,3 +1025,10 @@ html .total > th {
   gap: 6px;
   color: var(--wf-ink-1);
 }
+/* V4-14: a quiet sub-heading inside a card, so a second table reads as its own list. */
+.subhead {
+  margin: 0;
+  padding: 16px 16px 4px;
+  color: var(--wf-ink-2);
+  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}

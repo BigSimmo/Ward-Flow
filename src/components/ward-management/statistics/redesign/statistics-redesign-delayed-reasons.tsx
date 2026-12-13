@@ -8,7 +8,7 @@
 import { DELAYED_DISCHARGE_REASON_SHORT } from "@/components/ward-management/ward-admissions";
 import type { DelayedBedDaysByReason } from "@/components/ward-management/ward-delayed-discharge";
 
-import { DataTable, Foot, StatCardR, redesignStyles as s } from "./statistics-redesign-parts";
+import { Bars, DataTable, Foot, StatCardR, redesignStyles as s } from "./statistics-redesign-parts";
 
 function daysText(value: number): string {
   return value.toLocaleString("en-AU", { maximumFractionDigits: 1 });
@@ -29,7 +29,8 @@ export function DelayedReasonsCard({
     <StatCardR
       id="rd-delayed-reasons"
       title="Delayed bed days by reason"
-      meta={`${daysText(data.network.bedDays)} bed days · from the clinically ready day`}
+      // V4-14: the network total moves from a mid-table row to the card's line.
+      meta={`Network ${daysText(data.network.bedDays)} bed days, ${data.network.stays} ${data.network.stays === 1 ? "stay" : "stays"} · from the clinically ready day`}
       data-testid="ward-weekly-delayed-reasons"
       foot={
         <Foot
@@ -47,21 +48,18 @@ export function DelayedReasonsCard({
         <p className={s.empty}>No clinically ready stay was delayed in this week.</p>
       ) : (
         <>
-          <DataTable
-            cols={["Reason", ">Stays", ">Bed days"]}
-            caption="Delayed bed days by reason in the week, network, synthetic"
-            rows={[
-              ...rows.map((row) => ({
-                key: row.reason,
-                cells: [DELAYED_DISCHARGE_REASON_SHORT[row.reason], String(row.stays), daysText(row.bedDays)],
-              })),
-              {
-                key: "total",
-                kind: "total" as const,
-                cells: ["Network", String(data.network.stays), daysText(data.network.bedDays)],
-              },
-            ]}
+          {/* V4-14: bed days per reason as bars, the same bar language as Declines below; the stays
+              stay in each row's quiet second line. */}
+          <Bars
+            label="Delayed bed days by reason in the week, network, synthetic"
+            rows={rows.map((row) => ({
+              name: DELAYED_DISCHARGE_REASON_SHORT[row.reason],
+              sub: `${row.stays} ${row.stays === 1 ? "stay" : "stays"}`,
+              value: row.bedDays,
+              display: daysText(row.bedDays),
+            }))}
           />
+          <h3 className={s.subhead}>Wards with the longest delay</h3>
           <DataTable
             cols={["Ward", "Main reason", ">Bed days"]}
             caption="Delayed bed days by ward in the week, synthetic"
