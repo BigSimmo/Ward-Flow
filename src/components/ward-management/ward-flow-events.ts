@@ -29,11 +29,13 @@ import type {
 import type { UndoBedMeetingActionEvent } from "./ward-bed-meeting-undo-event-type";
 import type { Tier1UndoEvent } from "./ward-tier1-undo-event-types";
 import type {
+  AmendTransportBookingEvent,
   PatientCollectedEvent,
   RecordOrderSightedEvent,
   RecordTransportCadEvent,
 } from "./ward-transport-collection-events";
 import type { MarkTransportCollectedEvent } from "./ward-left-ward";
+import type { RecordPatientUmrnEvent } from "./ward-patient-umrn-events";
 import type { ReferralInformationNeed } from "@/components/ward-management/referrals/referral-information-needs";
 import type {
   ReferralContactOutcome,
@@ -538,7 +540,9 @@ export type WardFlowEvent =
   | { type: "TRANSPORT_EN_ROUTE"; role: WardFlowRole; now: Instant; movementId: string }
   | PatientCollectedEvent
   | RecordTransportCadEvent
+  | AmendTransportBookingEvent
   | RecordOrderSightedEvent
+  | RecordPatientUmrnEvent
   | {
       type: "PATIENT_ARRIVED";
       role: WardFlowRole;
@@ -753,7 +757,14 @@ export type WardFlowEvent =
       registrationScope?: import("./ward-patient-registration").PatientRegistrationScope;
       role: WardFlowRole;
       now: Instant;
+      /** Blank only with `umrnToAllocate`. */
       umrn: string;
+      /**
+       * FLOW-17 (D-441 item 5, Josh, 14 Dec 2026, mock-up first): the person is added with the UMRN
+       * "to allocate later". The UMRN must then be blank; it is stored blank and shows as a gap
+       * until `RECORD_PATIENT_UMRN` fills it.
+       */
+      umrnToAllocate?: true;
       givenName: string;
       familyName: string;
       dateOfBirth: string;

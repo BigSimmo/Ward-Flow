@@ -88,6 +88,10 @@ export const WARD_FLOW_TYPED_TEXT_EVENT_TYPES: ReadonlySet<WardFlowEvent["type"]
   "RECORD_REPATRIATION",
   // CAD to follow (27 Oct 2026): the CAD number added later is the same typed text.
   "RECORD_TRANSPORT_CAD",
+  // FLOW-15 (D-441 item 4): a corrected CAD number is typed, as on the booking.
+  "AMEND_TRANSPORT_BOOKING",
+  // FLOW-17 (D-441 item 5): a UMRN allocated later is typed, as on ADD_PATIENT.
+  "RECORD_PATIENT_UMRN",
   "SET_ARRIVAL_DETAILS",
   "UPLOAD_PATIENT_FORM",
   "DISPATCH_BROADCAST_ALERT",

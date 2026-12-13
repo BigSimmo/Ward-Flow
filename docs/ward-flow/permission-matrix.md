@@ -18,7 +18,7 @@ and the reducer still limit each desk to records in its own place.
 | Backend  | `deskCommand`, the role clause of `validSharedCommand` and `commandRefusal` (`backend/ward-flow/engine.ts`): the role refusal, and a place refusal that holds whatever record is named (`FIXED_PLACE_REFUSALS`, L11); no role is refused 403 in `shared-http.mjs`                                                                                                    | Called per cell                                     |
 | Database | Row level security policies and grants in `backend/ward-flow/migrations/` and `infra/`                                                                                                                                                                                                                                                                               | SQL read as text                                    |
 
-**214 actions x 10 desks = 2140 cells.**
+**216 actions x 10 desks = 2160 cells.**
 
 ## Matrix
 
@@ -33,6 +33,7 @@ and the reducer still limit each desk to records in its own place.
 | `ADD_PATIENT`                               |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `ADD_REFERRAL_CORRECTION`                   |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `ADVANCE_CLOCK`                             |            Y            |             -             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `AMEND_TRANSPORT_BOOKING`                   |            Y            |             Y             |         Y         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `ARCHIVE_PATIENT`                           |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `ASK_MORE_WARDS`                            |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `ASSIGN_REFERRAL`                           |            Y            |             Y             |         -         |     -     |        -         |      Y       |       Y        |     -     |      -       |    -    |
@@ -151,6 +152,7 @@ and the reducer still limit each desk to records in its own place.
 | `RECORD_ORDER_SIGHTED`                      |            Y            |             Y             |         Y         |     Y     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_OUTAGE_WINDOW`                      |            Y            |             -             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_PATIENT_DISCHARGE`                  |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `RECORD_PATIENT_UMRN`                       |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `RECORD_PSYCH_REVIEW_SEEN`                  |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_REFERRAL_COMMITMENT`                |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_REFERRER_WITHDRAWAL`                |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |

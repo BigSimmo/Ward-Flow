@@ -282,7 +282,7 @@ export const PLACE_RULES: readonly PlaceRule[] = [
     // Booking, and adding a CAD number that was to follow, follow the same sender rule as recording
     // the need (audit 26 Oct).
     id: "transport-sender",
-    types: ["RECORD_TRANSPORT_NEED", "BOOK_TRANSPORT", "RECORD_TRANSPORT_CAD"],
+    types: ["RECORD_TRANSPORT_NEED", "BOOK_TRANSPORT", "RECORD_TRANSPORT_CAD", "AMEND_TRANSPORT_BOOKING"],
     check: ({ access, command, places, state }) => {
       const scope = access.scope;
       const movement = state.movements.find((candidate) => candidate.id === command.movementId);

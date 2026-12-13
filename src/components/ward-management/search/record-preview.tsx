@@ -1,5 +1,6 @@
 "use client";
 
+import { UmrnOrGap } from "@/components/ward-management/patients/patient-umrn";
 import { X, ChevronRight } from "lucide-react";
 import { HOME_REGION_NOT_RECORDED, ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { useEffect, useMemo, useState } from "react";
@@ -433,7 +434,7 @@ export function RecordPreview({
           <div className={styles.dossierHeader}>
             <div className={styles.dossierTitleRow}>
               <h3 className={styles.dossierName}>{displayName}</h3>
-              <span className={styles.dossierUrm}>{patient.umrn}</span>
+              <UmrnOrGap umrn={patient.umrn} className={styles.dossierUrm} />
             </div>
             <div className={styles.dossierMetaRow}>
               <span className={styles.metaDemographics}>

@@ -1,0 +1,133 @@
+"use client";
+
+/*
+ * FLOW-15 (D-441 item 4, Josh, 14 Dec 2026, mock-up first): a booked transport's CAD number and ETA
+ * are changed in place, before collection, in place of cancel and rebook. Closed, it is one quiet
+ * "Change CAD number or ETA" button; open, the two boxes start filled with the booked values and
+ * Save sends only what changed. Each accepted change is kept on the record, and the list under the
+ * booking says "CAD number changed from X to Y". Everything else stays cancel and rebook.
+ */
+import { useState } from "react";
+import { Button, Field, StatusGlyph, TextInput } from "@/components/wf";
+import type { Instant } from "@/components/ward-management/ward-clock";
+import { formatInstant } from "@/components/ward-management/ward-clock";
+import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
+import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
+import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
+import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
+import type { TransportJob } from "@/components/ward-management/ward-model-movement-parts";
+import { amendSubmission, amendedEtaInstant, type AmendDraft } from "./transport-booking-amend-model";
+import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import styles from "./transport-booking-amend.module.css";
+
+export function TransportBookingAmend({
+  movementId,
+  job,
+  now,
+  role,
+  actingUnitId,
+  unavailable,
+  testId,
+}: {
+  movementId: string;
+  job: Pick<TransportJob, "id" | "cadNumber" | "estimatedAt">;
+  now: Instant;
+  /** The desk changing the booking, as it would book. */
+  role: WardFlowRole;
+  /** A ward names itself as the sending ward, as it does when booking. */
+  actingUnitId?: string;
+  /** Why this desk cannot change the booking here; the button is then not offered. */
+  unavailable?: string;
+  testId: string;
+}) {
+  const raise = useWardRaise(role);
+  const lifetime = useWardShellPublic()?.accessLifetime;
+  const scope = JSON.stringify([lifetime, movementId, job.id, role, actingUnitId ?? null]);
+  const save = useWardFormSave(`${scope}:amend-booking`);
+  const [draft, setDraft] = useState<(AmendDraft & { scope: string }) | null>(null);
+  const open = draft !== null && draft.scope === scope;
+  if (unavailable) return null;
+  if (!open) {
+    return (
+      <Button
+        size="sm"
+        variant="sec"
+        data-testid={`${testId}-open`}
+        onClick={() =>
+          setDraft({
+            scope,
+            cad: job.cadNumber ?? "",
+            eta: job.estimatedAt === undefined ? "" : formatInstant(job.estimatedAt),
+          })
+        }
+      >
+        Change CAD number or ETA
+      </Button>
+    );
+  }
+  const answer = amendSubmission(draft, job, now);
+  const etaAt = draft.eta.trim() ? amendedEtaInstant(draft.eta, now) : undefined;
+  const hasCad = Boolean(job.cadNumber?.trim());
+  return (
+    <div className={styles.form} data-testid={testId}>
+      <div className={styles.row}>
+        {hasCad ? (
+          <Field label="CAD (dispatch) number">
+            <TextInput
+              data-testid={`${testId}-cad`}
+              autoComplete="off"
+              disabled={save.pending}
+              value={draft.cad}
+              onChange={(event) => setDraft({ ...draft, cad: event.target.value })}
+            />
+          </Field>
+        ) : null}
+        <Field
+          label="Quoted ETA"
+          help={etaAt !== undefined ? `Reads as ${formatInstantWithDay(etaAt, now)}` : "Type it like 2:40 pm or 14:40"}
+        >
+          <TextInput
+            data-testid={`${testId}-eta`}
+            autoComplete="off"
+            inputMode="text"
+            disabled={save.pending}
+            value={draft.eta}
+            onChange={(event) => setDraft({ ...draft, eta: event.target.value })}
+          />
+        </Field>
+      </div>
+      <p className={styles.note}>Each change is kept in this booking&apos;s history.</p>
+      {save.error ? (
+        <p className={styles.error} role="alert">
+          <StatusGlyph tone="danger" size={9} /> {save.error}
+        </p>
+      ) : null}
+      <div className={styles.actions}>
+        <Button size="sm" variant="ghost" data-testid={`${testId}-cancel`} onClick={() => setDraft(null)}>
+          Cancel
+        </Button>
+        <Button
+          size="sm"
+          variant="pri"
+          data-testid={`${testId}-save`}
+          disabledReason={save.pending ? "Saving" : answer.ok ? undefined : answer.reason}
+          reasonDisplay="tooltip"
+          onClick={() => {
+            if (!answer.ok) return;
+            save.submit(
+              () =>
+                raise("AMEND_TRANSPORT_BOOKING", {
+                  movementId,
+                  ...answer.change,
+                  ...(actingUnitId ? { actingUnitId } : {}),
+                }),
+              () => setDraft(null),
+            );
+          }}
+        >
+          Save changes
+        </Button>
+      </div>
+    </div>
+  );
+}

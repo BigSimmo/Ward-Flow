@@ -399,11 +399,30 @@ export type TransportJob = {
    */
   cadAdded?: { at: Instant; by: WardFlowRole };
   /**
+   * FLOW-15 (D-441 item 4, Josh, 14 Dec 2026): corrections to the CAD number or ETA made in place by
+   * `AMEND_TRANSPORT_BOOKING`, oldest first, each with what it replaced. Absent when none.
+   */
+  amendments?: TransportAmendment[];
+  /**
    * Form friction audit #236 (Josh, 27 Oct 2026): the crew confirmed the name, UMRN and date of
    * birth with the sending team at collection. Written only by `PATIENT_COLLECTED`. Absent when
    * nobody tapped it, which never blocked the collection.
    */
   identityChecked?: { at: Instant; by: WardFlowRole };
+};
+
+/**
+ * FLOW-15 (D-441 item 4): one in-place correction of a booked transport. A changed CAD number keeps
+ * the one it replaced (both typed text); a changed ETA keeps the one it replaced, absent when the
+ * booking had none. Each pair is present only when that value changed.
+ */
+export type TransportAmendment = {
+  at: Instant;
+  by: WardFlowRole;
+  previousCadNumber?: string;
+  cadNumber?: string;
+  previousEstimatedAt?: Instant;
+  estimatedAt?: Instant;
 };
 
 /**

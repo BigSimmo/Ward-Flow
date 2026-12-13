@@ -33,6 +33,7 @@ import {
 import { BED_STILL_HELD_REQUIRED_REASON } from "@/components/ward-management/ward-bed-hold";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { COLLECTION_IDENTITY_REFUSAL } from "./ward-transport-collection-events";
+import { reduceTransportAmend } from "./ward-transport-amend-reducer";
 import { transportExceptionRecord } from "@/components/ward-management/ward-transport-checks";
 import { movementBedReservation, pendingNumberedReservations } from "./ward-movement-bed-hold";
 import { pulledBedAvailability } from "./ward-ready-beds";
@@ -61,7 +62,8 @@ export type TransportEvent = Extract<
       | "STOP_TRANSPORT"
       | "SET_ARRIVAL_DETAILS"
       | "EVALUATE_ARRIVAL_LATENESS"
-      | "RECORD_TRANSPORT_CAD";
+      | "RECORD_TRANSPORT_CAD"
+      | "AMEND_TRANSPORT_BOOKING";
   }
 >;
 
@@ -1392,6 +1394,10 @@ export function reduceTransportEvent(
         transport: { ...job, cadNumber: event.cadNumber.trim(), cadAdded: { at: event.now, by: event.role } },
       });
     }
+
+    // FLOW-15 (D-441 item 4): the CAD number and ETA corrected in place.
+    case "AMEND_TRANSPORT_BOOKING":
+      return reduceTransportAmend(state, event, decision, helpers);
 
     case "SET_ARRIVAL_DETAILS": {
       const movement = state.movements.find((m) => m.id === event.movementId);

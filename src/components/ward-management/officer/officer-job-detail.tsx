@@ -6,6 +6,11 @@
 
 import { CAD_TO_FOLLOW, cadNumberToFollow, providerNeedsCadNumber } from "@/components/ward-management/ward-cad-number";
 import { TransportCadToFollow } from "@/components/ward-management/transport/transport-cad-to-follow";
+import { TransportBookingAmend } from "@/components/ward-management/transport/transport-booking-amend";
+import {
+  amendmentLines,
+  bookingCanBeAmended,
+} from "@/components/ward-management/transport/transport-booking-amend-model";
 import type { ReactNode } from "react";
 import { Check, ListChecks, Lock } from "lucide-react";
 
@@ -269,6 +274,10 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
       tone: "info",
       text: "Crew en route",
     });
+  }
+  // FLOW-15 (D-441 item 4): each in-place CAD number or ETA change, as the record keeps it.
+  for (const line of amendmentLines(transport.amendments, now)) {
+    activity.push({ id: `amended-${line.key}`, at: line.when, tone: "info", text: line.what });
   }
   if (transport.acceptedAt !== undefined) {
     activity.push({
@@ -647,6 +656,18 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
             transportId={transport.id}
             role="officer"
             testId={`ward-officer-cad-to-follow-${movement.id}`}
+          />
+        </OfficerOnly>
+      ) : null}
+      {/* FLOW-15 (D-441 item 4): the officer corrects the CAD number or ETA in place before collection. */}
+      {bookingCanBeAmended(transport, Boolean(movement.closure)) ? (
+        <OfficerOnly>
+          <TransportBookingAmend
+            movementId={movement.id}
+            job={transport}
+            now={now}
+            role="officer"
+            testId={`ward-officer-amend-${movement.id}`}
           />
         </OfficerOnly>
       ) : null}

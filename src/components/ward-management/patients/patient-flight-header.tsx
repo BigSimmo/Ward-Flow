@@ -3,6 +3,7 @@ import { interpreterLanguageRequired } from "./patient-interpreter";
 import { FolderTabs, Hero, cx, folderTabClasses, useIsPhone } from "@/components/wf";
 import { patientAgeYears, type Patient } from "@/components/ward-management/ward-patients";
 import styles from "./patient-now.module.css";
+import { PatientUmrn } from "./patient-umrn";
 
 /** `1991-09-17` as `17/09/1991`; anything else is shown as it was recorded. */
 function australianDate(iso: string): string {
@@ -97,7 +98,7 @@ export function PatientFlightHeader({
     <span className={styles.v6IdLine}>
       {patient ? (
         <>
-          <strong className={styles.v6Mono}>{patient.umrn}</strong>
+          <PatientUmrn umrn={patient.umrn} className={styles.v6Mono} />
           <span>
             {ageWords(patient, displayToday)}, {patient.sex ? patient.sex.toLowerCase() : "sex not recorded"}
           </span>
@@ -121,7 +122,7 @@ export function PatientFlightHeader({
     <span className={styles.phIdSub}>
       {patient ? (
         <>
-          <strong className={styles.v6Mono}>{patient.umrn}</strong>
+          <PatientUmrn umrn={patient.umrn} className={styles.v6Mono} />
           {` · ${ageWords(patient, displayToday)}, ${patient.sex === "Female" ? "F" : patient.sex === "Male" ? "M" : (patient.sex ?? "sex not recorded")}`}
         </>
       ) : (

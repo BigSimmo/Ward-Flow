@@ -1,0 +1,41 @@
+/* FLOW-17 (D-441 item 5): add a UMRN that was to allocate later. Tokens only. */
+.form {
+  display: grid;
+  gap: var(--wf-s-2);
+  min-width: 0;
+}
+
+.inlineAdd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2);
+  min-width: 0;
+}
+
+.inlineAdd > :first-child {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.mono {
+  font-family: var(--wf-mono);
+}
+
+.warn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-1);
+  color: var(--wf-ink-2);
+  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
+.note {
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
+.error {
+  color: var(--wf-danger-ink);
+  font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}

@@ -25,6 +25,8 @@ type TypedTextEventType =
   | "BOOK_TRANSPORT"
   | "RECORD_REPATRIATION"
   | "RECORD_TRANSPORT_CAD"
+  | "AMEND_TRANSPORT_BOOKING"
+  | "RECORD_PATIENT_UMRN"
   | "SET_ARRIVAL_DETAILS"
   | "UPLOAD_PATIENT_FORM"
   | "RECORD_ORDER_SIGHTED"
@@ -43,7 +45,9 @@ type TypedTextEventType =
  * `WARD_FLOW_TYPED_TEXT_EVENT_TYPES`.
  */
 const NOT_TYPED_KEYS: { readonly [T in TypedTextEventType]: readonly string[] } = {
-  ADD_PATIENT: ["registrationScope", "gender", "sex"],
+  ADD_PATIENT: ["registrationScope", "gender", "sex", "umrnToAllocate"],
+  // FLOW-17: `umrn` is typed; the id names the record.
+  RECORD_PATIENT_UMRN: ["patientId"],
   RECEIVE_REFERRAL: [
     "submissionId",
     "patientId",
@@ -77,6 +81,8 @@ const NOT_TYPED_KEYS: { readonly [T in TypedTextEventType]: readonly string[] } 
   // `homeHospital` must name a real site (`scenarioHasSite`), so it is chosen, not typed.
   RECORD_REPATRIATION: ["admissionId", "homeHospital", "mode", "provider", "transportLegalStatus"],
   RECORD_TRANSPORT_CAD: ["movementId", "actingUnitId"],
+  // FLOW-15: `cadNumber` is typed; `estimatedAt` is an instant.
+  AMEND_TRANSPORT_BOOKING: ["movementId", "actingUnitId", "estimatedAt"],
   SET_ARRIVAL_DETAILS: ["actingUnitId", "movementId", "arrivalMode"],
   UPLOAD_PATIENT_FORM: ["movementId", "fileType"],
   // H-31: `name` is typed; the ids name the journey and its uploaded order.

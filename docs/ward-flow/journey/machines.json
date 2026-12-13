@@ -1762,7 +1762,7 @@
       {
         "path": "src/components/ward-management/patients/add-patient.tsx",
         "line": 80,
-        "sha256": "8cfef7abaffcfa6157a6eff2f106a076c69791585010cdc843a6cb73f73d7d02"
+        "sha256": "d5ca04a47d37df031306326ee9742682932d369fb8ad8d0d78139050bde3b977"
       },
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -1827,12 +1827,12 @@
       {
         "path": "src/components/ward-management/ward-flow-event-roles.ts",
         "line": 1,
-        "sha256": "09207def1867655be6fa36982ee97157de1e5ef7ca94037ef33e0a8b75eb1e87"
+        "sha256": "dba384921b61bae9c9fa962b44d968e60513714a8dda978bec1c831791d5715d"
       },
       {
         "path": "src/components/ward-management/ward-flow-events.ts",
         "line": 1,
-        "sha256": "a8e4f2312aa87c6f187fd5c4a60a9f2581f6c96a4aa6e815ead3f2308f4abc2f"
+        "sha256": "0f7804adb45b7bbf1777fc3fce1bcdb3b70b2744f200c8660479022295933b4b"
       },
       {
         "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1862,7 +1862,7 @@
       {
         "path": "src/components/ward-management/ward-flow-reducer.ts",
         "line": 1231,
-        "sha256": "d4806786bde8e041e6e22010ebf0b70ed649a6e4218df8825dd76cde02b152e9"
+        "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -1882,7 +1882,7 @@
       {
         "path": "src/components/ward-management/ward-flow-transport-events.ts",
         "line": 103,
-        "sha256": "fed6f6ff49871eac8038bc99cd538ff72e8b8271dbdb5ce30579128a5d03cf31"
+        "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
       },
       {
         "path": "src/components/ward-management/ward-flow-undo-events.ts",
@@ -1917,7 +1917,7 @@
       {
         "path": "src/components/ward-management/ward-patient-registration-reducer.ts",
         "line": 77,
-        "sha256": "0be05bfeca4d601535c542765393c4cfb1874f0ad2b22aeafd8122945b421fca"
+        "sha256": "6ebd7041ade7af285694745dc308db2f1b8fbaa0036e4364283eacdb891f60b4"
       },
       {
         "path": "src/components/ward-management/ward-ready-beds.ts",

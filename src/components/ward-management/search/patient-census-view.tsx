@@ -1,5 +1,6 @@
 "use client";
 
+import { UmrnOrGap } from "@/components/ward-management/patients/patient-umrn";
 import Link from "next/link";
 import {
   memo,
@@ -625,9 +626,10 @@ const CensusTableRow = memo(function CensusTableRow({
             {/* D-339 item 2: no "Restricted" label. */}
           </b>
           <span>
-            <span className={styles.mono}>
+            {/* FLOW-17 (D-441 item 5): a UMRN to allocate later shows as the gap. */}
+            <UmrnOrGap umrn={row.umrn} className={styles.mono}>
               <Marked text={row.umrn} needle={needle} />
-            </span>{" "}
+            </UmrnOrGap>{" "}
             · {ageSex(row)}
           </span>
         </span>
@@ -1025,7 +1027,7 @@ export function CensusDetail({ row, now, onClose, onNavigate, onCopy, copyNote }
         <div className={styles.two}>
           <h2 className={styles.detailName}>{row.name}</h2>
           <span>
-            <span className={styles.mono}>{row.umrn}</span> · {ageSex(row)}
+            <UmrnOrGap umrn={row.umrn} className={styles.mono} /> · {ageSex(row)}
           </span>
         </div>
         {row.tier !== null ? <TierPill tier={row.tier} /> : null}
@@ -1104,7 +1106,7 @@ export function CensusDetailDrawer({
       title={row.name}
       subtitle={
         <span className={styles.drawerSubtitle}>
-          <span className={styles.mono}>{row.umrn}</span>
+          <UmrnOrGap umrn={row.umrn} className={styles.mono} />
           <span aria-hidden="true">·</span>
           <span>{ageSex(row)}</span>
           {row.tier !== null ? (
@@ -1215,7 +1217,7 @@ export function CensusHistory({
           <span className={styles.mono}>{formatInstantWithDay(row.at, now)}</span>
           <StatusGlyph tone={row.outcome === "Arrived" ? "success" : "closed"} size={10} />
           <span className={styles.wrap}>
-            <b>{row.name}</b> <span className={styles.mono}>{row.umrn}</span> · {row.outcome}, {row.detail}
+            <b>{row.name}</b> <UmrnOrGap umrn={row.umrn} className={styles.mono} /> · {row.outcome}, {row.detail}
           </span>
           {row.patientRecordId ? (
             <Link className={buttonClass({ variant: "ghost", size: "sm" })} href={patientHref(row.patientRecordId)}>
@@ -1443,9 +1445,9 @@ export function PhoneCensus(props: PhoneCensusProps) {
                               </span>
                             </b>
                             <span className={cx(styles.phoneMeta, styles.phoneMetaWrap)}>
-                              <span className={styles.mono}>
+                              <UmrnOrGap umrn={row.umrn} className={styles.mono}>
                                 <Marked text={row.umrn} needle={props.needle} />
-                              </span>{" "}
+                              </UmrnOrGap>{" "}
                               {/* Date of birth tells near-spelling names apart while a search runs. */}
                               {searching ? <span>· {dobText(row.dob)} </span> : null}
                               {/* Redesign: the step line below already says "In transit"; say it once. */}
@@ -1499,7 +1501,7 @@ export function PhoneCensus(props: PhoneCensusProps) {
         description={
           open ? (
             <span className={styles.phoneSheetMeta}>
-              <span className={styles.mono}>{open.umrn}</span> · {ageSex(open)}
+              <UmrnOrGap umrn={open.umrn} className={styles.mono} /> · {ageSex(open)}
             </span>
           ) : undefined
         }

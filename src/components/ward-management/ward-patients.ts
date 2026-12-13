@@ -392,9 +392,19 @@ export function cohortFitsAge(band: string, dateOfBirth: string, today: Date): b
  *  digits, or the real WA shape of one letter then seven digits. Either is refused in an address. */
 export const UMRN_IN_ADDRESS = /^[A-Za-z]{1,2}\d+$/u;
 
-/** A UMRN with its label, "UMRN UM100047". An empty or unrecorded one reads "UMRN not recorded". */
+/**
+ * FLOW-17 (D-441 item 5, Josh, 14 Dec 2026): a person added with the UMRN "to allocate later" has a
+ * blank UMRN, and it shows as this gap wherever the UMRN shows, until it is filled.
+ */
+export const UMRN_TO_ALLOCATE = "UMRN to allocate";
+
+/**
+ * A UMRN with its label, "UMRN UM100047". A person's blank UMRN reads "UMRN to allocate" (FLOW-17,
+ * D-441); a record with no linked person keeps "UMRN not recorded".
+ */
 export function formatUmrn(umrn: string): string {
-  if (!umrn || umrn === "UMRN not recorded") return "UMRN not recorded";
+  if (umrn === "UMRN not recorded") return "UMRN not recorded";
+  if (!umrn?.trim()) return UMRN_TO_ALLOCATE;
   if (umrn.toUpperCase().startsWith("UMRN")) return umrn;
   return `UMRN ${umrn}`;
 }
