@@ -735,10 +735,19 @@ const AROUND: readonly Around[] = [
         title: "Away from home",
         body: "How many people are in a bed outside their home health service, split by days away. Checking counts discharge dates passed and missing return plans.",
       }),
-      step([starts("ward-out-of-area-highlight-"), starts("ward-out-of-area-figure-")], {
-        title: "Quick views",
-        body: "Discharge date passed, no plan and the long trips home. Each narrows the list.",
-      }),
+      // V3-47: with nobody away the quick views are left out, so the page's own empty line stands in.
+      step(
+        [
+          starts("ward-out-of-area-highlight-"),
+          starts("ward-out-of-area-figure-"),
+          id("ward-out-of-area-empty-state"),
+          id("ward-out-of-area-phone-needs-empty"),
+        ],
+        {
+          title: "Quick views",
+          body: "Discharge date passed, no plan and the long trips home. Each narrows the list. With nobody away, they are left out.",
+        },
+      ),
       step([id("ward-out-of-area-tabs"), id("ward-out-of-area-phone-tabs")], {
         title: "Views",
         body: "Away now and History, on a computer and on a phone.",
@@ -866,9 +875,10 @@ const AROUND: readonly Around[] = [
         title: "Network at a glance",
         body: "Beds in use, open ED movements, discharges today and those expected to leave today.",
       }),
-      step(id("ward-statistics-pressure-act"), {
+      // D-438: the box shows only when a ward is at or over the line; otherwise the page's top stands in.
+      step([id("ward-statistics-pressure-act"), HERO], {
         title: "Wards at the line",
-        body: "How many wards are at or over the bed alert line. Show wards takes you to them.",
+        body: "How many wards are at or over the bed alert line. Show wards takes you to them. With none at the line, the box is left out.",
       }),
       step(id("ward-statistics-browse"), {
         device: "desk",
@@ -1109,10 +1119,11 @@ const AROUND: readonly Around[] = [
         title: "Find on this ward",
         body: "Find a bed or a person on this ward.",
       }),
-      step(id("ward-open-tv"), {
+      // D-436 item 3: Open on TV is in the ward hero's More pill.
+      step([id("ward-open-tv"), id("ward-hero-more")], {
         device: "desk",
-        title: "The toolbar",
-        body: "Open on TV opens a read only screen for the ward's TV. More, beside it, holds Notices, Shift brief and Ward handover.",
+        title: "More ward actions",
+        body: "More, on the ward's top card, holds Open on TV (a read only screen for the ward's TV), Staff needed and Switch ward.",
       }),
       step(id("ward-open-bed-board"), {
         title: "Place or move",
@@ -1337,10 +1348,18 @@ export const MORE_JOBS: readonly HowTo[] = [
     acts: ["RECORD_REPATRIATION"],
     go: "out-of-area",
     showMe: [
-      step([{ sel: '[data-testid^="ward-out-of-area-row-"]' }, { sel: '[data-testid^="ward-out-of-area-figure-"]' }], {
-        title: "Choose the person",
-        body: "Everyone in a bed outside their home health service, with days away.",
-      }),
+      step(
+        [
+          { sel: '[data-testid^="ward-out-of-area-row-"]' },
+          { sel: '[data-testid^="ward-out-of-area-figure-"]' },
+          { sel: '[data-testid="ward-out-of-area-empty-state"]' },
+          { sel: '[data-testid="ward-out-of-area-phone-needs-empty"]' },
+        ],
+        {
+          title: "Choose the person",
+          body: "Everyone in a bed outside their home health service, with days away. With nobody away, the page says so.",
+        },
+      ),
       step([{ sel: '[data-testid="ward-out-of-area-subject"]' }], {
         title: "Their return plan",
         body: "Three steps: receiving bed, transport, dispatch. Each says how many answers it still needs.",

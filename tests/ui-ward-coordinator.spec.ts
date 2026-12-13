@@ -1138,7 +1138,8 @@ test.describe("@mockup BedChart coordinator screen", () => {
     await closePlacement(page);
     await openTodaysReview(page);
     const today = page.getByTestId("review-everything-today");
-    await today.getByRole("tab", { name: /Stopped by the app/ }).click();
+    // V3-54 (13 Dec 2026 audit): the list filter is a chip row now, not a second tab bar.
+    await today.getByRole("button", { name: /Stopped by the app/ }).click();
     const stopped = today.locator('[data-kind="stopped"]');
     await expect(stopped).toHaveCount(1);
     // H-0839: the refused action is named in words, never by its event code.
