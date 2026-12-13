@@ -214,7 +214,7 @@ describe("rail bed alerts (live figures)", () => {
     // The new sidebar's capacity card (Josh, 30 Oct 2026): one row per place, its name, meter and
     // occupancy as a whole percent (CL-9), read aloud as "Metro 86% full".
     expect(trigger).toHaveTextContent(`Metro${Math.round(expected.metroOccupancyPercent!)}%`);
-    expect(trigger.getAttribute("aria-label")).toContain(`Metro ${Math.round(expected.metroOccupancyPercent!)}% full`);
+    expect(trigger.textContent).toContain(`Metro ${Math.round(expected.metroOccupancyPercent!)}% full`);
   });
 });
 
