@@ -31,7 +31,7 @@ BedChart (this repository) is a psychiatric bed-flow prototype on synthetic data
 - One signature part per page, inside the variation-zone limits.
 - No clinical choice pre-selected. Referring to a full ward must always work.
 - Words: plain Australian English, sentence case, one to three word labels; on-screen times am/pm, printed legal times 24-hour (D-219, D-254).
-- Printouts and the TV view keep a small synthetic-data mark; the footer keeps its synthetic-data notice (DESIGN-SYSTEM.md, App bar).
+- The footer keeps its synthetic-data notice, and the TV view and printouts keep a small mark (DESIGN-SYSTEM.md, App bar).
 
 ## Process
 
