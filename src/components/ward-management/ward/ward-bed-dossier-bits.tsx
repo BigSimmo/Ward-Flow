@@ -273,8 +273,7 @@ export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: 
   if (bedItem.dischargeConfirmed === true || (bedItem.expectedDays != null && bedItem.expectedDays <= 0))
     return { tone: "info", word: "Discharge due", text: "Due to leave." };
   // A stay with no plan to leave says what to do, not that nothing is known.
-  if (hasNoLeavingDate(bedItem))
-    return { tone: "neutral", word: "On the ward", text: "No leaving date yet. Set one under Leaving." };
+  if (hasNoLeavingDate(bedItem)) return { tone: "neutral", word: "On the ward", text: "No leaving date yet." };
   return { tone: "neutral", word: "On the ward", text: "Not due to leave yet." };
 }
 

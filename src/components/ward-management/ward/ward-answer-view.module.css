@@ -476,6 +476,26 @@
   flex-wrap: wrap;
 }
 
+/* FLOW-10 (13 Dec 2026): from tablet up, Decline and Accept sit side by side as on a phone, the hold
+   choice taking the room on their left; they never wrap apart. */
+@media screen and (min-width: 46.5rem) {
+  .decisionArea {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+  }
+
+  .decisionArea > button:first-child {
+    grid-column: 2;
+  }
+
+  .decisionArea .holdInline {
+    flex-wrap: wrap;
+    justify-self: start;
+    min-width: 0;
+  }
+}
+
 /* D-75 item 5: the desk's bed hold choice beside Accept in principle. */
 .holdInline {
   display: flex;

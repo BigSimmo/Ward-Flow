@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { type WardHeroTopInput, wardHeroTopParts } from "./ward-hero-top-parts";
-import { Bed, Check, Presentation, Zap } from "lucide-react";
+import { Check, Zap } from "lucide-react";
 import { plural } from "@/components/ward-management/ward-plural";
 import { bedMeetingTvHref } from "@/components/ward-management/ward-nav";
 import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
@@ -29,6 +29,7 @@ import noticesSheet from "./ward-notices-sheet.module.css";
 import { useSinceLastLookReview } from "../since-last-look-pill";
 import { WardNotificationCenter, WardSinceYesterday } from "./ward-screen-lazy";
 import { WardSwitchPopover } from "./ward-switch-menu";
+import { WARD_HERO_MORE_TEST_ID, WardHeroMore } from "./ward-hero-more";
 import { useWardStaffContact } from "../staffing/ward-staff-contact";
 import type { Dispatch, KeyboardEvent, ReactElement, RefObject, SetStateAction } from "react";
 import type { CapacityRefreshRequest, Movement, Notice, Unit } from "@/components/ward-management/ward-model";
@@ -174,6 +175,13 @@ export function WardScreenTopBar({
     const chip = document.querySelector(`[data-testid="ward-confirm-numbers"]`);
     confirmTriggerRef.current = chip instanceof HTMLButtonElement ? chip : null;
   });
+  // D-436 item 3 (audit V5-6): Staff needed, Open on TV and Switch ward, each only where offered today.
+  const moreActions = {
+    unitName: unit.name,
+    staffNeeded: staffContact.chips.find((chip) => chip.id === "staff-needed")?.onClick,
+    tvHref: tvViewsOn && !isPhone ? bedMeetingTvHref({ ward: unit.id }) : undefined,
+    switchWard: wardSwitch ? () => setSwitchOpen(true) : undefined,
+  };
   const findBed = (next: string) => {
     setBedQuery(next);
     if (activeTab !== "attn" && activeTab !== "board") selectActiveTab("attn");
@@ -278,33 +286,11 @@ export function WardScreenTopBar({
                     onClick: updates.open,
                     testId: "ward-updates",
                   },
-                  ...staffContact.chips,
-                  // Mock-up U65 (30 Nov 2026): this ward's own TV screen is a hero chip, as on ED, not a
-                  // tab-row button. Behind the `bed-meeting-tv` flag; desktop only.
-                  ...(tvViewsOn && !isPhone
-                    ? [
-                        {
-                          id: "tv",
-                          label: "Open on TV",
-                          icon: <Presentation strokeWidth={1.75} aria-hidden="true" />,
-                          href: bedMeetingTvHref({ ward: unit.id }),
-                          testId: "ward-open-tv",
-                        },
-                      ]
-                    : []),
-                  // Simplification 26 Nov 2026 (item 5): header New is the one way to a new referral;
-                  // the bed drawer keeps "Raise ward referral" for the bed's context.
-                  ...(wardSwitch
-                    ? [
-                        {
-                          id: "switch",
-                          label: "Switch ward",
-                          ariaLabel: `Switch ward, now ${unit.name}`,
-                          icon: <Bed strokeWidth={1.75} aria-hidden="true" />,
-                          onClick: () => setSwitchOpen((was) => !was),
-                          testId: "ward-switch-btn",
-                        },
-                      ]
+                  ...staffContact.chips.filter((chip) => chip.id === "contact"),
+                  // D-436 item 3 (Josh, 13 Dec 2026; audit V5-6): the rarer actions sit in one More pill.
+                  // Open on TV stays behind the `bed-meeting-tv` flag and desktop only (mock-up U65).
+                  ...(moreActions.staffNeeded || moreActions.tvHref || moreActions.switchWard
+                    ? [{ id: "more", label: "More", node: <WardHeroMore {...moreActions} /> }]
                     : []),
                 ]}
               />
@@ -326,7 +312,7 @@ export function WardScreenTopBar({
             onChoose={wardSwitch.onChoose}
             open={switchOpen}
             onClose={() => setSwitchOpen(false)}
-            anchorTestId="ward-switch-btn"
+            anchorTestId={WARD_HERO_MORE_TEST_ID}
           />
         ) : null}
         {isPhone ? (

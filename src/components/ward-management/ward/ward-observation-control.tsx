@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Segmented, StatusGlyph } from "@/components/wf";
+import { Button, cx, Segmented, StatusGlyph } from "@/components/wf";
 import { dayOf, formatInstantWithDay, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import { instantFromEstimatedTimeInputs } from "@/components/ward-management/ward-transport-checks";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
@@ -157,9 +157,11 @@ export function WardObservationControl({
         </p>
       ) : null}
       {!onSave ? null : !open ? (
+        // Audit V5-12 (13 Dec 2026): a quiet inline step under the level, not a full-width button.
         <Button
-          variant="sec"
-          className={styles.pill}
+          variant="ghost"
+          size="sm"
+          className={cx(styles.pill, styles.inlineChange)}
           data-testid="ward-observation-change"
           onClick={() => {
             const review = reviewInputs(observation.reviewAt, now);

@@ -829,7 +829,8 @@ export function WardBedDossierDrawer({
       ? [
           {
             id: "blocker" as const,
-            label: whyAnswer.length > 0 ? "Change reason" : "Record reason",
+            // FLOW-18 (13 Dec 2026): the step says what it records.
+            label: whyAnswer.length > 0 ? "Change why not leaving" : "Record why not leaving",
             expanded: quickBlockerOpen,
             onAction: openBlockerEditor,
           },

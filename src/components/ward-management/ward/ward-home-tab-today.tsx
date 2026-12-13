@@ -10,6 +10,8 @@ import { nameParts } from "./ward-bed-board-logic";
 import styles from "./ward-home-tab.module.css";
 import outageTag from "./ward-outage-bed-tag.module.css";
 import { NOT_CONFIRMED_SINCE_OUTAGE } from "@/components/ward-management/use-outage-catch-up";
+import { observationRatio } from "@/components/ward-management/ward-observation";
+import type { BedItem } from "./ward-bed-tone";
 
 /**
  * WH5 (3 Nov 2026): a bed tile's words, as the bed board draws a bed. Surname, then the given name on
@@ -47,9 +49,38 @@ export function pulledTileNote(
   return [BED_STATE_LABELS.pulled, stageWord, holdShort ?? ""].filter(Boolean).join(" · ");
 }
 
-/** The tile's state line as drawn ("Held up · 210d"); an occupied bed's plain state is left out. */
+/**
+ * U1 (site review, 12 Oct 2026): the tile's short status word, so it never truncates ("Held up", not
+ * "Held up, Awaiti…"). The full `note` stays in the accessible name, the list view and the bed panel.
+ * Moved out of ward-home-tab.tsx (13 Dec 2026) to keep that file under its line cap.
+ */
+export function tileShortNote(
+  bed: BedItem,
+  state: { hold: { short: string } | null; delivered: boolean; awayAtEd: boolean; leaving: boolean; note: string },
+): string {
+  const { hold, delivered, awayAtEd, leaving, note } = state;
+  if (hold) return hold.short;
+  if (delivered) return "Record arrival";
+  if (awayAtEd) return `At ED ${bed.awayAtEdHours} h`;
+  if (bed.blockReason) return "Held up";
+  if (bed.pastDate) return "Past date";
+  if (bed.dischargeBarrier) return "Held up";
+  if (leaving) return bed.dischargeConfirmed ? "Confirmed out" : "Discharge due";
+  if (bed.isSpecialling && bed.observation) return `Constant ${observationRatio(bed.observation.level)}`;
+  return note;
+}
+
+/** The tile's plain state word is left out: the tile's colour and name already say it. */
+function tileNoteShown(note: string): string {
+  return note === BED_STATE_LABELS.occupied ? "" : note;
+}
+
+/**
+ * The tile's state line as drawn and spoken ("210d · Held up"). Audit V5-3 (13 Dec 2026): the length
+ * of stay leads, in the same bottom-left spot on every tile, and the note follows it as a small chip.
+ */
 export function tileStateLine(note: string, days: string): string {
-  return [note === BED_STATE_LABELS.occupied ? "" : note, days].filter(Boolean).join(" · ");
+  return [days, tileNoteShown(note)].filter(Boolean).join(" · ");
 }
 
 export function WardHomeTileText({
@@ -70,7 +101,7 @@ export function WardHomeTileText({
   pulledFor?: boolean;
 }) {
   const parts = name === null ? null : formalParts(name);
-  const stateLine = tileStateLine(note, days);
+  const shownNote = tileNoteShown(note);
   return (
     <>
       {pulledFor && parts ? (
@@ -87,7 +118,9 @@ export function WardHomeTileText({
         </span>
       ) : null}{" "}
       <span className={styles.bedTileState} aria-hidden="true">
-        <span className={styles.bedTileNote}>{stateLine}</span>
+        {days ? <span className={styles.bedTileDays}>{days}</span> : null}
+        {days && shownNote ? " " : null}
+        {shownNote ? <span className={styles.bedTileNote}>{shownNote}</span> : null}
       </span>
       {outage ? (
         <span className={outageTag.tile} aria-hidden="true">

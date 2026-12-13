@@ -1,0 +1,89 @@
+"use client";
+
+// Audit V5-7 (13 Dec 2026): the ward's "Checks and ward details" card opened with one long grey
+// sentence (authorisation, intake limits, constant observation staff and the sample-mix note). It is now
+// aligned label and value rows, each with its status mark, then the Checking counts. "Past expected
+// date" left the counts: the card's "Needs a look" list beside it names those beds (each fact once).
+// Split out of ward-screen.tsx, which is at its line cap.
+
+import { CheckingFoot, StatusGlyph, type WfTone } from "@/components/wf";
+import { authorisationValue } from "@/components/ward-management/ward-authorisation";
+import {
+  wardIntakeConstraintLabels,
+  type WardIntakeConstraint,
+} from "@/components/ward-management/ward-change-reasons";
+import { BED_RELEASE_BLOCKED_FIGURE_LABEL } from "@/components/ward-management/ward-derivations";
+import { SAMPLE_OBSERVATION_MIX_LABEL } from "@/components/ward-management/ward-sample-choices";
+import type { Unit } from "@/components/ward-management/ward-model";
+import styles from "./ward-checks-foot.module.css";
+
+type Row = { id: string; label: string; value: string; tone: WfTone };
+
+/** The rows, in order: who may be admitted, any intake limits, constant observation staff, the feeds. */
+export function wardCheckRows(unit: Pick<Unit, "id" | "intakeConstraints">, staffedSpecialling: number): Row[] {
+  const limits = (unit.intakeConstraints ?? []).map(
+    (constraint: WardIntakeConstraint) => wardIntakeConstraintLabels[constraint] ?? constraint,
+  );
+  return [
+    { id: "legal", label: "Involuntary admissions", value: authorisationValue(unit), tone: "neutral" },
+    ...(limits.length > 0
+      ? [{ id: "intake", label: "Intake limits", value: limits.join(", "), tone: "warning" as const }]
+      : []),
+    { id: "obs", label: "Staff on constant observation", value: String(staffedSpecialling), tone: "neutral" },
+    { id: "feeds", label: "Feeds", value: "Roster: no feed, not checked", tone: "closed" },
+  ];
+}
+
+/** The checks card's body: the ward's facts as rows, then the Checking counts. */
+export function WardChecksFoot({
+  unit,
+  staffedSpecialling,
+  heldUp,
+  obsNotRecorded,
+}: {
+  unit: Pick<Unit, "id" | "intakeConstraints">;
+  staffedSpecialling: number;
+  heldUp: number;
+  obsNotRecorded: number;
+}) {
+  const rows = wardCheckRows(unit, staffedSpecialling);
+  return (
+    <span className={styles.stack} data-testid="ward-checks-foot">
+      <dl className={styles.rows}>
+        {rows.map((row) => (
+          <div key={row.id} className={styles.row} data-testid={`ward-check-row-${row.id}`}>
+            <dt className={styles.label}>
+              <StatusGlyph tone={row.tone} size={9} />
+              {row.label}
+            </dt>
+            <dd className={styles.value}>
+              {row.value}
+              {/* D-189 item 2: the sample day's observation levels are a sample mix until Josh sets one. */}
+              {row.id === "obs" ? (
+                <span className={styles.note} data-testid="ward-hero-obs-sample">
+                  {" "}
+                  ({SAMPLE_OBSERVATION_MIX_LABEL})
+                </span>
+              ) : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <CheckingFoot
+        items={[
+          // Audit two #11 (P52): count freshness is said once, by the confirmed time below.
+          {
+            id: "held",
+            label: BED_RELEASE_BLOCKED_FIGURE_LABEL,
+            value: heldUp,
+            tone: heldUp > 0 ? "danger" : undefined,
+          },
+          // Ruling 10 (D-191), moved from the hero band (D-270): so 0 staff is not read as "nobody needs obs".
+          { id: "obs-not-recorded", label: "Obs not recorded", value: obsNotRecorded },
+        ]}
+        // UX review (D-270): on every layout this line sits on the white checks card, not the dark hero.
+        surface="page"
+      />
+    </span>
+  );
+}
