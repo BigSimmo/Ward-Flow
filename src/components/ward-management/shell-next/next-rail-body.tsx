@@ -1138,7 +1138,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                 className={styles.appearancePills}
                 buttonClassName={styles.appearancePillBtn}
                 aria-labelledby="ward-rail-theme-label"
-                renderChoice={(choice) => (
+                renderChoice={(choice, hintId) => (
                   <>
                     <span className={styles.appearancePreview} aria-hidden="true">
                       {choice.id === "auto" ? (
@@ -1154,7 +1154,9 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                       <span className={styles.appearanceRadio} aria-hidden="true" />
                       {choice.label}
                     </span>
-                    <span className={styles.appearanceHint}>{choice.hint}</span>
+                    <span className={styles.appearanceHint} id={hintId}>
+                      {choice.hint}
+                    </span>
                   </>
                 )}
               />

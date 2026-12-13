@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { RadioGroup } from "@/components/wf";
 import { setGlarePreference, setThemePreference } from "@/lib/theme-client";
 import { announceToWardShell } from "./ward-live-region";
@@ -49,8 +49,9 @@ type AppearanceRadioGroupProps = {
   "aria-labelledby"?: string;
   /** Inside a kit `Sheet`: marks the current choice as the sheet's opening focus, not Close. */
   sheetAutofocus?: boolean;
-  /** The inside of each choice; the label alone when absent. */
-  renderChoice?: (choice: (typeof APPEARANCE_CHOICES)[number]) => ReactNode;
+  /** The inside of each choice; the label alone when absent. Put `hintId` on the shown hint: the
+   *  choice is named by its label alone and the hint is its description (Dark, not Dark Easy on…). */
+  renderChoice?: (choice: (typeof APPEARANCE_CHOICES)[number], hintId: string) => ReactNode;
 };
 
 export function AppearanceRadioGroup({
@@ -61,6 +62,7 @@ export function AppearanceRadioGroup({
   renderChoice,
   ...label
 }: AppearanceRadioGroupProps) {
+  const hintBase = useId();
   return (
     <RadioGroup className={className} selectOnMove={false} {...label}>
       {APPEARANCE_CHOICES.map((choice) => (
@@ -72,8 +74,10 @@ export function AppearanceRadioGroup({
           data-sheet-autofocus={sheetAutofocus && value === choice.id ? "" : undefined}
           onClick={() => chooseAppearance(choice.id)}
           className={buttonClassName}
+          aria-label={renderChoice ? choice.label : undefined}
+          aria-describedby={renderChoice ? `${hintBase}-${choice.id}` : undefined}
         >
-          {renderChoice ? renderChoice(choice) : choice.label}
+          {renderChoice ? renderChoice(choice, `${hintBase}-${choice.id}`) : choice.label}
         </button>
       ))}
     </RadioGroup>

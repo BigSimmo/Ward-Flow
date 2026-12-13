@@ -208,11 +208,9 @@ const OPENERS: ReadonlyArray<readonly [string, string, string]> = [
  * on every phone page, and Tools is a row in the phone menu that the bar's Menu button opens.
  */
 const PHONE_BAR_MAX_WIDTH = 743;
-// Josh, 8 Nov 2026: the bed coordinator's dock carries Tools in Activity's place; Activity opens
-// from its row in the phone Menu.
-const PHONE_DOCK_BUTTONS: Readonly<Record<string, string>> = {
-  "ward-bar-tools-trigger": "ward-phone-dock-tools",
-};
+// Josh, 13 Dec 2026 (FLOW-23, D-436): the bed coordinator's dock is Home, Waiting, +, Alerts, Menu,
+// so no drawer opens from a dock button; Tools and Activity open from their rows in the phone Menu.
+const PHONE_DOCK_BUTTONS: Readonly<Record<string, string>> = {};
 // One Alerts queue (D-61): the bed coordinator's dock carries a Tasks link (Q177) to the Alerts
 // screen, not a drawer button, so on a phone the bar's Alerts quick look has no opener.
 const PHONE_DOCK_LINKS: Readonly<Record<string, string>> = {
@@ -224,6 +222,7 @@ function phoneOpens(testId: string, width: number): boolean {
 }
 const PHONE_MENU_ROWS: Readonly<Record<string, string>> = {
   "ward-bar-activity-trigger": "ward-phone-menu-activity-row",
+  "ward-bar-tools-trigger": "ward-phone-menu-tools",
 };
 const PHONE_MENU: readonly [string, string, string] = ["ward-bar-phone-menu", "ward-phone-menu", "the phone Menu"];
 
@@ -236,12 +235,12 @@ test.describe("@mockup phone navigation preparation", () => {
       "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
   });
   for (const destination of [
-    // Josh, 8 Nov 2026: Referrals left the coordinator's dock for the Menu, and the dock's Capacity
-    // tab now opens Capacity at a glance, so Referrals is reached from the Menu and Capacity from the
-    // glance's "Open full Capacity" link.
+    // Josh, 8 Nov 2026: Referrals left the coordinator's dock for the Menu. Josh, 13 Dec 2026 (FLOW-23,
+    // D-436): the default dock is Home, Waiting, +, Alerts, Menu, so Capacity is reached from the Menu
+    // too (its at-a-glance sheet opens only from a dock someone set up with Capacity, D-256).
     { from: "menu", path: "/bedchart/referrals", heading: /^Referrals$/ },
     // UX review (D-270, pattern A): the bar names the page; Capacity's hero says "Beds right now".
-    { from: "glance", path: "/bedchart/capacity", heading: /^Beds right now$/ },
+    { from: "menu", path: "/bedchart/capacity", heading: /^Beds right now$/ },
   ] as const) {
     test(`phone ${destination.from} prepares ${destination.path} before the tap`, async ({ page, request }) => {
       const identity = await request.get("/api/local-project-id");
@@ -256,14 +255,8 @@ test.describe("@mockup phone navigation preparation", () => {
       });
       await page.goto("/bedchart", { waitUntil: "domcontentloaded" });
       await expect(page.locator("html")).toHaveAttribute("data-wf-bar-ready", "");
-      if (destination.from === "menu") {
-        await page.getByTestId("ward-bar-phone-menu").tap();
-        await expect(page.getByTestId("ward-phone-menu")).toBeVisible();
-      }
-      if (destination.from === "glance") {
-        await page.getByTestId("ward-phone-dock-capacity").tap();
-        await expect(page.getByTestId("ward-phone-capacity-open")).toBeVisible();
-      }
+      await page.getByTestId("ward-bar-phone-menu").tap();
+      await expect(page.getByTestId("ward-phone-menu")).toBeVisible();
       await expect
         .poll(() => pageCodeRequested, {
           timeout: 8_000,
@@ -480,7 +473,10 @@ test.describe("@mockup Ward shell bar", () => {
       // carries board time and handover and no reconciliation line.
       // Tablet coverage uses keyboard activation: its existing Menu pointer target sits outside the viewport.
       await gotoWardChrome(page, DELAYS_ROUTE);
-      const menu = page.getByRole("button", { name: "Menu", exact: true });
+      // FLOW-23 (D-436): on a phone the dock's last slot is a second way into the same Menu sheet; this
+      // checks the bar's own Menu (counted once above), so it names that button.
+      const menu =
+        width === 375 ? page.getByTestId(PHONE_MENU[0]) : page.getByRole("button", { name: "Menu", exact: true });
       if (width === 800) {
         await menu.focus();
         await page.keyboard.press("Enter");
@@ -883,8 +879,9 @@ test("@mockup drawer workspace keeps All figures focus and every alert reachable
   await expect(toolPage).toHaveCount(0);
   await expect(figures).toBeFocused();
   await page.keyboard.press("Escape");
-  // Josh, 8 Nov 2026: Tools opens from the coordinator's dock, so focus returns to that button.
-  await expect(page.getByTestId("ward-phone-dock-tools")).toBeFocused();
+  // Josh, 13 Dec 2026 (FLOW-23, D-436): Tools opens from its row in the bar's Menu, which closes as
+  // the drawer opens, so focus returns to the bar's Menu button.
+  await expect(page.getByTestId(PHONE_MENU[0])).toBeFocused();
 
   // One Alerts queue (D-61): the bed coordinator's dock carries Alerts (Q177), which opens the Alerts
   // drawer on a phone as on the desktop (Josh, 4 Nov 2026), and the drawer's Open Alerts goes on to

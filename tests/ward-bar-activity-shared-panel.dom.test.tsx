@@ -45,12 +45,14 @@ describe("the app bar's Activity button opens the one shared Activity panel", ()
     const user = userEvent.setup();
     renderBar();
     const trigger = screen.getByTestId("ward-bar-activity-trigger");
-    expect(trigger).toHaveAttribute("aria-controls", "ward-bar-activity-drawer");
+    // A11Y-4 (D-436): aria-controls names the panel only while it is open, so it never points at nothing.
+    expect(trigger).not.toHaveAttribute("aria-controls");
     await user.click(trigger);
 
     const dialog = await screen.findByRole("dialog", { name: "Activity · Statewide" });
     expect(dialog).toHaveAttribute("id", "ward-bar-activity-drawer");
     expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveAttribute("aria-controls", "ward-bar-activity-drawer");
     // Home's design: three tabs, the review, the feed and this desk's notices.
     for (const tab of [/^Changes/u, /^Recent/u, /^Notices/u])
       expect(within(dialog).getByRole("tab", { name: tab })).toBeInTheDocument();
@@ -65,13 +67,14 @@ describe("the app bar's Activity button opens the one shared Activity panel", ()
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
-  // Josh, 8 Nov 2026: the coordinator's dock carries Tools in Activity's place. On a phone the
-  // panel still opens as a sheet (Home's changes chip and the Menu's Activity row ask for it).
-  it("opens as a sheet on a phone, where the coordinator's dock has Tools in Activity's place", async () => {
+  // Josh, 13 Dec 2026 (FLOW-23, D-436): the coordinator's dock is Home, Waiting, +, Alerts, Menu, so
+  // it carries no Activity slot. On a phone the panel still opens as a sheet (Home's changes chip and
+  // the Menu's Activity row ask for it).
+  it("opens as a sheet on a phone, where the coordinator's dock has no Activity slot", async () => {
     installMatchMediaStub(true);
     renderBar();
     expect(screen.queryByTestId("ward-phone-menu-activity")).toBeNull();
-    expect(screen.getByTestId("ward-phone-dock-tools")).toBeInTheDocument();
+    expect(screen.getByTestId("ward-phone-dock-menu")).toBeInTheDocument();
     act(() => openActivityPanel({}));
     const sheet = await screen.findByTestId("ward-bar-activity-sheet");
     expect(within(sheet).getByRole("tab", { name: /^Recent/u })).toBeInTheDocument();
