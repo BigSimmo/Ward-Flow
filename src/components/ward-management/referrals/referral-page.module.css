@@ -503,4 +503,24 @@ html .askNeeds.askNeeds {
     align-self: center;
     gap: var(--wf-s-2);
   }
+  /* V3-10 (D-436): Chase and Escalate share one fixed row at the card's foot, equal widths, so the
+     buttons never jump from card to card; the chevron keeps its own narrow column. */
+  .offersTable .offerActions > .offerActionRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    inline-size: 100%;
+  }
+  .offersTable .offerActions > .offerActionRow > :not(.offerChevron) {
+    grid-row: 1;
+    grid-column: auto;
+    inline-size: 100%;
+    min-block-size: 40px;
+  }
+  .offersTable .offerActions > .offerActionRow > .offerChevron {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .offersTable .offerActions > .offerActionRow:not(:has(> :nth-child(3))) > :first-child {
+    grid-column: 1 / span 2;
+  }
 }
