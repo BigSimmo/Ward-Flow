@@ -73,6 +73,9 @@ describe("Handover recorded form timings", () => {
     fireEvent.click(screen.getByRole("button", { name: "advance clock" }));
     expect(expectedIds().length).toBeGreaterThan(0);
     const act = screen.getByTestId("ward-handover-group-act");
+    // V2-24 (13 Dec 2026 audit): Act now shows 5 rows, then Show more; open it to see every row.
+    const more = within(act).queryByRole("button", { name: /^Show \d+ more/ });
+    if (more) fireEvent.click(more);
     const ids = within(act)
       .queryAllByRole("row")
       .map((row) => row.getAttribute("data-row-id"))

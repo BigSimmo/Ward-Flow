@@ -34,16 +34,31 @@ export function DischargeChecklistTag({
       {showChecklist ? (
         <>
           <SrOnly>, discharge checklist </SrOnly>
-          <Badge size="sm" tone={settled === total ? "success" : "neutral"}>
-            <span aria-hidden="true">Checklist </span>
-            <span className={styles.figure}>
-              {settled}/{total}
+          {/* V1-52 (13 Dec 2026 audit): a checklist not yet started is plain grey words, so the
+              same "Checklist 0/7" pill does not repeat down every row; it becomes a pill once started. */}
+          {settled === 0 ? (
+            <span className={styles.checklistPlain}>
+              <span aria-hidden="true">Checklist </span>
+              <span className={styles.figure}>
+                {settled}/{total}
+              </span>
+              <SrOnly>
+                {" "}
+                ({settled} of {total} settled)
+              </SrOnly>
             </span>
-            <SrOnly>
-              {" "}
-              ({settled} of {total} settled)
-            </SrOnly>
-          </Badge>
+          ) : (
+            <Badge size="sm" tone={settled === total ? "success" : "neutral"}>
+              <span aria-hidden="true">Checklist </span>
+              <span className={styles.figure}>
+                {settled}/{total}
+              </span>
+              <SrOnly>
+                {" "}
+                ({settled} of {total} settled)
+              </SrOnly>
+            </Badge>
+          )}
         </>
       ) : null}
       {reply ? (

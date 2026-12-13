@@ -446,6 +446,26 @@
   margin-top: 2px;
 }
 
+/* V5-36 (13 Dec 2026 audit): on desktop, Booked and Delayed share the stage time's line, so the
+   Stage cell is two lines (dots and stage, then time, booked and delayed) and rows keep one height. */
+@media (min-width: 46.5rem) {
+  .stageFor:has(.stageDelayed) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--wf-s-2);
+  }
+  .stageFor > .stageDelayed {
+    flex-basis: auto;
+    margin-top: 0;
+  }
+  .jobRoute.routeWraps {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 /* The booked time keeps together and wraps under the stage time when the column is narrow. */
 .stageBookedAt {
   white-space: nowrap;

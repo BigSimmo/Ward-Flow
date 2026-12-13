@@ -71,7 +71,8 @@ describe("Discharges as each desk reads it", () => {
     const serviceMenu = screen.getByRole("menu", { name: "Service" });
     expect(within(serviceMenu).getByRole("menuitemradio", { name: "All" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("columnheader", { name: "Person" })).toBeInTheDocument();
-    expect(worklistButtons()).toContain("Confirm date");
+    // FLOW-19 (13 Dec 2026 audit): the first Expected rows are past their date, so they ask for a new one.
+    expect(worklistButtons()).toContain("Set new date");
     // The coordinator's one-tap chase of overdue dates (a hero chip since the page tops, 9 Nov 2026).
     expect(screen.getByTestId("ward-discharge-ask-overdue")).toBeInTheDocument();
   });
@@ -98,6 +99,7 @@ describe("Discharges as each desk reads it", () => {
     expect(screen.queryByTestId("ward-discharge-ask-overdue")).not.toBeInTheDocument();
     // Only the ward or the coordinator can change an expected date (Josh, 30 Oct).
     expect(worklistButtons()).not.toContain("Confirm date");
+    expect(worklistButtons()).not.toContain("Set new date");
     expect(worklistButtons()).toContain("Open");
     // One site, one service: each row names the ward alone.
     const worklist = screen.getByRole("region", { name: "Discharge worklist" });

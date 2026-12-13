@@ -128,7 +128,8 @@ describe("the persistent refusal marker", () => {
     expect(stoppedRows).toHaveLength(2);
 
     // And the filter's own count, the third place this same number is shown.
-    const stoppedTab = within(review).getByRole("tab", { name: /Stopped by the app/ });
+    // V3-54 (13 Dec 2026 audit): the list's filter is a chip row (pressed buttons), not tabs.
+    const stoppedTab = within(review).getByRole("button", { name: /Stopped by the app/ });
     expect(stoppedTab).toHaveTextContent("2");
   });
 

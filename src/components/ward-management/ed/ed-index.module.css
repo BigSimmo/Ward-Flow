@@ -266,7 +266,11 @@
 }
 
 /* The figures wrap between figures, never mid-phrase (each `.fig` holds together), so none ends in "…". */
+/* V2-5 (13 Dec 2026 audit): the card's four figures as a 2 by 2 grid of mini stats; numbers stay bold. */
 .figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px var(--wf-s-3);
   margin: 2px 0 0;
   font-size: var(--wf-fs-12);
   color: var(--wf-ink-2);

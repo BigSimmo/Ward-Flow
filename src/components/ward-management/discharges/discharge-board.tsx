@@ -519,7 +519,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   // action (Chase opens Held up, Confirm date the date control).
   const releaseAction =
     detailRelease && detailRelease.state !== "discharged" && !canRecordDeparture
-      ? releaseActionLabel(detailRelease, canChangeDate)
+      ? releaseActionLabel(detailRelease, canChangeDate, false, now)
       : null;
   // Feature 14 (Josh, 9 Nov 2026): Weekend discharges leads on Thu and Fri, else sits under the list; filtered too.
   const weekendShown = guarded.status === "allowed" && population === "releases";
@@ -923,38 +923,37 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         </Hero>
         <FolderTabs label="Discharge views" value={population} testId="ward-discharge-tabs">
           <DischargePopulationSwitch s={s} className={cx(folderTabClasses.switch, pageStyles.viewTabs)} />
-          {nowView && !isPhone ? (
-            <>
-              <span className={folderTabClasses.rule} aria-hidden="true" />
-              <div
-                className={cx(folderTabClasses.filters, pageStyles.filterTabs)}
-                data-testid="ward-discharge-kpi-strip"
-                role="group"
-                aria-label="Discharge pipeline highlights"
-              >
-                {WORK_ORDER.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    data-testid={`ward-discharge-kpi-${key}`}
-                    className={pageStyles.filterTab}
-                    aria-pressed={statusHighlight === key}
-                    // P082: the name starts with what the button shows (label, then count).
-                    aria-label={`${key === "blocked" ? HELD_UP : kpiCardLabel(key, population)} ${counts[key]}${key === "blocked" ? ` (${kpiCardLabel(key, population)})` : ""}`}
-                    onClick={() => {
-                      setHighlight(statusHighlight === key ? null : { kind: "status", status: key });
-                      setStatus("all");
-                    }}
-                  >
-                    {/* Josh, 30 Oct: one word for a release with a blocker, "Held up", at every width. */}
-                    <span>{key === "blocked" ? HELD_UP : kpiCardLabel(key, population)}</span>{" "}
-                    <span className={pageStyles.filterCount}>{counts[key]}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
         </FolderTabs>
+        {/* FLOW-19 and V1-53 (13 Dec 2026 audit): Now and Recorded are the only tabs; Held up,
+            Confirmed, Expected and Discharged are highlight chips on their own row under them. */}
+        {nowView && !isPhone ? (
+          <div
+            className={pageStyles.filterTabs}
+            data-testid="ward-discharge-kpi-strip"
+            role="group"
+            aria-label="Discharge pipeline highlights"
+          >
+            {WORK_ORDER.map((key) => (
+              <button
+                key={key}
+                type="button"
+                data-testid={`ward-discharge-kpi-${key}`}
+                className={pageStyles.filterTab}
+                aria-pressed={statusHighlight === key}
+                // P082: the name starts with what the button shows (label, then count).
+                aria-label={`${key === "blocked" ? HELD_UP : kpiCardLabel(key, population)} ${counts[key]}${key === "blocked" ? ` (${kpiCardLabel(key, population)})` : ""}`}
+                onClick={() => {
+                  setHighlight(statusHighlight === key ? null : { kind: "status", status: key });
+                  setStatus("all");
+                }}
+              >
+                {/* Josh, 30 Oct: one word for a release with a blocker, "Held up", at every width. */}
+                <span>{key === "blocked" ? HELD_UP : kpiCardLabel(key, population)}</span>{" "}
+                <span className={pageStyles.filterCount}>{counts[key]}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         {isPhone ? (
           <PhoneSheet open={phoneFiltersOpen} onClose={() => setPhoneFiltersOpen(false)} title="Filters">
             {filterCard}
@@ -1495,7 +1494,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                         );
                                       }}
                                     >
-                                      {releaseActionLabel(release, canChangeDate, true)}
+                                      {releaseActionLabel(release, canChangeDate, true, now)}
                                     </Button>
                                   )}
                                 </td>

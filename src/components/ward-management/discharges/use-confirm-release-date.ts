@@ -2,7 +2,7 @@ import { announceToWardShell } from "@/components/ward-management/shell/ward-liv
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
-import { releaseActionPart } from "./discharge-release-actions";
+import { releaseActionPart, releaseDatePast } from "./discharge-release-actions";
 import { recordName } from "./discharge-board-model";
 import type { useDischargeWorkspaceState } from "./use-discharge-workspace-state";
 
@@ -52,6 +52,8 @@ export function useConfirmReleaseDate(
       },
     );
   };
-  const confirmsDate = (release: BedRelease) => releaseActionPart(release, canChangeDate) === "date";
+  // FLOW-19: a past date is never confirmed from the row; "Set new date" opens the date control.
+  const confirmsDate = (release: BedRelease) =>
+    releaseActionPart(release, canChangeDate) === "date" && !releaseDatePast(release, s.now);
   return { confirmDate, confirmsDate };
 }

@@ -341,7 +341,8 @@ describe("Governance phone audit fixes (13 Oct 2026)", () => {
       const overrides = screen.getByTestId("wf-phone-hero-figure-override");
       fireEvent.click(overrides);
       expect(overrides).toHaveAttribute("aria-pressed", "true");
-      expect(list.querySelectorAll('[data-dim="true"]').length).toBe(3);
+      // V3-54 (13 Dec 2026 audit): Everything today's chip row dims a zero chip too; count the rows only.
+      expect(list.querySelectorAll('li[data-dim="true"]').length).toBe(3);
 
       fireEvent.click(screen.getByRole("radio", { name: /^Audit trail/ }));
       expect(screen.getByRole("region", { name: "Audit trail this session" })).toHaveTextContent(

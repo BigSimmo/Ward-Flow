@@ -11,12 +11,13 @@ import {
   Card,
   CardFoot,
   CardHead,
+  ChipGroup,
   EmptyState,
+  FilterChip,
   GroupHead,
   Hero,
   HeroFigures,
   HeroTop,
-  PillTabs,
   ShowMoreRow,
   StatusGlyph,
   foldHidden,
@@ -333,8 +334,15 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
         sub = refusalReasonText(event.rejection.reason);
         break;
       case "problem":
-        text = umrnText(event.item.title);
-        sub = umrnText(event.item.detail);
+        // V2-20 (13 Dec 2026 audit): repeats of one title share this row, with the count on it.
+        text =
+          event.repeats.length > 0
+            ? `${umrnText(event.item.title)} ×${event.repeats.length + 1}`
+            : umrnText(event.item.title);
+        sub =
+          event.repeats.length > 0
+            ? [event.item, ...event.repeats].map((item) => umrnText(item.detail)).join(" · ")
+            : umrnText(event.item.detail);
         break;
     }
     const open = openGroups.has(event.id);
@@ -365,7 +373,8 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
             Open
           </Link>
         ) : (
-          <span className={styles.eventToggle} />
+          // V2-20: every row has an action cell; a line with nothing to do here says so.
+          <span className={`${styles.eventToggle} ${styles.noAction}`}>No action</span>
         )}
         {members ? (
           <ul id={groupId} className={styles.members} hidden={!open}>
@@ -398,17 +407,21 @@ function EverythingTodayList({ model }: { model: TodaysReviewModel }) {
   const listId = `review-events-${filter}`;
   return (
     <>
-      <div className={styles.filterRow}>
-        <PillTabs
-          label="Show"
-          items={FILTERS.map((item) => ({ ...item, count: review.counts[item.id] }))}
-          value={filter}
-          onChange={setFilter}
-          idPrefix="review-filter"
-          className={styles.quiet}
-        />
-      </div>
-      <div role="tabpanel" id={`review-filter-panel-${filter}`} aria-labelledby={`review-filter-tab-${filter}`}>
+      {/* V3-54 (13 Dec 2026 audit): the list's filter is a chip row, so it never reads as a second
+          tab bar under the page's own tabs. One chip is on at a time; All is the default. */}
+      <ChipGroup label="Show" className={styles.filterRow}>
+        {FILTERS.map((item) => (
+          <FilterChip
+            key={item.id}
+            pressed={filter === item.id}
+            onPressedChange={(on) => setFilter(on ? item.id : "all")}
+            count={review.counts[item.id]}
+          >
+            {item.label}
+          </FilterChip>
+        ))}
+      </ChipGroup>
+      <div id={`review-filter-panel-${filter}`}>
         {shown.length === 0 ? (
           <EmptyState
             title={filter === "all" ? "Nothing off-plan today" : "None today"}

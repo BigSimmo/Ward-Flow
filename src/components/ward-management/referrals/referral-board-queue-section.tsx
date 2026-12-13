@@ -20,7 +20,8 @@ import {
 } from "@/components/ward-management/ward-referrals";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { Count, StatusGlyph, TierTile, Timer, cx } from "@/components/wf";
+import { Button, Count, StatusGlyph, TierTile, Timer, cx } from "@/components/wf";
+import { RowChevron, listRowClasses } from "@/components/wf/list-row";
 import { useMemo } from "react";
 import {
   ALL_ASKED_DECLINED_TAG,
@@ -145,6 +146,8 @@ export function QueuedSection({
               {/* Audit three #58: Needs sits inside Asking for as quiet tags, so one column fewer. */}
               <col className={cx(a.colAsk, redesign.colAskNeeds)} />
               <col className={a.colFit} />
+              {/* V3-2 (13 Dec 2026 audit): the row's one action, as Home's Needs you list has it. */}
+              <col className={listRowClasses.colAction} />
             </colgroup>
             <thead>
               <tr>
@@ -158,10 +161,13 @@ export function QueuedSection({
                 <th scope="col" className={a.numHead}>
                   Wards that fit
                 </th>
+                <th scope="col">
+                  <span className="sr-only">Action</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {queued.map((referral) => {
+              {queued.map((referral, index) => {
                 const patientInfo = resolveSubjectPatient(referral, queuedResolverState);
                 const summary = sender.referralFor(referral);
                 const refusals = summary === undefined ? refusalLines(referral, units) : [];
@@ -181,6 +187,10 @@ export function QueuedSection({
                     : undefined,
                   referral.transportNeeded ? { word: "Transport", label: "Transport requested" } : undefined,
                 ].filter((need): need is { word: string; label: string } => need !== undefined);
+                // V3-2: only the first overdue row's Decide is filled; every other row is outline.
+                const firstOverdue =
+                  isOverdue(referral, now) && queued.findIndex((other) => isOverdue(other, now)) === index;
+                const shownName = nameFor(patientInfo.formalName, patientInfo.umrn);
 
                 return (
                   <tr
@@ -296,17 +306,16 @@ export function QueuedSection({
                             {words}
                           </span>
                         ))}
+                        {/* V3-1 (13 Dec 2026 audit): the needs follow the asks on the same wrapping line as
+                            quiet grey words after a dot, so the row never stacks to 100 px. */}
+                        {needs.length > 0 ? (
+                          <span className={listRowClasses.needs} title={needs.map((need) => need.label).join(", ")}>
+                            <span aria-hidden="true">· {needs.map((need) => need.word).join(", ")}</span>
+                            <span className="sr-only">{needs.map((need) => need.label).join(", ")}</span>
+                          </span>
+                        ) : null}
                       </span>
-                      {needs.length > 0 ? (
-                        <span className={cx(a.needs, redesign.needWords, redesign.askNeeds)}>
-                          {needs.map((need) => (
-                            <span key={need.label} title={need.label}>
-                              <span aria-hidden="true">{need.word}</span>
-                              <span className="sr-only">{need.label}</span>
-                            </span>
-                          ))}
-                        </span>
-                      ) : null}
+
                       {refusals.length > 0 ? (
                         <span className="sr-only" data-testid={`ward-referral-board-refusals-${referral.id}`}>
                           {`${QUEUED_REFUSED_LEAD} — ${refusals.join(" · ")}`}
@@ -346,6 +355,24 @@ export function QueuedSection({
                           ) : null}
                         </span>
                       )}
+                    </td>
+                    <td>
+                      <span className={listRowClasses.actionCell}>
+                        <Button
+                          size="sm"
+                          variant={firstOverdue ? "pri" : "sec"}
+                          data-testid={`ward-referral-board-decide-${referral.id}`}
+                          aria-label={`Decide for ${shownName}`}
+                          onPointerDown={holdLiveRowPress}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onSelect(referral.id);
+                          }}
+                        >
+                          Decide
+                        </Button>
+                        <RowChevron />
+                      </span>
                     </td>
                   </tr>
                 );

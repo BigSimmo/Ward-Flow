@@ -681,10 +681,11 @@ button.runwayCardRow:focus-visible {
     width: 7rem;
   }
 
+  /* V3-2: the Decide column (seventh) stays; only Fit steps out. */
   .colNeeds,
   .colFit,
-  .table thead th:nth-child(n + 6),
-  .table tbody td:nth-child(n + 6) {
+  .table thead th:nth-child(6),
+  .table tbody td:nth-child(6) {
     display: none;
   }
 }
@@ -852,11 +853,14 @@ button.runwayCardRow:focus-visible {
   color: var(--wf-danger);
 }
 
+/* V3-1 (13 Dec 2026 audit): the asks sit on one wrapping line, the needs after them as grey words,
+   so a row keeps its 56px height instead of stacking chips to 100px. */
 .arms {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px var(--wf-s-1);
   min-width: 0;
 }
 

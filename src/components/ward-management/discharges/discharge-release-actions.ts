@@ -16,16 +16,26 @@ import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, type GroupKey } from
  * Open, on its milestones, rather than a Confirm date that would open no date control (Josh, 30 Oct).
  */
 export function releaseActionLabel(
-  release: Pick<BedRelease, "state" | "blocker">,
+  release: Pick<BedRelease, "state" | "blocker" | "expectedAt">,
   canChangeDate = true,
   onRow = false,
+  now?: number,
 ): string {
-  if (release.blocker !== null) return "Chase";
+  // FLOW-19 (13 Dec 2026 audit): the button says what it chases.
+  if (release.blocker !== null) return "Chase blocker";
   // WORDS-36: a confirmed release is waiting only for the person to leave, so its list row says
   // "Record discharge"; it opens the same milestones, where that is recorded.
   if (onRow && release.state === "confirmed" && canChangeDate) return "Record discharge";
+  // FLOW-19: a date already past cannot be confirmed (it would read as a record that the person
+  // left), so that row asks for a new date and opens the date control instead.
+  if (release.state === "expected" && canChangeDate && releaseDatePast(release, now)) return "Set new date";
   if (release.state === "expected" && canChangeDate) return "Confirm date";
   return "Open";
+}
+
+/** FLOW-19: an expected release whose date is already behind the board clock. */
+export function releaseDatePast(release: Pick<BedRelease, "expectedAt">, now: number | undefined): boolean {
+  return now !== undefined && release.expectedAt < now;
 }
 
 /** The part of the release panel a row's action opens on. */

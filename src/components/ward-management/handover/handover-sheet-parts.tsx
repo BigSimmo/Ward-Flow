@@ -35,6 +35,14 @@ export function ShowMoreRow({
   );
 }
 
+/** A copy of `current` with `id` added, or removed when it was there (a group's open or folded state). */
+export function toggledSet(current: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  const next = new Set(current);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+}
+
 /** Why sign-off waits, in the panel's own words: a passed handover, or one not next in line. */
 export function signOffWaitReason(passed: boolean, nextShift: boolean): string | undefined {
   if (passed) return "This handover has passed. Choose the next one.";

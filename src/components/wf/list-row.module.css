@@ -1,0 +1,114 @@
+/* One list-row anatomy (13 Dec 2026 audit, D-436: "One list-row anatomy everywhere").
+ * The right side of every list row is the same fixed block, so times and buttons form clean columns
+ * down a list: time (96px, right-aligned mono), status (72px, always reserved even when empty),
+ * action (112px, one outline button) and a 16px chevron. Rows are 56px with one line and 64px with
+ * two. Below the phone line the block folds under the text and the reserved cells collapse. */
+
+.end {
+  display: grid;
+  grid-template-columns: var(--wf-list-time, 96px) var(--wf-list-status, 72px) var(--wf-list-action, 112px) 16px;
+  align-items: center;
+  column-gap: var(--wf-s-2);
+  justify-self: end;
+  min-width: 0;
+}
+
+/* A list with no status cell anywhere keeps the time and action columns only. */
+.end[data-status="none"] {
+  grid-template-columns: var(--wf-list-time, 96px) var(--wf-list-action, 112px) 16px;
+}
+
+.time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  text-align: right;
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.time > :first-child {
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-mono);
+  white-space: nowrap;
+}
+
+.status {
+  display: flex;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.action {
+  display: flex;
+  justify-content: stretch;
+  min-width: 0;
+}
+
+/* The one row button fills its column, so every button in a list is the same width. */
+.action > a,
+.action > button,
+.action > span > button {
+  width: 100%;
+  justify-content: center;
+}
+
+.chevron {
+  display: inline-flex;
+  color: var(--wf-ink-3);
+}
+
+/* Table cells that hold the same block: fixed widths for `<col>` elements. */
+.colAction {
+  width: calc(var(--wf-list-action, 112px) + 16px + var(--wf-s-2) + var(--wf-s-4));
+}
+
+.actionCell {
+  display: grid;
+  grid-template-columns: var(--wf-list-action, 112px) 16px;
+  align-items: center;
+  column-gap: var(--wf-s-2);
+  justify-content: end;
+}
+
+.actionCell > a,
+.actionCell > button {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Quiet needs after the asks ("· Transport, Locked"): grey text, never a second set of chips. */
+.needs {
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  white-space: nowrap;
+}
+
+@media (max-width: 46.4375rem) {
+  .end,
+  .end[data-status="none"] {
+    grid-template-columns: max-content max-content;
+    justify-content: start;
+    justify-self: stretch;
+    row-gap: var(--wf-s-1);
+  }
+
+  .status:empty,
+  .chevron {
+    display: none;
+  }
+
+  .time {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .action > a,
+  .action > button,
+  .action > span > button {
+    width: auto;
+  }
+}

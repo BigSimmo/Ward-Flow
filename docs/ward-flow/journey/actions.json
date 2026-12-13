@@ -2567,7 +2567,7 @@
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
           "line": 515,
-          "sha256": "7ddee497368c8b8ab14e56b247fa4cc455107f7301a2d4160332fa25f56957a2"
+          "sha256": "7ae90f719bfbb7f5c8226f76f0913d761ea9578d7dd077f1cd64d16e1b0d3992"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2636,7 +2636,7 @@
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
           "line": 526,
-          "sha256": "7ddee497368c8b8ab14e56b247fa4cc455107f7301a2d4160332fa25f56957a2"
+          "sha256": "7ae90f719bfbb7f5c8226f76f0913d761ea9578d7dd077f1cd64d16e1b0d3992"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2713,7 +2713,7 @@
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
           "line": 534,
-          "sha256": "7ddee497368c8b8ab14e56b247fa4cc455107f7301a2d4160332fa25f56957a2"
+          "sha256": "7ae90f719bfbb7f5c8226f76f0913d761ea9578d7dd077f1cd64d16e1b0d3992"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2790,7 +2790,7 @@
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
           "line": 579,
-          "sha256": "7ddee497368c8b8ab14e56b247fa4cc455107f7301a2d4160332fa25f56957a2"
+          "sha256": "7ae90f719bfbb7f5c8226f76f0913d761ea9578d7dd077f1cd64d16e1b0d3992"
         },
         {
           "path": "src/components/ward-management/tools/ward-tool-feed.tsx",
@@ -4320,7 +4320,7 @@
         {
           "path": "src/components/ward-management/discharges/discharge-board.tsx",
           "line": 595,
-          "sha256": "23b45753bd028778c2694c12aa8fea50fa44d1208380a0a62d8d8f8cbd1ea48e"
+          "sha256": "6faf8de00f651613e41435deabd5cff0d6df401b83b1a23dfaee759da04ba2bc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",

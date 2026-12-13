@@ -33,6 +33,14 @@ export function OfficerStageCell({
   children?: ReactNode;
 }) {
   const legIndex = OFFICER_LEG_STEPS.indexOf(leg);
+  const delayTag = delay ? (
+    <span className={styles.stageDelayed} data-testid={`ward-officer-delayed-${movementId}`}>
+      <Badge tone="warning" size="sm" title={TRANSPORT_DELAY_LABEL[delay]}>
+        Delayed
+      </Badge>
+      <SrOnly>: {TRANSPORT_DELAY_LABEL[delay]}</SrOnly>
+    </span>
+  ) : null;
   return (
     <span className={styles.stageCell}>
       <span
@@ -53,6 +61,7 @@ export function OfficerStageCell({
         <strong>{leg}</strong>
         <SrOnly>, {stepStatusText}</SrOnly>
       </p>
+      {/* V5-36 (13 Dec 2026 audit): the stage time, Booked and Delayed share one line. */}
       {stageTime !== undefined || bookedAt !== undefined ? (
         <span className={styles.stageFor} data-testid={`ward-officer-booked-${movementId}`}>
           {stageTime}
@@ -62,16 +71,11 @@ export function OfficerStageCell({
               {formatInstantWithDay(bookedAt, now)}
             </span>
           ) : null}
+          {delayTag}
         </span>
-      ) : null}
-      {delay ? (
-        <span className={styles.stageDelayed} data-testid={`ward-officer-delayed-${movementId}`}>
-          <Badge tone="warning" size="sm" title={TRANSPORT_DELAY_LABEL[delay]}>
-            Delayed
-          </Badge>
-          <SrOnly>: {TRANSPORT_DELAY_LABEL[delay]}</SrOnly>
-        </span>
-      ) : null}
+      ) : (
+        delayTag
+      )}
       {children}
     </span>
   );

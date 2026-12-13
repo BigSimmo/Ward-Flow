@@ -2230,36 +2230,42 @@ html .drawerFootRow > :has(> [data-wf-reason]) {
   }
 }
 
+/* FLOW-19 (13 Dec 2026 audit): the status highlights are chips on their own row under the Now and
+   Recorded tabs, in the kit chip's look (FilterChip), so two tab systems no longer share one line. */
 .filterTabs {
-  align-self: center;
-  gap: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2);
+  margin-block: var(--wf-s-3) var(--wf-s-1);
 }
 
 .filterTab {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--wf-ink-3);
-  font: 500 var(--wf-fs-14) / 18px var(--wf-font);
+  gap: 6px;
+  min-height: var(--wf-h-sm);
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-ctl);
+  background: var(--wf-surface);
+  color: var(--wf-ink-2);
+  font: 500 var(--wf-fs-13) / 18px var(--wf-font);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .filterTab:hover {
-  background: var(--wf-track);
+  border-color: var(--wf-line-3);
   color: var(--wf-ink-1);
 }
 
 .filterTab[aria-pressed="true"] {
-  background: var(--wf-track);
-  box-shadow: inset 0 0 0 1px var(--wf-line);
-  color: var(--wf-ink-1);
+  border-color: color-mix(in srgb, var(--wf-accent) 60%, transparent);
+  background: var(--wf-accent-tint);
+  color: var(--wf-accent-ink);
   font-weight: 600;
 }
 
@@ -2275,7 +2281,7 @@ html .drawerFootRow > :has(> [data-wf-reason]) {
 }
 
 .filterTab[aria-pressed="true"] .filterCount {
-  color: var(--wf-ink-2);
+  color: var(--wf-accent-ink);
 }
 
 /* D-251 (size review 5): on a touch tablet the Discharges filter tabs are drawn 36px, the tablet chip size. */

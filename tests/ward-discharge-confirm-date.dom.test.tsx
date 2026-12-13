@@ -61,6 +61,10 @@ const expectedRows = () =>
 describe("Discharges: Confirm date confirms", () => {
   it("confirms the expected release on one tap, offers Undo, and Undo puts it back to Expected", async () => {
     renderBoard();
+    // FLOW-19 (13 Dec 2026 audit): the first Expected rows are past their date and offer Set new date;
+    // a row still ahead of its date keeps Confirm date, so the folded rows are shown first.
+    const more = screen.getByTestId("ward-discharge-more-expected");
+    fireEvent.click(within(more).getByRole("button"));
     const row = expectedRows()[0];
     expect(row, "the seed has an expected release with Confirm date").toBeDefined();
     const id = row!.getAttribute("data-release-id")!;

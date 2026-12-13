@@ -7,6 +7,14 @@
   white-space: nowrap;
   max-width: none;
 }
+/* V1-52 (13 Dec 2026 audit): one fixed action column, so Chase blocker, Set new date, Confirm date
+   and Record discharge are the same width down the list (the longest label sets 8rem). */
+@media (min-width: 46.5rem) {
+  .list .rowAction.rowAction {
+    inline-size: 8rem;
+    justify-content: center;
+  }
+}
 .actionCell {
   width: 1%;
   white-space: nowrap;

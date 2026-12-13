@@ -149,21 +149,6 @@
   }
 }
 
-/* Needs as short words ("Locked", "Transport"), one under another so the narrow column holds them. */
-/* Note 11 (Josh, 9 Nov 2026): needs read as small tags, stacked so the column stays narrow. */
-.needWords.needWords {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  font-size: var(--wf-fs-12);
-  line-height: var(--wf-lh-12);
-}
-.needWords.needWords > span {
-  padding: 1px 6px;
-  border: 1px solid var(--wf-line);
-  border-radius: 6px;
-  white-space: nowrap;
-}
 /* Room for the "Transport" tag on one line. */
 .colNeeds.colNeeds {
   width: 6.5rem;
@@ -176,12 +161,6 @@
   .colAskNeeds.colAskNeeds {
     width: 9rem;
   }
-}
-/* The needs under the asks: quiet tags on one wrapping line. */
-html .askNeeds.askNeeds {
-  flex-direction: row;
-  flex-wrap: wrap;
-  margin-top: var(--space-1);
 }
 /* No ward fits: the count shows in the danger colour. */
 .wrapRows.wrapRows [data-zero="true"] b {
@@ -455,23 +434,27 @@ html .askNeeds.askNeeds {
      Both buttons stretch to one width, so the pair reads as one aligned stack. */
   /* Look check F5: one fixed button track, so Chase and Escalate (and a lone button) are one width
      on every row. */
+  /* V3-11 (13 Dec 2026 audit): Chase and Escalate sit side by side in fixed 6.5rem tracks, so a row
+     stays one action line high; a lone Chase keeps the first track and the chevron the last. */
   .offerActionRow {
     display: inline-grid;
-    grid-template-columns: 6.5rem auto;
+    grid-template-columns: 6.5rem 6.5rem 16px;
     justify-items: stretch;
-    gap: var(--wf-s-1) var(--wf-s-2);
+    align-items: center;
+    gap: var(--wf-s-2);
   }
   .offerActionRow > :not(.offerChevron) {
-    grid-column: 1;
+    grid-row: 1;
     inline-size: 100%;
   }
   .offerActionRow > .offerChevron {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-  }
-  .offerActionRow:not(:has(> :nth-child(3))) > .offerChevron {
+    grid-column: 3;
     grid-row: 1;
+  }
+  /* The patient keeps a 150px column, so "Winterthorn, Arthur" stays on one line. */
+  .offersTable .offerName {
+    min-inline-size: 150px;
+    white-space: nowrap;
   }
 }
 .offerSent {
@@ -502,5 +485,44 @@ html .askNeeds.askNeeds {
     justify-content: flex-end;
     align-self: center;
     gap: var(--wf-s-2);
+  }
+}
+
+/* ROLES-3 (13 Dec 2026 audit): the ward desk's two offer groups. "To answer" reads in full ink; the
+   wait-list group is quieter, because the ward has already answered those. */
+.offersTable .offerGroupRow,
+.offersTable .offerGroupRow:hover {
+  cursor: default;
+  background: var(--wf-surface-2);
+}
+.offersTable .offerGroupRow > th {
+  padding: var(--wf-s-2) var(--wf-s-4);
+  text-align: start;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.offersTable .offerGroupRow[data-quiet="true"] > th {
+  color: var(--wf-ink-3);
+}
+@media (max-width: 46.4375rem) {
+  .offersTable .offerGroupRow {
+    display: block;
+  }
+}
+
+/* V3-4 (13 Dec 2026 audit): Offered rows lead with the same Tier and From columns as To decide. */
+.offersTable .offerTier {
+  width: 4rem;
+}
+.offersTable .offerFrom {
+  width: 12%;
+  white-space: nowrap;
+}
+@media (max-width: 46.4375rem) {
+  .offersTable .offerTier,
+  .offersTable .offerFrom {
+    display: none;
   }
 }
