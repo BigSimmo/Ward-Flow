@@ -658,6 +658,25 @@
   white-space: nowrap;
 }
 
+/* Audit tidy (13 Dec 2026): at 1280 px the UMRN was cut to an ellipsis. The name and UMRN line is
+   a row now: the UMRN never shrinks (it ellipsises only if it alone is wider than the column), and
+   the name takes the ellipsis instead. Doubled classes outrank `.arrivalWho span` above. */
+.arrivalWho .arrivalPatient {
+  display: flex;
+  gap: 0.25em;
+  min-width: 0;
+}
+
+.arrivalWho .arrivalName {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.arrivalWho .arrivalUmrn {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
 .arrivalTrack {
   position: relative;
   height: 100%;

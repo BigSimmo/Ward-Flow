@@ -412,6 +412,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-438](#d-438-bed-pressure-turns-amber-at-95-percent-full-13-december-2026)                                                                                                   | Bed pressure turns amber at 95 percent full                                                                   | Active                                           |
 | [D-439](#d-439-sample-data-shows-a-realistic-voluntary-and-involuntary-mix-13-december-2026)                                                                                   | Sample data shows a realistic voluntary and involuntary mix                                                   | Active                                           |
 | [D-440](#d-440-demo-bundle-stays-loadable-before-sign-in-with-a-real-data-build-guard-13-december-2026)                                                                        | Demo bundle stays loadable before sign-in, with a real-data build guard                                       | Active                                           |
+| [D-441](#d-441-audit-layout-mock-ups-approved-arrival-confirm-dropped-cadeta-edit-and-umrn-later-to-mock-up-14-december-2026)                                                  | Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up               | Active                                           |
 
 ---
 
@@ -4068,4 +4069,16 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** the demo holds only synthetic data; the risk is a real-data build shipping sample content.
 - **Boundary:** No change to sign-in or permissions.
 
-The next free number is D-441.
+## D-441. Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up (14 December 2026)
+
+- **Date:** 14 December 2026, 2:04 am AWST (13 December 18:04 UTC) on decision cards in the thread "Build the full audit's fixes", confirmed at 2:49 am AWST ("I approve alll mockups", "Please continue building"). **Decided by:** Josh, after the before/after review page https://claude.ai/artifact/CzfHJahfH1mgtxXcS1PxVZ.
+- **Decision:**
+  1. The seven layout mock-up sets from the 13 December full audit (Home, ward board, list rows, phone, Statistics, forms, other screens) and the no-role screen restyled to match the sign-in page are approved to build.
+  2. Four earlier rulings stand over audit ideas that contradicted them: D-437, D-373, D-270 and D-189.
+  3. (FLOW-5) Recording an arrival from the Transport officer page and the Movements "Check in" drawer no longer asks "Record arrival at the ward?" first; the Undo toast is the safety net. The wristband check line in the drawer, the ward-side identity check and the Alerts arrival step are unchanged.
+  4. (FLOW-15) A booked transport's CAD number and ETA may be edited in place, with each change kept in the record's history. Mock-up first.
+  5. (FLOW-17) A person may be added with the UMRN "to allocate later"; the missing UMRN shows as a gap until it is filled. Mock-up first.
+- **Why:** fewer taps on routine, undoable steps; corrections without re-booking; admission is not held up by a missing record number.
+- **Boundary:** The "0 refused" footer chip keeps showing at zero, as it was deliberately built to (a tested design choice); the audit's tidy item to hide it was not built and can be raised with Josh separately.
+
+The next free number is D-442.

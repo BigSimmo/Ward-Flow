@@ -112,10 +112,10 @@ export function AlertPullPhoneRows({
                     className={`${buttonClass({ variant: "sec", size: "sm" })} ${styles.btn}`}
                     title={`Open ${entry.unitName} bed board`}
                     data-placement-action
-                    aria-label={`Pull on bed board for ${name} at ${entry.unitName}`}
+                    aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
                   >
-                    {/* Third visual review (13 Dec 2026): one label for this step everywhere, as Home and wide Alerts. */}
-                    Pull on bed board
+                    {/* Audit tidy (13 Dec 2026): one label for this step, "Pull the bed" as the rest of the app; the link still opens the bed board. */}
+                    Pull the bed
                   </Link>
                 ) : (
                   <Button

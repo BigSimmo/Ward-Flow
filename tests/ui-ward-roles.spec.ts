@@ -1541,12 +1541,9 @@ test.describe("@mockup Role switcher — the loop", () => {
       await expect(step).not.toHaveAttribute("aria-disabled", "true");
       await clearToasts(page);
       await step.click();
-      // WF-22: arrival cannot be undone, so the officer confirms it first.
+      // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
       if (stage === "arrive")
-        await page
-          .getByRole("alertdialog", { name: "Record arrival at the ward?" })
-          .getByRole("button", { name: "Record arrival", exact: true })
-          .click();
+        await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
       // Audit fix (13 Oct 2026): WF-315 has no Form 4A or fit to travel recorded, so Collected asks
       // for a coded reason before it records. The officer is warned, never blocked.
       if (stage === "collect") {

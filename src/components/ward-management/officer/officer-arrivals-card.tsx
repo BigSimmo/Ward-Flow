@@ -92,8 +92,11 @@ export function renderArrivalsCard(ctx: OfficerArrivalsContext) {
                       <b className={styles.arrivalTime}>{formatInstantWithDay(eta, now)}</b>{" "}
                       <StatusGlyph tone={isLate ? "warning" : booked ? "neutral" : "info"} size={9} />
                       <strong>{destinationLabelFor(movement)}</strong>{" "}
-                      <span>
-                        {officerPatientName(movement)} · {umrnFor(movement)}
+                      {/* Audit tidy (13 Dec 2026): the UMRN keeps its full width at 1280 px; the name
+                          gives way first (`.arrivalPatient` in officer.module.css). */}
+                      <span className={styles.arrivalPatient}>
+                        <span className={styles.arrivalName}>{officerPatientName(movement)}</span>{" "}
+                        <span className={styles.arrivalUmrn}>· {umrnFor(movement)}</span>
                       </span>{" "}
                       <span className={cx(styles.arrivalKind, isLate && styles.warnText)}>
                         {isLate ? "Late" : booked ? "Est." : "Ward ETA"}

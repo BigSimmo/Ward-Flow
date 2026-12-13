@@ -1,6 +1,5 @@
 "use client";
 
-import { UNDO_WINDOW_MINUTES } from "@/components/ward-management/ward-undo";
 import { plural } from "../ward-plural";
 import { confirmLeavingShell } from "../shell/ward-leave-guard";
 
@@ -43,7 +42,6 @@ import {
   TextInput,
   cx,
   durMinutes,
-  requestConfirm,
   tableClasses,
   useIsPhone,
 } from "@/components/wf";
@@ -556,17 +554,9 @@ export function OfficerScreen() {
       `Patient collected for ${officerPatientName(movement)}. In transit.`,
       "Collection",
     );
-  // WF-22 (live test, 4 Nov 2026): arrival is confirmed first; the message after it offers Undo.
+  // FLOW-5 (Josh, 13 Dec 2026): arrival is routine and undoable, so it records straight away and the
+  // message after it offers Undo (the earlier WF-22 confirm is gone).
   const runDelivered = async (movement: Movement) => {
-    const confirmed = await requestConfirm({
-      title: "Record arrival at the ward?",
-      message: `Record that ${officerPatientName(movement)} has arrived at the ward. You can undo it for ${UNDO_WINDOW_MINUTES} minutes after.`,
-      confirmLabel: "Record arrival",
-      cancelLabel: "Not yet",
-      // FLOW-5: routine and undoable, so the normal primary rather than red.
-      confirmTone: "default",
-    });
-    if (!confirmed) return;
     return reportOutcome(
       movement.id,
       () => raise("PATIENT_ARRIVED", { movementId: movement.id }),

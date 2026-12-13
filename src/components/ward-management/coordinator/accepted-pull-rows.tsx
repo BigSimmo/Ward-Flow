@@ -134,10 +134,11 @@ export function AcceptedPullRows({
                   href={holdHref}
                   className={buttonClass({ variant: "sec", size: "sm" })}
                   title={`Open ${entry.unitName} bed board`}
-                  aria-label={`Pull on bed board for ${name} at ${entry.unitName}`}
+                  aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
                   data-placement-action
                 >
-                  Pull on bed board
+                  {/* Audit tidy (13 Dec 2026): one label for the pull step; the link still opens the bed board. */}
+                  Pull the bed
                 </Link>
               ) : (
                 <Button

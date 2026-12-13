@@ -8,13 +8,12 @@
  * with Collected, and Undo. Everything else stays on Transport, one link away.
  *
  * Simplification mock-up (26 Nov 2026): each step goes through the app's own Undo toast
- * (`useUndoableStep`), so the drawer no longer carries its own inline toast and Undo. Arrival keeps
- * its "Record arrival at the ward?" confirm (Josh, 26 Nov 2026).
+ * (`useUndoableStep`), so the drawer no longer carries its own inline toast and Undo. Arrival no
+ * longer asks "Record arrival at the ward?" first: Undo covers it (FLOW-5, Josh, 13 Dec 2026).
  */
-import { UNDO_WINDOW_MINUTES } from "@/components/ward-management/ward-undo";
 import { useState } from "react";
 
-import { Button, DrawerFacts, DrawerFootRow, PanelDrawer, StatusPill, requestConfirm } from "@/components/wf";
+import { Button, DrawerFacts, DrawerFootRow, PanelDrawer, StatusPill } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { TransportExceptionReason, Unit } from "@/components/ward-management/ward-model";
 import { escortValue } from "@/components/ward-management/ward-model-movement-parts";
@@ -149,18 +148,9 @@ export function MovementCheckInDrawer({
               verb: "Record arrival",
               heading: `Record arrival at ${destinationLabel}`,
               blocked: arrivedBlockedReason(movement, unit, who) ?? late.block,
-              // Arrival keeps its confirm (Josh, 26 Nov 2026), then the app's Undo toast.
+              // FLOW-5 (Josh, 13 Dec 2026): arrival is routine, so no second "Record arrival at the ward?"
+              // confirm; the app's Undo toast is the safety net.
               run: async () => {
-                const confirmed = await requestConfirm({
-                  title: "Record arrival at the ward?",
-                  message: `Record that ${name} has arrived at the ward. You can undo it for ${UNDO_WINDOW_MINUTES} minutes after.`,
-                  confirmLabel: "Record arrival",
-                  cancelLabel: "Not yet",
-                  // FLOW-5 (13 Dec 2026 audit): recording an arrival is routine and undoable, so its
-                  // button is the normal primary, not the red of a loss.
-                  confirmTone: "default",
-                });
-                if (!confirmed) return;
                 const happenedAt = late.happenedAt;
                 await runStep(
                   {

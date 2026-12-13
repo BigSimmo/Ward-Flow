@@ -584,11 +584,8 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await expect(arrived).not.toHaveAttribute("aria-disabled", "true");
     await clearToasts(page);
     await arrived.click();
-    // WF-22: arrival cannot be undone, so the officer confirms it first.
-    await page
-      .getByRole("alertdialog", { name: "Record arrival at the ward?" })
-      .getByRole("button", { name: "Record arrival", exact: true })
-      .click();
+    // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
+    await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
     await expectNoReloadSince(page, "the officer's transport steps");
 
     // --- Step 7: the patient is admitted on the ward. `PATIENT_ARRIVED` closes the movement's

@@ -86,9 +86,10 @@ export function AcceptedPullPhoneRow({
               title={holdTitle}
               data-placement-action
               // Label in name (WCAG 2.5.3): the spoken name starts with the visible words.
-              aria-label={holdTitle ? `Pull on bed board for ${name}` : openLabel}
+              aria-label={holdTitle ? `Pull the bed for ${name}` : openLabel}
             >
-              Pull on bed board
+              {/* Audit tidy (13 Dec 2026): one label for the pull step; the link still opens the bed board. */}
+              Pull the bed
             </Link>
           ) : (
             <Button

@@ -389,12 +389,9 @@ test("Inpatient transfer: a stay on one ward is referred, accepted and held at a
     await expect(button).not.toHaveAttribute("aria-disabled", "true");
     await clearToasts(page);
     await button.click();
-    // WF-22: arrival cannot be undone, so the officer confirms it first.
+    // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
     if (stage === "arrive")
-      await page
-        .getByRole("alertdialog", { name: "Record arrival at the ward?" })
-        .getByRole("button", { name: "Record arrival", exact: true })
-        .click();
+      await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
     // Collected warns and asks for a recorded reason when Form 4A or fit to travel is missing.
     if (stage === "collect") {
       const check = page.getByTestId("ward-officer-collect-check");
