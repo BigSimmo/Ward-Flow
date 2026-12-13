@@ -1,0 +1,177 @@
+/* D-442 (SPEED-2): the app's own frame while a held first load waits to know the desk. Static
+   shapes only: no figures, counts, badges or desk-specific labels, so nothing here can show a
+   number before the desk is known (D-137). Tokens only. */
+.railBrand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3.75rem;
+  margin: 0 -0.75rem;
+  padding: 0 0.75rem 0 1rem;
+  border-bottom: 1px solid var(--wf-line-2);
+  box-sizing: border-box;
+  color: var(--wf-ink-1);
+  font: 700 var(--wf-fs-15, 0.9375rem) / 1.2 var(--wf-font);
+}
+
+.railChip {
+  padding: 2px 6px;
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-tag, var(--wf-r-pill));
+  color: var(--wf-ink-3);
+  font: 600 var(--wf-fs-12) / 1 var(--wf-font);
+}
+
+.railList {
+  display: grid;
+  gap: var(--wf-s-3);
+  margin: 0;
+  padding: var(--wf-s-4) var(--wf-s-2);
+  list-style: none;
+}
+
+.railRow {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-3);
+}
+
+.icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 4px;
+  background: var(--wf-track);
+}
+
+.bar {
+  display: block;
+  block-size: 12px;
+  border-radius: 4px;
+  background: var(--wf-track);
+}
+
+.railRow .bar {
+  inline-size: 55%;
+}
+
+.railRow:nth-child(2n) .bar {
+  inline-size: 40%;
+}
+
+.railRow:nth-child(3n) .bar {
+  inline-size: 65%;
+}
+
+[data-rail="closed"] .railBrand span:not(:first-child),
+[data-rail="closed"] .railRow .bar {
+  display: none;
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-3);
+  block-size: 3.75rem;
+  box-sizing: border-box;
+  padding: 0 16px 0 18px;
+  border-bottom: 1px solid var(--wf-line-2);
+  background: var(--wf-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9);
+  backdrop-filter: blur(24px) saturate(1.9);
+}
+
+.topTitle {
+  color: var(--wf-ink-1);
+  font: 700 var(--wf-fs-16, 1rem) / 1.2 var(--wf-font);
+}
+
+.chip {
+  inline-size: 6.5rem;
+  block-size: 30px;
+  border-radius: var(--wf-r-pill);
+  background: var(--wf-track);
+}
+
+.search {
+  flex: 1;
+  max-inline-size: 28rem;
+  block-size: 36px;
+  border-radius: var(--wf-r-ctl);
+  background: var(--wf-track);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.round {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--wf-r-pill);
+  background: var(--wf-track);
+}
+
+.menu {
+  display: none;
+  inline-size: 24px;
+  block-size: 16px;
+  border-radius: 4px;
+  background: var(--wf-track);
+}
+
+.dock {
+  display: none;
+}
+
+@media (max-width: 46.4375rem) {
+  .top {
+    block-size: 3.5rem;
+    padding: 0 var(--wf-s-3);
+  }
+
+  .menu {
+    display: block;
+  }
+
+  .search,
+  .chip {
+    display: none;
+  }
+
+  .dock {
+    position: fixed;
+    inset-inline: var(--wf-s-3);
+    inset-block-end: max(10px, env(safe-area-inset-bottom, 0px));
+    z-index: 25;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    justify-items: center;
+    block-size: 64px;
+    max-inline-size: 30rem;
+    margin-inline: auto;
+    border: 0.5px solid color-mix(in srgb, var(--wf-ink-1) 12%, transparent);
+    border-radius: 32px;
+    background: color-mix(in srgb, var(--wf-surface) 70%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.9);
+    backdrop-filter: blur(24px) saturate(1.9);
+  }
+
+  .tab {
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 6px;
+    background: var(--wf-track);
+  }
+
+  .plus {
+    inline-size: 50px;
+    block-size: 50px;
+    border-radius: var(--wf-r-pill);
+    background: var(--wf-accent-tint);
+  }
+}
