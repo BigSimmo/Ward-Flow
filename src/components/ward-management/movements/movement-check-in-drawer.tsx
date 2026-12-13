@@ -133,7 +133,7 @@ export function MovementCheckInDrawer({
         }
       : leg === "En route"
         ? {
-            verb: "Mark collected",
+            verb: "Record collected",
             heading: "Record the patient collected",
             blocked: collectedBlockedReason(movement, who, identityTicked),
             run: () => {
@@ -214,7 +214,7 @@ export function MovementCheckInDrawer({
       <PanelDrawer
         open
         onClose={onClose}
-        eyebrow="Check in · transport"
+        eyebrow="Record transport step"
         title={name}
         tag={
           legLabel ? (

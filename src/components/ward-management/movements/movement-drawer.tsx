@@ -992,7 +992,10 @@ function MovementPhoneSheet({
       secondary={{ label: "Patient page", onAction: () => router.push(recordHref) }}
       primary={
         checksIn
-          ? { label: "Check in", onAction: () => onCheckIn?.(movement.id) }
+          ? {
+              label: leg === "Accepted" ? "Mark en route" : leg === "En route" ? "Record collected" : "Record arrival",
+              onAction: () => onCheckIn?.(movement.id),
+            }
           : step && target
             ? {
                 label: step.label,

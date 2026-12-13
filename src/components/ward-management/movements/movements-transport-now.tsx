@@ -54,7 +54,7 @@ function nextStepWord(state: MovementLegState): string | undefined {
   // Codex review on #1363: the steps run accepted, en route, collected, arrived, and the record
   // refuses collection before en route and arrival before collection.
   if (state === "Accepted") return "Mark en route";
-  if (state === "En route") return "Mark collected";
+  if (state === "En route") return "Record collected";
   if (state === "Collected") return "Record arrival";
   return undefined;
 }
@@ -211,13 +211,13 @@ export function TransportFeed({
                       type="button"
                       className={cx(buttonClass({ variant: "sec", size: "sm" }), tr.checkIn)}
                       aria-haspopup="dialog"
-                      aria-label={`Check in ${person.formalName}, next: ${next}`}
+                      aria-label={`${next}, ${person.formalName}`}
                       onClick={() => {
                         onPicked?.();
                         onCheckIn(leg.movement.id);
                       }}
                     >
-                      Check in
+                      {next}
                       <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
                     </button>
                   ) : (
