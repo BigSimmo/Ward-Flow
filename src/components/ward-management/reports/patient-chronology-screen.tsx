@@ -440,7 +440,11 @@ export function PatientChronologyScreen({ initialPatientId }: { initialPatientId
         <CardHead id={`${baseId}-open`} icon={ListOrdered} title="Open a chronology" />
         <div className={start.openBlock}>
           <IconTile icon={Search} className={start.openTile} />
-          <p className={start.openLine}>Search by name or UMRN to open one person&rsquo;s record, in time order.</p>
+          {/* V3-50 (13 Dec 2026 audit): the search box and How it reads already say how; the card
+              says what it will hold, and lists who was opened this session once there is anyone. */}
+          {openedThisSession.length === 0 ? (
+            <p className={start.openLine}>No chronology opened yet this session.</p>
+          ) : null}
           <p className={start.openCount} data-testid="ward-chronology-start-count">
             {people.length} {people.length === 1 ? "patient has records" : "patients have records"} on the board
           </p>

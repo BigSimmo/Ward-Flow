@@ -408,9 +408,10 @@ function EverythingTodayList({ model }: { model: TodaysReviewModel }) {
   return (
     <>
       {/* V3-54 (13 Dec 2026 audit): the list's filter is a chip row, so it never reads as a second
-          tab bar under the page's own tabs. One chip is on at a time; All is the default. */}
+          tab bar under the page's own tabs. One chip is on at a time; All is the default. V2-21: a filter with nothing in it today
+          is left out (All and the chosen one always stay). */}
       <ChipGroup label="Show" className={styles.filterRow}>
-        {FILTERS.map((item) => (
+        {FILTERS.filter((item) => item.id === "all" || item.id === filter || review.counts[item.id] > 0).map((item) => (
           <FilterChip
             key={item.id}
             pressed={filter === item.id}

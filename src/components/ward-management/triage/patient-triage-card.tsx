@@ -9,7 +9,7 @@
 import { ClipboardList } from "lucide-react";
 import Link from "next/link";
 
-import { Icon, buttonClass } from "@/components/wf";
+import { Icon, InfoTip, buttonClass } from "@/components/wf";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { calendarDateOf, perthCalendarDay, perthClockTime } from "@/components/ward-management/ward-clock";
 import { MONTH_SHORT } from "@/components/ward-management/ward-month-names";
@@ -86,7 +86,11 @@ export function PatientTriageCard({ patientId }: { patientId: string | undefined
             </ul>
           </>
         ) : (
-          <p className={styles.quiet}>No triage on record. Triage opens a blank form, with nothing pre-selected.</p>
+          // V3-22 (13 Dec 2026 audit): the short fact on the card; how the form opens is in the ⓘ.
+          <p className={styles.quiet}>
+            No triage yet{" "}
+            <InfoTip about="the triage form">Triage opens a blank form, with nothing pre-selected.</InfoTip>
+          </p>
         )}
       </div>
       {canTriage ? (

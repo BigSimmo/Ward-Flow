@@ -13,7 +13,7 @@ import { perthWeekdayTime } from "@/components/ward-management/ward-clock";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import phone from "../community-team-phone.module.css";
 import type { CommunityTeamSection } from "../community-screen-hero";
-import { DEMO_FIGURES, SENT, TODAY, staffName } from "./midland-demo";
+import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE, SENT, TODAY, staffName } from "./midland-demo";
 import { useMidlandDay, useMidlandDemo } from "./use-midland-demo";
 import { ReferralPage, useAnswer } from "./team-referrals";
 import { openReferrals, useMidlandDecisions } from "./midland-decisions";
@@ -112,7 +112,7 @@ function HomeSection({
     {
       id: "fu",
       what: "7-day follow-up due today",
-      n: "Thornbury, Cleo",
+      n: MIDLAND_SAMPLE_PEOPLE.thornbury,
       u: "UM200288",
       meta: "left RGH Adult Secure · Byrne, Tom",
       when: "Day 7",
@@ -125,7 +125,7 @@ function HomeSection({
           {
             id: "ref",
             what: "Referral past its answer time",
-            n: "Sallowfield, June",
+            n: MIDLAND_SAMPLE_PEOPLE.sallowfield,
             u: "UM200322",
             meta: "from GP · psychiatrist review",
             when: "3d 1h",
@@ -137,7 +137,7 @@ function HomeSection({
     {
       id: "book",
       what: "Leaving hospital, no follow-up booked",
-      n: "Greymantle, Ottoline",
+      n: MIDLAND_SAMPLE_PEOPLE.greymantle,
       u: "UM100095",
       meta: "Moodjar · Mallard, Jodie",
       when: day("Wed 4 Nov"),
@@ -149,7 +149,7 @@ function HomeSection({
     {
       id: "alloc",
       what: "Waiting for a case manager",
-      n: "Elmsworth, Kai",
+      n: MIDLAND_SAMPLE_PEOPLE.elmsworth,
       u: "UM200152",
       meta: day("+4 more · accepted Thu 29 Oct"),
       when: "4d",
@@ -158,7 +158,7 @@ function HomeSection({
     {
       id: "cto",
       what: "CTO review due",
-      n: "Jessop, Rowan",
+      n: MIDLAND_SAMPLE_PEOPLE.jessop,
       u: "UM200204",
       meta: day("+2 more · Doyle, Marcus · ends 9 Nov"),
       when: day("Wed 4 Nov"),
@@ -167,7 +167,7 @@ function HomeSection({
     {
       id: "seen",
       what: "Not seen in 4 weeks",
-      n: "Dunmore, Felicity",
+      n: MIDLAND_SAMPLE_PEOPLE.dunmore,
       u: "UM200140",
       meta: "+1 more · Mallard, Jodie",
       when: "31d",
@@ -176,7 +176,7 @@ function HomeSection({
     {
       id: "nocm",
       what: "Admitted with no case manager",
-      n: "Emberfall, Cassia",
+      n: MIDLAND_SAMPLE_PEOPLE.emberfall,
       u: "UM100093",
       meta: "SJGM Adult Open · discharge date passed",
       when: "20d",

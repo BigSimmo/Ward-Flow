@@ -18,7 +18,7 @@ import { moveBetweenWardTabs } from "@/components/ward-management/ward/ward-scre
 import ward from "@/components/ward-management/ward/ward.module.css";
 import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
 import { communityRosterCounts } from "./community-screen-panels";
-import { DEMO_FIGURES } from "./team-2026/midland-demo";
+import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE } from "./team-2026/midland-demo";
 import { useMidlandDay } from "./team-2026/use-midland-demo";
 import { nextHomeWhen, type ActiveTabType } from "./community-screen-helpers";
 import v6 from "./community-team-v6.module.css";
@@ -246,7 +246,7 @@ function MidlandGlance({ go }: { go: (section: CommunityTeamSection) => void }) 
         <Icon icon={Clock} size={14} />
         <span>Oldest referral</span>
         <b className={v6.glanceMono}>{DEMO_FIGURES.oldestReferral}</b>
-        <b>Sallowfield, June</b>
+        <b>{MIDLAND_SAMPLE_PEOPLE.sallowfield}</b>
         <span>from GP</span>
         <Icon icon={ChevronRight} size={14} />
       </button>
@@ -254,7 +254,7 @@ function MidlandGlance({ go }: { go: (section: CommunityTeamSection) => void }) 
         <Icon icon={House} size={14} />
         <span>Next home</span>
         <b className={v6.glanceMono}>{day("Wed 4 Nov")}</b>
-        <b>Greymantle, Ottoline</b>
+        <b>{MIDLAND_SAMPLE_PEOPLE.greymantle}</b>
         <span>Moodjar</span>
         <Icon icon={ChevronRight} size={14} />
       </button>

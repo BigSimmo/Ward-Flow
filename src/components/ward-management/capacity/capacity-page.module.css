@@ -3128,6 +3128,19 @@ button.helpLink {
 .winWord[data-wf-window] {
   color: var(--wf-hero-ink-3);
 }
+/* D-436 item 6: the hero's one filled button sits in the chip row, so it takes the chips' height and
+   pill shape (36px, 40px on a phone like the chips). */
+.heroFindBed.heroFindBed {
+  min-height: 36px;
+  height: 36px;
+  border-radius: var(--wf-r-pill);
+}
+@media (max-width: 46.4375rem) {
+  .heroFindBed.heroFindBed {
+    min-height: 40px;
+    height: 40px;
+  }
+}
 /* One on-hero action: the sheet in one tap, the TV view and agenda under its caret. */
 .splitChip {
   display: inline-flex;

@@ -333,7 +333,7 @@ const AROUND: readonly Around[] = [
         title: "Filter and switch view",
         body: "Age, Bed and Gender narrow the map; Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
       }),
-      step(id("capacity-map-find-bed"), {
+      step(id("capacity-hero-find-bed"), {
         device: "desk",
         title: "Find a bed",
         body: "Opens the bed finder to see which wards have a bed ready of the kind needed. A person always chooses.",
@@ -1042,10 +1042,10 @@ const AROUND: readonly Around[] = [
         title: "Show open alerts",
         body: "Act now, Waiting, Notices or Yours. All shows every one again.",
       }),
-      step(named("Group by", '[role="radiogroup"]'), {
+      step(named("More alert tools", "button"), {
         device: "desk",
         title: "Group by",
-        body: "Urgency lists act now first. Owner groups the alerts by who has them.",
+        body: "More holds Group by: Urgency lists act now first. Owner groups the alerts by who has them.",
       }),
       step(id("ward-alerts-open"), { title: "Open an alert", body: "Each alert opens the record it is about." }),
       // With no forecast line today the group is not drawn, so the open alerts list it joins stands in.

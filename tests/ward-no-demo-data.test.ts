@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
-import loadNextConfig, { LIVE_BUILD_DEMO_DATA } from "../next.config";
+import loadNextConfig, { LIVE_BUILD_DEMO_DATA, LIVE_BUILD_MOCKUP_VIEWER } from "../next.config";
 import * as standIn from "@/components/ward-management/live-build/ward-no-demo-data";
 import * as AdmissionsSeed from "@/components/ward-management/ward-admissions-seed";
 import * as CommunityDemoCohort from "@/components/ward-management/community/community-demo-cohort";
@@ -189,6 +189,10 @@ describe("a live shared build carries no demo records", () => {
     expectTypeOf(standIn.staffEmail).toEqualTypeOf(StaffNamesSeed.staffEmail);
     expectTypeOf(standIn.staffName).toEqualTypeOf(MidlandDemo.staffName);
     expectTypeOf(standIn.MIDLAND_DEMO_TEAM).toEqualTypeOf(MidlandDemo.MIDLAND_DEMO_TEAM);
+    expectTypeOf(standIn.MIDLAND_SAMPLE_PEOPLE).toEqualTypeOf(MidlandDemo.MIDLAND_SAMPLE_PEOPLE);
+    expect(Object.keys(standIn.MIDLAND_SAMPLE_PEOPLE).sort()).toEqual(
+      Object.keys(MidlandDemo.MIDLAND_SAMPLE_PEOPLE).sort(),
+    );
     expect(Object.keys(standIn.DEMO_FIGURES).sort()).toEqual(Object.keys(MidlandDemo.DEMO_FIGURES).sort());
   });
 
@@ -232,7 +236,10 @@ describe("a live shared build carries no demo records", () => {
       }
     };
     expect(plugins(false)).toEqual([]);
-    const [replacement] = plugins(true);
+    const [replacement, viewer] = plugins(true);
+    // D-440 (SEC-1): the mock-up viewer, whose notes name sample people, is swapped too.
+    expect(viewer.pattern).toBe(LIVE_BUILD_MOCKUP_VIEWER);
+    expect(viewer.replacement).toBe(path.join(root, "app/mockups/ward-flow-redesign/_preview/mockup-viewer-live.tsx"));
     expect(replacement.pattern).toBe(LIVE_BUILD_DEMO_DATA);
     expect(replacement.replacement).toBe(path.join(root, "components/ward-management/live-build/ward-no-demo-data.ts"));
     expect(replacement.pattern.test("@/components/ward-management/ward-demo-network")).toBe(true);

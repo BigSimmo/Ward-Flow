@@ -1073,6 +1073,8 @@ function AgendaRow({
             variant="ghost"
             ref={toggle}
             className={styles.addAction}
+            // V1-31 (13 Dec 2026 audit): quiet grey on every row; blue only where an action is open.
+            data-has-action={openActions.length > 0 ? "true" : undefined}
             aria-expanded={adding}
             aria-controls={formId}
             icon={Plus}

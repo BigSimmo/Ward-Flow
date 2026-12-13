@@ -84,8 +84,9 @@ describe("Alerts redesign safety rules", () => {
 
   it("lists act now first inside each owner in the Owner view", () => {
     renderScreen();
-    const arrange = screen.getByRole("radiogroup", { name: "Group by" });
-    fireEvent.click(within(arrange).getByRole("radio", { name: /Owner/u }));
+    // V1-23: Group by sits in the More menu.
+    fireEvent.click(screen.getByRole("button", { name: "More alert tools" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Owner/u }));
     // Each owner's own section: one holding rows and no further section. The page's Alerts section
     // holds every owner in turn, and since D-221 more than one owner has act-now rows, so "act now
     // first" is checked owner by owner, as the rule says.

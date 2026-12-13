@@ -45,6 +45,12 @@ function wardRelease(): string {
 export const LIVE_BUILD_DEMO_DATA =
   /(?:^@\/|[\\/]src[\\/])components[\\/]ward-management[\\/](?:ward-movements|ward-patients-seed|ward-admissions-seed|ward-rulings-demo|ward-demo-planned-moves|ward-demo-example-lists|ward-governance-seed|ward-demo-network|community[\\/]community-demo-cohort|ward-referral-dossier-seed|patients[\\/]patient-record-extras|ward-referral-intake-seed|ward-loop-checks-demo|ward-staff-names-seed|ward-demo-waitlist|community[\\/]team-2026[\\/]midland-demo|coordinator[\\/]since-last-look-seed|ward-demo-stage-times|ward-seed-clock)(?:\.tsx?)?$/;
 
+/**
+ * D-440 (SEC-1): the redesign mock-up viewer a live shared build also swaps, for a stub that 404s. Its
+ * build and review notes name sample people (tests/ward-real-data-build-sample-names.test.ts).
+ */
+export const LIVE_BUILD_MOCKUP_VIEWER = /[\\/]mockups[\\/]ward-flow-redesign[\\/]_preview[\\/]mockup-viewer(?:\.tsx)?$/;
+
 const nextConfig: NextConfig = {
   distDir: requestedDistDir || ".next",
   // WARD_GATE_BUILD=1 (Ward Flow fold gate and CI browser jobs only): skip the build's own type
@@ -129,6 +135,10 @@ const nextConfig: NextConfig = {
         new webpack.NormalModuleReplacementPlugin(
           LIVE_BUILD_DEMO_DATA,
           path.join(projectRoot, "src/components/ward-management/live-build/ward-no-demo-data.ts"),
+        ),
+        new webpack.NormalModuleReplacementPlugin(
+          LIVE_BUILD_MOCKUP_VIEWER,
+          path.join(projectRoot, "src/app/mockups/ward-flow-redesign/_preview/mockup-viewer-live.tsx"),
         ),
       );
     // A production build never serves the redesign mock-ups (their layout 404s there), yet their

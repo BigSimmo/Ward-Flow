@@ -77,6 +77,15 @@
   white-space: nowrap;
 }
 
+/* V2-2: the "Show only" filters, a named group after Sort, set apart from it by the gap. */
+.filterGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2);
+  margin-left: var(--wf-s-3);
+}
+
 /* Audit three #15: the view switch closes the list head's row, at its right end. */
 .viewSwitch {
   margin-left: auto;

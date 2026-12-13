@@ -185,8 +185,8 @@ export function acceptedNotPulledNote(count: number): string {
   return `${acceptedNotPulledLead(count).slice(0, -1)}; pull the bed from Home.`;
 }
 
-/** The first half of that line, for a screen that links the second half to Home. */
-export function acceptedNotPulledLead(count: number): string {
+/** The first half of that line. */
+function acceptedNotPulledLead(count: number): string {
   return `Includes ${count} accepted, bed not pulled.`;
 }
 

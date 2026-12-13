@@ -156,6 +156,9 @@ export function MovementCheckInDrawer({
                   message: `Record that ${name} has arrived at the ward. You can undo it for ${UNDO_WINDOW_MINUTES} minutes after.`,
                   confirmLabel: "Record arrival",
                   cancelLabel: "Not yet",
+                  // FLOW-5 (13 Dec 2026 audit): recording an arrival is routine and undoable, so its
+                  // button is the normal primary, not the red of a loss.
+                  confirmTone: "default",
                 });
                 if (!confirmed) return;
                 const happenedAt = late.happenedAt;

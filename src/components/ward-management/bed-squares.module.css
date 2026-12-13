@@ -45,6 +45,9 @@ html .fixed .strip {
 }
 .n[data-zero="true"] {
   color: var(--wf-ink-3);
+  /* V5-33 (13 Dec 2026 audit): a ward with no bed ready reads quieter, so the green free beds stand
+     out; the ward stays listed and referable. */
+  font-weight: 500;
 }
 .of {
   font-size: var(--wf-fs-13);

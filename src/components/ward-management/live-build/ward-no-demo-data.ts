@@ -34,6 +34,7 @@ import type {
   DemoClient as MidlandDemoClient,
   DemoReferral as MidlandDemoReferral,
   DemoStaff as MidlandDemoStaff,
+  MidlandSamplePerson,
   ReferralExtra as MidlandReferralExtra,
 } from "@/components/ward-management/community/team-2026/midland-demo";
 
@@ -385,4 +386,23 @@ export const DEMO_FIGURES = {
   clinicians: 0,
   actNow: 0,
 } as const;
+/** D-440 (SEC-1): the Midland screens' sample people, blank in a live build. */
+export const MIDLAND_SAMPLE_PEOPLE: Readonly<Record<MidlandSamplePerson, string>> = {
+  calderbrook: "",
+  rendlesham: "",
+  yarrowdale: "",
+  brackwater: "",
+  pembury: "",
+  marrowby: "",
+  castleburn: "",
+  foxglenn: "",
+  driftwood: "",
+  thornbury: "",
+  sallowfield: "",
+  greymantle: "",
+  elmsworth: "",
+  jessop: "",
+  dunmore: "",
+  emberfall: "",
+};
 export const MIDLAND_DEMO_TEAM = /(?!)/;

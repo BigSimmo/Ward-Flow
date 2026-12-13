@@ -6,16 +6,21 @@
   min-width: 0;
 }
 
+/* V4-32: Ward incidents, then the rooms, each full width; the rooms list is two columns on a wide screen. */
 .pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--wf-s-4);
 }
 
-@media (max-width: 1099px) {
-  .pair {
-    grid-template-columns: minmax(0, 1fr);
+@media (min-width: 1100px) {
+  [data-testid="seclusion-rooms"] .rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  [data-testid="seclusion-rooms"] .rows > .row:nth-child(even) {
+    border-left: 1px solid var(--wf-line);
   }
 }
 

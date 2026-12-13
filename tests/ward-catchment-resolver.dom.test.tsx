@@ -440,4 +440,13 @@ describe("Suburb lookup card (the Tools sheet's Suburb lookup, D-91)", () => {
     expect(field().value).toBe("");
     expect(screen.getByText("Type a suburb or a 4-digit postcode.")).toBeDefined();
   });
+
+  it("points up to the page's own field when the page owns the query (V2-36)", () => {
+    render(<SuburbLookupCard query="" onQueryChange={() => {}} />);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.queryByText("Type a suburb or a 4-digit postcode.")).toBeNull();
+    expect(
+      screen.getByText("The team that covers a suburb shows here once you type in the search above."),
+    ).toBeDefined();
+  });
 });
