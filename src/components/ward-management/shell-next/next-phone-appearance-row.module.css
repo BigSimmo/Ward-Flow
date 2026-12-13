@@ -1,0 +1,56 @@
+/*
+ * The phone Menu's Appearance row (FLOW-22, D-436): the desktop rail's Appearance choice, one tap
+ * from Menu instead of four. Same icon and label rhythm as a Menu row, with the four themes as a
+ * row of radio pills under it.
+ */
+.wrap {
+  display: grid;
+  gap: var(--wf-s-2);
+  padding: var(--wf-s-2) 12px var(--wf-s-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-14);
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--wf-ink-2);
+}
+
+.pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wf-s-2);
+}
+
+.pill {
+  min-height: var(--spacing-tap, 3rem);
+  padding: 0 var(--wf-s-3);
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-pill);
+  background: transparent;
+  color: var(--wf-ink-1);
+  font: inherit;
+  font-size: var(--wf-fs-14);
+  cursor: pointer;
+}
+
+.pill[aria-checked="true"] {
+  border-color: var(--wf-accent);
+  background: var(--wf-hover);
+  font-weight: 600;
+}
+
+.pill:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
