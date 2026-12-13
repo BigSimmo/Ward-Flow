@@ -2085,14 +2085,10 @@ button.check[aria-pressed="true"] {
   white-space: normal;
 }
 
-/* Gate r10 (1b upgrade 3): on desktop the time sits left of the row's one button, on one line, so
-   each row is back to about 54px and more Act now rows fit above the fold. */
-@media (min-width: 46.5rem) {
-  .queueRow .queueEnd {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--wf-s-3);
-  }
+/* V1-24 (13 Dec 2026 audit): the kit row end (`RowEnd`) on one line, time then Seen then the one
+   button in fixed columns. Alerts' longest button ("Release pulled bed") sets a 9rem action column. */
+.queueRow .queueEnd {
+  --wf-list-action: 9rem;
 }
 
 /* Psychology audit P22 (D-373): an act-now row not yet past its limit takes the plain surface; the tint

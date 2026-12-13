@@ -5,7 +5,18 @@ import { useContext, useEffect, useMemo, useRef, useState, type RefObject } from
 import { SharedAccessContext } from "../shell/ward-shared-access-context";
 import { ActivityOwnCommand } from "./activity-own-command";
 
-import { Button, ChipGroup, Drawer, FilterChip, StatusGlyph, TabPanel, Tabs } from "@/components/wf";
+import {
+  Button,
+  ChipGroup,
+  Drawer,
+  FilterChip,
+  ShowMoreRow,
+  StatusGlyph,
+  TabPanel,
+  Tabs,
+  foldHidden,
+  foldLimit,
+} from "@/components/wf";
 import {
   ACTIVITY_CATEGORY_CHIPS,
   ACTIVITY_GLYPH,
@@ -433,20 +444,58 @@ function ChangesBody({ review, now, links }: { review: Review; now: Instant; lin
           const lines = review.shown.filter((line) => line.group === group.id);
           if (lines.length === 0) return null;
           return (
-            <section key={group.id} className={styles.changeGroup} aria-labelledby={`home-change-${group.id}`}>
-              <h3 id={`home-change-${group.id}`}>
-                {group.label} <span className={styles.groupCount}>{lines.length}</span>
-              </h3>
-              <ul className={styles.plainList}>
-                {lines.map((line) => (
-                  <ChangeRow key={line.id} line={line} now={now} links={links} />
-                ))}
-              </ul>
-            </section>
+            <ChangeGroupSection
+              key={group.id}
+              id={group.id}
+              label={group.label}
+              lines={lines}
+              now={now}
+              links={links}
+            />
           );
         })
       )}
     </>
+  );
+}
+
+/** V1-21 (13 Dec 2026 audit): the rows a Changes section shows before its "Show all N". */
+const CHANGE_GROUP_FIRST = 5;
+
+/**
+ * One Changes section: its header and full count, the first five rows, then the kit's "Show all N",
+ * so escalations, referrals and ED movements all show on the first screen of the drawer.
+ */
+function ChangeGroupSection({
+  id,
+  label,
+  lines,
+  now,
+  links,
+}: {
+  id: string;
+  label: string;
+  lines: readonly ChangeLine[];
+  now: Instant;
+  links: Links;
+}) {
+  const [open, setOpen] = useState(false);
+  const listId = `home-change-list-${id}`;
+  const shown = open ? lines : lines.slice(0, foldLimit(lines.length, CHANGE_GROUP_FIRST));
+  return (
+    <section className={styles.changeGroup} aria-labelledby={`home-change-${id}`}>
+      <h3 id={`home-change-${id}`}>
+        {label} <span className={styles.groupCount}>{lines.length}</span>
+      </h3>
+      <ul className={styles.plainList} id={listId}>
+        {shown.map((line) => (
+          <ChangeRow key={line.id} line={line} now={now} links={links} />
+        ))}
+      </ul>
+      {foldHidden(lines.length, CHANGE_GROUP_FIRST) > 0 ? (
+        <ShowMoreRow expanded={open} controls={listId} total={lines.length} onClick={() => setOpen((was) => !was)} />
+      ) : null}
+    </section>
   );
 }
 

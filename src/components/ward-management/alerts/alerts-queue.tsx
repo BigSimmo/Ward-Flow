@@ -11,6 +11,7 @@ import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flo
 import type { InboxSnoozeEntry } from "@/components/ward-management/ward-inbox-snooze";
 import { snoozedLine } from "@/components/ward-management/inbox-snooze-control";
 import { Badge, Button, Count, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
+import { RowEnd } from "@/components/wf/list-row";
 
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import {
@@ -253,16 +254,17 @@ export function AlertRow({
           </span>
         ) : null}
       </span>
-      {/* Gate r10 (1b upgrade 3): the time sits left of the button on one line, as in r9. */}
-      <span className={`${homeStyles.hrowEnd} ${styles.queueEnd}`}>
-        <span className={homeStyles.hrowAge}>
-          {age === undefined ? null : <span className={homeStyles.mono}>{age}</span>}
-          <span>{ageNoteFor(entry, age, now, dayZero)}</span>
-        </span>
-        <span className={homeStyles.hrowAction}>
-          {/* P39: a quiet tick marks the alert seen in one tap (it was Acknowledge inside More). It goes
-              once the alert is seen or snoozed, so a handled row has one control less. */}
-          {handlers.onSeen && !entry.seen && !entry.snooze ? (
+      {/* V1-24 (13 Dec 2026 audit): the kit's one row end. Time, the Seen tick (its column is always
+          kept, so a seen row's time does not shift) and the one action sit in fixed columns. */}
+      <RowEnd
+        className={styles.queueEnd}
+        time={age === undefined ? undefined : <span className={homeStyles.mono}>{age}</span>}
+        timeNote={ageNoteFor(entry, age, now, dayZero)}
+        chevron={false}
+        status={
+          /* P39: a quiet tick marks the alert seen in one tap (it was Acknowledge inside More). It goes
+             once the alert is seen or snoozed, so a handled row has one control less. */
+          handlers.onSeen && !entry.seen && !entry.snooze ? (
             <Button
               size="sm"
               variant="ghost"
@@ -274,10 +276,10 @@ export function AlertRow({
             >
               Seen
             </Button>
-          ) : null}
-          <RowAction entry={entry} handlers={handlers} />
-        </span>
-      </span>
+          ) : null
+        }
+        action={<RowAction entry={entry} handlers={handlers} />}
+      />
     </li>
   );
 }

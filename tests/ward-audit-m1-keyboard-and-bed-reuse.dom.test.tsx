@@ -244,23 +244,21 @@ describe("Discharges board: a live re-sort while a row has keyboard focus (M1a)"
     expect(selected()).toEqual([id]);
   });
 
-  it("Enter on a row's own Confirm date confirms the right release after a re-sort", () => {
+  it("Enter on a row's own Set new date opens the right release after a re-sort", () => {
     const { update } = renderLive(<DischargeBoard />);
     const id = rows()[1]!;
-    const action = within(rowOf(id)).getByRole("button", { name: "Confirm date" });
+    const action = within(rowOf(id)).getByRole("button", { name: "Set new date" });
 
     const focused = enterThrough(action, () => {
       update(resort);
       expect(rows()[0]).toBe(INSERTED);
     });
 
-    // Item 10 (1 Dec 2026): Confirm date confirms; it is the pressed row's person, not the one now in its place.
-    expect(focused).toBeDefined();
-    const confirmedRow = document.querySelector(`tr[data-release-id="${id}"]`);
-    // The confirmed release leaves the Expected group (or keeps its row with no Confirm date).
-    if (confirmedRow)
-      expect(within(confirmedRow as HTMLElement).queryByRole("button", { name: "Confirm date" })).toBeNull();
-    expect(within(rowOf(INSERTED)).queryByRole("button", { name: "Confirm date" })).not.toBeNull();
+    // FLOW-19 (13 Dec 2026 audit): a row past its date offers Set new date, which opens the date
+    // control for the pressed row's person, not the one now in its place.
+    expect(focused.closest("tr")).toHaveAttribute("data-release-id", id);
+    expect(selected()).toEqual([id]);
+    expect(within(rowOf(INSERTED)).queryByRole("button", { name: "Set new date" })).not.toBeNull();
   });
 });
 

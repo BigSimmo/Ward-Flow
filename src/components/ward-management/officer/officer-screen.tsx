@@ -1249,7 +1249,11 @@ export function OfficerScreen() {
                                 ) : (
                                   // Redesign: from first, then the ward, as the job is driven. The route
                                   // wraps rather than ending in "…" when the job panel narrows the table.
-                                  <span className={cx(styles.jobRoute, styles.routeWraps)}>
+                                  // V5-36 (13 Dec 2026 audit): one line on desktop, cut with "…", the whole route in the tooltip.
+                                  <span
+                                    className={cx(styles.jobRoute, styles.routeWraps)}
+                                    title={`${originShortFor(movement)} to ${destinationLabelFor(movement)}`}
+                                  >
                                     <span className={styles.jobRouteFrom}>{originShortFor(movement)}</span>
                                     <span aria-hidden="true"> → </span>
                                     <SrOnly> to </SrOnly>
@@ -1300,7 +1304,11 @@ export function OfficerScreen() {
                                     </span>
                                   </span>
                                 ) : (
-                                  <span className={styles.etaNote}>No ETA</span>
+                                  // V5-36: an empty ETA is a quiet dash, so "No ETA" does not repeat down the column.
+                                  <span className={styles.etaNote}>
+                                    <span aria-hidden="true">–</span>
+                                    <SrOnly>No ETA</SrOnly>
+                                  </span>
                                 )}
                               </td>
                               <td className={tableClasses.num}>

@@ -1353,11 +1353,12 @@
    * meter and the next-step action stay in the record pop-up the row opens. */
   .grid.row.row {
     grid-template-columns: auto minmax(0, 1fr) auto;
+    /* V2-50 (13 Dec 2026 audit): the legal status sits at the right of the ED line, so a row is
+       three lines (name, ED and legal, stage) rather than four. */
     grid-template-areas:
       "tier who wait"
-      "tier route route"
-      "tier barrier barrier"
-      "tier legal legal";
+      "tier route legal"
+      "tier barrier barrier";
     align-items: start;
     row-gap: 2px;
     column-gap: var(--wf-s-3);
@@ -1371,6 +1372,9 @@
 
   .row > :nth-child(5) {
     grid-area: legal;
+    justify-self: end;
+    align-items: flex-end;
+    text-align: right;
   }
 
   .row > :nth-child(6) {

@@ -30,9 +30,16 @@ export function handoverDeskOf(access: WardAccess, units: readonly Unit[]): Hand
 }
 
 /** The groups with nobody in them, named on one line instead of one empty row each. */
-export function WardDeskEmptyGroups({ groups }: { groups: readonly { title: string; rows: readonly unknown[] }[] }) {
+export function WardDeskEmptyGroups({
+  groups,
+  wardDesk = true,
+}: {
+  groups: readonly { title: string; rows: readonly unknown[] }[];
+  /** V2-25 (13 Dec 2026 audit): every desk names its empty groups on this one line, not as header rows. */
+  wardDesk?: boolean;
+}) {
   // Finding a ward is the coordinator's group (WARD_DESK_PILLS drops it), so the ward's line leaves it out.
-  const empty = groups.filter((group) => group.rows.length === 0 && group.title !== "Finding a ward");
+  const empty = groups.filter((group) => group.rows.length === 0 && (!wardDesk || group.title !== "Finding a ward"));
   if (empty.length === 0) return null;
   return (
     <div className={styles.tableFoot} data-testid="ward-handover-empty-groups">

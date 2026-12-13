@@ -92,54 +92,10 @@
 }
 
 /* ---------- Everything today ---------- */
+/* V3-54 (13 Dec 2026 audit): the kit chip row (ChipGroup and FilterChip). */
 .filterRow {
   padding: 0 var(--wf-s-4) var(--wf-s-3);
   border-bottom: 1px solid var(--wf-line);
-}
-
-/* The shared header's quiet stage filters (option C, sticky header thread, 9 Nov 2026): no track,
-   a soft rounded fill on the chosen item, counts in mono. */
-.filterRow .quiet {
-  flex-wrap: wrap;
-  overflow: visible;
-  gap: var(--wf-s-1);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.filterRow .quiet [role="tab"] {
-  min-height: 32px;
-  padding: 0 11px;
-  border-radius: 9px;
-  color: var(--wf-ink-3);
-  font: 500 var(--wf-fs-14) / 18px var(--wf-font);
-}
-
-.filterRow .quiet [role="tab"]:hover {
-  color: var(--wf-ink-1);
-  background: var(--wf-track);
-}
-
-.filterRow .quiet [role="tab"][aria-selected="true"] {
-  color: var(--wf-ink-1);
-  font-weight: 600;
-  background: var(--wf-track);
-  box-shadow: inset 0 0 0 1px var(--wf-line);
-}
-
-.filterRow .quiet [role="tab"] > span {
-  min-width: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--wf-ink-3);
-  font: 500 12px / 1 var(--wf-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.filterRow .quiet [role="tab"][aria-selected="true"] > :last-child:not(:first-child) {
-  color: var(--wf-ink-2);
 }
 
 .event {
@@ -183,6 +139,13 @@
 
 .eventToggle {
   justify-self: end;
+}
+
+/* V2-20 (13 Dec 2026 audit): a row with nothing to do here keeps its action cell, in quiet words. */
+.noAction {
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / 20px var(--wf-font);
+  white-space: nowrap;
 }
 
 .members {

@@ -85,8 +85,9 @@ describe("C21: Today's review labels each figure by what it counts", () => {
       </WardFlowProvider>,
     );
     const review = screen.getByTestId("ward-todays-review");
-    expect(within(review).getByRole("tab", { name: /^Wards declining/ })).toBeInTheDocument();
-    expect(within(review).queryByRole("tab", { name: /^Declines/ })).toBeNull();
+    // V3-54 (13 Dec 2026 audit): the list filter is a chip row (pressed buttons), not tabs.
+    expect(within(review).getByRole("button", { name: /^Wards declining/ })).toBeInTheDocument();
+    expect(within(review).queryByRole("button", { name: /^Declines/ })).toBeNull();
     expect(within(review).getByText("Declines")).toBeInTheDocument();
   });
 });

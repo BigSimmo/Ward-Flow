@@ -65,6 +65,7 @@ import {
   useMediaQuery,
   SrOnly,
   AppliedFilter,
+  foldLimit,
 } from "@/components/wf";
 import {
   DENSITY_COLUMNS,
@@ -112,7 +113,13 @@ import {
   signOffSignerLabel,
 } from "./handover-panels";
 import { handoverSignOffChecks, sheetSignOff } from "./handover-sign-off-checks";
-import { HandoverKeysHelp, ShowMoreRow, handoverMeetingMinutes, signOffWaitReason } from "./handover-sheet-parts";
+import {
+  HandoverKeysHelp,
+  ShowMoreRow,
+  handoverMeetingMinutes,
+  signOffWaitReason,
+  toggledSet,
+} from "./handover-sheet-parts";
 import * as desk from "./handover-desk";
 import { HandoverBeds } from "./handover-beds";
 import { LongStaySummary } from "./long-stay-summary";
@@ -200,7 +207,7 @@ const GROUP_TONE = {
   mov: "info",
 } as const;
 
-const DUE_FIRST = 4; // Due by rows shown before Show more.
+const GROUP_FIRST = 5; // V2-24 (13 Dec 2026 audit): every group shows 5 rows, then "Show N more".
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -216,7 +223,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
  */
 export function HandoverPage() {
   const canOpenHref = useCanOpenHref();
-  const [dueAll, setDueAll] = useState(false);
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(() => new Set());
   const {
     movements,
     units,
@@ -1369,8 +1376,13 @@ export function HandoverPage() {
             </tr>
           </thead>
           {groups.map((group) => {
-            if (ownWard && group.rows.length === 0) return null;
+            // V2-25 (13 Dec 2026 audit): an empty group takes no header row on any desk; the empty
+            // groups are named together on one line under the table.
+            if (group.rows.length === 0) return null;
             const isCollapsed = collapsed.has(group.id);
+            const groupOpen = openGroups.has(group.id);
+            const foldedCount = foldLimit(group.rows.length, GROUP_FIRST);
+            const shownRows = groupOpen ? group.rows : group.rows.slice(0, foldedCount);
             return (
               <tbody key={group.id} data-testid={`ward-handover-group-${group.id}`}>
                 <tr className={styles.groupRow}>
@@ -1380,26 +1392,18 @@ export function HandoverPage() {
                       className={styles.groupButton}
                       aria-expanded={!isCollapsed}
                       title={group.why}
-                      onClick={() =>
-                        setCollapsed((current) => {
-                          const next = new Set(current);
-                          if (next.has(group.id)) next.delete(group.id);
-                          else next.add(group.id);
-                          return next;
-                        })
-                      }
+                      onClick={() => setCollapsed((current) => toggledSet(current, group.id))}
                     >
                       <ChevronDown size={14} aria-hidden="true" />
                       {group.tone ? <StatusGlyph tone={GROUP_TONE[group.tone]} size={9} /> : null}
                       <span>{group.title}</span>
                       <span className={styles.groupCount}>{group.rows.length}</span>
-                      {group.rows.length === 0 ? <span className={styles.why}>None</span> : null}
                     </button>
                   </td>
                 </tr>
                 {isCollapsed
                   ? null
-                  : (group.id === "due" && !dueAll ? group.rows.slice(0, DUE_FIRST) : group.rows).map((row) => {
+                  : shownRows.map((row) => {
                       const isSelected = row.id === selectedId;
                       return (
                         <tr
@@ -1425,13 +1429,13 @@ export function HandoverPage() {
                         </tr>
                       );
                     })}
-                {group.id === "due" && !isCollapsed ? (
+                {!isCollapsed ? (
                   <ShowMoreRow
-                    hidden={group.rows.length - DUE_FIRST}
+                    hidden={group.rows.length - foldedCount}
                     span={screenColumns.length}
-                    open={dueAll}
-                    what={`due by ${shiftClock}`}
-                    onToggle={() => setDueAll((all) => !all)}
+                    open={groupOpen}
+                    what={group.title.toLowerCase()}
+                    onToggle={() => setOpenGroups((current) => toggledSet(current, group.id))}
                   />
                 ) : null}
               </tbody>
@@ -1450,7 +1454,7 @@ export function HandoverPage() {
           ))}
         </div>
       ) : null}
-      {ownWard ? <desk.WardDeskEmptyGroups groups={groups} /> : null}
+      <desk.WardDeskEmptyGroups groups={groups} wardDesk={Boolean(ownWard)} />
       <div className={styles.tableFoot}>
         <span className={styles.spacer} />
         <span>J and K step through patients</span>
@@ -1576,9 +1580,10 @@ export function HandoverPage() {
   } else {
     body = (
       <TabPanel idPrefix="ward-handover-tab" id="pts">
+        {/* V2-24 (13 Dec 2026 audit): "To review before handover" blocks sign-off, so it leads the
+            Patients tab, above the grouped table, as it does on a phone. */}
+        {showReview ? <BeforeHandoverReview className={styles.reviewBlockTop} /> : null}
         <div className={styles.split}>{table}</div>
-        {/* Batch 3 (one Handover): Today's review's "Before you hand over", under the grouped table. */}
-        {showReview ? <BeforeHandoverReview className={styles.reviewBlock} /> : null}
       </TabPanel>
     );
   }

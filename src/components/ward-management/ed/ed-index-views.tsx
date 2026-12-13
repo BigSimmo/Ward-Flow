@@ -234,20 +234,18 @@ function EdCard({
       <PeoplePips row={row} highlight={highlight} />
       {/* V2-4 (D-436): the dots' key, in one phrase, beside the card instead of only in the side legend. */}
       {row.people.length > 0 ? <p className={styles.pipsCaption}>Waits, oldest first</p> : null}
-      {/* The figures wrap between figures, never mid-phrase, so none ends in "…". */}
+      {/* V2-5 (13 Dec 2026 audit): a 2 by 2 grid of mini figures (waiting, no bed, accepted, on a
+          form), so the line never wraps to leave one figure orphaned on a second line. */}
       <p className={styles.figures}>
         <span className={styles.fig}>
           <b className={styles.num}>{summary.waiting}</b> waiting
         </span>{" "}
-        <span aria-hidden="true">·</span>{" "}
         <span className={styles.fig}>
           <b className={styles.num}>{row.noBed}</b> no bed
         </span>{" "}
-        <span aria-hidden="true">·</span>{" "}
         <span className={styles.fig}>
           <b className={styles.num}>{row.held}</b> accepted
         </span>{" "}
-        <span aria-hidden="true">·</span>{" "}
         <span className={styles.fig}>
           <b className={styles.num}>{row.forms}</b> on a form
         </span>
