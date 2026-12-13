@@ -364,7 +364,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
       recorded,
       records,
       // The same words as the Going to cell, so a transport wait is kept in the export (item 18).
-      destinationOf: (record) => recordGoingTo(record, dayZero),
+      destinationOf: (record) => recordGoingTo(record, dayZero, { amPm: false }),
       followUpOf: (record) => followUpOf(record).status,
     });
   const exportCount = nowView ? visibleReleaseGroups.reduce((n, k) => n + shownGroups[k].length, 0) : recorded.length;
@@ -403,7 +403,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
     answer:
       nextKey === "blocked"
         ? // Page tops (Josh approved, 9 Nov 2026): the act row's short words.
-          `${counts.blocked} held up to chase${nextPlace}`
+          `${counts.blocked} held up · any date${nextPlace}`
         : nextKey === "confirmed"
           ? `Nothing held up${nextPlace} · ${counts.confirmed} confirmed ${noun(counts.confirmed)} to see out`
           : `Nothing held up${nextPlace}`,
@@ -1495,7 +1495,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                         );
                                       }}
                                     >
-                                      {releaseActionLabel(release, canChangeDate)}
+                                      {releaseActionLabel(release, canChangeDate, true)}
                                     </Button>
                                   )}
                                 </td>

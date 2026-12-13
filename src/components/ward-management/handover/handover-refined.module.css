@@ -1469,11 +1469,15 @@ html .moreList > :is(a, button) > svg {
   white-space: nowrap;
 }
 
+/* V2-26: the next step gets two lines before it is cut; the full text stays in the title. */
 .stepLine > span:last-child {
   min-width: 0;
-  white-space: nowrap;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .bar > :first-child {
@@ -1604,6 +1608,26 @@ html .moreList > :is(a, button) > svg {
 .shiftPill:focus-visible {
   outline: 2px solid var(--wf-hero-ink);
   outline-offset: 2px;
+}
+
+/* FLOW-29: the picker names what it picks. */
+.shiftWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shiftFor {
+  font: 500 var(--wf-fs-13) / 1 var(--wf-font);
+  color: var(--wf-hero-ink-2);
+  white-space: nowrap;
+}
+
+/* A narrow phone keeps the title's room; the pill's time and shift name already say which handover. */
+@media (max-width: 29.9375rem) {
+  .shiftFor {
+    display: none;
+  }
 }
 
 .shiftClock {

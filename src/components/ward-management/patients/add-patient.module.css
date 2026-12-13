@@ -241,16 +241,13 @@
   font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
 }
 
+/* V3-37: a block, not a flex box, so a long line wraps in full instead of being cut. */
 .foldSummary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
   min-width: 0;
-  overflow: hidden;
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .foldChevron {

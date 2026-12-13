@@ -1321,6 +1321,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
 
   // Settings redesign (5 Dec 2026 mock-up): one quiet line per section in the section list.
   const themeWord = THEME_CHOICES.find((choice) => choice.id === theme)?.label ?? "Auto";
+  const STRIP_SECTIONS: ReadonlySet<SettingsSection> = new Set(["rules", "alerts", "display"]);
   const sectionStatus: Record<SettingsSection, { text: string; warn?: boolean } | null> = {
     rules: {
       text: hasUnsavedRules
@@ -1487,11 +1488,20 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
                   <Icon size={18} aria-hidden="true" className={rx.sideIcon} />
                   <span className={rx.sideText}>
                     <span className={rx.sideLabel}>
-                      {status?.warn ? <StatusGlyph tone="warning" size={8} className={rx.narrowDot} /> : null}
+                      {/* A strip section has no status line, so its dot shows at every width. */}
+                      {status?.warn ? (
+                        <StatusGlyph
+                          tone="warning"
+                          size={8}
+                          className={STRIP_SECTIONS.has(section) ? "" : rx.narrowDot}
+                        />
+                      ) : null}
                       {SECTION_LABELS[section]}
                       {section === "rules" && hasUnsavedRules ? <CountCircle n={unsavedCount} label="unsaved" /> : null}
                     </span>
-                    {status ? (
+                    {/* V4-36 (D-436): Rules, Alerts and Display already stand in the strip above, so the
+                        section list drops their second line and keeps the warning dot. */}
+                    {status && !STRIP_SECTIONS.has(section) ? (
                       <span className={cx(rx.sideStatus, status.warn && rx.sideWarn)}>
                         {status.warn ? <StatusGlyph tone="warning" size={8} /> : null}
                         {status.text}

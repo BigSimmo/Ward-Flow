@@ -104,7 +104,7 @@ export function AcceptedPullRows({
             umrn={who.umrn}
             // D-14 guard: this file may not read the patient link; the name stays plain text.
             patientId={undefined}
-            line={`${entry.unitName} accepted · ${from}`}
+            line={`${entry.unitName} · ${from}`}
             age={age}
             ageNote={ageNote}
             openLabel={shared.openLabel}
@@ -118,7 +118,7 @@ export function AcceptedPullRows({
             key={referral.id}
             {...shared}
             {...(holdHref ? { href: holdHref } : { onOpen: () => setPulling(entry) })}
-            where={`${entry.unitName} accepted · ${from}`}
+            where={`${entry.unitName} · ${from}`}
             age={age}
             ageNote={ageNote}
             action={
@@ -127,10 +127,10 @@ export function AcceptedPullRows({
                   href={holdHref}
                   className={buttonClass({ variant: "sec", size: "sm" })}
                   title={`Open ${entry.unitName} bed board`}
-                  aria-label={`Open bed board for ${name} at ${entry.unitName}`}
+                  aria-label={`Pull on bed board for ${name} at ${entry.unitName}`}
                   data-placement-action
                 >
-                  Open bed board
+                  Pull on bed board
                 </Link>
               ) : (
                 <Button

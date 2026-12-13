@@ -66,7 +66,7 @@ function bedState(bed: WardScreenBed): string {
 /** The one thing to look at for this bed, in words. */
 function bedNote(bed: WardScreenBed): string | undefined {
   if (bed.status === "incoming") return bed.bedHold?.label;
-  if (bed.awayAtEdHours != null) return `Away at an ED ${bed.awayAtEdHours}h`;
+  if (bed.awayAtEdHours != null) return `Away at an ED ${bed.awayAtEdHours} h`;
   if (bed.blockReason) return `Held up, ${String(bed.blockReason)}`;
   if (bed.dischargeBarrier) return String(bed.dischargeBarrier);
   if (bed.pastDate) return "Past expected date";

@@ -153,5 +153,5 @@ export function oldPackWords({ neverPrinted, overAge }: { neverPrinted: number; 
   const packs = (count: number) => `${count} downtime ${count === 1 ? "pack" : "packs"}`;
   const never = neverPrinted > 0 ? `${packs(neverPrinted)} never printed` : "";
   if (overAge === 0) return never;
-  return never ? `${never}, ${overAge} over ${hours}h old` : `${packs(overAge)} over ${hours}h old`;
+  return never ? `${never}, ${overAge} over ${hours} h old` : `${packs(overAge)} over ${hours} h old`;
 }

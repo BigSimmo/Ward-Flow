@@ -4940,7 +4940,7 @@
         {
           "path": "src/components/ward-management/ward-downtime-pack-prints.ts",
           "line": 49,
-          "sha256": "bfb7ce59bbfeefb15b19609dacf6d77ad7bc8c4e318ad451c71c2290e45151a9"
+          "sha256": "c221c1a92aac6f52df43735c0dbe487d2bccce8699ecf3a25b1557c79c4a8e01"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5085,7 +5085,7 @@
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
           "line": 830,
-          "sha256": "33a7732b282d6a415772dfa3432f07143fad0fc4f427a9ac3c5ac52ce310ac06"
+          "sha256": "7079077414f76b225957980c2a99a46436f91c94111cd6fc559f78e0a4678d24"
         }
       ],
       "tests": ["tests/ward-d332-legal-leave.test.ts"]

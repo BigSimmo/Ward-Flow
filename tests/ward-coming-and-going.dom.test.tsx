@@ -108,7 +108,7 @@ describe("Coming and going (wave 4)", () => {
     expect(part).toHaveTextContent("Bed 07 freed 07:42.");
     expect(part).not.toHaveTextContent("None still due today.");
     expect(screen.getByTestId("ward-tomorrow-line")).toHaveTextContent(
-      "Tomorrow 1 short · range 1 short to 2 free · From ward dates",
+      "Tomorrow 1 short · range 1 short to 2 spare · From ward dates",
     );
     expect(within(part).getByRole("button", { name: "All discharges · 11 open" })).toBeInTheDocument();
 
@@ -189,7 +189,7 @@ describe("Coming and going (wave 4)", () => {
 
   it('words tomorrow as a free figure with no "likely" (D-191 revision, D-198)', () => {
     expect(tomorrowLine({ ...outlook, likely: 2, low: 0, high: 3 })).toBe(
-      "2 free · range 0 free to 3 free · From ward dates",
+      "2 spare · range 0 spare to 3 spare · From ward dates",
     );
     expect(tomorrowLine({ ...outlook, likely: 2, low: 0, high: 3 })).not.toMatch(/likely/);
   });

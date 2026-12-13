@@ -64,12 +64,12 @@ describe("Alerts — Command queue (9 October 2026, round 2 option A)", () => {
     renderScreen();
     // Drawer review (6 Nov 2026): nothing opens by itself; Next alert opens the most urgent first.
     expect(screen.queryByRole("complementary", { name: "Selected alert" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Next alert/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Open next/ }));
     const firstName = within(selectedPanel()).getByRole("heading", { level: 2 }).textContent;
     expect(firstName).toBeTruthy();
     expect(within(selectedPanel()).getByText(/UM\d{6}/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole("button", { name: /Next alert/ }).at(-1)!);
+    fireEvent.click(screen.getAllByRole("button", { name: /Open next/ }).at(-1)!);
     expect(within(selectedPanel()).getByRole("heading", { level: 2 }).textContent).not.toBe(firstName);
 
     const open = screen.getAllByTestId("ward-alerts-open").at(-1)!;

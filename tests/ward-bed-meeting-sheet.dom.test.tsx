@@ -189,7 +189,7 @@ describe("the sheet on Capacity", () => {
     const label = (id: string) =>
       within(dialog).getByTestId(`bed-meeting-sheet-figure-${id}`).querySelector("dt")?.textContent ?? "";
     expect(label("ready")).toBe("Ready · now");
-    expect(label("short")).toMatch(/^(Short|Spare) · now$/u);
+    expect(label("short")).toMatch(/^(Beds short|Spare) · now$/u);
     expect(label("discharges")).toBe("Expected to leave · today");
     expect(label("ed")).toBe("Waiting in ED · now");
     // Review P4-5: the gap is network-wide; only a one-service sheet says so, so the statewide one does not.

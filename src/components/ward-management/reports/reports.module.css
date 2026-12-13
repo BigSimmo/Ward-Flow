@@ -77,6 +77,19 @@
   overflow-y: hidden;
 }
 
+/* V3-51: the bed-by-bed table keeps its Bed column in view while the right-hand columns scroll.
+   Screen only; the printed pack lays every column out as it was. The other pack tables scroll whole. */
+@media screen {
+  .page .pinBed thead th:first-child,
+  .page .pinBed tbody th[scope="row"] {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--wf-surface);
+    box-shadow: 1px 0 0 var(--wf-line);
+  }
+}
+
 .tableWrap:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: -2px;

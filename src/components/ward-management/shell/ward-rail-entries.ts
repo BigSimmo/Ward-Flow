@@ -153,7 +153,7 @@ const ROLE_MENU_DEFINITIONS: Record<WardChromeRole, RoleMenuDefinition> = {
       // U55 (Q5, Josh 30 Nov 2026): the rail says Movements, as the dock and the page do, and the ward
       // home card's title is "Movements" too.
       ["movements", "Movements"],
-      ["referrals", "Referrals to answer"],
+      ["referrals", "Referrals"],
       // D-285: the patient finder is "Find" on every login.
       ["search", "Find"],
       ["handover", "Handover"],
@@ -177,7 +177,7 @@ const ROLE_MENU_DEFINITIONS: Record<WardChromeRole, RoleMenuDefinition> = {
   ed: {
     main: [
       ["ed", "My ED board"],
-      ["referrals", "My referrals"],
+      ["referrals", "Referrals"],
       [BED_FINDER_MENU_ID, "Find a bed"],
       // D-285: the patient finder is "Find" on every login. After Find a bed, which keeps the narrow strip.
       ["search", "Find"],

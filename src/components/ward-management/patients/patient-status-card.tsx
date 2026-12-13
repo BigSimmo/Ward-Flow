@@ -264,7 +264,7 @@ function awolTrackerMeta(since: number, now: number, stayUnitName?: string, hold
   const base = `Since ${formatInstantWithDay(since, now)}, away ${formatSince(since, now)}, owner nurse in charge`;
   if (!holdReview || away < holdWarning) return base;
   const bed = stayUnitName ? `Bed on ${stayUnitName}` : "Bed";
-  return `${base}. ${bed} held over ${holdWarning % 60 === 0 ? `${holdWarning / 60}h` : dur(holdWarning)}, review the hold`;
+  return `${base}. ${bed} held over ${holdWarning % 60 === 0 ? `${holdWarning / 60} h` : dur(holdWarning)}, review the hold`;
 }
 
 function clearanceCell(movement: Movement, onClearance: PatientStatusContext["onClearance"], now: number): StatusCell {

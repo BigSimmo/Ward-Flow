@@ -26,6 +26,8 @@ export type AgendaItem = {
   /** The ward a ward-owned action would go to, if one is known. */
   unitId?: string;
   detail: string;
+  /** V1-32: a one-chip form of `detail` for the row ("No date set"); the long form stays as the row's title. */
+  shortDetail?: string;
   /** The one figure the meeting reads first (the wait, the time left), shown at the row's end. */
   value?: string;
   /** A word under the figure saying what it counts ("waiting", "left"). */
@@ -129,6 +131,7 @@ export function bedMeetingAgenda(
         detail: [strandedPromptText(flag), heldUpTimingText(summaryById.get(flag.admissionId), now)]
           .filter((part) => part !== "")
           .join(" · "),
+        shortDetail: strandedShortText(flag, summaryById.get(flag.admissionId)),
         value: `${flag.days} d`,
         caption: "in hospital",
       },
@@ -222,6 +225,22 @@ export function meetingActionSummary(
 /** The ED wait's sort key: the recorded ED arrival, or when the request was made (item 2c, D-296). */
 function edSortStart(movement: Movement): Instant {
   return edWaitStart(movement) ?? requestMadeAt(movement);
+}
+
+/** V1-32: "No date set", "Date passed 24 h", "Held up: RACF / Aged care" in place of the long sentence. */
+function strandedShortText(
+  flag: ReturnType<typeof strandedFlags>[number],
+  summary: ReturnType<typeof longStaySummaries>[number] | undefined,
+): string {
+  const parts: string[] = [];
+  if (flag.reasons.includes("no-expected-date")) parts.push("No date set");
+  if (flag.reasons.includes("date-passed")) {
+    parts.push(summary?.hoursPastExpected === undefined ? "Date passed" : `Date passed ${summary.hoursPastExpected} h`);
+  }
+  // The same filtered hold `strandedFlags` reads: a same-day blocker is not a stranded reason.
+  const held = flag.waitingOn;
+  if (held !== null) parts.push(`Held up: ${held.replace(/^Awaiting /, "")}`);
+  return parts.join(" · ");
 }
 
 /**

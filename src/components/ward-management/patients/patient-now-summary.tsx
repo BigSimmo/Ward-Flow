@@ -274,7 +274,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
   const overTarget = tierWait?.recorded === true && tierWait.overdue;
   const noReferralTime = tierWait?.recorded === false;
   // D-187 (F-30): no tier keeps tier 3's window but never reads as "T3" (or "Tundefined").
-  const targetHours = `${tierOverdueAfterMinutes(urgencyTier) / 60}h`;
+  const targetHours = `${tierOverdueAfterMinutes(urgencyTier) / 60} h`;
   const targetWords =
     urgencyTier === undefined
       ? `over target (${targetHours}), ${TIER_NOT_RECORDED.toLowerCase()}`
@@ -301,8 +301,17 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
             },
             // UX review 20 Nov 2026: a next step in the figure's place reads as a sentence
             // ("Bed agreed"), in the text face; a ward ETA stays a mono clock time.
+            // V3-18: while the bed is still being sought, "Bed agreed" read as done; it says "No bed yet" in amber.
             clear.value === clear.next
-              ? { id: "clear", value: sentenceCase(clear.value), label: clear.label, word: true }
+              ? mode === "find"
+                ? {
+                    id: "clear",
+                    value: "No bed yet",
+                    label: `next: ${clear.next}`,
+                    word: true,
+                    tone: "warning" as const,
+                  }
+                : { id: "clear", value: sentenceCase(clear.value), label: clear.label, word: true }
               : { id: "clear", value: clear.value, label: clear.label },
             ...(movementTimeLeft && !glance
               ? [

@@ -67,7 +67,7 @@ export function BedMeetingSheetDialog({
     : "";
 
   // D-251: a gap of 0 reads "Enough" with no number, not "Short 0".
-  const shortWord = short.gap === 0 ? "Bed gap" : short.gap > 0 ? "Spare" : "Short";
+  const shortWord = short.gap === 0 ? "Bed gap" : short.gap > 0 ? "Spare" : "Beds short";
   const spare = short.spare.map((kind) => `${shortNeed(kind.need).toLowerCase()} ${kind.count} spare`);
   const figures = [
     {

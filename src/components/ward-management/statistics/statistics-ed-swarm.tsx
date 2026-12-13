@@ -130,9 +130,10 @@ export function StatisticsEdSwarm({
 
   const compact = width < 560;
   const nameW = compact ? Math.min(labelWidth, 112) : labelWidth;
-  const countW = 40;
+  const countW = 56;
   const plotLeft = nameW + RADIUS + 4;
-  const plotW = Math.max(120, width - plotLeft - countW - RADIUS);
+  const plotRoom = width - plotLeft - countW - RADIUS;
+  const plotW = Math.max(120, plotRoom);
   const toX = (minutes: number) => plotLeft + (Math.min(minutes, AXIS_MAX_MINUTES) / AXIS_MAX_MINUTES) * plotW;
 
   const laid = useMemo(() => {
@@ -177,6 +178,13 @@ export function StatisticsEdSwarm({
               </g>
             );
           })}
+          {/* V4-19: the right-hand count column has a header. On a chart too narrow for the plot's own
+              minimum, the plot runs into that column, so the header steps out rather than overlap "72h+". */}
+          {plotRoom >= plotW ? (
+            <text x={width} y={plotH + 16} className={styles.axis} textAnchor="end">
+              Waiting
+            </text>
+          ) : null}
           {laid.map(({ row, marks, scale, radius: crowded, top, mid, median: middle }, index) => (
             <g key={row.id}>
               {index > 0 ? <line x1={0} x2={width} y1={top} y2={top} className={styles.rowLine} /> : null}

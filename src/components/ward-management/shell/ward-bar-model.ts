@@ -259,8 +259,8 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
     // UX review 20 Nov 2026 (pattern A, Josh "yes"): these two fell through to "BedChart".
     (/^\/bedchart\/review\/?$/u.test(pathname) ? "Today's review" : undefined) ??
     (/^\/bedchart\/leave\/?$/u.test(pathname) ? "Leave" : undefined) ??
-    // F-77 (Audit 15, A15-25): About this demo names itself.
-    (/^\/bedchart\/about\/?$/u.test(pathname) ? "About this demo" : undefined) ??
+    // F-77 (Audit 15, A15-25): About names itself; ROLES-13 (D-436) shortened it from "About this demo", which the phone bar truncated.
+    (/^\/bedchart\/about\/?$/u.test(pathname) ? "About" : undefined) ??
     (/^\/bedchart\/reports\/chronology\/?$/u.test(pathname) ? "Patient chronology" : undefined) ??
     (pathname === WARD_ADD_PERSON_HREF ? "Add patient" : undefined) ??
     (/^\/bedchart\/people\/[^/]+\/?$/u.test(pathname) ? "Patient" : undefined) ??
@@ -277,7 +277,7 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
     (pathname === STATISTICS_OVERVIEW_HREF || pathname === STATISTICS_COMPARE_HREF ? "Statistics" : undefined) ??
     // A14 / R3-24 (device sweep, 24 Oct 2026): the statistics tabs and the bed meeting agenda named
     // no page, so the bar fell back to "Ward Flow".
-    ((tab) => tab && (tab[1] === "weekly" ? "Weekly operations" : tab[1] ? "Statistics" : "Bed meeting agenda"))(
+    ((tab) => tab && (tab[1] === "weekly" ? "Weekly operations" : tab[1] ? "Statistics" : "Bed meeting"))(
       /^\/bedchart\/(?:statistics\/(eds|services|teams|wards|weekly)|bed-meeting\/agenda)\/?$/u.exec(pathname),
     ) ??
     "BedChart";

@@ -1246,9 +1246,9 @@ describe("M3: the worklist leads and check in lives on Transport (3 Nov 2026)", 
   it("opens the Check in drawer here for each leg still to be recorded, with a link on to Transport (Note 7)", async () => {
     renderScreen();
     const feed = screen.getByRole("region", { name: "Active transport legs" });
-    const buttons = within(feed).getAllByRole("button", { name: /^Check in .+, next: / });
+    const buttons = within(feed).getAllByRole("button", { name: /^(Mark en route|Record collected|Record arrival), / });
     expect(buttons.length).toBeGreaterThan(0);
-    expect(within(feed).queryByRole("link", { name: /^Check in / })).toBeNull();
+    expect(within(feed).queryByRole("link", { name: /^(Mark en route|Record collected|Record arrival), / })).toBeNull();
     fireEvent.click(buttons[0]!);
     const drawer = await screen.findByTestId("movement-check-in-drawer");
     expect(within(drawer).getByRole("list", { name: "Transport steps" })).toBeInTheDocument();

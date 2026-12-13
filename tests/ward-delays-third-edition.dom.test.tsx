@@ -138,9 +138,7 @@ describe("Delays — the drawing's panel names (task D1)", () => {
 
   it("keeps the fixed bands and names the ED target beside them (R-HOME-13)", () => {
     renderScreen();
-    expect(screen.getByTestId("waiting-bands-fixed").textContent).toBe(
-      "Bands are fixed. Your ED target is 24 hours (Settings)",
-    );
+    expect(screen.getByTestId("waiting-bands-fixed").textContent).toBe("Bands fixed · ED target 24 hours (Settings)");
   });
 
   /**

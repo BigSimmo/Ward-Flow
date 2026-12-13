@@ -68,6 +68,7 @@ import type { CountMap, DrawerId, PhoneMenuModel } from "@/components/ward-manag
 import type { DockOption } from "@/components/ward-management/shell-next/next-phone-menu";
 import { NEW_CHOICES, NEW_SHEET_DESCRIPTION } from "@/components/ward-management/shell-next/next-new-choices";
 import styles from "@/components/ward-management/shell/ward-phone-menu.module.css";
+import { PhoneAppearanceRow } from "@/components/ward-management/shell-next/next-phone-appearance-row";
 import editStyles from "@/components/ward-management/shell-next/next-create-edit.module.css";
 import dockStyles from "@/components/ward-management/shell-next/next-phone-dock.module.css";
 
@@ -95,7 +96,7 @@ const CREATE_LINKS: readonly {
   {
     id: "add-patient",
     label: "Add patient",
-    meta: "New record with a UMRN",
+    meta: "New record",
     icon: UserPlus,
     href: WARD_ADD_PERSON_HREF,
   },
@@ -247,6 +248,7 @@ function MoreSection({
             <Chevron />
           </Link>
         </li>
+        <PhoneAppearanceRow />
         <DeskRow onSwitch={onSwitch} onClose={onClose} />
         <SignOutRow />
         <DataModeRow />

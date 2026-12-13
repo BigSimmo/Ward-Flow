@@ -113,7 +113,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   RECORD_TRANSPORT_NEED: { category: "patient", plainWording: "Transport requirement recorded" },
   RECORD_NO_REFERRAL: { category: "patient", plainWording: "No external referral noted" },
   RECORD_ED_OUTCOME: { category: "patient", plainWording: "Emergency Department outcome recorded" },
-  REFER_TO_UNITS: { category: "patient", plainWording: "Candidate inpatient wards shortlisted" },
+  REFER_TO_UNITS: { category: "patient", plainWording: "Asked wards. Waiting for their answer" },
   ACCEPT_IN_PRINCIPLE: { category: "patient", plainWording: "Ward accepted request in principle" },
   PULL_PATIENT: { category: "both", plainWording: "Patient pulled and allocated to ward bed" },
   DECLINE: { category: "patient", plainWording: "Ward declined inpatient request" },

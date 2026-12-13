@@ -283,18 +283,22 @@ export function recordName(record: DischargeRecord): string {
       ? "Patient not linked"
       : "Patient link unavailable";
 }
-export function recordedMoment(value: Instant | null, dayZero: Date): string {
-  return value !== null && Number.isFinite(value) ? formatSheetMoment(value, dayZero) : "Not recorded";
+export function recordedMoment(value: Instant | null, dayZero: Date, options: { amPm?: boolean } = {}): string {
+  if (value === null || !Number.isFinite(value)) return "Not recorded";
+  // D-254: an export keeps the 24-hour clock; the screen reads am/pm.
+  if (options.amPm === false) return formatSheetMoment(value, dayZero);
+  // A no-break space keeps "am" or "pm" on the same line as its time ("5:42 am", never "5:42" then "am").
+  return formatSheetMoment(value, dayZero, { amPm: true }).replace(/ (am|pm)$/u, "\u00a0$1");
 }
 
 /**
  * Recorded's "Going to" cell: where they went, and, while they wait on site for transport after
  * leaving the ward (item 18), since when. The ward board's Collected clears the wait.
  */
-export function recordGoingTo(record: DischargeRecord, dayZero: Date): string {
+export function recordGoingTo(record: DischargeRecord, dayZero: Date, options: { amPm?: boolean } = {}): string {
   const going = LEAVING_DESTINATIONS.find((item) => item.id === record.leavingDestination)?.label ?? "Not recorded";
   const wait = record.waitingForTransport;
-  return wait ? `${going}. Waiting for transport since ${recordedMoment(wait.since, dayZero)}.` : going;
+  return wait ? `${going}. Waiting for transport since ${recordedMoment(wait.since, dayZero, options)}.` : going;
 }
 
 /** The calendar day alone ("Fri 9 Oct"), for a release already past its date. */

@@ -38,7 +38,10 @@ describe("W2: whose-move tiles", () => {
   it("names the longest-waiting person on every tile that has anyone", () => {
     inProvider(<DelaysScreen />);
     const tiles = within(screen.getByRole("region", { name: "Whose move" })).getAllByRole("button");
-    const withPeople = tiles.filter((tile) => !/^0/u.test(tile.textContent ?? ""));
+    // V3-38: the coordinator's own tile leaves its longest wait to the hero banner, which names it.
+    const withPeople = tiles.filter(
+      (tile) => !/^0/u.test(tile.textContent ?? "") && tile.dataset.testid !== "delays-owner-yours",
+    );
     expect(withPeople.length).toBeGreaterThan(0);
     for (const tile of withPeople) expect(tile).toHaveTextContent(/Longest [A-Z][\w'-]+, [A-Z]/u);
   });
@@ -62,7 +65,7 @@ describe("W4: the daily check by reason", () => {
   it("says what the check is and heads each reason with what to do", () => {
     inProvider(<Laptop />);
     fireEvent.click(screen.getByRole("button", { name: "Show list" }));
-    const list = screen.getByRole("region", { name: "Missed requests" });
+    const list = screen.getByRole("region", { name: /^(Missed requests|No ward asked yet)$/ });
     expect(list).toHaveTextContent("may have been missed or sent twice");
     const reasons = within(list).getAllByRole("heading", { level: 3 });
     expect(reasons.length).toBeGreaterThan(0);

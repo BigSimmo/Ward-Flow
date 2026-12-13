@@ -92,7 +92,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
     homeName: "My ward",
     summary: "You run your own ward's beds and answer the referrals sent to it.",
     startsAt:
-      "My ward is your home: the bed board, this shift's jobs and Awaiting your answer. Your menu holds Movements, Referrals to answer and Handover. On a desktop, Open on TV in the ward's toolbar opens a read only screen for the ward's own TV.",
+      "My ward is your home: the bed board, this shift's jobs and Awaiting your answer. Your menu holds Movements, Referrals and Handover. On a desktop, Open on TV in the ward's toolbar opens a read only screen for the ward's own TV.",
     jobs: [
       {
         job: "Confirm your beds",
@@ -138,7 +138,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
     homeName: "My ED board",
     summary: "You look after the mental health patients waiting in your own emergency department.",
     startsAt:
-      "My ED board is your home: your patients, longest wait first, and where each referral stands. Your menu holds My referrals, New referral and Find a bed.",
+      "My ED board is your home: your patients, longest wait first, and where each referral stands. Your menu holds Referrals, New referral and Find a bed.",
     jobs: [
       {
         job: "New referral",

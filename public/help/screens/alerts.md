@@ -7,7 +7,7 @@ What is addressed to this desk right now, across every movement and referral.
 ## What is on the screen
 
 1. Addressed to your desk. Alerts for this desk right now: act now, waiting, and how old the oldest is.
-2. Next alert. The alert to deal with next. Next alert opens it.
+2. Open next. The alert to deal with next. Open next opens it.
 3. Broadcast alert. Sends one alert to several desks.
 4. Today. Alerts raised and acted on today, what is being checked, and any broadcasts.
 5. Open, Cleared and Broadcasts. Open alerts, the ones cleared, and the broadcasts sent.

@@ -100,9 +100,9 @@ describe("F-35: one duration format, signed", () => {
   });
 
   it("says a pull time limit one way, as Ward and ED both showed a whole hour", () => {
-    expect(pullHoldText(240)).toBe("4h");
+    expect(pullHoldText(240)).toBe("4 h");
     expect(pullHoldText(270)).toBe("4 h 30 min");
-    expect(pullHoldText(240 + 120)).toBe("6h");
+    expect(pullHoldText(240 + 120)).toBe("6 h");
   });
 });
 

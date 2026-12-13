@@ -53,7 +53,7 @@ describe("absent without leave tracker on the patient status card", () => {
     expect(absentFor(90).meta).toMatch(/^Since \d{1,2}:\d{2} [ap]m, away 1 h 30 min, owner nurse in charge$/u);
     expect(absentFor(HOLD - 1).meta).not.toContain("review the hold");
     const late = absentFor(HOLD + 10).meta;
-    expect(late).toContain(`Bed on Ward A held over ${HOLD / 60}h, review the hold`);
+    expect(late).toContain(`Bed on Ward A held over ${HOLD / 60} h, review the hold`);
     expect(late).not.toMatch(/[;—→]/);
   });
 

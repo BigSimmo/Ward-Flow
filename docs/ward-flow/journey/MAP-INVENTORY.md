@@ -404,7 +404,7 @@ Source-contract SHA256: 2daa730d86dac9ca3e20f0f1564a428c6bf7e2a2602772342c57d2c1
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:708; SHA256 e9ec00af8b410f75d70f013d59d3ba26d87d519f8c64c0bb338eb6b45634ff3b
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:219; SHA256 09207def1867655be6fa36982ee97157de1e5ef7ca94037ef33e0a8b75eb1e87
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1476; SHA256 a8e4f2312aa87c6f187fd5c4a60a9f2581f6c96a4aa6e815ead3f2308f4abc2f
-  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:830; SHA256 33a7732b282d6a415772dfa3432f07143fad0fc4f427a9ac3c5ac52ce310ac06
+  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:830; SHA256 7079077414f76b225957980c2a99a46436f91c94111cd6fc559f78e0a4678d24
 - RECORD_ABSENT_WITHOUT_LEAVE — modelled; event roles: ward, coordinator
   Source-reviewed command model: Leave-bed record carries absentWithoutLeave {since,steps:[]}; stay remains occupied.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:223
@@ -1898,7 +1898,7 @@ Source-contract SHA256: 2daa730d86dac9ca3e20f0f1564a428c6bf7e2a2602772342c57d2c1
   tests: tests/ward-outage-catch-up-screens.dom.test.tsx
   Reviewed source: src/components/ward-management/ward-flow-pilot-control-events.ts:53; SHA256 bdd8a6e00ebe08750497e083d9e58b225b5803e45015caa5ab388a681418e8a2
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:2362; SHA256 d4806786bde8e041e6e22010ebf0b70ed649a6e4218df8825dd76cde02b152e9
-  Reviewed source: src/components/ward-management/ward-downtime-pack-prints.ts:49; SHA256 bfb7ce59bbfeefb15b19609dacf6d77ad7bc8c4e318ad451c71c2290e45151a9
+  Reviewed source: src/components/ward-management/ward-downtime-pack-prints.ts:49; SHA256 c221c1a92aac6f52df43735c0dbe487d2bccce8699ecf3a25b1557c79c4a8e01
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:623; SHA256 09207def1867655be6fa36982ee97157de1e5ef7ca94037ef33e0a8b75eb1e87
 - RECORD_OUTAGE_WINDOW — modelled; event roles: coordinator
   Source-reviewed command model: a coordinator types the outage window, starting the catch-up prompt; nothing is guessed (Batch 4 item 25, D-135).

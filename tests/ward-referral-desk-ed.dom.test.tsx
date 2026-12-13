@@ -131,7 +131,7 @@ describe("Referrals, ED desk", () => {
     const noWard = peelOpen.filter((movement) => movement.acceptedUnitId === undefined).length;
     expect(within(screen.getByTestId("ward-referral-phone-ed-no-ward")).getByText(String(noWard))).toBeTruthy();
     expect(within(hero).queryByRole("link", { name: /^Bed meeting/ })).toBeNull();
-    expect(within(hero).queryByRole("button", { name: /Next overdue/ })).toBeNull();
+    expect(within(hero).queryByRole("button", { name: /Open next/ })).toBeNull();
     expect(screen.getByTestId("ward-referral-ed-raised")).toBeTruthy();
   });
 });
@@ -149,7 +149,7 @@ describe("Referrals, coordinator desk is unchanged by the ED branches", () => {
     renderBoard(oneQueued);
     const hero = screen.getByTestId("ward-referral-kpis");
     expect(within(hero).getByText("Referrals")).toBeTruthy();
-    expect(within(hero).getByText("1 awaiting decision")).toBeTruthy();
+    expect(within(hero).getByText("1 to decide")).toBeTruthy();
     expect(screen.queryByTestId("ward-referral-ed-raised")).toBeNull();
     // Page tops (Josh, 9 Nov 2026): the bed meeting agenda is the slate's first quick chip, a link.
     expect(within(hero).getByRole("link", { name: /Bed meeting/ })).toHaveAttribute(

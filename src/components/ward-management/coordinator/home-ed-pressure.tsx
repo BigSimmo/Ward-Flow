@@ -29,7 +29,7 @@ import styles from "./home.module.css";
  * saved configuration, because `clockState` classifies against those same saved values.
  */
 export function dueWindowLabel(minutes: number): string {
-  return minutes % 60 === 0 ? `${minutes / 60}h` : durMinutes(minutes);
+  return minutes % 60 === 0 ? `${minutes / 60} h` : durMinutes(minutes);
 }
 
 type HomeEdPressureProps = {

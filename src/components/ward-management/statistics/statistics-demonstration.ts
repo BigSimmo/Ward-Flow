@@ -154,6 +154,8 @@ export type DemonstrationWalkShape = Readonly<{
   volatility: number;
   minValue?: number;
   maxValue?: number;
+  /** When set, the whole walk is shifted so its last point (today) equals this live figure. */
+  endValue?: number;
 }>;
 
 const DEFAULT_TREND_LENGTH = 30;
@@ -277,6 +279,16 @@ export function generateDemonstrationSeries(
     );
   }
 
+  if (
+    shape.endValue !== undefined &&
+    (!Number.isFinite(shape.endValue) || shape.endValue < minValue || shape.endValue > maxValue)
+  ) {
+    throw new Error(
+      `generateDemonstrationSeries: "endValue" (${shape.endValue}) must be a finite number inside [minValue, maxValue] ` +
+        `(${minValue}, ${maxValue}).`,
+    );
+  }
+
   /*
    * 🔴 **THE CLOCK IS QUANTISED TO THE DAY, AND WITHOUT THAT THE INVENTED HISTORY REDREW ITSELF
    * EVERY REAL MINUTE.** `WardFlowProvider` re-renders at the top of each minute (`useWardMinuteTick`)
@@ -303,7 +315,16 @@ export function generateDemonstrationSeries(
    */
   const seedDay = Math.floor(now / MINUTES_PER_DAY);
   const random = mulberry32(hashSeed(`${scenario}|${seedDay}|${disclosure.label}`));
-  const points = walk(random, count, shape.baseline, shape.volatility, minValue, maxValue);
+  const walked = walk(random, count, shape.baseline, shape.volatility, minValue, maxValue);
+  const lastValue = walked[walked.length - 1]!.value;
+  const shift = shape.endValue === undefined ? 0 : shape.endValue - lastValue;
+  const points =
+    shape.endValue === undefined
+      ? walked
+      : walked.map((point, index) => ({
+          daysAgo: point.daysAgo,
+          value: index === walked.length - 1 ? shape.endValue! : clamp(point.value + shift, minValue, maxValue),
+        }));
 
   return {
     label: disclosure.label,

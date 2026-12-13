@@ -66,7 +66,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Record arrival at the ward",
     keywords: "arrived delivered handed over drop off dropped destination officer job",
     answer:
-      "Open the job and press Mark arrived at ward (Arrived at ward in the job's row), then Record arrival to confirm. The message after it offers Undo until the time shown. The job moves to History, Arrived today, and the receiving ward then confirms the arrival.",
+      "Open the job and press Mark arrived at ward (Record arrival in the job's row), then Record arrival to confirm. The message after it offers Undo until the time shown. The job moves to History, Arrived today, and the receiving ward then confirms the arrival.",
     desks: ["officer"],
     acts: ["PATIENT_ARRIVED"],
     go: "home",
@@ -80,7 +80,7 @@ export const DESK_JOBS: readonly HowTo[] = [
       {
         target: [
           { sel: '[data-testid^="ward-officer-arrive-"]' },
-          { sel: '[data-testid^="ward-officer-next-"]', text: "Arrived at ward" },
+          { sel: '[data-testid^="ward-officer-next-"]', text: "Record arrival" },
         ],
         title: "Mark arrived at ward",
         body: "Shows once the patient is collected. If it is greyed, the reason is printed under it.",

@@ -109,6 +109,18 @@ export function retriageWords(person: TriagePerson): string {
   return `Last triaged ${person.last.when}${tier ? ` (${tier})` : ""}`;
 }
 
+/** V5-41: "Sex not recorded · 36y" keeps the age in weight; the missing fact reads muted and italic. */
+function MetaWords({ meta }: { meta: string }) {
+  const missing = "Sex not recorded";
+  if (!meta.startsWith(missing)) return <>{meta}</>;
+  return (
+    <>
+      <i className={styles.metaMissing}>{missing}</i>
+      {meta.slice(missing.length)}
+    </>
+  );
+}
+
 function PersonRow({ person, onChoose }: { person: TriagePerson; onChoose: () => void }) {
   return (
     <li>
@@ -119,7 +131,9 @@ function PersonRow({ person, onChoose }: { person: TriagePerson; onChoose: () =>
         <span className={styles.personText}>
           <span className={styles.personName}>
             <FormalName name={person.name} />
-            <span className={styles.personMeta}>{person.meta}</span>
+            <span className={styles.personMeta}>
+              <MetaWords meta={person.meta} />
+            </span>
           </span>
           <span className={styles.personLine}>
             UMRN <b className={styles.mono}>{person.umrn}</b> · DOB <b className={styles.mono}>{person.dob}</b>
@@ -168,7 +182,9 @@ function QueueRow({
       <div className={styles.rowWho}>
         <span className={styles.personName}>
           <FormalName name={row.name} />
-          <span className={styles.personMeta}>{row.meta}</span>
+          <span className={styles.personMeta}>
+            <MetaWords meta={row.meta} />
+          </span>
         </span>
         <span className={styles.rowLine}>
           <span>

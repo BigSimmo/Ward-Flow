@@ -27,16 +27,14 @@ export type DeskHeroInput = {
   /** ROLE BRANCH (bed_manager): the site's name, and whether its queue is empty. */
   site?: { name: string | undefined; empty: boolean };
   oldest: string | undefined;
-  /** Coordinator's desktop hero: the oldest wait is its own figure, so the line says only the median. */
-  oldestAsFigure?: boolean;
   medianDecision: number | undefined;
   decidedCount: number;
 };
 
 /** The hero's eyebrow, title and the line beside the title, worded for the desk. */
 export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: string; titleMeta: ReactNode } {
-  const { queuedCount, ed, community, ward, site, oldest, oldestAsFigure } = input;
-  const awaiting = `${queuedCount} awaiting decision`;
+  const { queuedCount, ed, community, ward, site, oldest } = input;
+  const awaiting = `${queuedCount} to decide`;
   // ROLE BRANCH (bed_manager): headed with the site; read only is said once, in the detail pane.
   const eyebrow = ed
     ? ed.eyebrow
@@ -53,7 +51,7 @@ export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: s
       : ward
         ? (wardDeskTitle(ward.name, queuedCount) ?? awaiting)
         : site?.empty
-          ? "Nothing awaiting a decision"
+          ? "Nothing to decide"
           : awaiting;
   let titleMeta: ReactNode;
   if (ed) {
@@ -62,7 +60,7 @@ export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: s
   } else if (ward?.empty) {
     // ROLE BRANCH (ward): "Oldest none" only repeats an empty ward queue.
     titleMeta = undefined;
-  } else if (site?.empty || (community && oldest === undefined) || oldestAsFigure) {
+  } else if (site?.empty || (community && oldest === undefined)) {
     // Community desk and ROLE BRANCH (bed_manager): no "Oldest none" over an empty list.
     // Simplification 26 Nov 2026: the coordinator's oldest wait is a hero figure, said once.
     // Audit two (#62): the median "Decided in" is on the History tab head, not under the title.

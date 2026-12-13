@@ -850,7 +850,7 @@ export function ReferralBoard({
     : community
       ? communityQueueTitle(queued.length, community.teamLabel, community.teamToAnswer)
       : wardDesk
-        ? (wardDeskTitle(ownWardName, wardAnswerCount) ?? `${wardAnswerCount} awaiting decision`)
+        ? (wardDeskTitle(ownWardName, wardAnswerCount) ?? `${wardAnswerCount} to decide`)
         : siteDeskTitle(deskCount, siteName);
   const oldestLine =
     phoneLayout && deskOldest !== undefined ? (
@@ -917,7 +917,7 @@ export function ReferralBoard({
           ? `Overdue by ${waitWords(nextOverdueReferral, now).due.replace(/ overdue$/u, "")}`
           : `Overdue by ${waitWords(nextOverdueReferral, now).due.replace(/ overdue$/u, "")} · ${nameOf(nextOverdueReferral)}`
       }
-      action={{ label: "Next overdue", onClick: selectNextOverdue, testId: "ward-referral-next-overdue" }}
+      action={{ label: "Open next", onClick: selectNextOverdue, testId: "ward-referral-next-overdue" }}
     />
   ) : undefined;
   // The one act card, only when something needs doing. ROLE BRANCH (ward): none, as before.
@@ -1067,7 +1067,10 @@ export function ReferralBoard({
       <main id="main-content" className={cx(styles.main, redesign.page)}>
         <h1 className="sr-only">{heading}</h1>
         {linkedReferralUnavailable && chosenReferralId === undefined ? (
-          <p role="status">The requested referral is unavailable. Choose a referral from the queue to continue.</p>
+          <p role="status">
+            That referral is not waiting for a decision any more. It may have been answered or withdrawn. Choose another
+            from the queue.
+          </p>
         ) : null}
         {coordinatorTop ? (
           <ReferralCoordinatorTop
@@ -1079,12 +1082,10 @@ export function ReferralBoard({
               deskHeroWords({
                 queuedCount: queued.length,
                 oldest: oldestClocks ? durMinutes(oldestClocks.sinceReferral) : undefined,
-                oldestAsFigure: !phoneLayout && oldestClocks !== undefined,
                 medianDecision,
                 decidedCount: decisionMinutes.length,
               }),
             )}
-            oldest={oldestClocks ? durMinutes(oldestClocks.sinceReferral) : undefined}
             overdueCount={overdueQueued.length}
             overdueHighlighted={highlight === "overdue"}
             onOverdueFigure={() => setHighlight((current) => (current === "overdue" ? null : "overdue"))}

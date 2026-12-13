@@ -268,7 +268,7 @@ export function EdIndex({
     },
     { id: "no-bed", value: total((row) => row.noBed), label: "No bed yet", word: "with no bed yet" },
     { id: "held", value: total((row) => row.held), label: "Accepted", word: "accepted by a ward" },
-    { id: "form", value: total((row) => row.forms), label: "Under a form", word: "under a form" },
+    { id: "form", value: total((row) => row.forms), label: "On a form", word: "on a form" },
   ];
   const activeChip = chips.find((chip) => chip.id === highlight);
   const highlightedEds = highlight ? withWaiting.filter((row) => rowHighlighted(row, highlight)).length : 0;
@@ -431,7 +431,7 @@ export function EdIndex({
                     longest >= accessTarget ? "danger" : longest >= ED_SEVERE_PRESSURE_WAIT_MINUTES ? "warning" : "calm"
                   }
                   title={`${longestRow.short} · ${splitDuration(longest)}${isPhone ? "" : ` · ${longestRow.summary.waiting} waiting`}`}
-                  action={{ label: "Open", href: edHref(longestRow.summary.ed.id), testId: "ed-index-act-enter" }}
+                  action={{ label: "Open next", href: edHref(longestRow.summary.ed.id), testId: "ed-index-act-enter" }}
                   testId="ed-index-act"
                 />
               ) : (
@@ -691,7 +691,7 @@ function PhoneEdList({
               <span className={styles.phoneMeta}>
                 <PeoplePips row={item} highlight={highlight} />
                 <span>
-                  {item.noBed} no bed · {item.held} accepted · {item.forms} under a form
+                  {item.noBed} no bed · {item.held} accepted · {item.forms} on a form
                 </span>
               </span>
             ) : (

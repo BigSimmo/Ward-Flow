@@ -606,7 +606,7 @@ function MapPresentation({
             },
             {
               value: String(statisticsCountText(network.edOver24)),
-              label: `Over ${LONG_WAIT_HOURS}h`,
+              label: `Over ${LONG_WAIT_HOURS} h`,
             },
           ]
         : lens === "dis"

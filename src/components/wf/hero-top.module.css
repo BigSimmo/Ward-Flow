@@ -87,7 +87,8 @@
   white-space: nowrap;
 }
 
-.figLink {
+.figLink,
+.figButton {
   color: var(--wf-hero-ink-2);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--wf-hero-ink-2) 50%, transparent);
@@ -105,6 +106,20 @@
 a.figLink:hover,
 .figButton:hover {
   color: var(--wf-hero-ink);
+}
+
+/* V2-7 (D-436): every clickable hero figure (a link or a filter) is underlined alike and lifts a
+   pixel on hover; a figure that is not clickable stays plain. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a.figLink,
+  .figButton {
+    transition: transform var(--wf-t-micro, 120ms) var(--wf-ease-out, ease-out);
+  }
+
+  a.figLink:hover,
+  .figButton:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .figButton {

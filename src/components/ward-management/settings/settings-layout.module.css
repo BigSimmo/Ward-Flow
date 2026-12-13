@@ -591,10 +591,16 @@
   display: inline;
 }
 
-/* The range moves to the next line whole rather than splitting the short line before it. */
-.ruleSubLine > .rangeInline {
-  display: inline-block;
-  white-space: nowrap;
+/* V4-35 (D-436): the allowed range sits small and right-aligned under the stepper. */
+.rangeInline {
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+  color: var(--wf-ink-2);
+}
+
+.rangeUnder {
+  display: block;
+  text-align: right;
 }
 
 /* Simplify Settings (Josh, 8 Nov 2026): one closed row for what few people need on a visit. */

@@ -695,7 +695,7 @@ function WardsIndexView({
               id="blocked"
               className={index.anchorTarget}
               title={embedded ? "Discharges held up, by ward" : "Discharges held up"}
-              meta={`${shown(blockedTotal)} across ${blockedRows.length} ${plural(blockedRows.length, "ward", "wards")}`}
+              meta={`${shown(blockedTotal)} · any date, across ${blockedRows.length} ${plural(blockedRows.length, "ward", "wards")}`}
               data-testid="ward-statistics-wards-blocked"
             >
               {blockedRows.length === 0 ? (

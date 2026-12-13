@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { Route } from "lucide-react";
 
-import { Button, Card, CardHead, ShowMoreRow, StatusGlyph, type WfTone } from "@/components/wf";
+import { Card, CardHead, ShowMoreRow, StatusGlyph, type WfTone } from "@/components/wf";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { calendarDateOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -96,15 +96,7 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
   return events.sort((a, b) => b.at - a.at);
 }
 
-export function PatientJourneyTimeline({
-  movement,
-  now,
-  onOpenHistory,
-}: {
-  movement: Movement;
-  now: number;
-  onOpenHistory: () => void;
-}) {
+export function PatientJourneyTimeline({ movement, now }: { movement: Movement; now: number }) {
   const { units, dayZero } = useWardFlowSelect("units", "dayZero");
   const [expanded, setExpanded] = useState(false);
   const unitName = (id: string) => units.find((unit) => unit.id === id)?.name;
@@ -121,11 +113,6 @@ export function PatientJourneyTimeline({
         icon={Route}
         title="Movement so far"
         meta={`${events.length} recorded ${events.length === 1 ? "event" : "events"}, newest first`}
-        action={
-          <Button size="sm" variant="ghost" onClick={onOpenHistory}>
-            Full history
-          </Button>
-        }
       />
       <ol className={styles.timeline} data-testid="pn-journey-timeline">
         {shown.map((event, index) => (

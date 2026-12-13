@@ -103,7 +103,7 @@ export function capacityRowsSpoken(rows: readonly CapacityRow[]): string {
   return rows
     .map((row) => {
       if (row.percent === null) return `${row.name} not recorded`;
-      const over = isBedAlert(row.percent) ? `, over ${BED_ALERT_THRESHOLD_PERCENT}%` : "";
+      const over = isBedAlert(row.percent) ? `, at or over ${BED_ALERT_THRESHOLD_PERCENT}%` : "";
       return `${row.name} ${formatOccupancyPercent(row.percent)} full${over}`;
     })
     .join(". ");

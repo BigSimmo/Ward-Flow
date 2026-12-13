@@ -159,7 +159,6 @@ export function NextPhoneMenuEntry({
         className={styles.phoneOnly}
         aria-label="Menu"
         aria-haspopup="dialog"
-        aria-controls="ward-phone-menu"
         data-testid="ward-bar-phone-menu"
         data-back-replaced={backHref ? "" : undefined}
         data-here={dockOwnsPage ? undefined : ""}
@@ -245,7 +244,7 @@ export function WardBarServiceSelector({
         data-locked={isFixedJurisdiction ? "true" : undefined}
         aria-haspopup={isFixedJurisdiction ? undefined : "dialog"}
         aria-expanded={isFixedJurisdiction ? undefined : openPanel === "service"}
-        aria-controls={isFixedJurisdiction ? undefined : "ward-bar-service-panel"}
+        aria-controls={!isFixedJurisdiction && openPanel === "service" ? "ward-bar-service-panel" : undefined}
         aria-label={
           deskPlace
             ? `Your place: ${deskPlace}${activeService ? `, ${activeService}` : ""}`
@@ -400,7 +399,7 @@ export function WardBarDrawerTriggers({
         data-testid="ward-bar-activity-trigger"
         aria-haspopup="dialog"
         aria-expanded={openPanel === "activity"}
-        aria-controls="ward-bar-activity-drawer"
+        aria-controls={openPanel === "activity" ? "ward-bar-activity-drawer" : undefined}
         // One name, without the stray space the visible label and a hidden tail gave it.
         aria-label={`Activity${activityHasUnread ? `, ${unreadNoticeCount} unread ${unreadNoticeCount === 1 ? "notice" : "notices"}` : ""}`}
         onClick={() => (openPanel === "activity" ? closePopover("activity", false) : openPopover("activity"))}
@@ -418,7 +417,7 @@ export function WardBarDrawerTriggers({
         data-testid="ward-bar-tasks-trigger"
         aria-haspopup={directToScreen ? undefined : "dialog"}
         aria-expanded={directToScreen ? undefined : openPanel === "tasks"}
-        aria-controls={directToScreen ? undefined : "ward-bar-tasks-drawer"}
+        aria-controls={!directToScreen && openPanel === "tasks" ? "ward-bar-tasks-drawer" : undefined}
         aria-current={onAlertsScreen ? "page" : undefined}
         onClick={() => (openPanel === "tasks" ? closePopover("tasks", false) : openPopover("tasks"))}
       >
@@ -440,7 +439,7 @@ export function WardBarDrawerTriggers({
         title="Quick actions, look ups, print and share, and demo controls"
         aria-haspopup="dialog"
         aria-expanded={openPanel === "tools"}
-        aria-controls="ward-bar-tools-drawer"
+        aria-controls={openPanel === "tools" ? "ward-bar-tools-drawer" : undefined}
         onClick={() => (openPanel === "tools" ? closePopover("tools", false) : openPopover("tools"))}
       >
         <Wrench className={styles.triggerIcon} aria-hidden="true" strokeWidth={1.75} />
@@ -717,7 +716,7 @@ export function WardBarPrimaryAction({
             data-testid="ward-bar-primary-action"
             aria-haspopup="true"
             aria-expanded={openPanel === "primary"}
-            aria-controls="ward-bar-primary-panel"
+            aria-controls={openPanel === "primary" ? "ward-bar-primary-panel" : undefined}
             onClick={() => {
               if (openPanel === "primary") {
                 closePopover("primary", false);

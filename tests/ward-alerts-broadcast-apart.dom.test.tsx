@@ -26,7 +26,7 @@ describe("phone Alerts hero: one action, Broadcast apart from it", () => {
     );
     const act = screen.getByTestId("ward-alerts-next");
     expect(Array.from(act.querySelectorAll("button")).map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Next alert",
+      "Open next",
     ]);
     const broadcast = screen.getByTestId("ward-alerts-broadcast");
     expect(act.contains(broadcast)).toBe(false);

@@ -134,7 +134,7 @@ describe("the Forms screen", () => {
 
   it("gives the Seclusion tab its own subtitle, never the Legal forms one (re-walk 20 Nov 2026)", () => {
     renderScreen();
-    fireEvent.click(screen.getByRole("radio", { name: "Seclusion" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Rooms" }));
     expect(screen.getByRole("heading", { level: 1, name: "Seclusion and restraint" })).toBeInTheDocument();
     expect(
       screen.getByText("Seclusion rooms, seclusion and restraint in use, and incidents, ward by ward."),

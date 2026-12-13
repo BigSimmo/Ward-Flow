@@ -93,7 +93,7 @@ describe("public place aggregate views", () => {
     );
     expect(screen.getAllByText("fewer than 5").length).toBeGreaterThan(0);
     expect(screen.getByTestId("ward-statistics-wards-blocked")).toHaveTextContent(
-      /^Discharges held upnot shown across \d+ wards?/u,
+      /^Discharges held upnot shown · any date, across \d+ wards?/u,
     );
     expect(document.body.textContent).not.toContain("[object Object]");
     expect(guard.operational).not.toHaveBeenCalled();

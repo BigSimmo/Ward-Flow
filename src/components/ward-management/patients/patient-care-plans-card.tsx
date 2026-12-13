@@ -482,7 +482,8 @@ export function PatientCarePlansCard({
               </p>
             ) : null}
           </>
-        ) : (
+        ) : // V3-25: the frequent presenter chip already says "No care plan", so it is not said twice.
+        presenter ? null : (
           <p className={styles.quiet}>No care plan recorded.</p>
         )}
 

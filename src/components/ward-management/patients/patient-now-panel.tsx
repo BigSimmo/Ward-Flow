@@ -186,7 +186,9 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
     isLiveBedflow && liveMovement ? (
       <PatientWhyCard
         // UX review 24 Oct 2026: "Why they're here" was cut short beside the Opened chip at 1280px.
-        title="Why"
+        // V3-26: named for what it holds, the reason for referral; one word, so it fits beside the
+        // Opened chip at 1280px.
+        title="Reason"
         chip={`Opened ${formatInstantWithDay(liveMovement.openedAt, now)}`}
         history={resolved.liveReferral?.history}
         fallback={record.reason}
@@ -417,7 +419,7 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
           {isLiveBedflow && liveMovement && !phoneMovement ? (
             // Redesign (31 Oct 2026): a timeline of what was recorded, newest first, in place of the
             // near-empty bar.
-            <PatientJourneyTimeline movement={liveMovement} now={now} onOpenHistory={() => openTab("history")} />
+            <PatientJourneyTimeline movement={liveMovement} now={now} />
           ) : null}
         </>
       }

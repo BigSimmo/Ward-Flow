@@ -645,6 +645,8 @@ const CensusTableRow = memo(function CensusTableRow({
               </>
             )}
           </b>
+          {/* V3-57 (D-436) dropped the status line; the review of 13 Dec put it back, because it carries
+              the decline count and "Awaiting answer", which Next step does not say. */}
           <span>{[row.whereSub, row.group === "ask" ? "" : row.toSub].filter(Boolean).join(" · ")}</span>
         </span>
       </td>

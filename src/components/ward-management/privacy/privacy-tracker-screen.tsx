@@ -139,15 +139,19 @@ export function PrivacyTrackerScreen() {
             />
           }
         >
-          <HeroTrack
-            label="View"
-            value={view}
-            onChange={setView}
-            items={[
-              { id: "current", label: "Current state" },
-              { id: "example", label: "Example: all met" },
-            ]}
-          />
+          {/* V3-49: the pair says what it switches. */}
+          <div className={styles.viewRow}>
+            <span className={styles.viewLabel}>View:</span>
+            <HeroTrack
+              label="View"
+              value={view}
+              onChange={setView}
+              items={[
+                { id: "current", label: "Current state" },
+                { id: "example", label: "Example: all met" },
+              ]}
+            />
+          </div>
         </HeroTop>
       </Hero>
 

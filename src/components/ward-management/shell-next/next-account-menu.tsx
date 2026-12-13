@@ -9,6 +9,12 @@ import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shel
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { DEMO_DESK_ROLE } from "@/components/ward-management/shell/ward-desk-personas";
 import { settingsHref } from "@/components/ward-management/shell/ward-facade";
+import {
+  APPEARANCE_CHOICES,
+  appearanceChoice,
+  chooseAppearance,
+} from "@/components/ward-management/shell/ward-appearance-choices";
+import { useWardDocumentPreferences } from "@/components/ward-management/shell/ward-rail-preferences";
 import rail from "@/components/ward-management/shell/ward-rail.module.css";
 import parts from "@/components/ward-management/shell-next/next-rail.module.css";
 
@@ -49,6 +55,7 @@ export function RailAccountMenu({
     onLeave?.();
     run();
   };
+  const appearance = appearanceChoice(useWardDocumentPreferences());
   const roleLine = place ? `${persona.role} · ${place}` : persona.role;
   // U56 (30 Nov 2026): the rail card of a desk with no drawn persona shows its role as its name alone;
   // "Demo desk" stays in the opened account menu, so the demo is still said once.
@@ -72,6 +79,17 @@ export function RailAccountMenu({
   } else if (!session) {
     items.push({ id: "try-desk", label: "Try another desk (demo)", icon: Repeat, onSelect: act(onTryAnotherDesk) });
   }
+  items.push(
+    // V5-25 (D-436): Appearance sits in the account menu, one choice of four.
+    { kind: "heading", id: "appearance", label: "Appearance" },
+    ...APPEARANCE_CHOICES.map((choice): MenuItem => ({
+      id: `appearance-${choice.id}`,
+      label: choice.label,
+      checkable: "radio",
+      checked: appearance === choice.id,
+      onSelect: () => chooseAppearance(choice.id),
+    })),
+  );
   if (session) {
     items.push(
       { kind: "separator", id: "sep" },

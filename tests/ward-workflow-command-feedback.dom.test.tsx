@@ -68,7 +68,7 @@ function renderWard(
   return {
     record,
     occupied: beds.find((bed) => !/ready|closed|pulled/i.test(bed.getAttribute("aria-label") ?? ""))!,
-    free: beds.find((bed) => /, Ready, Free to place$/.test(bed.getAttribute("aria-label") ?? ""))!,
+    free: beds.find((bed) => /, Ready, Ready to place$/.test(bed.getAttribute("aria-label") ?? ""))!,
   };
 }
 

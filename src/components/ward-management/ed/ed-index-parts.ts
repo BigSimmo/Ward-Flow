@@ -73,5 +73,5 @@ export function rowHighlighted(row: EdRow, highlight: Highlight | null): boolean
 
 /** "24h", "8h": the two wait lines as a person says them, never "1d" or "8h 00m". */
 export function waitLine(minutes: number): string {
-  return minutes % 60 === 0 ? `${minutes / 60}h` : splitDuration(minutes);
+  return minutes % 60 === 0 ? `${minutes / 60} h` : splitDuration(minutes);
 }

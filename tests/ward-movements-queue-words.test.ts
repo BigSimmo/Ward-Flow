@@ -10,7 +10,7 @@ describe("the Movements act card names whose steps it counts", () => {
   it("keeps the coordinator's own words", () => {
     expect(coordinatorQueueWords(4, true)).toEqual({
       title: "4 waiting on you",
-      action: "Next in my queue",
+      action: "Open next",
     });
   });
 

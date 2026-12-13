@@ -1255,7 +1255,7 @@ export function PatientSearchPage({
               <option value="">Stage: All ({allStagesCount})</option>
               {SELECTABLE_STAGES.map((v) => (
                 <option key={v} value={v}>
-                  {stageCopy[v].label} ({stageCounts.get(v) ?? 0})
+                  {stageCopy[v].shortLabel} ({stageCounts.get(v) ?? 0})
                 </option>
               ))}
             </select>

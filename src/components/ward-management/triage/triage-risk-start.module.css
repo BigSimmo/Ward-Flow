@@ -18,6 +18,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.metaMissing {
+  font-style: italic;
+  color: var(--wf-ink-3);
+}
+
 .quiet {
   margin: 0;
   font-size: var(--wf-fs-12);

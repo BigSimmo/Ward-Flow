@@ -87,28 +87,37 @@ describe("executive sample chart data boundary", () => {
     expect(screen.queryByTestId("statistics-sample-figures")).toBeNull();
     expect(current.operational).not.toHaveBeenCalled();
   });
-  it.each(["ward", "ed", "community", "service"])(
-    "preserves labelled invented charts for an allowed %s using public measures only",
-    (kind) => {
-      const id =
-        kind === "ward"
-          ? data.wards[0].id
-          : kind === "ed"
-            ? data.openableEmergencyDepartmentIds[0]
-            : kind === "community"
-              ? data.openableCommunityTeamIds[0]
-              : data.openableServiceIds[0];
-      current.pathname = `/bedchart/statistics/${kind}/${encodeURIComponent(id)}`;
-      setStatisticsSamples(true);
-      samples();
-      const section = screen.getByTestId("statistics-sample-figures");
-      expect(section).toHaveTextContent("Invented data · 30 days");
-      expect(section.querySelectorAll('[data-figure-kind="sample"]')).toHaveLength(3);
-      for (const line of section.querySelectorAll("polyline"))
-        expect(line.getAttribute("points")).not.toMatch(/NaN|Infinity/);
-      expect(current.operational).not.toHaveBeenCalled();
-    },
-  );
+  it("shows the example trend on the Network page, ending on today's live occupancy (V4-3)", () => {
+    current.pathname = "/bedchart/statistics";
+    setStatisticsSamples(true);
+    samples();
+    const section = screen.getByTestId("statistics-sample-figures");
+    expect(section).toHaveTextContent("Example trend");
+    expect(section).toHaveTextContent("Invented data · 30 days");
+    expect(section.querySelectorAll('[data-figure-kind="sample"]')).toHaveLength(3);
+    for (const line of section.querySelectorAll("polyline"))
+      expect(line.getAttribute("points")).not.toMatch(/NaN|Infinity/);
+    const total = data.wards.reduce((n, row) => n + row.beds.total, 0);
+    const inUse = data.wards.reduce((n, row) => n + row.beds.inUse, 0);
+    expect(section.querySelector('[data-testid="statistics-sample-occupancy"] strong')).toHaveTextContent(
+      Math.round((inUse / total) * 100) + "%",
+    );
+    expect(current.operational).not.toHaveBeenCalled();
+  });
+  it.each(["ward", "ed", "community", "service"])("shows no example trend on a %s page (V4-3)", (kind) => {
+    const id =
+      kind === "ward"
+        ? data.wards[0].id
+        : kind === "ed"
+          ? data.openableEmergencyDepartmentIds[0]
+          : kind === "community"
+            ? data.openableCommunityTeamIds[0]
+            : data.openableServiceIds[0];
+    current.pathname = `/bedchart/statistics/${kind}/${encodeURIComponent(id)}`;
+    setStatisticsSamples(true);
+    samples();
+    expect(screen.queryByTestId("statistics-sample-figures")).toBeNull();
+  });
   it.each(["ward", "ed", "community", "service"])("does not invent a sample profile for an unknown %s", (kind) => {
     current.pathname = `/bedchart/statistics/${kind}/synthetic-absent`;
     setStatisticsSamples(true);

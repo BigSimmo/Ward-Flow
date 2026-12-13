@@ -3310,6 +3310,10 @@ a.railRow:focus-visible,
 .railValue.warnInk {
   color: var(--wf-warning-ink);
 }
+/* V5-34: the single figure under a range that spans zero reads softer than the range. */
+.railValue.railValueSoft {
+  color: var(--wf-ink-3);
+}
 .railHatch {
   display: inline-block;
   flex: none;

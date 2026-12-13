@@ -84,7 +84,7 @@ function asLineHeading(term: string): string {
 
 /** "24h", "8h": a wait line as a person says it, never "1d" or "8h 00m". */
 export function waitLine(minutes: number): string {
-  return minutes % 60 === 0 ? `${minutes / 60}h` : splitDuration(minutes);
+  return minutes % 60 === 0 ? `${minutes / 60} h` : splitDuration(minutes);
 }
 
 /** The status mark for a referral's urgency, in the kit's one shape language (icon audit, 3 Nov 2026). */

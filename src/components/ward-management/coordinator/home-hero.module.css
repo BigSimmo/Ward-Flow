@@ -62,7 +62,13 @@
   .edPopulation::after {
     content: "";
     position: absolute;
-    inset: -12px -8px;
+    /* A11Y-2 (D-436): 16px words plus 14px each side is a 44px tap height. */
+    inset: -14px -8px;
+  }
+
+  /* The header leaves the cover's 14px below it, so the cover never reaches the ED strip's taps. */
+  .edHead {
+    margin-bottom: 14px;
   }
 }
 
@@ -316,7 +322,9 @@
 
 /* U40 (30 Nov 2026, option 1 for Josh): at tablet widths the departments wrap onto a second row
    rather than run off the right edge, so every ED is in view with no cue to find. */
-@media (min-width: 46.5rem) and (max-width: 63.9375rem) {
+/* V1-6 (13 Dec 2026, D-436): the same wrap grid on a small desktop too, where the strip no longer
+   runs off the right edge with a department hidden. */
+@media (min-width: 46.5rem) and (max-width: 89.9375rem) {
   .edStrip.edStrip {
     grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
     grid-auto-flow: row;
@@ -393,6 +401,21 @@ button.actLine {
   display: flex;
   align-items: center;
   min-height: 1.5rem;
+}
+
+/* A11Y-2 (D-436): on a phone or touch screen the pointer is a 44px tap row (16px line plus 14px each
+   side); the negative margin keeps the spacing around it as it was. The sub-line around it drops its
+   two-line clip there, so the tap row is not cut off; each part already wraps on its own line. */
+@media (max-width: 46.4375rem), (pointer: coarse) {
+  button.actLine {
+    padding-block: 14px;
+    margin-block: -14px;
+  }
+
+  [data-wf-hero-next] :has(> button.actLine) {
+    display: block;
+    overflow: visible;
+  }
 }
 
 /* Ruling 4 (D-191): "In use" with the amber dot that replaced the words "at risk". */

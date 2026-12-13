@@ -33,6 +33,7 @@ import {
   typedTimePhrase,
 } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
+import { classifyLegalStatus } from "@/components/ward-management/ward-legal-status";
 import styles from "./delays-board.module.css";
 import redesign from "./waiting.module.css";
 
@@ -68,7 +69,9 @@ export function legalCell(
   const short = legalStatusShort(row.movement);
   const full = legalStatusFull(row.movement);
   const typed = row.movement.legalForm === undefined ? undefined : currentLegalDueAt(row.movement);
-  if (typed === undefined) return legalTip(full, <>{short}</>);
+  // V1-48: a plain Voluntary (no form on file) reads as quiet grey text; only forms keep the outlined chip.
+  const plain = row.movement.legalForm === undefined && classifyLegalStatus(row.movement.legalStatus) === "voluntary";
+  if (typed === undefined) return legalTip(full, <>{short}</>, plain);
   const ends = `${isClockBreached(typed, now) ? "Ended" : "Ends"} ${typedClock(typed, now, dayZero)}`;
   const standing = typedTimeStanding(row.movement, now, thresholds);
   return (
@@ -90,13 +93,14 @@ export function legalCell(
   );
 }
 
-function legalTip(content: string, chip: ReactNode): ReactNode {
+function legalTip(content: string, chip: ReactNode, plain = false): ReactNode {
   return (
     <Tooltip content={content}>
       <button
         type="button"
         className={styles.legalChip}
         data-legal-tip=""
+        data-plain={plain ? "true" : undefined}
         data-testid="delays-legal-chip"
         // Safari does not focus a tapped button; focusing it here opens the tip on a tap.
         onClick={(event) => event.currentTarget.focus()}
@@ -105,6 +109,12 @@ function legalTip(content: string, chip: ReactNode): ReactNode {
       </button>
     </Tooltip>
   );
+}
+
+/** WORDS-30: why a row has no Ask wards button, in a few words. */
+export function wardAskedNote(movement: Movement): string | undefined {
+  if (movement.acceptedUnitId) return "Ward accepted";
+  return movement.referredUnitIds.length > 0 ? "Ward asked" : undefined;
 }
 
 export function updateCell(row: BoardRow, now: Instant): ReactNode {
@@ -175,8 +185,8 @@ export function phonePrefix(
 
 /** v10 phone: the right column's second line is how long nothing has been recorded. */
 export function phoneUpdate(row: BoardRow): string {
-  // F-24 (phone review, Oct 2026): plain words, "no update 4m" rather than "quiet 4m".
-  return row.activity === undefined ? "no update" : `no update ${splitDuration(row.quiet)}`;
+  // V5-44: the short form, "10 h quiet", so the phone's right column never cuts a sentence mid-text.
+  return row.activity === undefined ? "no update" : `${splitDuration(row.quiet)} quiet`;
 }
 
 /** Active time solid, quiet time hatched (amber once quiet 2h or more), on a 24 hour scale. */

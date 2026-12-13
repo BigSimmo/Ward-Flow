@@ -134,7 +134,7 @@ describe("the delays screen when nobody is waiting", () => {
     // The four "whose move" tiles partition everyone waiting, so their band bars sum to the whole.
     const tiles = screen.getByRole("region", { name: "Whose move" });
     const totals = [0, 0, 0, 0];
-    for (const bar of within(tiles).getAllByRole("img", { name: /^Under 8h:/u })) {
+    for (const bar of within(tiles).getAllByRole("img", { name: /^Under 8 h:/u })) {
       const counts = [...(bar.getAttribute("aria-label") ?? "").matchAll(/: (\d+)/gu)].map((match) => Number(match[1]));
       expect(counts, "a band bar no longer names all four bands").toHaveLength(4);
       counts.forEach((n, index) => (totals[index] += n));

@@ -78,7 +78,9 @@ describe("Needs transport names the paperwork gap in the one rule's words", () =
     expect(button()).toBeEnabled();
     view.rerender(card(NOW_ANCHOR + 1, movement));
     expect(button()).not.toHaveAttribute("aria-disabled");
-    expect(button()).toHaveAccessibleDescription(/Pull time limit passed. You confirm the bed is still held/);
+    expect(button()).toHaveAccessibleDescription(
+      /Pull time limit passed. Confirm the bed is still held when you record./,
+    );
     fireEvent.click(button());
     expect(onLog).toHaveBeenCalledWith(movement.id);
     // A current pull carries no such note.

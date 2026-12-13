@@ -227,8 +227,9 @@ export function SettingsRulesPane({
         </div>
       )}
       {/* Round 5 (D-386): on a computer the rules' state sits in the band's strip, so the Rules
-          section keeps only Restore defaults at the top, on the right. */}
-      {statusInHero && (onRestore || awayFromDefault > 0 || changedOnly) ? (
+          section keeps only the changed-only switch at the top; V4-38 (D-436) moved Restore defaults into
+          the ED and placement card's head. */}
+      {statusInHero && (awayFromDefault > 0 || changedOnly) ? (
         <div className={rx.restoreRow}>
           {awayFromDefault > 0 || changedOnly ? (
             <span data-setting="changed-only">
@@ -240,7 +241,8 @@ export function SettingsRulesPane({
               />
             </span>
           ) : null}
-          {onRestore ? (
+          {/* Changed only can hide the ED and placement card, so Restore defaults stands here then. */}
+          {changedOnly && onRestore ? (
             <Button variant="sec" size="sm" onClick={onRestore} aria-haspopup="dialog" data-testid="btn-restore-rules">
               Restore defaults…
             </Button>
@@ -269,16 +271,29 @@ export function SettingsRulesPane({
                 readOnlyWords !== null ? (
                   <span className={rx.timingWords}>{isSurge ? "Surge timings" : "Standard timings"}</span>
                 ) : (
-                  <Segmented
-                    className={styles.pillSeg}
-                    label="Timing set"
-                    items={[
-                      { id: "standard", label: "Standard" },
-                      { id: "surge", label: "Surge" },
-                    ]}
-                    value={isSurge ? "surge" : "standard"}
-                    onChange={onSurge}
-                  />
+                  <>
+                    <Segmented
+                      className={styles.pillSeg}
+                      label="Timing set"
+                      items={[
+                        { id: "standard", label: "Standard" },
+                        { id: "surge", label: "Surge" },
+                      ]}
+                      value={isSurge ? "surge" : "standard"}
+                      onChange={onSurge}
+                    />
+                    {statusInHero && onRestore && !changedOnly ? (
+                      <Button
+                        variant="sec"
+                        size="sm"
+                        onClick={onRestore}
+                        aria-haspopup="dialog"
+                        data-testid="btn-restore-rules"
+                      >
+                        Restore defaults…
+                      </Button>
+                    ) : null}
+                  </>
                 )
               }
             />
@@ -408,7 +423,7 @@ export function SettingsRulesPane({
             <RuleRow
               {...common("morning")}
               testId="setting-morning-rollup-row"
-              sub="Morning bed numbers due"
+              sub="Wards send their morning count by this time"
               subTestId="setting-morning-rollup-desc"
               displayTestId="morning-rollup-display"
               noun="morning bed numbers due time"

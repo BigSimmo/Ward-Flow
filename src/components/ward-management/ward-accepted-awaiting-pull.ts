@@ -182,7 +182,12 @@ export function acceptedWaitingInEd(
 
 /** The short line a list shows when its count includes them but its rows (movements) do not. */
 export function acceptedNotPulledNote(count: number): string {
-  return `Includes ${count} accepted, bed not pulled; pull the bed from Home.`;
+  return `${acceptedNotPulledLead(count).slice(0, -1)}; pull the bed from Home.`;
+}
+
+/** The first half of that line, for a screen that links the second half to Home. */
+export function acceptedNotPulledLead(count: number): string {
+  return `Includes ${count} accepted, bed not pulled.`;
 }
 
 /** Read out when a desk other than the accepting ward or the coordinator opens Pull the bed. */

@@ -1082,7 +1082,7 @@ export function WardTasksDrawer({
             </p>
           </div>
           <span className={styles.headingCount} data-testid="ward-tasks-drawer-count">
-            <span className={styles.mono}>{openCount}</span> open
+            <span className={styles.mono}>{openCount}</span> open alerts
           </span>
           <kbd className={styles.kbd} aria-hidden="true">
             Esc
@@ -1243,7 +1243,7 @@ export function WardTasksDrawer({
                   <div className={styles.sectionHead}>
                     <ShieldCheck aria-hidden="true" />
                     <h3 id={`${sectionId}-facts`} className={styles.sectionTitle}>
-                      Needs attention
+                      Act now
                     </h3>
                     {loneSection ? null : <span className={styles.count}>{filteredFacts.length}</span>}
                   </div>

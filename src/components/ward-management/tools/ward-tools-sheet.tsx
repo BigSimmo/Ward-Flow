@@ -3,7 +3,15 @@
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import {
@@ -437,6 +445,11 @@ function ToolsSheetView({
   // Phone and tablet (Josh, 6 Nov 2026): a tool opens as its own page inside the sheet, with a Back
   // control, like iOS Settings. Nothing expands in the list, so the list never jumps.
   const [listScroll, setListScroll] = useState(0);
+  const pendingFocusRef = useRef<
+    | { readonly to: "page"; readonly id: ToolsSheetToolId }
+    | { readonly to: "list"; readonly id: ToolsSheetToolId; readonly scrollTop: number }
+    | null
+  >(null);
   const sheetScroller = (): HTMLElement | null => {
     let node = document.querySelector<HTMLElement>('[data-testid="ward-tools-sheet-v3"]')?.parentElement ?? null;
     while (node && !/(auto|scroll)/.test(getComputedStyle(node).overflowY)) node = node.parentElement;
@@ -452,26 +465,49 @@ function ToolsSheetView({
     const home = groups.find((group) => group.entries.findIndex((entry) => entry.key === id) >= GROUP_SHOWN);
     if (home) setExpanded((current) => new Set(current).add(home.id));
     if (twoPane) return;
-    const scroller = sheetScroller();
-    setListScroll(scroller?.scrollTop ?? 0);
-    window.requestAnimationFrame(() => {
-      if (scroller) scroller.scrollTop = 0;
-      document.getElementById(`ward-tools-page-${id}`)?.focus({ preventScroll: true });
-    });
+    setListScroll(sheetScroller()?.scrollTop ?? 0);
+    if (open === id) {
+      focusPage(id);
+      return;
+    }
+    pendingFocusRef.current = { to: "page", id };
   };
 
   const closeTool = () => {
-    const id = open;
+    if (open === null) return;
+    pendingFocusRef.current = { to: "list", id: open, scrollTop: listScroll };
     setOpen(null);
-    window.requestAnimationFrame(() => {
-      const scroller = sheetScroller();
-      if (scroller) scroller.scrollTop = listScroll;
-      // D-276: a tool opened from a chip may have no row in Most used; then focus goes back to Search.
-      (document.querySelector<HTMLElement>(`[data-testid="ward-tools-toggle-${id}"]`) ?? searchRef.current)?.focus({
-        preventScroll: true,
-      });
-    });
   };
+
+  /** The tool's page takes focus, at the top of the sheet. */
+  const focusPage = (id: ToolsSheetToolId) => {
+    const scroller = sheetScroller();
+    if (scroller) scroller.scrollTop = 0;
+    document.getElementById(`ward-tools-page-${id}`)?.focus({ preventScroll: true });
+  };
+
+  // Focus moves once the page (or the list) this press asked for has rendered, not a frame later: on
+  // a busy phone the render can land after that frame, and the row that had focus then leaves the
+  // sheet, so focus fell to the page behind the open dialog (CI, 13 Dec 2026).
+  const settleFocus = useEffectEvent(() => {
+    const pending = pendingFocusRef.current;
+    if (pending === null) return;
+    if (pending.to === "page") {
+      if (open !== pending.id) return;
+      pendingFocusRef.current = null;
+      focusPage(pending.id);
+      return;
+    }
+    if (open !== null) return;
+    pendingFocusRef.current = null;
+    const scroller = sheetScroller();
+    if (scroller) scroller.scrollTop = pending.scrollTop;
+    // D-276: a tool opened from a chip may have no row in Most used; then focus goes back to Search.
+    (
+      document.querySelector<HTMLElement>(`[data-testid="ward-tools-toggle-${pending.id}"]`) ?? searchRef.current
+    )?.focus({ preventScroll: true });
+  });
+  useLayoutEffect(() => settleFocus(), [open]);
 
   // Escape on a tool page goes back to the list first; a second Escape closes the sheet. The listener
   // is on document in the bubble phase: after React's handlers, so a menu or field inside the tool that
@@ -603,11 +639,8 @@ function ToolsSheetView({
           icon: SearchCheck,
           name: "Find a bed",
           detail: "Ready beds by ward",
-          // The sidebar's count follows the desk's own place, so only a network-wide desk shows it here.
-          count:
-            counts.bedsReady !== undefined && role === "coordinator"
-              ? { n: counts.bedsReady, label: "beds ready now" }
-              : undefined,
+          // WORDS-21 (D-436): no badge. The sidebar's "beds ready now" counts forensic wards, which this
+          // finder leaves out, so a badge here disagreed with the panel's own total.
           body: <ToolFindBed onNavigate={onNavigate} />,
         }
       : null,
@@ -734,8 +767,8 @@ function ToolsSheetView({
     "bed-meeting": {
       key: "bed-meeting",
       icon: ListChecks,
-      name: "Bed meeting agenda",
-      detail: "Run the meeting",
+      name: "Bed meeting",
+      detail: "Run meeting",
       href: `${root}/bed-meeting/agenda`,
     },
     "tv-board": {
@@ -759,11 +792,15 @@ function ToolsSheetView({
     if (entry.href && !canOpen(entry.href)) return null;
     return entry;
   };
+  // WORDS-21 (D-436): the coordinator's Needs you list already offers Due back, so Look up does not
+  // list it a second time (a search still finds it).
+  const dueBackOnce = !words && !executive && role === "coordinator" && (counts.leave ?? 0) > 0;
   const groups = GROUPS.map((group) => ({
     ...group,
     entries: order[group.id]
       .map(usable)
       .filter((entry): entry is Entry => entry !== null)
+      .filter((entry) => !(dueBackOnce && entry.key === "leave-due"))
       .filter((entry) => !words || fieldsMatchEveryWord(words, [entry.name, entry.detail])),
   })).filter((group) => group.entries.length > 0);
   // On wide desktops a group folds after five rows unless searching, opened, short, or holding the open tool
@@ -830,7 +867,7 @@ function ToolsSheetView({
         {
           key: "forms",
           title: "Forms to act on",
-          detail: "Typed end time passed or close",
+          detail: "Form end time has passed or is near",
           n: counts.formsActNow ?? 0,
           tone: "danger" as const,
           href: `${root}/legal-forms`,

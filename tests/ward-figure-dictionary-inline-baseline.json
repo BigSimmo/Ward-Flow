@@ -59,7 +59,6 @@
       "src/components/ward-management/ward-decision-targets.ts": 1,
       "src/components/ward-management/ward-flow-reducer.ts": 1,
       "src/components/ward-management/ward-flow-referral-answer-events.ts": 1,
-      "src/components/ward-management/ward-stage-copy.ts": 1,
       "src/components/ward-management/ward-model-vocabulary.ts": 1,
       "src/components/ward-management/ward-movements.ts": 1,
       "src/components/ward-redesign/pop-search/search-preview.tsx": 1

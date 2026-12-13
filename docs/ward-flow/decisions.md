@@ -407,6 +407,11 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-433](#d-433-agents-use-ward-flow-providers-and-merge-their-own-prs-without-asking-at-each-step-9-december-2026)                                                             | Agents use Ward Flow providers and merge their own PRs without asking at each step                            | Active                                           |
 | [D-434](#d-434-rule-9-no-per-step-spending-check-for-included-ward-flow-work-money-approval-kept-9-december-2026)                                                              | Rule 9: no per-step spending check for included Ward Flow work; money approval kept                           | Active                                           |
 | [D-435](#d-435-keep-global-search-visible-on-find-10-december-2026)                                                                                                            | Keep global search visible on Find                                                                            | Active                                           |
+| [D-436](#d-436-build-the-13-december-full-audit-fixes-mock-ups-first-for-layouts-13-december-2026)                                                                             | Build the 13 December full audit fixes, mock-ups first for layouts                                            | Active                                           |
+| [D-437](#d-437-red-only-near-the-pull-limit-for-accepted-rows-13-december-2026)                                                                                                | Red only near the pull limit for accepted rows                                                                | Active                                           |
+| [D-438](#d-438-bed-pressure-turns-amber-at-95-percent-full-13-december-2026)                                                                                                   | Bed pressure turns amber at 95 percent full                                                                   | Active                                           |
+| [D-439](#d-439-sample-data-shows-a-realistic-voluntary-and-involuntary-mix-13-december-2026)                                                                                   | Sample data shows a realistic voluntary and involuntary mix                                                   | Active                                           |
+| [D-440](#d-440-demo-bundle-stays-loadable-before-sign-in-with-a-real-data-build-guard-13-december-2026)                                                                        | Demo bundle stays loadable before sign-in, with a real-data build guard                                       | Active                                           |
 
 ---
 
@@ -4028,4 +4033,39 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **What:** Remove the Find-tab special-case hide (`openFindTab` and `PLACES_CATCHMENTS_HREF` in `src/components/ward-management/shell-next/next-bar.tsx`) so global Search (`/` and `Ctrl+K`) stays visible across every Find tab, matching the rest of the app. Supersedes the Audit three #51 / `D-92` Find-tab header hide.
 - **Implementation:** Already carried in peer PR #1826 (`fix/dec10-section-a-polish`, `next-bar.tsx`); this entry records the owner ruling in `decisions.md` without duplicating edits to `next-bar.tsx`.
 
-The next free number is D-402 (D-410 to D-432 are claimed by 7 December bug-hunt threads).
+## D-436. Build the 13 December full audit fixes, mock-ups first for layouts (13 December 2026)
+
+- **Date:** 13 December 2026, 11:56 to 11:57 am AWST (03:56 to 03:57 UTC). **Decided by:** Josh, on eight decision cards in the thread "Audit every screen for look and ease" (later "Build the full audit's fixes"), after the full live audit review page https://claude.ai/artifact/FvMSwp5XenG5FwSyqFAkZf (279 findings).
+- **Decision:** (1) Build all the audit's recommendations. Small fixes (wording, numbers that disagree, clipping, missing buttons, feedback and Undo, accessibility, dark-mode colours) are built directly; new layouts go to Josh as mock-ups first. (2) Home groups the "Accepted, bed not pulled" rows under one header with the chip and count, oldest first, five rows then "Show all". (3) The ward board keeps Confirm numbers, Since you looked and Contact as pills, and folds Staff needed, Open on TV and Switch ward into one More pill. (4) Booking transport pre-fills voluntary or involuntary from the legal status, with Change. (5) The phone bottom bar's default is Home, Waiting, +, Alerts, Menu; staff can still customise it (D-256). (6) Capacity's hero has one filled "Find a bed" button; the bed meeting buttons become outline buttons. (7) The "Sample statistics" block is labelled "Example trend", ends on today's live figure and shows on the Network page only. (8) A new referral collapses Catchment to one confirmed line with Change once the address is known.
+- **Why:** the audit found too many controls before the content, main actions off screen on the phone, lists without one pattern and numbers that disagree.
+- **Boundary:** items 2, 3, 4 and 8 and every other layout change are mock-ups first. No permission or saved-record change; referral to a full ward still always works. Synthetic data only.
+
+## D-437. Red only near the pull limit for accepted rows (13 December 2026)
+
+- **Date:** 13 December 2026, 12:39 pm AWST (04:39 UTC). **Decided by:** Josh, on decision cards in the thread "Run extra audits and find design skills", after the extra-audits review page https://claude.ai/artifact/F8ccK8SEX2i1rLns9fkyYq.
+- **Decision:** (MIND-10) Routine "Accepted, bed not pulled" rows use the neutral tone. Red is kept for a row that is close to or past its pull limit. Clarified when built: the red exception applies only to pulled-bed rows with a recorded pull limit; accepted-not-pulled rows have no pull limit, so they are always neutral.
+- **Why:** red on every routine row taught staff to ignore red.
+- **Boundary:** Tone only; no count, limit or saved-record change.
+
+## D-438. Bed pressure turns amber at 95 percent full (13 December 2026)
+
+- **Date:** 13 December 2026, 12:39 pm AWST (04:39 UTC). **Decided by:** Josh, on decision cards in the thread "Run extra audits and find design skills", after the extra-audits review page https://claude.ai/artifact/F8ccK8SEX2i1rLns9fkyYq.
+- **Decision:** (MIND-11) The bed pressure colour turns amber from 95% full. The 85% line stays as a thin marker tick only.
+- **Why:** wards run near 100% full, so amber from 85% was always on and carried no signal.
+- **Boundary:** Colour threshold only; referral to a full ward still always works.
+
+## D-439. Sample data shows a realistic voluntary and involuntary mix (13 December 2026)
+
+- **Date:** 13 December 2026, 12:39 pm AWST (04:39 UTC). **Decided by:** Josh, on decision cards in the thread "Run extra audits and find design skills", after the extra-audits review page https://claude.ai/artifact/F8ccK8SEX2i1rLns9fkyYq.
+- **Decision:** (MIND-8) The synthetic sample data gets a realistic spread of voluntary and involuntary legal status.
+- **Why:** a sample with one status hides how legal-status chips and transport pre-fill behave.
+- **Boundary:** Synthetic data only.
+
+## D-440. Demo bundle stays loadable before sign-in, with a real-data build guard (13 December 2026)
+
+- **Date:** 13 December 2026, 12:39 pm AWST (04:39 UTC). **Decided by:** Josh, on decision cards in the thread "Run extra audits and find design skills", after the extra-audits review page https://claude.ai/artifact/F8ccK8SEX2i1rLns9fkyYq.
+- **Decision:** (SEC-1) The demo bundle stays loadable before sign-in. Add a build test that fails any real-data build that contains sample names. Josh also said yes to building the 58 extra-audit findings after the full-audit PR lands; the design-token clean-up goes in its own later PR.
+- **Why:** the demo holds only synthetic data; the risk is a real-data build shipping sample content.
+- **Boundary:** No change to sign-in or permissions.
+
+The next free number is D-441.

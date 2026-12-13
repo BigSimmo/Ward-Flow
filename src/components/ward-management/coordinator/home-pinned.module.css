@@ -115,6 +115,7 @@
 
 .bannerGlyph {
   flex: none;
+  color: var(--wf-info);
 }
 
 /* The text column is the query container, so the line names only as many counts as fit. */

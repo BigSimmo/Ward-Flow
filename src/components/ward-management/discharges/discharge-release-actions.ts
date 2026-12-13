@@ -15,8 +15,15 @@ import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, type GroupKey } from
  * discharge-dependencies-panel.tsx). The site bed manager cannot, so there an expected release offers
  * Open, on its milestones, rather than a Confirm date that would open no date control (Josh, 30 Oct).
  */
-export function releaseActionLabel(release: Pick<BedRelease, "state" | "blocker">, canChangeDate = true): string {
+export function releaseActionLabel(
+  release: Pick<BedRelease, "state" | "blocker">,
+  canChangeDate = true,
+  onRow = false,
+): string {
   if (release.blocker !== null) return "Chase";
+  // WORDS-36: a confirmed release is waiting only for the person to leave, so its list row says
+  // "Record discharge"; it opens the same milestones, where that is recorded.
+  if (onRow && release.state === "confirmed" && canChangeDate) return "Record discharge";
   if (release.state === "expected" && canChangeDate) return "Confirm date";
   return "Open";
 }

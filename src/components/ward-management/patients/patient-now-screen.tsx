@@ -1202,11 +1202,13 @@ export function PatientNowScreen({
     movement: liveMovement,
     communityActive: Boolean(ctoInForce || activeCommunityEpisode),
     openWork:
-      acceptedWardFor || waitlistUnit || plannedBooking || (openReferral && !openReferral.communityOnly)
+      acceptedWardFor || waitlistUnit || (openReferral && !openReferral.communityOnly)
         ? "bed"
-        : openReferral
-          ? "community"
-          : undefined,
+        : plannedBooking
+          ? "planned"
+          : openReferral
+            ? "community"
+            : undefined,
     waitingForTriage,
   });
   // PT1 round 3 (Josh, 3 Nov 22:29Z): the patient's journey in six plain steps, from the record.

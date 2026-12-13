@@ -216,7 +216,7 @@ export function CapacityHero({
       ? [
           {
             id: "ed-waiting",
-            label: `Waiting in ${edWaiting.short}`,
+            label: `Waiting in ${edWaiting.short} only`,
             count: edWaiting.waiting,
             countTone: edWaiting.pastTarget > 0 ? ("warning" as const) : ("quiet" as const),
             href: waitingHref(undefined, edWaiting.edId),
@@ -310,7 +310,21 @@ export function CapacityHero({
                 id: "gap",
                 // D-251: a gap of 0 reads "Enough" with no number, not "Short 0".
                 value: gap === 0 ? "Enough" : Math.abs(gap),
-                label: <span className={styles.figLabel}>{gap === 0 ? "Bed gap" : gap > 0 ? "Spare" : "Short"}</span>,
+                label: (
+                  <span className={styles.figLabel}>
+                    {gap === 0 ? (
+                      "Bed gap"
+                    ) : gap > 0 ? (
+                      "Spare"
+                    ) : isPhone ? (
+                      <>
+                        <SrOnly>Beds </SrOnly>Short
+                      </>
+                    ) : (
+                      "Beds short"
+                    )}
+                  </span>
+                ),
                 testId: "capacity-hero-gap",
               },
               {

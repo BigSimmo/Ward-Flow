@@ -140,6 +140,8 @@ const CARD_TITLES: Record<string, string> = {
 /** Services shown as tabs on a phone before More (as Home's three tabs). */
 const PHONE_SERVICE_TABS = 3;
 
+const ED_WAITS_QUALIFIER = " (excl. accepted, bed not pulled)";
+
 const SHORT_TITLES: Record<string, string> = {
   "ed-waits": "ED waits",
   holds: "Pulled beds",
@@ -430,7 +432,7 @@ function BedMeetingAgenda() {
             </>
           ) : (
             <>
-              <SrOnly>Bed meeting agenda: </SrOnly>
+              <SrOnly>Bed meeting: </SrOnly>
               Lists <span className={pageTop.soft}>for the meeting</span>
             </>
           )
@@ -466,7 +468,18 @@ function BedMeetingAgenda() {
                     id: section.id,
                     value: section.total,
                     // Lower case like every page's figures; "ED" keeps its capitals.
-                    label: short.startsWith("ED") ? short : short.toLowerCase(),
+                    // The ED figure's qualifier would push the third figure off a phone; there it is read aloud only.
+                    label:
+                      section.id === "ed-waits" ? (
+                        <>
+                          {short}
+                          {isPhone ? <SrOnly>{ED_WAITS_QUALIFIER}</SrOnly> : ED_WAITS_QUALIFIER}
+                        </>
+                      ) : short.startsWith("ED") ? (
+                        short
+                      ) : (
+                        short.toLowerCase()
+                      ),
                     // Each figure shows just that list (tap again for every list), as the list chips did.
                     onClick: () => toggleChip(id),
                     testId: `agenda-figure-${section.id}`,
@@ -1033,13 +1046,15 @@ function AgendaRow({
   // (D-24, D-194 item 3), so it reads bold with the neutral ring. A run-out pull keeps its red mark.
   const longWait = urgent && sectionId === "ed-waits";
   // Polish (Josh, 3 Nov 2026): a pulled bed's line names the ward holding it.
-  const detail = sectionId === "holds" && wardName ? wardName : item.detail;
+  const detail = sectionId === "holds" && wardName ? wardName : (item.shortDetail ?? item.detail);
   return (
     <li className={styles.agendaRow}>
       <div className={styles.row}>
         <div className={styles.rowText}>
           <span className={styles.name}>{name}</span>
-          <span className={styles.detail}>{detail}</span>
+          <span className={styles.detail} title={detail === item.detail ? undefined : item.detail}>
+            {detail}
+          </span>
           {openActions.length > 0 ? (
             <span className={styles.agreed}>
               <Check size={12} strokeWidth={2.5} aria-hidden="true" />

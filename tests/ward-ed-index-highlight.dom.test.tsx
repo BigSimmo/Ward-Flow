@@ -55,7 +55,7 @@ describe("All EDs — hero chips", () => {
   it("hides EDs a chip does not match, says so, and clears", () => {
     renderIndex();
     const total = cards().length;
-    const chip = highlightToggles().find((toggle) => /over 24h/iu.test(toggle.textContent ?? ""))!;
+    const chip = highlightToggles().find((toggle) => /over 24 h/iu.test(toggle.textContent ?? ""))!;
     expect(chip, "no past 24h highlight").toBeDefined();
     fireEvent.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
@@ -215,7 +215,7 @@ describe("All EDs — design review (Josh, 31 Oct 2026): title count and the nob
       expect(screen.queryByTestId(`ed-index-card-${id}`)).not.toBeInTheDocument();
     }
     // Every card has someone waiting, and reads the chip's own words for forms.
-    for (const card of cardsOnly()) expect(card).toHaveTextContent(/\d+ under a form/u);
+    for (const card of cardsOnly()) expect(card).toHaveTextContent(/\d+ on a form/u);
   });
 
   it("hides the nobody-waiting departments when the filter is Has waiting (E1)", () => {

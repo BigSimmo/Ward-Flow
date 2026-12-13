@@ -149,7 +149,7 @@ describe("the site bed manager's Referrals desk", () => {
     renderAs(bedManagerAt(EMPTY_SITE));
     await settled("decided");
     const hero = screen.getByTestId("ward-referral-kpis");
-    expect(hero).toHaveTextContent("Nothing awaiting a decision");
+    expect(hero).toHaveTextContent("Nothing to decide");
     expect(hero).not.toHaveTextContent(/Oldest|Longest referral wait/);
     // No zero figure or highlight sits over an empty queue; the Bed meeting chip stays.
     expect(within(hero).queryByTestId("ward-referral-figure-overdue")).not.toBeInTheDocument();
@@ -171,7 +171,7 @@ describe("the site bed manager's Referrals desk", () => {
     await screen.findByTestId("ward-referral-board-ward-offers");
     const offers = offersAt(OFFER_SITE!);
     const hero = screen.getByTestId("ward-referral-kpis");
-    expect(within(hero).getByRole("heading")).toHaveTextContent(`${offers} awaiting decision at`);
+    expect(within(hero).getByRole("heading")).toHaveTextContent(`${offers} to decide at`);
     expect(screen.getByRole("tab", { name: new RegExp(`^Queue\\D*${offers}`) })).toBeInTheDocument();
     expect(screen.queryByText("No referrals queued.")).not.toBeInTheDocument();
   });
@@ -194,7 +194,7 @@ describe("the site bed manager's Referrals desk", () => {
     renderAs(bedManagerAt(EMPTY_SITE));
     await settled("decided");
     const hero = screen.getByTestId("ward-referral-phone-hero");
-    expect(hero).toHaveTextContent("Nothing awaiting a decision");
+    expect(hero).toHaveTextContent("Nothing to decide");
     expect(within(hero).queryByTestId("ward-referral-figure-overdue")).not.toBeInTheDocument();
     expect(within(hero).queryAllByTestId(/^ward-referral-highlight-/)).toEqual([]);
     // The second line stays only for the median of decided referrals; nothing is "Oldest".
@@ -209,7 +209,7 @@ describe("the coordinator's Referrals board beside it", () => {
     await settled("queued");
     const hero = screen.getByTestId("ward-referral-kpis");
     expect(within(hero).getByText("Referrals", { exact: true })).toBeInTheDocument();
-    expect(hero).toHaveTextContent(/\d+ awaiting decision/);
+    expect(hero).toHaveTextContent(/\d+ to decide/);
     expect(screen.getByTestId("ward-referral-beds-ready")).toBeInTheDocument();
     expect(RECIPIENT_HIGHLIGHTS.some((key) => screen.queryByTestId(`ward-referral-highlight-${key}`) !== null)).toBe(
       true,
@@ -224,7 +224,7 @@ describe("the coordinator's Referrals board beside it", () => {
     // Page tops (Josh, 9 Nov 2026): no eyebrow on the slate; the heading still names the page, and the
     // coordinator's top carries no site's name.
     expect(within(hero).getByText("Referrals")).toBeInTheDocument();
-    expect(hero).toHaveTextContent(/\d+ awaiting decision/u);
+    expect(hero).toHaveTextContent(/\d+ to decide/u);
     expect(hero).not.toHaveTextContent(/Fiona Stanley|Royal Perth/u);
     expect(within(hero).getByTestId("ward-referral-phone-beds")).toBeInTheDocument();
   });

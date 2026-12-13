@@ -203,17 +203,10 @@ export function RuleRow({
     >
       <span className={styles.rowText}>
         <span className={styles.rowTitle}>{title}</span>
-        {/* Simplify Settings (Josh, 8 Nov 2026): the short line and the allowed range share one line,
-            "Access measure only · 12h to 36h", so each rule reads in three lines, not five. */}
+        {/* V4-35 (D-436): the line says what the rule is for; the allowed range sits under the stepper. */}
         <span className={rx.ruleSubLine}>
           <span className={styles.rowSub} data-testid={subTestId}>
             {sub}
-          </span>
-          {" · "}
-          <span className={rx.rangeInline} data-testid={range.id ? `${range.id}-range` : undefined}>
-            <SrOnly>Range </SrOnly>
-            {range.minLabel} to {range.maxLabel}
-            {!atDefault && defaultDisplay ? <span className={rx.defaultMark}> · Default {defaultDisplay}</span> : null}
           </span>
         </span>
         {clampNote ? (
@@ -267,6 +260,11 @@ export function RuleRow({
             }
           />
         )}
+        <span className={cx(rx.rangeInline, rx.rangeUnder)} data-testid={range.id ? `${range.id}-range` : undefined}>
+          <SrOnly>Range </SrOnly>
+          {range.minLabel} to {range.maxLabel}
+          {!atDefault && defaultDisplay ? <span className={rx.defaultMark}> · Default {defaultDisplay}</span> : null}
+        </span>
         {changed ? (
           <span className={styles.changedTag}>
             Changed<SrOnly>, saved value {savedDisplay ?? saved}</SrOnly>

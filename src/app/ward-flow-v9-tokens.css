@@ -171,7 +171,7 @@
   --wf-data-2: #4f6d8c;
   --wf-data-3: #2a3a4b;
   --wf-data-ready: #4cb383;
-  --wf-data-closed: #3a4b5c;
+  --wf-data-closed: #5f7185; /* V4-5: 3:1 or more on the dark card */
   --wf-glass: var(--wf-glass-pop);
   --wf-glass-thick: var(--wf-glass-sheet);
   --wf-glass-rim: linear-gradient(
@@ -234,7 +234,7 @@
     --wf-data-2: #4f6d8c;
     --wf-data-3: #2a3a4b;
     --wf-data-ready: #4cb383;
-    --wf-data-closed: #3a4b5c;
+    --wf-data-closed: #5f7185; /* V4-5: 3:1 or more on the dark card */
     --wf-glass: var(--wf-glass-pop);
     --wf-glass-thick: var(--wf-glass-sheet);
     --wf-glass-rim: linear-gradient(

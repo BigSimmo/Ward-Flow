@@ -16,7 +16,9 @@ import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { dailyCheckId, dailyCheckRecord } from "@/components/ward-management/coordinator/daily-check";
 import {
   MISSED_REQUEST_LABELS,
+  NO_WARD_ASKED_TITLE,
   missedRequestCheck,
+  onlyNoWardAsked,
 } from "@/components/ward-management/coordinator/missed-requests-check";
 import panel from "./daily-check-panel.module.css";
 import phonePanel from "./daily-check-list.module.css";
@@ -43,6 +45,11 @@ export function markAllLabel(count: number): string {
 }
 
 const CHECK_LIMIT = 8;
+
+/** WORDS-29: when every open item is a request no ward has been asked about, the title says exactly that. */
+function checkTitle(items: readonly { kind: string }[]): string {
+  return onlyNoWardAsked(items) ? NO_WARD_ASKED_TITLE : "Missed requests";
+}
 
 /**
  * Diagnosed issues W4 (Josh, 3 Nov 2026): each rule says in one line what it found and what to do,
@@ -100,7 +107,7 @@ export function DailyCheckHeroTile({
         <CheckCheck size={14} aria-hidden="true" className={polish.stripIcon} data-tone="success" />
       )}
       <span className={polish.stripLabel} title="Bed requests missed or sent twice">
-        Missed requests
+        {checkTitle(items)}
       </span>
       <span className={polish.stripValue}>
         {state === "clear" ? (
@@ -132,7 +139,7 @@ export function DailyCheckHeroTile({
 
 /** Note 8, issue 4: the fix each reason asks for, as the row's button names it. */
 const KIND_ACTION: Record<keyof typeof MISSED_REQUEST_LABELS, string> = {
-  no_ward_asked: "Ask a ward",
+  no_ward_asked: "Ask wards",
   no_bed_request: "Raise request",
   two_requests: "Review both",
   bed_held_twice: "Release one",
@@ -179,7 +186,7 @@ export function DailyCheckList({
         </span>
         <div className={panel.headText}>
           <h2 id={`${listId}-title`} className={panel.title}>
-            Missed requests
+            {checkTitle(items)}
           </h2>
           <p className={panel.sub}>
             Bed requests across the network that may have been missed or sent twice. Coordinator only.
@@ -345,7 +352,7 @@ export function DailyCheckLine({ initiallyOpen = false }: { initiallyOpen?: bool
       <div className={styles.checkRow} data-phone={isPhone || undefined}>
         <ListChecks size={16} aria-hidden="true" className={styles.checkIcon} />
         <p id="redesign-daily-check" className={styles.checkText}>
-          <b>Missed requests:</b>{" "}
+          <b>{checkTitle(items)}:</b>{" "}
           {items.length === 0 ? (
             "nobody missed or doubled."
           ) : checked ? (

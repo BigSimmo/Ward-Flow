@@ -524,7 +524,6 @@ export function MovementDrawer({
                     { kind: "heading" as const, id: "flag", label: "Flag urgent because" },
                     ...URGENT_MARK_REASONS.map((reason) => ({
                       id: `flag-${reason}`,
-                      icon: Flag,
                       label: changeReasonLabels[reason],
                       // Codex review (PR #1742): success and Undo show only once the command is accepted;
                       // a refused or unconfirmed flag says so instead of claiming the queue moved.
@@ -992,7 +991,10 @@ function MovementPhoneSheet({
       secondary={{ label: "Patient page", onAction: () => router.push(recordHref) }}
       primary={
         checksIn
-          ? { label: "Check in", onAction: () => onCheckIn?.(movement.id) }
+          ? {
+              label: leg === "Accepted" ? "Mark en route" : leg === "En route" ? "Record collected" : "Record arrival",
+              onAction: () => onCheckIn?.(movement.id),
+            }
           : step && target
             ? {
                 label: step.label,
@@ -1107,7 +1109,6 @@ function MovementPhoneSheet({
                         ? []
                         : URGENT_MARK_REASONS.map((reason) => ({
                             id: `flag-${reason}`,
-                            icon: Flag,
                             label: changeReasonLabels[reason],
                             onSelect: () => flagUrgent(dispatch, now, movement.id, reason),
                           }))),

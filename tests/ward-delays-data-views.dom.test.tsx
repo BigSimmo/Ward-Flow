@@ -234,7 +234,7 @@ describe("the Delays board's data views", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((th) => th.textContent),
-    ).toEqual(["T", "Person", "Waited", "Why waiting", "Legal", "Last update"]);
+    ).toEqual(["Tier", "Person", "Waited", "Why waiting", "Legal", "Last update"]);
     const people = within(table).getAllByTestId(/^delays-select-/u);
     expect(people.length).toBeGreaterThan(0);
     for (const person of people) {

@@ -963,11 +963,11 @@ function Queue({
               <div className={styles.proj}>
                 <div>
                   <b>{projection.freeNow}</b>
-                  <span>Free beds now</span>
+                  <span>Ready beds now</span>
                 </div>
                 <div>
                   <b>{projection.freeBy}</b>
-                  <span>Free by {projection.byLabel}</span>
+                  <span>Ready by {projection.byLabel}</span>
                 </div>
               </div>
             ) : null}

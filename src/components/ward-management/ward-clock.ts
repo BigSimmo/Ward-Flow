@@ -266,7 +266,7 @@ export function perthDayLabel(instant: Instant, dayZero: Date): string {
 export function formatSheetMoment(
   instant: Instant,
   dayZero: Date,
-  options: { includeYearAndZone?: boolean; zone?: ClockZoneLabel } = {},
+  options: { includeYearAndZone?: boolean; zone?: ClockZoneLabel; amPm?: boolean } = {},
 ): string {
   // No comma after the weekday, the one rule for every written day (Josh, 5 Nov 2026, CL-4).
   const day = perthDateText(calendarDateOf(instant, dayZero), {
@@ -275,7 +275,8 @@ export function formatSheetMoment(
     month: "short",
     ...(options.includeYearAndZone ? { year: "numeric" as const } : {}),
   });
-  return `${day}, ${formatClock24(instant)}${options.includeYearAndZone ? ` ${options.zone ?? clockZoneLabel(false)}` : ""}`;
+  // WORDS-11: on-screen moments read am/pm ("Mon 14 Dec, 9:30 am"); printed and copied sheets keep 24-hour.
+  return `${day}, ${options.amPm ? formatInstant(instant) : formatClock24(instant)}${options.includeYearAndZone ? ` ${options.zone ?? clockZoneLabel(false)}` : ""}`;
 }
 
 /** A calendar date with the board's 12-hour clock, for dated history on screen. */

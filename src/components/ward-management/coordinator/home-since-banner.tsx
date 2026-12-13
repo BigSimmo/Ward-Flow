@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { Clock } from "lucide-react";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useWardAccessSnapshot } from "@/components/ward-management/shell/ward-access-store";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { Button, Card, SrOnly, StatusGlyph } from "@/components/wf";
+import { Button, Card, SrOnly } from "@/components/wf";
 import { SinceLastLookSheet } from "@/components/ward-management/since-last-look-pill";
 
 import { SINCE_BANNER_MAX_PARTS, sinceBannerCounts, sinceBannerLeadParts, sinceBannerText } from "./home-since-text";
@@ -70,7 +71,8 @@ export function HomeSinceBanner({ now, inline = false }: { now: Instant; inline?
           className={inline ? `${styles.banner} ${styles.bannerInline}` : styles.banner}
           data-testid="home-since-banner"
         >
-          <StatusGlyph tone="info" size={10} className={styles.bannerGlyph} />
+          {/* V1-15 (D-436): a clock says "since", where the blue dash read as "none". */}
+          <Clock size={12} strokeWidth={2} aria-hidden="true" className={styles.bannerGlyph} />
           {/* One line: the lead, then as many counts as the line's width holds (a container query
               hides the 2nd and 3rd on narrow lines) and "+N" for the rest. Screen readers get the
               whole sentence instead. */}
@@ -118,7 +120,7 @@ export function HomeSinceBanner({ now, inline = false }: { now: Instant; inline?
             }}
             data-testid="home-since-review"
           >
-            Review
+            See what changed
           </Button>
         </Card>
       ) : null}

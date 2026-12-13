@@ -139,14 +139,14 @@ describe("Movements redesign: the coordinator's board", () => {
   it("offers the officers' Transport board and the coordinator's queue on the coordinator desk", () => {
     renderScreen();
     expect(screen.getByRole("link", { name: "Transport" })).toHaveAttribute("href", "/bedchart/transport/officer");
-    expect(screen.getByRole("button", { name: /Next in my queue/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Open next/ })).toBeInTheDocument();
   });
 
   it("says in one line why the queue differs from the open count (live walk 16 Nov 2026)", () => {
     renderScreen();
     // r10: the line leads with the queue's own count; "of N open" went from it.
     expect(screen.getByTestId("movements-queue")).toHaveTextContent(/^\d+ waiting on you/u);
-    // U21: no sub-line repeating the button "Next in my queue".
+    // U21: no sub-line repeating the button "Open next".
     expect(screen.getByTestId("movements-queue")).not.toHaveTextContent(/In your queue/u);
   });
 });
@@ -157,7 +157,7 @@ describe("Movements redesign: the community clinician desk (D-76)", () => {
     renderScreen();
     expect(screen.getByText("Midland movements", { exact: false })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Transport" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Next in my queue/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open next/ })).not.toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Stages" })).toBeInTheDocument();
   });
 

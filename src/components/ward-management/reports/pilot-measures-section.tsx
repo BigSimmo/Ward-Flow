@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 
 import { useSmallNumber } from "@/components/ward-management/shell/ward-access";
-import { MINUTES_PER_DAY, splitDuration } from "@/components/ward-management/ward-clock";
+import { MINUTES_PER_DAY, formatInstant, splitDuration } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { SMALL_NUMBER_NOT_SHOWN } from "@/components/ward-management/ward-access-scope-records";
@@ -85,9 +85,9 @@ function windowText(minutes: number): string {
   return minutes % 60 === 0 ? `${minutes / 60}h` : splitDuration(minutes);
 }
 
-/** A configured time of day ("09:30"), from minutes after midnight. */
-function clockText(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+/** A configured time of day on screen ("9:30 am", WORDS-11), from minutes after midnight. */
+function clockText(configuredMinuteOfDay: number): string {
+  return formatInstant(configuredMinuteOfDay);
 }
 
 function rateNote(count: ReportCount, of: ReportCount): string | undefined {
