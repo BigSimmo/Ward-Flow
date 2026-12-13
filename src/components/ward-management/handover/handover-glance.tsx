@@ -90,7 +90,9 @@ export function HandoverShiftMenu({
 }) {
   return (
     <span className={styles.shiftWrap}>
-      <span className={styles.shiftFor}>Handover for</span>
+      <span className={styles.shiftFor} aria-hidden="true">
+        Handover for
+      </span>
       <Menu
         label="Which handover"
         align="end"
@@ -103,13 +105,9 @@ export function HandoverShiftMenu({
         }))}
         trigger={(props) => (
           // Page tops (Josh, 9 Nov 2026): the hero's pill, as the Live pill sits on other pages.
-          <button
-            {...props}
-            type="button"
-            className={styles.shiftPill}
-            data-testid="ward-handover-shift"
-            aria-label={`Handover for ${label.clock} ${label.words}`}
-          >
+          <button {...props} type="button" className={styles.shiftPill} data-testid="ward-handover-shift">
+            {/* The visible "Handover for" sits outside the pill; screen readers hear it here, so the name keeps the visible text. */}
+            <SrOnly>Handover for </SrOnly>
             <span className={styles.shiftClock}>{label.clock}</span>
             <span>{label.words}</span>
             <Icon icon={ChevronDown} size={14} />
