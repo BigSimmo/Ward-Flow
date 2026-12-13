@@ -699,7 +699,7 @@ export function useWardReferralDrawerState({
     const region = fromRecord.recordedHomeRegion(record?.id, matchedMovement, recordState);
     const fromAddress = catchmentFromAddress(p.suburb, team, record?.catchmentCommunityTeam);
     setHomeRegion(region ?? fromAddress?.region ?? "");
-    if (fromAddress?.service) setCatchmentService(fromAddress.service);
+    setCatchmentService(fromAddress?.service ?? "");
     setCatchmentConfirmed(fromRecord.catchmentFromRecord(record, team, region) || !!fromAddress);
     const identity = recordedSexAndGender(record, matchedMovement);
     setReferralSex(identity.sex);

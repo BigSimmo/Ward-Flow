@@ -182,10 +182,8 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
   const counts: Record<ReviewFilter, number> = { all: events.length, decline: 0, override: 0, stopped: 0, problem: 0 };
   let declineCount = 0;
   for (const event of events) {
-    // A grouped problem row still counts each open problem, so the chip agrees with "N problems still open".
-    const items = event.kind === "problem" ? 1 + event.repeats.length : 1;
-    counts[event.kind] += items;
-    counts.all += items - 1;
+    // Chips count rows: repeated problem titles already merge into one row (x N), so the chip agrees with the list.
+    counts[event.kind] += 1;
     if (event.kind === "decline") declineCount += event.members.length;
   }
 

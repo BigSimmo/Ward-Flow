@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { WARD_HOME_HREF } from "@/components/ward-management/ward-nav";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 
 import { workingDayOf } from "@/components/ward-management/ward-clock";
@@ -784,7 +786,15 @@ export function MovementsScreen() {
       `${stageMovements.length} open at this stage`
     ) : acceptedNotPulledCount > 0 ? (
       // V2-46 (13 Dec 2026 audit): the sentence moved off the toolbar into an ⓘ beside the title.
-      <InfoTip about="accepted referrals in the count">{acceptedNotPulledNote(acceptedNotPulledCount)}</InfoTip>
+      <InfoTip about="accepted referrals in the count">
+        {acceptedNotPulledNote(acceptedNotPulledCount)}
+        {canOpenHref(WARD_HOME_HREF) ? (
+          <>
+            {" "}
+            <Link href={WARD_HOME_HREF}>Pull the bed from Home</Link>
+          </>
+        ) : null}
+      </InfoTip>
     ) : undefined;
   const renderRow = (movement: Movement) => (
     <StageRow
