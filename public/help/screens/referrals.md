@@ -7,7 +7,7 @@ Referrals waiting for an answer, and those decided recently.
 ## What is on the screen
 
 1. Referrals at a glance. How many are awaiting a decision, the longest wait, and any decision overdue.
-2. Next overdue. The overdue referral that has waited longest. Next overdue opens it.
+2. Open next. The overdue referral that has waited longest. Open next opens it.
 3. Highlight referrals. Ward bed, ED, More than one and Declined once highlight those referrals in the queue.
 4. Bed meeting. Opens the bed meeting agenda at its referrals, the ones to talk through at the meeting.
 5. Since referral. Each referral's wait against its tier's decision window. Press a group to show those referrals.

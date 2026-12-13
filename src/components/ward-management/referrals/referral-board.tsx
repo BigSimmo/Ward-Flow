@@ -1082,7 +1082,6 @@ export function ReferralBoard({
               deskHeroWords({
                 queuedCount: queued.length,
                 oldest: oldestClocks ? durMinutes(oldestClocks.sinceReferral) : undefined,
-                oldestAsFigure: !phoneLayout && oldestClocks !== undefined,
                 medianDecision,
                 decidedCount: decisionMinutes.length,
               }),

@@ -221,7 +221,6 @@ export function ReferralCoordinatorTop({
                           label: "Being made ready",
                           value: beds.preparing,
                           tone: "warning" as const,
-                          sub: `of the ${beds.total} ready`,
                         },
                       ]
                     : []),
@@ -352,7 +351,6 @@ export function ReferralBedsBand({ beds }: { beds: BedsReadySummary }) {
                 label: "Being made ready",
                 value: beds.preparing,
                 tone: "warning" as const,
-                sub: `of the ${beds.total} ready`,
               },
             ]
           : []),

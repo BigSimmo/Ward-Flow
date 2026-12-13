@@ -8,7 +8,7 @@ Every patient moving to a bed, by stage, from referral to arrival.
 
 1. Open movements. Everyone moving to a bed now, from referral to arrival.
 2. Highlight movements. Tier 1 and the other figures highlight those movements in the list below. Nothing is hidden.
-3. Your queue. How many are waiting on you. Next in my queue opens the first one.
+3. Your queue. How many are waiting on you. Open next opens the first one.
 4. Transport, Find a bed, Corridors. Transport opens the transport jobs, Find a bed the bed finder, and Corridors the routes in use now.
 5. Stages. How many are at each stage, from Referred to on the way, with the longest wait in each.
 6. All and Resolved today. All shows the open movements and today's resolved ones. Resolved today shows only those closed since midnight.
