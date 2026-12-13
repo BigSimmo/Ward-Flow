@@ -29,11 +29,11 @@ import { decodeRecordAddress } from "@/components/ward-management/shell/ward-rec
  * to the new person's page. A plain Add patient already opens that page, so its toast is unchanged.
  * Synthetic seed data only.
  */
-function renderForm() {
+function renderForm({ startTriage = false } = {}) {
   render(
     <ToastProvider>
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <AddPatientForm />
+        <AddPatientForm startTriage={startTriage} />
       </WardFlowProvider>
     </ToastProvider>,
   );
@@ -70,5 +70,16 @@ describe("Add patient toast, Open patient link (audit P143)", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
     expect(await screen.findByTestId("toast")).toHaveTextContent("Newcomer, Testable added, UM999999");
     expect(screen.queryByRole("button", { name: "Patient page" })).toBeNull();
+  });
+
+  it("from Start a triage, adds the person and opens their triage (FLOW-17)", async () => {
+    renderForm({ startTriage: true });
+    expect(screen.queryByRole("button", { name: /Add and start referral/ })).toBeNull();
+    fireEvent.click(screen.getByTestId("ward-add-patient-register-and-triage"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    const href = router.push.mock.calls[0][0] as string;
+    expect(href).toMatch(/^\/bedchart\/people\/[0-9a-z]+\/triage$/);
+    expect(decodeRecordAddress(href.split("/").at(-2)!)).toMatch(/^PT-A\d+$/);
+    expect(await screen.findByTestId("toast")).toHaveTextContent("Newcomer, Testable added, UM999999");
   });
 });
