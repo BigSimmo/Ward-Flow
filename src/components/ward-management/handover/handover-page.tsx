@@ -1381,7 +1381,8 @@ export function HandoverPage() {
             if (group.rows.length === 0) return null;
             const isCollapsed = collapsed.has(group.id);
             const groupOpen = openGroups.has(group.id);
-            const foldedCount = foldLimit(group.rows.length, GROUP_FIRST);
+            // Paper never folds: a printed handover lists every row in the group.
+            const foldedCount = printing ? group.rows.length : foldLimit(group.rows.length, GROUP_FIRST);
             const shownRows = groupOpen ? group.rows : group.rows.slice(0, foldedCount);
             return (
               <tbody key={group.id} data-testid={`ward-handover-group-${group.id}`}>
