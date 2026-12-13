@@ -903,7 +903,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
                         <span className={styles.alertPercent}>
                           <Dot tone={atRisk ? "warning" : "neutral"} />
                           {formatOccupancyPercent(svc.occupancyPercent)}
-                          {atRisk ? <SrOnly>{`, over ${BED_ALERT_THRESHOLD_PERCENT}%`}</SrOnly> : null}
+                          {atRisk ? <SrOnly>{`, at or over ${BED_ALERT_THRESHOLD_PERCENT}%`}</SrOnly> : null}
                         </span>
                       </span>
                       <span className={styles.alertFacts}>
@@ -952,7 +952,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
               <div className={styles.alertsDropdownFoot}>
                 <span className={styles.alertsLegend}>
                   <Dot tone="warning" />
-                  {BED_ALERT_THRESHOLD_PERCENT}% and over
+                  At or over {BED_ALERT_THRESHOLD_PERCENT}%
                 </span>
                 {capacityOpen ? (
                   <Link
