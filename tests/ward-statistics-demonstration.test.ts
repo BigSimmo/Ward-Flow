@@ -96,6 +96,12 @@ describe("generateDemonstrationSeries is deterministic, not random", () => {
     expect(a.points).toEqual(b.points);
   });
 
+  it("endValue makes the last point equal today's live figure and keeps every point in range (V4-3)", () => {
+    const series = generateDemonstrationSeries("standard", 5000, VALID_DISCLOSURE, { ...VALID_SHAPE, endValue: 7.4 });
+    expect(series.points.at(-1)!.value).toBe(7.4);
+    expect(series.points.every((point) => point.value >= 0)).toBe(true);
+  });
+
   // The control. A generator that ignores its clock argument entirely (returns a frozen constant)
   // would still pass the identical-series check above, because two calls with the same frozen
   // output are trivially equal. Only a check that varies ONE input and requires the output to
