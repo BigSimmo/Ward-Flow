@@ -981,6 +981,22 @@ a.cellBody {
     border-left: 0;
   }
 
+  /* V2-49 (D-436): a band that names its columns sits in an even grid, so a six-step pipeline shows
+     whole, 3 x 2, in pipeline order. */
+  .cells[data-phone-cols="2"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cells[data-phone-cols="3"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cells[data-phone-cols] .cell {
+    min-width: 0;
+  }
+
   /* Only the Show more cell is a 40px control; the time rows keep their own line. */
   .cells[data-variant="wrap"] span.cellBody {
     min-height: 0;

@@ -1129,6 +1129,9 @@ export function MovementsScreen() {
                     title="Stages"
                     aside="longest wait"
                     testId="movements-stage-band"
+                    // V2-49 (D-436): the six stages as a 3 x 2 grid, so the whole pipeline shows.
+                    fitPhone
+                    phoneColumns={3}
                     cells={openStages
                       .filter((stage) => stage.id !== "arrived")
                       .map((stage) => {
