@@ -26,6 +26,8 @@ export type AgendaItem = {
   /** The ward a ward-owned action would go to, if one is known. */
   unitId?: string;
   detail: string;
+  /** V1-32: a one-chip form of `detail` for the row ("No date set"); the long form stays as the row's title. */
+  shortDetail?: string;
   /** The one figure the meeting reads first (the wait, the time left), shown at the row's end. */
   value?: string;
   /** A word under the figure saying what it counts ("waiting", "left"). */
@@ -129,6 +131,7 @@ export function bedMeetingAgenda(
         detail: [strandedPromptText(flag), heldUpTimingText(summaryById.get(flag.admissionId), now)]
           .filter((part) => part !== "")
           .join(" · "),
+        shortDetail: strandedShortText(flag, summaryById.get(flag.admissionId)),
         value: `${flag.days} d`,
         caption: "in hospital",
       },
@@ -229,6 +232,21 @@ function edSortStart(movement: Movement): Instant {
  * no recorded expected date, because nothing is read that was not recorded. On-screen times read
  * am/pm (D-254); the escalation point is the ward's own expected date plus the registered hours.
  */
+/** V1-32: "No date set", "Date passed 24 h", "Held up: RACF / Aged care" in place of the long sentence. */
+function strandedShortText(
+  flag: ReturnType<typeof strandedFlags>[number],
+  summary: ReturnType<typeof longStaySummaries>[number] | undefined,
+): string {
+  const parts: string[] = [];
+  if (flag.reasons.includes("no-expected-date")) parts.push("No date set");
+  if (flag.reasons.includes("date-passed")) {
+    parts.push(summary?.hoursPastExpected === undefined ? "Date passed" : `Date passed ${summary.hoursPastExpected} h`);
+  }
+  const held = flag.waitingOn ?? summary?.blockReason ?? null;
+  if (held !== null) parts.push(`Held up: ${held.replace(/^Awaiting /, "")}`);
+  return parts.join(" · ");
+}
+
 function heldUpTimingText(summary: ReturnType<typeof longStaySummaries>[number] | undefined, now: Instant): string {
   if (!summary || summary.escalationAt === undefined) return "";
   const parts: string[] = [];

@@ -1074,7 +1074,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             onClick={() => setView("history")}
             data-testid="ward-legal-history-tab"
           >
-            History ({closedWithForms.length})
+            History {closedWithForms.length}
           </Button>
         ) : undefined
       }
@@ -1087,10 +1087,12 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         items={[
           { id: "clocks", label: "On a form" },
           { id: "checklist", label: "Checklist" },
+          // V4-30 and V4-33: one order everywhere (History last, as the phone's More button is), and the
+          // tab names what it holds, the rooms, so "Seclusion" is not on the screen four times.
+          ...seclusionItem.map((item) => ({ ...item, label: "Rooms" })),
           ...(isPhone && shownView !== "history"
             ? []
             : [{ id: "history" as const, label: "History", count: closedWithForms.length }]),
-          ...seclusionItem.map((item) => ({ ...item, label: "Seclusion" })),
         ]}
       />
     </FolderTabs>

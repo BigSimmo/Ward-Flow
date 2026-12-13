@@ -3347,7 +3347,7 @@
         {
           "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
           "line": 398,
-          "sha256": "3a6e2b462ad4efd53d004e884404347fe9d01491042d6c740270f104a9a50f67"
+          "sha256": "e7bce22a8f2d13a2665a714812b726449b6fb3f5b565786c9f7beb30bfa7f515"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -3509,7 +3509,7 @@
         {
           "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
           "line": 1402,
-          "sha256": "3a6e2b462ad4efd53d004e884404347fe9d01491042d6c740270f104a9a50f67"
+          "sha256": "e7bce22a8f2d13a2665a714812b726449b6fb3f5b565786c9f7beb30bfa7f515"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
@@ -5555,7 +5555,7 @@
         {
           "path": "src/components/ward-management/governance-registers.tsx",
           "line": 621,
-          "sha256": "51d8b39b03e6f06811a7c042d896092b46be910235a8587867c7fb6b7e622b70"
+          "sha256": "99f2e7b1e2fa26920fd99e268e8bd9ea0711f1c96ca203764e83349459af929d"
         }
       ]
     }
@@ -6587,7 +6587,7 @@
         {
           "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
           "line": 568,
-          "sha256": "3a6e2b462ad4efd53d004e884404347fe9d01491042d6c740270f104a9a50f67"
+          "sha256": "e7bce22a8f2d13a2665a714812b726449b6fb3f5b565786c9f7beb30bfa7f515"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-legal-events.ts",

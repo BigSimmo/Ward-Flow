@@ -9,7 +9,7 @@ import {
   statisticsSamplesDefault,
 } from "@/components/ward-management/statistics/statistics-samples";
 
-const route = vi.hoisted(() => ({ pathname: "/bedchart/statistics/ward/rph-adult-secure" }));
+const route = vi.hoisted(() => ({ pathname: "/bedchart/statistics" }));
 vi.mock("next/navigation", () => ({ usePathname: () => route.pathname, useRouter: () => ({ push: vi.fn() }) }));
 
 function Workspace() {
@@ -24,7 +24,7 @@ function Workspace() {
 
 beforeEach(() => {
   setStatisticsSamples(false);
-  route.pathname = "/bedchart/statistics/ward/rph-adult-secure";
+  route.pathname = "/bedchart/statistics";
 });
 afterEach(() => {
   cleanup();
@@ -61,17 +61,21 @@ describe("optional sample statistics", () => {
     );
   });
 
-  it("persists across page mounts and switches to the appropriate metrics for the selected mode", () => {
+  it("persists across page mounts and shows the example trend on the Network page only (V4-3)", () => {
     const view = render(<Workspace />);
     fireEvent.click(screen.getByRole("button", { name: "Example history" }));
     view.unmount();
-    route.pathname = "/bedchart/statistics/ed/rph-ed";
     render(<Workspace />);
     expect(screen.getByRole("button", { name: "Example history" })).toHaveAttribute("aria-pressed", "true");
     const samples = screen.getByTestId("statistics-sample-figures");
-    expect(within(samples).getByRole("heading", { name: /Median wait/ })).toBeTruthy();
-    expect(samples).toHaveTextContent("Royal Perth");
-    expect(within(samples).queryByRole("heading", { name: /Occupancy/ })).toBeNull();
+    expect(within(samples).getByRole("heading", { name: /Example trend/ })).toBeTruthy();
+    expect(within(samples).getByRole("heading", { name: /Occupancy/ })).toBeTruthy();
+    for (const path of ["ed/rph-ed", "ward/rph-adult-secure", "weekly", "community/midland"]) {
+      cleanup();
+      route.pathname = "/bedchart/statistics/" + path;
+      render(<Workspace />);
+      expect(screen.queryByTestId("statistics-sample-figures")).toBeNull();
+    }
   });
 
   it("does not fabricate a sample profile for an unknown ward", () => {

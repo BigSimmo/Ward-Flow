@@ -821,8 +821,7 @@ function GovernanceSession({
                   {
                     id: "reviewed",
                     value: reviewedCount,
-                    unit: ` of ${reviewedOf}`,
-                    label: "reviewed",
+                    label: `of ${reviewedOf} reviewed`,
                     testId: "ward-governance-figure-reviewed",
                   },
                 ]}

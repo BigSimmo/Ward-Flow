@@ -2,8 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
-import { communityTeamById } from "../community/community-derivations";
-import { edById, siteByCode } from "../ward-sites";
 import { occupiedBeds } from "./statistics-occupancy";
 import { generateDemonstrationSeries } from "./statistics-demonstration";
 import { DemonstrationChart } from "./statistics-demonstration-chart";
@@ -20,110 +18,52 @@ export function StatisticsSampleFigures() {
   const access = useEffectiveWardAccess();
   const data = useExecutiveStatistics();
   if (!enabled) return null;
-  const [mode, encodedId] = pathname.split("/statistics")[1]?.split("/").slice(1) ?? [];
-  const id = encodedId ? decodeURIComponent(encodedId) : undefined;
+  // V4-3 (Josh, D-436): the example trend shows on the Network page only, so a ward page never sits above
+  // another scope's chart. Every other statistics page has a mode segment in its path.
+  if (pathname.split("/statistics")[1]?.split("/").slice(1).some(Boolean)) return null;
   if (control.executive || access.role === "executive") {
     if (!data) return null;
-    const ward = mode === "ward" ? data.wards.find((row) => row.id === id) : undefined;
-    const ed = mode === "ed" ? data.emergencyDepartments.find((row) => row.id === id) : undefined;
-    const team = mode === "community" ? data.teams.find((row) => row.id === id) : undefined;
-    if (
-      (mode === "ward" && !ward) ||
-      (mode === "ed" && (!ed || !data.openableEmergencyDepartmentIds.includes(ed.id))) ||
-      (mode === "community" && (!team || !data.openableCommunityTeamIds.includes(team.id))) ||
-      (mode === "service" && (!id || !data.openableServiceIds.some((service) => service === id)))
-    )
-      return null;
-    const wards = ward ? [ward] : mode === "service" ? data.wards.filter((row) => row.service === id) : data.wards;
-    const capacity = wards.reduce(
+    const capacity = data.wards.reduce(
       (sum, row) => ({ beds: sum.beds + row.beds.total, inUse: sum.inUse + row.beds.inUse }),
       { beds: 0, inUse: 0 },
     );
     return (
       <SampleFiguresView
-        mode={mode}
-        scope={
-          ward?.name ??
-          ed?.name ??
-          team?.name ??
-          (mode === "service"
-            ? id!
-            : data.network.scope.kind === "service"
-              ? data.network.scope.service
-              : "Whole network")
-        }
+        scope={data.network.scope.kind === "service" ? data.network.scope.service : "Whole network"}
         capacity={capacity}
         scenario={data.sampleScenario}
         now={data.network.asAt.now}
       />
     );
   }
-  return <OperationalSampleFigures mode={mode} id={id} />;
+  return <OperationalSampleFigures />;
 }
 
-function OperationalSampleFigures({ mode, id }: { mode: string | undefined; id: string | undefined }) {
+function OperationalSampleFigures() {
   const state = useWardFlowSelect("units", "admissions", "bedReleases", "leaveBeds", "scenario");
   const now = useWardFlowClock();
-  const ward = mode === "ward" ? state.units.find((unit) => unit.id === id) : undefined;
-  const ed = mode === "ed" && id ? edById(id) : undefined;
-  const team = mode === "community" && id ? communityTeamById(id) : undefined;
-  const scopedUnits = ward
-    ? [ward]
-    : mode === "service" && id
-      ? state.units.filter((unit) => siteByCode(unit.siteCode)?.service === id)
-      : state.units;
-  if (
-    (mode === "ward" && !ward) ||
-    (mode === "ed" && !ed) ||
-    (mode === "community" && !team) ||
-    (mode === "service" && scopedUnits.length === 0)
-  )
-    return null;
-  const scope = ward?.name ?? ed?.name ?? team?.name ?? (mode === "service" ? id : "Whole network");
-  const capacity = occupiedBeds(scopedUnits, state.admissions, state.bedReleases, state.leaveBeds);
-  return (
-    <SampleFiguresView
-      mode={mode}
-      scope={scope ?? "Whole network"}
-      capacity={capacity}
-      scenario={state.scenario}
-      now={now}
-    />
-  );
+  const capacity = occupiedBeds(state.units, state.admissions, state.bedReleases, state.leaveBeds);
+  return <SampleFiguresView scope="Whole network" capacity={capacity} scenario={state.scenario} now={now} />;
 }
 
 function SampleFiguresView({
-  mode,
   scope,
   capacity,
   scenario,
   now,
 }: {
-  mode: string | undefined;
   scope: string;
   capacity: { beds: number; inUse: number };
   scenario: WardScenario;
   now: number;
 }) {
   const occupancy = capacity.beds ? (capacity.inUse / capacity.beds) * 100 : 0;
-  const metrics =
-    mode === "ed"
-      ? [
-          { label: "Daily arrivals", baseline: 12, unit: "people" },
-          { label: "Median wait", baseline: 6, unit: "hours" },
-          { label: "Awaiting placement", baseline: 8, unit: "people" },
-        ]
-      : mode === "community"
-        ? [
-            { label: "Active caseload", baseline: 120, unit: "people" },
-            { label: "Weekly referrals", baseline: 18, unit: "referrals" },
-            { label: "7-day follow-up", baseline: 92, unit: "%" },
-          ]
-        : [
-            { label: "Occupancy", baseline: occupancy, unit: "%" },
-            { label: "Daily admissions", baseline: Math.max(1, Math.round(capacity.beds / 30)), unit: "people" },
-            { label: "Daily discharges", baseline: Math.max(1, Math.round(capacity.beds / 35)), unit: "people" },
-          ];
+  // The last point of each trend is today's figure, so the chart agrees with the page above it.
+  const metrics = [
+    { label: "Occupancy", baseline: occupancy, unit: "%" },
+    { label: "Daily admissions", baseline: Math.max(1, Math.round(capacity.beds / 30)), unit: "people" },
+    { label: "Daily discharges", baseline: Math.max(1, Math.round(capacity.beds / 35)), unit: "people" },
+  ];
   return (
     <section
       className={styles.sampleFigures}
@@ -132,7 +72,7 @@ function SampleFiguresView({
     >
       <header className={styles.sectionHeader}>
         <h2 id="statistics-sample-heading">
-          Sample statistics <span>· {scope}</span>
+          Example trend <span>· {scope}</span>
         </h2>
         <span className={styles.badge}>Invented data · 30 days</span>
       </header>
@@ -152,6 +92,7 @@ function SampleFiguresView({
               },
               {
                 baseline: metric.baseline,
+                endValue: metric.baseline,
                 volatility: Math.max(1, metric.baseline * 0.08),
                 minValue: 0,
                 ...(metric.unit === "%" ? { maxValue: 100 } : {}),
