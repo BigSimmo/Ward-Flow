@@ -1023,6 +1023,11 @@ html .armNo[data-all-declined="true"] {
   font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-mono);
 }
 
+.cardRouteDeclined {
+  color: var(--wf-danger-ink);
+  font-weight: 600;
+}
+
 .cardNote {
   display: block;
   padding: 0 var(--wf-s-3) var(--wf-s-2) 3.25rem;

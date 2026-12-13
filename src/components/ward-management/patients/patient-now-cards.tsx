@@ -74,13 +74,13 @@ export function PatientWhyCard({
   const referralCatchment = referrals
     ?.find((referral) => movement?.referralId !== undefined && referral.id === movement.referralId)
     ?.intake?.catchment?.teamName?.trim();
-  // Round 2 (Josh, 1 Nov 2026: "remove excessive text"): the history shows as two lines with More.
+  // Round 2 (Josh, 1 Nov 2026: "remove excessive text"): the history shows as three lines (V3-26) with More.
   // The bed need and observation already lead the hero on desktop, so Needs stays on the phone only,
   // and the catchment lives in Details unless it came only from the referral.
   const isPhone = useIsPhone();
   const [expanded, setExpanded] = useState(false);
   const text = history?.trim() ? history : fallback;
-  const long = text.length > 110;
+  const long = text.length > 165;
   const showNeeds = movement !== undefined && isPhone;
   const catchmentFromReferral = !patient?.catchmentCommunityTeam && referralCatchment ? referralCatchment : undefined;
   return (

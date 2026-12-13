@@ -410,8 +410,21 @@ export function QueuedSection({
                         />
                       </span>
                       <span className={a.cardRoute}>
-                        <b>{referral.originSiteCode ?? ORIGIN_NOT_RECORDED}</b> to{" "}
-                        {summary === undefined ? askingForShort(referral) : "Awaiting answer"}
+                        <b>{referral.originSiteCode ?? ORIGIN_NOT_RECORDED}</b>
+                        {summary === undefined && referralAllWardsDeclined(referral) ? (
+                          // V3-8: the same words as the desk row, never "to Nothing open".
+                          <>
+                            {" · "}
+                            <span
+                              className={a.cardRouteDeclined}
+                              data-testid={`ward-referral-board-card-all-declined-${referral.id}`}
+                            >
+                              {ALL_ASKED_DECLINED_TAG}
+                            </span>
+                          </>
+                        ) : (
+                          <> to {summary === undefined ? askingForShort(referral) : "Awaiting answer"}</>
+                        )}
                       </span>
                       {/* v10 phone row: age band and sex, then how many bed needs, never the region. */}
                       <span className={a.cardFacts} data-testid={`ward-referral-board-card-service-${referral.id}`}>
@@ -438,10 +451,8 @@ export function QueuedSection({
                       {dueAt !== undefined ? <DueTimer dueAt={dueAt} now={now} /> : null}
                     </span>
                   </button>
-                  {referralAllWardsDeclined(referral) ? (
-                    <span className={a.cardNote} data-testid={`ward-referral-board-card-all-declined-${referral.id}`}>
-                      {ALL_ASKED_DECLINED_TAG}
-                    </span>
+                  {referralAllWardsDeclined(referral) && summary !== undefined ? (
+                    <span className={a.cardNote}>{ALL_ASKED_DECLINED_TAG}</span>
                   ) : null}
                   {/* Audit four 48: said once on the phone row ("Declined by 3 wards"); the reasons open in the drawer.
                       When every asked ward declined, the tag above already says so. */}

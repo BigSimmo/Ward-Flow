@@ -357,10 +357,11 @@ export function DecidedSection({
                         <>
                           <span className="sr-only">Decided </span>
                           {/* Community desk: the day alone ("30 days ago"), so the name is not cut;
-                              the clock time stays in the spoken label and the tooltip. */}
+                              the clock time stays in the tooltip, and the spoken label drops it once the
+                              decision is not from today (ROLES-2). */}
                           {communityDesk ? (
                             <span title={formatInstantWithDay(decidedAt, now)}>
-                              <span className="sr-only">{formatInstantWithDay(decidedAt, now)}</span>
+                              <span className="sr-only">{dayOnly(formatInstantWithDay(decidedAt, now))}</span>
                               <span aria-hidden="true">{dayOnly(formatInstantWithDay(decidedAt, now))}</span>
                             </span>
                           ) : (

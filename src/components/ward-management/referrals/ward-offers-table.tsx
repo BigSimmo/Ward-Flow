@@ -258,6 +258,7 @@ export function WardOffersTable({
                             });
                           }}
                           data-testid={`ward-offer-chase-${movement.id}`}
+                          title={toAnswer ? `Chase ${wardName(toAnswer)}` : undefined}
                         >
                           Chase
                           {toAnswer ? (

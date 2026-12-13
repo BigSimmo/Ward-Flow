@@ -25,11 +25,12 @@ function movement(overrides: Partial<Movement>): Movement {
 describe("patient band legal fact", () => {
   // A1 and D-170 item 1 (Josh, 13 Nov 2026): the form shows as recorded until a person records that it
   // ended, and the next form is "Next form to record", with no form number.
-  it("keeps a form as recorded at arrival, with the next form to record and no number", () => {
+  // V3-17 (D-436): the prompt is said once, in the Legal now card; the band keeps the form as recorded.
+  it("keeps a form as recorded at arrival, with no form number and no repeated prompt", () => {
     render(<PatientGlance mode="ward" movement={movement({ closure: { outcome: "arrived" } } as Partial<Movement>)} />);
     const legal = screen.getByTestId("ward-patient-glance-legal");
     expect(legal).toHaveTextContent("On Form 1A at arrival");
-    expect(legal).toHaveTextContent("Next form to record");
+    expect(legal).not.toHaveTextContent("Next form to record");
     expect(legal).not.toHaveTextContent(/ended|Form 6A/u);
   });
 

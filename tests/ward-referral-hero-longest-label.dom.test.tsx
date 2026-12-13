@@ -24,14 +24,12 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 afterEach(cleanup);
 
 describe("referral hero's longest figure", () => {
-  it("is named Longest referral wait", () => {
+  it("is not repeated as a second figure (V3-5): the Next overdue banner carries the wait", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <ReferralBoard />
       </WardFlowProvider>,
     );
-    const figure = screen.getByTestId("ward-referral-figure-oldest");
-    expect(figure).toHaveTextContent("Longest referral wait");
-    expect(figure).not.toHaveTextContent(/Longest wait\b/);
+    expect(screen.queryByTestId("ward-referral-figure-oldest")).not.toBeInTheDocument();
   });
 });

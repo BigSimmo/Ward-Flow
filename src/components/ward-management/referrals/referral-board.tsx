@@ -1084,7 +1084,6 @@ export function ReferralBoard({
                 decidedCount: decisionMinutes.length,
               }),
             )}
-            oldest={oldestClocks ? durMinutes(oldestClocks.sinceReferral) : undefined}
             overdueCount={overdueQueued.length}
             overdueHighlighted={highlight === "overdue"}
             onOverdueFigure={() => setHighlight((current) => (current === "overdue" ? null : "overdue"))}

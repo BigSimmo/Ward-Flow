@@ -20,7 +20,6 @@ import {
   FORM_RECORDED_ENDED,
   formProgressionPhrase,
   legalFormEnd,
-  NEXT_FORM_TO_RECORD,
 } from "@/components/ward-management/ward-legal-form-progression";
 import type { PatientMode } from "./patient-mode";
 import { patientLegalNow, type PatientLegalNow } from "./patient-now-adapter";
@@ -35,6 +34,7 @@ export type PatientStateTag =
   | "In ED"
   | "Inpatient"
   | "In placement"
+  | "Planned admission"
   | "Community active"
   | "Referred"
   | "Referral waiting for triage"
@@ -55,7 +55,7 @@ export function patientStateTag({
    * referral awaiting a ward's answer, an accepted ward referral with no movement yet, or a booked
    * planned admission; "community" is a referral awaiting only a community team's answer.
    */
-  openWork?: "bed" | "community";
+  openWork?: "bed" | "planned" | "community";
   /** A9-20(a): a referral for this person is queued and not yet triaged (`referralWaitingForTriage`). */
   waitingForTriage?: boolean;
 }): { tag: PatientStateTag; tone: WfTone } {
@@ -72,6 +72,8 @@ export function patientStateTag({
   // A person with an open referral or booking is never "Not active" (A16-11). A bed being sought
   // leads; a community team caring for them comes before a community referral awaiting an answer.
   if (openWork === "bed") return { tag: "In placement", tone: "info" };
+  // WORDS-25: a booked planned admission is not yet in placement, as the card below says.
+  if (openWork === "planned") return { tag: "Planned admission", tone: "info" };
   if (communityActive) return { tag: "Community active", tone: "success" };
   if (openWork === "community") return { tag: "Referred", tone: "info" };
   // A9-20(a): the same words as the status card, in place of "Not active" only.
@@ -174,7 +176,8 @@ function legalTile({
       ...base,
       value: status ?? "Not recorded",
       quiet: status === undefined,
-      sub: `${formProgressionPhrase(end.progression)} · ${NEXT_FORM_TO_RECORD}`,
+      // V3-17 (D-436): "Next form to record" is said once, in the Legal now card's own row.
+      sub: formProgressionPhrase(end.progression),
       tone: "warning",
     };
   if (end?.kind === "recorded" && legal.form)
