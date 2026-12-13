@@ -312,7 +312,17 @@ export function CapacityHero({
                 value: gap === 0 ? "Enough" : Math.abs(gap),
                 label: (
                   <span className={styles.figLabel}>
-                    {gap === 0 ? "Bed gap" : gap > 0 ? "Spare" : isPhone ? "Short" : "Beds short"}
+                    {gap === 0 ? (
+                      "Bed gap"
+                    ) : gap > 0 ? (
+                      "Spare"
+                    ) : isPhone ? (
+                      <>
+                        <SrOnly>Beds </SrOnly>Short
+                      </>
+                    ) : (
+                      "Beds short"
+                    )}
                   </span>
                 ),
                 testId: "capacity-hero-gap",
