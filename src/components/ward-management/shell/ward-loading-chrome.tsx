@@ -1,7 +1,7 @@
 import styles from "./ward-loading-chrome.module.css";
 
 /**
- * D-442 (SPEED-2): while a held first load waits to know the desk, the page shows the app's own
+ * D-443 (SPEED-2): while a held first load waits to know the desk, the page shows the app's own
  * frame instead of a bare "Loading page" screen. Everything here is static markup and CSS: no data
  * hooks, no lazy imports, no counts, badges or desk-specific labels (D-137 holds: nothing shows a
  * figure before the desk is known). Decoration only, so it is hidden from assistive technology; the

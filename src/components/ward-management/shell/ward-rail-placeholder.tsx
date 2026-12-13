@@ -23,7 +23,7 @@ export function WardRailPlaceholder() {
       data-wf-rail-placeholder=""
       aria-hidden="true"
     >
-      {/* D-442 (SPEED-2): the sidebar's frame, with no counts or desk labels (D-137). */}
+      {/* D-443 (SPEED-2): the sidebar's frame, with no counts or desk labels (D-137). */}
       <WardRailPlaceholderBody />
     </aside>
   );

@@ -166,13 +166,13 @@ export function BedActions({
   link?: ReactNode;
   /** WH1: in the drawer's foot band, the filled step full width above the others (light kit foot, 6 Nov 2026). */
   band?: boolean;
-  /** D-442 (V5-14): the phone sheet's foot is one row, the main step and More; every other step is in More. */
+  /** D-443 (V5-14): the phone sheet's foot is one row, the main step and More; every other step is in More. */
   compact?: boolean;
   /** With `compact`, the Patient page entry in More (the roomy foot draws it as `link`). */
   linkItem?: { label: string; href: string };
 }) {
   const router = useOptionalRouter();
-  // D-442: with no step marked for this stay, the first step on offer leads (plain, not filled).
+  // D-443: with no step marked for this stay, the first step on offer leads (plain, not filled).
   const found = actions.find((action) => action.id === mainId);
   const lead = compact ? (actions.find((action) => !action.href && !action.disabledReason) ?? actions[0]) : undefined;
   const main = found ?? lead;
