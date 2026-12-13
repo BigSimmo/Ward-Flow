@@ -11,7 +11,6 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -93,6 +92,7 @@ function ChoiceRows({
           tabIndex={asMenu ? (index === active ? 0 : -1) : undefined}
           className={styles.row}
           data-testid={`ward-new-${choice.kind}`}
+          title={choice.hint}
           onMouseEnter={setActive ? () => setActive(index) : undefined}
           onClick={() => onChoose(choice.kind)}
         >
@@ -117,7 +117,6 @@ function ChoiceMenu({
   initial = 0,
   choices,
 }: Omit<NewMenuProps, "phone" | "kinds"> & { choices: readonly NewChoice[] }) {
-  const headingId = useId();
   const panel = useRef<HTMLDivElement>(null);
   // The overlay host can arrive a render after this component mounts (the first menu on a page with
   // no overlay root yet), so placing and the first focus wait for the panel itself to mount.
@@ -208,16 +207,14 @@ function ChoiceMenu({
         ref={setPanel}
         id={NEW_MENU_ID}
         role="menu"
-        aria-labelledby={headingId}
+        aria-label="New"
         className={styles.panel}
         // The popover layer passes presses through; the menu itself takes them.
         style={{ pointerEvents: "auto" }}
         onKeyDown={onKeyDown}
         data-testid="ward-bar-new-menu"
       >
-        <div id={headingId} role="presentation" className={styles.heading}>
-          New
-        </div>
+        {/* V5-20 (D-436): no "New" label repeating the button that opened this menu. */}
         <ChoiceRows
           choices={choices}
           onChoose={onChoose}
