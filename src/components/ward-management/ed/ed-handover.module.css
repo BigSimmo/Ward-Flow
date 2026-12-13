@@ -31,17 +31,6 @@
   font: 600 var(--wf-fs-16) / var(--wf-lh-16) var(--wf-font);
   color: var(--wf-ink-1);
 }
-/* V2-12 (D-436): the tab already says Board, so the card title stays for screen readers only. */
-.handoverTitle h2.titleHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .handoverCount {
   font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
   color: var(--wf-ink-3);
