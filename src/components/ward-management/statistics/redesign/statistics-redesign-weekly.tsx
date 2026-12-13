@@ -9,7 +9,7 @@
 import { useState, type ReactNode } from "react";
 import { ClipboardList, Printer, ShieldAlert } from "lucide-react";
 
-import { Badge, Button, Meter, Segmented, InfoTip } from "@/components/wf";
+import { Badge, Button, Meter, Segmented, InfoTip, StackBar } from "@/components/wf";
 import type { PilotFigures } from "@/components/ward-management/reports/pilot-measures-section";
 import { countInSentence, PeopleNotListed } from "@/components/ward-management/statistics/statistics-small-numbers";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -121,6 +121,37 @@ function ReasonBars({ decisions, label, testId }: { decisions: Decisions; label:
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/**
+ * V4-12: the steps as one stacked bar, each its share of the summed typical step times, the longest
+ * in the strong navy, so the card says where the time goes at a glance. Drawn only with two or more
+ * measured steps; the figures are the rows above.
+ */
+function StepShare({ steps, longestId }: { steps: PilotFigures["steps"]; longestId: PilotFigures["longestStepId"] }) {
+  const measured = steps.filter((step) => (step.minutes ?? 0) > 0);
+  if (measured.length < 2) return null;
+  const sum = measured.reduce((total, step) => total + (step.minutes ?? 0), 0);
+  const longest = measured.find((step) => step.id === longestId);
+  return (
+    <div className={s.stepShare} data-testid="ward-pilot-step-share">
+      <StackBar
+        label="Share of the summed typical step times"
+        segments={measured.map((step, index) => ({
+          id: step.id,
+          label: step.label,
+          value: step.minutes ?? 0,
+          fill: step.id === longestId ? "data-1" : index % 2 === 0 ? "data-2" : "data-3",
+        }))}
+      />
+      {longest ? (
+        <p className={s.stepShareNote}>
+          <b>{`${Math.round(((longest.minutes ?? 0) / sum) * 100)}%`}</b>
+          {` of the summed typical step times is ${longest.label.toLowerCase()}`}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -365,6 +396,7 @@ export function WeeklyBody(props: WeeklyBodyProps) {
               </li>
             ))}
           </ol>
+          <StepShare steps={pilot.steps} longestId={pilot.longestStepId} />
         </StatCardR>
         <StatCardR
           id="rd-support"

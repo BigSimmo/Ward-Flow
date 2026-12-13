@@ -8,11 +8,12 @@ import {
   type EdClearanceMedian,
 } from "@/components/ward-management/ed/ed-clearance-time";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
 import { Activity, Clock, Hospital, ListOrdered, Scale, Stethoscope, Users, X } from "lucide-react";
 
 import {
+  Button,
   Card,
   CardBody,
   CardFoot,
@@ -327,15 +328,7 @@ function OperationalStatisticsEdScreen({
             <PeopleNotListed testId="ward-statistics-ed-everyone-not-listed" />
           ) : (
             <>
-              <StatisticsEdSwarm
-                rows={swarmRows}
-                labelWidth={176}
-                label={`Each person waiting in ED, by time since opening, ${department.name} first`}
-              />
-              <p className={detail.note}>
-                {department.name} is the first row. {LONG_WAIT_MINUTES / 60}h and {VERY_LONG_WAIT_MINUTES / 60}h lines
-                are your defaults.
-              </p>
+              <EdSwarmFold rows={swarmRows} subjectId={department.id} subjectName={department.name} />
             </>
           )}
         </>
@@ -1261,5 +1254,41 @@ function Waits({
         </div>
       )}
     </StatCard>
+  );
+}
+
+/**
+ * V4-21: the one-ED page leads with its own row, tinted and named in the accent; the other
+ * departments open with Show all, so the page stays about this ED.
+ */
+function EdSwarmFold({
+  rows,
+  subjectId,
+  subjectName,
+}: {
+  rows: ComponentProps<typeof StatisticsEdSwarm>["rows"];
+  subjectId: string;
+  subjectName: string;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.filter((row) => row.id === subjectId);
+  return (
+    <>
+      <StatisticsEdSwarm
+        rows={shown.length > 0 ? shown : rows}
+        subjectId={subjectId}
+        labelWidth={176}
+        label={`Each person waiting in ED, by time since opening, ${subjectName}${all ? " first" : " only"}`}
+      />
+      <p className={detail.note}>
+        {all ? `${subjectName} is the first row, highlighted. ` : ""}
+        {LONG_WAIT_MINUTES / 60}h and {VERY_LONG_WAIT_MINUTES / 60}h lines are your defaults.
+      </p>
+      {rows.length > 1 ? (
+        <Button size="sm" variant="ghost" aria-expanded={all} onClick={() => setAll((open) => !open)}>
+          {all ? `Show ${subjectName} only` : `Show all ${rows.length}`}
+        </Button>
+      ) : null}
+    </>
   );
 }

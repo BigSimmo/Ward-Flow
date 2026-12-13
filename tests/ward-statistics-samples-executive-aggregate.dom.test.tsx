@@ -94,7 +94,11 @@ describe("executive sample chart data boundary", () => {
     const section = screen.getByTestId("statistics-sample-figures");
     expect(section).toHaveTextContent("Example trend");
     expect(section).toHaveTextContent("Invented data · 30 days");
-    expect(section.querySelectorAll('[data-figure-kind="sample"]')).toHaveLength(3);
+    // D-436 item 7: a trend ends on today's live figure, so a small or withheld count leaves its trend out.
+    const exact = [data.network.people.admissionsArrivedToday, data.network.people.admissionsEndedToday].filter(
+      (figure) => figure.kind === "exact",
+    ).length;
+    expect(section.querySelectorAll('[data-figure-kind="sample"]')).toHaveLength(1 + exact);
     for (const line of section.querySelectorAll("polyline"))
       expect(line.getAttribute("points")).not.toMatch(/NaN|Infinity/);
     const total = data.wards.reduce((n, row) => n + row.beds.total, 0);

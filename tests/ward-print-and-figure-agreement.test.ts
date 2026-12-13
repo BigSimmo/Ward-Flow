@@ -5,20 +5,21 @@ import { isNearFull } from "@/components/ward-management/wards/ward-index";
 const row = (key: string, percent: number | null) => ({ key, name: key, counts: key, percent });
 
 describe("rail Beds nearly full chip counts every service at or over the line (RV1a-7)", () => {
+  // D-438 (Josh, 13 Dec 2026): bed pressure is amber, and counted, from 95%.
   const services = [
-    { occupancyPercent: 88 },
-    { occupancyPercent: 87 },
-    { occupancyPercent: 86 },
-    { occupancyPercent: 85 },
+    { occupancyPercent: 98 },
+    { occupancyPercent: 97 },
+    { occupancyPercent: 96 },
+    { occupancyPercent: 95 },
   ];
   const shown = services.slice(0, 3).map((service, index) => row(`s${index}`, service.occupancyPercent));
 
   it("counts all services on a network desk, not the three rows shown", () => {
-    expect(overLineLabel(shown, services)).toEqual({ label: "4 at or over 85% full", over: 4 });
+    expect(overLineLabel(shown, services)).toEqual({ label: "4 at or over 95% full", over: 4 });
   });
 
   it("keeps the shown rows when the desk reads its own place", () => {
-    expect(overLineLabel([row("own", 90), row("s1", 70)], services).over).toBe(1);
+    expect(overLineLabel([row("own", 99), row("s1", 70)], services).over).toBe(1);
   });
 
   it("still works with rows alone", () => {

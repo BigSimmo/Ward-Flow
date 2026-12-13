@@ -28,7 +28,10 @@ import { readDeclinesByReason } from "@/components/ward-management/statistics/st
 import { statisticsSectionById } from "@/components/ward-management/statistics/statistics-sections";
 import { serviceStatisticsHref, wardStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
-import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
+import {
+  BED_ALERT_THRESHOLD_PERCENT,
+  BED_MARKER_TICK_PERCENT,
+} from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import type { HealthService } from "@/components/ward-management/ward-model";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
@@ -170,7 +173,14 @@ export function StatisticsOverviewScreen() {
       paused={live.paused}
       onTogglePause={live.togglePause}
       phone={{
-        lead: <OccupancyRing percent={occupiedShare} alertAt={BED_ALERT_THRESHOLD_PERCENT} scope="Statewide" />,
+        lead: (
+          <OccupancyRing
+            percent={occupiedShare}
+            alertAt={BED_ALERT_THRESHOLD_PERCENT}
+            markerAt={BED_MARKER_TICK_PERCENT}
+            scope="Statewide"
+          />
+        ),
         title: `${occupancy.inUse} of ${totalBeds} in use`,
         sub: `${preparingCount} being made ready`,
         stats: (

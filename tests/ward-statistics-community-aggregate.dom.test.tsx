@@ -99,15 +99,16 @@ describe("executive community detail aggregate", () => {
         within(screen.getByRole("radiogroup", { name: "Team comparison measure" })).getByRole("radio", { name: label }),
       );
     }
+    // V4-22: a Graph of fewer than four teams drops sort and search; the Table keeps them.
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Team comparison view" })).getByRole("radio", { name: "Table" }),
+    );
     fireEvent.click(
       within(screen.getByRole("radiogroup", { name: "Sort teams" })).getByRole("radio", { name: "A to Z" }),
     );
     fireEvent.change(screen.getByRole("searchbox", { name: "Search Team comparison" }), {
       target: { value: base.teams[0].name },
     });
-    fireEvent.click(
-      within(screen.getByRole("radiogroup", { name: "Team comparison view" })).getByRole("radio", { name: "Table" }),
-    );
     expect(screen.getByTestId("ward-statistics-community-comparison-table")).toHaveTextContent(base.teams[0].name);
     fireEvent.click(screen.getByRole("button", { name: /^CSV$/ }));
     expect(downloadCsv).toHaveBeenCalledOnce();

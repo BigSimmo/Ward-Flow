@@ -224,7 +224,7 @@ describe("rail bed alert count (#793)", () => {
     renderRail();
     const trigger = screen.getByTestId("ward-rail-capacity-alerts-trigger");
     const label = trigger.getAttribute("aria-label") ?? "";
-    expect(label).toMatch(/Beds nearly full: (None|\d+) at or over 85% full/u);
+    expect(label).toMatch(/Beds nearly full: (None|\d+) at or over 95% full/u);
     expect(label).not.toMatch(/\b(No alerts|\d+ alerts?)\b/u);
   });
 });

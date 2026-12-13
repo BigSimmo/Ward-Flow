@@ -452,6 +452,13 @@ html .group > th > span {
 .occ > :first-child {
   flex: 1 1 64px;
 }
+/* V4-6: a windowed bar is wider so the rows read as a ranking. */
+.occ[data-window="true"] {
+  min-width: 200px;
+}
+.occ[data-window="true"] > :first-child {
+  flex-basis: 150px;
+}
 
 /* Heat map */
 .heat {
@@ -1017,4 +1024,27 @@ html .total > th {
   align-items: center;
   gap: 6px;
   color: var(--wf-ink-1);
+}
+/* V4-14: a quiet sub-heading inside a card, so a second table reads as its own list. */
+.subhead {
+  margin: 0;
+  padding: 16px 16px 4px;
+  color: var(--wf-ink-2);
+  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+/* V4-12: the steps' share of the summed typical times, under the step rows. */
+.stepShare {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 16px 12px;
+}
+.stepShareNote {
+  margin: 0;
+  color: var(--wf-ink-2);
+  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+.stepShareNote b {
+  color: var(--wf-ink-1);
+  font-variant-numeric: tabular-nums;
 }

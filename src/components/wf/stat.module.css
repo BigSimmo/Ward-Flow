@@ -26,14 +26,15 @@
   background: var(--wf-data-1);
 }
 
+/* D-438: a thin marker tick (the 85% line), never a colour change on its own. */
 .tick {
   position: absolute;
   top: -3px;
-  width: 2px;
+  width: 1px;
   height: 12px;
-  margin-left: -1px;
+  margin-left: -0.5px;
   border-radius: 1px;
-  background: var(--wf-ink-1);
+  background: var(--wf-ink-2);
   box-shadow: 0 0 0 2px var(--wf-surface);
 }
 

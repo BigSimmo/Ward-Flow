@@ -7,7 +7,7 @@
 // and ends so now sits near 80% across, so the marks spread. The future is hatched, a now line and
 // one mark per alert; marks stack in rows so none overlap.
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Radio } from "lucide-react";
 
 import { StatusGlyph, type WfTone } from "@/components/wf";
@@ -100,7 +100,7 @@ export function TodayBand({
   now: Instant;
   selectedId?: string;
   onPick: (id: string) => void;
-  /** Alerts with no raised time: counted in the head, never drawn. */
+  /** Alerts with no raised time: counted in the Earlier lane, never drawn on the time line. */
   noTimeCount: number;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -124,44 +124,78 @@ export function TodayBand({
   // Whole hours inside the window, and its end when that is a half hour (11:30).
   const hours = Array.from({ length: Math.floor(span / 60) + 1 }, (_, index) => from + index * 60);
   if (hours.at(-1) !== to) hours.push(to);
+  const allMarks: BandMark[] = [
+    ...raised.map((point) => ({
+      id: point.id,
+      at: point.at,
+      tone: TONE[point.shape],
+      title: point.title,
+      pick: true,
+    })),
+    ...acted.map((point) => ({
+      id: point.id,
+      at: point.at,
+      tone: TONE[point.shape],
+      title: point.title,
+      pick: false,
+    })),
+    ...broadcasts.map((span) => ({
+      id: span.id,
+      at: span.from,
+      tone: "info" as const,
+      title: span.title,
+      pick: false,
+      broadcast: true,
+    })),
+  ];
+  // V1-25: a mark from before the window sits in its own labelled "Earlier" lane at the left, so a
+  // clamped mark never reads as plotted at the window's first hour. Alerts with no time are counted there.
+  const earlier = allMarks.filter((mark) => mark.at < from);
   const marks = stackRows(
-    [
-      ...raised.map((point) => ({
-        id: point.id,
-        at: point.at,
-        tone: TONE[point.shape],
-        title: point.title,
-        pick: true,
-      })),
-      ...acted.map((point) => ({
-        id: point.id,
-        at: point.at,
-        tone: TONE[point.shape],
-        title: point.title,
-        pick: false,
-      })),
-      ...broadcasts.map((span) => ({
-        id: span.id,
-        at: span.from,
-        tone: "info" as const,
-        title: span.title,
-        pick: false,
-        broadcast: true,
-      })),
-    ],
+    allMarks.filter((mark) => mark.at >= from),
     from,
     to,
     markGapMinutes(trackWidth, span),
   );
+  const lane = earlier.length > 0 || noTimeCount > 0;
+  const drawMark = (mark: BandMark, style?: CSSProperties) => {
+    const inner = mark.broadcast ? <Radio size={14} aria-hidden="true" /> : <StatusGlyph tone={mark.tone} size={12} />;
+    return mark.pick ? (
+      <button
+        key={`${mark.id}-${mark.at}`}
+        type="button"
+        className={styles.mark}
+        data-tone={mark.tone}
+        style={style}
+        aria-label={mark.title}
+        title={mark.title}
+        aria-pressed={selectedId === mark.id}
+        onClick={() => onPick(mark.id)}
+      >
+        {inner}
+      </button>
+    ) : (
+      <span
+        key={`${mark.id}-${mark.at}`}
+        className={styles.mark}
+        data-tone={mark.tone}
+        data-static="true"
+        style={style}
+        role="img"
+        aria-label={mark.title}
+        title={mark.title}
+      >
+        {inner}
+      </span>
+    );
+  };
   const extraRows = Math.max(0, ...marks.map((mark) => mark.row + 1)) - ROWS;
   const anyBroadcast = broadcasts.length > 0;
   return (
     <section className={styles.band} aria-label="Today">
       <div className={styles.head}>
         <span>Today</span>
-        <span className={styles.headNote}>
-          one mark per alert{noTimeCount > 0 ? ` · ${noTimeCount} with no time, not shown` : ""}
-        </span>
+        <span className={styles.headNote}>one mark per alert</span>
         <span className={styles.legend}>
           <span>
             <StatusGlyph tone="danger" size={9} /> Act now raised
@@ -179,56 +213,30 @@ export function TodayBand({
           ) : null}
         </span>
       </div>
-      <div
-        ref={trackRef}
-        className={styles.track}
-        role="group"
-        aria-label="Alerts raised and acted on today"
-        style={extraRows > 0 ? { height: `${TRACK_HEIGHT + extraRows * ROW_HEIGHT}px` } : undefined}
-      >
-        <span className={styles.future} style={{ left: pct(now) }} />
-        {hours.slice(1, -1).map((hour) => (
-          <span key={hour} className={styles.hour} style={{ left: pct(hour) }} />
-        ))}
-        <span className={styles.nowLine} style={{ left: pct(now) }} />
-        {marks.map((mark) => {
-          const style = { left: pct(mark.at), bottom: `${5 + mark.row * ROW_HEIGHT}px` };
-          const inner = mark.broadcast ? (
-            <Radio size={12} aria-hidden="true" />
-          ) : (
-            <StatusGlyph tone={mark.tone} size={9} />
-          );
-          return mark.pick ? (
-            <button
-              key={`${mark.id}-${mark.at}`}
-              type="button"
-              className={styles.mark}
-              data-tone={mark.tone}
-              style={style}
-              aria-label={mark.title}
-              title={mark.title}
-              aria-pressed={selectedId === mark.id}
-              onClick={() => onPick(mark.id)}
-            >
-              {inner}
-            </button>
-          ) : (
-            <span
-              key={`${mark.id}-${mark.at}`}
-              className={styles.mark}
-              data-tone={mark.tone}
-              data-static="true"
-              style={style}
-              role="img"
-              aria-label={mark.title}
-              title={mark.title}
-            >
-              {inner}
-            </span>
-          );
-        })}
+      <div className={styles.lanes} data-lane={lane || undefined}>
+        {lane ? (
+          <div className={styles.earlier} role="group" aria-label="Earlier today, and alerts with no time">
+            <span className={styles.earlierLabel}>Earlier</span>
+            <span className={styles.earlierMarks}>{earlier.map((mark) => drawMark(mark))}</span>
+            {noTimeCount > 0 ? <span className={styles.earlierLabel}>{`${noTimeCount} no time`}</span> : null}
+          </div>
+        ) : null}
+        <div
+          ref={trackRef}
+          className={styles.track}
+          role="group"
+          aria-label="Alerts raised and acted on today"
+          style={extraRows > 0 ? { height: `${TRACK_HEIGHT + extraRows * ROW_HEIGHT}px` } : undefined}
+        >
+          <span className={styles.future} style={{ left: pct(now) }} />
+          {hours.slice(1, -1).map((hour) => (
+            <span key={hour} className={styles.hour} style={{ left: pct(hour) }} />
+          ))}
+          <span className={styles.nowLine} style={{ left: pct(now) }} />
+          {marks.map((mark) => drawMark(mark, { left: pct(mark.at), bottom: `${5 + mark.row * ROW_HEIGHT}px` }))}
+        </div>
       </div>
-      <div className={styles.axis} aria-hidden="true">
+      <div className={styles.axis} data-lane={lane || undefined} aria-hidden="true">
         {hours
           .filter((hour) => Math.abs(hour - now) > NEAR_NOW)
           .map((hour) => (

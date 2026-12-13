@@ -248,6 +248,16 @@ describe("v9 component contracts", () => {
     expect(screen.getByRole("meter").getAttribute("aria-valuenow")).toBe("0");
   });
 
+  it("a windowed meter draws from its floor but speaks the real value (V4-6)", () => {
+    const { container } = render(<Meter value={90} min={60} max={100} threshold={85} label="Ward beds in use" />);
+    const meter = screen.getByRole("meter");
+    expect(meter.getAttribute("aria-valuenow")).toBe("90");
+    expect(meter.getAttribute("aria-valuetext")).toBe("90%");
+    const [fill, tick] = Array.from(container.querySelectorAll<HTMLElement>('[role="meter"] > span'));
+    expect(fill.style.width).toBe("75%");
+    expect(tick.style.left).toBe("62.5%");
+  });
+
   it("tier reads as a T1 rank pill and keeps its spoken name", () => {
     const { container } = render(<TierTile tier={1} />);
     expect(screen.getByText("T1").getAttribute("aria-hidden")).toBe("true");

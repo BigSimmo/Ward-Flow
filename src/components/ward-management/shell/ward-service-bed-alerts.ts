@@ -95,14 +95,21 @@ export function occupancyTone(occupancyPercent: number): {
 }
 
 /**
- * The rail's Bed alerts threshold (v6 shell boards 02 and 03b, Josh, 7 October 2026): a service at
- * or over this occupancy shows a filled amber circle, an amber meter and counts as one alert; under
- * it, a neutral ring. Every meter carries a tick at this value. It is a display threshold for the
+ * The rail's Bed alerts threshold (v6 shell boards 02 and 03b, Josh, 7 October 2026; 95% from
+ * D-438, 13 Dec 2026): a service at or over this occupancy shows a filled amber circle, an amber
+ * meter and counts as one alert; under it, a neutral ring. Meters carry the 85% marker tick
+ * (`BED_MARKER_TICK_PERCENT`), not a tick at this value. It is a display threshold for the
  * synthetic prototype, separate from `OCCUPANCY_ALERT_PERCENT`'s colour bands, and not a clinical
  * standard. Synthetic until clinically signed, with the 90% colour band listed beside it in
  * `ward-clinical-values.ts`.
  */
 export const BED_ALERT_THRESHOLD_PERCENT = CLINICAL_VALUES.bedAlertLine.value;
+
+/**
+ * D-438 (Josh, 13 Dec 2026, MIND-11): the old 85% line stays as a thin marker tick on meters, rings
+ * and bars only. It colours, counts and flags nothing; the amber line is `BED_ALERT_THRESHOLD_PERCENT`.
+ */
+export const BED_MARKER_TICK_PERCENT = CLINICAL_VALUES.bedMarkerTick.value;
 
 /**
  * True when an occupancy figure is at or over the rail's Bed alerts threshold. D-109 (Josh, 9 Nov

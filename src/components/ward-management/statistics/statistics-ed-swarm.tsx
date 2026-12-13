@@ -106,11 +106,14 @@ export function StatisticsEdSwarm({
   labelWidth = 168,
   label = "Each person waiting in ED, by time since opening",
   testId = "ward-statistics-ed-swarm",
+  subjectId,
 }: {
   rows: readonly EdSwarmRow[];
   labelWidth?: number;
   label?: string;
   testId?: string;
+  /** V4-21: the page's own ED, drawn with a row tint and an accent name. */
+  subjectId?: string;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
@@ -182,9 +185,16 @@ export function StatisticsEdSwarm({
             Waiting
           </text>
           {laid.map(({ row, marks, scale, radius: crowded, top, mid, median: middle }, index) => (
-            <g key={row.id}>
+            <g key={row.id} data-subject={row.id === subjectId || undefined}>
+              {row.id === subjectId ? (
+                <rect x={0} y={top} width={width} height={laid[index]!.height} className={styles.subjectRow} />
+              ) : null}
               {index > 0 ? <line x1={0} x2={width} y1={top} y2={top} className={styles.rowLine} /> : null}
-              <text x={0} y={mid + 4} className={styles.name}>
+              <text
+                x={0}
+                y={mid + 4}
+                className={row.id === subjectId ? `${styles.name} ${styles.subjectName}` : styles.name}
+              >
                 {wrapName(row.name, nameW).map((line, lineIndex, lines) => (
                   <tspan key={line} x={0} dy={lineIndex === 0 ? (lines.length - 1) * -8 : 16}>
                     {line}

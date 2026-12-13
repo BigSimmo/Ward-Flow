@@ -52,7 +52,10 @@ import {
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
-import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
+import {
+  BED_ALERT_THRESHOLD_PERCENT,
+  BED_MARKER_TICK_PERCENT,
+} from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
 import { remainingSpeciallingCapacity } from "@/components/ward-management/ward-admissions";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -464,7 +467,7 @@ export function WardIndex({
             <h2 id="ward-service-occupancy" className={styles.railTitle}>
               Occupancy by service
             </h2>
-            <span className={styles.serviceMeta}>line {SERVICE_LINE * 100}%</span>
+            <span className={styles.serviceMeta}>amber from {SERVICE_LINE * 100}%</span>
           </div>
           <WardCapacityRows label="Occupancy by service">
             {serviceRows.map((entry) => (
@@ -475,6 +478,7 @@ export function WardIndex({
                 segments={entry.segments}
                 percent={entry.percent}
                 alertAt={SERVICE_LINE * 100}
+                markerAt={BED_MARKER_TICK_PERCENT}
                 selected={service === entry.id}
                 dim={service !== "all" && service !== entry.id}
                 onSelect={() => setService(service === entry.id ? "all" : (entry.id as ServiceFilter))}
@@ -985,7 +989,7 @@ export function WardIndex({
           >
             <span className={styles.phoneRailLinkText}>
               <b>Occupancy by service</b>
-              <span>Bars against the {SERVICE_LINE * 100}% line, with ready beds</span>
+              <span>{`Bars with the ${BED_MARKER_TICK_PERCENT}% marker, amber from ${SERVICE_LINE * 100}%, with ready beds`}</span>
             </span>
             <ChevronRight strokeWidth={1.75} size={16} aria-hidden="true" />
           </button>
@@ -995,7 +999,7 @@ export function WardIndex({
             open={phoneRailOpen}
             onClose={() => setPhoneRailOpen(false)}
             title="Occupancy by service"
-            description={`Bars against the ${SERVICE_LINE * 100}% line, with ready beds`}
+            description={`Bars with the ${BED_MARKER_TICK_PERCENT}% marker, amber from ${SERVICE_LINE * 100}%, with ready beds`}
             className={styles.phoneRailSheet}
           >
             {rail}
