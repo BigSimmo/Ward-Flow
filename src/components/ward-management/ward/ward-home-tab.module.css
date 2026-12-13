@@ -462,8 +462,8 @@
   font-weight: 600;
 }
 
-/* Audit V5-4: a Ready tile says what to do there, in the ready green. */
-.bedTile[data-status="ready"] .bedTileNote {
+/* Audit V5-4: a Ready tile says what to do there, in the ready green (a dimmed tile keeps its dim ink). */
+.bedTile[data-status="ready"]:not([data-dim="true"]) .bedTileNote {
   color: var(--wf-success-ink);
   font-weight: 600;
 }

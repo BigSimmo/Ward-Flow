@@ -32,7 +32,7 @@ export function RowEnd({
     <span className={cx(styles.end, className)} data-status={reserveStatus ? undefined : "none"}>
       <span className={styles.time}>
         {time !== undefined && time !== null ? <span>{time}</span> : null}
-        {timeNote ? <span>{timeNote}</span> : null}
+        {timeNote ? <span data-note="">{timeNote}</span> : null}
       </span>
       {reserveStatus ? <span className={styles.status}>{status}</span> : null}
       <span className={styles.action}>{action}</span>

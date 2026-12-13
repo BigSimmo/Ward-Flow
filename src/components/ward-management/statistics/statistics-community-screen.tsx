@@ -1072,8 +1072,16 @@ function TeamComparison({
   const sortValue = (row: { figures: CountFigures }) =>
     row.figures[measure].kind === "measured" ? exactStatisticsCount(valueOf(row)) : null;
   const cellText = (figure: CountFigure) => (figure.kind === "measured" ? small(figure.value) : figureText(figure));
+  // V4-22: with fewer than four teams on the measure, the Graph hides its sort, search and mean, so it
+  // also ignores a sort picked earlier (a hidden control must not keep reordering the bars). A
+  // reader still sees a different order for two or three teams, which is why the sort is held back.
+  const few =
+    view === "chart" &&
+    !needle &&
+    !showAll &&
+    matching.filter((row) => row.figures[measure].kind === "measured" && positive(valueOf(row))).length < FEW_TEAMS;
   const ordered = [...matching].sort((a, b) =>
-    sort === "name"
+    sort === "name" && !few
       ? a.team.name.localeCompare(b.team.name)
       : (() => {
           const x = sortValue(a),
@@ -1100,9 +1108,7 @@ function TeamComparison({
       ? undefined
       : measured.reduce((sum, row) => sum + (exactStatisticsCount(valueOf(row)) ?? 0), 0) / measured.length;
   const chart = MEASURES.find((entry) => entry.id === measure)!;
-  // V4-22: with fewer than four teams on the measure, sort, search and the mean change nothing a
-  // reader sees, so they stay out until Show all or a search widens the list.
-  const few = view === "chart" && !needle && !showAll && withSome.length < FEW_TEAMS;
+  // V4-22: `few` (above) keeps sort, search and the mean out until Show all or a search widens the list.
 
   function exportCsv() {
     const lines = [

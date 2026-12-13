@@ -30,7 +30,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.time > :first-child {
+/* The quiet note stays quiet when there is no figure above it (a snoozed alert's "Back ..."). */
+.time > :first-child:not([data-note]) {
   color: var(--wf-ink-1);
   font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-mono);
   white-space: nowrap;

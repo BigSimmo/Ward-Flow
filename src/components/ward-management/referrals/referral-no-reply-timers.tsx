@@ -91,13 +91,12 @@ export function EscalateNoReply({
       <Button
         variant="sec"
         size="sm"
-        aria-disabled="true"
-        title="Escalate opens once a ward's answer is late"
+        // The reason shows in a tooltip with a pointer and as a drawn line on touch, and is read out.
+        disabledReason={`Opens once a ward's answer for ${personName} is late`}
+        reasonDisplay="tooltip"
         data-testid={`ward-offer-escalate-later-${movement.id}`}
-        onClick={(event) => event.preventDefault()}
       >
         Escalate
-        <span className="sr-only">, not yet: opens once a ward&apos;s answer for {personName} is late</span>
       </Button>
     ) : null;
   const unitId = wait.unitId;

@@ -108,6 +108,8 @@ export function QueuedSection({
     () => ({ patients, referrals: allReferrals, movements }),
     [patients, allReferrals, movements],
   );
+  // V3-2: the first overdue referral, found once rather than rescanned for every row.
+  const firstOverdueId = queued.find((other) => isOverdue(other, now))?.id;
   // Audit PS-07: each card's open bed request, looked up once rather than scanned per card.
   const openMovementByReferral = useMemo(() => {
     const byReferral = new Map<string, Movement>();
@@ -166,7 +168,7 @@ export function QueuedSection({
               </tr>
             </thead>
             <tbody>
-              {queued.map((referral, index) => {
+              {queued.map((referral) => {
                 const patientInfo = resolveSubjectPatient(referral, queuedResolverState);
                 const summary = sender.referralFor(referral);
                 const refusals = summary === undefined ? refusalLines(referral, units) : [];
@@ -187,8 +189,7 @@ export function QueuedSection({
                   referral.transportNeeded ? { word: "Transport", label: "Transport requested" } : undefined,
                 ].filter((need): need is { word: string; label: string } => need !== undefined);
                 // V3-2: only the first overdue row's Decide is filled; every other row is outline.
-                const firstOverdue =
-                  isOverdue(referral, now) && queued.findIndex((other) => isOverdue(other, now)) === index;
+                const firstOverdue = referral.id === firstOverdueId;
                 const shownName = nameFor(patientInfo.formalName, patientInfo.umrn);
 
                 return (

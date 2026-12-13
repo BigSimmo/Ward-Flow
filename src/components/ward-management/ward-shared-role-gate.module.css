@@ -98,4 +98,10 @@ form.ask {
   .select {
     border-color: ButtonText;
   }
+
+  /* The ring above is a shadow and the border colour is forced, so draw focus as a real outline. */
+  .select:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }

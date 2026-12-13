@@ -286,7 +286,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
             <span className={styles.transportFactLabel}>CAD (dispatch) number</span>
             <span
               className={styles.transportFactValue}
-              data-identifier={cadToFollow ? undefined : true}
+              data-identifier={cadToFollow || !displayCadNumber ? undefined : true}
               data-testid="ward-patient-cad-number"
             >
               {cadToFollow ? (

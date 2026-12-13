@@ -302,7 +302,12 @@ function StatisticsSummaryPhoneView({
   );
   const listLength = group === "hospital" ? hospitals.length : wards.length;
   // Third visual review (13 Dec 2026): the amber-dot key shows only while the list carries a dot.
-  const anyAmberDot = group === "hospital" ? hospitals.some((hospital) => overLine(hospital.percent)) : overCount > 0;
+  // It follows the rows drawn, so a dot hidden behind "Show all" does not raise the key.
+  const shownCount = showAll ? listLength : Math.min(listLength, LIST_SHOWN);
+  const anyAmberDot =
+    group === "hospital"
+      ? hospitals.slice(0, shownCount).some((hospital) => overLine(hospital.percent))
+      : byName.slice(0, shownCount).some((ward) => overLine(ward.percent));
   const samples = useStatisticsSamples();
   // Audit two (#97, #118): Export and Example history are items of the tabs row's Share menu, and
   // Open a unit went (Browse and the four lists under More find a unit). The "…" menu (D-265)

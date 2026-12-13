@@ -234,6 +234,13 @@
   list-style: none;
 }
 
+.phCardList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .phItem {
   display: flex;
   align-items: center;

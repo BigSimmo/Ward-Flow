@@ -221,7 +221,7 @@ const NEXT_STEP_WORDS = {
 } as const;
 
 /**
- * FLOW-17 (13 Dec 2026 audit): opened from Start a triage (`?then=triage`), the filled button adds
+ * 13 Dec 2026 audit: opened from Start a triage (`?then=triage`), the filled button adds
  * the person and opens their triage, in place of starting a referral.
  */
 export function AddPatientForm({ startTriage = false }: { startTriage?: boolean } = {}) {

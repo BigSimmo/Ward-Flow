@@ -163,5 +163,6 @@
   transform: none;
 }
 .axis[data-lane="true"] {
-  margin-left: calc(var(--alerts-lane-w) + var(--wf-s-2) * 2 + 1px);
+  /* The lane's width already holds its padding and border (border-box), so only its right margin adds. */
+  margin-left: calc(var(--alerts-lane-w) + var(--wf-s-2));
 }

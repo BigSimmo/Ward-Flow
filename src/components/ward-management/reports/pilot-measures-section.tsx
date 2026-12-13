@@ -9,6 +9,7 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { SMALL_NUMBER_NOT_SHOWN } from "@/components/ward-management/ward-access-scope-records";
 
 import type { ExecutiveReportingWeek } from "../statistics/executive-statistics-contract";
+import { occupancyPercent } from "../statistics/statistics-occupancy";
 import { useStatisticsSamples } from "../statistics/statistics-samples";
 import {
   statisticsCountText as reportCount,
@@ -138,6 +139,17 @@ export function usePilotFigures(measures: WeeklyPilot) {
   const longest = timed.length
     ? timed.reduce((best, step) => (step.minutes! > best.minutes! ? step : best))
     : undefined;
+  // V4-12: the longest step's share of the summed typical step times, for the stacked bar's note.
+  // Only with two or more measured steps, as the bar itself.
+  const measuredSteps = timed.filter((step) => step.minutes! > 0);
+  const longestMeasured = measuredSteps.find((step) => step.id === longest?.id);
+  const longestStepPercent =
+    measuredSteps.length >= 2 && longestMeasured
+      ? occupancyPercent({
+          beds: measuredSteps.reduce((total, step) => total + step.minutes!, 0),
+          inUse: longestMeasured.minutes!,
+        })
+      : undefined;
   return {
     arrival: {
       ...durationFigure(measures.requestToArrival, "arrivals"),
@@ -153,6 +165,7 @@ export function usePilotFigures(measures: WeeklyPilot) {
     held: durationFigure(measures.requestToBedHeld, "beds pulled"),
     steps,
     longestStepId: longest?.id,
+    longestStepPercent,
     replayedSampleJourneys: "replayedSampleJourneys" in measures ? measures.replayedSampleJourneys : undefined,
     requests: {
       raised: person(requests.raised),

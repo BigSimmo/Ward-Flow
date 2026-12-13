@@ -386,7 +386,10 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
 
   // Every figure below comes from the derivation. Over-the-line words count places, never Alerts (#793).
   const servicesByOccupancy = bedAlerts.services.toSorted((a, b) => b.occupancyPercent - a.occupancyPercent);
-  const hottest: ServiceBedAlert | null = servicesByOccupancy[0] ?? null;
+  // ROLES-6 (13 Dec 2026 audit): the transport officer and the access admin cannot act on beds, so
+  // their rail has no Beds nearly full card or compact pip (the executive keeps it).
+  const bedCardDesk = deskAccess.role !== "officer" && deskAccess.role !== "admin";
+  const hottest: ServiceBedAlert | null = bedCardDesk ? (servicesByOccupancy[0] ?? null) : null;
   // H2: with the services ranked above it, the foot line carries Metro as a whole and the ready beds.
   const metroShown = capacityRows.some((row) => row.key === "metro" || row.key === "own");
   const readyScope = readyScopeWord(deskAccess, capacityRows.find((row) => row.key === "own")?.name);

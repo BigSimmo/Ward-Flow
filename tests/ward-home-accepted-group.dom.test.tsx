@@ -32,6 +32,8 @@ describe("Home's Accepted, bed not pulled group", () => {
     expect(acceptedPullShown(rows, false)).toEqual([1, 2, 3, 4, 5]);
     expect(acceptedPullShown(rows, true)).toEqual(rows);
     expect(acceptedPullShown([1, 2], false)).toEqual([1, 2]);
+    // The kit's fold rule: never a "Show all" that reveals a single row.
+    expect(acceptedPullShown([1, 2, 3, 4, 5, 6], false)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
   it("orders Act now yours first, then not yet seen, then oldest first (the Alerts order)", () => {
@@ -61,13 +63,14 @@ describe("Home's Accepted, bed not pulled group", () => {
     const total = Number(head.textContent?.match(/(\d+)/u)?.[1]);
     expect(total).toBeGreaterThan(0);
     expect(head).toHaveTextContent("oldest first");
-    expect(listed).toHaveLength(Math.min(total, 5));
+    const folds = total - 5 >= 2;
+    expect(listed).toHaveLength(folds ? 5 : total);
     // The rows no longer repeat the tag; the header says it once.
     for (const row of listed) expect(row).not.toHaveTextContent("Accepted, bed not pulled");
     // D-437 (MIND-10): no pull limit runs before the pull, so every accepted row is neutral, never red.
     expect(rows.querySelector('[data-wf-glyph="danger"]')).toBeNull();
     expect(rows.querySelectorAll('[data-wf-glyph="neutral"]').length).toBe(listed.length);
-    if (total > 5) {
+    if (folds) {
       fireEvent.click(within(group).getByRole("button", { name: `Show all ${total}` }));
       expect(rows.querySelectorAll("[data-pull-unit-id]")).toHaveLength(total);
     }

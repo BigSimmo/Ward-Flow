@@ -155,6 +155,7 @@ export function PatientLegalNowCard({
   /** Absent without leave (audit A3-2): the recorded status stays on the card, as recorded (D-187 item 8). */
   absent?: boolean;
 }) {
+  const legalId = useId();
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   // Access audit (31 Oct 2026): a desk that cannot open Legal forms (the site bed manager) gets no link.
@@ -247,9 +248,10 @@ export function PatientLegalNowCard({
     /* v10 Patient, phone: each row is the form and when it was recorded, never a lapse time. */
     return (
       // V3-29 (D-436): the same icon-tile card as Who to call and Care at every width.
-      <Card data-testid="ward-patient-legal-now">
+      <Card data-testid="ward-patient-legal-now" aria-labelledby={`${legalId}-pn-legal-now`}>
         <CardHead
           level={2}
+          id={`${legalId}-pn-legal-now`}
           icon={FileBadge}
           title="Legal now"
           action={
@@ -258,7 +260,7 @@ export function PatientLegalNowCard({
             </Button>
           }
         />
-        <ul className={styles.phList}>
+        <ul className={styles.phCardList}>
           {/* PT1 (Josh, 3 Nov 2026): the status leads the band's at a glance row, so this list holds
               the forms. The status stays here only when absence changes what it means. */}
           {absent && onOrder ? (

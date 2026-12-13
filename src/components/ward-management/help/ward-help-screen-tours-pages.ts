@@ -196,7 +196,7 @@ export const MORE_PAGES: readonly Around[] = [
       },
       {
         acts: ["ADD_PATIENT"],
-        target: id("ward-add-patient-register-and-refer"),
+        target: [id("ward-add-patient-register-and-refer"), id("ward-add-patient-register-and-triage")],
         title: "Add and start referral",
         body: "Adds the patient and goes straight to a new referral for them.",
       },
