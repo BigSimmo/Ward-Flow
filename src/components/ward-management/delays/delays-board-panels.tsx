@@ -27,6 +27,8 @@ import { TierTile, useIsPhone } from "@/components/wf";
 import { answerSilenceReminder, isCleared } from "./delays-derivations";
 import { Glyph } from "./delays-board-parts";
 import { useWaitingDeskWords } from "./waiting-desk-words";
+import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
+import { askWardsHref, movementNextStep } from "@/components/ward-management/movements/movement-next-step";
 import {
   SILENT_MINUTES,
   hoursWord,
@@ -88,7 +90,7 @@ export function PersonPanel({
   // get the coordinator's tools (other wards that could take the person, override, escalate,
   // statewide delays; FD-23).
   const desk = useWaitingDeskWords(units);
-  const { wardDesk } = desk;
+  const { wardDesk, edDesk } = desk;
   // DA-09: a link this desk cannot open is not offered (the ED desk has no coordinator screen, the
   // ward desk no ED board), so none leads to "Not part of your role".
   const canOpen = useCanOpenHref();
@@ -126,36 +128,59 @@ export function PersonPanel({
   const pullHolder = units.find((unit) => unit.id === movement.acceptedUnitId);
   const legalForm = movement.legalForm;
 
+  // FLOW-1 (D-436): the filled button is the stage's next step, as the desktop Movement drawer's. With
+  // no ward asked yet that is Ask wards (the placement peek, as the row's own Ask wards), and Escalate
+  // steps down into the row below. Once a ward is asked, Escalate leads as before.
+  const askFirst =
+    !wardDesk &&
+    !edDesk &&
+    escalation === undefined &&
+    movement.acceptedUnitId === undefined &&
+    movement.referredUnitIds.length === 0 &&
+    movementNextStep(movement)?.kind === "refer";
+  const escalateButton = (filled: boolean) => (
+    // Hand check 099 (14 Nov 2026): a desk that can never escalate is not shown the button (D-192).
+    <button
+      type="button"
+      className={buttonClass({ variant: filled && escalationGate.allowed ? "pri" : "sec", size: filled ? "md" : "sm" })}
+      {...escalationGate.buttonProps}
+      onClick={() => {
+        if (!escalationGate.allowed) return;
+        onEscalate(movement);
+      }}
+      data-testid={`delays-escalate-${movement.id}`}
+      title="Escalate to State bed desk"
+    >
+      {/* Audit 11 Oct 2026: a short label; the toast names the desk. */}
+      Escalate
+      <span className="sr-only"> to State bed desk</span>
+    </button>
+  );
+  const canEscalate = !wardDesk && !escalationGate.never;
+
   // Drawer review (6 Nov 2026): one filled primary in the drawer foot. Escalate leads; once escalated
   // the foot says when, greyed. A ward desk does not escalate (FD-23), so its foot is the links alone.
-  const primary =
-    escalation !== undefined ? (
-      <button
-        type="button"
-        className={buttonClass({ variant: "sec", size: "md" })}
-        aria-disabled="true"
-        onClick={ignoreUnavailableActivation}
-      >
-        {`Escalated ${ago(now - escalation.at)}`}
-      </button>
-    ) : wardDesk || escalationGate.never ? null : (
-      // Hand check 099 (14 Nov 2026): a desk that can never escalate is not shown the button (D-192).
-      <button
-        type="button"
-        className={buttonClass({ variant: escalationGate.allowed ? "pri" : "sec", size: "md" })}
-        {...escalationGate.buttonProps}
-        onClick={() => {
-          if (!escalationGate.allowed) return;
-          onEscalate(movement);
-        }}
-        data-testid={`delays-escalate-${movement.id}`}
-        title="Escalate to State bed desk"
-      >
-        {/* Audit 11 Oct 2026: a short label; the toast names the desk. */}
-        Escalate
-        <span className="sr-only"> to State bed desk</span>
-      </button>
-    );
+  const primary = askFirst ? (
+    <PatientPeekLink
+      movementId={movement.id}
+      href={askWardsHref(movement.id)}
+      className={buttonClass({ variant: "pri", size: "md" })}
+      data-testid={`delays-panel-ask-wards-${movement.id}`}
+    >
+      Ask wards
+    </PatientPeekLink>
+  ) : escalation !== undefined ? (
+    <button
+      type="button"
+      className={buttonClass({ variant: "sec", size: "md" })}
+      aria-disabled="true"
+      onClick={ignoreUnavailableActivation}
+    >
+      {`Escalated ${ago(now - escalation.at)}`}
+    </button>
+  ) : canEscalate ? (
+    escalateButton(true)
+  ) : null;
   // Item 24 (30 Nov 2026 rulings, C1), words only: once a ward has accepted, nothing is left to ask,
   // so the Wards tab's count says Accepted rather than "N to ask" (the ward desk's count is unchanged). The candidate list below is unchanged
   // (hiding it changes what is drawn, so it waits for the mock-up).
@@ -208,6 +233,7 @@ export function PersonPanel({
           {primary ? <div className={polish.pPrimary}>{primary}</div> : null}
           {escalation === undefined && !wardDesk ? escalationGate.note : null}
           <DrawerFootRow className={polish.pFootRow}>
+            {askFirst && canEscalate ? escalateButton(false) : null}
             <MovementRecordLink movement={movement} onOpen={onClose} />
             {/* Role views: the coordinator screen is the coordinator's tool. Audit four item 110: its
                 actions sit under More (Find a bed, Open on Home); the Wards tab is already in view. */}

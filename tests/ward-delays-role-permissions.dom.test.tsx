@@ -128,6 +128,39 @@ describe("Delays escalation follows the existing desk permission", () => {
 });
 
 /**
+ * FLOW-1 (D-436): on the phone the person sheet's filled button is the stage's next step, as the
+ * desktop Movement drawer's. Nobody asked yet: Ask wards leads and Escalate steps down to the row.
+ */
+describe("Waiting phone sheet leads with the next step", () => {
+  it("offers Ask wards first while no ward has been asked", () => {
+    const unasked = state.movements.find(
+      (row) =>
+        isOpen(row) &&
+        !row.escalation &&
+        row.acceptedUnitId === undefined &&
+        row.referredUnitIds.length === 0 &&
+        (row.stage === "placement_requested" || row.stage === "destination_review"),
+    )!;
+    installMatchMediaStub(true);
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "coordinator", scope: { kind: "statewide" } });
+    });
+    renderAllDelays(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <DelaysScreen />
+      </WardFlowProvider>,
+    );
+    const panel = openPerson(unasked.id);
+    const ask = within(panel).getByTestId(`delays-panel-ask-wards-${unasked.id}`);
+    expect(ask).toHaveTextContent("Ask wards");
+    const escalate = within(panel).getByTestId(`delays-escalate-${unasked.id}`);
+    expect(ask.compareDocumentPosition(escalate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    installMatchMediaStub(false);
+  });
+});
+
+/**
  * Note 8 issue 7 (Josh, 8 Nov 2026): the drawer's Coordinator and ED board buttons open pop-ups that
  * do the job on Waiting, each with a link to the full page; the ward desk still gets no Coordinator.
  */
