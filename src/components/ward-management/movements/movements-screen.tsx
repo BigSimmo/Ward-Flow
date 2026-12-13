@@ -786,15 +786,17 @@ export function MovementsScreen() {
       `${stageMovements.length} open at this stage`
     ) : acceptedNotPulledCount > 0 ? (
       // V2-46 (13 Dec 2026 audit): the sentence moved off the toolbar into an ⓘ beside the title.
-      <InfoTip about="accepted referrals in the count">
-        {acceptedNotPulledNote(acceptedNotPulledCount)}
+      <>
+        <InfoTip about="accepted referrals in the count">{acceptedNotPulledNote(acceptedNotPulledCount)}</InfoTip>
+        {/* Review note (13 Dec 2026): the Home link sits beside the tip, not inside its portal, so it
+            stays in the page's tab order. */}
         {canOpenHref(WARD_HOME_HREF) ? (
           <>
             {" "}
             <Link href={WARD_HOME_HREF}>Pull the bed from Home</Link>
           </>
         ) : null}
-      </InfoTip>
+      </>
     ) : undefined;
   const renderRow = (movement: Movement) => (
     <StageRow
