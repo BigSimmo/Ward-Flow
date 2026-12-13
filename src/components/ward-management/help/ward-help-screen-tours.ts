@@ -16,6 +16,10 @@ import type { HowTo, ShowMeStep } from "./ward-help-howto";
 import { type Around, HERO, id, MORE_PAGES, named, starts } from "./ward-help-screen-tours-pages";
 
 const PHONE_FIGURES = starts("wf-phone-hero-figure-");
+/** V3-47: Out of area with nobody away shows its empty card in place of the figures and rows. */
+const AWAY_EMPTY = {
+  sel: '[data-testid="ward-out-of-area-empty-state"], [data-testid="ward-out-of-area-phone-needs-empty"]',
+};
 /** The folded checks card's title: the phone card, or the desk card in one column (D-276). */
 const FOLDED_CHECKS = {
   sel: '[data-testid="ward-phone-figures"] > summary, [data-testid="ward-desk-checks"]:not([open]) > summary',
@@ -736,18 +740,10 @@ const AROUND: readonly Around[] = [
         body: "How many people are in a bed outside their home health service, split by days away. Checking counts discharge dates passed and missing return plans.",
       }),
       // V3-47: with nobody away the quick views are left out, so the page's own empty line stands in.
-      step(
-        [
-          starts("ward-out-of-area-highlight-"),
-          starts("ward-out-of-area-figure-"),
-          id("ward-out-of-area-empty-state"),
-          id("ward-out-of-area-phone-needs-empty"),
-        ],
-        {
-          title: "Quick views",
-          body: "Discharge date passed, no plan and the long trips home. Each narrows the list. With nobody away, they are left out.",
-        },
-      ),
+      step([starts("ward-out-of-area-highlight-"), starts("ward-out-of-area-figure-"), AWAY_EMPTY], {
+        title: "Quick views",
+        body: "Discharge date passed, no plan and the long trips home. Each narrows the list. With nobody away, they are left out.",
+      }),
       step([id("ward-out-of-area-tabs"), id("ward-out-of-area-phone-tabs")], {
         title: "Views",
         body: "Away now and History, on a computer and on a phone.",
@@ -1351,8 +1347,7 @@ export const MORE_JOBS: readonly HowTo[] = [
         [
           { sel: '[data-testid^="ward-out-of-area-row-"]' },
           { sel: '[data-testid^="ward-out-of-area-figure-"]' },
-          { sel: '[data-testid="ward-out-of-area-empty-state"]' },
-          { sel: '[data-testid="ward-out-of-area-phone-needs-empty"]' },
+          AWAY_EMPTY,
         ],
         {
           title: "Choose the person",
