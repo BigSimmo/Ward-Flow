@@ -171,7 +171,7 @@ export function ReferralCoordinatorTop({
                 tone="danger"
                 testId="ward-referral-next"
                 title={isPhone ? `Overdue by ${nextOverdue.by}` : `Overdue by ${nextOverdue.by} · ${nextOverdue.name}`}
-                action={{ label: "Next overdue", onClick: onNextOverdue, testId: "ward-referral-next-overdue" }}
+                action={{ label: "Open next", onClick: onNextOverdue, testId: "ward-referral-next-overdue" }}
               />
             ) : (
               <HeroAct tone="calm" testId="ward-referral-next" title="No decision overdue" />
@@ -189,8 +189,9 @@ export function ReferralCoordinatorTop({
                   data-testid="ward-referral-phone-axis"
                 >
                   <span>
-                    Due T1 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60}h</b> · T2{" "}
-                    <b>{OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60}h</b> · T3 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60}h</b>
+                    Due T1 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60} h</b> · T2{" "}
+                    <b>{OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60} h</b> · T3{" "}
+                    <b>{OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60} h</b>
                   </span>
                   <span className="sr-only">, waiting time against due times</span>
                   <ChevronRight size={16} aria-hidden="true" />
@@ -323,7 +324,7 @@ export function bedMeetingChip(): HeroChipItem {
 /** ROLE BRANCH (bed_manager): the title carries the site, as the coordinator's carries the count. */
 export function siteDeskTitle(count: number, siteName: string | undefined): string {
   const where = siteName ? ` at ${siteName} wards` : "";
-  return count === 0 ? `Nothing awaiting a decision${where}` : `${count} awaiting decision${where}`;
+  return count === 0 ? `Nothing to decide${where}` : `${count} to decide${where}`;
 }
 
 /** The coordinator's Beds ready band, for a desk that places (the ED desk). */
@@ -372,8 +373,8 @@ function ReferralDueLine({ open, onOpen }: { open: boolean; onOpen: () => void }
       data-testid="ward-referral-phone-axis"
     >
       <span>
-        Due T1 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60}h</b> · T2 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60}h</b> · T3{" "}
-        <b>{OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60}h</b>
+        Due T1 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60} h</b> · T2 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60} h</b> ·
+        T3 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60} h</b>
       </span>
       <span className="sr-only">, waiting time against due times</span>
       <ChevronRight size={16} aria-hidden="true" />

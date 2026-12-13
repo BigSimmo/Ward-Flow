@@ -434,7 +434,7 @@ export function WardHomeTab({
           : delivered
             ? `Arrived at ward ${formatInstantWithDay(bed.deliveredAt as Instant, now)}, confirm arrival`
             : awayAtEd
-              ? `Away at an ED ${bed.awayAtEdHours}h`
+              ? `Away at an ED ${bed.awayAtEdHours} h`
               : bed.blockReason
                 ? `Held up, ${String(bed.blockReason)}`
                 : bed.pastDate

@@ -371,7 +371,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("movements-queue"), {
         title: "Your queue",
-        body: "How many are waiting on you. Next in my queue opens the first one.",
+        body: "How many are waiting on you. Open next opens the first one.",
       }),
       step(named("Movement tools", "ul"), {
         title: "Transport, Find a bed, Corridors",
@@ -435,8 +435,8 @@ const AROUND: readonly Around[] = [
         body: "How many are awaiting a decision, the longest wait, and any decision overdue.",
       }),
       step(id("ward-referral-next"), {
-        title: "Next overdue",
-        body: "The overdue referral that has waited longest. Next overdue opens it.",
+        title: "Open next",
+        body: "The overdue referral that has waited longest. Open next opens it.",
       }),
       step(named("Referral highlights", "ul"), {
         title: "Highlight referrals",
@@ -1025,7 +1025,7 @@ const AROUND: readonly Around[] = [
         title: "Addressed to your desk",
         body: "Alerts for this desk right now: act now, waiting, and how old the oldest is.",
       }),
-      step(id("ward-alerts-next"), { title: "Next alert", body: "The alert to deal with next. Next alert opens it." }),
+      step(id("ward-alerts-next"), { title: "Open next", body: "The alert to deal with next. Open next opens it." }),
       step(named("Alert actions", "ul"), {
         title: "Broadcast alert",
         body: "Sends one alert to several desks.",

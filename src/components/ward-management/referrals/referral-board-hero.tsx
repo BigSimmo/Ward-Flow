@@ -36,7 +36,7 @@ export type DeskHeroInput = {
 /** The hero's eyebrow, title and the line beside the title, worded for the desk. */
 export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: string; titleMeta: ReactNode } {
   const { queuedCount, ed, community, ward, site, oldest, oldestAsFigure } = input;
-  const awaiting = `${queuedCount} awaiting decision`;
+  const awaiting = `${queuedCount} to decide`;
   // ROLE BRANCH (bed_manager): headed with the site; read only is said once, in the detail pane.
   const eyebrow = ed
     ? ed.eyebrow
@@ -53,7 +53,7 @@ export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: s
       : ward
         ? (wardDeskTitle(ward.name, queuedCount) ?? awaiting)
         : site?.empty
-          ? "Nothing awaiting a decision"
+          ? "Nothing to decide"
           : awaiting;
   let titleMeta: ReactNode;
   if (ed) {

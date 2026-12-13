@@ -1082,7 +1082,7 @@ export function WardTasksDrawer({
             </p>
           </div>
           <span className={styles.headingCount} data-testid="ward-tasks-drawer-count">
-            <span className={styles.mono}>{openCount}</span> open
+            <span className={styles.mono}>{openCount}</span> open alerts
           </span>
           <kbd className={styles.kbd} aria-hidden="true">
             Esc

@@ -88,7 +88,7 @@ const CREATE_LINKS: readonly {
   {
     id: "add-patient",
     label: "Add patient",
-    meta: "New record with a UMRN",
+    meta: "New record",
     icon: UserPlus,
     href: WARD_ADD_PERSON_HREF,
   },

@@ -636,7 +636,7 @@ describe('"What to show" — the movement-only facet row', () => {
       "No owner",
       "Under 6 hours",
       "6 to 24 hours",
-      "Over 24h",
+      "Over 24 h",
     ]);
   });
 
@@ -760,7 +760,7 @@ describe('"What to show" — the movement-only facet row', () => {
       }),
     ];
     renderMovements(movements);
-    await userEvent.setup().click(screen.getByRole("tab", { name: /^Over 24h/ }));
+    await userEvent.setup().click(screen.getByRole("tab", { name: /^Over 24 h/ }));
     const empty = screen.getByTestId("ward-patient-search-facet-empty");
     expect(empty).toHaveTextContent("No open movement here has waited over 24 hours.");
     expect(empty).not.toHaveTextContent(/no open movement fits the current search/i);
@@ -1075,7 +1075,7 @@ describe("the highlight chips follow the search (shell-16)", () => {
     fireEvent.change(screen.getByLabelText(SEARCH_LABEL), { target: { value: umrn } });
 
     expect(chipCount("Tier 1")).toBeLessThanOrEqual(1);
-    expect(chipCount("Over 24h")).toBeLessThanOrEqual(1);
+    expect(chipCount("Over 24 h")).toBeLessThanOrEqual(1);
     // PS1: there is no History tab to carry a count; History opens from the hero's Today chip.
     expect(screen.queryByRole("tab", { name: /^History/u })).toBeNull();
   });

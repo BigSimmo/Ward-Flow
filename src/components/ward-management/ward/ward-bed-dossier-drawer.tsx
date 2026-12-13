@@ -904,7 +904,7 @@ export function WardBedDossierDrawer({
           <Row label="Where">
             {/* WT-31: an incoming patient is not on the ward yet, so one location state. */}
             {isAwayAtEd
-              ? `Away at an ED ${bedItem?.awayAtEdHours}h, bed held`
+              ? `Away at an ED ${bedItem?.awayAtEdHours} h, bed held`
               : typeof bedItem?.deliveredAt === "number"
                 ? "Arrived at ward, confirm arrival"
                 : "Arriving"}

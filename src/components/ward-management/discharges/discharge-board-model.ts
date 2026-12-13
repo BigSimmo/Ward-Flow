@@ -284,7 +284,7 @@ export function recordName(record: DischargeRecord): string {
       : "Patient link unavailable";
 }
 export function recordedMoment(value: Instant | null, dayZero: Date): string {
-  return value !== null && Number.isFinite(value) ? formatSheetMoment(value, dayZero) : "Not recorded";
+  return value !== null && Number.isFinite(value) ? formatSheetMoment(value, dayZero, { amPm: true }) : "Not recorded";
 }
 
 /**

@@ -353,7 +353,7 @@ export function isTierOverdue(urgency: number | undefined, waitedMinutes: number
 
 /** The words for the rule, for notes and titles: "Overdue after T1 1h, T2 4h, T3 24h". */
 export function tierOverdueRuleText(): string {
-  const hours = (tier: 1 | 2 | 3) => `${tierOverdueAfterMinutes(tier) / 60}h`;
+  const hours = (tier: 1 | 2 | 3) => `${tierOverdueAfterMinutes(tier) / 60} h`;
   return `Overdue after T1 ${hours(1)}, T2 ${hours(2)}, T3 ${hours(3)}`;
 }
 

@@ -261,7 +261,7 @@ describe("bed meeting agenda", () => {
         <BedMeetingAgendaScreen />
       </WardFlowProvider>,
     );
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/agenda/iu);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/bed meeting/iu);
     expect(screen.getByTestId("agenda-start-meeting")).toHaveAttribute("href", "/bedchart/bed-meeting");
     expect(screen.queryByTestId("bed-meeting-sheet-open")).not.toBeInTheDocument();
   });
@@ -337,14 +337,14 @@ describe("bed meeting agenda group filter (B1 extended, 4 Nov 2026)", () => {
 describe("bed meeting agenda filtered headline counts", () => {
   // Page tops (9 Nov 2026): the top shows the first three lists' figures; Out of area keeps its card.
   const HERO_LISTS = [
-    ["ed-waits", "ED waits"],
+    ["ed-waits", "ED waits (excl. accepted, bed not pulled)"],
     ["holds", "pulled beds"],
     ["stranded", "stranded"],
   ] as const;
 
   /** The hero figure printed above `label`, read from the hero band only. */
   function heroFigure(label: string): number {
-    const hero = screen.getByRole("heading", { level: 1, name: /agenda/iu }).closest("section, header")!;
+    const hero = screen.getByRole("heading", { level: 1, name: /bed meeting/iu }).closest("section, header")!;
     const labelNode = within(hero as HTMLElement).getByText(label, { exact: true });
     const stat = labelNode.parentElement!;
     return Number(stat.firstElementChild!.textContent!.trim());

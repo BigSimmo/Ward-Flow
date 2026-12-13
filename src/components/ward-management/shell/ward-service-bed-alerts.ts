@@ -14,6 +14,12 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { wardSites } from "@/components/ward-management/ward-sites";
+import {
+  acceptedInEdOfService,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
+import type { Referral } from "@/components/ward-management/ward-model";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
@@ -153,6 +159,16 @@ export function deriveServiceBedAlerts(
     referrals,
   );
 
+  // WORDS-3 (D-420): the popover's per-service ED figure counts accepted people with no bed pulled, as the
+  // service picker and Waiting do, so the services add up to the same total.
+  const acceptedInEd = acceptedNotPulledInEd(
+    acceptedReferralsAwaitingPull(
+      referrals.filter((row): row is Referral => "destinations" in row),
+      units,
+      movements,
+    ),
+  );
+
   const codePriority: Record<ServiceBedAlertCode, number> = {
     black: 4,
     red: 3,
@@ -183,7 +199,10 @@ export function deriveServiceBedAlerts(
       hospitalCodes: s.hospitalCodes,
       remainingCapacityPercent: s.remainingCapacityPercent,
       hospitals: s.hospitals,
-      edSummary: s.edSummary,
+      edSummary: {
+        ...s.edSummary,
+        totalWaiting: s.edSummary.totalWaiting + acceptedInEdOfService(acceptedInEd, s.service),
+      },
       compoundEscalation: s.compoundEscalation,
     });
   }

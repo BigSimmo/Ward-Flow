@@ -51,7 +51,7 @@ const FILTERS: { id: ReviewFilter; label: string }[] = [
   // C21: this chip counts one line per declining ward; the hero's Declines counts every decline.
   { id: "decline", label: "Wards declining" },
   { id: "override", label: "Overrides" },
-  { id: "problem", label: "Problems" },
+  { id: "problem", label: "Alerts raised" },
   { id: "stopped", label: "Stopped by the app" },
 ];
 

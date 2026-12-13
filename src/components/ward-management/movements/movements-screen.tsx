@@ -1043,7 +1043,7 @@ export function MovementsScreen() {
                     {
                       id: "open",
                       value: openMovements.length + acceptedNotPulledAll,
-                      label: "Open movements",
+                      label: "Open, any origin",
                       testId: "movements-day-metric",
                     },
                     ...highlightOptions

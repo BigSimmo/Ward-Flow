@@ -268,10 +268,10 @@ function CardTrend({ values, name }: { values: readonly number[]; name: string }
   const change = values.length < 2 ? 0 : values[values.length - 1] - values[0];
   const words =
     change === 0
-      ? `same as ${trendSpanHours}h ago`
+      ? `same as ${trendSpanHours} h ago`
       : change > 0
-        ? `${change} more than ${trendSpanHours}h ago`
-        : `${-change} fewer than ${trendSpanHours}h ago`;
+        ? `${change} more than ${trendSpanHours} h ago`
+        : `${-change} fewer than ${trendSpanHours} h ago`;
   return (
     <span className={styles.cardTrend}>
       <RowSpark values={values} name={name} testId="ed-row-spark" />
@@ -302,7 +302,7 @@ export function EdTable({
           <div role="row" className={cx(styles.tr, styles.th)} style={{ gridTemplateColumns: TABLE_COLUMNS }}>
             <span role="columnheader">Department</span>
             <span role="columnheader">Waiting, longest first</span>
-            <span role="columnheader">{`Last ${trendSpanHours}h`}</span>
+            <span role="columnheader">{`Last ${trendSpanHours} h`}</span>
             <span role="columnheader" className={styles.end}>
               No bed
             </span>

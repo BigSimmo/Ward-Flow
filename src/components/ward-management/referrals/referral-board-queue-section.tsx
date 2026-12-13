@@ -122,7 +122,7 @@ export function QueuedSection({
   return (
     <section className={styles.v6Section} data-testid="ward-referral-board-queued">
       <h2 className="sr-only">
-        Awaiting decision <Count n={queued.length} />
+        To decide <Count n={queued.length} />
       </h2>
       {queued.length === 0 ? (
         <p className={styles.v6Empty} data-testid="ward-referral-board-queued-empty">

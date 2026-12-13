@@ -108,15 +108,15 @@ describe("item 24: outage packs older than 24 hours", () => {
       NOW_ANCHOR,
     );
     const band = screen.getByTestId("ward-downtime-old-packs");
-    // Root-cause fix 3.3: "never printed" is worded apart from "over 24h old".
+    // Root-cause fix 3.3: "never printed" is worded apart from "over 24 h old".
     expect(band).toHaveTextContent("Downtime packs never printed");
     expect(band).toHaveTextContent(`1 downtime pack never printed · all ${seed.units.length} wards`);
     expect(within(band).getByTestId(`ward-downtime-old-pack-${never.id}`)).toHaveTextContent(
       `${never.name} ${NEVER_PRINTED}`,
     );
     printed([never.id], NOW_ANCHOR - DAY - 30);
-    expect(band).toHaveTextContent("Downtime packs over 24h old");
-    expect(band).toHaveTextContent(`1 downtime pack over 24h old · all ${seed.units.length} wards`);
+    expect(band).toHaveTextContent("Downtime packs over 24 h old");
+    expect(band).toHaveTextContent(`1 downtime pack over 24 h old · all ${seed.units.length} wards`);
     expect(screen.getByTestId(`ward-downtime-old-pack-${never.id}`)).toHaveTextContent(
       `${never.name} ${formatInstant(NOW_ANCHOR - DAY - 30)} yesterday`,
     );
@@ -131,7 +131,7 @@ describe("item 24: outage packs older than 24 hours", () => {
     renderIn(<DowntimeOldPacksBand now={NOW_ANCHOR + 2 * DAY} />);
     const band = screen.getByTestId("ward-downtime-old-packs");
     expect(band).toHaveTextContent(
-      `${neverIds.length} downtime packs never printed, ${seed.units.length - neverIds.length} over 24h old · all ${seed.units.length} wards`,
+      `${neverIds.length} downtime packs never printed, ${seed.units.length - neverIds.length} over 24 h old · all ${seed.units.length} wards`,
     );
     const rows = () => band.querySelectorAll('[data-testid^="ward-downtime-old-pack-"]');
     expect(rows()).toHaveLength(6);

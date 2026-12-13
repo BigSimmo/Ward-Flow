@@ -168,5 +168,5 @@ export function transportBookingNeedsHoldConfirmation(
  * thread's call, F-35 question 10).
  */
 export function pullHoldText(minutes: number): string {
-  return minutes % 60 === 0 ? `${minutes / 60}h` : splitDuration(minutes);
+  return minutes % 60 === 0 ? `${minutes / 60} h` : splitDuration(minutes);
 }

@@ -277,7 +277,7 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
     (pathname === STATISTICS_OVERVIEW_HREF || pathname === STATISTICS_COMPARE_HREF ? "Statistics" : undefined) ??
     // A14 / R3-24 (device sweep, 24 Oct 2026): the statistics tabs and the bed meeting agenda named
     // no page, so the bar fell back to "Ward Flow".
-    ((tab) => tab && (tab[1] === "weekly" ? "Weekly operations" : tab[1] ? "Statistics" : "Bed meeting agenda"))(
+    ((tab) => tab && (tab[1] === "weekly" ? "Weekly operations" : tab[1] ? "Statistics" : "Bed meeting"))(
       /^\/bedchart\/(?:statistics\/(eds|services|teams|wards|weekly)|bed-meeting\/agenda)\/?$/u.exec(pathname),
     ) ??
     "BedChart";

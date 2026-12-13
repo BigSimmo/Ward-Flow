@@ -626,7 +626,7 @@ export function bedGonePhrase(hours: number | null): string {
 export function pulledTileTiming(hours: number | null): { when: string; chip: string } {
   if (hours === null) return { when: "Time not recorded", chip: "Pulled" };
   if (hours === 0) return { when: "Within the hour", chip: "Travelling" };
-  return { when: `${hours}h ago`, chip: `${hours}h travelling` };
+  return { when: `${hours} h ago`, chip: `${hours} h travelling` };
 }
 
 /** The DOM id of a tile's own button, so closing the slide-out can hand focus back to exactly the

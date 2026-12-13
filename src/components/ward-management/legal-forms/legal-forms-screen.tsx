@@ -1264,7 +1264,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                     data-testid="ward-legal-forms-groups"
                   >
                     <p className={styles.srOnly}>
-                      {rows.length} of {openMovements.length} open{" "}
+                      {rows.length} of {openMovements.length} recorded{" "}
                       {openMovements.length === 1 ? "movement carries" : "movements carry"} a legal form
                     </p>
                     <div role="region" aria-label="Legal forms list" className={styles.table}>

@@ -88,11 +88,11 @@ export function coordinatorQueueWords(
   return coordinatorDesk
     ? // U21 (Q4, Josh 30 Nov 2026): the figure says whose it is. No sub-line: "In your queue" only
       // repeated the button, "Next in my queue".
-      { title: `${count} waiting on you`, action: "Next in my queue" }
+      { title: `${count} waiting on you`, action: "Open next" }
     : {
         title: `${count} waiting on the bed coordinator`,
         sub: "Next steps for the bed coordinator",
-        action: "Open the next",
+        action: "Open next",
       };
 }
 

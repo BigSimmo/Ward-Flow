@@ -172,7 +172,7 @@ describe("ward answer view: the accept dialog belongs to one request (CS-08, WP-
       within(hold)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["4h standard", "5h with extra travel"]);
+    ).toEqual(["4 h standard", "5 h with extra travel"]);
     expect(screen.getByTestId(`ward-accept-${id}`)).not.toHaveAttribute("aria-disabled");
 
     fireEvent.change(hold, { target: { value: "extended" } });

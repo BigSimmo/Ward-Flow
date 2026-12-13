@@ -731,8 +731,8 @@ function ToolsSheetView({
     "bed-meeting": {
       key: "bed-meeting",
       icon: ListChecks,
-      name: "Bed meeting agenda",
-      detail: "Run the meeting",
+      name: "Bed meeting",
+      detail: "Run meeting",
       href: `${root}/bed-meeting/agenda`,
     },
     "tv-board": {

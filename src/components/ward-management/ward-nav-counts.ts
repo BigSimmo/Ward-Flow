@@ -300,7 +300,7 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
               movements,
               referrals,
             ),
-      noun: scope?.kind === "ed" ? "open" : "awaiting a decision",
+      noun: scope?.kind === "ed" ? "open" : "to decide",
       urgent: false,
     },
   };

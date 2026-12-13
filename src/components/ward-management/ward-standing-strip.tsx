@@ -170,7 +170,7 @@ export function standingFigures(
    * (`clockState`) and are **zero on a good day**, which is what makes an amber tile informative.
    */
   const urgentWindow =
-    thresholds.urgentMinutes % 60 === 0 ? `${thresholds.urgentMinutes / 60}h` : durMinutes(thresholds.urgentMinutes);
+    thresholds.urgentMinutes % 60 === 0 ? `${thresholds.urgentMinutes / 60} h` : durMinutes(thresholds.urgentMinutes);
   const legalFigures: StandingFigure[] = [
     { key: "passed", label: "End time passed", value: String(legal.passed), flagged: legal.passed > 0 },
     {
@@ -202,7 +202,7 @@ export function standingFigures(
       {
         key: "longest-here",
         label: "Longest here",
-        value: mine === undefined ? longestOpen(open, now).value : `${Math.floor(mine.longestWaitMinutes / 60)}h`,
+        value: mine === undefined ? longestOpen(open, now).value : `${Math.floor(mine.longestWaitMinutes / 60)} h`,
       },
       {
         key: "ready-statewide",

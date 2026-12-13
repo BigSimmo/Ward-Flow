@@ -97,7 +97,7 @@ const hero = () => screen.getByTestId("ward-referral-kpis");
 describe("Referrals as the nurse in charge", () => {
   it("leaves the coordinator's board as it is", () => {
     renderBoardAs("coordinator");
-    expect(within(hero()).getByText(/\d+ awaiting decision/)).toBeInTheDocument();
+    expect(within(hero()).getByText(/\d+ to decide/)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Highlight referrals" })).toBeInTheDocument();
     // Page tops (Josh, 9 Nov 2026): the bed meeting agenda is the slate's first quick chip.
     expect(within(hero()).getByTestId("ward-referral-meeting")).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe("Referrals as the nurse in charge", () => {
     renderBoardAs("ward", [TO_WARD]);
     expect(within(hero()).getByText(`1 for ${WARD.name} to answer`)).toBeInTheDocument();
     expect(screen.queryByTestId(/^ward-referral-highlight-/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Next overdue/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open next/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Bed meeting/ })).not.toBeInTheDocument();
     // The ward keeps its decision pane, which is not a read-only desk.
     const rows = screen.getAllByTestId(/^ward-referral-board-select-(?!decided)/);

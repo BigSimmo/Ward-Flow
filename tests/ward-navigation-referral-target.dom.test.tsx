@@ -34,7 +34,7 @@ describe("navigation 97 referral targets", () => {
       `/bedchart/referrals?referral=${encodeRecordAddress("RF-SYNTHETIC-MISSING")}`,
     );
     mount();
-    expect(await screen.findByText(/requested referral is unavailable/)).toBeInTheDocument();
+    expect(await screen.findByText(/not waiting for a decision any more/)).toBeInTheDocument();
     expect(drawerOpen()).toBe(false);
   });
   it("honours a new same-route target after manual selection and after close", async () => {

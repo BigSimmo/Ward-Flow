@@ -858,7 +858,7 @@ export function resolveWardScreenTitle(pathname: string, units: readonly Unit[] 
   if (isUnder("/bedchart/transport/officer")) return "Transport";
   if (isUnder("/bedchart/transport")) return "Transport";
   if (isUnder("/bedchart/settings")) return "Settings";
-  if (normalized === "/bedchart/bed-meeting/agenda") return "Bed meeting agenda";
+  if (normalized === "/bedchart/bed-meeting/agenda") return "Bed meeting";
 
   const exactView = WARD_VIEWS.find((v) => v.href === normalized);
   if (exactView) return exactView.label;

@@ -18,7 +18,7 @@ export type BedMapFilters = {
 export const NO_BED_MAP_FILTERS: BedMapFilters = { age: "any", bed: "any", gender: "any" };
 
 export const BED_MAP_AGE_OPTIONS: { id: BedMapFilters["age"]; label: string }[] = [
-  { id: "any", label: "All" },
+  { id: "any", label: "Any" },
   ...COHORTS.map((cohort) => ({ id: cohort, label: cohort })),
 ];
 

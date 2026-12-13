@@ -190,7 +190,7 @@ function runwayPercent(minutes: number): number {
 }
 
 function hoursLabel(minutes: number): string {
-  return `${Math.round(minutes / 60)}h`;
+  return `${Math.round(minutes / 60)} h`;
 }
 
 /** Centre-to-centre room two markers need on one lane, in px: a "T2" pill is about 23px wide, plus

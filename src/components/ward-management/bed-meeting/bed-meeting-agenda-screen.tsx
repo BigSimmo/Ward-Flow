@@ -141,7 +141,7 @@ const CARD_TITLES: Record<string, string> = {
 const PHONE_SERVICE_TABS = 3;
 
 const SHORT_TITLES: Record<string, string> = {
-  "ed-waits": "ED waits",
+  "ed-waits": "ED waits (excl. accepted, bed not pulled)",
   holds: "Pulled beds",
   stranded: "Stranded",
   discharges: "Discharges",
@@ -430,7 +430,7 @@ function BedMeetingAgenda() {
             </>
           ) : (
             <>
-              <SrOnly>Bed meeting agenda: </SrOnly>
+              <SrOnly>Bed meeting: </SrOnly>
               Lists <span className={pageTop.soft}>for the meeting</span>
             </>
           )

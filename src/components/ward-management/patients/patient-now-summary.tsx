@@ -274,7 +274,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
   const overTarget = tierWait?.recorded === true && tierWait.overdue;
   const noReferralTime = tierWait?.recorded === false;
   // D-187 (F-30): no tier keeps tier 3's window but never reads as "T3" (or "Tundefined").
-  const targetHours = `${tierOverdueAfterMinutes(urgencyTier) / 60}h`;
+  const targetHours = `${tierOverdueAfterMinutes(urgencyTier) / 60} h`;
   const targetWords =
     urgencyTier === undefined
       ? `over target (${targetHours}), ${TIER_NOT_RECORDED.toLowerCase()}`

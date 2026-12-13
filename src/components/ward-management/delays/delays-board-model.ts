@@ -55,10 +55,10 @@ export const SILENT_MINUTES = SILENT_WARD_FIRST_REMINDER_MINUTES;
 function hoursLabel(minutes: number): string {
   return `${minutes / 60} h`;
 }
-/** The legend's closed-up form ("8h"): the four wait-band keys sit in one tight header row, so they
+/** The legend form ("8 h", with a space, as every duration reads: WORDS-10). The four wait-band keys sit in one tight header row, so they
  *  keep it (item 47 leaves short fixed legend labels where spacing would crowd them). */
 function legendHours(minutes: number): string {
-  return `${minutes / 60}h`;
+  return `${minutes / 60} h`;
 }
 /** The same, in words ("4 hours"). */
 export function hoursWord(minutes: number): string {

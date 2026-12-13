@@ -353,8 +353,8 @@ describe("Alerts phone hero (remaining-pages audit ops-14, 13 Oct 2026)", () => 
       renderScreen();
       const hero = within(screen.getByTestId("ward-alerts-hero"));
       const next = hero.getByTestId("ward-alerts-next-action");
-      expect(next).toHaveAccessibleName("Next alert");
-      expect(hero.getAllByRole("button", { name: "Next alert" })).toHaveLength(1);
+      expect(next).toHaveAccessibleName("Open next");
+      expect(hero.getAllByRole("button", { name: "Open next" })).toHaveLength(1);
       const broadcast = hero.getByTestId("ward-alerts-broadcast");
       // Review (390): Broadcast sits icon only at the act row's end, named in words.
       expect(broadcast).toHaveAccessibleName("Broadcast alert");

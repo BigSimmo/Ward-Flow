@@ -44,7 +44,7 @@ function runwayPercent(minutes: number): number {
 }
 
 function hoursLabel(minutes: number): string {
-  return `${Math.round(minutes / 60)}h`;
+  return `${Math.round(minutes / 60)} h`;
 }
 
 /** One marker or a group of markers that would overlap at this width. */

@@ -19,13 +19,12 @@ export const NEW_CHOICES: readonly NewChoice[] = [
     icon: ClipboardList,
     title: "Triage",
     line: "Mental health triage and risk assessment",
-    hint: "Prints as SMHMR900 and SMHMR905",
   },
   { kind: "referral", icon: Inbox, title: "Referral", line: "Refer to a ward, community team or ED" },
   { kind: "delay", icon: Clock3, title: "Record a delay", line: "Choose the patient, then the reason" },
   { kind: "bed", icon: BedSingle, title: "Update a bed", line: "Open or close a bed" },
   // R3 navigation tidy (5 Dec 2026): one New menu. Add patient joins it, as on the phone's sheet.
-  { kind: "patient", icon: UserPlus, title: "Add patient", line: "New record with a UMRN" },
+  { kind: "patient", icon: UserPlus, title: "Add patient", line: "New record" },
 ];
 
 /** The subtitle of the phone sheet: it never repeats the title ("New"). */

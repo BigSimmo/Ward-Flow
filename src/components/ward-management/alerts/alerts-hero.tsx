@@ -309,7 +309,7 @@ export function AlertsHero({
                 </>
               }
               action={{
-                label: "Next alert",
+                label: "Open next",
                 phoneLabel: "Next",
                 onClick: handleNext,
                 testId: "ward-alerts-next-action",

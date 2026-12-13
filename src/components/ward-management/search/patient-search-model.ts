@@ -62,7 +62,7 @@ export const SHOW_FACETS: readonly ShowFacet[] = [
   },
   {
     key: "over24",
-    label: `Over ${LONG_WAIT_HOURS}h`,
+    label: `Over ${LONG_WAIT_HOURS} h`,
     empty: `No open movement here has waited over ${LONG_WAIT_HOURS} hours.`,
     test: (movement, now) => waitedHours(movement, now) >= LONG_WAIT_HOURS,
   },

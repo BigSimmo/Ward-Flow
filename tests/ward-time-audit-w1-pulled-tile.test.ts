@@ -19,6 +19,6 @@ describe("pulled-bed tile timing (D15)", () => {
   });
 
   it("keeps whole hours once an hour has passed", () => {
-    expect(pulledTileTiming(3)).toEqual({ when: "3h ago", chip: "3h travelling" });
+    expect(pulledTileTiming(3)).toEqual({ when: "3 h ago", chip: "3 h travelling" });
   });
 });

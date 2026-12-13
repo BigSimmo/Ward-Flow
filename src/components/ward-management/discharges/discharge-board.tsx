@@ -403,7 +403,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
     answer:
       nextKey === "blocked"
         ? // Page tops (Josh approved, 9 Nov 2026): the act row's short words.
-          `${counts.blocked} held up to chase${nextPlace}`
+          `${counts.blocked} held up · any date${nextPlace}`
         : nextKey === "confirmed"
           ? `Nothing held up${nextPlace} · ${counts.confirmed} confirmed ${noun(counts.confirmed)} to see out`
           : `Nothing held up${nextPlace}`,

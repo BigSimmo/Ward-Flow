@@ -247,11 +247,11 @@ describe("3.5 an observation level can be Not recorded", () => {
   });
 });
 
-describe("3.3 outage packs: never printed and over 24h old are counted apart", () => {
+describe("3.3 outage packs: never printed and over 24 h old are counted apart", () => {
   const units = seedWardFlowState().units.map((unit) => unit.id);
   const old = NOW - MINUTES_PER_DAY - 30;
 
-  it("does not word a never-printed pack as over 24h old", () => {
+  it("does not word a never-printed pack as over 24 h old", () => {
     const counts = oldPackCounts(wardsWithOldPack([], units, NOW));
     expect(counts).toEqual({ neverPrinted: units.length, overAge: 0 });
     expect(oldPackWords(counts)).toBe(`${units.length} downtime packs never printed`);
@@ -262,8 +262,8 @@ describe("3.3 outage packs: never printed and over 24h old are counted apart", (
     const records = [{ unitId: units[0]!, at: old, by: "coordinator" as const }];
     const counts = oldPackCounts(wardsWithOldPack(records, units.slice(0, 3), NOW));
     expect(counts).toEqual({ neverPrinted: 2, overAge: 1 });
-    expect(oldPackWords(counts)).toBe("2 downtime packs never printed, 1 over 24h old");
-    expect(oldPackWords({ neverPrinted: 0, overAge: 1 })).toBe("1 downtime pack over 24h old");
+    expect(oldPackWords(counts)).toBe("2 downtime packs never printed, 1 over 24 h old");
+    expect(oldPackWords({ neverPrinted: 0, overAge: 1 })).toBe("1 downtime pack over 24 h old");
     expect(oldPackWords({ neverPrinted: 1, overAge: 0 })).toBe("1 downtime pack never printed");
     expect(oldPackWords({ neverPrinted: 0, overAge: 0 })).toBe("");
   });

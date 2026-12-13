@@ -624,7 +624,7 @@ describe("ShortlistPanel: Refer offers Undo (item 195)", () => {
     fireEvent.click(screen.getByTestId("ward-shortlist-refer"));
     expect(Number(screen.getByTestId("referred-count").textContent)).toBe(before + 1);
     expect(screen.getByRole("button", { name: "Undo" }).parentElement?.parentElement?.textContent).toMatch(
-      /^Referred .* to wards/u,
+      /^Asked wards about .*Waiting for their answer/u,
     );
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(Number(screen.getByTestId("referred-count").textContent)).toBe(before);

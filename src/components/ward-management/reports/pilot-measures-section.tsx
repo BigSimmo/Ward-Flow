@@ -85,9 +85,10 @@ function windowText(minutes: number): string {
   return minutes % 60 === 0 ? `${minutes / 60}h` : splitDuration(minutes);
 }
 
-/** A configured time of day ("09:30"), from minutes after midnight. */
+/** A configured time of day on screen ("9:30 am", WORDS-11), from minutes after midnight. */
 function clockText(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  const hour = Math.floor(minutes / 60) % 24;
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`;
 }
 
 function rateNote(count: ReportCount, of: ReportCount): string | undefined {

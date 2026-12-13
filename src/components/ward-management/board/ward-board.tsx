@@ -927,7 +927,7 @@ export function WardBoard({
         tone: "warn",
         // Fable re-review: "1h away" and "1h ago" said the same thing side by side; the chip keeps it.
         when: "",
-        chip: `${occupant.awayAtEdHours}h away`,
+        chip: `${occupant.awayAtEdHours} h away`,
         // The row already says "Away at an ED", so the line keeps only what it adds, uncut.
         text: "Their bed is still held for them.",
         acts: [{ word: "Mark them back", say: "would record that the person in this bed is back on the ward" }],

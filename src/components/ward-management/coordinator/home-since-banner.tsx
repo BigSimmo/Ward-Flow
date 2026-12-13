@@ -120,7 +120,7 @@ export function HomeSinceBanner({ now, inline = false }: { now: Instant; inline?
             }}
             data-testid="home-since-review"
           >
-            Review
+            See what changed
           </Button>
         </Card>
       ) : null}
