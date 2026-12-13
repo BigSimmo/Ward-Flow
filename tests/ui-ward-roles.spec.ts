@@ -656,8 +656,8 @@ test.describe("@mockup Movements — transport panel", () => {
     const openInSeed =
       seed.movements.filter(isOpen).length +
       acceptedNotPulled(acceptedReferralsAwaitingPull(seed.referrals, seed.units, seed.movements)).length;
-    // r10: the hero figure reads "Open movements", capitalised as a figure label.
-    await expect(dayMetric(/open movements$/iu)).toHaveText(String(openInSeed));
+    // r10: the hero figure reads "Open, any origin", capitalised as a figure label.
+    await expect(dayMetric(/open, any origin$/iu)).toHaveText(String(openInSeed));
   });
 });
 
