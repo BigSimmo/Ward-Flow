@@ -1328,8 +1328,9 @@ a.askChip {
 @media (min-width: 46.5rem) {
   .scrim {
     background: var(--wf-scrim-strong);
-    -webkit-backdrop-filter: blur(2px);
-    backdrop-filter: blur(2px);
+    /* V5-21 (D-436): 4px, up from 2px, so the page behind stays readable but quiet. */
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
   }
 
   .popup {
@@ -1980,9 +1981,10 @@ a.askChip {
     padding: 0 1px;
     margin: 0 -1px;
     border-radius: 4px;
-    background: color-mix(in srgb, var(--wf-accent) 13%, transparent);
+    background: color-mix(in srgb, var(--wf-accent) 18%, transparent);
     color: var(--wf-ink-1);
-    font-weight: inherit;
+    /* V5-21 (D-436): the matched letters are bold as well as tinted. */
+    font-weight: 600;
     box-decoration-break: clone;
   }
 
