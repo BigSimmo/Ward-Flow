@@ -13,6 +13,7 @@ import { Button, Card, CardHead, Segmented, SrOnly, StatusGlyph } from "@/compon
 import home from "@/components/ward-management/ward/ward-home-tab.module.css";
 import { foldPatientSearchHaystack, foldPatientSearchText } from "@/components/ward-management/ward-patients";
 import { DEMO_FIGURES, STAFF, staffName } from "./midland-demo";
+import { useMidlandLiveFigures } from "./midland-live-figures";
 import { useMidlandDemo } from "./use-midland-demo";
 import { CaseManagerCell, Initials, Person, SeenCell, Tag } from "./parts";
 import wt from "@/components/ward-management/ward-table/ward-table.module.css";
@@ -176,6 +177,7 @@ export function TeamCaseload({
 
 export function TeamHospital() {
   const { INPATIENTS, IN_BED, DISCHARGED } = useMidlandDemo();
+  const live = useMidlandLiveFigures();
   return (
     <>
       <Card className={home.v6Card}>
@@ -184,7 +186,7 @@ export function TeamHospital() {
           title="In hospital now"
           aside={
             <span className={t.meta}>
-              {DEMO_FIGURES.inHospital} clients · {DEMO_FIGURES.datesPassed} discharge dates passed
+              {DEMO_FIGURES.inHospital} clients · {live.datesPassed} discharge dates passed
             </span>
           }
         />
