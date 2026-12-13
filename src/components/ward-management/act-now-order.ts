@@ -1,5 +1,5 @@
-import type { QueueEntry } from "./alerts-queue";
-import { byOldest } from "./alerts-model";
+import type { QueueEntry } from "./alerts/alerts-queue";
+import { byOldest } from "./alerts/alerts-model";
 
 /**
  * Audit V1-3 (13 Dec 2026, D-436): the ONE Act now order, shared by Home and Alerts so the same items

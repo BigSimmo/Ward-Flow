@@ -12,7 +12,7 @@ import {
   raisedAt,
   resolveAlertSubject,
 } from "@/components/ward-management/alerts/alerts-model";
-import { actNowOrder } from "@/components/ward-management/alerts/act-now-order";
+import { actNowOrder } from "@/components/ward-management/act-now-order";
 import type { QueueEntry, QueueHandlers } from "@/components/ward-management/alerts/alerts-queue";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";

@@ -31,7 +31,7 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { PAGE_OWNERS } from "@/components/ward-management/ward-page-owners";
 import { BED_MEETING_AGENDA_HREF } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen-helpers";
-import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
+import { requestToolsTool } from "@/components/ward-management/shell/ward-tools-open";
 
 import type { BedKindGap } from "./capacity-derivations";
 import { isConfirmationFresh } from "./capacity-gap-words";

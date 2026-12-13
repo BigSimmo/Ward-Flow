@@ -33,7 +33,7 @@ import { changeReasonLabels } from "@/components/ward-management/ward-change-rea
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
-import { ACT_NOW_ORDER_LINE } from "@/components/ward-management/alerts/act-now-order";
+import { ACT_NOW_ORDER_LINE } from "@/components/ward-management/act-now-order";
 import { ACT_NOW_TARGET_ID } from "@/components/ward-management/shell/ward-skip-to-act-now";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { Button, buttonClass, Card, Sheet, StatusGlyph } from "@/components/wf";
@@ -45,7 +45,7 @@ import {
   promiseOverdue,
 } from "@/components/ward-management/referrals/referral-commitments-model";
 
-import { AcceptedPullGroup } from "./accepted-pull-group";
+import { AcceptedPullGroup } from "@/components/ward-management/accepted-pull-group";
 import type { useAcceptedPull } from "./accepted-pull-rows";
 import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
 import { groupLinkedAlerts } from "@/components/ward-management/ward-alert-linked-groups";

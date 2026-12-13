@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { useIsPhone } from "@/components/wf/use-is-phone";
+import { useIsPhone } from "@/components/wf";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { occupiedBeds } from "./statistics-occupancy";
 import { leftSinceMidnight } from "../ward-leaving-today";

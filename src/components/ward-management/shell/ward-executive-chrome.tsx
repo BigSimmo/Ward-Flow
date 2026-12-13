@@ -22,7 +22,7 @@ import {
   SunMoon,
   Wrench,
 } from "lucide-react";
-import { Dot, Sheet, useIsPhone, useMediaQuery, useWfBandActive } from "@/components/wf";
+import { Dot, Sheet, SrOnly, useIsPhone, useMediaQuery, useWfBandActive } from "@/components/wf";
 import { formatInstantWithDay } from "../ward-clock";
 import {
   EXECUTIVE_ARCHIVE_COVERAGE_NOTICE,
@@ -335,13 +335,16 @@ function ExecutiveBedAlerts({ report }: { report: ExecutiveReportingFoundation }
         className={rail.compactAlertPip}
         data-alert={overLine.over > 0 ? "true" : undefined}
         data-testid="ward-rail-compact-alert-pip"
-        aria-label={spoken}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen(!open)}
       >
+        {/* The name is screen-reader text, not an aria-label, so it never disagrees with the visible figure. */}
+        <SrOnly>{spoken}</SrOnly>
         <RailOccupancyRing percent={firstRow?.percent ?? null} />
-        <span className={railParts.compactAlertCaption}>{compactPipPlace(firstRow)}</span>
+        <span className={railParts.compactAlertCaption} aria-hidden="true">
+          {compactPipPlace(firstRow)}
+        </span>
       </button>
       <button
         type="button"
@@ -349,13 +352,14 @@ function ExecutiveBedAlerts({ report }: { report: ExecutiveReportingFoundation }
         data-open={open ? "true" : undefined}
         data-alert={overLine.over > 0 ? "true" : undefined}
         data-testid="ward-rail-capacity-alerts-trigger"
-        aria-label={spoken}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen(!open)}
       >
         {/* Live audit, 8 Nov 2026: the other desks' card (D7) so a long tag wraps and the chevron
-            stays inside the card instead of over the sidebar's edge. */}
+            stays inside the card instead of over the sidebar's edge. The name is screen-reader text,
+            not an aria-label, so it never disagrees with the visible card. */}
+        <SrOnly>{spoken}</SrOnly>
         <span className={railParts.capacityHead} aria-hidden="true">
           <span className={rail.alertsEyebrow}>Beds nearly full</span>{" "}
           <span className={rail.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>

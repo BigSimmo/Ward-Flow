@@ -8,7 +8,7 @@
 // never negative, never NaN. Synthetic text only.
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -289,6 +289,12 @@ describe("M38 extreme content: 60 patients with long names and many alerts", () 
   it("the handover print page lists every patient", () => {
     const { state } = extremeState();
     const { container } = mount(<HandoverPage />, state);
+    // V2-25 (13 Dec 2026 audit, D-441): every group folds behind its own "Show N more" row; no
+    // patient is lost, each is one press away. Open every fold, then every name must be on the page.
+    for (const more of [...container.querySelectorAll("button")].filter((b) =>
+      /^Show \d+ more/.test(b.textContent ?? ""),
+    ))
+      fireEvent.click(more);
     const text = container.textContent ?? "";
     for (const name of NAMES) expect(text, name.given).toContain(name.family.slice(0, 20));
     noBrokenFigures(container);

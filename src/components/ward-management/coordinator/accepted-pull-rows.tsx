@@ -17,7 +17,7 @@ import { Button, buttonClass } from "@/components/wf";
 import Link from "next/link";
 
 import { AcceptedPullPhoneRow } from "./accepted-pull-phone-row";
-import { ACCEPTED_PULL_TONE } from "./accepted-pull-tone";
+import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 import { HomeRow } from "./home-rows";
 import styles from "./home-list.module.css";
 import { originPlace } from "@/components/ward-management/origin-place";

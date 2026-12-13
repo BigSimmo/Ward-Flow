@@ -71,7 +71,7 @@ import styles from "./add-patient.module.css";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
-import { triageHrefFor } from "@/components/ward-management/triage/triage-href";
+import { triageHrefFor } from "@/components/ward-management/triage-href";
 import {
   SHARED_REFRESH_MS,
   SLOW_SAVE_NOTE_MS,

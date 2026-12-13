@@ -53,11 +53,12 @@ function renderRow(movement: Movement) {
   );
   const title = legalFormName(movement.legalForm!);
   // Movements redesign (1 Nov 2026): legal status has its own column, titled with the full form
-  // name; the typed time is the line under the short status.
+  // name; the typed time is the line under the short status. Third visual review (13 Dec 2026): the
+  // legal chips now share one box between the short status and the typed line, so the line is third.
   const cell = [...view.container.querySelectorAll<HTMLElement>("[title]")].find(
     (el) => el.getAttribute("title") === title,
   );
-  const line = cell?.children[1] as HTMLElement | undefined;
+  const line = cell?.children[2] as HTMLElement | undefined;
   if (!line) throw new Error("legal line not found");
   return line;
 }

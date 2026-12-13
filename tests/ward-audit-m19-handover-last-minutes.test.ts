@@ -154,9 +154,10 @@ describe("M19: a note in the last minutes of a shift reaches the next shift", ()
     });
   }
 
-  it("paging never hides silently: Due by shows a count of the rows behind Show more", () => {
+  it("paging never hides silently: every group shows a count of the rows behind Show more", () => {
+    // V2-25 (13 Dec 2026 audit, D-441): every group folds, not only Due by.
     const page = readFileSync(join(process.cwd(), "src/components/ward-management/handover/handover-page.tsx"), "utf8");
-    expect(page).toMatch(/hidden=\{group\.rows\.length - DUE_FIRST\}/);
+    expect(page).toMatch(/hidden=\{group\.rows\.length - foldedCount\}/);
   });
 });
 

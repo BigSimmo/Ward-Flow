@@ -17,7 +17,7 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import { WARD_TRIAGE_NEW_HREF } from "@/components/ward-management/ward-nav";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 
-import { triageHrefFor } from "./triage-href";
+import { triageHrefFor } from "@/components/ward-management/triage-href";
 import { LEGAL, REVIEW, TIER_LONG, triagesFor, type TriageSignedRecord } from "./triage-record";
 import { signerName } from "./triage-signer";
 import styles from "./patient-triage-card.module.css";

@@ -10,7 +10,7 @@ import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { Badge, Button, StatusGlyph, buttonClass } from "@/components/wf";
 
-import { ACCEPTED_PULL_TONE } from "./accepted-pull-tone";
+import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 import styles from "./accepted-pull-phone-row.module.css";
 
 export function AcceptedPullPhoneRow({
