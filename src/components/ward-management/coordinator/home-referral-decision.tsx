@@ -151,10 +151,10 @@ export function HomeReferralPlacementAction({
     <Link
       href={`${unitHref(placement.ward.unitId)}?tab=board`}
       className={primary}
-      aria-label={`Open bed board for ${patientLabel} at ${placement.ward.unitName}`}
+      aria-label={`Pull on bed board for ${patientLabel} at ${placement.ward.unitName}`}
       data-testid="ward-referral-placement-pull"
     >
-      Open bed board
+      Pull on bed board
     </Link>,
   );
 }

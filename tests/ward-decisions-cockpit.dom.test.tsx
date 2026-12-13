@@ -338,7 +338,7 @@ describe("ward decisions cockpit", () => {
   it("shows bed projections only when the screen supplies them", () => {
     const departures = [{ id: "r1", title: "Synthetic one", badge: "Ready" as const, onConfirm: vi.fn() }];
     const view = render(<WardDecisionsCockpit unit={mockUnit} departures={departures} />);
-    expect(screen.queryByText("Free beds now")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ready beds now")).not.toBeInTheDocument();
     view.rerender(
       <WardDecisionsCockpit
         unit={mockUnit}
@@ -346,7 +346,7 @@ describe("ward decisions cockpit", () => {
         projection={{ freeNow: 1, freeBy: 4, byLabel: "15:00" }}
       />,
     );
-    expect(screen.getByText("Free beds now")).toBeInTheDocument();
-    expect(screen.getByText("Free by 15:00")).toBeInTheDocument();
+    expect(screen.getByText("Ready beds now")).toBeInTheDocument();
+    expect(screen.getByText("Ready by 15:00")).toBeInTheDocument();
   });
 });

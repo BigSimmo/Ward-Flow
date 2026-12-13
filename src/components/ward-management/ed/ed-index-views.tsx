@@ -232,6 +232,8 @@ function EdCard({
         <CardTrend values={row.trend} name={row.short} />
       </div>
       <PeoplePips row={row} highlight={highlight} />
+      {/* V2-4 (D-436): the dots' key, in one phrase, beside the card instead of only in the side legend. */}
+      {row.people.length > 0 ? <p className={styles.pipsCaption}>Waits, oldest first</p> : null}
       {/* The figures wrap between figures, never mid-phrase, so none ends in "…". */}
       <p className={styles.figures}>
         <span className={styles.fig}>
@@ -247,7 +249,7 @@ function EdCard({
         </span>{" "}
         <span aria-hidden="true">·</span>{" "}
         <span className={styles.fig}>
-          <b className={styles.num}>{row.forms}</b> under a form
+          <b className={styles.num}>{row.forms}</b> on a form
         </span>
       </p>
       <div className={styles.cardFoot}>

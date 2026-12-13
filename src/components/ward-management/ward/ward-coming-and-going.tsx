@@ -73,7 +73,7 @@ export type ComingAndGoingProps = {
 };
 
 function rangeEnd(value: number): string {
-  return value < 0 ? `${-value} short` : `${value} free`;
+  return value < 0 ? `${-value} short` : `${value} spare`;
 }
 
 /**

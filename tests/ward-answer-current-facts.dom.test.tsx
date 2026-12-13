@@ -220,11 +220,11 @@ describe("Ward answer current facts", () => {
     const capacityPanel = screen.getByRole("region", { name: "Confirm your beds" });
     expect(screen.getAllByTestId("ward-capacity-form")).toHaveLength(1);
     expect(within(capacityPanel).getByText("Empty, ready or not")).toBeInTheDocument();
-    expect(within(capacityPanel).getByText("Confirmed free")).toBeInTheDocument();
+    expect(within(capacityPanel).getByText("Confirmed ready")).toBeInTheDocument();
 
     const nextCapacity = HISTORY_UNIT.allocatable.value + 1;
     // v10: allocatable is a stepper only (no free number box).
-    fireEvent.click(within(capacityPanel).getByRole("button", { name: "Increase free beds" }));
+    fireEvent.click(within(capacityPanel).getByRole("button", { name: "Increase ready beds" }));
     expect(within(capacityPanel).getByTestId("ward-capacity-input")).toHaveAttribute(
       "aria-valuenow",
       String(nextCapacity),

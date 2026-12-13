@@ -223,7 +223,7 @@ function cellSub(bed: BedItem): string {
         : "Not yet arrived"
       : bed.preparing
         ? "Not offered yet"
-        : "Free to place";
+        : "Ready to place";
   if (bed.status === "closed") return "Not offered";
   if (bed.status === "incoming") return "Not yet arrived";
   const days = typeof bed.stayDays === "number" ? `${bed.stayDays}d` : null;
@@ -617,7 +617,7 @@ export function WardBedBoard({
 
   const soon = (
     <div className={styles.soon}>
-      <span className={styles.stepLabel}>Coming free today</span>
+      <span className={styles.stepLabel}>Leaving today</span>
       {leavingToday.length === 0 ? (
         <span className={styles.none}>Nothing else today</span>
       ) : (

@@ -117,7 +117,12 @@ export function WardPhoneRoundList<Row extends PhoneRoundRow>({
                   {readyOnce(row) ? null : (
                     <span className={styles.phoneRowNote}>
                       {row.glyph ? <StatusGlyph tone={row.glyph} size={9} /> : null}
-                      <span>{roundNote(row)}</span> {row.criteriaTag ? <CriteriaLedTag chip={row.criteriaTag} /> : null}
+                      {/* V5-11 (D-436): "Occupied" repeats under every name, so it is said to a screen
+                          reader only; any other note shows. */}
+                      <span className={roundNote(row) === "Occupied" && !row.glyph ? "sr-only" : undefined}>
+                        {roundNote(row)}
+                      </span>{" "}
+                      {row.criteriaTag ? <CriteriaLedTag chip={row.criteriaTag} /> : null}
                     </span>
                   )}
                   {outage ? (
@@ -132,7 +137,7 @@ export function WardPhoneRoundList<Row extends PhoneRoundRow>({
                   {row.days && !row.free ? (
                     <>
                       {" "}
-                      <span className={styles.phoneRowDaysSub}>stay</span>
+                      <span className="sr-only">stay</span>
                     </>
                   ) : null}
                   {spoken ? <span className="sr-only">{`, ${spoken}`}</span> : null}

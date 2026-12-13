@@ -197,7 +197,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
           {/* UX review 20 Nov 2026 (Josh "yes"): "On the board", since the page is already the ED's
               and "handover" is the print's word. */}
           {/* Audit two #61: the head carries no count; the chips and the table rows say who is here. */}
-          <h2>On the board</h2>
+          <h2 className={handover.titleHidden}>On the board</h2>
           <EdCrewsWaitingLine movements={patients} now={now} />
         </div>
         <div className={handover.handoverTools}>

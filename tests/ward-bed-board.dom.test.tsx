@@ -81,7 +81,7 @@ describe("Ward Bed board — a save waiting on this page", () => {
 
   it("keeps the waiting mark beside a fit reason while a stay is picked up", () => {
     renderBoard();
-    const to = bedNo(firstBed((label) => /, Ready, Free to place$/.test(label)));
+    const to = bedNo(firstBed((label) => /, Ready, Ready to place$/.test(label)));
     cleanup();
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -130,7 +130,7 @@ describe("Ward Bed board — pick up and place, with Undo", () => {
     const occupied = firstBed((label) => !/ready|closed|pulled/i.test(label));
     const from = bedNo(occupied);
     const fromLabel = cellText(from);
-    const free = firstBed((label) => /, Ready, Free to place$/.test(label));
+    const free = firstBed((label) => /, Ready, Ready to place$/.test(label));
     const to = bedNo(free);
 
     // Nothing picked: pressing an occupied bed opens its panel, which offers the move.
@@ -161,13 +161,13 @@ describe("Ward Bed board — pick up and place, with Undo", () => {
     // The name sits between the bed number and the quiet line (axe 4.14: the cell's words in order).
     const occupantName = fromLabel.replace(/^Bed \d+, /, "").replace(/, [^,]+$/, "");
     expect(cellText(to)).toContain(occupantName);
-    expect(cellText(from)).toMatch(/, Ready, Free to place$/);
+    expect(cellText(from)).toMatch(/, Ready, Ready to place$/);
     expect(document.querySelector("[data-testid^='ward-board-bed-'][aria-disabled]")).toBeNull();
 
     const toast = screen.getByTestId("toast");
     fireEvent.click(within(toast).getByRole("button", { name: /^Undo/ }));
     expect(cellText(from)).toBe(fromLabel);
-    expect(cellText(to)).toMatch(/, Ready, Free to place$/);
+    expect(cellText(to)).toMatch(/, Ready, Ready to place$/);
     expect(screen.getByTestId("ward-board-say")).toHaveTextContent(/^Undone/);
   });
 
@@ -230,7 +230,7 @@ describe("Ward Bed board — pick up and place, with Undo", () => {
     act(() => {
       fireEvent.click(within(screen.getByTestId("toast")).getByRole("button", { name: /^Undo/ }));
     });
-    expect(cellText(to)).toMatch(/, Ready, Free to place$/);
+    expect(cellText(to)).toMatch(/, Ready, Ready to place$/);
     expect(document.querySelector("[data-testid^='ward-board-pick-']")).not.toBeNull();
   });
 });

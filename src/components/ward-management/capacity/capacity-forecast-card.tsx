@@ -105,7 +105,12 @@ export function ForecastCard({
                 Range {gapShortWords(day.low)} to {gapShortWords(day.high)} · may move
               </span>
             </span>
-            <span className={styles.railValue}>{gapShortWords(day.likely)}</span>
+            {/* V5-34 (D-436): a range that spans zero is the headline; the single figure is "about" and softer. */}
+            {day.low < 0 && day.high > 0 ? (
+              <span className={`${styles.railValue} ${styles.railValueSoft}`}>about {gapShortWords(day.likely)}</span>
+            ) : (
+              <span className={styles.railValue}>{gapShortWords(day.likely)}</span>
+            )}
           </li>
         ))}
         <li className={styles.railRow}>

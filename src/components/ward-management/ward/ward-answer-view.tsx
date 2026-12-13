@@ -1547,7 +1547,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
               {phoneFold(
                 "capacity",
                 "Confirm your beds",
-                `Confirmed free ${unit.allocatable.value} · ${agoMinutes(now - unit.allocatable.confirmedAt)} since confirmed`,
+                `Confirmed ready ${unit.allocatable.value} · ${agoMinutes(now - unit.allocatable.confirmedAt)} since confirmed`,
                 unit.allocatable.value,
                 <section className={styles.panel} data-answer-panel="capacity" aria-label="Confirm your beds">
                   <div className={styles.panelHeader}>
@@ -1559,7 +1559,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                         the bed board figure; the discharge figures use the app's labels, as they
                         count tomorrow too. */}
                       <div>
-                        <dt>Confirmed free</dt>
+                        <dt>Confirmed ready</dt>
                         <dd>{unit.allocatable.value}</dd>
                       </div>
                       <div>
@@ -1591,7 +1591,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                     ) : null}
                     <form className={styles.capacityForm} onSubmit={submitCapacity} data-testid="ward-capacity-form">
                       <span className={styles.capacityLabel} id="ward-capacity-label">
-                        Free beds now, for {unit.name}
+                        Ready beds now, for {unit.name}
                       </span>
                       <div className={styles.capacityRow}>
                         {/* v10: one control only, a stepper; no slider and no free number box. */}
@@ -1599,7 +1599,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                           value={Number(capacityValue) || 0}
                           min={0}
                           max={unit.beds}
-                          noun="free beds"
+                          noun="ready beds"
                           valueTestId="ward-capacity-input"
                           onChange={(next) =>
                             setCapacityDraft({ unitId, revision: capacityRevision, value: String(next) })
@@ -1612,7 +1612,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                           // 20 Nov 2026 (broken item 5): the kit's primary button, not bare filled text.
                           className={`${buttonClass({ variant: "pri", size: "md" })} ${styles.capacitySubmit}`}
                         >
-                          Confirm {Number(capacityValue) || 0} free
+                          Confirm {Number(capacityValue) || 0} ready
                         </button>
                       </div>
                       <p className={styles.capacityConfirmed} data-testid="ward-capacity-checked">
