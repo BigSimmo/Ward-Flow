@@ -110,6 +110,12 @@ function legalTip(content: string, chip: ReactNode, plain = false): ReactNode {
   );
 }
 
+/** WORDS-30: why a row has no Ask wards button, in a few words. */
+export function wardAskedNote(movement: Movement): string | undefined {
+  if (movement.acceptedUnitId) return "Ward accepted";
+  return movement.referredUnitIds.length > 0 ? "Ward asked" : undefined;
+}
+
 export function updateCell(row: BoardRow, now: Instant): ReactNode {
   const escalation = row.movement.escalation;
   if (escalation !== undefined)

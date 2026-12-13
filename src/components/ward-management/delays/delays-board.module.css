@@ -303,8 +303,7 @@
 
 /* D-24, restored by D-194: past 24 hours is neutral, never act-now red. */
 .band3 {
-  /* V5-42: Over 24h is navy, not a grey that reads as the 8 to 12h band; still neutral, never red (D-194). */
-  background: var(--wf-data-1);
+  background: var(--wf-neutral);
 }
 
 .keyAccent {
@@ -822,7 +821,8 @@ button.stat:hover .statV {
   overflow-wrap: anywhere;
 }
 
-.tbl .cWard .ell[data-quiet="true"] {
+/* V5-43: "Waiting on you" is the standing default, so it is muted and the reasons that need a look stand out. */
+.tbl .cWard[data-cause="awaiting_coordinator"] .ell {
   color: var(--wf-ink-3);
 }
 

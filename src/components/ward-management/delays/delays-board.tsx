@@ -111,7 +111,7 @@ import {
   useReturnedView,
   useReturnToPlace,
 } from "@/components/ward-management/use-return-to-place";
-import { WaitBar, phoneUpdate, updateCell } from "./delays-board-rows";
+import { WaitBar, phoneUpdate, updateCell, wardAskedNote } from "./delays-board-rows";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { legalCell, legalTimeAsTypedWords, phonePrefix } from "./delays-board-rows";
 import waitingKeys from "./waiting.module.css";
@@ -545,15 +545,8 @@ export function DelaysBoard({
           Ask wards
         </PatientPeekLink>
       ) : null;
-    // WORDS-30: a row with no Ask wards button says why in one short line, so it is never unexplained.
-    const askedNote =
-      wardDesk || edDesk || askWards !== null
-        ? undefined
-        : movement.acceptedUnitId
-          ? "Ward accepted"
-          : movement.referredUnitIds.length > 0
-            ? "Ward asked"
-            : undefined;
+    // WORDS-30: a row with no Ask wards button says why in a few words.
+    const askedNote = wardDesk || edDesk || askWards !== null ? undefined : wardAskedNote(movement);
     const formLine =
       isPhone && row.movement.legalForm !== undefined && currentLegalDueAt(row.movement) !== undefined
         ? phonePrefix(row, now, thresholds, dayZero)
@@ -622,8 +615,7 @@ export function DelaysBoard({
               <Glyph tone={waitTone(row.waited)} />
               {splitDuration(row.waited)}
               <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
-                {" "}
-                in ED
+                {" in ED"}
               </span>
               {/* V1-47, WORDS-30: the bold figure is always the ED clock; the referral clock is the muted
                   second line, on its own line on every width. */}
@@ -636,15 +628,9 @@ export function DelaysBoard({
             <WaitBar row={row} />
           </span>
         </td>
-        <td role="cell" className={styles.cWard} data-ward-type-floor="delays-cause">
+        <td role="cell" className={styles.cWard} data-ward-type-floor="delays-cause" data-cause={row.cause}>
           <span className={styles.lg}>
-            {/* V5-43: "Waiting on you" is the standing default, so it is muted and the reasons that need a look stand out. */}
-            <span
-              className={styles.ell}
-              data-quiet={row.cause === "awaiting_coordinator" && !wardDesk ? "true" : undefined}
-            >
-              {desk.causeTitle(row.cause)}
-            </span>
+            <span className={styles.ell}>{desk.causeTitle(row.cause)}</span>
           </span>
           {/* V3-39: "In transit since 10:17" sits here, not as a third line under the name. */}
           {isPhone || (transitNote(movement, now) ?? askedNote) === undefined ? null : (
