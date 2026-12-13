@@ -413,6 +413,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-439](#d-439-sample-data-shows-a-realistic-voluntary-and-involuntary-mix-13-december-2026)                                                                                   | Sample data shows a realistic voluntary and involuntary mix                                                   | Active                                           |
 | [D-440](#d-440-demo-bundle-stays-loadable-before-sign-in-with-a-real-data-build-guard-13-december-2026)                                                                        | Demo bundle stays loadable before sign-in, with a real-data build guard                                       | Active                                           |
 | [D-441](#d-441-audit-layout-mock-ups-approved-arrival-confirm-dropped-cadeta-edit-and-umrn-later-to-mock-up-14-december-2026)                                                  | Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up               | Active                                           |
+| [D-442](#d-442-eight-held-audit-items-owner-says-yes-to-every-recommendation-14-december-2026)                                                                                 | Eight held audit items: owner says yes to every recommendation                                                | Active                                           |
 
 ---
 
@@ -4081,4 +4082,19 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** fewer taps on routine, undoable steps; corrections without re-booking; admission is not held up by a missing record number.
 - **Boundary:** The "0 refused" footer chip keeps showing at zero, as it was deliberately built to (a tested design choice); the audit's tidy item to hide it was not built and can be raised with Josh separately.
 
-The next free number is D-442.
+## D-442. Eight held audit items: owner says yes to every recommendation (14 December 2026)
+
+- **Date:** 14 December 2026, 3:51 am AWST (13 December 19:51 UTC). **Decided by:** Josh, in the project chat: "Yes to all recommendations. I give full approval. Carry out autonomously", answering the eight held-item cards in the thread "Build the full audit's fixes" with the recommended option each.
+- **Decision:**
+  1. (V3-18) The patient header shows amber "No bed yet" until a bed is agreed (replaces the 20 November "next step: Bed agreed" wording).
+  2. (V1-36) Ward board, bed past its expected date: only the repeated "Past expected date" line in Checks goes; the sentence under the grid, tile flag, hero count and Needs a look stay.
+  3. (V5-14) The phone bed sheet still opens at Leaving (U37 stands); its bottom bar becomes one main button plus More.
+  4. (ROLES-10) Community team home and Statistics take their discharge figures from the same sample admissions, so they cannot disagree. The team home caseload stays a labelled sample figure because Statistics shows no caseload.
+  5. (FLOW-9) Search: Enter never opens a person directly.
+  6. (V2-29) The phone Help tour stays shorter than the desktop tour.
+  7. (V2-40) Leave screen: no new "due back soon" time window.
+  8. (SPEED-2) A first load shows the real app frame (sidebar, top bar, phone tab bar) with no counts until the desk is known (D-137 holds).
+- **Why:** each was the recommended option on its card; Josh also asked that FLOW-15 and FLOW-17 (D-441) go ahead without waiting for him at a computer.
+- **Boundary:** No clinical thresholds added; no change to permissions or the database.
+
+The next free number is D-443.
