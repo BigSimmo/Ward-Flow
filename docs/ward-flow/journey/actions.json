@@ -7308,7 +7308,7 @@
         {
           "path": "src/components/ward-management/out-of-area/out-of-area-board.tsx",
           "line": 454,
-          "sha256": "d1065f1c433cb69a085c7a988ebd9be3dde028642e6e00c4b4af6fe416ff9d4c"
+          "sha256": "9b66cf82ee749f5f66f1079f1b33d7cf7c5db550d2d9ca3f0b9db6184d98911f"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",

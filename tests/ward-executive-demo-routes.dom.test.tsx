@@ -191,7 +191,7 @@ describe("the demo Executive desk on Settings and Governance", () => {
         await openAsDemoExecutive("/bedchart/governance", GovernancePage);
         const closed = screen.getByTestId("ward-access-closed");
         expect(within(closed).getByRole("heading", { level: 1, name: "Not part of your role" })).toBeInTheDocument();
-        expect(within(closed).getByRole("link", { name: "Go to your home" })).toHaveAttribute(
+        expect(within(closed).getByRole("link", { name: "Back to Statistics" })).toHaveAttribute(
           "href",
           "/bedchart/statistics",
         );

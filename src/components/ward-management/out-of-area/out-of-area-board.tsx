@@ -765,30 +765,35 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
       <LiveChip state="live" onHero age={formatInstant(now)} />
     </>
   );
+  // V3-47 (13 Dec 2026 audit): with nobody away, the zero figures and the all-zero Days away band
+  // said the same empty fact again; the hero keeps its title and one line, the card says the rest.
+  const nobodyAway = entries.length === 0;
   const heroTop = (
     <HeroTop
       figures={
-        <HeroFigures
-          label="Away from home figures"
-          items={[
-            {
-              id: "due",
-              value: countOf("due"),
-              label: "date passed",
-              onClick: () => toggleHighlight("due"),
-              pressed: highlight === "due",
-              testId: "ward-out-of-area-figure-due",
-            },
-            {
-              id: "noplan",
-              value: countOf("noplan"),
-              label: "no return plan",
-              onClick: () => toggleHighlight("noplan"),
-              pressed: highlight === "noplan",
-              testId: "ward-out-of-area-figure-noplan",
-            },
-          ]}
-        />
+        nobodyAway ? undefined : (
+          <HeroFigures
+            label="Away from home figures"
+            items={[
+              {
+                id: "due",
+                value: countOf("due"),
+                label: "date passed",
+                onClick: () => toggleHighlight("due"),
+                pressed: highlight === "due",
+                testId: "ward-out-of-area-figure-due",
+              },
+              {
+                id: "noplan",
+                value: countOf("noplan"),
+                label: "no return plan",
+                onClick: () => toggleHighlight("noplan"),
+                pressed: highlight === "noplan",
+                testId: "ward-out-of-area-figure-noplan",
+              },
+            ]}
+          />
+        )
       }
       act={
         nextUp ? (
@@ -823,14 +828,16 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
         ) : undefined
       }
       band={
-        <DaysAwayBand
-          entries={entries}
-          now={now}
-          bedDays={bedDays}
-          longest={longest}
-          highlight={highlight}
-          onToggle={toggleHighlight}
-        />
+        nobodyAway ? undefined : (
+          <DaysAwayBand
+            entries={entries}
+            now={now}
+            bedDays={bedDays}
+            longest={longest}
+            highlight={highlight}
+            onToggle={toggleHighlight}
+          />
+        )
       }
     />
   );

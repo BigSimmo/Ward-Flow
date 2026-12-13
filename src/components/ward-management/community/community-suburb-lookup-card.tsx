@@ -23,7 +23,7 @@
  *     <SuburbLookupCard teamActions={(clinic) => <Button size="sm">Refer to {clinic}</Button>} />
  */
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { Search } from "lucide-react";
+import { ArrowUp, Search } from "lucide-react";
 
 import {
   Badge,
@@ -173,9 +173,17 @@ export function SuburbLookupCard({
           <div className={styles.answer} id={`${id}-answer`} data-empty={trimmed === "" ? "" : undefined}>
             {trimmed === "" ? (
               // Gate r10 FIX 2: the empty card's one quiet line spans the card, glyph then sentence.
+              // V2-36 (13 Dec 2026 audit): when the page owns the field, the empty card points up to it
+              // rather than drawing a search glyph that reads as a second box.
               <p className={cx(styles.hint, styles.hintEmpty)}>
-                <Search size={14} strokeWidth={1.75} aria-hidden="true" />
-                Type a suburb or a 4-digit postcode.
+                {owned ? (
+                  <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Search size={14} strokeWidth={1.75} aria-hidden="true" />
+                )}
+                {owned
+                  ? "The team that covers a suburb shows here once you type in the search above."
+                  : "Type a suburb or a 4-digit postcode."}
               </p>
             ) : lookups.length === 0 ? (
               <p className={styles.hint}>No suburb is filed under postcode {trimmed} in the catchment documents.</p>

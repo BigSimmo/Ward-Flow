@@ -641,6 +641,31 @@ const OWN_PLACE_ENTRY: Partial<Record<WardAccess["scope"]["kind"], { id: string;
   team: { id: "community", label: "My team" },
 };
 
+/**
+ * ROLES-8 (13 Dec 2026 audit): the closed page's one button names where it goes ("Back to My ward"),
+ * in the menu's own words, rather than "Go to your home".
+ */
+function homeButtonWords(access: WardAccess, home: string): string {
+  const own = OWN_PLACE_ENTRY[access.scope.kind];
+  const screen = screenForPath(home)?.screen;
+  const label =
+    own && (screen === "ward" || screen === "ed" || screen === "community")
+      ? own.label
+      : (HOME_SCREEN_WORDS[screen ?? "home"] ?? "your home");
+  return `Back to ${label}`;
+}
+const HOME_SCREEN_WORDS: Partial<Record<string, string>> = {
+  home: "Home",
+  capacity: "Capacity",
+  wards: "Wards",
+  ed: "All EDs",
+  community: "Community",
+  officer: "Transport",
+  statistics: "Statistics",
+  governance: "Governance",
+  settings: "Settings",
+};
+
 /** The menu entry that is a chosen desk's own place, by the desk's role (Q201). */
 const PERSONA_OWN_ENTRY: Partial<Record<string, string>> = { ward: "wards", ed: "ed", community: "community" };
 
@@ -951,7 +976,7 @@ function ClosedScreen({ access, patientId }: { access: WardAccess; patientId?: s
         </p>
         <div className={styles.actions}>
           <Link href={home} className={buttonClass({ variant: "pri" })} data-testid="ward-access-home">
-            Go to your home
+            {homeButtonWords(access, home)}
           </Link>
         </div>
         {/* A preview is read only, so it never offers break glass (review on PR #330). */}
