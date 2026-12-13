@@ -199,8 +199,9 @@
   border-radius: 0 0 8px 8px;
 }
 /* FLOW-2: the "N of 3 chosen / Ask N ward" bar stays in view at the bottom of the sheet, as the
-   transport booking footer does, so it shows as soon as one ward is ticked. */
-.askFoot {
+   transport booking footer does, so it shows as soon as one ward is ticked. The two-class selector
+   outranks the later `.cardFooter { position: static; }` rule. */
+.cardFooter.askFoot {
   position: sticky;
   bottom: 0;
   z-index: 1;

@@ -137,12 +137,21 @@ describe("R5: a wait past 24 hours is neutral on the Delays board (D-194 item 3)
     // On the desk the past-24-hours tile is marked band 3; its colour is the stylesheet's (source guards).
     // V3-38: the tile whose longest wait the hero banner already names does not repeat it, so the
     // past-24-hours wait is marked on a tile, or it is the one the banner names.
+    // Every owner with a wait past 24 hours is checked, so one marked tile cannot hide an unmarked one.
     if (!phone) {
-      const marked = tiles.some((tile) => tile.querySelector('[data-band="3"]') !== null);
-      const bannerNamesIt =
-        screen.getByTestId("delays-owner-yours").querySelector("[data-band]") === null &&
-        /^Longest on your move \d+ d /u.test(screen.getByTestId("hero-next-answer").textContent ?? "");
-      expect(marked || bannerNamesIt).toBe(true);
+      const bannerNamesYours = /^Longest on your move \d+ d /u.test(
+        screen.getByTestId("hero-next-answer").textContent ?? "",
+      );
+      const owners = new Set(rows.filter((row) => row.waited >= OVER_24H).map((row) => row.owner));
+      expect(owners.size).toBeGreaterThan(0);
+      for (const owner of owners) {
+        const tile = screen.getByTestId(`delays-owner-${owner}`);
+        if (owner === "yours" && bannerNamesYours) {
+          expect(tile.querySelector("[data-band]"), owner).toBeNull();
+          continue;
+        }
+        expect(tile.querySelector('[data-band="3"]'), owner).not.toBeNull();
+      }
     }
   });
 

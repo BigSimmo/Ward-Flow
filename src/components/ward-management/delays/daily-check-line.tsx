@@ -16,7 +16,9 @@ import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { dailyCheckId, dailyCheckRecord } from "@/components/ward-management/coordinator/daily-check";
 import {
   MISSED_REQUEST_LABELS,
+  NO_WARD_ASKED_TITLE,
   missedRequestCheck,
+  onlyNoWardAsked,
 } from "@/components/ward-management/coordinator/missed-requests-check";
 import panel from "./daily-check-panel.module.css";
 import phonePanel from "./daily-check-list.module.css";
@@ -46,9 +48,7 @@ const CHECK_LIMIT = 8;
 
 /** WORDS-29: when every open item is a request no ward has been asked about, the title says exactly that. */
 function checkTitle(items: readonly { kind: string }[]): string {
-  return items.length > 0 && items.every((item) => item.kind === "no_ward_asked")
-    ? "No ward asked yet"
-    : "Missed requests";
+  return onlyNoWardAsked(items) ? NO_WARD_ASKED_TITLE : "Missed requests";
 }
 
 /**

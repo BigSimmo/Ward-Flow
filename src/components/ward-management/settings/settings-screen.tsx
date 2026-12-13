@@ -1488,7 +1488,14 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
                   <Icon size={18} aria-hidden="true" className={rx.sideIcon} />
                   <span className={rx.sideText}>
                     <span className={rx.sideLabel}>
-                      {status?.warn ? <StatusGlyph tone="warning" size={8} className={rx.narrowDot} /> : null}
+                      {/* A strip section has no status line, so its dot shows at every width. */}
+                      {status?.warn ? (
+                        <StatusGlyph
+                          tone="warning"
+                          size={8}
+                          className={STRIP_SECTIONS.has(section) ? "" : rx.narrowDot}
+                        />
+                      ) : null}
                       {SECTION_LABELS[section]}
                       {section === "rules" && hasUnsavedRules ? <CountCircle n={unsavedCount} label="unsaved" /> : null}
                     </span>

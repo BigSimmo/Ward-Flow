@@ -279,6 +279,16 @@ export function generateDemonstrationSeries(
     );
   }
 
+  if (
+    shape.endValue !== undefined &&
+    (!Number.isFinite(shape.endValue) || shape.endValue < minValue || shape.endValue > maxValue)
+  ) {
+    throw new Error(
+      `generateDemonstrationSeries: "endValue" (${shape.endValue}) must be a finite number inside [minValue, maxValue] ` +
+        `(${minValue}, ${maxValue}).`,
+    );
+  }
+
   /*
    * 🔴 **THE CLOCK IS QUANTISED TO THE DAY, AND WITHOUT THAT THE INVENTED HISTORY REDREW ITSELF
    * EVERY REAL MINUTE.** `WardFlowProvider` re-renders at the top of each minute (`useWardMinuteTick`)

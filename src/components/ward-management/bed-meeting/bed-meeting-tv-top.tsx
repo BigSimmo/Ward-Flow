@@ -130,7 +130,7 @@ export function MeetingTvTop({
                 {
                   id: "delays",
                   value: delays.total,
-                  label: labelOf("delays", "recorded movements"),
+                  label: labelOf("delays", "open movements"),
                   testId: "bed-meeting-tv-delays",
                 },
               ]}

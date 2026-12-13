@@ -68,14 +68,25 @@
   background: color-mix(in srgb, var(--wf-warning) 10%, var(--wf-surface));
 }
 /* V4-15: in dark the lowest steps sat almost on the card colour, so the grid and the legend's first swatch
-   vanished. The ramp starts lighter and each coloured cell carries a faint outline. */
+   vanished. The ramp starts lighter and each coloured cell carries a faint outline. A total cell has no
+   step, so it is never outlined as a heat cell. Dark is a pinned dark theme or a dark OS, as the tokens. */
 :global([data-theme="dark"]) .cell[data-step="1"],
 :global([data-theme="dark"]) .swatch[data-step="1"] {
   background: color-mix(in srgb, var(--wf-warning) 16%, var(--wf-surface));
 }
-:global([data-theme="dark"]) .cell:not([data-step="0"]),
-:global([data-theme="dark"]) .swatch:not([data-step="0"]) {
+:global([data-theme="dark"]) .cell[data-step]:not([data-step="0"]),
+:global([data-theme="dark"]) .swatch[data-step]:not([data-step="0"]) {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wf-warning) 30%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .cell[data-step="1"],
+  :global(:root:not([data-theme="light"])) .swatch[data-step="1"] {
+    background: color-mix(in srgb, var(--wf-warning) 16%, var(--wf-surface));
+  }
+  :global(:root:not([data-theme="light"])) .cell[data-step]:not([data-step="0"]),
+  :global(:root:not([data-theme="light"])) .swatch[data-step]:not([data-step="0"]) {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wf-warning) 30%, transparent);
+  }
 }
 .cell[data-step="2"],
 .swatch[data-step="2"] {

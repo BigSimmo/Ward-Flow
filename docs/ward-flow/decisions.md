@@ -4043,7 +4043,7 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 ## D-437. Red only near the pull limit for accepted rows (13 December 2026)
 
 - **Date:** 13 December 2026, 12:39 pm AWST (04:39 UTC). **Decided by:** Josh, on decision cards in the thread "Run extra audits and find design skills", after the extra-audits review page https://claude.ai/artifact/F8ccK8SEX2i1rLns9fkyYq.
-- **Decision:** (MIND-10) Routine "Accepted, bed not pulled" rows use the neutral tone. Red is kept for a row that is close to or past its pull limit.
+- **Decision:** (MIND-10) Routine "Accepted, bed not pulled" rows use the neutral tone. Red is kept for a row that is close to or past its pull limit. Clarified when built: the red exception applies only to pulled-bed rows with a recorded pull limit; accepted-not-pulled rows have no pull limit, so they are always neutral.
 - **Why:** red on every routine row taught staff to ignore red.
 - **Boundary:** Tone only; no count, limit or saved-record change.
 
@@ -4068,4 +4068,4 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** the demo holds only synthetic data; the risk is a real-data build shipping sample content.
 - **Boundary:** No change to sign-in or permissions.
 
-The next free number is D-402 (D-410 to D-432 are claimed by 7 December bug-hunt threads).
+The next free number is D-441.

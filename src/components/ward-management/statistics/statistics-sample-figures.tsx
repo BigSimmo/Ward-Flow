@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { occupiedBeds } from "./statistics-occupancy";
 import { generateDemonstrationSeries } from "./statistics-demonstration";
@@ -11,16 +12,36 @@ import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executi
 import type { WardScenario } from "../ward-scenarios";
 import styles from "./statistics-samples.module.css";
 
+/** The `?scope=` value, or none where no app router is mounted (a screen rendered on its own in a test). */
+function useScopeParam(): string | null {
+  try {
+    return useSearchParams().get("scope");
+  } catch {
+    return null;
+  }
+}
+
 export function StatisticsSampleFigures() {
+  // useSearchParams needs a Suspense boundary on a statically rendered page.
+  return (
+    <Suspense fallback={null}>
+      <StatisticsSampleFiguresInner />
+    </Suspense>
+  );
+}
+
+function StatisticsSampleFiguresInner() {
   const enabled = useStatisticsSamples();
   const pathname = usePathname() || "";
+  const scope = useScopeParam();
   const control = useExecutiveStatisticsControl();
   const access = useEffectiveWardAccess();
   const data = useExecutiveStatistics();
   if (!enabled) return null;
   // V4-3 (Josh, D-436): the example trend shows on the Network page only, so a ward page never sits above
-  // another scope's chart. Every other statistics page has a mode segment in its path.
+  // another scope's chart. Every other statistics page has a mode segment in its path, or a `?scope=`.
   if (pathname.split("/statistics")[1]?.split("/").slice(1).some(Boolean)) return null;
+  if (scope) return null;
   if (control.executive || access.role === "executive") {
     if (!data) return null;
     const capacity = data.wards.reduce(

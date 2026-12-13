@@ -103,7 +103,13 @@ export function HandoverShiftMenu({
         }))}
         trigger={(props) => (
           // Page tops (Josh, 9 Nov 2026): the hero's pill, as the Live pill sits on other pages.
-          <button {...props} type="button" className={styles.shiftPill} data-testid="ward-handover-shift">
+          <button
+            {...props}
+            type="button"
+            className={styles.shiftPill}
+            data-testid="ward-handover-shift"
+            aria-label={`Handover for ${label.clock} ${label.words}`}
+          >
             <span className={styles.shiftClock}>{label.clock}</span>
             <span>{label.words}</span>
             <Icon icon={ChevronDown} size={14} />

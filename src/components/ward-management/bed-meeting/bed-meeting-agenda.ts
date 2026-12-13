@@ -227,11 +227,6 @@ function edSortStart(movement: Movement): Instant {
   return edWaitStart(movement) ?? requestMadeAt(movement);
 }
 
-/**
- * D-339 item 3: "Held up. Past expected date by 30 h · escalate from 2:00 pm". Empty when the stay has
- * no recorded expected date, because nothing is read that was not recorded. On-screen times read
- * am/pm (D-254); the escalation point is the ward's own expected date plus the registered hours.
- */
 /** V1-32: "No date set", "Date passed 24 h", "Held up: RACF / Aged care" in place of the long sentence. */
 function strandedShortText(
   flag: ReturnType<typeof strandedFlags>[number],
@@ -242,11 +237,17 @@ function strandedShortText(
   if (flag.reasons.includes("date-passed")) {
     parts.push(summary?.hoursPastExpected === undefined ? "Date passed" : `Date passed ${summary.hoursPastExpected} h`);
   }
-  const held = flag.waitingOn ?? summary?.blockReason ?? null;
+  // The same filtered hold `strandedFlags` reads: a same-day blocker is not a stranded reason.
+  const held = flag.waitingOn;
   if (held !== null) parts.push(`Held up: ${held.replace(/^Awaiting /, "")}`);
   return parts.join(" · ");
 }
 
+/**
+ * D-339 item 3: "Held up. Past expected date by 30 h · escalate from 2:00 pm". Empty when the stay has
+ * no recorded expected date, because nothing is read that was not recorded. On-screen times read
+ * am/pm (D-254); the escalation point is the ward's own expected date plus the registered hours.
+ */
 function heldUpTimingText(summary: ReturnType<typeof longStaySummaries>[number] | undefined, now: Instant): string {
   if (!summary || summary.escalationAt === undefined) return "";
   const parts: string[] = [];

@@ -1152,6 +1152,8 @@ export function OfficerScreen() {
                         ...(anyJobEta ? [{ id: "eta" as const, label: "ETA" }] : []),
                       ]}
                     />
+                    {/* The tooltip's words reach a screen reader too, right after the sort. */}
+                    {sortKey === "next" ? <SrOnly>{`Next action: ${NEXT_ACTION_ORDER_TIP}`}</SrOnly> : null}
                   </span>
                 </div>
 

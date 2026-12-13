@@ -65,6 +65,11 @@
     /* A11Y-2 (D-436): 16px words plus 14px each side is a 44px tap height. */
     inset: -14px -8px;
   }
+
+  /* The header leaves the cover's 14px below it, so the cover never reaches the ED strip's taps. */
+  .edHead {
+    margin-bottom: 14px;
+  }
 }
 
 .edPopulation svg {
@@ -398,12 +403,18 @@ button.actLine {
   min-height: 1.5rem;
 }
 
-/* A11Y-2 (D-436): on a phone or touch screen the pointer is a 44px tap row; the negative margin keeps
-   the spacing around it as it was. */
+/* A11Y-2 (D-436): on a phone or touch screen the pointer is a 44px tap row (16px line plus 14px each
+   side); the negative margin keeps the spacing around it as it was. The sub-line around it drops its
+   two-line clip there, so the tap row is not cut off; each part already wraps on its own line. */
 @media (max-width: 46.4375rem), (pointer: coarse) {
   button.actLine {
-    padding-block: 10px;
-    margin-block: -10px;
+    padding-block: 14px;
+    margin-block: -14px;
+  }
+
+  [data-wf-hero-next] :has(> button.actLine) {
+    display: block;
+    overflow: visible;
   }
 }
 

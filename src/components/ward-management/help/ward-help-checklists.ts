@@ -120,7 +120,7 @@ const GETTING_STARTED: readonly Checklist[] = [
     { text: "On your ED board, read each person's Next step.", go: "home" },
     { text: "Use Find a bed to see which wards meet the checks you choose.", showMe: "find-bed" },
     { text: "Start a New referral for someone on your board.", showMe: "ed-raise" },
-    { text: "Open My referrals to follow each answer.", go: "referrals", showMe: "around-referrals" },
+    { text: "Open Referrals to follow each answer.", go: "referrals", showMe: "around-referrals" },
     PRACTISE,
   ]),
   gettingStarted("getting-started-community", "community", [

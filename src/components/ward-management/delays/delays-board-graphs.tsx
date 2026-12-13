@@ -634,7 +634,7 @@ export function DelaysBoardGraphs(props: Props) {
             data-testid="waiting-bands-fixed"
             title="Bands are fixed. The ED target is set in Settings."
           >
-            {`Bands fixed · ED target ${targetHoursText(edTarget)}`}
+            {`Bands fixed · ED target ${targetHoursText(edTarget)} (Settings)`}
           </span>
         )}
       </div>

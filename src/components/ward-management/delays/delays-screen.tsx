@@ -31,7 +31,11 @@ import {
   urgentMovementsOutsideService,
 } from "@/components/ward-management/ward-service-scope";
 import { dailyCheckRecord } from "@/components/ward-management/coordinator/daily-check";
-import { missedRequestCheck } from "@/components/ward-management/coordinator/missed-requests-check";
+import {
+  NO_WARD_ASKED_TITLE,
+  missedRequestCheck,
+  onlyNoWardAsked,
+} from "@/components/ward-management/coordinator/missed-requests-check";
 import { SEVERE_CAUSES, delayGroups } from "./delays-derivations";
 import { DelaysBoard } from "./delays-board";
 import { retitledGroups } from "./wait-bands";
@@ -273,10 +277,7 @@ export function DelaysScreen({ movements: movementsOverride }: DelaysScreenProps
               ? {
                   count: dailyCheckItems.length,
                   // WORDS-29: said as what it is when every open item is a request with no ward asked.
-                  label:
-                    dailyCheckItems.length > 0 && dailyCheckItems.every((item) => item.kind === "no_ward_asked")
-                      ? "No ward asked yet"
-                      : undefined,
+                  label: onlyNoWardAsked(dailyCheckItems) ? NO_WARD_ASKED_TITLE : undefined,
                   done: dailyCheckRecord(inboxCompletions, now) !== undefined,
                   open: checkOpen,
                   onToggle: () => setCheckOpen((current) => !current),

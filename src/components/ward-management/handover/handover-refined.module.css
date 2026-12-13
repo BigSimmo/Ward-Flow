@@ -1703,7 +1703,7 @@ button.sinceLine:focus-visible {
   display: block;
   overflow: visible;
   text-overflow: clip;
-  white-space: nowrap;
+  white-space: normal;
   overflow-wrap: normal;
 }
 

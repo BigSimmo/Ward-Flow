@@ -1069,7 +1069,7 @@ export function ReferralBoard({
         {linkedReferralUnavailable && chosenReferralId === undefined ? (
           <p role="status">
             That referral is not waiting for a decision any more. It may have been answered or withdrawn. Choose another
-            from To decide.
+            from the queue.
           </p>
         ) : null}
         {coordinatorTop ? (

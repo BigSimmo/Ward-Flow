@@ -202,6 +202,12 @@ describe("the three disclosure fields are enforced at runtime, not only typed", 
       generateDemonstrationSeries("standard", 1000, { ...VALID_DISCLOSURE, label: "   " }, VALID_SHAPE),
     ).toThrow("label");
   });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, -1])("throws when endValue is %s", (endValue) => {
+    expect(() => generateDemonstrationSeries("standard", 1000, VALID_DISCLOSURE, { ...VALID_SHAPE, endValue })).toThrow(
+      "endValue",
+    );
+  });
 });
 
 // ─── The scan: no screen imports the unwrapped type ──────────────────────────────────────────

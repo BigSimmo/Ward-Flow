@@ -15,7 +15,6 @@ import {
 } from "@/components/ward-management/ward-model";
 import { wardSites } from "@/components/ward-management/ward-sites";
 import {
-  acceptedInEdOfService,
   acceptedNotPulledInEd,
   acceptedReferralsAwaitingPull,
 } from "@/components/ward-management/ward-accepted-awaiting-pull";
@@ -147,6 +146,23 @@ export function deriveServiceBedAlerts(
   /** Accepted referrals; with `movements` they are the named holds Free leaves out (D-115 item 3). */
   referrals: readonly ReservationReferral[] = [],
 ): ServiceBedAlertsSummary {
+  // WORDS-3 (D-420): the popover's per-service ED figure counts accepted people with no bed pulled, as the
+  // service picker and Waiting do, so the services add up to the same total. Each is placed by the passed
+  // `sites`, so a scoped report neither imports a waiter from an omitted site nor misses a custom one.
+  const siteServices = new Map(sites.map((site) => [site.code, site.service]));
+  const acceptedByService = new Map<HealthService, number>();
+  for (const item of acceptedNotPulledInEd(
+    acceptedReferralsAwaitingPull(
+      referrals.filter((row): row is Referral => "destinations" in row),
+      units,
+      movements,
+    ),
+  )) {
+    const code = item.referral.originSiteCode;
+    const service = code === undefined ? undefined : siteServices.get(code);
+    if (service !== undefined) acceptedByService.set(service, (acceptedByService.get(service) ?? 0) + 1);
+  }
+
   // Leverage the comprehensive backend tracker
   const report = trackServiceBedCapacity(
     units,
@@ -157,16 +173,7 @@ export function deriveServiceBedAlerts(
     accessTargetMinutes,
     admissions,
     referrals,
-  );
-
-  // WORDS-3 (D-420): the popover's per-service ED figure counts accepted people with no bed pulled, as the
-  // service picker and Waiting do, so the services add up to the same total.
-  const acceptedInEd = acceptedNotPulledInEd(
-    acceptedReferralsAwaitingPull(
-      referrals.filter((row): row is Referral => "destinations" in row),
-      units,
-      movements,
-    ),
+    acceptedByService,
   );
 
   const codePriority: Record<ServiceBedAlertCode, number> = {
@@ -199,10 +206,7 @@ export function deriveServiceBedAlerts(
       hospitalCodes: s.hospitalCodes,
       remainingCapacityPercent: s.remainingCapacityPercent,
       hospitals: s.hospitals,
-      edSummary: {
-        ...s.edSummary,
-        totalWaiting: s.edSummary.totalWaiting + acceptedInEdOfService(acceptedInEd, s.service),
-      },
+      edSummary: s.edSummary,
       compoundEscalation: s.compoundEscalation,
     });
   }
