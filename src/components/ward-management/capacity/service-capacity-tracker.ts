@@ -342,6 +342,11 @@ export function trackServiceBedCapacity(
   admissions: readonly Admission[] = [],
   /** Accepted referrals; with `movements` they are the named holds a ready bed leaves out (D-115). */
   referrals: readonly ReservationReferral[] = [],
+  /**
+   * WORDS-3 (D-420): people waiting in each service's EDs who have no movement yet (accepted, bed not
+   * pulled), added before the service's ED warning and escalation are read, so every figure agrees.
+   */
+  extraEdWaitingByService: ReadonlyMap<HealthService, number> = new Map(),
 ): StatewideCapacityReport {
   const releases = [...bedReleases];
   const holds: readonly ReservationReferral[] = [...movements, ...referrals];
@@ -481,6 +486,8 @@ export function trackServiceBedCapacity(
     const serviceOccupancyPercent =
       serviceTotalBeds > 0 ? roundOneDecimal((serviceOccupied / serviceTotalBeds) * 100) : 0;
     const serviceBedTone = deriveBedCapacityTone(serviceTotalBeds, serviceFreeBeds);
+
+    serviceEdWaiting += extraEdWaitingByService.get(service) ?? 0;
 
     const edServiceTone = deriveEdWarning(
       serviceEdWaiting,

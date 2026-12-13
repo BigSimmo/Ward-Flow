@@ -19,6 +19,7 @@ export const NEW_CHOICES: readonly NewChoice[] = [
     icon: ClipboardList,
     title: "Triage",
     line: "Mental health triage and risk assessment",
+    hint: "SMHMR900 and SMHMR905",
   },
   { kind: "referral", icon: Inbox, title: "Referral", line: "Refer to a ward, community team or ED" },
   { kind: "delay", icon: Clock3, title: "Record a delay", line: "Choose the patient, then the reason" },

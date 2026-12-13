@@ -728,7 +728,7 @@ export function DowntimePackScreen() {
           {bedRows.length > 0 ? (
             <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bed by bed table">
               <table
-                className={`${tableClasses.table} ${styles.table} ${styles.packTable}`}
+                className={`${tableClasses.table} ${styles.table} ${styles.packTable} ${styles.pinBed}`}
                 data-testid="ward-downtime-bed-list"
               >
                 {/* D-339 item 7: who is in each of the desk's own beds, as the ward's printed bed list. */}

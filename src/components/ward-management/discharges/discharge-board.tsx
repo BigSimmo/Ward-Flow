@@ -364,7 +364,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
       recorded,
       records,
       // The same words as the Going to cell, so a transport wait is kept in the export (item 18).
-      destinationOf: (record) => recordGoingTo(record, dayZero),
+      destinationOf: (record) => recordGoingTo(record, dayZero, { amPm: false }),
       followUpOf: (record) => followUpOf(record).status,
     });
   const exportCount = nowView ? visibleReleaseGroups.reduce((n, k) => n + shownGroups[k].length, 0) : recorded.length;

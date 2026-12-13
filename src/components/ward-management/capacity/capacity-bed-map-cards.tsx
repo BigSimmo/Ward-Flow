@@ -361,7 +361,7 @@ export function BedMapCards({
             site only; the other services are in Other sites. */}
         {bedMapFiltersOn(filters) && wardCount === 0 ? (
           <p className={styles.mapEmpty} role="status" data-testid="capacity-map-filters-empty">
-            No ward matches these filters. Choose Any or All, or clear the filters.
+            No ward matches these filters. Choose Any or clear the filters.
           </p>
         ) : null}
         {model.site

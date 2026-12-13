@@ -130,7 +130,8 @@ const KEPT: readonly Row[] = [
     sub: "Code and icons only, never pages or records.",
     meta: "This device",
   },
-  { id: "door", title: "Sign-in cookie", sub: "Remembers that you entered the demo code.", meta: "30 days" },
+  // The `wf_door` marker holds no secret; the 8-hour demo pass is the hero's figure.
+  { id: "door", title: "Door marker", sub: "Says this site asks for a code.", meta: "30 days" },
 ];
 
 const SENT: readonly Row[] = [

@@ -20,6 +20,7 @@ import {
   FORM_RECORDED_ENDED,
   formProgressionPhrase,
   legalFormEnd,
+  NEXT_FORM_TO_RECORD,
 } from "@/components/ward-management/ward-legal-form-progression";
 import type { PatientMode } from "./patient-mode";
 import { patientLegalNow, type PatientLegalNow } from "./patient-now-adapter";
@@ -176,8 +177,12 @@ function legalTile({
       ...base,
       value: status ?? "Not recorded",
       quiet: status === undefined,
-      // V3-17 (D-436): "Next form to record" is said once, in the Legal now card's own row.
-      sub: formProgressionPhrase(end.progression),
+      // V3-17 (D-436): "Next form to record" is said once, in the Legal now card's own row. A ward stay
+      // with a form has no Legal now card (patient-now-panel.tsx), so the band keeps it there.
+      sub:
+        mode === "ward"
+          ? `${formProgressionPhrase(end.progression)} · ${NEXT_FORM_TO_RECORD}`
+          : formProgressionPhrase(end.progression),
       tone: "warning",
     };
   if (end?.kind === "recorded" && legal.form)

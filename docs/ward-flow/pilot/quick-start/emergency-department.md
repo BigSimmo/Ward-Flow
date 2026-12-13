@@ -7,7 +7,7 @@ _Updated 2026-11-08 - written for the shadow pilot from the desk guide and sourc
 ## What you use BedChart for
 
 You look after mental health patients waiting in your own emergency department. The board
-stays longest wait first. Your menu: **My ED board, My referrals, New referral, Find a bed**.
+stays longest wait first. Your menu: **My ED board, Referrals, New referral, Find a bed**.
 
 ## Signing in
 

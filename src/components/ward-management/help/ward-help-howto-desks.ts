@@ -80,7 +80,7 @@ export const DESK_JOBS: readonly HowTo[] = [
       {
         target: [
           { sel: '[data-testid^="ward-officer-arrive-"]' },
-          { sel: '[data-testid^="ward-officer-next-"]', text: "Arrived at ward" },
+          { sel: '[data-testid^="ward-officer-next-"]', text: "Record arrival" },
         ],
         title: "Mark arrived at ward",
         body: "Shows once the patient is collected. If it is greyed, the reason is printed under it.",

@@ -2934,7 +2934,6 @@ button.gLaneL:hover {
   white-space: nowrap;
 }
 
-/* P197: the chip is a button so a keyboard or a tap can open its tip; it keeps the chip's look. */
 /* V1-48: a plain Voluntary is grey text, not a chip as loud as a form. */
 .legalChip[data-plain="true"] {
   height: auto;
@@ -2944,6 +2943,7 @@ button.gLaneL:hover {
   color: var(--wf-ink-3);
 }
 
+/* P197: the chip is a button so a keyboard or a tap can open its tip; it keeps the chip's look. */
 button.legalChip {
   font-family: inherit;
   line-height: inherit;

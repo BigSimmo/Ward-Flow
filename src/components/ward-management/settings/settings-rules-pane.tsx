@@ -241,6 +241,12 @@ export function SettingsRulesPane({
               />
             </span>
           ) : null}
+          {/* Changed only can hide the ED and placement card, so Restore defaults stands here then. */}
+          {changedOnly && onRestore ? (
+            <Button variant="sec" size="sm" onClick={onRestore} aria-haspopup="dialog" data-testid="btn-restore-rules">
+              Restore defaults…
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
@@ -276,7 +282,7 @@ export function SettingsRulesPane({
                       value={isSurge ? "surge" : "standard"}
                       onChange={onSurge}
                     />
-                    {statusInHero && onRestore ? (
+                    {statusInHero && onRestore && !changedOnly ? (
                       <Button
                         variant="sec"
                         size="sm"

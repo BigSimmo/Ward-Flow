@@ -1557,8 +1557,8 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                   </div>
                   <div className={styles.capacityPanelBody}>
                     <dl className={styles.capacityFacts} aria-label={`Current bed facts for ${unit.name}`}>
-                      {/* Round 2: Confirmed free leads (the form below sets it); Ready is the hero's word for
-                        the bed board figure; the discharge figures use the app's labels, as they
+                      {/* Round 2: Confirmed ready leads (the form below sets it; the audit's one word for a
+                        free bed, D-436); "Ready now" is the bed board's own count; the discharge figures use the app's labels, as they
                         count tomorrow too. */}
                       <div>
                         <dt>Confirmed ready</dt>

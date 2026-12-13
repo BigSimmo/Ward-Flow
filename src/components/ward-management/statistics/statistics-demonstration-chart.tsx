@@ -69,7 +69,7 @@ export function DemonstrationChart({
         <text x="12" y="19" fontSize="12" fill="var(--muted)" aria-hidden="true">
           {format(high)}
         </text>
-        <text x="12" y="98" fontSize="12" fill="var(--muted)" aria-hidden="true">
+        <text x="12" y="95" fontSize="12" fill="var(--muted)" aria-hidden="true">
           {format(low)}
         </text>
         <circle cx={coordinates.at(-1)![0]} cy={coordinates.at(-1)![1]} r="3" fill="currentColor" />

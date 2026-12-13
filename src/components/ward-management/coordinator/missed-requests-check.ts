@@ -45,6 +45,14 @@ export const MISSED_REQUEST_LABELS: Record<MissedRequestKind, string> = {
   bed_held_twice: "One bed pulled for two people",
 };
 
+/** WORDS-29: when every open item is a request no ward has been asked about, the check says exactly that. */
+export const NO_WARD_ASKED_TITLE = "No ward asked yet";
+
+/** WORDS-29: every open item is a request with no ward asked (and there is at least one). */
+export function onlyNoWardAsked(items: readonly { kind: string }[]): boolean {
+  return items.length > 0 && items.every((item) => item.kind === "no_ward_asked");
+}
+
 /** Stages where a bed request is still looking for, or holding, a bed. */
 const OPEN_STAGES: ReadonlySet<Movement["stage"]> = new Set([
   "placement_requested",

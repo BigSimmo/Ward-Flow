@@ -689,7 +689,8 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
                 className={rail.railToggle}
                 onClick={() => setRailOpenPreference(!preferences.open)}
                 aria-label="Sidebar menu"
-                aria-expanded={preferences.open}
+                // The state the rail is drawn in: tablet landscape always draws it closed.
+                aria-expanded={preferences.open && !tabletLandscape}
                 data-testid="ward-rail-toggle"
               >
                 {preferences.open ? <ChevronLeft aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
