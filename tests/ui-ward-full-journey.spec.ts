@@ -514,6 +514,8 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     // Owner's third ruling, 2026-09-17: the three facts logged from the phone call, required and
     // never defaulted — the popup's whole reason to exist.
     await page.getByTestId(`ward-ed-transport-cad-number-${movementId}`).fill("CAD-JOURNEY-0001");
+    // D-436 item 4: a legal answer taken from Legal now is folded behind Change.
+    if ((await page.locator("[data-legal-change]").count()) > 0) await page.locator("[data-legal-change]").click();
     await page.getByTestId(`ward-ed-transport-legal-status-voluntary-${movementId}`).click();
     // A34: a status that differs from Legal now asks why before it books.
     const legalReason = page.getByTestId(`ward-ed-transport-legal-reason-${movementId}`);

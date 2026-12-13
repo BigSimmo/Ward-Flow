@@ -177,8 +177,9 @@ describe("D-186 Q7: the band and Legal now read one legal reading", () => {
   });
 
   it("nothing recorded on a current stay: the band says Not recorded and the card invents no form or status", () => {
-    // PT-G-AD-RPHS-04 is at ED from a ward stay; neither the record nor a movement holds a status.
-    const { band, card, legalNow } = render(seed, "PT-G-AD-RPHS-04");
+    // PT-G-AD-RPHS-04 is at ED from a ward stay and no movement holds a status. D-439 gives the
+    // sample records a status, so this case clears the record's to pin the nothing-recorded reading.
+    const { band, card, legalNow } = render(withStatus("PT-G-AD-RPHS-04", undefined), "PT-G-AD-RPHS-04");
     expect(legalNow).toMatchObject({ current: true, status: undefined, statusSource: "none", formSource: "none" });
     expect(band).toContain("Not recorded");
     expect(card).toContain("No form recorded");

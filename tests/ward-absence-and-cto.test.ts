@@ -24,8 +24,16 @@ function quietPatient(state: SeedState) {
 
 function occupiedStay() {
   const state = seedWardFlowStateAt(0);
+  // D-439: the sample holds both statuses; absence without leave is the involuntary stay's story.
+  const involuntary = new Set(state.patients.filter((p) => p.legalStatus === "Involuntary inpatient").map((p) => p.id));
   const stay = state.admissions.find(
-    (a) => a.state === "occupied" && !state.leaveBeds.some((bed) => bed.admissionId === a.id),
+    (a) =>
+      a.state === "occupied" &&
+      a.patientId !== undefined &&
+      a.patientId !== null &&
+      involuntary.has(a.patientId) &&
+      a.awayAtEmergencyDepartmentSince === null &&
+      !state.leaveBeds.some((bed) => bed.admissionId === a.id),
   )!;
   return { state, stay };
 }

@@ -13,13 +13,15 @@ import {
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
 import type { Movement, TransportExceptionReason } from "@/components/ward-management/ward-model";
 import type { TransportBookingAnswers } from "@/components/ward-management/ward-transport-checks";
+import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /*
  * A34 (26 Oct 2026): one transport booking form for the ED, community, patient page and transit
  * deck. These pin the rules every screen now shares, on synthetic records only.
  *
- * Josh, 31 Oct 2026 (yes): the form starts with nothing chosen, neither Today nor Tomorrow and
- * neither legal answer, with Legal now shown as plain text under the legal question.
+ * Josh, 31 Oct 2026 (yes): the form starts with nothing chosen, neither Today nor Tomorrow.
+ * D-436 item 4 (FLOW-14, Josh 13 Dec 2026): the legal answer starts from Legal now, one line with
+ * Change; with no status on record neither legal answer is chosen.
  */
 
 afterEach(cleanup);
@@ -68,14 +70,16 @@ function answerTheCall() {
   fireEvent.click(screen.getByTestId(id("escort", "no")));
   fireEvent.change(screen.getByTestId(id("cad")), { target: { value: "CAD-48213" } });
   fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
-  fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
+  chooseTransportLegal(id("legal", "involuntary"));
 }
 
 describe("the one transport booking form", () => {
-  it("starts with nothing chosen, and shows Legal now as plain text to check against", () => {
+  it("starts with nothing chosen but the legal answer, which reads from Legal now with Change", () => {
     render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
-    expect(screen.getByTestId(id("legal", "involuntary"))).not.toBeChecked();
-    expect(screen.getByTestId(id("legal", "voluntary"))).not.toBeChecked();
+    expect(screen.getByTestId(id("legal", "from-record"))).toHaveTextContent(
+      "InvoluntaryFrom Legal now: Involuntary inpatient.Change",
+    );
+    expect(screen.queryByTestId(id("legal", "involuntary"))).toBeNull();
     // Item 44 (30 Nov 2026 rulings): the day is worked out from the time, so nothing is asked yet.
     expect(screen.queryByTestId(id("day", "today"))).toBeNull();
     expect(screen.getByTestId(id("day", "worked-out"))).toHaveTextContent("Worked out from the time");
@@ -87,13 +91,12 @@ describe("the one transport booking form", () => {
     expect(screen.getByTestId(id("provider"))).toHaveValue("");
     expect(screen.getByTestId(id("cad"))).toHaveValue("");
     expect(screen.getByTestId(id("time"))).toHaveValue("");
-    expect(screen.getByTestId(id("legal"))).toHaveTextContent("Legal now: Involuntary inpatient.");
     // The answers left sit at the top of the form, announced as they change.
     const left = screen.getByTestId(id("left"));
     expect(left).toHaveAttribute("role", "status");
     // W32 (Josh's card 3, 5 Nov 2026): a blank estimated time warns and never blocks, so it is not
     // one of the answers left; the day is asked once a time is typed.
-    expect(left).toHaveTextContent("3 answers left: provider, escort answer, legal status");
+    expect(left).toHaveTextContent("2 answers left: provider, escort answer");
     expect(left.parentElement?.firstElementChild).toBe(left);
     // Audit three #37: one status line at a time, so the estimated-time warning waits until the
     // required answers are given (it is asserted after answering in the cases below).
@@ -111,7 +114,7 @@ describe("the one transport booking form", () => {
     );
     fireEvent.change(screen.getByTestId(id("provider")), { target: { value: "Ambulance (St John)" } });
     fireEvent.click(screen.getByTestId(id("escort", "no")));
-    fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
+    chooseTransportLegal(id("legal", "involuntary"));
     const left = screen.getByTestId(id("left"));
     expect(left).toHaveTextContent("Transfer paused: not medically cleared. Booking waits for re-clearance.");
     expect(left).not.toHaveTextContent("Check them, then save");
@@ -124,7 +127,7 @@ describe("the one transport booking form", () => {
     render(<Harness record={INVOLUNTARY} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByTestId(id("provider")), { target: { value: "Ambulance (St John)" } });
     fireEvent.click(screen.getByTestId(id("escort", "no")));
-    fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
+    chooseTransportLegal(id("legal", "involuntary"));
     expect(screen.getByTestId(id("time"))).toHaveValue("");
     expect(screen.getByTestId(id("left"))).toHaveTextContent("Every required answer given. Check them, then save.");
     expect(screen.getByTestId(`${id("left")}-warnings`)).toHaveTextContent("Not recorded: estimated time.");
@@ -152,7 +155,7 @@ describe("the one transport booking form", () => {
     expect(screen.getByTestId(id("day", "today"))).not.toBeChecked();
     expect(screen.getByTestId(id("day", "tomorrow"))).not.toBeChecked();
     const left = screen.getByTestId(id("left"));
-    expect(left).toHaveTextContent("3 answers left: today or tomorrow, escort answer, legal status");
+    expect(left).toHaveTextContent("2 answers left: today or tomorrow, escort answer");
     fireEvent.click(within(left).getByRole("button", { name: "Go to today or tomorrow" }));
     expect(screen.getByTestId(id("day", "today"))).toHaveFocus();
   });
@@ -189,6 +192,31 @@ describe("the one transport booking form", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it("opens the two legal choices on Change, with Legal now's answer ticked and focused (D-436 item 4)", async () => {
+    const onAnswers = vi.fn();
+    render(
+      <TransportBookingForm
+        answers={BLANK_TRANSPORT_BOOKING}
+        onAnswers={onAnswers}
+        legalReason=""
+        onLegalReason={vi.fn()}
+        record={INVOLUNTARY}
+        patientName="Synthetic Person"
+        now={NOW}
+        testIds={{ prefix: "t", suffix: "WF-1" }}
+        onSubmit={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId(id("legal", "change")));
+    expect(screen.queryByTestId(id("legal", "from-record"))).toBeNull();
+    expect(screen.getByTestId(id("legal", "involuntary"))).toBeChecked();
+    expect(screen.getByTestId(id("legal"))).toHaveTextContent("Legal now: Involuntary inpatient.");
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    expect(screen.getByTestId(id("legal", "involuntary"))).toHaveFocus();
+    // Worked out, never written into the host's draft, so an untouched booking is not unsaved work.
+    expect(onAnswers).not.toHaveBeenCalled();
+  });
+
   it("leaves legal status blank when the record holds none", () => {
     // Older records can arrive without a status, which is what `legalNowTransportStatus` guards.
     const noStatus = { legalForm: undefined } as unknown as Pick<Movement, "legalStatus" | "legalForm">;
@@ -218,7 +246,7 @@ describe("the one transport booking form", () => {
     const onSubmit = vi.fn();
     render(<Harness record={INVOLUNTARY} onSubmit={onSubmit} />);
     answerTheCall();
-    fireEvent.click(screen.getByTestId(id("legal", "voluntary")));
+    chooseTransportLegal(id("legal", "voluntary"));
     fireEvent.click(screen.getByTestId(id("confirm")));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByTestId(id("left"))).toHaveTextContent("1 answer left: reason it differs");
@@ -321,7 +349,7 @@ describe("the one transport booking form", () => {
     expect(screen.getByTestId(id("cad"))).toHaveValue("");
     fireEvent.click(screen.getByTestId(id("escort", "nurse")));
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
-    fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
+    chooseTransportLegal(id("legal", "involuntary"));
     expect(screen.getByTestId(id("left"))).toHaveTextContent("Every required answer given. Check them, then save.");
     fireEvent.click(screen.getByTestId(id("confirm")));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ provider: "Ward escort", cadNumber: "" }));
@@ -334,7 +362,7 @@ describe("the one transport booking form", () => {
     fireEvent.change(screen.getByTestId(id("provider")), { target: { value: "Ambulance (St John)" } });
     fireEvent.click(screen.getByTestId(id("escort", "nurse")));
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
-    fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
+    chooseTransportLegal(id("legal", "involuntary"));
     expect(screen.getByTestId(id("cad"))).toHaveValue("");
     expect(screen.getByTestId(id("cad-to-follow"))).toHaveTextContent("CAD to follow");
     expect(screen.getByTestId(id("left"))).toHaveTextContent("Every required answer given. Check them, then save.");
@@ -348,7 +376,7 @@ describe("the one transport booking form", () => {
     fireEvent.change(screen.getByTestId(id("provider")), { target: { value: "Family or carer" } });
     fireEvent.click(screen.getByTestId(id("escort", "no")));
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "11:15" } });
-    fireEvent.click(screen.getByTestId(id("legal", "involuntary")));
+    chooseTransportLegal(id("legal", "involuntary"));
     fireEvent.change(screen.getByTestId(id("cad")), { target: { value: "TBC" } });
     fireEvent.click(screen.getByTestId(id("confirm")));
     expect(onSubmit).not.toHaveBeenCalled();

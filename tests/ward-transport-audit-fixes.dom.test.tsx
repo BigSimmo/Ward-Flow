@@ -30,6 +30,7 @@ import {
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /** Audit fixes, 13 Oct 2026 (transport group): the booking form, the officer's Collected, Handover. */
 
@@ -76,13 +77,12 @@ describe("Record booking (A4-7, A4-6, A4-2, A4-5)", () => {
       target: { value: "Ambulance (St John)" },
     });
     fireEvent.click(within(form).getByTestId("ward-patient-escort-no"));
-    // A4-7 (A34 form), Josh 31 Oct 2026: neither answer starts ticked; the form in force (Form 4C)
-    // shows as plain text under the question to check the call against.
-    expect(within(form).getByTestId("ward-patient-legal-involuntary")).not.toBeChecked();
-    expect(within(form).getByTestId("ward-patient-legal-voluntary")).not.toBeChecked();
-    expect(form).toHaveTextContent("Legal now: Involuntary inpatient, Form 4C.");
-    expect(form).not.toHaveTextContent("Filled in from Legal now");
-    fireEvent.click(within(form).getByTestId("ward-patient-legal-involuntary"));
+    // D-436 item 4 (FLOW-14, Josh 13 Dec 2026, replacing the 31 Oct no-prefill rule): the answer
+    // starts from Legal now, one line naming the form in force (Form 4C), with Change.
+    expect(within(form).getByTestId("ward-patient-legal-from-record")).toHaveTextContent(
+      "InvoluntaryFrom Legal now: Involuntary inpatient, Form 4C.Change",
+    );
+    expect(within(form).queryByTestId("ward-patient-legal-involuntary")).toBeNull();
     // Item 44 (30 Nov 2026 rulings): with no time typed, no day is asked.
 
     // W32 (Josh's card 3, 5 Nov 2026, replacing A4-6): with no ETA every answer is in and the blank
@@ -133,7 +133,7 @@ describe("Record booking (A4-7, A4-6, A4-2, A4-5)", () => {
     fireEvent.click(within(form).getByTestId("ward-patient-escort-no"));
     fireEvent.change(within(form).getByTestId("ward-patient-input-cad"), { target: { value: "CAD-SYN-8" } });
     fireEvent.click(within(within(form).getByTestId("ward-patient-eta-presets")).getByRole("button", { name: "+30m" }));
-    fireEvent.click(within(form).getByTestId("ward-patient-legal-voluntary"));
+    chooseTransportLegal("ward-patient-legal-voluntary", form);
     expect(form).toHaveTextContent(
       "Differs from Legal now (Involuntary inpatient, Form 4C). Fit to travel not recorded. Record why.",
     );

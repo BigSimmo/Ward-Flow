@@ -30,6 +30,7 @@ import { GENDER_PLACEMENT_REASONS } from "@/components/ward-management/ward-chan
 import type { Movement, TransportExceptionReason } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import type { TransportBookingAnswers } from "@/components/ward-management/ward-transport-checks";
+import { openTransportLegalChoice, chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /**
  * D-187 item 10 and D-189 item 9(e) (Josh, 13 Nov 2026): with no medical clearance recorded, booking
@@ -83,7 +84,7 @@ describe("the booking form asks for a reason when fit to travel is not recorded"
   function answerTheCall() {
     fireEvent.change(screen.getByTestId(id("provider")), { target: { value: "Ambulance (St John)" } });
     fireEvent.click(screen.getByTestId(id("escort", "no")));
-    fireEvent.click(screen.getByTestId(id("legal", "voluntary")));
+    chooseTransportLegal(id("legal", "voluntary"));
   }
 
   it("names the open check and asks for a reason, but saves without one and records none", () => {
@@ -224,6 +225,7 @@ describe("Mark ready to move asks for a reason on the patient page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Record transport booking" }));
     fireEvent.change(screen.getByLabelText("Who is collecting"), { target: { value: "Ambulance (St John)" } });
     fireEvent.change(screen.getByLabelText("CAD transport number"), { target: { value: "CAD-SYNTHETIC-42" } });
+    openTransportLegalChoice();
     fireEvent.click(screen.getByRole("radio", { name: "Involuntary" }));
     fireEvent.click(screen.getByRole("radio", { name: "Nurse" }));
   }

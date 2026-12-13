@@ -27,6 +27,7 @@ import {
 import { allEmergencyDepartments, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
 import { chooseEdChoice } from "./helpers/ed-raise-into-movement";
+import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /**
  * THE BOOKING CONTROL ON THE ED SCREEN, AND THE ONE THING IT MUST NEVER DO.
@@ -149,7 +150,7 @@ function fillPhoneLoggedFields(movementId: string, cadNumber: string, status: "v
   fireEvent.change(screen.getByTestId(`ward-ed-transport-cad-number-${movementId}`), {
     target: { value: cadNumber },
   });
-  fireEvent.click(screen.getByTestId(`ward-ed-transport-legal-status-${status}-${movementId}`));
+  chooseTransportLegal(`ward-ed-transport-legal-status-${status}-${movementId}`);
   fireEvent.change(screen.getByTestId(`ward-ed-transport-estimated-time-${movementId}`), {
     target: { value: "14:30" },
   });

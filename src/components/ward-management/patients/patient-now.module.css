@@ -928,12 +928,17 @@
   letter-spacing: 0.04em;
 }
 
+/* FLOW-15: values in the body font, as every other drawer; only the CAD number, an identifier,
+   keeps the mono face (as a UMRN does). */
 .transportFactValue {
-  font-family: var(--mono);
   font-size: var(--t-0);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+}
+
+.transportFactValue[data-identifier] {
+  font-family: var(--mono);
 }
 
 .transportEmptyState {

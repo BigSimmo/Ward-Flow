@@ -60,8 +60,13 @@ function tab(name: string) {
 function next(name: string) {
   fireEvent.click(screen.getAllByRole("button", { name }).at(-1)!);
 }
+/** D-436 item 8: the catchment the address gives is one confirmed line; Change opens its fields. */
+function changeCatchment() {
+  const line = screen.queryByTestId("ward-referral-catchment-line");
+  if (line) fireEvent.click(within(line).getByRole("button", { name: "Change" }));
+}
 function confirmCatchment() {
-  fireEvent.click(screen.getByRole("button", { name: "Change" }));
+  changeCatchment();
   fireEvent.change(screen.getByLabelText("Patient suburb"), { target: { value: "Perth" } });
   fireEvent.change(screen.getByLabelText("Community team"), { target: { value: "Inner City Clinic" } });
   fireEvent.change(screen.getByLabelText("Home region"), { target: { value: "Perth Metropolitan" } });
@@ -75,6 +80,10 @@ function answer(label: string, answer: string) {
 describe("approved four-tab referral drawer journey", () => {
   it("warns on an unconfirmed catchment and places the story in Referral, documents in Documentation", () => {
     setup();
+    // D-436 item 8 (V3-13): the address on the record gives the catchment, one confirmed line.
+    expect(screen.getByTestId("ward-referral-catchment-line")).toHaveTextContent("· confirmed");
+    // Change opens the fields and leaves the catchment unconfirmed, which is the case pinned here.
+    changeCatchment();
     // v6 (ReferralDrawer.webp): the footer always offers "Next"; it checks the patient step when pressed.
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
     tab("Wards");

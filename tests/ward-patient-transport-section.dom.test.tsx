@@ -34,6 +34,7 @@ import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/w
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 
 import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
+import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 function ControlledCommands({
   children,
@@ -83,7 +84,7 @@ function answerFitToTravelReason(form: HTMLElement) {
 
 /** Josh, 31 Oct 2026: the legal answer starts unticked. WF-004's Legal now is involuntary. */
 function answerLegalStatus(form: HTMLElement) {
-  fireEvent.click(within(form).getByTestId("ward-patient-legal-involuntary"));
+  chooseTransportLegal("ward-patient-legal-involuntary", form);
 }
 
 /** A34: the one booking form takes a clock time; the +30m quick time fills it. Returns the time it filled. */
@@ -272,16 +273,15 @@ describe("Patient Transport & Transfer Coordination section", () => {
     expect(within(form).getByTestId("ward-patient-select-provider")).toHaveValue("");
     expect(within(form).getByTestId("ward-patient-escort-nurse")).not.toBeChecked();
     expect(within(form).getByTestId("ward-patient-escort-no")).not.toBeChecked();
-    // Josh, 31 Oct 2026: neither legal answer starts ticked.
-    expect(within(form).getByTestId("ward-patient-legal-involuntary")).not.toBeChecked();
-    expect(within(form).getByTestId("ward-patient-legal-voluntary")).not.toBeChecked();
+    // D-436 item 4 (FLOW-14): the legal answer starts from Legal now, one line with Change.
+    expect(within(form).getByTestId("ward-patient-legal-from-record")).toHaveTextContent("From Legal now");
     fireEvent.change(within(form).getByTestId("ward-patient-input-cad"), { target: { value: "CAD-SYNTHETIC-7" } });
     pickEta(form);
     pressSave(form);
     // D-187 item 10 and D-189 item 9(e): no medical clearance is recorded, so the fit to travel reason
     // is asked, but it is not an answer left: the booking may save without one.
     expect(within(form).getByTestId("ward-patient-book-transport-left")).toHaveTextContent(
-      "3 answers left: provider, escort answer, legal status",
+      "2 answers left: provider, escort answer",
     );
     answerLegalStatus(form);
     answerFitToTravelReason(form);

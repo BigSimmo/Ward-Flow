@@ -20,7 +20,12 @@ function refused(before: WardFlowState, after: WardFlowState): boolean {
 /** A synthetic ward-sent referral accepted by the first adult ward that will take it. */
 function acceptedTransfer() {
   const seed = seedWardFlowState();
-  const source = seed.admissions.find((stay) => stay.unitId === ORIGIN && stay.state === "occupied" && stay.patientId);
+  // D-439: the sample holds involuntary stays, whose discharge waits on an order being revoked. These
+  // cases record a plain departure, so the source is a voluntary patient.
+  const voluntary = new Set(seed.patients.filter((p) => p.legalStatus !== "Involuntary inpatient").map((p) => p.id));
+  const source = seed.admissions.find(
+    (stay) => stay.unitId === ORIGIN && stay.state === "occupied" && stay.patientId && voluntary.has(stay.patientId),
+  );
   expect(source).toBeDefined();
   for (const unit of seed.units.filter((candidate) => candidate.id !== ORIGIN && candidate.cohort === "Adult")) {
     const received = send(seed, {

@@ -69,6 +69,8 @@ describe("New referral form rule (FORM-REF)", () => {
       </WardFlowProvider>,
     );
     chooseSampleReferralPerson();
+    // D-436 item 8: the address gives a confirmed catchment; Change leaves it unconfirmed to pin the warning.
+    fireEvent.click(within(screen.getByTestId("ward-referral-catchment-line")).getByRole("button", { name: "Change" }));
     // The catchment is not confirmed: the next step opens anyway.
     next("Next");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

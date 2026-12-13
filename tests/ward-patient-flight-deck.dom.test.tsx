@@ -9,6 +9,7 @@ import { STEP_BACK_REASONS } from "@/components/ward-management/ward-model";
 import { ToastProvider } from "@/components/wf";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
+import { openTransportLegalChoice } from "./helpers/transport-legal-choice";
 
 vi.mock("next/navigation", () => ({
   // D-39: an old raw-id link is redirected; the stand-in throws so a test can read where it went.
@@ -94,6 +95,7 @@ describe("unified Patient Now clinical flight deck", () => {
     fireEvent.change(screen.getByLabelText("Who is collecting"), { target: { value: "Ambulance (St John)" } });
     fireEvent.change(screen.getByLabelText("CAD transport number"), { target: { value: "CAD-SYNTHETIC-42" } });
     fireEvent.click(within(screen.getByRole("group", { name: "Quick times" })).getByRole("button", { name: "+30m" }));
+    openTransportLegalChoice();
     fireEvent.click(screen.getByRole("radio", { name: "Involuntary" }));
     fireEvent.click(screen.getByRole("radio", { name: "Nurse" }));
     // D-189 item 9(e): fit to travel is not recorded, so booking and handover ask for a reason.
