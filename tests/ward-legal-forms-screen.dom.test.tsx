@@ -217,7 +217,7 @@ describe("the Forms screen", () => {
     renderScreen();
     const panel = screen.getByRole("region", { name: "Legal forms and end times" });
     expect(
-      within(panel).getByText(new RegExp(`^${rows.length} of ${openMovements.length} recorded`, "u")),
+      within(panel).getByText(new RegExp(`^${rows.length} of ${openMovements.length} open`, "u")),
     ).toBeInTheDocument();
   });
 

@@ -135,7 +135,15 @@ describe("R5: a wait past 24 hours is neutral on the Delays board (D-194 item 3)
     for (const tile of tiles)
       expect(tile.querySelectorAll('[data-tone="danger"]'), tile.textContent ?? "").toHaveLength(0);
     // On the desk the past-24-hours tile is marked band 3; its colour is the stylesheet's (source guards).
-    if (!phone) expect(tiles.some((tile) => tile.querySelector('[data-band="3"]') !== null)).toBe(true);
+    // V3-38: the tile whose longest wait the hero banner already names does not repeat it, so the
+    // past-24-hours wait is marked on a tile, or it is the one the banner names.
+    if (!phone) {
+      const marked = tiles.some((tile) => tile.querySelector('[data-band="3"]') !== null);
+      const bannerNamesIt =
+        screen.getByTestId("delays-owner-yours").querySelector("[data-band]") === null &&
+        /^Longest on your move \d+ d /u.test(screen.getByTestId("hero-next-answer").textContent ?? "");
+      expect(marked || bannerNamesIt).toBe(true);
+    }
   });
 
   it("keeps the next-crossings 24 hour count and marks out of danger red", () => {

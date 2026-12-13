@@ -1,7 +1,7 @@
 "use client";
 
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
-import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import { StatusGlyph, durMinutes } from "@/components/wf";
 
@@ -69,11 +69,8 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
                       </span>
                     </span>
                   ) : start === undefined ? null : (
-                    <span
-                      className={`${styles.sub} ${styles.mono} ${styles.trunc} ${styles.sinceWrap}`}
-                      title={`since ${formatInstantWithDay(start, cellCtx.now)}`}
-                    >
-                      since {formatInstant(start)}
+                    <span className={`${styles.sub} ${styles.mono} ${styles.trunc} ${styles.sinceWrap}`}>
+                      since {formatInstantWithDay(start, cellCtx.now)}
                     </span>
                   )}
                 </span>

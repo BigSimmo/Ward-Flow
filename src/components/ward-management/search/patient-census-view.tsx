@@ -645,8 +645,13 @@ const CensusTableRow = memo(function CensusTableRow({
               </>
             )}
           </b>
-          {/* V3-57 (D-436): origin and region only; the status ("Awaiting answer") lives in Next step. */}
-          <span>{row.whereSub}</span>
+          {/* V3-57 (D-436): origin and region; a status Next step repeats ("Awaiting answer") is left out.
+              A movement keeps its bed hold line ("Bed pulled"), which Next step does not say. */}
+          <span>
+            {[row.whereSub, row.kind === "movement" && row.group !== "ask" ? row.toSub : ""]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
         </span>
       </td>
       <td>

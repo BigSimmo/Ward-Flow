@@ -33,6 +33,7 @@ import {
   typedTimePhrase,
 } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
+import { classifyLegalStatus } from "@/components/ward-management/ward-legal-status";
 import styles from "./delays-board.module.css";
 import redesign from "./waiting.module.css";
 
@@ -69,7 +70,7 @@ export function legalCell(
   const full = legalStatusFull(row.movement);
   const typed = row.movement.legalForm === undefined ? undefined : currentLegalDueAt(row.movement);
   // V1-48: a plain Voluntary (no form on file) reads as quiet grey text; only forms keep the outlined chip.
-  const plain = row.movement.legalForm === undefined && row.movement.legalStatus === "Voluntary";
+  const plain = row.movement.legalForm === undefined && classifyLegalStatus(row.movement.legalStatus) === "voluntary";
   if (typed === undefined) return legalTip(full, <>{short}</>, plain);
   const ends = `${isClockBreached(typed, now) ? "Ended" : "Ends"} ${typedClock(typed, now, dayZero)}`;
   const standing = typedTimeStanding(row.movement, now, thresholds);

@@ -423,7 +423,8 @@ const READERS: Record<ShellFigureId, ScreenReader> = {
       // number ("Open movements" then <strong>70</strong>) and CSS draws "70 open movements".
       // r10 (28 Nov 2026): the day band is no longer followed by a "Today’s traffic" section; the next
       // sibling is the "Transport right now" card. The hero figure is now "<b>N</b> <span>Open
-      // movements</span>", so the count is read between those two sections.
+      // movements</span>", so the count is read between those two sections. WORDS (13 Dec 2026): the
+      // label is "Open, any origin", distinct from the other open-movement counts.
       const headers = [
         ...markup.matchAll(
           /<section\b[^>]*\baria-label="The day"[^>]*>([\s\S]*?)<section\b[^>]*\baria-label="Transport right now"/gu,
@@ -431,7 +432,7 @@ const READERS: Record<ShellFigureId, ScreenReader> = {
       ];
       expect(headers, "Movements must render exactly one day panel header").toHaveLength(1);
       const counts = [
-        ...headers[0][1].matchAll(/<b\b[^>]*>(\d+)<\/b>(?:<!-- -->| )*<span\b[^>]*>Open movements<\/span>/gu),
+        ...headers[0][1].matchAll(/<b\b[^>]*>(\d+)<\/b>(?:<!-- -->| )*<span\b[^>]*>Open, any origin<\/span>/gu),
       ];
       expect(counts, "The day panel header must render exactly one own open-movement count").toHaveLength(1);
       return Number(counts[0][1]);
@@ -518,8 +519,8 @@ const READERS: Record<ShellFigureId, ScreenReader> = {
         oneNumber(
           markup,
           // r10 (28 Nov 2026): the "N of M alerts" status shows only while a filter narrows the list;
-          // the figure the drawer always prints is its header count, "<span>N</span> open".
-          /data-testid="ward-tasks-drawer-count"[^>]*><span\b[^>]*>(\d+)<\/span> open</gu,
+          // the figure the drawer always prints is its header count, "<span>N</span> open alerts".
+          /data-testid="ward-tasks-drawer-count"[^>]*><span\b[^>]*>(\d+)<\/span> open alerts</gu,
           "the Tasks drawer's total count",
         ),
       ),
@@ -570,10 +571,10 @@ describe("the shell facade agrees with the screens that own its figures", () => 
   it("the tasks noun matches the words the tasks drawer renders beside its count", () => {
     const state = seed();
     const markup = markupOf(state, READERS.tasks.component);
-    // r10 (28 Nov 2026): beside its count the drawer prints "<n> open" under the heading "Alerts"
+    // r10 (28 Nov 2026): beside its count the drawer prints "<n> open alerts" under the heading "Alerts"
     // (the coordinator's drawer reads as Alerts), so the noun is the heading's word.
     const match = markup.match(
-      /<h2\b[^>]*>([^<]+)<\/h2>[\s\S]*?data-testid="ward-tasks-drawer-count"[^>]*><span\b[^>]*>\d+<\/span> open</u,
+      /<h2\b[^>]*>([^<]+)<\/h2>[\s\S]*?data-testid="ward-tasks-drawer-count"[^>]*><span\b[^>]*>\d+<\/span> open alerts</u,
     );
     expect(match, "the Tasks drawer status markup did not match the expected shape at all").not.toBeNull();
     const renderedNoun = match![1].trim().toLowerCase();
