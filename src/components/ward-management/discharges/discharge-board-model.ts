@@ -284,7 +284,10 @@ export function recordName(record: DischargeRecord): string {
       : "Patient link unavailable";
 }
 export function recordedMoment(value: Instant | null, dayZero: Date): string {
-  return value !== null && Number.isFinite(value) ? formatSheetMoment(value, dayZero, { amPm: true }) : "Not recorded";
+  // A no-break space keeps "am" or "pm" on the same line as its time ("5:42 am", never "5:42" then "am").
+  return value !== null && Number.isFinite(value)
+    ? formatSheetMoment(value, dayZero, { amPm: true }).replace(/ (am|pm)$/u, "\u00a0$1")
+    : "Not recorded";
 }
 
 /**

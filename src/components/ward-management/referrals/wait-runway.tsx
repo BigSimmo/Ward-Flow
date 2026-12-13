@@ -43,8 +43,9 @@ function runwayPercent(minutes: number): number {
   return 100;
 }
 
+/** The tick's hours as a number; the " h" unit is drawn after it in the sans face, so it reads "1 h". */
 function hoursLabel(minutes: number): string {
-  return `${Math.round(minutes / 60)} h`;
+  return `${Math.round(minutes / 60)}`;
 }
 
 /** One marker or a group of markers that would overlap at this width. */
@@ -348,6 +349,7 @@ export function WaitRunway({
         {ticks.map((tick) => (
           <span key={tick.label} style={{ left: `${runwayPercent(tick.at)}%` }}>
             <b>{tick.label}</b>
+            {tick.at > 0 ? " h" : null}
             {tick.tier && !compact ? (
               <span className={styles.tickTier}> {tick.tier === "all" ? "all tiers" : `${tick.tier} due`}</span>
             ) : null}

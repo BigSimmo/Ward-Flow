@@ -189,9 +189,9 @@ export function ReferralCoordinatorTop({
                   data-testid="ward-referral-phone-axis"
                 >
                   <span>
-                    Due T1 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60} h</b> · T2{" "}
-                    <b>{OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60} h</b> · T3{" "}
-                    <b>{OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60} h</b>
+                    Due T1 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60}</b> h · T2{" "}
+                    <b>{OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60}</b> h · T3 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60}</b>{" "}
+                    h
                   </span>
                   <span className="sr-only">, waiting time against due times</span>
                   <ChevronRight size={16} aria-hidden="true" />
@@ -212,7 +212,8 @@ export function ReferralCoordinatorTop({
                     id: cell.label,
                     label: cell.label,
                     value: cell.value,
-                    sub: cell.label === "Locked" ? `of the ${beds.total} ready` : undefined,
+                    // The "of the N ready" line is a sans note, as the cells beside it read.
+                    note: cell.label === "Locked" ? `of the ${beds.total} ready` : undefined,
                   })),
                   ...(beds.preparing > 0
                     ? [
@@ -342,7 +343,8 @@ export function ReferralBedsBand({ beds }: { beds: BedsReadySummary }) {
           id: cell.label,
           label: cell.label,
           value: cell.value,
-          sub: cell.label === "Locked" ? `of the ${beds.total} ready` : undefined,
+          // The "of the N ready" line is a sans note, as the cells beside it read.
+          note: cell.label === "Locked" ? `of the ${beds.total} ready` : undefined,
         })),
         ...(beds.preparing > 0
           ? [
@@ -371,8 +373,8 @@ function ReferralDueLine({ open, onOpen }: { open: boolean; onOpen: () => void }
       data-testid="ward-referral-phone-axis"
     >
       <span>
-        Due T1 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60} h</b> · T2 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60} h</b> ·
-        T3 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60} h</b>
+        Due T1 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60}</b> h · T2 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60}</b> h ·
+        T3 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60}</b> h
       </span>
       <span className="sr-only">, waiting time against due times</span>
       <ChevronRight size={16} aria-hidden="true" />

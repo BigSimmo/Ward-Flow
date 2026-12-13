@@ -552,7 +552,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("delays-next"), {
         title: "Your move",
-        body: "How many are waiting on your move. Open longest wait opens the person who has waited longest.",
+        body: "How many are waiting on your move. Open next opens the person who has waited longest.",
       }),
       step(named("Waiting tools", "ul"), {
         title: "Waiting tools",

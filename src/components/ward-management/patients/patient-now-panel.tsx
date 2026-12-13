@@ -186,8 +186,9 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
     isLiveBedflow && liveMovement ? (
       <PatientWhyCard
         // UX review 24 Oct 2026: "Why they're here" was cut short beside the Opened chip at 1280px.
-        // V3-26: named for what it holds, the reason for referral.
-        title="Reason for referral"
+        // V3-26: named for what it holds, the reason for referral; one word, so it fits beside the
+        // Opened chip at 1280px.
+        title="Reason"
         chip={`Opened ${formatInstantWithDay(liveMovement.openedAt, now)}`}
         history={resolved.liveReferral?.history}
         fallback={record.reason}
