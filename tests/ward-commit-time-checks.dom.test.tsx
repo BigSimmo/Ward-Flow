@@ -22,6 +22,7 @@ import { WardBoard } from "@/components/ward-management/board/ward-board";
 import { bedIsOccupied, LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { selectDischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { unitAuthorisation } from "@/components/ward-management/ward-authorisation";
 import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
@@ -219,7 +220,11 @@ describe("a departure is checked when it is saved (M2)", () => {
 
   it("refuses a departure another desk recorded after the confirm opened", async () => {
     const seed = seedWardFlowState();
-    const unitId = seed.admissions.find((admission) => admission.state === "occupied")!.unitId;
+    // D-439: the sample holds involuntary stays, whose discharge waits on an order being revoked, so
+    // this case uses a ward whose sample stays are all voluntary.
+    const unitId = seed.admissions.find(
+      (admission) => admission.state === "occupied" && unitAuthorisation({ id: admission.unitId }) !== "on_register",
+    )!.unitId;
     const server = createDeskServer({ state: seed });
     await mount(server, <WardBoard unitId={unitId} />);
     const [stay] = occupiedStays();

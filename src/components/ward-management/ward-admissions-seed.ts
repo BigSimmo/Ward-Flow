@@ -1407,15 +1407,19 @@ function occupantCohort(unitId: string): GeneratedSeedPatientCohort {
 const UNDER_18_ON_ADULT_WARD = "PT-G-AD-SCGA-09";
 
 /**
- * D-439: an occupied stay with no discharge confirmed, on a ward whose hospital the register lists for
- * its service (read through `ward-authorisation.ts`, D-189 item 8(a)), may be involuntary. A stay with its discharge confirmed keeps a voluntary record, so a seeded
- * confirmed discharge is never waiting on an order to be revoked first.
-
+ * D-439: an occupied stay with no discharge confirmed, none due within a day and no discharge hold-up,
+ * on a ward whose hospital the register lists for its service (read through `ward-authorisation.ts`,
+ * D-189 item 8(a)), may be involuntary. A stay with its discharge confirmed, due today or overdue, or
+ * already held up on the way out (waiting on transport, accommodation and the like), keeps a voluntary
+ * record, so a seeded discharge is never waiting on an order to be revoked first.
  */
 function involuntaryFits(admission: Admission): boolean {
   return (
     admission.state === "occupied" &&
     admission.dischargeConfirmedAt === null &&
+    (admission.blockReason ?? null) === null &&
+    (admission.expectedDischargeAt === null ||
+      admission.expectedDischargeAt > WARD_ADMISSIONS_ANCHOR + MINUTES_PER_DAY) &&
     unitAuthorisation({ id: admission.unitId }) === "on_register"
   );
 }

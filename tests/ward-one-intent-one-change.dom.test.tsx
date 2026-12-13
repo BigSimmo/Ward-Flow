@@ -28,6 +28,7 @@ import { ToastProvider } from "@/components/wf/toast-provider";
 import { WardBoard } from "@/components/ward-management/board/ward-board";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { unitAuthorisation } from "@/components/ward-management/ward-authorisation";
 import { setDeskRole } from "@/components/ward-management/ward-role-gate";
 import { WardBedDossierDrawer } from "@/components/ward-management/ward/ward-bed-dossier-drawer";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
@@ -131,7 +132,11 @@ describe("one intent sends one command (M9, #1576)", () => {
 
   it("family 2, an undoable step: a double tap on the departure confirm sends one command, and Retry reuses its ID", async () => {
     const seed = seedWardFlowState();
-    const unitId = seed.admissions.find((admission) => admission.state === "occupied")!.unitId;
+    // D-439: the sample holds involuntary stays, whose discharge waits on an order being revoked, so
+    // this case uses a ward whose sample stays are all voluntary.
+    const unitId = seed.admissions.find(
+      (admission) => admission.state === "occupied" && unitAuthorisation({ id: admission.unitId }) !== "on_register",
+    )!.unitId;
     const server = createDeskServer({ state: seed });
     await mount(server, <WardBoard unitId={unitId} />);
     const tile = within(screen.getByTestId("ward-board-beds"))
