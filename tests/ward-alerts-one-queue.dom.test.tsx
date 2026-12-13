@@ -158,13 +158,15 @@ describe("the Alerts drawer redesign (pop-alerts, approved 31 Oct 2026)", () => 
     return screen.getByRole("complementary", { name: "Alerts" });
   }
 
-  it("gives every row action one style, and fills only Open Alerts (WORDS-23, D-436)", () => {
+  it("gives only the most urgent row a filled button, and outlines Open Alerts", () => {
     const drawer = renderDrawer();
     const actions = Array.from(drawer.querySelectorAll<HTMLElement>('[data-testid^="ward-task-action-"]'));
     expect(actions.length, "the seeded inbox has several alerts").toBeGreaterThan(2);
-    expect(new Set(actions.map((action) => action.className)).size).toBe(1);
+    const [first, ...rest] = actions;
+    for (const other of rest) expect(other.className).not.toBe(first!.className);
+    expect(new Set(rest.map((action) => action.className)).size).toBe(1);
     expect(within(drawer).getByTestId("ward-tasks-open-alerts").className).toBe(
-      buttonClass({ variant: "pri", size: "sm" }),
+      buttonClass({ variant: "sec", size: "sm" }),
     );
   });
 
