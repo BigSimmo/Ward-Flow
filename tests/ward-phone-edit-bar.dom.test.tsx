@@ -104,9 +104,9 @@ describe("Edit bottom bar", () => {
     const spots = within(within(bar).getByTestId("ward-phone-edit-bar-preview")).getAllByRole("button");
     expect(spots.map((spot) => spot.getAttribute("aria-label"))).toEqual([
       "Far left: Home",
-      "Left of +: Capacity",
+      "Left of +: Waiting",
       "Right of +: Alerts",
-      "Far right: Tools",
+      "Far right: Menu",
     ]);
     expect(spots[0]).toHaveAttribute("aria-pressed", "true");
     expect(within(bar).getByTestId("ward-phone-edit-bar-option-page:command")).toHaveAttribute("aria-pressed", "true");
@@ -115,15 +115,15 @@ describe("Edit bottom bar", () => {
   it("places a page in a spot, swaps a choice already in the bar, and keeps it on this device", async () => {
     const bar = await openEditBar();
     fireEvent.click(within(bar).getByTestId("ward-phone-edit-bar-spot-1"));
-    fireEvent.click(within(bar).getByTestId("ward-phone-edit-bar-option-page:delays"));
-    expect(dockNames().some((name) => name.includes("Waiting"))).toBe(true);
-    expect(dockNames().some((name) => name.includes("Capacity"))).toBe(false);
-    // Tools is already far right, so choosing it for the far left swaps the two.
+    fireEvent.click(within(bar).getByTestId("ward-phone-edit-bar-option-page:capacity"));
+    expect(dockNames().some((name) => name.includes("Capacity"))).toBe(true);
+    expect(dockNames().some((name) => name.includes("Waiting"))).toBe(false);
+    // Menu is already far right, so choosing it for the far left swaps the two.
     fireEvent.click(within(bar).getByTestId("ward-phone-edit-bar-spot-0"));
-    fireEvent.click(within(bar).getByTestId("ward-phone-edit-bar-option-tools"));
+    fireEvent.click(within(bar).getByTestId("ward-phone-edit-bar-option-menu"));
     expect(parseDockChoices(window.localStorage.getItem(DOCK_STORAGE_KEY)).coordinator).toEqual([
-      "tools",
-      "page:delays",
+      "menu",
+      "page:capacity",
       "queue",
       "page:command",
     ]);
@@ -133,6 +133,12 @@ describe("Edit bottom bar", () => {
 });
 
 describe("the bottom bar store", () => {
+  it("keeps a bar saved before the Menu slot existed (FLOW-23)", () => {
+    const saved = ["page:command", "page:capacity", "queue", "tools"];
+    expect(parseDockChoices(JSON.stringify({ coordinator: saved })).coordinator).toEqual(saved);
+    expect(parseDockChoices(JSON.stringify({ coordinator: ["menu", "alerts"] })).coordinator).toEqual(["menu", "alerts"]);
+  });
+
   it("keeps known desks and slot keys only", () => {
     expect(parseDockChoices("nope")).toEqual({});
     expect(

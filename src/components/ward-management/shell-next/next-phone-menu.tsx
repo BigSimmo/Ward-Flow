@@ -17,7 +17,7 @@ import {
   type MouseEvent,
   type RefObject,
 } from "react";
-import { Activity, BedSingle, Bell, House, Plus, Wrench } from "lucide-react";
+import { Activity, BedSingle, Bell, House, Menu as MenuIcon, Plus, Wrench } from "lucide-react";
 
 import { useMobileKeyboard } from "@/components/ward-management/shell/use-mobile-keyboard";
 import { useFitDockLabels } from "@/components/ward-management/shell/use-fit-dock-labels";
@@ -88,7 +88,8 @@ type DockSlot =
   | { readonly kind: "alerts" }
   | { readonly kind: "activity" }
   | { readonly kind: "bed-finder"; readonly label: string }
-  | { readonly kind: "tools" };
+  | { readonly kind: "tools" }
+  | { readonly kind: "menu" };
 
 const page = (id: string, label: string): DockPage => ({ kind: "page", id, label });
 
@@ -114,11 +115,10 @@ export type ResolvedDockSlot =
 const DOCK: Record<WardChromeRole, { readonly left: readonly DockPage[]; readonly right: readonly DockSlot[] }> = {
   // The bed coordinator's dock is the perfected one (Josh, 31 Oct 2026): unchanged.
   coordinator: {
-    // Josh, 8 Nov 2026: Home already lists the people to move (Flow, To decide), so the slot beside
-    // it shows the beds (Capacity). Tools, the coordinator's controls, replaces Activity, which
-    // Home's changes chip and the Menu's Activity row still open. Referrals stays in the Menu.
-    left: [page("command", "Home"), page("capacity", "Capacity")],
-    right: [{ kind: "queue" }, { kind: "tools" }],
+    // Josh, 13 Dec 2026 (FLOW-23, D-436): Home, Waiting, +, Alerts, Menu. Capacity and Tools now
+    // open from the Menu; a bar someone saved earlier (Capacity, Tools) stays as saved (D-256).
+    left: [page("command", "Home"), page("delays", "Waiting")],
+    right: [{ kind: "queue" }, { kind: "menu" }],
   },
   // shell-next (Josh, 31 Oct 2026: "decide what is the most useful, specific to the role"). Alerts
   // sits straight after the + on every desk that has one.
@@ -277,6 +277,7 @@ function dockOptions(
     if (slot.kind === "page") return slot.id === "command" ? House : (byId.get(slot.id)?.icon ?? House);
     if (slot.kind === "activity") return Activity;
     if (slot.kind === "tools") return Wrench;
+    if (slot.kind === "menu") return MenuIcon;
     if (slot.kind === "bed-finder") return BedSingle;
     return Bell;
   };
@@ -312,6 +313,7 @@ function dockOptions(
   for (const group of menu.more) for (const entry of group.entries) pageOption(entry, group.label);
   add({ kind: "activity" }, "Activity", "More");
   add({ kind: "tools" }, "Tools", "More");
+  add({ kind: "menu" }, "Menu", "More");
   if (bedFinder !== undefined) add({ kind: "bed-finder", label: bedFinder }, bedFinder, "More");
   // A standard slot is always a choice, so going back to it never depends on the lists above.
   for (const slot of standard) {
@@ -413,6 +415,7 @@ function PhoneDock({
   createLabel,
   onDrawer,
   onCapacity,
+  onMenu,
 }: {
   places: ResolvedDockSlot[];
   /** C2: the two slots right of the +, per role. */
@@ -432,6 +435,8 @@ function PhoneDock({
   onDrawer: (id: DrawerId, opener?: HTMLElement) => void;
   /** The coordinator's Capacity tab opens Capacity at a glance instead of the page. */
   onCapacity?: (opener: HTMLElement) => void;
+  /** The bar's Menu slot opens the Menu sheet; focus returns to that slot when it closes. */
+  onMenu: (opener: HTMLElement) => void;
 }) {
   const dockRef = useRef<HTMLElement>(null);
   useFitDockLabels(dockRef, `.${styles.dockLabel}`);
@@ -558,6 +563,20 @@ function PhoneDock({
             onClick={(event) => onDrawer("tools", event.currentTarget)}
           >
             <DockFace icon={Wrench} label="Tools" count={undefined} tail="" />
+          </button>
+        );
+      case "menu":
+        // Josh, 13 Dec 2026 (FLOW-23): the default bar ends in Menu, where Capacity and Tools now live.
+        return (
+          <button
+            key="menu"
+            type="button"
+            className={DOCK_ITEM}
+            aria-haspopup="dialog"
+            data-testid="ward-phone-dock-menu"
+            onClick={(event) => onMenu(event.currentTarget)}
+          >
+            <DockFace icon={MenuIcon} label="Menu" count={undefined} tail="" />
           </button>
         );
       case "bed-finder":
@@ -954,6 +973,11 @@ export function NextPhoneMenu({
           canCreate={createOptions.any}
           createLabel={phoneCreateLabel(createOptions)}
           onDrawer={drawer}
+          onMenu={(opener) => {
+            createOpenerRef.current = opener;
+            setOpen(true);
+            announceToWardShell("Menu opened.");
+          }}
           onCapacity={
             shellRole === "coordinator"
               ? (opener) => {
