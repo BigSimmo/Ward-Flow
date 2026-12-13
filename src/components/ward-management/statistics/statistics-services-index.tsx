@@ -496,12 +496,15 @@ function ServicesIndexView({
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">From, to</th>
+                        <th scope="col">
+                          <span className={styles.srOnly}>Referred from (rows), to accepting service (columns)</span>
+                          <span aria-hidden="true">Referred from ↓ to →</span>
+                        </th>
                         {HEALTH_SERVICES.map((service) => (
                           <th key={service} scope="col" title={service}>
                             <span>
                               <ServiceDot service={service} />
-                              <span aria-hidden="true">{service.replace(/ Metro$/u, "")}</span>
+                              <span aria-hidden="true">{service}</span>
                               <span className={styles.srOnly}>{service}</span>
                             </span>
                           </th>

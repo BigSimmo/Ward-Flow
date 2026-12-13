@@ -288,7 +288,7 @@ export function SeclusionFormsView({
                           onClick={() => setRoomFor(row.unit)}
                           aria-label={`Mark ${row.unit.name} seclusion room`}
                         >
-                          Mark
+                          Mark room
                         </Button>
                       );
                     const other = marked === "available" ? "out_of_service" : "available";

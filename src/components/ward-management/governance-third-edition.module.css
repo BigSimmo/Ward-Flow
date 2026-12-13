@@ -527,6 +527,12 @@ html .viewTable td:last-child {
   cursor: pointer;
 }
 
+/* V3-53: an outcome ("Record changed before the request was saved") wraps to two lines, never cut. */
+.eventRow .statusText {
+  min-width: 0;
+  white-space: normal;
+}
+
 .eventRow .quietText {
   font-size: var(--wf-fs-13);
   line-height: var(--wf-lh-13);

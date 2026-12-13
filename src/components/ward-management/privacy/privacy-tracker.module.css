@@ -211,3 +211,16 @@
     margin-left: auto;
   }
 }
+
+/* V3-49: a visible name for the Current state / Example pair. */
+.viewRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewLabel {
+  font: 500 var(--wf-fs-13) / 1 var(--wf-font);
+  color: var(--wf-hero-ink-2);
+  white-space: nowrap;
+}

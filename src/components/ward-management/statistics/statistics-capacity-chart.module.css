@@ -168,6 +168,8 @@
 .axisTicks span {
   position: absolute;
   top: 50%;
+  /* V4-1: an absolutely placed tick at the track's end has no room to its right, so it never wraps. */
+  white-space: nowrap;
   transform: translate(-50%, -50%);
 }
 

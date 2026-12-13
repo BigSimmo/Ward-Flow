@@ -1033,13 +1033,15 @@ function AgendaRow({
   // (D-24, D-194 item 3), so it reads bold with the neutral ring. A run-out pull keeps its red mark.
   const longWait = urgent && sectionId === "ed-waits";
   // Polish (Josh, 3 Nov 2026): a pulled bed's line names the ward holding it.
-  const detail = sectionId === "holds" && wardName ? wardName : item.detail;
+  const detail = sectionId === "holds" && wardName ? wardName : (item.shortDetail ?? item.detail);
   return (
     <li className={styles.agendaRow}>
       <div className={styles.row}>
         <div className={styles.rowText}>
           <span className={styles.name}>{name}</span>
-          <span className={styles.detail}>{detail}</span>
+          <span className={styles.detail} title={detail === item.detail ? undefined : item.detail}>
+            {detail}
+          </span>
           {openActions.length > 0 ? (
             <span className={styles.agreed}>
               <Check size={12} strokeWidth={2.5} aria-hidden="true" />

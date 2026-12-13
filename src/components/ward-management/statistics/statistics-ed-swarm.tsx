@@ -130,7 +130,7 @@ export function StatisticsEdSwarm({
 
   const compact = width < 560;
   const nameW = compact ? Math.min(labelWidth, 112) : labelWidth;
-  const countW = 40;
+  const countW = 56;
   const plotLeft = nameW + RADIUS + 4;
   const plotW = Math.max(120, width - plotLeft - countW - RADIUS);
   const toX = (minutes: number) => plotLeft + (Math.min(minutes, AXIS_MAX_MINUTES) / AXIS_MAX_MINUTES) * plotW;
@@ -177,6 +177,10 @@ export function StatisticsEdSwarm({
               </g>
             );
           })}
+          {/* V4-19: the right-hand count column has a header. */}
+          <text x={width} y={plotH + 16} className={styles.axis} textAnchor="end">
+            Waiting
+          </text>
           {laid.map(({ row, marks, scale, radius: crowded, top, mid, median: middle }, index) => (
             <g key={row.id}>
               {index > 0 ? <line x1={0} x2={width} y1={top} y2={top} className={styles.rowLine} /> : null}

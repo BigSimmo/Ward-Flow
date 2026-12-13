@@ -352,6 +352,8 @@ html .table td:last-child {
 }
 .r {
   text-align: right !important;
+  /* V4-2: a time such as "1 h 23 min" stays on one line; the table scrolls instead. */
+  white-space: nowrap;
 }
 .name {
   display: flex;
@@ -518,6 +520,10 @@ html .heat td {
 .cell[data-own] {
   box-shadow: inset 0 0 0 2px var(--wf-ink-2);
 }
+/* V4-16: an empty own-service cell is a faint tint, not an empty outline that reads as an error. */
+.cell[data-own][data-l="0"] {
+  background: color-mix(in oklab, var(--wf-ink-2) 12%, var(--wf-surface));
+}
 .heatKey {
   display: inline-flex;
   align-items: center;
@@ -534,6 +540,7 @@ html .heat td {
 }
 .heatKey .own {
   margin-left: 12px;
+  background: color-mix(in oklab, var(--wf-ink-2) 12%, var(--wf-surface));
   box-shadow: inset 0 0 0 2px var(--wf-ink-2);
 }
 

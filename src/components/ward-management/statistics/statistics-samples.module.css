@@ -70,11 +70,19 @@
   display: block;
   width: 100%;
   max-height: 90px;
-  color: var(--accent);
+  /* V4-5: the kit accent, which reads in dark as well as light. */
+  color: var(--wf-accent, var(--accent));
+}
+.scaleNote {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--t-1);
+  white-space: nowrap;
 }
 .axis {
   display: flex;
   justify-content: space-between;
+  white-space: nowrap;
   color: var(--muted);
   font-size: var(--t-1);
 }

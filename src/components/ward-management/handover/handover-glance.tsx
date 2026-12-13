@@ -89,25 +89,28 @@ export function HandoverShiftMenu({
   onChange: (shift: HandoverShiftId) => void;
 }) {
   return (
-    <Menu
-      label="Which handover"
-      align="end"
-      items={HANDOVER_SHIFTS.map((option) => ({
-        id: option.id,
-        label: `${formatInstantWithDay(handoverAt(option.id, now), now)} ${option.label}`,
-        checked: shift === option.id,
-        checkable: "radio" as const,
-        onSelect: () => onChange(option.id),
-      }))}
-      trigger={(props) => (
-        // Page tops (Josh, 9 Nov 2026): the hero's pill, as the Live pill sits on other pages.
-        <button {...props} type="button" className={styles.shiftPill} data-testid="ward-handover-shift">
-          <span className={styles.shiftClock}>{label.clock}</span>
-          <span>{label.words}</span>
-          <Icon icon={ChevronDown} size={14} />
-        </button>
-      )}
-    />
+    <span className={styles.shiftWrap}>
+      <span className={styles.shiftFor}>Handover for</span>
+      <Menu
+        label="Which handover"
+        align="end"
+        items={HANDOVER_SHIFTS.map((option) => ({
+          id: option.id,
+          label: `${formatInstantWithDay(handoverAt(option.id, now), now)} ${option.label}`,
+          checked: shift === option.id,
+          checkable: "radio" as const,
+          onSelect: () => onChange(option.id),
+        }))}
+        trigger={(props) => (
+          // Page tops (Josh, 9 Nov 2026): the hero's pill, as the Live pill sits on other pages.
+          <button {...props} type="button" className={styles.shiftPill} data-testid="ward-handover-shift">
+            <span className={styles.shiftClock}>{label.clock}</span>
+            <span>{label.words}</span>
+            <Icon icon={ChevronDown} size={14} />
+          </button>
+        )}
+      />
+    </span>
   );
 }
 
