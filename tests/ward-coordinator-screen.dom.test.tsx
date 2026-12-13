@@ -87,8 +87,8 @@ describe("CoordinatorScreen", () => {
     // C-03 (5 Dec 2026, D-375): Night view is removed; Today's review is the menu's one item.
     expect(screen.queryByRole("menuitem", { name: "Night view" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("menuitem")).toHaveLength(1);
-    expect(dueWindowLabel(60)).toBe("1h");
-    expect(dueWindowLabel(240)).toBe("4h");
+    expect(dueWindowLabel(60)).toBe("1 h");
+    expect(dueWindowLabel(240)).toBe("4 h");
   });
 
   // Simplification A5 (Josh, 19 Oct 2026): Handover is reached from the rail's countdown card, so
