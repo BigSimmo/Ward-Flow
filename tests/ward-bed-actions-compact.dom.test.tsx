@@ -38,4 +38,14 @@ describe("BedActions compact", () => {
     render(<BedActions band compact actions={actions} mainId={null} />);
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Record discharge", "More"]);
   });
+
+  it("with none marked, skips a disabled or link step and leads with the first enabled button step", () => {
+    const list: BedAction[] = [
+      { id: "ed", label: "Disabled step", onAction: vi.fn(), disabledReason: "Not now" },
+      { id: "blocker", label: "Link step", href: "/somewhere" },
+      { id: "leave", label: "Record discharge", onAction: vi.fn() },
+    ];
+    render(<BedActions band compact actions={list} mainId={null} />);
+    expect(screen.getAllByRole("button")[0].textContent).toBe("Record discharge");
+  });
 });

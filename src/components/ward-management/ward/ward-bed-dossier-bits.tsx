@@ -174,7 +174,8 @@ export function BedActions({
   const router = useOptionalRouter();
   // D-442: with no step marked for this stay, the first step on offer leads (plain, not filled).
   const found = actions.find((action) => action.id === mainId);
-  const main = found ?? (compact ? actions[0] : undefined);
+  const lead = compact ? (actions.find((action) => !action.href && !action.disabledReason) ?? actions[0]) : undefined;
+  const main = found ?? lead;
   const rest = actions.filter((action) => action !== main);
   // One bed record (batch 3, A): the plain step is "Record hold-up" whenever the stay has one, so the
   // row reads main step, hold-up, More; a step marked `out` ("Mark them back") also stays in the row.

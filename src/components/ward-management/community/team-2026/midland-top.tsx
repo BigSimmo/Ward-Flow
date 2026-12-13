@@ -142,7 +142,7 @@ export function MidlandTop({
   const counts: Partial<Record<CommunityTeamSection, number>> = {
     home: f.actNow,
     caseload: f.caseload,
-    hospital: f.inHospital,
+    hospital: live.inHospital,
     referrals: toAnswer,
     clinicians: f.clinicians,
   };
@@ -308,7 +308,7 @@ export function MidlandTop({
                   label: "on the caseload",
                   testId: "ward-community-hero-answer",
                 },
-                { id: "hospital", value: f.inHospital, label: "in hospital" },
+                { id: "hospital", value: live.inHospital, label: "in hospital" },
                 { id: "unallocated", value: f.unallocated, label: "no case manager", tone: "warning" },
               ]}
             />

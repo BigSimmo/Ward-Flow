@@ -176,7 +176,7 @@ export function TeamCaseload({
 }
 
 export function TeamHospital() {
-  const { INPATIENTS, IN_BED, DISCHARGED } = useMidlandDemo();
+  const { DISCHARGED } = useMidlandDemo();
   const live = useMidlandLiveFigures();
   return (
     <>
@@ -186,7 +186,7 @@ export function TeamHospital() {
           title="In hospital now"
           aside={
             <span className={t.meta}>
-              {DEMO_FIGURES.inHospital} clients · {live.datesPassed} discharge dates passed
+              {live.inHospital} clients · {live.datesPassed} discharge dates passed
             </span>
           }
         />
@@ -194,74 +194,45 @@ export function TeamHospital() {
           <table className={`${wt.table} ${t.table}`}>
             <thead>
               <tr>
-                <th scope="col">Client</th>
+                <th scope="col">Admission</th>
                 <th scope="col">Ward</th>
-                <th scope="col">Case manager</th>
-                <th scope="col">Legal</th>
                 <th scope="col" className={t.n}>
                   In bed
                 </th>
                 <th scope="col">Expected out</th>
-                <th scope="col">Team contact</th>
-                <th scope="col">Follow-up</th>
               </tr>
             </thead>
             <tbody>
-              {INPATIENTS.map((c) => {
-                const b = IN_BED[c.n]!;
-                return (
-                  <tr key={c.u}>
-                    <td>
-                      <Person name={c.n} umrn={c.u} sub={c.a} />
-                    </td>
-                    <td>{c.where}</td>
-                    <td>
-                      <CaseManagerCell client={c} />
-                    </td>
-                    <td>{c.legal}</td>
-                    <td className={t.n}>{b.bed}d</td>
-                    <td>
-                      {b.passed ? (
-                        <span className={t.strong}>
-                          <StatusGlyph tone="warning" size={12} />
-                          {b.out}
-                        </span>
-                      ) : b.out === "Not set" ? (
-                        <span className={t.muted}>Not set</span>
-                      ) : (
-                        <>
-                          <span>{b.out}</span>
-                          <span className={t.sub}>{b.outIn}</span>
-                        </>
-                      )}
-                    </td>
-                    <td>
-                      {b.none ? (
-                        <span className={t.strong}>
-                          <StatusGlyph tone="warning" size={12} />
-                          No team contact
-                        </span>
-                      ) : (
-                        b.contact
-                      )}
-                    </td>
-                    <td>
-                      {b.fu ? (
-                        <>
-                          <Tag tone="success">Booked</Tag>
-                          <span className={t.sub}>{b.fu}</span>
-                        </>
-                      ) : b.out === "Not set" ? (
-                        <span className={t.muted}>Not needed yet</span>
-                      ) : (
-                        <Button size="sm">
-                          Book<SrOnly> follow-up for {c.n}</SrOnly>
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
+              {live.rows.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className={t.muted}>
+                    Nobody referred to this team is in a bed
+                  </td>
+                </tr>
+              ) : null}
+              {live.rows.map((r) => (
+                <tr key={r.id}>
+                  <th scope="row">{r.id}</th>
+                  <td>{r.ward}</td>
+                  <td className={t.n}>{r.bedDays === null ? "" : `${r.bedDays}d`}</td>
+                  <td>
+                    {r.out === null ? (
+                      <span className={t.muted}>Not set</span>
+                    ) : r.passed ? (
+                      <span className={t.strong}>
+                        <StatusGlyph tone="warning" size={12} />
+                        {r.out}
+                        <span className={t.sub}>{r.outIn}</span>
+                      </span>
+                    ) : (
+                      <>
+                        <span>{r.out}</span>
+                        <span className={t.sub}>{r.outIn}</span>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

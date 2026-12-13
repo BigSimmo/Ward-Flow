@@ -357,26 +357,23 @@ function CaseloadSection() {
 }
 
 function HospitalSection({ note, onRecord }: { note: (t: string) => void; onRecord: () => void }) {
-  const { INPATIENTS, IN_BED, DISCHARGED } = useMidlandDemo();
+  const { DISCHARGED } = useMidlandDemo();
   const live = useMidlandLiveFigures();
   return (
     <>
       <Card title="In hospital now" aside={<span className={p.small}>{live.datesPassed} dates passed</span>}>
         <ul className={p.rows}>
-          {INPATIENTS.map((c) => {
-            const b = IN_BED[c.n]!;
-            return (
-              <PhoneListRow
-                key={c.u}
-                as="li"
-                leading={<StatusGlyph tone={b.passed || b.none ? "warning" : "neutral"} size={12} />}
-                name={<Name n={c.n} u={c.u} />}
-                meta={`${c.where} · ${c.cm ? staffName(c.cm) : "No case manager"} · ${b.none ? "No team contact" : b.contact}`}
-                value={`${b.bed}d`}
-                time={b.out === "Not set" ? "Out not set" : b.out.startsWith("Passed") ? b.out : `Out ${b.out}`}
-              />
-            );
-          })}
+          {live.rows.map((r) => (
+            <PhoneListRow
+              key={r.id}
+              as="li"
+              leading={<StatusGlyph tone={r.passed ? "warning" : "neutral"} size={12} />}
+              name={r.id}
+              meta={r.ward}
+              value={r.bedDays === null ? "" : `${r.bedDays}d`}
+              time={r.out === null ? "Out not set" : r.passed ? `Passed ${r.out}` : `Out ${r.out}`}
+            />
+          ))}
         </ul>
       </Card>
       <Card title="Back home: 7-day follow-up">
