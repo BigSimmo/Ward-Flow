@@ -4578,7 +4578,7 @@
         {
           "path": "src/components/ward-management/capacity/capacity-screen.tsx",
           "line": 257,
-          "sha256": "4359c978a33fb54cb4f238007fc71456d527ed3d1b2f8aab05bf17a478cf5440"
+          "sha256": "0ed176b4ec95a83a0fe3115cae597cb833698b8177702398fcc9aa6a5bc1bb64"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",

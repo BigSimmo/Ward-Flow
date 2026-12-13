@@ -293,7 +293,6 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
         onHighlight={setHighlight}
         // Desktop: the highlights sit at the right of the page tabs (page tops, 9 Nov 2026).
         highlightsInCard
-        findBed={!executive}
         // Every service starts open on a tablet or desktop; a phone folds all but the first two.
         foldLater={isPhone}
       />
@@ -345,7 +344,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
             onChange={chooseTab}
           />
           {/* Audit three #17 (Josh, 28 Nov 2026): Has ready and Count old sit in the Bed map's head,
-              beside Find a bed, where they light wards; they are not on the tab row. */}
+              where they light wards; they are not on the tab row. */}
         </FolderTabs>
         {/* C9 mock-up (5 Dec 2026): a site bed manager's Home opens on what needs it and who has waited longest.
             Below the tab row, not above it: the row rises into the hero's foot and would cover the cards. */}
