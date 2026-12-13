@@ -308,6 +308,8 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   await page.getByTestId(`ward-ed-transport-provider-${movementId}`).selectOption("Patient transport service");
   await page.getByTestId(`ward-ed-transport-escort-no-${movementId}`).click();
   await page.getByTestId(`ward-ed-transport-cad-number-${movementId}`).fill(cadNumber);
+  // D-436 item 4: a legal answer taken from Legal now is folded behind Change.
+  if ((await page.locator("[data-legal-change]").count()) > 0) await page.locator("[data-legal-change]").click();
   await page.getByTestId(`ward-ed-transport-legal-status-voluntary-${movementId}`).click();
   await page.getByTestId(`ward-ed-transport-estimated-time-${movementId}`).fill("14:30");
   // Item 44 (30 Nov 2026 rulings): the day is asked only once the typed time has passed today.

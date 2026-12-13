@@ -12,6 +12,7 @@ import {
 import type { TransportBookingAnswers } from "@/components/ward-management/ward-transport-checks";
 import type { Movement, TransportExceptionReason } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /*
  * F-106 (Audit 14 A14-P2): on the Transport panel, choosing Ambulance, +30m, No escort and
@@ -86,7 +87,7 @@ describe("F-106: the Transport panel's controls keep their places as answers are
 
     fireEvent.click(screen.getByTestId("t-transport-escort-no"));
     expect(layout()).toEqual(before);
-    fireEvent.click(screen.getByTestId("t-transport-legal-involuntary"));
+    chooseTransportLegal("t-transport-legal-involuntary");
     expect(layout()).toEqual(before);
 
     // The same controls, never re-created, so nothing under the pointer is swapped.

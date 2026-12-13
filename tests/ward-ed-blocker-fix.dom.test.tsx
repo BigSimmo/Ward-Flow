@@ -15,6 +15,7 @@ import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { EdUnavailableNote } from "@/components/ward-management/ed/ed-screen-row-menu";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /**
  * Usability review, Josh approved 24 Oct 2026 ("blocker named, with the fix beside it"): a greyed
@@ -241,12 +242,12 @@ describe("the blocker opens in place when the greyed action is tapped", () => {
     );
     const dialog = screen.getByTestId("ward-ed-book-transport-WF-011");
     const left = within(dialog).getByTestId("ward-ed-book-transport-left-WF-011");
-    // Josh, 31 Oct 2026: the form starts with nothing chosen, so the legal status is among the
+    // D-436 item 4 (FLOW-14): the legal answer starts from Legal now, so it is not among the
     // answers left. CAD to follow (Josh, 27 Oct 2026): the CAD number is not. Form rule (W32, 5 Nov
     // 2026): a blank estimated time warns, so neither it nor its day is asked until a time is typed.
     // D-187 item 10 and D-189 item 9(e): no medical clearance is recorded, so the form asks for a fit
     // to travel reason, but it is not an answer left: the booking may save without one.
-    expect(left.textContent).toContain("3 answers left: provider, escort answer, legal status");
+    expect(left.textContent).toContain("2 answers left: provider, escort answer");
     expect(left.getAttribute("role")).toBe("status");
     // The confirm keeps its full sentence for screen readers.
     const confirm = within(dialog).getByTestId("ward-ed-book-transport-confirm-WF-011");
@@ -257,7 +258,7 @@ describe("the blocker opens in place when the greyed action is tapped", () => {
     expect(document.activeElement).toBe(provider);
     fireEvent.change(provider, { target: { value: provider.options[1].value } });
     fireEvent.click(within(dialog).getByTestId("ward-ed-transport-escort-nurse-WF-011"));
-    fireEvent.click(within(dialog).getByTestId("ward-ed-transport-legal-status-involuntary-WF-011"));
+    chooseTransportLegal("ward-ed-transport-legal-status-involuntary-WF-011", dialog);
     fireEvent.change(within(dialog).getByTestId("ward-ed-transport-legal-reason-WF-011"), {
       target: { value: "treating_team_confirmed" },
     });

@@ -93,6 +93,12 @@
   min-width: 0;
 }
 
+/* D-436 item 4: the legal answer taken from Legal now, said once before its source and Change. */
+.answered {
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
 .timeRow {
   display: flex;
   flex-wrap: wrap;

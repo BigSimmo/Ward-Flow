@@ -337,9 +337,12 @@ test("Inpatient transfer: a stay on one ward is referred, accepted and held at a
   await booking.getByTestId("ward-patient-eta-presets").getByRole("button", { name: "+30m", exact: true }).click();
   await booking.getByTestId("ward-patient-select-provider").selectOption("Patient transport service");
   await booking.getByTestId("ward-patient-escort-no").check();
-  // Josh, 31 Oct 2026: neither legal answer starts ticked. A status that differs from Legal now asks
-  // why, and so does fit to travel not recorded (D-187 item 10): no medical clearance is recorded on
-  // this journey, so the reason is asked every time.
+  // D-436 item 4 (FLOW-14): a legal answer taken from Legal now is one line with Change, which opens
+  // the two choices. A status that differs from Legal now asks why, and so does fit to travel not
+  // recorded (D-187 item 10): no medical clearance is recorded on this journey, so the reason is
+  // asked every time.
+  const legalChange = booking.locator("[data-legal-change]");
+  if ((await legalChange.count()) > 0) await legalChange.click();
   await booking.getByTestId("ward-patient-legal-involuntary").check();
   const legalReason = booking.getByTestId("ward-patient-legal-reason");
   await expect(legalReason).toBeVisible();

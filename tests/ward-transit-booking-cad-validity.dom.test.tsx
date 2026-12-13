@@ -6,6 +6,7 @@ import { PatientNowScreen } from "@/components/ward-management/patients/patient-
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { GENDER_PLACEMENT_REASONS } from "@/components/ward-management/ward-change-reasons";
 import { ToastProvider } from "@/components/wf";
+import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /**
  * Visual desk check of #550 (21 Oct 2026): on the patient transit form, Save with "TBC" in the CAD
@@ -53,7 +54,7 @@ function openBookingForm() {
     target: { value: "Ambulance (St John)" },
   });
   fireEvent.click(within(screen.getByRole("group", { name: "Quick times" })).getByRole("button", { name: "+30m" }));
-  fireEvent.click(screen.getByTestId("ward-transit-transport-legal-involuntary-WF-012"));
+  chooseTransportLegal("ward-transit-transport-legal-involuntary-WF-012");
   fireEvent.click(screen.getByTestId("ward-transit-transport-escort-nurse-WF-012"));
   // D-189 item 9(e): fit to travel is not recorded on this journey, so the booking asks for a reason.
   fireEvent.change(screen.getByTestId("ward-transit-transport-legal-reason-WF-012"), {
