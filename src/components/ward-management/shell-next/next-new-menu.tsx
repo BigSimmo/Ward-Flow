@@ -8,15 +8,7 @@
  * gets the kit Sheet from the bottom with the same two rows. Loaded on first use, so a phone's first
  * load does not carry it (`next-bar-controls.tsx`).
  */
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type RefObject,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { Icon, OverlayPortal, Sheet } from "@/components/wf";
 import { swallowClickAfterPress } from "@/components/wf/sheet";

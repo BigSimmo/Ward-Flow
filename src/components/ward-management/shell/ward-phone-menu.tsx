@@ -203,8 +203,7 @@ function phoneMenuModel(
   const main = menu.main.filter((item) => !shown.has(item.id));
   const groups = foldLoneWhere(
     [
-      // V5-31 (D-436): "Your desk", not the role again (the name card above already says it).
-      { label: "Your desk", entries: main },
+      { label: roleLabel, entries: main },
       ...menu.more.map((group) => ({
         ...group,
         entries: group.entries.filter((entry) => !shown.has(entry.id) && !findHolds(role, entry.id)),

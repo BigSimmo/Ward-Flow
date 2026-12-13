@@ -136,7 +136,10 @@ describe("the bottom bar store", () => {
   it("keeps a bar saved before the Menu slot existed (FLOW-23)", () => {
     const saved = ["page:command", "page:capacity", "queue", "tools"];
     expect(parseDockChoices(JSON.stringify({ coordinator: saved })).coordinator).toEqual(saved);
-    expect(parseDockChoices(JSON.stringify({ coordinator: ["menu", "alerts"] })).coordinator).toEqual(["menu", "alerts"]);
+    expect(parseDockChoices(JSON.stringify({ coordinator: ["menu", "alerts"] })).coordinator).toEqual([
+      "menu",
+      "alerts",
+    ]);
   });
 
   it("keeps known desks and slot keys only", () => {
