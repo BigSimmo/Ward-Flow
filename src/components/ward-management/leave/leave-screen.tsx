@@ -52,6 +52,11 @@ const STATUS_TONE: Record<LeaveStatus, WfTone> = {
   on_leave: "neutral",
 };
 
+/** V2-40: due back within the hour reads amber; past due is already red (overdue). */
+const DUE_SOON_MINUTES = 60;
+const statusTone = (row: { status: LeaveStatus; expectedReturn: Instant }, now: Instant): WfTone =>
+  row.status === "due_today" && row.expectedReturn - now <= DUE_SOON_MINUTES ? "warning" : STATUS_TONE[row.status];
+
 /** The clock face in mono, the day words ("yesterday") in the text face. */
 function LeaveTime({ instant, now }: { instant: Instant; now: Instant }) {
   const text = formatInstantWithDay(instant, now);
@@ -358,7 +363,7 @@ export function LeaveScreen() {
                         </td>
                         <td className={styles.statusCell}>
                           <span className={styles.status}>
-                            <StatusGlyph tone={STATUS_TONE[row.status]} size={9} />
+                            <StatusGlyph tone={statusTone(row, now)} size={9} />
                             {LEAVE_STATUS_LABEL[row.status]}
                           </span>
                           {row.openWarning ? (

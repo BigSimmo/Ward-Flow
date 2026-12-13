@@ -147,8 +147,8 @@ export function FormRow({
         {progression ? (
           <>
             {/* Icon rules (3 Nov 2026): the words already say the state, so no mark beside them. */}
-            <span className={styles.leftLine}>
-              <span className={styles.sub}>{formProgressionShort(progression)}</span>
+            <span className={styles.leftLine} data-wrap="true">
+              <span className={cx(styles.sub, styles.subWrap)}>{formProgressionShort(progression)}</span>
             </span>
           </>
         ) : hasDue ? (

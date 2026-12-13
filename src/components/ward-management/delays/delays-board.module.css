@@ -760,6 +760,17 @@ button.stat:hover .statV {
     color: var(--wf-ink-2);
     white-space: normal;
   }
+
+  /* V1-47: on an in-transit row the ED clock reads as one line, "8 h 03 min in ED"; the referral clock
+     takes the line under it. A narrow column still wraps it. */
+  .tbl .cWait .wt > .lg[data-inline="true"] {
+    display: inline;
+    flex-basis: auto;
+  }
+
+  .tbl .cWait .wt > .lg[data-inline="true"] + .lg {
+    flex-basis: 100%;
+  }
 }
 
 .tbl th {
@@ -783,6 +794,10 @@ button.stat:hover .statV {
   text-decoration: none;
 }
 
+.tbl th:first-child {
+  padding-inline: 6px;
+}
+
 .tbl td {
   height: 46px;
   padding: 0 10px;
@@ -804,6 +819,11 @@ button.stat:hover .statV {
   overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* V5-43: "Waiting on you" is the standing default, so it is muted and the reasons that need a look stand out. */
+.tbl .cWard[data-cause="awaiting_coordinator"] .ell {
+  color: var(--wf-ink-3);
 }
 
 .tbl .cUpd {
@@ -2915,6 +2935,15 @@ button.gLaneL:hover {
 }
 
 /* P197: the chip is a button so a keyboard or a tap can open its tip; it keeps the chip's look. */
+/* V1-48: a plain Voluntary is grey text, not a chip as loud as a form. */
+.legalChip[data-plain="true"] {
+  height: auto;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--wf-ink-3);
+}
+
 button.legalChip {
   font-family: inherit;
   line-height: inherit;

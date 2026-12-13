@@ -513,6 +513,20 @@ button.taskLabel[aria-pressed="true"] {
   line-height: var(--wf-lh-12);
 }
 
+/* V2-42: the Ends column wraps to two lines instead of ending in "…" ("On this form at the examinati..."). */
+.leftLine[data-wrap="true"] {
+  white-space: normal;
+}
+
+.row .subWrap {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
 .formCell {
   display: flex;
   align-items: center;

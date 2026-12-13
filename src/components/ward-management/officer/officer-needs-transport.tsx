@@ -66,7 +66,7 @@ function sendingWardOf(movement: Movement, records: BookingRecords, referral: Re
 }
 
 /** Josh, 5 Dec 2026: a lapsed pull still books once a person confirms the bed is still held. */
-const HOLD_LAPSED_ROW_NOTE = "Pull time limit passed. You confirm the bed is still held when you record.";
+const HOLD_LAPSED_ROW_NOTE = "Pull time passed, confirm bed held";
 
 /**
  * The place this desk books `movement` as, or `undefined` when the journey is not this desk's to book.

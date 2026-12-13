@@ -975,7 +975,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             testId="ward-legal-act"
             action={
               firstActNow
-                ? { label: "Open", testId: "ward-legal-act-open", onClick: () => select(firstActNow) }
+                ? { label: "Open next", testId: "ward-legal-act-open", onClick: () => select(firstActNow) }
                 : undefined
             }
           />
@@ -1042,8 +1042,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
           </>
         ) : (
           <>
-            <SrOnly>Legal forms, </SrOnly>
-            Form end times
+            Legal forms <span className={pageTopStyles.soft}>right now</span>
           </>
         )
       }
@@ -1137,11 +1136,11 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             {pageTop}
             {viewTabs}
             {shownView === "seclusion" ? seclusionView : null}
-            <Card className={styles.listCard} aria-label="Everyone on a form" hidden={shownView === "seclusion"}>
+            <Card className={styles.listCard} aria-label="On a form" hidden={shownView === "seclusion"}>
               {/* One phone rule with Movements and Leave: Print and Export stay, icon-only, named. */}
               {shownView === "history" ? null : (
                 <CardHead
-                  title="Everyone on a form"
+                  title="On a form"
                   level={2}
                   action={
                     <>
@@ -1221,9 +1220,9 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             {shownView === "seclusion" ? seclusionView : breakdownNote}
 
             <div className={styles.work} hidden={shownView === "seclusion"}>
-              <Card className={styles.listCard} aria-label="Everyone on a form">
+              <Card className={styles.listCard} aria-label="On a form">
                 <CardHead
-                  title={shownView === "history" ? "Closed moves with a form" : "Everyone on a form"}
+                  title={shownView === "history" ? "Closed moves with a form" : "On a form"}
                   level={2}
                   // The note sits under the title and wraps, so the list's tools keep the right edge.
                   meta={

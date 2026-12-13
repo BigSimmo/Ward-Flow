@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { WARD_HOME_HREF } from "@/components/ward-management/ward-nav";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 
 import { workingDayOf } from "@/components/ward-management/ward-clock";
 import {
   acceptedNotPulled,
+  acceptedNotPulledLead,
   acceptedNotPulledNote,
   acceptedReferralsAwaitingPull,
 } from "@/components/ward-management/ward-accepted-awaiting-pull";
@@ -777,13 +780,22 @@ export function MovementsScreen() {
   ).length;
   const worklistOpenCount = worklistMovements.filter(isOpen).length + acceptedNotPulledCount;
   const worklistHeadMeta =
-    boardTab === "resolved"
-      ? `${worklistClosedToday.length} resolved today`
-      : stageFilter !== null
-        ? `${stageMovements.length} open at this stage`
-        : acceptedNotPulledCount > 0
-          ? acceptedNotPulledNote(acceptedNotPulledCount)
-          : undefined;
+    boardTab === "resolved" ? (
+      `${worklistClosedToday.length} resolved today`
+    ) : stageFilter !== null ? (
+      `${stageMovements.length} open at this stage`
+    ) : acceptedNotPulledCount > 0 ? (
+      canOpenHref(WARD_HOME_HREF) ? (
+        <>
+          {acceptedNotPulledLead(acceptedNotPulledCount)}{" "}
+          <Link href={WARD_HOME_HREF} className={styles.clearSearch}>
+            Pull the bed from Home
+          </Link>
+        </>
+      ) : (
+        acceptedNotPulledNote(acceptedNotPulledCount)
+      )
+    ) : undefined;
   const renderRow = (movement: Movement) => (
     <StageRow
       key={movement.id}

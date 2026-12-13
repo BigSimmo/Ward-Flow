@@ -78,12 +78,12 @@ describe("Needs transport names the paperwork gap in the one rule's words", () =
     expect(button()).toBeEnabled();
     view.rerender(card(NOW_ANCHOR + 1, movement));
     expect(button()).not.toHaveAttribute("aria-disabled");
-    expect(button()).toHaveAccessibleDescription(/Pull time limit passed. You confirm the bed is still held/);
+    expect(button()).toHaveAccessibleDescription(/Pull time passed, confirm bed held/);
     fireEvent.click(button());
     expect(onLog).toHaveBeenCalledWith(movement.id);
     // A current pull carries no such note.
     view.rerender(card(NOW_ANCHOR + 1, { ...movement, pullExpiresAt: NOW_ANCHOR + 61 }));
-    expect(button()).not.toHaveAccessibleDescription(/Pull time limit passed/);
+    expect(button()).not.toHaveAccessibleDescription(/Pull time passed/);
   });
 
   it("shows the transport order label, never a form number", () => {

@@ -629,8 +629,12 @@ export function DelaysBoardGraphs(props: Props) {
       <div className={`${styles.legend} ${styles.gLegend}`}>
         {legend}
         {edTarget === undefined ? null : (
-          <span className={`${styles.lg} ${polish.lgNote}`} data-testid="waiting-bands-fixed">
-            {`Bands are fixed. Your ED target is ${targetHoursText(edTarget)} (Settings)`}
+          <span
+            className={`${styles.lg} ${polish.lgNote}`}
+            data-testid="waiting-bands-fixed"
+            title="Bands are fixed. The ED target is set in Settings."
+          >
+            {`Bands fixed · ED target ${targetHoursText(edTarget)}`}
           </span>
         )}
       </div>

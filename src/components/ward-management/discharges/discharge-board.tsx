@@ -1495,7 +1495,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                         );
                                       }}
                                     >
-                                      {releaseActionLabel(release, canChangeDate)}
+                                      {releaseActionLabel(release, canChangeDate, true)}
                                     </Button>
                                   )}
                                 </td>

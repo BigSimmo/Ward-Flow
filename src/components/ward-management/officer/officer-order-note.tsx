@@ -7,15 +7,10 @@ import styles from "./officer.module.css";
 
 /**
  * Audit 24-1 decision 5 (Josh, 25 Oct 2026): the job list keeps its "Next action" order, since it
- * lists transport jobs, not the ED queue, and says so while that sort is chosen.
+ * lists transport jobs, not the ED queue, and says so. V5-37: it says so as the sort's tooltip, not
+ * as a grey sentence under the toolbar that restates the control.
  */
-export function OfficerOrderNote({ shown }: { shown: boolean }) {
-  return shown ? (
-    <p className={styles.panelNote} data-testid="ward-officer-order-note">
-      Late or delayed jobs first, then forms to upload, then furthest along.
-    </p>
-  ) : null;
-}
+export const NEXT_ACTION_ORDER_TIP = "Late or delayed jobs first, then forms to upload, then furthest along.";
 
 /**
  * Feature 25 (Josh, 9 Nov 2026): the Delayed filter hides jobs, so the list says so and clears in

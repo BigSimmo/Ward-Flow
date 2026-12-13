@@ -307,7 +307,7 @@
   /* Simplification mock-up (26 Nov 2026): tier, patient, route, held up by, legal, waited, the next step
      (its own narrow column), then the open chevron. The head row shares this template. */
   grid-template-columns:
-    2.5rem minmax(10.5rem, 1.15fr) minmax(6.5rem, 1fr) minmax(10rem, 2fr) 8rem 5rem
+    2.5rem minmax(10.5rem, 1.15fr) minmax(8rem, 1.7fr) minmax(10rem, 1.6fr) 8rem 5rem
     6rem 2rem;
   align-items: center;
   column-gap: var(--wf-s-3);
