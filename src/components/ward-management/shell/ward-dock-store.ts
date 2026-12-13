@@ -9,7 +9,7 @@
  * its own reset, so the next person at the device starts from the standard bar.
  *
  * **Slot keys only, never typed text.** The stored value is `{ [desk]: string[] }`: a closed set of
- * desks, each an array of slot keys (`alerts`, `queue`, `activity`, `tools`, `bed-finder` or
+ * desks, each an array of slot keys (`alerts`, `queue`, `activity`, `tools`, `menu`, `bed-finder` or
  * `page:<rail id>`), checked on every read. A key the desk cannot open falls back to that position's
  * standard slot when the bar is drawn, so nothing stored can add a page the desk may not see.
  */
@@ -25,7 +25,7 @@ export type DockChoices = Readonly<Partial<Record<DockDesk, readonly string[]>>>
 
 /** The most slots a dock carries (two each side of the +). */
 const MAX_SLOTS = 4;
-const SLOT_KEY = /^(?:alerts|queue|activity|tools|bed-finder|page:[a-z][a-z0-9-]{0,39})$/u;
+const SLOT_KEY = /^(?:alerts|queue|activity|tools|menu|bed-finder|page:[a-z][a-z0-9-]{0,39})$/u;
 
 const isDockSlotKey = (value: unknown): value is string => typeof value === "string" && SLOT_KEY.test(value);
 

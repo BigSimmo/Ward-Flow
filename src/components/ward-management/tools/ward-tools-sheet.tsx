@@ -603,11 +603,8 @@ function ToolsSheetView({
           icon: SearchCheck,
           name: "Find a bed",
           detail: "Ready beds by ward",
-          // The sidebar's count follows the desk's own place, so only a network-wide desk shows it here.
-          count:
-            counts.bedsReady !== undefined && role === "coordinator"
-              ? { n: counts.bedsReady, label: "beds ready now" }
-              : undefined,
+          // WORDS-21 (D-436): no badge. The sidebar's "beds ready now" counts forensic wards, which this
+          // finder leaves out, so a badge here disagreed with the panel's own total.
           body: <ToolFindBed onNavigate={onNavigate} />,
         }
       : null,
@@ -759,11 +756,15 @@ function ToolsSheetView({
     if (entry.href && !canOpen(entry.href)) return null;
     return entry;
   };
+  // WORDS-21 (D-436): the coordinator's Needs you list already offers Due back, so Look up does not
+  // list it a second time (a search still finds it).
+  const dueBackOnce = !words && !executive && role === "coordinator" && (counts.leave ?? 0) > 0;
   const groups = GROUPS.map((group) => ({
     ...group,
     entries: order[group.id]
       .map(usable)
       .filter((entry): entry is Entry => entry !== null)
+      .filter((entry) => !(dueBackOnce && entry.key === "leave-due"))
       .filter((entry) => !words || fieldsMatchEveryWord(words, [entry.name, entry.detail])),
   })).filter((group) => group.entries.length > 0);
   // On wide desktops a group folds after five rows unless searching, opened, short, or holding the open tool
@@ -830,7 +831,7 @@ function ToolsSheetView({
         {
           key: "forms",
           title: "Forms to act on",
-          detail: "Typed end time passed or close",
+          detail: "Form end time has passed or is near",
           n: counts.formsActNow ?? 0,
           tone: "danger" as const,
           href: `${root}/legal-forms`,

@@ -645,7 +645,8 @@ const CensusTableRow = memo(function CensusTableRow({
               </>
             )}
           </b>
-          <span>{[row.whereSub, row.group === "ask" ? "" : row.toSub].filter(Boolean).join(" · ")}</span>
+          {/* V3-57 (D-436): origin and region only; the status ("Awaiting answer") lives in Next step. */}
+          <span>{row.whereSub}</span>
         </span>
       </td>
       <td>

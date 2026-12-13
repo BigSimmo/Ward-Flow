@@ -126,7 +126,7 @@ export function capacityRowsOver(rows: readonly CapacityRow[]): string {
   const over = rows.filter((row) => row.percent !== null && isBedAlert(row.percent));
   const missing = rows.filter((row) => row.percent === null);
   return [
-    over.length ? ` Over ${BED_ALERT_THRESHOLD_PERCENT}%: ${names(over)}.` : "",
+    over.length ? ` At or over ${BED_ALERT_THRESHOLD_PERCENT}%: ${names(over)}.` : "",
     missing.length ? ` Not recorded: ${names(missing)}.` : "",
   ].join("");
 }

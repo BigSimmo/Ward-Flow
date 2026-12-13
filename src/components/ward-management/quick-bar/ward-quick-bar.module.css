@@ -28,6 +28,11 @@
   overflow-y: hidden;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
+  /* FLOW-23 (V1-7, D-436): the right edge fades, so a chip cut off there reads as "scroll for more".
+     The end padding lets the last chip scroll clear of the fade. */
+  padding-inline-end: var(--wf-s-6, 24px);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
 }
 
 .list::-webkit-scrollbar {

@@ -6,7 +6,8 @@ import { BedSingle, ClipboardList, Clock3, Inbox, UserPlus, type LucideIcon } fr
 
 export type NewMenuKind = "triage" | "referral" | "delay" | "bed" | "patient";
 
-export type NewChoice = { kind: NewMenuKind; icon: LucideIcon; title: string; line: string };
+/** `hint` is the tooltip: detail a row does not need on its face (V5-20, D-436: form codes). */
+export type NewChoice = { kind: NewMenuKind; icon: LucideIcon; title: string; line: string; hint?: string };
 
 /** The kinds a desk that triages and refers is offered (the default menu). */
 export const TRIAGE_REFERRAL_KINDS: readonly NewMenuKind[] = ["triage", "referral"];
@@ -17,7 +18,8 @@ export const NEW_CHOICES: readonly NewChoice[] = [
     kind: "triage",
     icon: ClipboardList,
     title: "Triage",
-    line: "Mental health triage and risk assessment (SMHMR900 and SMHMR905)",
+    line: "Mental health triage and risk assessment",
+    hint: "Prints as SMHMR900 and SMHMR905",
   },
   { kind: "referral", icon: Inbox, title: "Referral", line: "Refer to a ward, community team or ED" },
   { kind: "delay", icon: Clock3, title: "Record a delay", line: "Choose the patient, then the reason" },

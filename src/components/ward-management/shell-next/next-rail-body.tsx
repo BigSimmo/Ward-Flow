@@ -752,9 +752,8 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
       aria-label="BedChart sections"
       data-testid="ward-rail"
     >
-      <a href="#main-content" className={railParts.skipLink}>
-        Skip to the page
-      </a>
+      {/* A11Y-3 (D-436): the root layout's "Skip to main content" already goes to #main-content, so a
+          second, parked-off-screen "Skip to the page" is gone. */}
       <div className={styles.brand}>
         {/* Closed desktop strip (Josh, 8 October 2026): the mark opens the full rail. Everywhere
             else it stays the home link. */}
@@ -789,7 +788,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
           className={`${styles.moreTrigger} ${styles.mobileMenu}`}
           aria-haspopup="dialog"
           aria-expanded={moreOpen}
-          aria-controls="preview-rail-more-pages"
+          aria-controls={moreOpen ? "preview-rail-more-pages" : undefined}
           // B1: the narrow strip shows only the first few menu items, so its Menu opens the whole
           // role menu with More below it.
           onClick={(event) => openMore(event.currentTarget, true)}
@@ -1001,7 +1000,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                         <span className={styles.alertPercent}>
                           <Dot tone={atRisk ? "warning" : "neutral"} />
                           {formatOccupancyPercent(svc.occupancyPercent)}
-                          {atRisk ? <SrOnly>{`, over ${BED_ALERT_THRESHOLD_PERCENT}%`}</SrOnly> : null}
+                          {atRisk ? <SrOnly>{`, at or over ${BED_ALERT_THRESHOLD_PERCENT}%`}</SrOnly> : null}
                         </span>
                       </span>
                       <span className={styles.alertFacts}>
@@ -1050,7 +1049,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               <div className={styles.alertsDropdownFoot}>
                 <span className={styles.alertsLegend}>
                   <Dot tone="warning" />
-                  {BED_ALERT_THRESHOLD_PERCENT}% and over
+                  At or over {BED_ALERT_THRESHOLD_PERCENT}%
                 </span>
                 {capacityOpen ? (
                   <Link
@@ -1101,7 +1100,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               className={`${styles.railLink} ${styles.railButton} ${styles.railMore}`}
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
-              aria-controls="preview-rail-more-pages"
+              aria-controls={moreOpen ? "preview-rail-more-pages" : undefined}
               aria-label="More pages"
               title={!shownOpen && isClosedRailCardViewport ? "More pages" : undefined}
               data-testid={isTabletLandscape ? "ward-rail-tablet-more" : "ward-rail-more"}
@@ -1122,7 +1121,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
         <div className={styles.utilityLinks}>
           <div className={styles.appearanceWrap} ref={appearanceRef}>
             <div
-              className={`night ${styles.appearancePopover}`}
+              className={styles.appearancePopover}
               role="group"
               aria-label="Appearance"
               data-open={appearanceOpen ? "true" : undefined}
@@ -1154,6 +1153,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                       <span className={styles.appearanceRadio} aria-hidden="true" />
                       {choice.label}
                     </span>
+                    <span className={styles.appearanceHint}>{choice.hint}</span>
                   </>
                 )}
               />
@@ -1197,7 +1197,8 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
           ref={toggleRef}
           className={styles.railToggle}
           // UX audit (21 Oct 2026): "Close" alone named no object for a screen reader.
-          aria-label={open ? "Collapse menu" : "Expand menu"}
+          aria-label="Sidebar menu"
+          aria-expanded={open}
           data-testid="ward-rail-toggle"
           onClick={() => setOpen(!open)}
           title={

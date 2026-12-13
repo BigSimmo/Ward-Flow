@@ -125,8 +125,9 @@ export { permittedSearchResult } from "./ward-global-search-smart";
  *
  * KEYBOARD: the input keeps focus throughout, per the ARIA textbox-with-listbox-popup pattern this
  * codebase already uses for `PatientTypeahead` — ArrowDown/ArrowUp move the active row,
- * Home/End jump to the ends, Enter selects the active row (and does nothing when none is active,
- * so a stray Enter does not navigate anywhere a coordinator has not actually pointed at), and
+ * Home/End jump to the ends, Enter selects the active row (the first result when it is a page, ward or
+ * place; a person or patient record is never opened by a bare Enter, so a stray Enter does not
+ * open a patient nobody pointed at), and
  * Escape clears the query outright rather than merely closing the popup — this control is reached
  * the same way from every screen, so a coordinator moving on to a new search should not have to
  * clear a leftover value by hand first.
@@ -687,13 +688,17 @@ export function WardGlobalSearch({
     [options, trimmed],
   );
   const [seenOptionsKey, setSeenOptionsKey] = useState(optionsKey);
-  // The Go to row is active without anyone choosing it: Enter opens it, but Home, End and Tab keep
+  // The first result is active without anyone choosing it: Enter opens it, but Home, End and Tab keep
   // their editing and group jobs until the arrows have moved (search audit, 3 Nov 2026).
   const [autoActive, setAutoActive] = useState(false);
   if (optionsKey !== seenOptionsKey) {
     setSeenOptionsKey(optionsKey);
     // Before typing, Go to leads as tiles but nothing is chosen for the person.
-    const leadsWithMatch = !isStart && groups[0]?.key === "goto";
+    // FLOW-9 (D-436): once someone has typed, a first result that is a page, ward or place is the one
+    // Enter opens. A person or other patient record is never opened by a bare Enter from part of a
+    // name (wrong-patient guard), so the arrow keys still choose those.
+    const leadsWithMatch =
+      !isStart && (groups[0]?.key === "goto" || (options.length > 0 && !SHEET_KINDS.has(options[0].kind)));
     setActiveIndex(leadsWithMatch ? 0 : -1);
     setAutoActive(leadsWithMatch);
     setHoverIndex(-1);

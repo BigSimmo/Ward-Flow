@@ -1430,6 +1430,14 @@
   font-weight: 600;
 }
 
+/* FLOW-27 (D-436): one quiet line under each theme, so Light and Bright light read as different. */
+.appearanceHint {
+  padding: 0 0.125rem 0.125rem;
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+}
+
 .appearanceRadio {
   width: 0.75rem;
   height: 0.75rem;
@@ -1453,6 +1461,13 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
+}
+
+/* Arrows, Enter and Esc mean nothing on a touch screen (FLOW-27, D-436). */
+@media (hover: none) {
+  .appearanceKeys {
+    display: none;
+  }
 }
 
 .userCardWrap {

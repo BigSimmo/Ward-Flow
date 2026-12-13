@@ -1755,7 +1755,7 @@
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
           "line": 678,
-          "sha256": "458c915dc3d757c2757a4bd486b7c62deaa7554d6f356102b596cd3283a753b7"
+          "sha256": "c11ce76fd9530a133f093ea3a849b33c5cf75458a83d9308693d542c6ffdbb35"
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
@@ -5054,7 +5054,7 @@
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
           "line": 432,
-          "sha256": "458c915dc3d757c2757a4bd486b7c62deaa7554d6f356102b596cd3283a753b7"
+          "sha256": "c11ce76fd9530a133f093ea3a849b33c5cf75458a83d9308693d542c6ffdbb35"
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
@@ -5131,7 +5131,7 @@
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
           "line": 436,
-          "sha256": "458c915dc3d757c2757a4bd486b7c62deaa7554d6f356102b596cd3283a753b7"
+          "sha256": "c11ce76fd9530a133f093ea3a849b33c5cf75458a83d9308693d542c6ffdbb35"
         },
         {
           "path": "src/components/ward-management/delays/daily-check-line.tsx",
@@ -5205,7 +5205,7 @@
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
           "line": 440,
-          "sha256": "458c915dc3d757c2757a4bd486b7c62deaa7554d6f356102b596cd3283a753b7"
+          "sha256": "c11ce76fd9530a133f093ea3a849b33c5cf75458a83d9308693d542c6ffdbb35"
         },
         {
           "path": "src/components/ward-management/delays/daily-check-line.tsx",
@@ -5266,7 +5266,7 @@
         {
           "path": "src/components/ward-management/ward-global-search.tsx",
           "line": 816,
-          "sha256": "4853ce2dd5d967aa0cc2bdf7e3d610d1a7c79c6545ce19c255a2c0aeccabef93"
+          "sha256": "611e76cf72507cef8cb557859de25d56681853f270c813af6b787a40d50c808d"
         },
         {
           "path": "src/components/ward-management/tools/ward-demo-panel.tsx",
@@ -5421,7 +5421,7 @@
         {
           "path": "src/components/ward-management/settings/settings-screen.tsx",
           "line": 434,
-          "sha256": "16e4cf66b2baea45f6378208bd6d71fa9aab2b1540d22ffb16357c13626949fe"
+          "sha256": "3094cfffc2946e90a0febdc50402f07c139211450a8febd521104f8f1e55c46b"
         }
       ]
     }

@@ -54,7 +54,7 @@ describe("About this demo (F-77)", () => {
   it("names what this browser keeps and what is sent", () => {
     render(<AboutDemoScreen />);
     const kept = within(screen.getByTestId("about-kept-facts"));
-    expect(kept.getByText("Working copy of the demo")).toBeInTheDocument();
+    expect(kept.getByText("Your demo changes")).toBeInTheDocument();
     expect(kept.getByText("Kept by code or ward name, never a patient's name.")).toBeInTheDocument();
     // The demo pass row left the kept list (its 8 hours stay in the hero figure).
     expect(kept.queryByText("Demo pass")).not.toBeInTheDocument();

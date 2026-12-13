@@ -57,7 +57,7 @@ describe("the app bar's New menu", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(trigger).toHaveAttribute("aria-controls", menu.id);
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "TriageMental health triage and risk assessment (SMHMR900 and SMHMR905)",
+      "TriageMental health triage and risk assessment",
       "ReferralRefer to a ward, community team or ED",
       "Record a delayChoose the patient, then the reason",
       "Update a bedOpen or close a bed",

@@ -130,11 +130,11 @@ describe("Find's tabs are listed once (R3 navigation tidy)", () => {
 });
 
 describe("the rail shows the desk's own menu (B1)", () => {
-  it("gives the ward desk My ward, Movements, Referrals to answer, Find and Handover (D-285, U55)", () => {
+  it("gives the ward desk My ward, Movements, Referrals, Find and Handover (D-285, U55)", () => {
     expect(roleMenu(railEntries(), "ward").main.map((item) => item.label)).toEqual([
       "My ward",
       "Movements",
-      "Referrals to answer",
+      "Referrals",
       "Find",
       "Handover",
     ]);
@@ -144,7 +144,7 @@ describe("the rail shows the desk's own menu (B1)", () => {
     expect(railMenu()).toEqual([
       "My ward",
       expect.stringMatching(/^Movements/u),
-      expect.stringMatching(/^Referrals to answer/u),
+      expect.stringMatching(/^Referrals/u),
       expect.stringMatching(/^Find\b/u),
     ]);
     expect(handoverCard()).toHaveAttribute("href", "/bedchart/handover");
@@ -194,7 +194,7 @@ describe("the rail shows the desk's own menu (B1)", () => {
     render(wrap(<WardRail />));
     expect(railMenu()).toEqual([
       expect.stringMatching(/^My ED board/u),
-      expect.stringMatching(/^My referrals/u),
+      expect.stringMatching(/^Referrals/u),
       "Find a bed",
       expect.stringMatching(/^Find\b/u),
     ]);

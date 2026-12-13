@@ -351,6 +351,8 @@ function ResultList({ rows, onNavigate }: { rows: FoundRow[]; onNavigate: () => 
         {/* The noun carries the provenance, so the announced count says what it counts. */}
         <span className={styles.mono}>{total}</span> ready synthetic beds in{" "}
         <span className={styles.mono}>{rows.length}</span> {rows.length === 1 ? "ward" : "wards"}
+        {/* WORDS-21 (D-436): the reason this total is below the sidebar's, beside the figure. */}
+        {" · forensic wards left out"}
       </p>
       <ul className={styles.list} id={listId} aria-label="Ready beds by ward">
         {rows.slice(0, shown).map((row) => (

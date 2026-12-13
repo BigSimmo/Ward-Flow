@@ -28,14 +28,15 @@ export const LEGAL_FILTER_OPTIONS: ReadonlyArray<{ value: string; label: string 
 ];
 
 // Design audit 4 (5 Nov 2026): no typed status symbols (DESIGN-SYSTEM §4 Status marks). The chip
-// words say the state, so the label and its query key are plain words.
+// words say the state, so the label and its query key are plain words. WORDS-31 (D-436): the labels are
+// sentence case; the query keys stay as they are, because the filters compare against them.
 export const QUICK_CHIPS = [
   { label: "On this board", query: "On this board" },
-  { label: "Not in Hospital", query: "Not in Hospital" },
-  { label: "Past Patients", query: "Past Patient" },
+  { label: "Not in hospital", query: "Not in Hospital" },
+  { label: "Past patients", query: "Past Patient" },
   { label: "Form 1A", query: "Form 1A" },
   { label: "Unplaced", query: "unplaced" },
-  { label: "Waiting > 24h", query: "over24" },
+  { label: "Waiting over 24 h", query: "over24" },
 ] as const;
 
 // Rebuild only when the scenario changes network identity, never on a clock tick.
