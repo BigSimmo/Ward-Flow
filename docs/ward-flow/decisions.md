@@ -4068,4 +4068,11 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** the demo holds only synthetic data; the risk is a real-data build shipping sample content.
 - **Boundary:** No change to sign-in or permissions.
 
+## D-442. Design skills for BedChart (13 December 2026)
+
+- **Date:** 13 December 2026, 12:39 pm AWST (04:39 UTC); confirmed 14 December 2026, 3:52 am AWST ("Yes to all recommendations ... carry out autonomously"). **Decided by:** Josh, on a decision card in the thread "Run extra audits and find design skills", after the review page https://claude.ai/artifact/F8ccK8SEX2i1rLns9fkyYq.
+- **Decision:** Use Anthropic's Design plugin and the UXKIN UI Design Review plugin (its optional outside server left off), plus a BedChart design skill. The skill lives in the repository at `.claude/skills/bedchart-design/SKILL.md`, so every agent session in Ward Flow loads it without an install. Anthropic's frontend-design skill is not used, because it pushes new looks against the locked design.
+- **Why:** these review against a design system; the repository skill keeps the house rules in front of every build.
+- **Boundary:** The skill restates `docs/design/DESIGN-SYSTEM.md` and the master design; it never overrides them or this file.
+
 The next free number is D-441.
