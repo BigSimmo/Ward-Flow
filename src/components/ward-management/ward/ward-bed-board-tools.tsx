@@ -83,9 +83,11 @@ export function WardBedBoardTool({
             dispatchAndReport={report}
           />
         ) : (
+          // Audit V5-12 (13 Dec 2026): a quiet inline step, as Change observation level is.
           <Button
-            variant="sec"
+            variant="ghost"
             size="sm"
+            className={styles.inlineChange}
             aria-expanded={false}
             onClick={() => setDiagnosisOpen(true)}
             data-testid="ward-drawer-ward-diagnosis-open"
