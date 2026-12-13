@@ -9,7 +9,6 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { SMALL_NUMBER_NOT_SHOWN } from "@/components/ward-management/ward-access-scope-records";
 
 import type { ExecutiveReportingWeek } from "../statistics/executive-statistics-contract";
-import { occupancyPercent } from "../statistics/statistics-occupancy";
 import { useStatisticsSamples } from "../statistics/statistics-samples";
 import {
   statisticsCountText as reportCount,
@@ -145,10 +144,7 @@ export function usePilotFigures(measures: WeeklyPilot) {
   const longestMeasured = measuredSteps.find((step) => step.id === longest?.id);
   const longestStepPercent =
     measuredSteps.length >= 2 && longestMeasured
-      ? occupancyPercent({
-          beds: measuredSteps.reduce((total, step) => total + step.minutes!, 0),
-          inUse: longestMeasured.minutes!,
-        })
+      ? Math.round((longestMeasured.minutes! / measuredSteps.reduce((total, step) => total + step.minutes!, 0)) * 100)
       : undefined;
   return {
     arrival: {
