@@ -5266,7 +5266,7 @@
         {
           "path": "src/components/ward-management/ward-global-search.tsx",
           "line": 816,
-          "sha256": "4853ce2dd5d967aa0cc2bdf7e3d610d1a7c79c6545ce19c255a2c0aeccabef93"
+          "sha256": "611e76cf72507cef8cb557859de25d56681853f270c813af6b787a40d50c808d"
         },
         {
           "path": "src/components/ward-management/tools/ward-demo-panel.tsx",
