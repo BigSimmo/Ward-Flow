@@ -6,7 +6,6 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 
@@ -401,18 +400,16 @@ export function MyListCard({
             age={age}
             ageNote="waiting"
             owner={undefined}
-            endAction
             action={
-              // Wave 4 (notes item 5): on a phone Decide is a quiet end link with a 40 px cover, so the
-              // row's text keeps the width.
+              // Second visual review (13 Dec 2026): one phone row anatomy. Decide is the row's one action
+              // under its lines, the same button and place as an alert row's.
               <Link
                 href={decideHref(referral.id)}
-                className={styles.decideQuiet}
+                className={buttonClass({ size: "sm" })}
                 aria-label={`Decide referral for ${name}`}
                 {...decideHere(referral.id)}
               >
                 Decide
-                <ChevronRight aria-hidden="true" size={14} />
               </Link>
             }
           />

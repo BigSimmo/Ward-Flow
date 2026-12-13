@@ -1252,7 +1252,7 @@ export function OfficerScreen() {
                                 ) : (
                                   // Redesign: from first, then the ward, as the job is driven. The route
                                   // wraps rather than ending in "…" when the job panel narrows the table.
-                                  // V5-36 (13 Dec 2026 audit): one line on desktop, cut with "…", the whole route in the tooltip.
+                                  // Second visual review (13 Dec 2026): the whole route wraps, never cut with "…".
                                   <span
                                     className={cx(styles.jobRoute, styles.routeWraps)}
                                     title={`${originShortFor(movement)} to ${destinationLabelFor(movement)}`}
@@ -1307,9 +1307,12 @@ export function OfficerScreen() {
                                     </span>
                                   </span>
                                 ) : // V5-36: an empty ETA is a quiet dash in the desktop column, so "No ETA" does not
-                                // repeat down it. A phone card has no column heading, so it says "No ETA".
+                                // repeat down it. A phone card has no column heading, so it says "No ETA" only where
+                                // an ETA is due: a crew en route (second visual review, 13 Dec 2026).
                                 isPhone ? (
-                                  <span className={styles.etaNote}>No ETA</span>
+                                  leg === "En route" ? (
+                                    <span className={styles.etaNote}>No ETA</span>
+                                  ) : null
                                 ) : (
                                   <span className={styles.etaNote}>
                                     <span aria-hidden="true">–</span>

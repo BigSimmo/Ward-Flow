@@ -287,6 +287,8 @@ describe("executive occupancy by health service (audit M6)", () => {
     expect(tiles.length).toBeGreaterThan(1);
     expect(tiles[0]!.textContent).toContain("—");
     expect(tiles[0]!.textContent).not.toMatch(/(^|\D)0%/u);
+    // Second visual review (13 Dec 2026): no ward at or over the line, so no "0 wards at 95%+".
+    expect(tiles[0]!.textContent).not.toMatch(/wards? at \d+%\+/u);
     // A counted service still shows its whole percent, so the dash is not every tile's.
     expect(tiles[1]!.textContent).toMatch(/\d+%/u);
   });

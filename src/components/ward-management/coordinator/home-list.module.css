@@ -362,8 +362,12 @@
   background: var(--wf-hover);
 }
 
-.hrow[data-act] {
-  background: var(--wf-act-tint);
+/* P22 (D-373): a row past its limit is marked by its filled button and a danger-ink time, not a rose
+   band (second visual review, 13 Dec 2026). */
+.hrow[data-act] .hrowAge > span,
+.compactRow.compactRow[data-act] > .compactEnd > span:first-child,
+.compactRow.compactRow[data-act] .phoneAgeNote {
+  color: var(--wf-danger-ink);
 }
 
 .hrow[data-selected] {
@@ -702,6 +706,12 @@
 .compactLine.compactLine {
   order: 3;
   flex: 1 0 100%;
+  /* Second visual review (13 Dec 2026): a long owner ("With Bed coordinator, accepting ward and
+     sending team") wraps in full, never "…". */
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  -webkit-line-clamp: none;
 }
 
 .compactEnd.compactEnd {
@@ -962,8 +972,11 @@
   text-decoration: underline;
 }
 
+/* Second visual review (13 Dec 2026): the UMRN takes its own line under the name on every row, so a
+   long name never pushes it down on one row while a short one keeps it inline on the next. */
 .compactWho .phoneUmrn.phoneUmrn {
-  margin-left: 2px;
+  display: block;
+  margin-left: 0;
   color: var(--wf-ink-3);
   font: 500 var(--wf-fs-12) / 20px var(--wf-mono);
 }
@@ -983,50 +996,6 @@
 .phoneTitleInline {
   color: var(--wf-ink-1);
   font-weight: 600;
-}
-
-/* Notes item 5: a referral's quiet "Decide ›" sits at the row's end, under the age, so the one plain
-   line keeps the text column's width. */
-.compactRow.compactRow[data-end-action] > .compactText {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-
-.compactRow.compactRow[data-end-action] .phoneRowAction {
-  grid-column: 3;
-  grid-row: 2;
-  align-self: end;
-  justify-self: end;
-  margin-top: 0;
-}
-
-/* Wave 4 (notes item 5): on a phone, Decide is a quiet end link drawn small with a 40 px cover. */
-.decideQuiet {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 40px;
-  color: var(--wf-accent-ink);
-  font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.decideQuiet::after {
-  content: "";
-  position: absolute;
-  inset: -4px -8px;
-}
-
-.decideQuiet:hover {
-  text-decoration: underline;
-}
-
-.decideQuiet:focus-visible {
-  outline: 2px solid var(--wf-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--wf-r-xs);
 }
 
 /* INV-PRINT-025: the alert's title is a button on screen, and the global print rule hides buttons. Paper keeps it as text. */

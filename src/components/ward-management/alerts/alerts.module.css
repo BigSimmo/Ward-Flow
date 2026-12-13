@@ -2093,11 +2093,18 @@ button.check[aria-pressed="true"] {
   --wf-list-status: 5.75rem;
 }
 
-/* Psychology audit P22 (D-373): an act-now row not yet past its limit takes the plain surface; the tint
-   is only for rows past their limit, so those stand out. Selected and hover keep their own looks. */
-.queueRow[data-act]:not([data-past-limit], [data-selected], :hover),
-.phoneRow[data-act="true"]:not([data-past-limit], [data-selected], :hover) {
+/* Psychology audit P22 (D-373): a row past its limit still stands out, now more quietly (second visual
+   review, 13 Dec 2026: the rose band read as accidental). Every act-now row takes the plain surface;
+   a row past its limit keeps its filled button and its time turns the danger ink. Selected and hover
+   keep their own looks. */
+.queueRow[data-act]:not([data-selected], :hover),
+.phoneRow[data-act="true"]:not([data-selected], :hover) {
   background: var(--wf-surface);
+}
+
+.queueRow[data-past-limit] .queueEnd > span:first-child > span,
+.phoneRow[data-past-limit] .phoneRowAge {
+  color: var(--wf-danger-ink);
 }
 
 /* P39: the quiet "seen" tick on a desktop alert row, left of the row's action. Ink 2 until the

@@ -199,7 +199,6 @@ function PhoneRow({
   note,
   owner,
   action,
-  endAction = false,
 }: {
   data: Record<string, string | undefined>;
   tone: "danger" | "warning" | "info" | "neutral";
@@ -223,8 +222,6 @@ function PhoneRow({
   owner: string | undefined;
   /** Phone-first proposal: the row's one next step, the same button the desktop row shows. */
   action?: ReactNode;
-  /** Notes item 5: a quiet end link (a referral's Decide) sits at the row's end, not under the lines. */
-  endAction?: boolean;
 }) {
   const linkRef = useRef<HTMLAnchorElement>(null);
   return (
@@ -233,7 +230,6 @@ function PhoneRow({
       className={`${alertStyles.phoneRow} ${styles.compactRow}`}
       data-act={act ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
-      data-end-action={endAction && action ? "true" : undefined}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest("a, button")) return;
         if (href) linkRef.current?.click();

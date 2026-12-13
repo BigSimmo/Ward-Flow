@@ -899,6 +899,20 @@ button.runwayCardRow:focus-visible {
   color: var(--wf-accent-ink);
 }
 
+/* Note 11 (Josh, 9 Nov 2026): a need ("Transport", "Locked") is a small outlined tag, inline after
+   the asks (second visual review, 13 Dec 2026). */
+.needTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid var(--wf-line);
+  border-radius: 6px;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+  white-space: nowrap;
+}
+
 .armNo {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);

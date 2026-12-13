@@ -306,15 +306,15 @@ export function QueuedSection({
                             {words}
                           </span>
                         ))}
-                        {/* V3-1 (13 Dec 2026 audit): the needs follow the asks on the same wrapping line as
-                            quiet grey words, so the row never stacks to 100 px. No leading dot: when the
-                            words wrap to their own line, a dot there read as an orphan ("· Transport"). */}
-                        {needs.length > 0 ? (
-                          <span className={listRowClasses.needs} title={needs.map((need) => need.label).join(", ")}>
-                            <span aria-hidden="true">{needs.map((need) => need.word).join(", ")}</span>
-                            <span className="sr-only">{needs.map((need) => need.label).join(", ")}</span>
+                        {/* V3-1 (13 Dec 2026 audit): the needs follow the asks on the same wrapping line, so
+                            the row never stacks to 100 px. Each keeps its outlined tag (Note 11, Josh 9 Nov
+                            2026; second visual review, 13 Dec 2026). */}
+                        {needs.map((need) => (
+                          <span key={need.label} className={a.needTag} title={need.label}>
+                            <span aria-hidden="true">{need.word}</span>
+                            <span className="sr-only">{need.label}</span>
                           </span>
-                        ) : null}
+                        ))}
                       </span>
 
                       {refusals.length > 0 ? (

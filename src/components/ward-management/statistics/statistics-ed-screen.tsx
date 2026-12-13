@@ -492,7 +492,9 @@ function EdPresentation({
       <CardBody className={styles.bodyStack}>
         <ColumnChart
           label="Waiting in ED by time since opening"
-          height={96}
+          // Second visual review (13 Dec 2026): a shorter chart, so the side column no longer sets a row
+          // taller than the Waiting in ED list and leaves empty space under its legend.
+          height={56}
           columns={bands.map((band, index) => ({
             id: band.label,
             label: bandShortLabel(index),

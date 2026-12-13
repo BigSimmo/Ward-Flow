@@ -542,7 +542,9 @@
   width: 12%;
   white-space: nowrap;
 }
-@media (max-width: 46.4375rem) {
+/* Second visual review (13 Dec 2026): below 1024px the two columns squeezed the ward chips to four
+   lines, so they show from 1024px only; the row detail still names the tier and where from. */
+@media (max-width: 63.9375rem) {
   .offersTable .offerTier,
   .offersTable .offerFrom {
     display: none;

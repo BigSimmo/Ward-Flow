@@ -53,6 +53,12 @@
   text-decoration: none;
 }
 
+/* Second visual review (13 Dec 2026): the UMRN takes its own line under the name on every row, as the
+   other Home rows do, never inline on one and wrapped on the next. */
+.who > :last-child {
+  display: block;
+}
+
 a.name:hover {
   text-decoration: underline;
 }
