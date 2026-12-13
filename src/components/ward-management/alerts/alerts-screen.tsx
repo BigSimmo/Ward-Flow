@@ -92,6 +92,7 @@ import { useAlertsHistory } from "./alerts-history";
 import { AlertsHero, AlertsToolsMenu, topFilters } from "./alerts-hero";
 import { AlertsDesksNoPhone } from "./alerts-desks-no-phone";
 import { AlertsPhoneOffLine } from "./alerts-phone-off-line";
+import { AcceptedPullGroup } from "@/components/ward-management/coordinator/accepted-pull-group";
 import { AcceptedPullRows, useAcceptedPull } from "@/components/ward-management/coordinator/accepted-pull-rows";
 import { AlertPullPhoneRows } from "./alerts-pull-phone-rows";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
@@ -558,7 +559,9 @@ function AlertsWorkspace() {
         />
       </>
     ) : (
-      <AcceptedPullRows
+      // Visual review (13 Dec 2026): one "Accepted, bed not pulled" header for the group, as on Home.
+      <AcceptedPullGroup
+        capped={false}
         toPull={toPull}
         now={now}
         phone={false}

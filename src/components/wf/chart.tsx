@@ -28,9 +28,10 @@ const pct = (value: number, max: number) => (max > 0 ? Math.min(100, Math.max(0,
  * auto-scaled axis never ends below the largest value (which would draw it at full width, level
  * with a smaller one). A fixed scale passes `cap` to drop ticks beyond it.
  */
-function niceTicks(max: number, count = 4, cap?: number): number[] {
+function niceTicks(max: number, count = 4, cap?: number, whole = false): number[] {
   if (max <= 0) return [0];
-  const rough = max / count;
+  // Visual review (13 Dec 2026): a count axis never ticks at 0.5 or 1.5, so whole data steps by 1 or more.
+  const rough = whole ? Math.max(1, max / count) : max / count;
   const mag = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= rough) ?? rough;
   const ticks: number[] = [];
@@ -113,7 +114,8 @@ export function BarList({
   const folding = emptyCount >= 2 && emptyCount < rows.length && !unfolded;
   const allRows = rows;
   rows = folding ? rows.filter((row) => !empty(row)) : rows;
-  const ticks = axis ? niceTicks(maxProp ?? Math.max(1, ...rows.map((r) => r.value)), 4, maxProp) : [];
+  const whole = rows.every((r) => Number.isInteger(r.value));
+  const ticks = axis ? niceTicks(maxProp ?? Math.max(1, ...rows.map((r) => r.value)), 4, maxProp, whole) : [];
   const max = maxProp ?? (axis ? ticks[ticks.length - 1]! : Math.max(1, ...rows.map((r) => r.value)));
   const showTop = axis || mean != null;
   const firstRow = showTop ? 2 : 1;

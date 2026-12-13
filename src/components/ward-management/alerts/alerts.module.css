@@ -2089,6 +2089,8 @@ button.check[aria-pressed="true"] {
    button in fixed columns. Alerts' longest button ("Release pulled bed") sets a 9rem action column. */
 .queueRow .queueEnd {
   --wf-list-action: 9rem;
+  /* The status column fits the whole "Seen" tick (it read "Se…" at 72px), so it never truncates. */
+  --wf-list-status: 5.75rem;
 }
 
 /* Psychology audit P22 (D-373): an act-now row not yet past its limit takes the plain surface; the tint
@@ -2101,7 +2103,9 @@ button.check[aria-pressed="true"] {
 /* P39: the quiet "seen" tick on a desktop alert row, left of the row's action. Ink 2 until the
    pointer or focus is on it, then the accent, so the row stays clean at rest. */
 .seenTick {
-  margin-right: var(--wf-s-1);
+  flex: none;
+  min-width: max-content;
+  white-space: nowrap;
   color: var(--wf-ink-2);
 }
 

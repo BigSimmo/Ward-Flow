@@ -80,7 +80,7 @@
   justify-content: center;
 }
 
-/* Quiet needs after the asks ("· Transport, Locked"): grey text, never a second set of chips. */
+/* Quiet needs after the asks ("Transport, Locked"): grey text, never a second set of chips. */
 .needs {
   color: var(--wf-ink-3);
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);

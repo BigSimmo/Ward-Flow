@@ -64,7 +64,8 @@ export function OfficerStageCell({
       {/* V5-36 (13 Dec 2026 audit): the stage time, Booked and Delayed share one line. */}
       {stageTime !== undefined || bookedAt !== undefined ? (
         <span className={styles.stageFor} data-testid={`ward-officer-booked-${movementId}`}>
-          {stageTime}
+          {/* Its own span, so a phone can hide the time and keep the Delayed tag. */}
+          {stageTime !== undefined ? <span>{stageTime}</span> : null}
           {bookedAt !== undefined ? (
             <span className={styles.stageBookedAt}>
               <span className={styles.stageBooked}>Booked </span>

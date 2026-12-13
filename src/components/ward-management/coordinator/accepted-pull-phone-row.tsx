@@ -55,8 +55,8 @@ export function AcceptedPullPhoneRow({
         <StatusGlyph tone={ACCEPTED_PULL_TONE} />
       </span>
       <span className={styles.main}>
-        {/* V3-42: the action is a kit small button at the end of the name line, so a row is about
-            two lines tall instead of three lines over a full-width button. */}
+        {/* Visual review (13 Dec 2026): the Act now row's anatomy, so grouped rows match the rows above:
+            name and wait on the first line, then the ward line, then the one small button. */}
         <span className={styles.head}>
           <span className={styles.who}>
             {patientId === undefined ? (
@@ -68,30 +68,8 @@ export function AcceptedPullPhoneRow({
             )}{" "}
             <span className={alertStyles.umrn}>{umrn}</span>
           </span>
-          <span className={styles.action}>
-            {holdHref ? (
-              <Link
-                href={holdHref}
-                className={buttonClass({ variant: filled ? "pri" : "sec", size: "sm" })}
-                title={holdTitle}
-                data-placement-action
-                // Label in name (WCAG 2.5.3): the spoken name starts with the visible words.
-                aria-label={holdTitle ? `Pull on bed board for ${name}` : openLabel}
-              >
-                Pull on bed board
-              </Link>
-            ) : (
-              <Button
-                size="sm"
-                variant={filled ? "pri" : "sec"}
-                data-placement-action
-                aria-current={selected ? "true" : undefined}
-                aria-label={openLabel}
-                onClick={onPull}
-              >
-                Pull the bed
-              </Button>
-            )}
+          <span className={styles.age}>
+            {age === undefined ? null : <b className={styles.mono}>{age}</b>} {ageNote}
           </span>
         </span>
         {tag ? (
@@ -100,8 +78,30 @@ export function AcceptedPullPhoneRow({
           </Badge>
         ) : null}
         <span className={styles.line}>{line}</span>
-        <span className={styles.age}>
-          {age === undefined ? null : <b className={styles.mono}>{age}</b>} {ageNote}
+        <span className={styles.action}>
+          {holdHref ? (
+            <Link
+              href={holdHref}
+              className={buttonClass({ variant: filled ? "pri" : "sec", size: "sm" })}
+              title={holdTitle}
+              data-placement-action
+              // Label in name (WCAG 2.5.3): the spoken name starts with the visible words.
+              aria-label={holdTitle ? `Pull on bed board for ${name}` : openLabel}
+            >
+              Pull on bed board
+            </Link>
+          ) : (
+            <Button
+              size="sm"
+              variant={filled ? "pri" : "sec"}
+              data-placement-action
+              aria-current={selected ? "true" : undefined}
+              aria-label={openLabel}
+              onClick={onPull}
+            >
+              Pull the bed
+            </Button>
+          )}
         </span>
       </span>
     </li>

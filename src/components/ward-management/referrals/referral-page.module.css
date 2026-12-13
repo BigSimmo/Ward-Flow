@@ -436,20 +436,22 @@
      on every row. */
   /* V3-11 (13 Dec 2026 audit): Chase and Escalate sit side by side in fixed 6.5rem tracks, so a row
      stays one action line high; a lone Chase keeps the first track and the chevron the last. */
+  /* Visual review (13 Dec 2026): side by side squeezed the patient and cut Escalate off at 820, so
+     below 1024px Chase and Escalate stack again in one 6.5rem track, the chevron beside them. */
   .offerActionRow {
     display: inline-grid;
-    grid-template-columns: 6.5rem 6.5rem 16px;
+    grid-template-columns: 6.5rem 16px;
     justify-items: stretch;
     align-items: center;
-    gap: var(--wf-s-2);
+    gap: var(--wf-s-1) var(--wf-s-2);
   }
   .offerActionRow > :not(.offerChevron) {
-    grid-row: 1;
+    grid-column: 1;
     inline-size: 100%;
   }
   .offerActionRow > .offerChevron {
-    grid-column: 3;
-    grid-row: 1;
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
   /* The patient keeps a 150px column, so "Winterthorn, Arthur" stays on one line. */
   .offersTable .offerName {

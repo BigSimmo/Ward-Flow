@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { StatisticsSampleFigures } from "@/components/ward-management/statistics/statistics-sample-figures";
 import { StatisticsShareProvider } from "@/components/ward-management/statistics/statistics-share";
 import polish from "@/components/ward-management/statistics/statistics-polish.module.css";
@@ -12,7 +12,10 @@ export default function WardStatisticsLayout({ children }: { children: ReactNode
     <StatisticsShareProvider>
       <div className={polish.root}>
         {children}
-        <StatisticsSampleFigures />
+        {/* It reads the page's scope from the address, so it waits for the query string. */}
+        <Suspense fallback={null}>
+          <StatisticsSampleFigures />
+        </Suspense>
       </div>
     </StatisticsShareProvider>
   );

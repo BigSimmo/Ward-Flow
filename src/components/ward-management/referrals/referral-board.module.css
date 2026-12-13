@@ -681,11 +681,22 @@ button.runwayCardRow:focus-visible {
     width: 7rem;
   }
 
-  /* V3-2: the Decide column (seventh) stays; only Fit steps out. */
+  /* Fit steps out here; Decide (seventh) steps out below 56rem (rule after this one). */
   .colNeeds,
   .colFit,
   .table thead th:nth-child(6),
   .table tbody td:nth-child(6) {
+    display: none;
+  }
+}
+
+/* Visual review (13 Dec 2026): on a tablet (820) the Decide column squeezed Patient until names broke
+   mid-word and the asks stacked. Below a desktop-wide queue the column steps out, as before V3-2: the
+   patient's name is the row's button and opens the referral, so nothing is lost. */
+@container referral-queue (max-width: 56rem) {
+  .table colgroup col:nth-child(7),
+  .table thead th:nth-child(7),
+  .table tbody td:nth-child(7) {
     display: none;
   }
 }

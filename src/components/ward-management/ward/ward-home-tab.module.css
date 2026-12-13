@@ -311,6 +311,12 @@
   text-overflow: ellipsis;
 }
 
+/* Visual review (13 Dec 2026): in the tools grid "Full bed list" took the stretching middle track and
+   read as an empty text box; it sizes to its words and sits by the view switch. */
+.headTools > .keyLink {
+  justify-self: end;
+}
+
 .highlightNote .keyLink {
   margin-left: auto;
 }
@@ -419,11 +425,13 @@
   color: var(--wf-ink-3);
 }
 
-/* Audit V5-3 (13 Dec 2026): the length of stay sits bottom-left on every tile, the note beside it. */
+/* Audit V5-3 (13 Dec 2026): the length of stay sits bottom-left on every tile, the note beside it.
+   Visual review: on a narrow tile the note ("Past date") wrapped under the stay, lifting the stay
+   above its neighbours'; wrap-reverse puts the note's line above, so every stay sits on the last line. */
 .bedTileState {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: wrap-reverse;
   justify-content: flex-start;
   gap: var(--wf-s-1) var(--wf-s-2);
   min-width: 0;

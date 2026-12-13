@@ -5,8 +5,9 @@
   list-style: none;
 }
 
-/* The chip shares the act-now row's tint, so row and chip read as one row. */
-.item:has([data-act]) {
+/* The chip shares the row's tint, so row and chip read as one row. Only a row past its limit is
+   tinted (P22), so only then does the chip area take the tint; otherwise it stays plain. */
+.item:has([data-past-limit]) {
   background: var(--wf-act-tint);
 }
 

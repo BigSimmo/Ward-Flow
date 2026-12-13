@@ -366,10 +366,13 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     expect(toPull.length).toBeGreaterThan(0);
     const actNow = screen.getAllByRole("region", { name: "Act now" })[0]!;
     const rows = within(actNow).getByTestId("ward-alerts-accepted-to-pull");
+    // Visual review (13 Dec 2026): as on Home, the group's one header carries the tag and the count,
+    // and every accepted referral has its row under it.
+    expect(within(actNow).getByRole("heading", { name: /Accepted, bed not pulled/u })).toHaveTextContent(
+      String(toPull.length),
+    );
     for (const entry of toPull) {
-      expect(rows.querySelector(`[data-referral-id="${entry.referral.id}"]`)).toHaveTextContent(
-        "Accepted, bed not pulled",
-      );
+      expect(rows.querySelector(`[data-referral-id="${entry.referral.id}"]`)).not.toBeNull();
     }
     // Q1: a referral no journey can start from shows the ward link, never the sheet's button.
     for (const entry of toPull.filter((item) => !item.startsJourney)) {

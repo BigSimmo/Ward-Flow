@@ -3,12 +3,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const current = vi.hoisted(() => ({
   pathname: "/bedchart/statistics",
+  search: "",
   role: "coordinator" as "coordinator" | "executive",
   operational: vi.fn(() => {
     throw new Error("Executive samples read operational rows");
   }),
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => current.pathname }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => current.pathname,
+  useSearchParams: () => new URLSearchParams(current.search),
+}));
 vi.mock("../src/components/ward-management/shell/ward-access-store", async (original) => ({
   ...(await original<typeof import("../src/components/ward-management/shell/ward-access-store")>()),
   useEffectiveWardAccess: () => ({ role: current.role, scope: { kind: "statewide" } }),
@@ -62,6 +66,7 @@ afterEach(() => {
   cleanup();
   setStatisticsSamples(false);
   current.pathname = "/bedchart/statistics";
+  current.search = "";
   current.role = "coordinator";
   vi.clearAllMocks();
 });
@@ -87,6 +92,16 @@ describe("executive sample chart data boundary", () => {
     expect(screen.queryByTestId("statistics-sample-figures")).toBeNull();
     expect(current.operational).not.toHaveBeenCalled();
   });
+  it.each(["ed:rgh-ed", "ward:scgh-older-adult"])(
+    "keeps the whole-network example trend off a place page chosen by scope (%s)",
+    (scope) => {
+      current.pathname = "/bedchart/statistics";
+      current.search = `scope=${encodeURIComponent(scope)}`;
+      setStatisticsSamples(true);
+      samples();
+      expect(screen.queryByTestId("statistics-sample-figures")).toBeNull();
+    },
+  );
   it("shows the example trend on the Network page, ending on today's live occupancy (V4-3)", () => {
     current.pathname = "/bedchart/statistics";
     setStatisticsSamples(true);

@@ -20,11 +20,18 @@ export function acceptedPullShown<T>(rows: readonly T[], all: boolean): readonly
   return all ? rows : rows.slice(0, ACCEPTED_PULL_SHOWN);
 }
 
-export function AcceptedPullGroup(props: Parameters<typeof AcceptedPullRows>[0]) {
+export function AcceptedPullGroup({
+  capped = true,
+  ...props
+}: Parameters<typeof AcceptedPullRows>[0] & {
+  /** Home shows five then "Show all"; Alerts, the full list, passes false and shows every row. */
+  capped?: boolean;
+}) {
   const { toPull, phone } = props;
-  const [all, setAll] = useState(false);
+  const [opened, setAll] = useState(false);
+  const all = opened || !capped;
   const headId = useId();
-  const hidden = toPull.length - ACCEPTED_PULL_SHOWN;
+  const hidden = capped ? toPull.length - ACCEPTED_PULL_SHOWN : 0;
   return (
     <div role="group" aria-labelledby={toPull.length > 0 ? headId : undefined} data-testid="home-accepted-group">
       {toPull.length > 0 ? (

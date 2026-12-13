@@ -1708,8 +1708,11 @@ button.sinceLine:focus-visible {
   display: block;
   overflow: visible;
   text-overflow: clip;
-  white-space: nowrap;
+  /* Visual review (13 Dec 2026): nowrap let the cell clip it ("since 10:32 pm yesterda"), so it
+     wraps between words; "yesterday" takes the second line. */
+  white-space: normal;
   overflow-wrap: normal;
+  text-wrap: balance;
 }
 
 /* U26 (30 Nov 2026): an optional sign-off check says so quietly. */

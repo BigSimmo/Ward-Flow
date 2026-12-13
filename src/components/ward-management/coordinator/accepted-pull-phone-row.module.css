@@ -29,7 +29,7 @@
   gap: 4px;
 }
 
-/* V3-42: the name line carries the action at its end, so the row is two short lines, not a stack. */
+/* The name line carries the wait at its end, as the Act now rows do; the button sits under the ward line. */
 .head {
   display: flex;
   align-items: flex-start;
@@ -61,6 +61,11 @@ a.name:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: 2px;
   border-radius: var(--wf-r-xs);
+}
+
+.head > .age {
+  padding-top: var(--wf-s-1);
+  text-align: right;
 }
 
 .age {
@@ -95,4 +100,5 @@ a.name:focus-visible {
 .action {
   display: flex;
   flex: none;
+  margin-top: var(--wf-s-1);
 }

@@ -307,10 +307,11 @@ export function QueuedSection({
                           </span>
                         ))}
                         {/* V3-1 (13 Dec 2026 audit): the needs follow the asks on the same wrapping line as
-                            quiet grey words after a dot, so the row never stacks to 100 px. */}
+                            quiet grey words, so the row never stacks to 100 px. No leading dot: when the
+                            words wrap to their own line, a dot there read as an orphan ("· Transport"). */}
                         {needs.length > 0 ? (
                           <span className={listRowClasses.needs} title={needs.map((need) => need.label).join(", ")}>
-                            <span aria-hidden="true">· {needs.map((need) => need.word).join(", ")}</span>
+                            <span aria-hidden="true">{needs.map((need) => need.word).join(", ")}</span>
                             <span className="sr-only">{needs.map((need) => need.label).join(", ")}</span>
                           </span>
                         ) : null}

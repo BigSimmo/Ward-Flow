@@ -54,7 +54,7 @@ import type { EmergencyDepartment, Movement } from "@/components/ward-management
 import { LONG_WAIT_MINUTES, VERY_LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { allEmergencyDepartments, edById, siteByCode } from "@/components/ward-management/ward-sites";
 
-import { StatisticsEdSwarm } from "./statistics-ed-swarm";
+import { StatisticsEdSwarm, edSwarmShownRows } from "./statistics-ed-swarm";
 import {
   PeopleNotListed,
   withheldBar,
@@ -1271,22 +1271,24 @@ function EdSwarmFold({
   subjectName: string;
 }) {
   const [all, setAll] = useState(false);
-  const shown = all ? rows : rows.filter((row) => row.id === subjectId);
+  // Visual review (13 Dec 2026): folded, the page's ED and the next four, not one lonely row.
+  const shown = edSwarmShownRows(rows, subjectId, all);
+  const folded = shown.length < rows.length;
   return (
     <>
       <StatisticsEdSwarm
-        rows={shown.length > 0 ? shown : rows}
+        rows={shown}
         subjectId={subjectId}
         labelWidth={176}
-        label={`Each person waiting in ED, by time since opening, ${subjectName}${all ? " first" : " only"}`}
+        label={`Each person waiting in ED, by time since opening, ${subjectName} first`}
       />
       <p className={detail.note}>
-        {all ? `${subjectName} is the first row, highlighted. ` : ""}
+        {`${subjectName} is the first row, highlighted. `}
         {LONG_WAIT_MINUTES / 60}h and {VERY_LONG_WAIT_MINUTES / 60}h lines are your defaults.
       </p>
-      {rows.length > 1 ? (
+      {folded || all ? (
         <Button size="sm" variant="ghost" aria-expanded={all} onClick={() => setAll((open) => !open)}>
-          {all ? `Show ${subjectName} only` : `Show all ${rows.length}`}
+          {all ? "Show fewer" : `Show all ${rows.length}`}
         </Button>
       ) : null}
     </>

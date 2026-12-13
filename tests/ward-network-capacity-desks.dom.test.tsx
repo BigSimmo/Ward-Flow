@@ -77,15 +77,18 @@ describe("Capacity for the bed coordinator", () => {
     expect(screen.getByTestId("ward-capacity-governance")).toBeInTheDocument();
   });
 
-  it("keeps Open on TV off the hero; the agenda is its own chip and the sheet holds the TV door (MU3, audit two #80)", () => {
+  it("keeps Open on TV off the hero; the agenda sits under the sheet's caret and the sheet holds the TV door (MU3, audit two #80)", () => {
     renderCapacity();
     expect(screen.queryByRole("link", { name: /Open on TV/ })).not.toBeInTheDocument();
     // Wave 4 (D-191, ruling 8): the sheet is the hero's one action, one tap. Audit two #80: Open on TV left
-    // the hero's menu, so the menu held one view and became the plain Agenda chip.
+    // the hero's menu. Visual review (13 Dec 2026): beside Find a bed a separate Agenda chip fell to a
+    // second row, so the agenda is under the sheet's caret again (MU3), one row of chips.
     expect(screen.getByRole("button", { name: "Bed meeting sheet" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^More bed meeting views/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open the meeting agenda" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "More bed meeting views: Open the meeting agenda" }));
+    expect(screen.getByRole("menuitem", { name: "Open the meeting agenda" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Open on TV" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open the meeting agenda" })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     // The door to the TV stays in the meeting sheet's own foot.
     fireEvent.click(screen.getByRole("button", { name: "Bed meeting sheet" }));
     expect(within(screen.getByRole("dialog")).getByText("Open on TV")).toBeInTheDocument();

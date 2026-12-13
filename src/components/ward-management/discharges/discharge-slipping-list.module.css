@@ -120,3 +120,7 @@ button.row:focus-visible {
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
   white-space: nowrap;
 }
+
+.checklistPlain[data-done="true"] {
+  color: var(--wf-success-ink);
+}

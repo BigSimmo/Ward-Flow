@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { useIsPhone } from "@/components/wf/use-is-phone";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
@@ -11,6 +11,7 @@ import type { ReleasedCount } from "./executive-statistics-contract";
 import { generateDemonstrationSeries } from "./statistics-demonstration";
 import { DemonstrationChart } from "./statistics-demonstration-chart";
 import { useStatisticsSamples } from "./statistics-samples";
+import { parseStatisticsScope } from "./statistics-scope";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
 import type { WardScenario } from "../ward-scenarios";
@@ -19,6 +20,7 @@ import styles from "./statistics-samples.module.css";
 export function StatisticsSampleFigures() {
   const enabled = useStatisticsSamples();
   const pathname = usePathname() || "";
+  const scope = useSearchParams()?.get("scope") ?? undefined;
   const control = useExecutiveStatisticsControl();
   const access = useEffectiveWardAccess();
   const data = useExecutiveStatistics();
@@ -26,6 +28,9 @@ export function StatisticsSampleFigures() {
   // V4-3 (Josh, D-436): the example trend shows on the Network page only, so a ward page never sits above
   // another scope's chart. Every other statistics page has a mode segment in its path.
   if (pathname.split("/statistics")[1]?.split("/").slice(1).some(Boolean)) return null;
+  // Visual review (13 Dec 2026): a place page is the Statistics page with a scope ("?scope=ed:..."),
+  // so a chosen scope hides the whole-network trend too.
+  if (parseStatisticsScope(scope) !== null) return null;
   if (control.executive || access.role === "executive") {
     if (!data) return null;
     const capacity = data.wards.reduce(

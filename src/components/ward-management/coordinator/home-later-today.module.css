@@ -80,17 +80,6 @@
   color: var(--wf-ink-2);
 }
 
-/* V1-10: the ED forecast is a heads-up, not a person's time: a tinted row led by the info glyph. */
-.row[data-kind="forecast"] {
-  background: var(--wf-accent-tint);
-}
-
-.headsUpGlyph {
-  display: inline-flex;
-  margin-right: var(--wf-s-2);
-  vertical-align: middle;
-}
-
 .runRows {
   margin: 0;
   padding: 0;

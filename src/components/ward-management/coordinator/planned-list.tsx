@@ -278,14 +278,12 @@ function useAccessForecast(now: Instant): AccessForecast | undefined {
 /** The forecast as an agenda row, when its time falls today (otherwise it sits in Tomorrow). */
 function AccessForecastRow({ forecast, now }: { forecast: AccessForecast; now: Instant }) {
   return (
-    // V1-10: a heads-up, not a person's time, so it is a tinted row with the info glyph.
+    // V1-10: a heads-up, not a person's time. Visual review (13 Dec 2026): it takes its neighbours' look
+    // (the blue fill and info dash were loud in dark mode); its words and "From ward dates" say what it is.
     <li className={styles.row} data-kind="forecast" data-testid="home-planned-access-forecast">
       <time className={styles.time}>{formatInstantWithDay(forecast.at, now)}</time>
       <div className={styles.main}>
         <p className={styles.who}>
-          <span className={styles.headsUpGlyph}>
-            <StatusGlyph tone="info" />
-          </span>
           <span className={styles.nameText}>
             {/* D-198: plain words, no "likely"; the target is the configured ED access target. */}
             {forecast.total} {forecast.total === 1 ? "person reaches" : "people reach"} {forecast.target} in ED by

@@ -101,6 +101,19 @@ function hoursLabel(minutes: number): string {
  * none yet, an amber dot is past the long wait line and a triangle past the very long one. A row grows to fit its marks, so
  * they never overlap. Sized to its card, so the marks keep their size at every width.
  */
+/** How many ED rows a one-ED page draws before "Show all" (visual review, 13 Dec 2026). */
+const ED_SWARM_FOLDED_ROWS = 5;
+
+/**
+ * V4-21: a one-ED page draws its own ED first. Folded, it shows that row and the next four, so the
+ * card reads as a comparison, not one lonely row; open, every row with the page's ED first.
+ */
+export function edSwarmShownRows<T extends { id: string }>(rows: readonly T[], subjectId: string, all: boolean): T[] {
+  const subject = rows.filter((row) => row.id === subjectId);
+  const ordered = [...subject, ...rows.filter((row) => row.id !== subjectId)];
+  return all ? ordered : ordered.slice(0, ED_SWARM_FOLDED_ROWS);
+}
+
 export function StatisticsEdSwarm({
   rows,
   labelWidth = 168,

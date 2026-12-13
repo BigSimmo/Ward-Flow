@@ -39,10 +39,14 @@ describe("Statistics Summary v10 hero and pressure chip", () => {
     renderSummary();
     const pressure = screen.getByTestId("ward-statistics-pressure");
     const rowsBefore = within(pressure).getAllByRole("row").length;
-    const chip = within(pressure).getByRole("button", { name: /^At or over 95%/u });
-    // D-438: amber starts at 95%, so the demo network may have no ward there; an empty chip cannot be pressed.
-    if (/\b0$/u.test(chip.textContent ?? "")) {
-      expect(chip).toHaveAttribute("aria-disabled", "true");
+    const chip = within(pressure).queryByRole("button", { name: /^At or over 95%/u });
+    // D-438: amber starts at 95%, so the demo network may have no ward there. Visual review (13 Dec
+    // 2026): then the chip is not shown at all, and no row reads 95% or more.
+    if (chip === null) {
+      for (const row of within(pressure).getAllByRole("row").slice(1)) {
+        const percent = Number(/(\d+)%/u.exec(within(row).getAllByRole("cell")[0]?.textContent ?? "")?.[1]);
+        if (!Number.isNaN(percent)) expect(percent).toBeLessThan(95);
+      }
       return;
     }
     fireEvent.click(chip);

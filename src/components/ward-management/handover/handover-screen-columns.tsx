@@ -70,7 +70,8 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
                     </span>
                   ) : start === undefined ? null : (
                     <span className={`${styles.sub} ${styles.mono} ${styles.trunc} ${styles.sinceWrap}`}>
-                      since {formatInstantWithDay(start, cellCtx.now)}
+                      {/* The time keeps its am/pm when the line wraps ("since 10:32 pm / yesterday"). */}
+                      since {formatInstantWithDay(start, cellCtx.now).replace(/ (am|pm)\b/u, "\u00a0$1")}
                     </span>
                   )}
                 </span>

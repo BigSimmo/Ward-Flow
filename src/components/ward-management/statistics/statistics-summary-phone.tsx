@@ -431,20 +431,13 @@ function StatisticsSummaryPhoneView({
               />
             }
             act={
-              siteDesk ? undefined : (
+              // Visual review (13 Dec 2026, D-438): no empty "No ward at or over 95%" box; it shows when one is.
+              siteDesk || overCount === 0 ? undefined : (
                 <HeroAct
                   tone="calm"
                   testId="ward-statistics-pressure-act"
-                  title={
-                    overCount === 0
-                      ? `No ward at or over ${BED_ALERT_THRESHOLD_PERCENT}%`
-                      : `${overCount} ${overCount === 1 ? "ward" : "wards"} at or over ${BED_ALERT_THRESHOLD_PERCENT}%`
-                  }
-                  action={
-                    overCount === 0
-                      ? undefined
-                      : { label: "Show wards", phoneLabel: "Show", onClick: () => setSheet({ kind: "pressure" }) }
-                  }
+                  title={`${overCount} ${overCount === 1 ? "ward" : "wards"} at or over ${BED_ALERT_THRESHOLD_PERCENT}%`}
+                  action={{ label: "Show wards", phoneLabel: "Show", onClick: () => setSheet({ kind: "pressure" }) }}
                 />
               )
             }

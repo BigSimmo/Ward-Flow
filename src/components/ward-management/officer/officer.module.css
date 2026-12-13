@@ -461,10 +461,15 @@
     flex-basis: auto;
     margin-top: 0;
   }
+  /* Visual review (13 Dec 2026): one line cut the destination ward ("Graylands Adult Se…"), so the
+     route takes up to two lines before it is cut; the whole route stays in the tooltip. */
   .jobRoute.routeWraps {
+    display: -webkit-box;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 }
 
@@ -550,7 +555,9 @@
 .phoneFilters {
   display: flex;
   gap: var(--wf-s-2);
-  padding: var(--wf-s-2) var(--wf-s-1) 0;
+  /* Visual review (13 Dec 2026): the job card sat flush under the Delayed chip once the order note
+     became a tooltip (V5-37), so the chip row keeps its own gap below. */
+  padding: var(--wf-s-2) var(--wf-s-1) var(--wf-s-3);
 }
 
 .panelNote {
@@ -1770,8 +1777,20 @@
   .jobsTable .jobRow.jobRow > td:nth-child(6),
   .jobUmrn,
   .jobEscort,
-  .stageFor {
+  .stageFor > :not(.stageDelayed),
+  .stageFor:not(:has(.stageDelayed)) {
     display: none;
+  }
+
+  /* Visual review (13 Dec 2026): V5-36 moved the Delayed tag into the stage-time line, which a phone
+     hides, so the tag vanished. On a phone the line shows the Delayed tag alone, on its own line. */
+  .stageFor:has(.stageDelayed) {
+    display: flex;
+    flex-basis: 100%;
+  }
+
+  .stageFor > .stageDelayed {
+    margin-top: 2px;
   }
 
   .jobsTable .jobRow > td:nth-child(5) {
@@ -1786,11 +1805,18 @@
 
   /* Site review 12 Oct 2026: the name measured 18px tall. The ::after already spans the row; the
      button's own box also reaches 44px, grown into the row's padding so the card keeps its height. */
+  /* Visual review (13 Dec 2026): a fixed 48px box clipped a name that wraps to two lines. The 44px
+     target now comes from padding grown into the row's padding, so the box grows with the name. */
   .selectButton.selectButton {
     align-items: center;
     gap: var(--wf-s-1);
-    min-height: 3rem;
+    min-height: 0;
     margin-block: -15px;
+    padding-block: 15px;
+  }
+
+  .jobsTable .jobRow.jobRow > td:nth-child(1) {
+    overflow: visible;
   }
 
   .jobRoute {

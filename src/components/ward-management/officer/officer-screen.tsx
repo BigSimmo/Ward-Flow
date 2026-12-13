@@ -1306,8 +1306,11 @@ export function OfficerScreen() {
                                           : transportEtaRemainingLabel(expected.at, now)}
                                     </span>
                                   </span>
+                                ) : // V5-36: an empty ETA is a quiet dash in the desktop column, so "No ETA" does not
+                                // repeat down it. A phone card has no column heading, so it says "No ETA".
+                                isPhone ? (
+                                  <span className={styles.etaNote}>No ETA</span>
                                 ) : (
-                                  // V5-36: an empty ETA is a quiet dash, so "No ETA" does not repeat down the column.
                                   <span className={styles.etaNote}>
                                     <span aria-hidden="true">–</span>
                                     <SrOnly>No ETA</SrOnly>

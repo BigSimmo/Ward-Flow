@@ -165,8 +165,10 @@ export function CapacityHero({
           {
             id: "meeting",
             label: "Bed meeting sheet",
+            // Visual review (13 Dec 2026): with Find a bed back, a separate Agenda chip fell to an orphan
+            // second row at 1280, so the agenda sits under the sheet's caret again (MU3, Josh 5 Nov 2026).
             node:
-              meetingMore.length === 1 ? (
+              meetingMore.length === 0 ? (
                 <button
                   type="button"
                   className={heroChipClassName}
@@ -189,7 +191,7 @@ export function CapacityHero({
                     <Printer {...ICON} />
                     <span>Bed meeting sheet</span>
                   </button>
-                  {meetingMore.length > 1 ? (
+                  {meetingMore.length > 0 ? (
                     <Menu
                       label="More bed meeting views"
                       items={meetingMore}
@@ -210,27 +212,6 @@ export function CapacityHero({
                 </span>
               ),
           },
-          // Simplification item 11: a menu that would hold one view is that view, a plain chip.
-          ...(meetingMore.length === 1
-            ? [
-                {
-                  id: "meeting-view",
-                  label: String(meetingMore[0].label),
-                  node: (
-                    // Review (1280, 390): the short word keeps the chips on one row; the name says it in full.
-                    <button
-                      type="button"
-                      className={heroChipClassName}
-                      onClick={meetingMore[0].onSelect}
-                      aria-label={String(meetingMore[0].label)}
-                      data-testid="capacity-bed-meeting-more"
-                    >
-                      <span>Agenda</span>
-                    </button>
-                  ),
-                },
-              ]
-            : []),
         ]),
     // Site bed manager: the site's ED, counts only, with the All EDs page's words (WF-FIG-016).
     ...(edWaiting && canOpen(PAGE_OWNERS.waiting.route)

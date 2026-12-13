@@ -34,31 +34,19 @@ export function DischargeChecklistTag({
       {showChecklist ? (
         <>
           <SrOnly>, discharge checklist </SrOnly>
-          {/* V1-52 (13 Dec 2026 audit): a checklist not yet started is plain grey words, so the
-              same "Checklist 0/7" pill does not repeat down every row; it becomes a pill once started. */}
-          {settled === 0 ? (
-            <span className={styles.checklistPlain}>
-              <span aria-hidden="true">Checklist </span>
-              <span className={styles.figure}>
-                {settled}/{total}
-              </span>
-              <SrOnly>
-                {" "}
-                ({settled} of {total} settled)
-              </SrOnly>
+          {/* V1-52 (13 Dec 2026 audit): the checklist count is quiet grey words, so the same pill does not
+              repeat down every row. Visual review: one style whether started or not ("0/7" and "1/7"
+              were plain and a pill); a finished checklist reads in the success ink. */}
+          <span className={styles.checklistPlain} data-done={settled === total ? "true" : undefined}>
+            <span aria-hidden="true">Checklist </span>
+            <span className={styles.figure}>
+              {settled}/{total}
             </span>
-          ) : (
-            <Badge size="sm" tone={settled === total ? "success" : "neutral"}>
-              <span aria-hidden="true">Checklist </span>
-              <span className={styles.figure}>
-                {settled}/{total}
-              </span>
-              <SrOnly>
-                {" "}
-                ({settled} of {total} settled)
-              </SrOnly>
-            </Badge>
-          )}
+            <SrOnly>
+              {" "}
+              ({settled} of {total} settled)
+            </SrOnly>
+          </span>
         </>
       ) : null}
       {reply ? (
