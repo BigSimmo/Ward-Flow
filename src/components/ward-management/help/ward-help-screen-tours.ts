@@ -1119,7 +1119,6 @@ const AROUND: readonly Around[] = [
         title: "Find on this ward",
         body: "Find a bed or a person on this ward.",
       }),
-      // D-436 item 3: Open on TV is in the ward hero's More pill.
       step([id("ward-open-tv"), id("ward-hero-more")], {
         device: "desk",
         title: "More ward actions",
