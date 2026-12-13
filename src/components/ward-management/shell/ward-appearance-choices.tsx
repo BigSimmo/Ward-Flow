@@ -12,7 +12,7 @@ import { announceToWardShell } from "./ward-live-region";
  */
 
 // UX audit (21 Oct 2026): the same four themes as Settings, Display (settings-15 made Glare a fourth).
-const APPEARANCE_CHOICES = [
+export const APPEARANCE_CHOICES = [
   { id: "auto", label: "Auto", hint: "Follows this device" },
   { id: "light", label: "Light", hint: "Soft light colours" },
   { id: "dark", label: "Dark", hint: "Easy on the eyes at night" },
@@ -27,7 +27,7 @@ export function appearanceChoice(prefs: { appearance: "auto" | "light" | "dark";
 }
 
 /** Glare is its own preference that uses light, so picking any other theme turns it off. */
-function chooseAppearance(next: AppearanceChoice) {
+export function chooseAppearance(next: AppearanceChoice) {
   // The real bar's `applyGlare` and `applyAppearance`, inlined so the rail does not import the bar.
   if (next === "glare") {
     setGlarePreference(true);
