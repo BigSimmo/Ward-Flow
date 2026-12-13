@@ -45,6 +45,16 @@
   font: 500 var(--wf-fs-13) / 1 var(--wf-font);
 }
 
+/* V4-21: this page's own ED: a soft accent row tint and an accent, heavier name. */
+.subjectRow {
+  fill: color-mix(in srgb, var(--wf-accent) 8%, transparent);
+}
+
+.subjectName {
+  fill: var(--wf-accent);
+  font-weight: 600;
+}
+
 .count {
   fill: var(--wf-ink-1);
   font: 600 var(--wf-fs-13) / 1 var(--wf-mono);
