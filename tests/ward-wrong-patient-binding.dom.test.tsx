@@ -37,6 +37,7 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import { getBedStep } from "./helpers/ward-bed-steps";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
+import { unitAuthorisation } from "@/components/ward-management/ward-authorisation";
 
 afterEach(() => cleanup());
 
@@ -344,7 +345,11 @@ describe("a discharge stays with the person whose confirm opened (Audit 1, #1564
 
   it("records patient A's departure after another bed is selected and the lists reorder", () => {
     const seed = seedWardFlowState();
-    const unitId = seed.admissions.find((admission) => admission.state === "occupied")!.unitId;
+    // D-439: the sample holds involuntary stays, whose discharge waits on an order being revoked, so
+    // this case uses a ward whose sample stays are all voluntary.
+    const unitId = seed.admissions.find(
+      (admission) => admission.state === "occupied" && unitAuthorisation({ id: admission.unitId }) !== "on_register",
+    )!.unitId;
     const events: WardFlowEvent[] = [];
     const departures: string[] = [];
     render(
