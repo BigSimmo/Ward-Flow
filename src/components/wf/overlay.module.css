@@ -282,6 +282,8 @@
 
 .toastAction {
   flex: 0 0 auto;
+  /* V5-27 (D-436): the one action on a toast, Undo included, reads as a button. */
+  font-weight: 700;
 }
 
 .toastClose {
