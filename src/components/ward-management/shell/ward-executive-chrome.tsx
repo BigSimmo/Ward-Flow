@@ -688,11 +688,12 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
                 type="button"
                 className={rail.railToggle}
                 onClick={() => setRailOpenPreference(!preferences.open)}
-                aria-label={preferences.open ? "Collapse menu" : "Expand menu"}
+                aria-label="Menu"
+                aria-expanded={preferences.open}
                 data-testid="ward-rail-toggle"
               >
                 {preferences.open ? <ChevronLeft aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
-                <span className={rail.toggleText}>{preferences.open ? "Collapse" : "Expand"} menu</span>
+                <span className={rail.toggleText}>Menu</span>
               </button>
               <div className={rail.userCardWrap}>
                 {/* DK1 (Josh, 3 Nov 2026): the person opens the account menu, which holds Switch desk
@@ -722,7 +723,6 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
               data-back-replaced={back ? "" : undefined}
               aria-label="Menu"
               aria-haspopup="dialog"
-              aria-controls="ward-phone-menu"
               onClick={(event) => {
                 menuReturnFocus.current = event.currentTarget;
                 setPanel("menu");
