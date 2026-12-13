@@ -412,6 +412,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-438](#d-438-bed-pressure-turns-amber-at-95-percent-full-13-december-2026)                                                                                                   | Bed pressure turns amber at 95 percent full                                                                   | Active                                           |
 | [D-439](#d-439-sample-data-shows-a-realistic-voluntary-and-involuntary-mix-13-december-2026)                                                                                   | Sample data shows a realistic voluntary and involuntary mix                                                   | Active                                           |
 | [D-440](#d-440-demo-bundle-stays-loadable-before-sign-in-with-a-real-data-build-guard-13-december-2026)                                                                        | Demo bundle stays loadable before sign-in, with a real-data build guard                                       | Active                                           |
+| [D-442](#d-442-design-skills-for-bedchart-13-december-2026)                                                                                                                    | Design skills for BedChart                                                                                    | Active                                           |
 
 ---
 
@@ -4075,4 +4076,4 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** these review against a design system; the repository skill keeps the house rules in front of every build.
 - **Boundary:** The skill restates `docs/design/DESIGN-SYSTEM.md` and the master design; it never overrides them or this file.
 
-D-441 is held by open PR 1828. The next free number is D-443.
+D-441 is claimed by open PR #1828. The next free number is D-443.
