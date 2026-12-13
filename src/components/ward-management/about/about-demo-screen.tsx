@@ -2,7 +2,7 @@
 
 import { Check, Info, Lock, LogOut, Minus } from "lucide-react";
 
-import { Badge, Button, Card, CardHead, Count, Hero, HeroAct, HeroFigures, HeroTop } from "@/components/wf";
+import { Badge, Button, Card, CardHead, Hero, HeroAct, HeroFigures, HeroTop } from "@/components/wf";
 import { useContext } from "react";
 
 import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shell/leave-demo";
@@ -22,7 +22,8 @@ import styles from "./about-demo.module.css";
  */
 
 /** `meta` is the fact's scope or time. Figures and durations show in mono; words show as a small tag. */
-type Row = { id: string; title: string; sub?: string; meta: string; figure?: boolean };
+/** `tone` tints the tag: `success` for what is not sent or not present. */
+type Row = { id: string; title: string; sub?: string; meta: string; tone?: "success" };
 
 const IS = [
   "A demonstration of bed flow across WA mental health services",
@@ -83,9 +84,8 @@ const SIGNED_IN_SENT: readonly Row[] = [
     title: "Error report, if a page breaks",
     sub: "The kind of error, which screen, the version and your desk. Never a name or anything you typed.",
     meta: "4 fields",
-    figure: true,
   },
-  { id: "outside", title: "Analytics, adverts, other sites", meta: "None" },
+  { id: "outside", title: "Analytics, adverts, other sites", meta: "None", tone: "success" },
 ];
 
 const IS_NOT = ["Connected to any hospital record", "Clinical decision support", "Approved for clinical use"] as const;
@@ -114,7 +114,7 @@ const DATA: readonly Row[] = [
 const KEPT: readonly Row[] = [
   {
     id: "tab",
-    title: "Working copy of the demo",
+    title: "Your demo changes",
     sub: "Typed notes are left out. It goes when you close every demo tab.",
     meta: "This tab",
   },
@@ -130,20 +130,25 @@ const KEPT: readonly Row[] = [
     sub: "Code and icons only, never pages or records.",
     meta: "This device",
   },
-  { id: "door", title: "Door marker", sub: "Says this site asks for a code.", meta: "30 days", figure: true },
+  { id: "door", title: "Sign-in cookie", sub: "Remembers that you entered the demo code.", meta: "30 days" },
 ];
 
 const SENT: readonly Row[] = [
-  { id: "changes", title: "Your changes", sub: "Nothing you do is saved on a server.", meta: "Not sent" },
+  {
+    id: "changes",
+    title: "Your changes",
+    sub: "Nothing you do is saved on a server.",
+    meta: "Not sent",
+    tone: "success",
+  },
   { id: "code", title: "Your demo code", sub: "Once, when you enter it, to open the demo.", meta: "This site" },
   {
     id: "error",
     title: "Error report, if a page breaks",
     sub: "The kind of error, which screen, the version and your desk. Never a name or anything you typed.",
     meta: "4 fields",
-    figure: true,
   },
-  { id: "outside", title: "Analytics, adverts, other sites", meta: "None" },
+  { id: "outside", title: "Analytics, adverts, other sites", meta: "None", tone: "success" },
 ];
 
 function Rows({ rows, testId }: { rows: readonly Row[]; testId: string }) {
@@ -155,24 +160,20 @@ function Rows({ rows, testId }: { rows: readonly Row[]; testId: string }) {
             <span className={styles.rowTitle}>{row.title}</span>
             {row.sub ? <span className={styles.rowSub}>{row.sub}</span> : null}
           </span>
-          {row.figure ? (
-            <span className={styles.rowFigure}>{row.meta}</span>
-          ) : (
-            <Badge size="sm" className={styles.rowTag}>
-              {row.meta}
-            </Badge>
-          )}
+          {/* V1-18 (D-436): one pill style for every row's tag. */}
+          <Badge size="sm" tone={row.tone} className={styles.rowTag}>
+            {row.meta}
+          </Badge>
         </li>
       ))}
     </ul>
   );
 }
 
-function GroupHead({ id, label, count }: { id: string; label: string; count: number }) {
+function GroupHead({ id, label }: { id: string; label: string }) {
   return (
     <h3 className={styles.groupHead} id={id}>
       {label}
-      <Count n={count} className={styles.groupCount} />
     </h3>
   );
 }
@@ -259,7 +260,7 @@ export function AboutDemoScreen() {
             </div>
             {/* Was its own card, "The data is invented". */}
             <section aria-labelledby="about-data-title" data-testid="about-data" id="about-data">
-              <GroupHead id="about-data-title" label="The data is invented" count={DATA.length} />
+              <GroupHead id="about-data-title" label="The data is invented" />
               <Rows rows={DATA} testId="about-data-rows" />
             </section>
           </div>
@@ -275,11 +276,11 @@ export function AboutDemoScreen() {
           />
           <div className={styles.pair}>
             <section aria-labelledby="about-kept-title" data-testid="about-kept">
-              <GroupHead id="about-kept-title" label="Kept in this browser" count={kept.length} />
+              <GroupHead id="about-kept-title" label="Kept in this browser" />
               <Rows rows={kept} testId="about-kept-facts" />
             </section>
             <section aria-labelledby="about-sent-title" data-testid="about-sent">
-              <GroupHead id="about-sent-title" label="Sent from this browser" count={sent.length} />
+              <GroupHead id="about-sent-title" label="Sent from this browser" />
               <Rows rows={sent} testId="about-sent-facts" />
             </section>
           </div>
