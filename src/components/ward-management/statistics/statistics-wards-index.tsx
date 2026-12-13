@@ -26,7 +26,10 @@ import {
   useIsPhone,
 } from "@/components/wf";
 import { wardStatisticsHref } from "@/components/ward-management/shell/ward-facade";
-import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
+import {
+  BED_ALERT_THRESHOLD_PERCENT,
+  BED_MARKER_TICK_PERCENT,
+} from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { bedIsOccupied, daysInBed } from "@/components/ward-management/ward-admissions";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import { BED_STATE_LABELS, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
@@ -612,6 +615,7 @@ function WardsIndexView({
                                 <Occ
                                   pct={row.rate}
                                   threshold={BED_ALERT_THRESHOLD_PERCENT}
+                                  marker={BED_MARKER_TICK_PERCENT}
                                   label={`${row.name} beds in use`}
                                 />
                               </td>

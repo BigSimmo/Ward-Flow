@@ -109,6 +109,9 @@ const SIGNED_BY_JOSH_10_NOV = { status: "signed", signedBy: "Josh (product owner
 /** Josh approved the clinical extras built from the 1 Dec practice audit on 4 Dec 2026, with the audit's figures. */
 const SIGNED_BY_JOSH_4_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-04" } as const;
 
+/** Josh ruled bed pressure amber from 95% full on 13 Dec 2026 (D-438, MIND-11). */
+const SIGNED_BY_JOSH_13_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-13" } as const;
+
 /** Josh ruled the 48 hour no-expected-date prompt on 1 Dec 2026 (D-339 item 4). */
 const SIGNED_BY_JOSH_1_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-01" } as const;
 
@@ -232,8 +235,18 @@ export const CLINICAL_VALUES = {
 
   // ---- Bed occupancy -------------------------------------------------------------------------
   bedAlertLine: {
-    ...SIGNED_BY_JOSH,
-    name: "Bed alert line on the rail, statistics and meters",
+    // D-438 (Josh, 13 Dec 2026, MIND-11): bed pressure turns amber from 95% full. Wards run near
+    // 100% full, so amber from 85% was always on and carried no signal.
+    ...SIGNED_BY_JOSH_13_DEC,
+    name: "Bed pressure colour on the rail, statistics and meters, amber from",
+    group: "Bed occupancy",
+    value: 95,
+    unit: "percent",
+  },
+  bedMarkerTick: {
+    // D-438: the 85% line stays as a thin marker tick only. It colours, counts and flags nothing.
+    ...SIGNED_BY_JOSH_13_DEC,
+    name: "Thin marker tick on bed meters and charts",
     group: "Bed occupancy",
     value: 85,
     unit: "percent",

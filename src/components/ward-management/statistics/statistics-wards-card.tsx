@@ -16,7 +16,7 @@ import {
   redesignStyles as redesign,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
 import { useCanOpenHref } from "../shell/ward-access";
-import { BED_ALERT_THRESHOLD_PERCENT } from "../shell/ward-service-bed-alerts";
+import { BED_ALERT_THRESHOLD_PERCENT, BED_MARKER_TICK_PERCENT } from "../shell/ward-service-bed-alerts";
 import { STATISTICS_COMPARE_HREF } from "./statistics-sections";
 import type { SummaryWard } from "./statistics-network-cards";
 import { exactStatisticsCount, type StatisticsCount } from "./statistics-small-numbers";
@@ -143,7 +143,12 @@ export function StatisticsWardsCard({
           </span>
         </th>
         <td className={cx(redesign.r, tableClasses.num)}>
-          <Occ pct={percent} threshold={BED_ALERT_THRESHOLD_PERCENT} label={`${w.name} occupancy`} />
+          <Occ
+            pct={percent}
+            threshold={BED_ALERT_THRESHOLD_PERCENT}
+            marker={BED_MARKER_TICK_PERCENT}
+            label={`${w.name} occupancy`}
+          />
         </td>
         <td className={cx(redesign.r, tableClasses.num)}>
           <Z v={w.ready} />

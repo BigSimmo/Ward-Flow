@@ -14,13 +14,15 @@ describe("Explain this number: Home's figures in Help", () => {
   });
 });
 
-describe("bed alert line tests the whole number shown (D-109)", () => {
-  it("alerts at 84.5% (shown as 85%) and not at 84.4% (shown as 84%)", async () => {
+describe("bed alert line tests the whole number shown (D-109; 95% from D-438)", () => {
+  it("alerts at 94.5% (shown as 95%) and not at 94.4% (shown as 94%)", async () => {
     const { isBedAlert, formatOccupancyPercent } =
       await import("@/components/ward-management/shell/ward-service-bed-alerts");
-    expect(formatOccupancyPercent(84.5)).toBe("85%");
-    expect(isBedAlert(84.5)).toBe(true);
-    expect(formatOccupancyPercent(84.4)).toBe("84%");
-    expect(isBedAlert(84.4)).toBe(false);
+    expect(formatOccupancyPercent(94.5)).toBe("95%");
+    expect(isBedAlert(94.5)).toBe(true);
+    expect(formatOccupancyPercent(94.4)).toBe("94%");
+    expect(isBedAlert(94.4)).toBe(false);
+    // D-438: 85% is a marker tick only, never amber.
+    expect(isBedAlert(88)).toBe(false);
   });
 });

@@ -75,6 +75,7 @@ import { useAccessNavFilter, useCanOpenHref, useDeskHomeHref } from "@/component
 import { useWardFeatureFlagCheck } from "@/components/ward-management/shell/ward-feature-flag-store";
 import {
   BED_ALERT_THRESHOLD_PERCENT,
+  BED_MARKER_TICK_PERCENT,
   bedAlertSiteLabel,
   deriveServiceBedAlerts,
   formatOccupancyPercent,
@@ -215,7 +216,7 @@ function BedAlertMeter({ percent }: { percent: number }) {
         data-alert={isBedAlert(percent) ? "true" : undefined}
         style={{ width: `${width}%` }}
       />
-      <span className={styles.meterTick} style={{ left: `${BED_ALERT_THRESHOLD_PERCENT}%` }} />
+      <span className={styles.meterTick} style={{ left: `${BED_MARKER_TICK_PERCENT}%` }} />
     </span>
   );
 }

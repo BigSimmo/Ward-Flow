@@ -81,9 +81,11 @@ describe("Statistics hub on a phone", () => {
     fireEvent.click(screen.getByTestId("ward-statistics-pressure-link"));
     const dialog = screen.getByRole("dialog");
     const percents = within(dialog)
-      .getAllByRole("listitem")
+      .queryAllByRole("listitem")
       .map((row) => Number(/(\d+)% in use/u.exec(row.textContent ?? "")?.[1]));
-    expect(percents.length).toBeGreaterThan(0);
+    // D-438: the list starts at 95%, so a calm network shows the "No ward" line instead.
+    if (percents.length === 0)
+      expect(dialog).toHaveTextContent(`No ward is at or over ${BED_ALERT_THRESHOLD_PERCENT}%.`);
     for (const percent of percents) expect(percent).toBeGreaterThanOrEqual(BED_ALERT_THRESHOLD_PERCENT);
     expect(percents).toEqual([...percents].sort((a, b) => b - a));
   });

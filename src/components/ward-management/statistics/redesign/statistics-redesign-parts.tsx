@@ -275,15 +275,28 @@ export function Name({ name, sub }: { name: string; sub?: string }) {
   );
 }
 
-/** Occupancy with the kit's Meter and its alert line; at or over the line takes the warning glyph. */
-export function Occ({ pct, threshold, label }: { pct: number; threshold: number; label: string }) {
+/**
+ * Occupancy with the kit's Meter; at or over `threshold` takes the warning fill and glyph. The tick
+ * sits at `marker` when given (D-438: the 85% marker tick, amber from 95%).
+ */
+export function Occ({
+  pct,
+  threshold,
+  marker,
+  label,
+}: {
+  pct: number;
+  threshold: number;
+  marker?: number;
+  label: string;
+}) {
   const hot = pct >= threshold;
   return (
     <span className={s.occ}>
       <Meter
         value={pct}
         max={100}
-        threshold={threshold}
+        threshold={marker ?? threshold}
         fill={hot ? "warning" : "data-1"}
         label={label}
         valueText={null}

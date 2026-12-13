@@ -21,25 +21,26 @@ function report(
 
 describe("F-27: the executive rail counts the services at or over the line, as the page does", () => {
   const statewide = report([
-    ["North Metro", 86],
-    ["South Metro", 85],
-    ["East Metro", 87],
+    // D-438 (Josh, 13 Dec 2026): the line is 95%.
+    ["North Metro", 96],
+    ["South Metro", 95],
+    ["East Metro", 97],
     ["WA Country", 70],
   ]);
 
   it("lists the three fullest services, fullest first, and puts Metro on the foot line", () => {
     const capacity = executiveCapacity(statewide);
     expect(capacity.rows.map((row) => [row.name, row.percent])).toEqual([
-      ["East Metro", 87],
-      ["North Metro", 86],
-      ["South Metro", 85],
+      ["East Metro", 97],
+      ["North Metro", 96],
+      ["South Metro", 95],
     ]);
     expect(capacity.rows.some((row) => row.key === "metro")).toBe(false);
-    expect(capacity.metroFoot).toBe(86);
+    expect(capacity.metroFoot).toBe(96);
   });
 
-  it("says 3 at or over 85% full where three services are, never counting Metro as a place", () => {
-    expect(executiveCapacity(statewide).overLine).toEqual({ label: "3 at or over 85% full", over: 3 });
+  it("says 3 at or over 95% full where three services are, never counting Metro as a place", () => {
+    expect(executiveCapacity(statewide).overLine).toEqual({ label: "3 at or over 95% full", over: 3 });
   });
 
   it("keeps a service desk on its own service with no separate Metro line", () => {
