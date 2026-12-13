@@ -807,6 +807,8 @@ function StatisticsSummaryView({
           <BarList
             label="Discharges held up, by reason"
             track
+            axis
+            foldEmpty="reasons"
             max={axisMax(blocked.tallies.map((tally) => barValue(tally.count).value))}
             rows={blocked.tallies.map((tally) => ({
               id: tally.reason,
@@ -882,6 +884,8 @@ function StatisticsSummaryView({
             <BarList
               label="Declines by reason"
               track
+              axis
+              foldEmpty="reasons"
               max={axisMax(declinesReadout.value.tallies.map((tally) => barValue(tally.count).value))}
               rows={declinesReadout.value.tallies.map((tally) => ({
                 id: tally.reason,

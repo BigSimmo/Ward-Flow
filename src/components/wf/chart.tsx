@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { cx } from "./cx";
 import { SrOnly } from "./primitives";
 import type { WfFill } from "./stat";
@@ -84,6 +84,11 @@ export type BarListProps = {
   onPick?: (id: string) => void;
   /** With `onPick`, the highlighted row (`aria-pressed`); the others dim by colour. */
   picked?: string | null;
+  /**
+   * V4-7: fold rows whose value is zero (and not withheld) under one quiet foot line, "Other
+   * reasons: none recorded (7)", which opens them. Names the noun in the line ("reasons").
+   */
+  foldEmpty?: string;
 };
 
 /** Horizontal labelled bars with direct values, rounded ends and an optional dashed mean. */
@@ -99,7 +104,15 @@ export function BarList({
   className,
   onPick,
   picked = null,
+  foldEmpty,
 }: BarListProps) {
+  const [unfolded, setUnfolded] = useState(false);
+  const empty = (row: BarListRow) => row.value === 0 && row.valueText == null;
+  const emptyCount = foldEmpty ? rows.filter(empty).length : 0;
+  // Fold only when something stays open and at least two rows would fold.
+  const folding = emptyCount >= 2 && emptyCount < rows.length && !unfolded;
+  const allRows = rows;
+  rows = folding ? rows.filter((row) => !empty(row)) : rows;
   const ticks = axis ? niceTicks(maxProp ?? Math.max(1, ...rows.map((r) => r.value)), 4, maxProp) : [];
   const max = maxProp ?? (axis ? ticks[ticks.length - 1]! : Math.max(1, ...rows.map((r) => r.value)));
   const showTop = axis || mean != null;
@@ -201,7 +214,26 @@ export function BarList({
             </div>
           );
         })}
+        {folding
+          ? allRows.filter(empty).map((row) => (
+              // Kept in the page, not drawn, so the row's own names and figures stay findable.
+              <div key={row.id} className={styles.rowFolded} hidden>
+                <span>{row.label}</span>
+                <span>{row.display ?? "none"}</span>
+              </div>
+            ))
+          : null}
       </div>
+      {foldEmpty && emptyCount >= 2 && emptyCount < allRows.length ? (
+        <button
+          type="button"
+          className={styles.foldFoot}
+          aria-expanded={!folding}
+          onClick={() => setUnfolded((open) => !open)}
+        >
+          {folding ? `Other ${foldEmpty}: none recorded (${emptyCount})` : `Hide the ${emptyCount} with none`}
+        </button>
+      ) : null}
       <figcaption>
         <SrOnly>{label}</SrOnly>
       </figcaption>
@@ -210,7 +242,7 @@ export function BarList({
           {/* With `onPick` each row is already a named button, so the list keeps only the mean. */}
           {onPick
             ? null
-            : rows.map((row) => (
+            : allRows.map((row) => (
                 <li key={row.id}>
                   {row.labelText ?? (typeof row.label === "string" ? row.label : row.id)}: {row.valueText ?? row.value}
                 </li>

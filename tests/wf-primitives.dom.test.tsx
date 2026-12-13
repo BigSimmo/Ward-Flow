@@ -647,6 +647,28 @@ describe("Drawer", () => {
 });
 
 describe("BarList", () => {
+  it("folds zero rows under one foot line that opens them (V4-7)", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <BarList
+        label="Declines by reason"
+        foldEmpty="reasons"
+        rows={[
+          { id: "a", label: "No bed", value: 2 },
+          { id: "b", label: "Age band", value: 0 },
+          { id: "c", label: "Sex mix", value: 0 },
+          { id: "d", label: "Withheld", value: 0, valueText: "fewer than 5" },
+        ]}
+      />,
+    );
+    const foot = screen.getByRole("button", { name: "Other reasons: none recorded (2)" });
+    expect(foot).toHaveAttribute("aria-expanded", "false");
+    expect(container.querySelectorAll("[hidden]")).toHaveLength(2);
+    await user.click(foot);
+    expect(screen.getByRole("button", { name: "Hide the 2 with none" })).toHaveAttribute("aria-expanded", "true");
+    expect(container.querySelectorAll("[hidden]")).toHaveLength(0);
+  });
+
   it("ends an auto-scaled axis at or past the largest value, so 7 and 6 are not drawn level", () => {
     const { container } = render(
       <BarList
