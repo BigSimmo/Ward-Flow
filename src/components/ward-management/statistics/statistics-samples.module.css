@@ -45,6 +45,10 @@
 .chartHeader {
   align-items: start;
 }
+/* The "Example" badge keeps its whole word; the chart's name wraps instead. */
+.chartHeader > :not(h3) {
+  flex: none;
+}
 .chartHeader h3 {
   margin: 0;
   font-size: var(--t-1);

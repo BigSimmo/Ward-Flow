@@ -1208,11 +1208,14 @@ export function DelaysBoard({
                 testId="delays-next"
                 titleTestId="hero-next-answer"
                 title={
-                  longestOwn
-                    ? isPhone
-                      ? `${longestWords} ${splitDuration(longestOwn.waited)}`
-                      : `${longestWords} ${splitDuration(longestOwn.waited)} · ${longestOwnName}`
-                    : `${ownCount} ${moveShort}${inService}`
+                  longestOwn ? (
+                    <>
+                      {longestWords} <span className={styles.actDuration}>{splitDuration(longestOwn.waited)}</span>
+                      {isPhone ? null : ` · ${longestOwnName}`}
+                    </>
+                  ) : (
+                    `${ownCount} ${moveShort}${inService}`
+                  )
                 }
                 sub={ownSub}
                 // Audit two #115 (P11), for Josh (reverses his 9 Nov button words): the act button opens
@@ -1221,7 +1224,7 @@ export function DelaysBoard({
                 action={
                   longestOwn
                     ? {
-                        label: "Open longest wait",
+                        label: "Open next",
                         testId: "delays-next-action",
                         onClick: () => reveal(longestOwn.movement.id),
                       }

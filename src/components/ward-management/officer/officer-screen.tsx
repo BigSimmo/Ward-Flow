@@ -624,7 +624,7 @@ export function OfficerScreen() {
   const nextButton = (
     movement: Movement,
     testId: string,
-    variant: "pri" | "sec",
+    variant: "pri" | "sec" | "tint",
     size: "sm" | "md" | "lg",
     describedBy?: string,
     openAfter = false,
@@ -1081,8 +1081,9 @@ export function OfficerScreen() {
               {nextButton(
                 topJob,
                 "ward-officer-nextcard",
-                // V5-38: one blue primary per phone page; while jobs still need a booking, "Record booking" is it.
-                needing.length > 0 ? "sec" : "pri",
+                // V5-38: one blue primary per phone page; while jobs still need a booking, "Record booking" is it,
+                // and the next job's step stays a filled (tinted) button, apart from the plain Open under it.
+                needing.length > 0 ? "tint" : "pri",
                 "lg",
                 isPhone ? `ward-officer-nextcard-unavailable-${topJob.id}` : undefined,
                 isPhone,

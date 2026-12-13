@@ -140,8 +140,10 @@ const CARD_TITLES: Record<string, string> = {
 /** Services shown as tabs on a phone before More (as Home's three tabs). */
 const PHONE_SERVICE_TABS = 3;
 
+const ED_WAITS_QUALIFIER = " (excl. accepted, bed not pulled)";
+
 const SHORT_TITLES: Record<string, string> = {
-  "ed-waits": "ED waits (excl. accepted, bed not pulled)",
+  "ed-waits": "ED waits",
   holds: "Pulled beds",
   stranded: "Stranded",
   discharges: "Discharges",
@@ -466,7 +468,18 @@ function BedMeetingAgenda() {
                     id: section.id,
                     value: section.total,
                     // Lower case like every page's figures; "ED" keeps its capitals.
-                    label: short.startsWith("ED") ? short : short.toLowerCase(),
+                    // The ED figure's qualifier would push the third figure off a phone; there it is read aloud only.
+                    label:
+                      section.id === "ed-waits" ? (
+                        <>
+                          {short}
+                          {isPhone ? <SrOnly>{ED_WAITS_QUALIFIER}</SrOnly> : ED_WAITS_QUALIFIER}
+                        </>
+                      ) : short.startsWith("ED") ? (
+                        short
+                      ) : (
+                        short.toLowerCase()
+                      ),
                     // Each figure shows just that list (tap again for every list), as the list chips did.
                     onClick: () => toggleChip(id),
                     testId: `agenda-figure-${section.id}`,

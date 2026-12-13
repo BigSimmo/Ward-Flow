@@ -3230,3 +3230,8 @@ button.legalChip {
   white-space: normal;
   text-overflow: clip;
 }
+
+/* The act line's wait ("2 d 4 h") reads as one piece: it never breaks between its hours and minutes. */
+.actDuration {
+  white-space: nowrap;
+}

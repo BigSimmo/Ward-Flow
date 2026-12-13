@@ -1623,6 +1623,13 @@ html .moreList > :is(a, button) > svg {
   white-space: nowrap;
 }
 
+/* A narrow phone keeps the title's room; the pill's time and shift name already say which handover. */
+@media (max-width: 29.9375rem) {
+  .shiftFor {
+    display: none;
+  }
+}
+
 .shiftClock {
   font-family: var(--wf-mono);
   color: var(--wf-hero-ink-2);

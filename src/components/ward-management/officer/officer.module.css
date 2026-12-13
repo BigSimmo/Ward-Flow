@@ -275,6 +275,8 @@
   overflow-wrap: break-word;
   text-overflow: clip;
   white-space: normal;
+  /* A three-line Stage cell (stage, booked time, Delayed) keeps clear of the row lines. */
+  padding-block: var(--wf-s-2);
 }
 
 .layout[data-open="true"] .jobsTable {

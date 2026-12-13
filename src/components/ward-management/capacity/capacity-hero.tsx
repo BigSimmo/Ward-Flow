@@ -311,7 +311,9 @@ export function CapacityHero({
                 // D-251: a gap of 0 reads "Enough" with no number, not "Short 0".
                 value: gap === 0 ? "Enough" : Math.abs(gap),
                 label: (
-                  <span className={styles.figLabel}>{gap === 0 ? "Bed gap" : gap > 0 ? "Spare" : "Beds short"}</span>
+                  <span className={styles.figLabel}>
+                    {gap === 0 ? "Bed gap" : gap > 0 ? "Spare" : isPhone ? "Short" : "Beds short"}
+                  </span>
                 ),
                 testId: "capacity-hero-gap",
               },

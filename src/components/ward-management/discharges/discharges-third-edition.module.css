@@ -1976,8 +1976,11 @@
     /* R5: Held up by takes the spare width so the list runs the full card, aligned with Sort. */
     width: 36%;
   }
+  /* WORDS-36: "Record discharge" is the widest row button; the column is its width plus the cell's
+     padding (a fixed length, as Chrome treats a percentage inside max() on a table column as auto),
+     so it is not cut by the card's edge at 820, 1280 or 1440. */
   .workTable:has(th.colPerson) thead th:last-child {
-    width: 20%;
+    width: 10rem;
   }
   .workTable tbody td {
     padding-top: 10px;
