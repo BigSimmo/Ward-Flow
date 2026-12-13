@@ -255,6 +255,29 @@ describe("Checking words in the ward's checks card (UX review, D-270)", () => {
   });
 });
 
+describe("Ward home on a phone (V5-9, D-436)", () => {
+  it("puts the bed picture and the round before Movements", async () => {
+    const { installMatchMediaStub } = await import("./setup/jsdom.setup");
+    installMatchMediaStub(true);
+    try {
+      render(
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <ToastProvider>
+            <WardScreen unitId="rph-adult-secure" />
+          </ToastProvider>
+        </WardFlowProvider>,
+      );
+      const movements = await screen.findByTestId("ward-coming-and-going", {}, { timeout: 15_000 });
+      const round = document.getElementById("ward-home-every-bed")!;
+      const squares = screen.getByRole("region", { name: /in squares/u });
+      expect(squares.compareDocumentPosition(round) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(round.compareDocumentPosition(movements) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } finally {
+      installMatchMediaStub(false);
+    }
+  });
+});
+
 describe("Referrals tab headings (wave 4 mock-up, review FS-12)", () => {
   it('heads the list "N To answer · now" and the wait list "N Wait list · now" under This ward\'s answers', () => {
     const unit = allUnits()[0]!;

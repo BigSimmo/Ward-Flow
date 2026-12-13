@@ -417,6 +417,7 @@ function PhoneDock({
   onDrawer,
   onCapacity,
   onMenu,
+  menuHere,
 }: {
   places: ResolvedDockSlot[];
   /** C2: the two slots right of the +, per role. */
@@ -438,6 +439,8 @@ function PhoneDock({
   onCapacity?: (opener: HTMLElement) => void;
   /** The bar's Menu slot opens the Menu sheet; focus returns to that slot when it closes. */
   onMenu: (opener: HTMLElement) => void;
+  /** Q161 on the bar itself: on a page no other tab owns, the Menu slot lights as the way to it. */
+  menuHere: boolean;
 }) {
   const dockRef = useRef<HTMLElement>(null);
   useFitDockLabels(dockRef, `.${styles.dockLabel}`);
@@ -575,6 +578,7 @@ function PhoneDock({
             className={DOCK_ITEM}
             aria-haspopup="dialog"
             data-testid="ward-phone-dock-menu"
+            data-here={menuHere ? "" : undefined}
             onClick={(event) => onMenu(event.currentTarget)}
           >
             <DockFace icon={MenuIcon} label="Menu" count={undefined} tail="" />
@@ -974,6 +978,7 @@ export function NextPhoneMenu({
           canCreate={createOptions.any}
           createLabel={phoneCreateLabel(createOptions)}
           onDrawer={drawer}
+          menuHere={!dockOwnsPage}
           onMenu={(opener) => {
             createOpenerRef.current = opener;
             setOpen(true);

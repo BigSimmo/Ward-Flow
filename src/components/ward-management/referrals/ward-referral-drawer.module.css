@@ -3569,6 +3569,50 @@ details.refCard > summary {
     margin-top: var(--wf-s-1);
   }
 
+  /* V3-15 (D-436): the labelled steps share the row evenly; the current step's name is in full ink. */
+  .phSheetDots[data-labelled] {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--wf-s-2);
+  }
+
+  .phSheetStep {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--wf-ink-3);
+    font-size: var(--wf-fs-12);
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .phSheetStep[data-on="true"] {
+    color: var(--wf-ink-1);
+    font-weight: 600;
+  }
+
+  .phSheetStep > i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--wf-line-3);
+    border-radius: var(--wf-r-pill);
+  }
+
+  .phSheetStep > i[data-done="true"] {
+    border-color: var(--wf-success);
+    background: var(--wf-success);
+  }
+
+  .phSheetStep > i[data-on="true"] {
+    border-color: var(--wf-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--wf-accent) 25%, transparent);
+  }
+
   .phSheetDots > i {
     width: 8px;
     height: 8px;

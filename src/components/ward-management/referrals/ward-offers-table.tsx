@@ -239,14 +239,15 @@ export function WardOffersTable({
                   <span className="sr-only"> for {nameFor(who.formalName, who.umrn)}</span>
                 </Button>
               )}
-              {overdue || openMeetingAction(movement.meetingActions, "escalate_ward_answer") ? (
-                <EscalateNoReply
-                  movement={movement}
-                  wait={overdue}
-                  now={now}
-                  personName={nameFor(who.formalName, who.umrn)}
-                />
-              ) : null}
+              {/* V3-10 (D-436): Escalate always holds its place beside Chase; before a ward's
+                  answer is late it is a quiet unavailable button that says why. */}
+              <EscalateNoReply
+                movement={movement}
+                wait={overdue}
+                now={now}
+                personName={nameFor(who.formalName, who.umrn)}
+                holdPlace={toAnswer !== undefined && !chased}
+              />
               <ChevronRight className={styles.offerChevron} size={16} aria-hidden="true" />
             </div>
           </td>

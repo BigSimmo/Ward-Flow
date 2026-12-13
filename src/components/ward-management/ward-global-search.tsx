@@ -1445,7 +1445,9 @@ export function WardGlobalSearch({
             /
           </kbd>
         ) : null}
-        {query.length > 0 ? (
+        {/* V5-22 (D-436): on a phone with the palette open the round X is the one dismiss control
+            (it clears first, then closes), so the field draws no Clear of its own. */}
+        {query.length > 0 && !(isPhone && showPopup) ? (
           <button
             type="button"
             className={styles.clear}
@@ -1470,7 +1472,16 @@ export function WardGlobalSearch({
             type="button"
             className={styles.cancel}
             data-testid="ward-global-search-cancel"
+            aria-label={isPhone && query.length > 0 ? "Clear search" : undefined}
             onClick={(event) => {
+              if (isPhone && query.length > 0) {
+                setQuery("");
+                setKindFilter("all");
+                setActiveIndex(-1);
+                setHoverIndex(-1);
+                inputRef.current?.focus();
+                return;
+              }
               setQuery("");
               setKindFilter("all");
               close();

@@ -155,7 +155,6 @@ export function PatientLegalNowCard({
   /** Absent without leave (audit A3-2): the recorded status stays on the card, as recorded (D-187 item 8). */
   absent?: boolean;
 }) {
-  const legalId = useId();
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   // Access audit (31 Oct 2026): a desk that cannot open Legal forms (the site bed manager) gets no link.
@@ -245,22 +244,20 @@ export function PatientLegalNowCard({
   const noFormTitle = current ? "No form recorded" : "No form in force";
   const isPhone = useIsPhone();
   if (isPhone)
-    /* v10 Patient, phone: "Legal now" and "Forms" head the section; each row is the form and
-     * when it was recorded, never a lapse time. */
+    /* v10 Patient, phone: each row is the form and when it was recorded, never a lapse time. */
     return (
-      <section
-        className={styles.phSection}
-        data-testid="ward-patient-legal-now"
-        aria-labelledby={`${legalId}-pn-legal-now`}
-      >
-        <div className={styles.phHeadRow}>
-          <h2 id={`${legalId}-pn-legal-now`} className={styles.phHead}>
-            Legal now
-          </h2>
-          <button type="button" className={styles.phLink} onClick={onAllForms}>
-            Forms
-          </button>
-        </div>
+      // V3-29 (D-436): the same icon-tile card as Who to call and Care at every width.
+      <Card data-testid="ward-patient-legal-now">
+        <CardHead
+          level={2}
+          icon={FileBadge}
+          title="Legal now"
+          action={
+            <Button size="sm" variant="ghost" onClick={onAllForms}>
+              Forms
+            </Button>
+          }
+        />
         <ul className={styles.phList}>
           {/* PT1 (Josh, 3 Nov 2026): the status leads the band's at a glance row, so this list holds
               the forms. The status stays here only when absence changes what it means. */}
@@ -330,7 +327,7 @@ export function PatientLegalNowCard({
             </li>
           ) : null}
         </ul>
-      </section>
+      </Card>
     );
   return (
     <Card data-testid="ward-patient-legal-now">

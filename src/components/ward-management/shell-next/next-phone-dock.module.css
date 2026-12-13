@@ -58,3 +58,9 @@
 .twoLine .item.item.item {
   height: 56px;
 }
+
+/* D-436 (5): the bar's own Menu slot lights, as the header's Menu does (Q161), on a page no other
+   tab owns: the accent on icon and label only, lighter than the page tab's own pill. */
+.item.item[data-here] :is(.label, svg) {
+  color: var(--wf-accent);
+}

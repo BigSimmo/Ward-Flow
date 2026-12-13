@@ -1406,8 +1406,7 @@ export function WardHomeTab({
       {/* Visual desk, 22 Oct 2026: an absence is silence, never "0 being made ready". */}
       {pendingPreparation > 0 ? <span className="sr-only">{pendingPreparation} being made ready</span> : null}
 
-      {/* Wave 4 (D-191): on a phone the squares, then Coming and going in place (no My list hop),
-          then the round. */}
+      {/* Wave 4 (D-191): on a phone the squares, then the round, then Movements (V5-9, D-436). */}
       {phoneSheets && !bedArea && !walkingOnPhone ? (
         <>
           {/* Final look (26 Nov 2026): Picture or Grid on a phone too, above the fold, and ?view=grid
@@ -1434,7 +1433,6 @@ export function WardHomeTab({
               {everySquares}
             </section>
           )}
-          {renderFlowCard()}
         </>
       ) : null}
 
@@ -1682,6 +1680,8 @@ export function WardHomeTab({
             </ChipGroup>
           )}
         </Card>
+        {/* V5-9 (D-436): on a phone the beds come first; Movements follows the round. */}
+        {phoneSheets && !bedArea && !walkingOnPhone ? renderFlowCard() : null}
         {phoneBoardHint !== null && boardWaitingCount === 0 ? phoneBoardHint : null}
         {phoneSheets && !bedArea && !walkingOnPhone ? (
           <details className={styles.phoneFigures} data-testid="ward-phone-figures">

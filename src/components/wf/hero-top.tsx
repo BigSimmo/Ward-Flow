@@ -393,6 +393,8 @@ export type HeroBandProps = {
   compact?: boolean;
   /** Phone: the cells wrap onto a second row instead of scrolling sideways (Referrals' Beds ready, five cells). */
   fitPhone?: boolean;
+  /** Phone, with `fitPhone`: the cells sit in this many equal columns (V2-49: Movements' six stages, 3 x 2). */
+  phoneColumns?: 2 | 3;
   testId?: string;
 };
 
@@ -406,6 +408,7 @@ export function HeroBand({
   variant = "inline",
   compact,
   fitPhone,
+  phoneColumns,
   testId,
 }: HeroBandProps) {
   "use no memo";
@@ -438,6 +441,7 @@ export function HeroBand({
         data-variant={variant}
         data-compact={compact ? "" : undefined}
         data-fit-phone={fitPhone ? "" : undefined}
+        data-phone-cols={fitPhone ? phoneColumns : undefined}
         // A phone scrolls the band sideways. With no link or button in it, the list itself takes
         // focus then, so a keyboard can scroll it too (WCAG 2.1.1).
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
