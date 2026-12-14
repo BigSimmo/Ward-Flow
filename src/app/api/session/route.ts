@@ -13,7 +13,7 @@ import {
   issuePass,
   signInStartedAt,
 } from "@/lib/front-door-pass";
-import { edgeAddress, reserveDemoTry } from "@/lib/demo-code-tries";
+import { edgeAddress, reserveDemoTry, trustedProxyAddressesFromEnv } from "@/lib/demo-code-tries";
 import { checkFrontDoorAccount } from "@/lib/front-door-admission";
 import { readFrontDoorBody } from "@/lib/front-door-body";
 
@@ -114,7 +114,11 @@ export async function POST(request: NextRequest) {
   }
 
   if (typeof body.token !== "string" || body.token.length > 8_192) return answer(400, "Sign in again.");
-  const account = await checkFrontDoorAccount(body.token, edgeAddress(request.headers));
+  // Only a proxy-verified address keys the account check (D-445). With no trusted proxy listed the
+  // address is caller-written, so the check stays keyed on the claimed subject alone.
+  const trustedProxies = trustedProxyAddressesFromEnv();
+  const verifiedAddress = trustedProxies.length > 0 ? edgeAddress(request.headers, trustedProxies) : "unknown";
+  const account = await checkFrontDoorAccount(body.token, verifiedAddress === "unknown" ? undefined : verifiedAddress);
   if (account === "malformed") return answer(400, "Sign in again.");
   if (account === "rate-limited") {
     const response = answer(429, "Too many sign-in checks. Wait a minute, then try again.");
