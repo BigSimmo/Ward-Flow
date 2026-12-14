@@ -16,7 +16,7 @@ import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
 import type { TransportJob } from "@/components/ward-management/ward-model-movement-parts";
-import { amendSubmission, amendedEtaInstant, type AmendDraft } from "./transport-booking-amend-model";
+import { amendEtaNeedsDay, amendSubmission, amendedEtaInstant, type AmendDraft } from "./transport-booking-amend-model";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import styles from "./transport-booking-amend.module.css";
 
@@ -56,6 +56,7 @@ export function TransportBookingAmend({
         onClick={() =>
           setDraft({
             scope,
+            base: { cadNumber: job.cadNumber, estimatedAt: job.estimatedAt },
             cad: job.cadNumber ?? "",
             eta: job.estimatedAt === undefined ? "" : formatInstant(job.estimatedAt),
           })
@@ -66,7 +67,10 @@ export function TransportBookingAmend({
     );
   }
   const answer = amendSubmission(draft, job, now);
-  const etaAt = draft.eta.trim() ? amendedEtaInstant(draft.eta, now) : undefined;
+  const prefilledEta = draft.base?.estimatedAt === undefined ? "" : formatInstant(draft.base.estimatedAt);
+  const etaEdited = draft.eta.trim() !== "" && draft.eta.trim() !== prefilledEta.trim();
+  const dayAsked = etaEdited && amendEtaNeedsDay(draft.eta, now);
+  const etaAt = etaEdited && (!dayAsked || draft.day) ? amendedEtaInstant(draft.eta, now, draft.day) : undefined;
   const hasCad = Boolean(job.cadNumber?.trim());
   return (
     <div className={styles.form} data-testid={testId}>
@@ -96,6 +100,27 @@ export function TransportBookingAmend({
           />
         </Field>
       </div>
+      {dayAsked ? (
+        <fieldset className={styles.day} data-testid={`${testId}-day`} disabled={save.pending}>
+          <legend className={styles.dayLegend}>Today or tomorrow?</legend>
+          <span className={styles.dayChoices}>
+            {(["today", "tomorrow"] as const).map((day) => (
+              <label key={day} className={styles.dayChoice}>
+                <input
+                  type="radio"
+                  name={`${testId}-day`}
+                  data-testid={`${testId}-day-${day}`}
+                  value={day}
+                  checked={draft.day === day}
+                  onChange={() => setDraft({ ...draft, day })}
+                />
+                <span>{day === "today" ? "Today" : "Tomorrow"}</span>
+              </label>
+            ))}
+          </span>
+          <p className={styles.note}>That time has passed today.</p>
+        </fieldset>
+      ) : null}
       <p className={styles.note}>Each change is kept in this booking&apos;s history.</p>
       {save.error ? (
         <p className={styles.error} role="alert">

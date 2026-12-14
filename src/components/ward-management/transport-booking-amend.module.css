@@ -40,3 +40,34 @@
   justify-content: flex-end;
   gap: var(--wf-s-2);
 }
+
+/* "Today or tomorrow?" for an ETA already passed today, as the booking form asks it. */
+.day {
+  display: grid;
+  gap: var(--wf-s-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dayLegend {
+  padding: 0;
+  color: var(--wf-ink-2);
+  font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
+.dayChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wf-s-3);
+}
+
+.dayChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-1);
+  min-height: 44px;
+  color: var(--wf-ink);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}

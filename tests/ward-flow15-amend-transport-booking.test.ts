@@ -8,7 +8,9 @@ import {
 import { formatInstant } from "../src/components/ward-management/ward-clock";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 import {
+  amendEtaNeedsDay,
   amendSubmission,
+  amendedEtaInstant,
   amendmentLines,
   bookingCanBeAmended,
 } from "../src/components/ward-management/transport-booking-amend-model";
@@ -125,8 +127,36 @@ describe("FLOW-15: change a booked CAD number and ETA in place", () => {
       change: { cadNumber: "CAD-55121" },
     });
     expect(amendSubmission({ cad: "", eta: "soon" }, current, NOW)).toMatchObject({ ok: false });
-    const eta = amendSubmission({ cad: "", eta: "14:40" }, current, NOW);
+    const eta = amendSubmission({ cad: "", eta: formatInstant(NOW + 40) }, current, NOW);
     expect(eta.ok && eta.change.estimatedAt).toBeTypeOf("number");
+  });
+
+  it("a time already passed today asks today or tomorrow, as the booking form does", () => {
+    const current = { cadNumber: "CAD-55120", estimatedAt: NOW + 30 };
+    const passed = formatInstant(NOW - 15);
+    expect(amendEtaNeedsDay(passed, NOW)).toBe(true);
+    expect(amendSubmission({ cad: "", eta: passed }, current, NOW)).toEqual({
+      ok: false,
+      reason: "That time has passed today. Choose today or tomorrow.",
+    });
+    const today = amendSubmission({ cad: "", eta: passed, day: "today" }, current, NOW);
+    const tomorrow = amendSubmission({ cad: "", eta: passed, day: "tomorrow" }, current, NOW);
+    expect(today.ok && today.change.estimatedAt).toBe(amendedEtaInstant(passed, NOW, "today"));
+    expect(today.ok && tomorrow.ok && tomorrow.change.estimatedAt! - today.change.estimatedAt!).toBe(24 * 60);
+  });
+
+  it("an untouched box never sends a value back over another desk's change, and a clash is refused", () => {
+    const base = { cadNumber: "CAD-55120", estimatedAt: NOW + 30 };
+    const prefilledEta = formatInstant(NOW + 30);
+    // Another desk corrected the CAD number while this form was open; this person changes only the ETA.
+    const afterOther = { cadNumber: "CAD-55199", estimatedAt: NOW + 30 };
+    const etaOnly = amendSubmission({ base, cad: "CAD-55120", eta: formatInstant(NOW + 50) }, afterOther, NOW);
+    expect(etaOnly).toEqual({ ok: true, change: { estimatedAt: amendedEtaInstant(formatInstant(NOW + 50), NOW) } });
+    // Both changed the CAD number: refused rather than silently overwritten.
+    expect(amendSubmission({ base, cad: "CAD-55121", eta: prefilledEta }, afterOther, NOW)).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining("Someone else changed the CAD number"),
+    });
   });
 
   it("a CAD-only change keeps an overdue or next-day ETA where it is", () => {

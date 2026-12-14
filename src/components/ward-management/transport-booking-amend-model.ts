@@ -27,42 +27,80 @@ export function bookingCanBeAmended(job: TransportJob | undefined, closed: boole
   );
 }
 
+/** A clock time already passed today: the form asks "Today or tomorrow?" as the booking form does. */
+export function amendEtaNeedsDay(typed: string, now: Instant): boolean {
+  const clean = typed.trim();
+  return minutesFromTimeInput(clean) !== undefined && !transportDayIsWorkedOut(clean, now);
+}
+
 /**
- * The typed ETA as an instant: today when the time is still to come, otherwise tomorrow (the same
- * day rule as the booking form, item 44). `undefined` when blank or unreadable.
+ * The typed ETA as an instant: today when the time is still to come; a time already passed is the
+ * day the person chose (item 44's question), or tomorrow before they choose. `undefined` when
+ * blank or unreadable.
  */
-export function amendedEtaInstant(typed: string, now: Instant): Instant | undefined {
-  if (minutesFromTimeInput(typed.trim()) === undefined) return undefined;
+export function amendedEtaInstant(typed: string, now: Instant, day?: "today" | "tomorrow"): Instant | undefined {
+  const clean = typed.trim();
+  if (minutesFromTimeInput(clean) === undefined) return undefined;
   return instantFromEstimatedTimeInputs(
-    typed.trim(),
-    transportDayIsWorkedOut(typed.trim(), now) ? "today" : "tomorrow",
+    clean,
+    transportDayIsWorkedOut(clean, now) ? "today" : (day ?? "tomorrow"),
     now,
   );
 }
 
-export type AmendDraft = { cad: string; eta: string };
+/** The booking as it stood when the form opened. */
+export type AmendBase = Pick<TransportJob, "cadNumber" | "estimatedAt">;
 
-/** What the form sends, or why it cannot be sent yet. Blank boxes keep the booked value. */
+export type AmendDraft = {
+  cad: string;
+  eta: string;
+  /** The answer to "Today or tomorrow?" for a time already passed today. */
+  day?: "today" | "tomorrow";
+  /** The booking when the form opened: only a box changed from it is sent (another desk may save meanwhile). */
+  base?: AmendBase;
+};
+
+/**
+ * What the form sends, or why it cannot be sent yet. Blank boxes keep the booked value. Each box is
+ * compared with the booking as it was when the form opened, so an untouched box never sends a value
+ * back over another desk's change; a box this person changed that another desk also changed is
+ * refused, so neither change is lost without anyone seeing it.
+ */
 export function amendSubmission(
   draft: AmendDraft,
-  job: Pick<TransportJob, "cadNumber" | "estimatedAt">,
+  job: AmendBase,
   now: Instant,
 ): { ok: true; change: { cadNumber?: string; estimatedAt?: Instant } } | { ok: false; reason: string } {
+  const base = draft.base ?? job;
   const change: { cadNumber?: string; estimatedAt?: Instant } = {};
   const cad = draft.cad.trim();
-  if (cad !== "") {
+  if (cad !== "" && cad !== (base.cadNumber ?? "").trim()) {
     const problem = cadNumberProblem(cad);
     if (problem !== undefined) return { ok: false, reason: cadNumberSentence(problem) };
+    if (job.cadNumber !== base.cadNumber) {
+      return {
+        ok: false,
+        reason: "Someone else changed the CAD number while this was open. Cancel and open it again.",
+      };
+    }
     if (cad !== job.cadNumber?.trim()) change.cadNumber = cad;
   }
   const eta = draft.eta.trim();
   // The box is prefilled with the booked clock time, so only a changed text is read again: a
   // CAD-only change must not move an overdue or next-day ETA by a day.
-  const prefilled = job.estimatedAt === undefined ? "" : formatInstant(job.estimatedAt);
+  const prefilled = base.estimatedAt === undefined ? "" : formatInstant(base.estimatedAt);
   if (eta !== "" && eta !== prefilled.trim()) {
-    const at = amendedEtaInstant(eta, now);
-    if (at === undefined) return { ok: false, reason: `${eta} is not a clock time. Type it like 2:40 pm or 14:40.` };
-    if (at !== job.estimatedAt) change.estimatedAt = at;
+    if (minutesFromTimeInput(eta) === undefined) {
+      return { ok: false, reason: `${eta} is not a clock time. Type it like 2:40 pm or 14:40.` };
+    }
+    if (amendEtaNeedsDay(eta, now) && draft.day === undefined) {
+      return { ok: false, reason: "That time has passed today. Choose today or tomorrow." };
+    }
+    if (job.estimatedAt !== base.estimatedAt) {
+      return { ok: false, reason: "Someone else changed the ETA while this was open. Cancel and open it again." };
+    }
+    const at = amendedEtaInstant(eta, now, draft.day);
+    if (at !== undefined && at !== job.estimatedAt) change.estimatedAt = at;
   }
   if (change.cadNumber === undefined && change.estimatedAt === undefined) {
     return { ok: false, reason: "Change the CAD number or the ETA first" };
