@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useSmallNumber } from "@/components/ward-management/shell/ward-access";
 import { MINUTES_PER_DAY, formatInstant, splitDuration } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { Unit } from "@/components/ward-management/ward-model";
+import { reducerSlicesLoaded } from "@/components/ward-management/ward-flow-reducer-slice-registry";
+import { loadReducerSlices } from "@/components/ward-management/ward-flow-slice-dispatch";
 import { SMALL_NUMBER_NOT_SHOWN } from "@/components/ward-management/ward-access-scope-records";
 
 import type { ExecutiveReportingWeek } from "../statistics/executive-statistics-contract";
@@ -215,6 +217,20 @@ export function useOperationalPilot(
   // counted against this week moved back to the day they were walked.
   const samples = useStatisticsSamples();
   const today = Math.floor(now / MINUTES_PER_DAY);
+  // Role audit 14 Dec 2026 (D-444): the replay runs the reducer, whose slices load lazily in the
+  // browser. Wait for them (plain figures meanwhile) instead of throwing at render.
+  const [slicesReady, setSlicesReady] = useState(reducerSlicesLoaded);
+  useEffect(() => {
+    if (slicesReady || !samples) return;
+    let live = true;
+    void loadReducerSlices().then(
+      () => live && setSlicesReady(true),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [slicesReady, samples]);
   const measures = useMemo(
     () =>
       pilotMeasures(
@@ -243,7 +259,7 @@ export function useOperationalPilot(
     ],
   );
   return useMemo(() => {
-    if (!samples) return measures;
+    if (!samples || !slicesReady) return measures;
     const replayed = replayedJourneyMovements();
     const replayWeek = replayedJourneyWeek(week, today * MINUTES_PER_DAY);
     return {
@@ -251,5 +267,5 @@ export function useOperationalPilot(
       steps: pilotSteps(movements, week, [{ movements: replayed, week: replayWeek }]),
       replayedSampleJourneys: replayed.length,
     };
-  }, [measures, movements, samples, today, week]);
+  }, [measures, movements, samples, slicesReady, today, week]);
 }

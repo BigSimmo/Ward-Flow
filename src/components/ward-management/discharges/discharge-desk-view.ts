@@ -17,6 +17,11 @@ export type DischargeDeskView = {
   wardDesk: boolean;
   ownWard: Unit | undefined;
   siteName: string | undefined;
+  /**
+   * Role audit 14 Dec 2026 (D-444): the place a nurse in charge of several wards reads under, for
+   * titles. One site names that site; wards across sites read "your wards". Never "statewide".
+   */
+  deskPlace: string | undefined;
 };
 
 export function useDischargeDeskView(units: readonly Unit[]): DischargeDeskView {
@@ -28,5 +33,13 @@ export function useDischargeDeskView(units: readonly Unit[]): DischargeDeskView 
     access.role === "bed_manager" && access.scope.kind === "site"
       ? (siteByCode(access.scope.siteCode)?.name ?? access.scope.siteCode)
       : undefined;
-  return { wardDesk, ownWard, siteName };
+  const heldWards = ownWardIds.flatMap((id) => units.filter((unit) => unit.id === id));
+  const heldSites = [...new Set(heldWards.map((unit) => unit.siteCode))];
+  const deskPlace =
+    ownWard || ownWardIds.length === 0
+      ? undefined
+      : heldSites.length === 1
+        ? (siteByCode(heldSites[0]!)?.name ?? heldSites[0])
+        : "your wards";
+  return { wardDesk, ownWard, siteName, deskPlace };
 }

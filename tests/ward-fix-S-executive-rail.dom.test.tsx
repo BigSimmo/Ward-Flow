@@ -15,6 +15,7 @@ function report(
 ): Report {
   return {
     network: { scope, beds: { ready: 7 } },
+    wards: [],
     services: services.map(([service, inUse]) => ({ service, beds: { total: 100, inUse } })),
   } as unknown as Report;
 }

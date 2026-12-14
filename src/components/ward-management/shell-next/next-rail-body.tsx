@@ -2,6 +2,8 @@
 
 // Fork of src/components/ward-management/shell/ward-rail.tsx: the mock-ups' rail, with Josh's 30 Oct 2026 fixes.
 
+import { wardsAtBedAlertLineIn } from "@/components/ward-management/ward-bed-alert-wards";
+import { ownUnits } from "@/components/ward-management/reports/use-own-units";
 import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
 import { BrandMark } from "@/components/ward-management/brand-mark";
 import { WardRailFrame } from "@/components/ward-management/shell/ward-chrome-frame";
@@ -361,7 +363,11 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
   // shell-next: whose figures these are, the bed alert rows for the desk's own place, and pins.
   const countNote = countScopeNote(deskAccess, service);
   const capacityRows = deskCapacityRows(deskAccess, units, admissions ?? [], bedReleases, bedAlerts);
-  const overLine = overLineLabel(capacityRows, bedAlerts.services);
+  const overLine = overLineLabel(
+    capacityRows,
+    bedAlerts.services,
+    wardsAtBedAlertLineIn(ownUnits(deskAccess, units), admissions ?? [], bedReleases),
+  );
   const firstRow = capacityRows[0];
   const capacityRowsLabel = capacityRowsSpoken(capacityRows);
   const readyBeds = counts.capacity?.value ?? bedAlerts.totalFreeBeds;

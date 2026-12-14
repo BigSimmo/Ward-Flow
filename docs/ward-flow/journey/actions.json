@@ -4320,7 +4320,7 @@
         {
           "path": "src/components/ward-management/discharges/discharge-board.tsx",
           "line": 595,
-          "sha256": "633b95397bb099ea4c5bd49a293cb93f2c74c5489f130cb191fcc3613b0e3f86"
+          "sha256": "f3eb099dff923971c8ea27ee32c3d71c3fd7707867a85442475ec7e93086061b"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",

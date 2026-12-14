@@ -47,17 +47,17 @@ export const OCCUPANCY_FIGURE = defineFigure({
 export const AT_OR_OVER_LINE_FIGURE = defineFigure({
   id: "at-or-over-line",
   name: `At or over ${BED_ALERT_THRESHOLD_PERCENT}% full`,
-  rule: `Services whose rounded occupancy is at or over ${BED_ALERT_THRESHOLD_PERCENT}%, counted over every service, not only the rows shown.`,
+  rule: `Wards whose rounded occupancy is at or over ${BED_ALERT_THRESHOLD_PERCENT}%, counted over every ward on the desk, not only the rows shown (role audit 14 Dec 2026, D-444).`,
   window: "now",
   windowId: "now",
-  population: "Every health service",
+  population: "Every ward on the desk",
   scope: "network",
   status: "built",
   compute: overLineLabel,
   home: "`overLineLabel(...).over` (`shell-next/next-rail-parts.tsx`), over `isBedAlert` (`shell/ward-service-bed-alerts.ts`); PR A, RV1a-7",
   how: [
-    `A service counts when its whole percent in use is ${BED_ALERT_THRESHOLD_PERCENT}% or more.`,
-    "Every service is counted, whether or not its row is shown.",
+    `A ward counts when its whole percent in use is ${BED_ALERT_THRESHOLD_PERCENT}% or more; the Statistics hero counts the same wards (wardIsAtBedAlertLine).`,
+    "Every ward is counted, whether or not a row is shown.",
   ],
   basis: "Signed threshold (D-109); RV1a-7 (PR A)",
 });
