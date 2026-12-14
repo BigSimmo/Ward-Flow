@@ -189,6 +189,10 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
   // Desks-R3-10: a ward books only as the sending ward; for a person sent from ED the server
   // always refuses it, so the ward is not offered the form.
   const canBook = !(routeRole === "ward" && transportActingUnitId === undefined);
+  // FLOW-15: the in-place CAD/ETA change shows for a desk that books; the note says so only when it is allowed.
+  const amendOffered =
+    canBook && liveMovement !== undefined && bookingCanBeAmended(liveMovement.transport, Boolean(liveMovement.closure));
+  const amendShown = amendOffered && amendGate.allowed;
   // H-31 (D-392): the sending ED, or the sending ward, records that it sighted the uploaded order.
   const order = liveMovement ? uploadedTransportOrder(liveMovement) : undefined;
   const sightedWords = order && liveMovement ? transportOrderSightedWords(liveMovement, now) : undefined;
@@ -254,9 +258,12 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
             ? "Booking details cannot be edited after collection. Ask the bed coordinator."
             : // FLOW-15 (D-441 item 4): the CAD number and ETA change here; the rest is cancel and rebook.
               // A9-12 (Audit 9, 13 Nov 2026): name the control that is really there.
-              routeRole === "coordinator" || routeRole === "ed"
-              ? "The CAD number and ETA can be changed here. For anything else, cancel transport under Destination, then book again."
-              : "The CAD number and ETA can be changed here. For anything else, ask the bed coordinator or the team that booked it."}
+              // The first sentence only when the change control is really on this screen.
+              `${amendShown ? "The CAD number and ETA can be changed here. For anything else, " : "To change the booking, "}${
+                routeRole === "coordinator" || routeRole === "ed"
+                  ? "cancel transport under Destination, then book again."
+                  : "ask the bed coordinator or the team that booked it."
+              }`}
         </p>
       )}
       {/* A34: the one transport booking form every screen uses. */}
@@ -359,7 +366,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
               </ul>
             </div>
           ) : null}
-          {canBook && bookingCanBeAmended(liveMovement.transport, Boolean(liveMovement.closure)) ? (
+          {amendOffered ? (
             <div className={styles.transportFact}>
               <TransportBookingAmend
                 movementId={liveMovement.id}
