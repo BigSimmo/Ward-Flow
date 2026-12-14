@@ -4089,6 +4089,7 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Decision:** Use Anthropic's Design plugin and the UXKIN UI Design Review plugin (its optional outside server left off), plus a BedChart design skill. The skill lives in the repository at `.claude/skills/bedchart-design/SKILL.md`, so every Claude Code session in Ward Flow loads it without an install. Codex and other agents do not load `.claude/skills`; they reach the same rules through `docs/design/DESIGN-SYSTEM.md`, which stays the single source. Anthropic's frontend-design skill is not used, because it pushes new looks against the locked design.
 - **Why:** these review against a design system; the repository skill keeps the house rules in front of every build.
 - **Boundary:** The skill restates `docs/design/DESIGN-SYSTEM.md` and the master design; it never overrides them or this file.
+
 ## D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026)
 
 - **Date:** 14 December 2026, 3:51 am AWST (13 December 19:51 UTC). **Decided by:** Josh, in the project chat: "Yes to all recommendations. I give full approval. Carry out autonomously", answering the eight held-item cards in the thread "Build the full audit's fixes" with the recommended option each.
