@@ -415,6 +415,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-441](#d-441-audit-layout-mock-ups-approved-arrival-confirm-dropped-cadeta-edit-and-umrn-later-to-mock-up-14-december-2026)                                                  | Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up               | Active                                           |
 | [D-442](#d-442-design-skills-for-bedchart-13-december-2026)                                                                                                                    | Design skills for BedChart                                                                                    | Active                                           |
 | [D-443](#d-443-eight-held-audit-items-owner-says-yes-to-every-recommendation-14-december-2026)                                                                                 | Eight held audit items: owner says yes to every recommendation                                                | Active                                           |
+| [D-444](#d-444-four-held-behaviours-fixed-and-the-per-role-audits-code-fixes-built-14-december-2026)                                                                           | Four held behaviours fixed; per-role audit code fixes built                                                   | Active                                           |
 
 ---
 
@@ -4089,6 +4090,7 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Decision:** Use Anthropic's Design plugin and the UXKIN UI Design Review plugin (its optional outside server left off), plus a BedChart design skill. The skill lives in the repository at `.claude/skills/bedchart-design/SKILL.md`, so every Claude Code session in Ward Flow loads it without an install. Codex and other agents do not load `.claude/skills`; they reach the same rules through `docs/design/DESIGN-SYSTEM.md`, which stays the single source. Anthropic's frontend-design skill is not used, because it pushes new looks against the locked design.
 - **Why:** these review against a design system; the repository skill keeps the house rules in front of every build.
 - **Boundary:** The skill restates `docs/design/DESIGN-SYSTEM.md` and the master design; it never overrides them or this file.
+
 ## D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026)
 
 - **Date:** 14 December 2026, 3:51 am AWST (13 December 19:51 UTC). **Decided by:** Josh, in the project chat: "Yes to all recommendations. I give full approval. Carry out autonomously", answering the eight held-item cards in the thread "Build the full audit's fixes" with the recommended option each.
@@ -4104,4 +4106,17 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** each was the recommended option on its card; Josh also asked that FLOW-15 and FLOW-17 (D-441) go ahead without waiting for him at a computer.
 - **Boundary:** No clinical thresholds added; no change to permissions or the database.
 
-The next free number is D-444.
+## D-444. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)
+
+- **Date:** 14 December 2026, about 9:12 am AWST (01:12 UTC). **Decided by:** Josh, on two decision cards in the project chat: "Fix all four now" (the four behaviours left unchanged in PR #1828), and yes to building the per-role audit's code fixes in one PR (question 3 in the thread "Audit BedChart per account role").
+- **Decision:**
+  1. Catchment is never confirmed automatically from the unchecked clinic mapping; it stays "Suggested" until a person confirms it (only a region from a reviewed catchment document may confirm on its own).
+  2. Pulled beds leave the "Accepted, bed not pulled" group; its header and count describe only beds not yet pulled.
+  3. The coordinator hero's "Open next" opens the first Act now item before a bed pull, matching the list order.
+  4. A ward's "On your wait list" shows only offers referred to that ward.
+  5. Role audit: the weekly statistics report waits for its data instead of failing for the coordinator and bed manager; the sidebar "at or over 85%" pill and the Statistics hero count the same wards; Discharges is titled with the desk's own scope; the transport arrivals timeline shows fewer, readable time labels and the ETA wraps; the front-door check counts per account as well as per address, with a higher per-address ceiling for shared hospital addresses; a role is never shown in place of a name.
+  6. The "ward not set up" message is mocked up before it is built.
+- **Why:** each was the recommended reading; the audit found these on the live site.
+- **Boundary:** No clinical thresholds changed; sign-in brute-force protection on the demo code is unchanged; no database change.
+
+The next free number is D-445.
