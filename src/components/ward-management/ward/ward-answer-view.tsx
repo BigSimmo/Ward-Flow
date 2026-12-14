@@ -1,7 +1,7 @@
 "use client";
 
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
-import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
+import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import {
   ChevronLeft,
   ChevronRight,
@@ -309,13 +309,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     return (
       <div className={styles.answerScreen} data-testid="ward-unit-screen">
         <main id="main-content" className={styles.workspace}>
-          <WardNotFoundBody
-            title="Ward not found"
-            testId="ward-unit-unresolved"
-            list={{ href: "/bedchart/wards", label: "All wards" }}
-          >
-            No ward matches this link.
-          </WardNotFoundBody>
+          <WardUnresolvedBody unitId={unitId} testId="ward-unit-unresolved" />
         </main>
       </div>
     );

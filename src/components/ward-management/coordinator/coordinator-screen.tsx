@@ -705,18 +705,21 @@ export function CoordinatorScreen() {
   const firstPull = toPull[0];
   const firstPullBoard = firstPull && acceptedPullWardBoardHref(firstPull);
   // Open the same action as the first row in Act now, including its alternate ward-board route.
+  // D-446 (Josh, 14 Dec 2026): Act now items come before a bed pull, as the pager and Alerts' Next order them.
+  const firstAct = actEntries[0];
   const openFirstActNow = () => {
-    if (firstPullBoard) {
+    if (firstAct) {
+      alertHandlers.onSelect(firstAct);
+    } else if (firstPullBoard) {
       router?.push(firstPullBoard);
     } else if (firstPull) {
       setSelectedAlertId(undefined);
       selectMovement(undefined);
       setPulling(firstPull);
-    } else if (actEntries[0]) {
-      alertHandlers.onSelect(actEntries[0]);
     }
   };
-  const firstActStep = firstPull ? (firstPullBoard ? "Open bed board" : "Pull the bed") : actEntries[0]?.action.label;
+  const firstPullStep = firstPull ? (firstPullBoard ? "Open bed board" : "Pull the bed") : undefined;
+  const firstActStep = firstAct ? firstAct.action.label : firstPullStep;
   const openNextLabel = firstActStep ? `Open next: ${firstActStep}` : "Open next";
   const decidePressed = shownView === "needs" && needsFocus === "decide";
   // Simplification mock-up (area 2 item 1): past-target waits open Waiting, longest wait first.

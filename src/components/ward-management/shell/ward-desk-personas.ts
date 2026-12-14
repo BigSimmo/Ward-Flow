@@ -23,9 +23,6 @@ export type DeskPersona = {
 /** The role line of a desk with no drawn persona in the public, browser-only demo. */
 export const DEMO_DESK_ROLE = "Demo desk";
 
-/** The same desk's role line on the shared signed-in site, where a real account works as the desk. */
-export const SIGNED_IN_DESK_ROLE = "Signed in";
-
 const COORDINATOR_PERSONA_NAME = SIGNED_IN_COORDINATOR_NAME || CHROME_ROLE_LABELS.coordinator;
 
 export const DESK_PERSONAS: Record<WardChromeRole, DeskPersona> = {
@@ -74,16 +71,32 @@ export const ACCESS_ADMIN_PERSONA: DeskPersona = {
   greeting: "Access admin",
 };
 
+/** The account's own short name: the part of its email before the "@", or null when there is none. */
+function emailLocalPart(email: string | undefined): string | null {
+  const local = email?.split("@")[0]?.trim();
+  return local ? local : null;
+}
+
 /**
  * The shared signed-in site (a session in `SharedSessionContext`) is not the public demo, so a desk
- * with no drawn persona never reads "Demo desk" there: it keeps its role as its name and says
- * "Signed in". The public demo, with no session, is unchanged.
+ * with no drawn persona never reads "Demo desk" there. Role audit 14 Dec 2026 (D-446): it never reads
+ * a generic "Signed in" as if it were a name either. The account's name (its email's local part)
+ * leads and the role follows; with no email the role stands alone (name and role are the same words,
+ * which `personaRoleLine` shows once). The public demo, with no session, is unchanged.
  */
-function deskPersonaFor(persona: DeskPersona, signedIn: boolean): DeskPersona {
-  return signedIn && persona.role === DEMO_DESK_ROLE ? { ...persona, role: SIGNED_IN_DESK_ROLE } : persona;
+export function deskPersonaFor(persona: DeskPersona, signedIn: boolean, accountEmail?: string): DeskPersona {
+  if (!signedIn || persona.role !== DEMO_DESK_ROLE) return persona;
+  const account = emailLocalPart(accountEmail);
+  return account ? { ...persona, name: account, role: persona.name } : { ...persona, role: persona.name };
+}
+
+/** The role to show beside a name, or null when it would repeat the name or is the demo placeholder. */
+export function personaRoleLine(persona: Pick<DeskPersona, "name" | "role">): string | null {
+  return persona.role === DEMO_DESK_ROLE || persona.role === persona.name ? null : persona.role;
 }
 
 /** `deskPersonaFor` for the current session: signed in when the shared workspace supplies one. */
 export function useDeskPersona(persona: DeskPersona): DeskPersona {
-  return deskPersonaFor(persona, useContext(SharedSessionContext) !== null);
+  const session = useContext(SharedSessionContext);
+  return deskPersonaFor(persona, session !== null, session?.accountEmail);
 }

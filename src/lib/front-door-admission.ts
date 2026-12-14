@@ -2,8 +2,14 @@
  * Local admission for the public front-door account check. A pass does not grant a workspace role;
  * Supabase still decides whether the account token is accepted. No membership lookup belongs here.
  *
- * These bounds are per process: 30 checks/client/minute, 300 total/minute and eight pending checks.
- * Restarts reset them; multiple processes have independent budgets. No requests wait in a queue.
+ * These bounds are per process: 30 checks/account/minute, 150 checks/address/minute, 300 total/minute
+ * and eight pending checks. Restarts reset them; multiple processes have independent budgets. No
+ * requests wait in a queue.
+ *
+ * Role audit 14 Dec 2026 (D-446): hospitals share one address, so two accounts browsing normally were
+ * throttled by a single per-address budget. Each account now has its own budget, the address has a
+ * higher ceiling against abuse, and an account the provider accepted recently skips that ceiling
+ * (it keeps its own budget), so a fake-token flood from a shared address cannot lock staff out.
  *
  * Without a server-verified client address, the budget is keyed on the token's claimed subject, not
  * one shared bucket, so a script sending fake tokens cannot spend every real user's allowance
@@ -11,7 +17,8 @@
  * An account the provider accepted recently skips the all-clients cap and has a small reserve of
  * pending checks, so a flood of fake tokens cannot lock out staff who already signed in.
  */
-const CHECKS_PER_CLIENT = 30;
+const CHECKS_PER_ACCOUNT = 30;
+const CHECKS_PER_ADDRESS = 150;
 const CHECKS_TOTAL = 300;
 const CHECKS_IN_FLIGHT = 8;
 const KNOWN_ACCOUNT_IN_FLIGHT_RESERVE = 4;
@@ -79,11 +86,11 @@ export function createFrontDoorVerifier(dependencies: { fetch?: typeof fetch; no
    * Missing metadata still permits a bounded sign-in; rotating XFF cannot create new allowances, and
    * rotating fake subjects is held by the all-clients cap, which known accounts skip.
    */
-  function rememberAccount(subject: string, at: number) {
-    if (!knownAccounts.has(subject) && knownAccounts.size >= KNOWN_ACCOUNT_LIMIT)
+  function rememberAccount(key: string, at: number) {
+    if (!knownAccounts.has(key) && knownAccounts.size >= KNOWN_ACCOUNT_LIMIT)
       for (const [entry, until] of knownAccounts) if (until <= at) knownAccounts.delete(entry);
-    if (knownAccounts.has(subject) || knownAccounts.size < KNOWN_ACCOUNT_LIMIT)
-      knownAccounts.set(subject, at + KNOWN_ACCOUNT_MS);
+    if (knownAccounts.has(key) || knownAccounts.size < KNOWN_ACCOUNT_LIMIT)
+      knownAccounts.set(key, at + KNOWN_ACCOUNT_MS);
   }
 
   return async (token: string, verifiedClientAddress?: string): Promise<AccountCheck> => {
@@ -98,22 +105,27 @@ export function createFrontDoorVerifier(dependencies: { fetch?: typeof fetch; no
       clients.clear();
     }
     const subject = claimedSubject(token);
-    const client =
-      verifiedClientAddress && verifiedClientAddress.length <= 64
-        ? verifiedClientAddress
-        : subject
-          ? `subject:${subject}`
-          : "unknown";
-    const known = subject !== null && (knownAccounts.get(subject) ?? -Infinity) > at;
-    const used = clients.get(client) ?? 0;
-    if (used >= CHECKS_PER_CLIENT) return "rate-limited";
+    const address = verifiedClientAddress && verifiedClientAddress.length <= 64 ? verifiedClientAddress : null;
+    const addressKey = address ? `address:${address}` : null;
+    // The claimed subject is unverified, so with a verified address both the account budget and
+    // "accepted recently" are per subject AND address (review of D-446): a forged token carrying a
+    // real staff id from elsewhere neither uses that person's budget nor skips this address's ceiling.
+    const scoped = (key: string) => (address ? `${key}@${address}` : key);
+    const accountKey = scoped(subject ? `subject:${subject}` : "unknown");
+    const memoryKey = subject ? scoped(subject) : null;
+    const known = memoryKey !== null && (knownAccounts.get(memoryKey) ?? -Infinity) > at;
+    const accountUsed = clients.get(accountKey) ?? 0;
+    const addressUsed = addressKey ? (clients.get(addressKey) ?? 0) : 0;
+    if (accountUsed >= CHECKS_PER_ACCOUNT) return "rate-limited";
+    if (addressKey && !known && addressUsed >= CHECKS_PER_ADDRESS) return "rate-limited";
     if (
       known
         ? inFlight >= CHECKS_IN_FLIGHT + KNOWN_ACCOUNT_IN_FLIGHT_RESERVE
         : total >= CHECKS_TOTAL || inFlight >= CHECKS_IN_FLIGHT
     )
       return "rate-limited";
-    clients.set(client, used + 1);
+    clients.set(accountKey, accountUsed + 1);
+    if (addressKey) clients.set(addressKey, addressUsed + 1);
     if (!known) total += 1;
     inFlight += 1;
 
@@ -138,7 +150,7 @@ export function createFrontDoorVerifier(dependencies: { fetch?: typeof fetch; no
         const user = (await response.json()) as { id?: unknown; is_anonymous?: unknown } | null;
         // An anonymous Supabase account is not a staff sign-in: refused, and never remembered.
         if (typeof user?.id !== "string" || !user.id || user.is_anonymous === true) return "refused";
-        if (user.id === subject) rememberAccount(user.id, now());
+        if (user.id === subject && memoryKey !== null) rememberAccount(memoryKey, now());
         return { id: user.id };
       } catch {
         return "unavailable";

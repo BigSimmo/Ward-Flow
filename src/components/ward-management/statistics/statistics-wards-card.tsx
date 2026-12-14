@@ -15,6 +15,7 @@ import {
   Z,
   redesignStyles as redesign,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
+import { wardIsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
 import { useCanOpenHref } from "../shell/ward-access";
 import { BED_ALERT_THRESHOLD_PERCENT, BED_MARKER_TICK_PERCENT } from "../shell/ward-service-bed-alerts";
 import { STATISTICS_COMPARE_HREF } from "./statistics-sections";
@@ -100,8 +101,8 @@ export function StatisticsWardsCard({
     handleWardSort,
     filteredAndSortedWards,
   } = table;
-  const overLineCount = allPressureWards.filter(
-    (w) => Math.round(w.occupancyRate * 100) >= BED_ALERT_THRESHOLD_PERCENT,
+  const overLineCount = allPressureWards.filter((w) =>
+    wardIsAtBedAlertLine({ beds: w.beds, inUse: Math.round(w.occupancyRate * w.beds) }),
   ).length;
   // A bed manager's board leads with this card, so it carries Bed board, Journey and Map.
   const viewSwitch = useViewSwitchAction();

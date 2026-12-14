@@ -16,6 +16,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const forSubjectToken = (sub: string) =>
+  `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub })}.${Buffer.from("synthetic-signature").toString("base64url")}`;
+
 describe("front-door token shape", () => {
   it.each([
     "",
@@ -80,19 +83,61 @@ describe("front-door admission", () => {
     expect(send).toHaveBeenCalledTimes(31);
   });
 
-  it("caps all explicitly verified client identities together and discards only expired windows", async () => {
+  it("caps all explicitly verified addresses together and discards only expired windows", async () => {
     let now = 10_000;
     const send = vi.fn(async () => new Response(null, { status: 401 }));
     const verify = createFrontDoorVerifier({ fetch: send, now: () => now });
+    let n = 0;
     for (let client = 0; client < 10; client += 1)
       for (let attempt = 0; attempt < 30; attempt += 1)
-        expect(await verify(token(), `server-verified-client-${client}`)).toBe("refused");
-    expect(await verify(token(), "server-verified-new-client")).toBe("rate-limited");
-    expect(await verify(token(), "server-verified-client-0")).toBe("rate-limited");
+        expect(await verify(forSubjectToken(`synthetic-${n++}`), `server-verified-client-${client}`)).toBe("refused");
+    expect(await verify(forSubjectToken("synthetic-new"), "server-verified-new-client")).toBe("rate-limited");
     expect(send).toHaveBeenCalledTimes(300);
     now += 60_000;
-    expect(await verify(token(), "server-verified-new-client")).toBe("refused");
+    expect(await verify(forSubjectToken("synthetic-new"), "server-verified-new-client")).toBe("refused");
     expect(send).toHaveBeenCalledTimes(301);
+  });
+
+  // Role audit 14 Dec 2026 (D-446): accounts sharing one hospital address do not share one budget.
+  it("gives each account its own budget behind one shared address", async () => {
+    const send = vi.fn(async () => new Response(null, { status: 401 }));
+    const verify = createFrontDoorVerifier({ fetch: send, now: () => 10_000 });
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      expect(await verify(forSubjectToken("synthetic-a"), "shared-hospital")).toBe("refused");
+      expect(await verify(forSubjectToken("synthetic-b"), "shared-hospital")).toBe("refused");
+      expect(await verify(forSubjectToken("synthetic-c"), "shared-hospital")).toBe("refused");
+    }
+    expect(await verify(forSubjectToken("synthetic-a"), "shared-hospital")).toBe("rate-limited");
+  });
+
+  it("keeps a per-address ceiling for unknown accounts but lets a known account through", async () => {
+    const send = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+      String((init?.headers as Record<string, string>).authorization).includes(part({ sub: "synthetic-staff" }))
+        ? Response.json({ id: "synthetic-staff" })
+        : new Response(null, { status: 401 }),
+    );
+    const verify = createFrontDoorVerifier({ fetch: send, now: () => 10_000 });
+    expect(await verify(forSubjectToken("synthetic-staff"), "shared-hospital")).toEqual({ id: "synthetic-staff" });
+    for (let attempt = 0; attempt < 149; attempt += 1)
+      expect(await verify(forSubjectToken(`synthetic-fake-${attempt}`), "shared-hospital")).toBe("refused");
+    expect(await verify(forSubjectToken("synthetic-fake-over"), "shared-hospital")).toBe("rate-limited");
+    expect(await verify(forSubjectToken("synthetic-staff"), "shared-hospital")).toEqual({ id: "synthetic-staff" });
+  });
+
+  it("does not let a forged token with a real staff id skip another address's ceiling or spend that person's budget", async () => {
+    const send = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+      String((init?.headers as Record<string, string>).authorization).includes(part({ sub: "synthetic-staff" }))
+        ? Response.json({ id: "synthetic-staff" })
+        : new Response(null, { status: 401 }),
+    );
+    const verify = createFrontDoorVerifier({ fetch: send, now: () => 10_000 });
+    expect(await verify(forSubjectToken("synthetic-staff"), "hospital")).toEqual({ id: "synthetic-staff" });
+    // Elsewhere, the address ceiling applies to that id like any other until it is accepted there.
+    for (let attempt = 0; attempt < 150; attempt += 1)
+      expect(await verify(forSubjectToken(`synthetic-fake-${attempt % 5}-${attempt}`), "elsewhere")).toBe("refused");
+    expect(await verify(forSubjectToken("synthetic-staff"), "elsewhere")).toBe("rate-limited");
+    // And the staff member's own budget at the hospital is untouched by those attempts.
+    expect(await verify(forSubjectToken("synthetic-staff"), "hospital")).toEqual({ id: "synthetic-staff" });
   });
 
   it("refuses concurrency pressure immediately, without queuing, and releases settled permits", async () => {

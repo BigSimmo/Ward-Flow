@@ -1,5 +1,6 @@
 "use client";
 
+import { countWardsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
 import { BrandMark } from "@/components/ward-management/brand-mark";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -219,6 +220,11 @@ export function executiveCapacity(report: ExecutiveReportingFoundation) {
         : [metroRow];
   // The foot line's Metro figure, only when Metro is not already a row.
   const metroFoot = rows.some((row) => row.key === "metro" || row.key === "own") ? null : metroPercent;
+  const scopedWards = report.wards.filter((ward) => scope.kind === "statewide" || ward.service === scope.service);
+  const wardsOver =
+    scopedWards.length > 0
+      ? countWardsAtBedAlertLine(scopedWards.map((ward) => ({ beds: ward.beds.total, inUse: ward.beds.inUse })))
+      : undefined;
   const readyBeds = report.network.beds.ready;
   // R-BEDS-5: one word says whose Ready figure this is ("Network 23 ready", "EMHS 9 ready").
   const readyScope = scope.kind === "service" ? figureScopeWords(scope, null, "desk") : NETWORK_SCOPE_WORD;
@@ -226,7 +232,9 @@ export function executiveCapacity(report: ExecutiveReportingFoundation) {
     services,
     hottest,
     rows,
-    overLine: overLineLabel(rows),
+    // Role audit 14 Dec 2026 (D-446): the pill counts the wards at or over the line, as the Statistics
+    // hero does; a report with no ward rows keeps the service count (F-27).
+    overLine: overLineLabel(rows, wardsOver),
     metroFoot,
     readyBeds,
     readyScope,

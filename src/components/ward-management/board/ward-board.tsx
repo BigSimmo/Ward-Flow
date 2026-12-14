@@ -2,7 +2,7 @@
 
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
-import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
+import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { Checkbox, Dialog, useIsPhone, useModalFocus } from "@/components/wf";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -490,9 +490,7 @@ export function WardBoard({
     return (
       <div className={styles.screen} data-testid="ward-board-unknown-unit" data-ward-design="third-edition">
         <main id="main-content" className={styles.main}>
-          <WardNotFoundBody title="Ward not found" list={{ href: "/bedchart/wards", label: "All wards" }}>
-            No ward matches this link.
-          </WardNotFoundBody>
+          <WardUnresolvedBody unitId={unitId} />
         </main>
       </div>
     );
