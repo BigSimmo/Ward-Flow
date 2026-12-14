@@ -8,9 +8,21 @@
 // own chunk when the tab is first chosen, fetched when the browser is idle, and hold the screen with
 // the same placeholder as the ward's other tab bodies while they load.
 
+import dynamic from "next/dynamic";
+import { withLoadRetry } from "@/components/ward-management/load-retry";
+import { preloadWhenIdle } from "../preload-when-idle";
 import type { Unit } from "../ward-model";
-import { WardReferralsTabBody } from "./ward-screen-lazy";
+import { WardTabBodyPlaceholder } from "./ward-screen-lazy";
 import wardStyles from "./ward.module.css";
+
+// Defined here, not in ward-screen-lazy.tsx, which the body imports: keeping the dynamic import in
+// this file leaves no import cycle (tests/architecture-boundaries.test.ts).
+const loadReferralsTabBody = () => import("./ward-referrals-tab-body");
+const WardReferralsTabBody = dynamic(
+  withLoadRetry(() => loadReferralsTabBody().then((m) => m.WardReferralsTabBody)),
+  { ssr: false, loading: () => <WardTabBodyPlaceholder /> },
+);
+preloadWhenIdle(loadReferralsTabBody);
 
 type WardScreenReferralsTabProps = {
   active: boolean;
