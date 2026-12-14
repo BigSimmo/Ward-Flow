@@ -1,6 +1,6 @@
 "use client";
 
-import { wardsAtBedAlertLineIn } from "@/components/ward-management/ward-bed-alert-wards";
+import { deskWardsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
 import { ownUnits } from "@/components/ward-management/reports/use-own-units";
 import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
 import { BrandMark } from "@/components/ward-management/brand-mark";
@@ -321,7 +321,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
   const capacityRows = deskCapacityRows(deskAccess, units, admissions ?? [], bedReleases, bedAlerts);
   const overLine = overLineLabel(
     capacityRows,
-    wardsAtBedAlertLineIn(ownUnits(deskAccess, units), admissions ?? [], bedReleases),
+    deskWardsAtBedAlertLine(ownUnits(deskAccess, units), admissions ?? [], bedReleases),
   );
   const firstRow = capacityRows[0];
   const capacityRowsLabel = capacityRowsSpoken(capacityRows);

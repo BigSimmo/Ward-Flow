@@ -64,4 +64,50 @@ describe("Offers table: On your wait list on a ward desk", () => {
     expect(screen.queryByTestId("ward-referral-board-ward-offer-WF-synthetic-not-ours")).toBeNull();
     expect(within(groups[1]!).getByText("On your wait list")).toBeInTheDocument();
   });
+
+  function renderOffers(movements: Movement[], state: ReturnType<typeof seedWardFlowState>) {
+    return render(
+      <ToastProvider>
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <WardOffersTable
+            movements={movements}
+            referrals={state.referrals}
+            units={state.units}
+            patients={state.patients}
+            now={NOW_ANCHOR}
+          />
+        </WardFlowProvider>
+      </ToastProvider>,
+    );
+  }
+
+  it("scopes rows and the heading count even when only one group has rows", () => {
+    const state = seedWardFlowState("standard");
+    const base = wardOffersOutsideQueue(state.movements, state.referrals)[0]!;
+    const unitId = base.referredUnitIds[0]!;
+    const elsewhere = state.units.find((unit) => unit.id !== unitId)!.id;
+    desk.unitIds = [unitId];
+    const waitlisted = {
+      ...base,
+      id: "WF-synthetic-only-wait-listed",
+      waitlistedUnitIds: [unitId],
+      declines: [...base.declines, { unitId, at: NOW_ANCHOR - 60_000, reason: "no_suitable_bed" }],
+    } as Movement;
+    const notOurs: Movement = { ...base, id: "WF-synthetic-other-ward", referredUnitIds: [elsewhere] };
+    renderOffers([waitlisted, notOurs], state);
+    expect(screen.getByTestId("ward-referral-board-ward-offer-WF-synthetic-only-wait-listed")).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-referral-board-ward-offer-WF-synthetic-other-ward")).toBeNull();
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toMatch(/Offered to your ward\s*1/);
+  });
+
+  it("shows nothing when no offer was referred to this desk's wards", () => {
+    const state = seedWardFlowState("standard");
+    const base = wardOffersOutsideQueue(state.movements, state.referrals)[0]!;
+    const unitId = base.referredUnitIds[0]!;
+    const elsewhere = state.units.find((unit) => unit.id !== unitId)!.id;
+    desk.unitIds = [unitId];
+    const notOurs: Movement = { ...base, id: "WF-synthetic-none-ours", referredUnitIds: [elsewhere] };
+    renderOffers([notOurs], state);
+    expect(screen.queryByTestId("ward-referral-board-ward-offers")).toBeNull();
+  });
 });

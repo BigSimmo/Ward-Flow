@@ -69,7 +69,7 @@ export function WardOffersTable({
   patients: Patient[];
   now: Instant;
 }) {
-  const offers = useMemo(() => wardOffersOutsideQueue(movements, referrals), [movements, referrals]);
+  const allOffers = useMemo(() => wardOffersOutsideQueue(movements, referrals), [movements, referrals]);
   const resolverState = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
   const nameFor = usePatientNameDisplay();
   const titleId = useId();
@@ -77,6 +77,16 @@ export function WardOffersTable({
   const access = useEffectiveWardAccess();
   const role = access.role;
   const wardDesk = role === "ward";
+  // D-445 (Josh, 14 Dec 2026): a ward desk sees only offers actually referred to one of its wards,
+  // in its rows, its count, its summary and whether the section shows at all.
+  const scopeUnitIds = wardDesk && access.scope.kind === "ward" ? access.scope.unitIds : null;
+  const offers = useMemo(
+    () =>
+      scopeUnitIds
+        ? allOffers.filter((movement) => movement.referredUnitIds.some((unitId) => scopeUnitIds.includes(unitId)))
+        : allOffers,
+    [allOffers, scopeUnitIds],
+  );
   // R4 (Josh, 3 Nov 2026): the coordinator can act on each offer from here. Chase puts a "Chase ward
   // answer" action, due in 2 hours, on the first ward still to answer; Manage opens the movement,
   // where an offer is withdrawn or sent to another ward.
@@ -284,15 +294,8 @@ export function WardOffersTable({
   // first under "To answer", and the ones the ward already put on its wait list follow under a
   // quieter "On your wait list", so the tab, the rail and the rows all count the same 1.
   const toAnswerRows = ownWardId ? offers.filter((movement) => awaitingAnswerIds.has(movement.id)) : [];
-  // D-445 (Josh, 14 Dec 2026): "On your wait list" holds only offers actually referred to one of this
-  // desk's wards, not every offer that is not awaiting this ward's answer.
-  const waitListRows = ownWardId
-    ? offers.filter(
-        (movement) =>
-          !awaitingAnswerIds.has(movement.id) &&
-          movement.referredUnitIds.some((unitId) => deskUnitIds.includes(unitId)),
-      )
-    : [];
+  // D-445: `offers` already holds only this desk's wards' offers, so the rest are its wait list.
+  const waitListRows = ownWardId ? offers.filter((movement) => !awaitingAnswerIds.has(movement.id)) : [];
   const grouped = ownWardId !== undefined && toAnswerRows.length > 0 && waitListRows.length > 0;
   const columnCount = coordinatorDesk || ownWardId ? 6 : 5;
   return (

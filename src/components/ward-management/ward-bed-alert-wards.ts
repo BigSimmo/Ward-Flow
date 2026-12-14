@@ -29,3 +29,16 @@ export function wardsAtBedAlertLineIn(
     units.map((unit) => ({ beds: unit.beds, inUse: wardBedsInUse(unit, admissions, bedReleases) })),
   );
 }
+
+/**
+ * The sidebar's count for a desk's own wards, or `undefined` when the desk holds no wards (ED, team
+ * and jobs desks), so the chip keeps counting the health service rows that the card shows instead of
+ * reading "None" beside a service at or over the line (review of D-445).
+ */
+export function deskWardsAtBedAlertLine(
+  deskUnits: readonly Unit[],
+  admissions: readonly Admission[],
+  bedReleases: readonly BedRelease[],
+): number | undefined {
+  return deskUnits.length > 0 ? wardsAtBedAlertLineIn(deskUnits, admissions, bedReleases) : undefined;
+}

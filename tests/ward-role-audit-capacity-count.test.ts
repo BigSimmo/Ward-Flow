@@ -6,6 +6,7 @@ import { overLineLabel as nextOverLine } from "@/components/ward-management/shel
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import {
   countWardsAtBedAlertLine,
+  deskWardsAtBedAlertLine,
   wardIsAtBedAlertLine,
   wardsAtBedAlertLineIn,
 } from "@/components/ward-management/ward-bed-alert-wards";
@@ -45,5 +46,14 @@ describe("wards at or over the bed alert line", () => {
     expect(railOverLine([{ key: "metro", name: "Metro", counts: "", percent: 66 }], over).label).toBe(
       `1 at or over ${BED_ALERT_THRESHOLD_PERCENT}% full`,
     );
+  });
+
+  it("keeps counting the service rows on a desk that holds no wards (ED, team, jobs)", () => {
+    const { admissions, bedReleases } = seedWardFlowState();
+    const wardsOver = deskWardsAtBedAlertLine([], admissions ?? [], bedReleases);
+    expect(wardsOver).toBeUndefined();
+    const metroOver = { key: "metro", name: "Metro", counts: "", percent: BED_ALERT_THRESHOLD_PERCENT };
+    expect(railOverLine([metroOver], wardsOver).over).toBe(1);
+    expect(nextOverLine([metroOver], undefined, wardsOver).over).toBe(1);
   });
 });
