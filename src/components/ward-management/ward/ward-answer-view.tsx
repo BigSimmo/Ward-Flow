@@ -1,7 +1,7 @@
 "use client";
 
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
-import { WardUnresolvedBody } from "@/components/ward-management/shell/ward-unresolved-body";
+import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import {
   ChevronLeft,
   ChevronRight,

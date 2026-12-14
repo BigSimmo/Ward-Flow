@@ -16,7 +16,7 @@ vi.mock("@/components/ward-management/shell/ward-access-store", () => ({
 
 describe("a nurse-in-charge whose ward is not in the workspace (D-445)", () => {
   it("shows the not-set-up page with the approved body and no raw id", async () => {
-    const { WardUnresolvedBody } = await import("@/components/ward-management/shell/ward-unresolved-body");
+    const { WardUnresolvedBody } = await import("@/components/ward-management/ward-unresolved-body");
     const { container } = render(<WardUnresolvedBody unitId={MISSING_ID} />);
     expect(screen.getByRole("heading", { name: "Your ward isn't set up" })).toBeTruthy();
     expect(screen.getByText("This account isn't linked to a ward yet. Ask your access admin to add you.")).toBeTruthy();
@@ -32,7 +32,7 @@ describe("a nurse-in-charge whose ward is not in the workspace (D-445)", () => {
   });
 
   it("keeps Ward not found for a link no desk names", async () => {
-    const { WardUnresolvedBody } = await import("@/components/ward-management/shell/ward-unresolved-body");
+    const { WardUnresolvedBody } = await import("@/components/ward-management/ward-unresolved-body");
     render(<WardUnresolvedBody unitId="some-mistyped-link" />);
     expect(screen.getByText("Ward not found")).toBeTruthy();
   });

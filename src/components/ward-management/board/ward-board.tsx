@@ -2,7 +2,7 @@
 
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
-import { WardUnresolvedBody } from "@/components/ward-management/shell/ward-unresolved-body";
+import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { Checkbox, Dialog, useIsPhone, useModalFocus } from "@/components/wf";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";

@@ -3,7 +3,7 @@
 import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
-import styles from "./ward-not-found.module.css";
+import styles from "./shell/ward-not-found.module.css";
 
 /** True when the desk's own role names this ward, so a missing ward is the account's gap, not a bad link. */
 function deskNamesWard(access: WardAccess, unitId: string): boolean {

@@ -605,7 +605,10 @@ describe("officer transport rows above phone width", () => {
     const media = css.slice(css.indexOf("16 Nov live walk: at 1280 the ETA cell"));
     expect(laneBBlock(media, ".jobsTable .etaCell")).toContain("white-space: normal");
     expect(laneBBlock(media, ".jobsTable .etaCell")).toContain("flex-wrap: wrap");
-    expect(laneBBlock(media, ".jobsTable .etaCell b")).toContain("white-space: nowrap");
+    // Role audit 14 Dec 2026 (D-445): a long moment ("10:13 pm, 48 days ago") was cut off, so the
+    // bold time may now wrap at its spaces instead of staying on one line.
+    expect(laneBBlock(media, ".jobsTable .etaCell b")).toContain("white-space: normal");
+    expect(laneBBlock(media, ".jobsTable .etaCell b")).not.toContain("ellipsis");
     expect(laneBBlock(media, ".jobsTable .formsCell > span:last-child")).toContain("white-space: normal");
   });
 
