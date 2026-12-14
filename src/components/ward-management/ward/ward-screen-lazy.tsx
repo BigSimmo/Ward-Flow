@@ -18,7 +18,7 @@ import styles from "./ward.module.css";
 // PERF-05 (21 Oct 2026): each ward tab body below arrives as its own chunk, which is slow on a
 // phone. Until it does, hold most of a screen so the tab bar and action bar do not jump, and say
 // "Loading" to a screen reader only. The loaded tab replaces this box wholesale.
-function WardTabBodyPlaceholder() {
+export function WardTabBodyPlaceholder() {
   return (
     <div aria-busy="true" data-testid="ward-tab-body-placeholder" style={{ minBlockSize: "60dvh" }}>
       <p className="sr-only" role="status">
