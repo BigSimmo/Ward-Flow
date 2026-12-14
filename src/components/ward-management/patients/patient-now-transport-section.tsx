@@ -375,7 +375,9 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
                 role={routeRole}
                 actingUnitId={transportActingUnitId}
                 unavailable={
-                  amendGate.allowed ? undefined : (amendGate.reason ?? "You cannot change the booking here.")
+                  amendGate.allowed
+                    ? undefined
+                    : (amendGate.reason ?? "You cannot change the booking here. Ask the bed coordinator.")
                 }
                 testId="ward-patient-transport-amend"
               />

@@ -6,7 +6,7 @@
  * to follow field. The engine refuses a UMRN already on another record, so records never split.
  */
 import { useState } from "react";
-import { Button, StatusGlyph, TextInput } from "@/components/wf";
+import { Button, StateLine, StatusGlyph, TextInput } from "@/components/wf";
 import { UMRN_TO_ALLOCATE } from "@/components/ward-management/ward-patients";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
@@ -17,7 +17,9 @@ import styles from "./patient-umrn-add.module.css";
 export function PatientUmrnAdd({ patientId }: { patientId: string }) {
   const role = useRouteRole();
   const gate = useRoleGate({ patientId })("RECORD_PATIENT_UMRN");
-  const unavailable = gate.allowed ? undefined : (gate.reason ?? "You cannot add the UMRN here.");
+  const unavailable = gate.allowed
+    ? undefined
+    : (gate.reason ?? "You cannot add the UMRN here. Ask the bed coordinator.");
   const raise = useWardRaise(role);
   const lifetime = useWardShellPublic()?.accessLifetime;
   const scope = JSON.stringify([lifetime, patientId, role]);
@@ -78,11 +80,7 @@ export function PatientUmrnAdd({ patientId }: { patientId: string }) {
         </Button>
       </span>
       {warning}
-      {save.error ? (
-        <span className={styles.error} role="alert">
-          {save.error}
-        </span>
-      ) : null}
+      {save.error ? <StateLine kind="error" compact title={save.error} /> : null}
     </span>
   );
 }
