@@ -1762,7 +1762,7 @@
       {
         "path": "src/components/ward-management/patients/add-patient.tsx",
         "line": 81,
-        "sha256": "3fe440d9c977715de4112b754f93c733c0add6bbd08877d7b14c02abdaf959b0"
+        "sha256": "cc69d930d059c143f1a2056ac9808520e4b5808d35281d50b48ebe49d50f50fa"
       },
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",

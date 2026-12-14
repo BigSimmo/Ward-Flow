@@ -7,13 +7,17 @@
  */
 
 import { useMemo } from "react";
-import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
+import {
+  useOptionalCommunityScopedReferrals,
+  useOptionalWardFlowSelect,
+  useWardFlowClock,
+} from "@/components/ward-management/ward-flow-provider";
 import {
   communityHubLists,
   communityTeamById,
   type TeamReferral,
 } from "@/components/ward-management/community/community-derivations";
-import { isDueWithinDays, isPastDate } from "@/components/ward-management/statistics/statistics-dates";
+import { dayOf } from "@/components/ward-management/ward-clock";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 
 export type MidlandLiveFigures = { readonly homeIn7Days: number; readonly datesPassed: number };
@@ -28,17 +32,20 @@ export function midlandLiveFigures(
   const team = communityTeamById(teamId);
   if (!team) return { homeIn7Days: 0, datesPassed: 0 };
   const { expectedBack } = communityHubLists(admissions, team, referrals);
-  const dated = expectedBack.filter((admission) => admission.expectedDischargeAt !== null);
+  // By Perth calendar day, the same rule as the Statistics page's isDueWithinDays / isPastDate.
+  const today = dayOf(now);
+  const offsets = expectedBack
+    .filter((admission) => admission.expectedDischargeAt !== null)
+    .map((admission) => dayOf(admission.expectedDischargeAt!) - today);
   return {
-    homeIn7Days: dated.filter((a) => isDueWithinDays(a.expectedDischargeAt!, now, 7)).length,
-    datesPassed: dated.filter((a) => isPastDate(a.expectedDischargeAt!, now)).length,
+    homeIn7Days: offsets.filter((offset) => offset >= 0 && offset < 7).length,
+    datesPassed: offsets.filter((offset) => offset < 0).length,
   };
 }
 
 export function useMidlandLiveFigures(): MidlandLiveFigures {
-  const picked = useOptionalWardFlowSelect("admissions", "referrals");
+  const admissions = useOptionalWardFlowSelect("admissions")?.admissions;
+  const referrals = useOptionalCommunityScopedReferrals();
   const now = useWardFlowClock(0);
-  const admissions = picked?.admissions;
-  const referrals = picked?.referrals;
-  return useMemo(() => midlandLiveFigures(admissions ?? [], referrals ?? [], now), [admissions, referrals, now]);
+  return useMemo(() => midlandLiveFigures(admissions ?? [], referrals, now), [admissions, referrals, now]);
 }

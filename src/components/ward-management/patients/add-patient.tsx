@@ -70,7 +70,7 @@ import {
 } from "./add-patient-sections";
 
 import styles from "./add-patient.module.css";
-import { UmrnOrGap } from "./patient-umrn";
+import { UmrnOrGap } from "@/components/ward-management/patient-umrn";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";

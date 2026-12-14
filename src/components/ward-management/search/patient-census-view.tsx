@@ -1,6 +1,6 @@
 "use client";
 
-import { UmrnOrGap } from "@/components/ward-management/patients/patient-umrn";
+import { UmrnOrGap } from "@/components/ward-management/patient-umrn";
 import Link from "next/link";
 import {
   memo,

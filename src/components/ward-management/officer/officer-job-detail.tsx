@@ -6,11 +6,8 @@
 
 import { CAD_TO_FOLLOW, cadNumberToFollow, providerNeedsCadNumber } from "@/components/ward-management/ward-cad-number";
 import { TransportCadToFollow } from "@/components/ward-management/transport/transport-cad-to-follow";
-import { TransportBookingAmend } from "@/components/ward-management/transport/transport-booking-amend";
-import {
-  amendmentLines,
-  bookingCanBeAmended,
-} from "@/components/ward-management/transport/transport-booking-amend-model";
+import { TransportBookingAmend } from "@/components/ward-management/transport-booking-amend";
+import { amendmentLines, bookingCanBeAmended } from "@/components/ward-management/transport-booking-amend-model";
 import type { ReactNode } from "react";
 import { Check, ListChecks, Lock } from "lucide-react";
 

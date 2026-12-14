@@ -23,10 +23,7 @@ import {
 } from "@/components/ward-management/ward-transport-paperwork";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { clockOn } from "./patient-now-records";
-import {
-  amendmentLines,
-  bookingCanBeAmended,
-} from "@/components/ward-management/transport/transport-booking-amend-model";
+import { amendmentLines, bookingCanBeAmended } from "@/components/ward-management/transport-booking-amend-model";
 import styles from "./patient-now.module.css";
 import { Ambulance } from "lucide-react";
 import { Button, StatusGlyph } from "@/components/wf";
@@ -48,7 +45,7 @@ const loadCadToFollow = () => import("@/components/ward-management/transport/tra
 const TransportBookingForm = dynamic(withLoadRetry(() => loadBookingForm().then((m) => m.TransportBookingForm)));
 const TransportCadToFollow = dynamic(withLoadRetry(() => loadCadToFollow().then((m) => m.TransportCadToFollow)));
 // FLOW-15 (D-441 item 4): the in-place CAD number and ETA change loads only when a booking shows.
-const loadBookingAmend = () => import("@/components/ward-management/transport/transport-booking-amend");
+const loadBookingAmend = () => import("@/components/ward-management/transport-booking-amend");
 const TransportBookingAmend = dynamic(withLoadRetry(() => loadBookingAmend().then((m) => m.TransportBookingAmend)));
 const loadOrderSighted = () => import("@/components/ward-management/transport-order-sighted");
 const TransportOrderSighted = dynamic(withLoadRetry(() => loadOrderSighted().then((m) => m.TransportOrderSighted)));

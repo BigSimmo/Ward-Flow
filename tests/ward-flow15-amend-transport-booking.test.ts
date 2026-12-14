@@ -11,7 +11,7 @@ import {
   amendSubmission,
   amendmentLines,
   bookingCanBeAmended,
-} from "../src/components/ward-management/transport/transport-booking-amend-model";
+} from "../src/components/ward-management/transport-booking-amend-model";
 
 /*
  * FLOW-15 (D-441 item 4, Josh, 14 Dec 2026, mock-up first): a booked transport's CAD number and ETA

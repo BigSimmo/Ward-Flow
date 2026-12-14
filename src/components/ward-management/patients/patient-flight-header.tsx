@@ -3,7 +3,7 @@ import { interpreterLanguageRequired } from "./patient-interpreter";
 import { FolderTabs, Hero, cx, folderTabClasses, useIsPhone } from "@/components/wf";
 import { patientAgeYears, type Patient } from "@/components/ward-management/ward-patients";
 import styles from "./patient-now.module.css";
-import { PatientUmrn } from "./patient-umrn";
+import { PatientUmrn } from "@/components/ward-management/patient-umrn";
 
 /** `1991-09-17` as `17/09/1991`; anything else is shown as it was recorded. */
 function australianDate(iso: string): string {

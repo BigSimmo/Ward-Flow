@@ -1,6 +1,6 @@
 "use client";
 
-import { UmrnOrGap } from "@/components/ward-management/patients/patient-umrn";
+import { UmrnOrGap } from "@/components/ward-management/patient-umrn";
 import { X, ChevronRight } from "lucide-react";
 import { HOME_REGION_NOT_RECORDED, ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { useEffect, useMemo, useState } from "react";
