@@ -417,6 +417,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-443](#d-443-eight-held-audit-items-owner-says-yes-to-every-recommendation-14-december-2026)                                                                                 | Eight held audit items: owner says yes to every recommendation                                                             | Active                                           |
 | [D-444](#d-444-high-yield-review-staff-test-this-week-waiting-on-grouping-open-next-run-and-condensing-header-to-mock-up-shared-parts-14-december-2026)                        | High-yield review: staff test this week; waiting-on grouping, Open next run and condensing header to mock up; shared parts | Active                                           |
 | [D-445](#d-445-mock-up-answers-for-the-waiting-on-lists-open-next-and-header-14-december-2026)                                                                                 | Mock-up answers for the waiting-on lists, Open next and header                                                             | Active                                           |
+| [D-446](#d-446-four-held-behaviours-fixed-and-the-per-role-audits-code-fixes-built-14-december-2026)                                                                           | Four held behaviours fixed; per-role audit code fixes built                                                                | Active                                           |
 
 ---
 
@@ -4132,4 +4133,17 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** these were the six recommendations on the review page; A is the smaller change and keeps the current pages.
 - **Boundary:** D-444's boundary stands: nothing from Sets A to D is built into main until Josh has the staff test results. Referral to a full ward stays available everywhere, and no request is sent without a tap.
 
-The next free number is D-446.
+## D-446. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)
+
+- **Date:** 14 December 2026, about 9:12 am AWST (01:12 UTC). **Decided by:** Josh, on two decision cards in the project chat: "Fix all four now" (the four behaviours left unchanged in PR #1828), and yes to building the per-role audit's code fixes in one PR (question 3 in the thread "Audit BedChart per account role").
+- **Decision:**
+  1. Catchment is never confirmed automatically from the unchecked clinic mapping; it stays "Suggested" until a person confirms it (only a region from a reviewed catchment document may confirm on its own).
+  2. Pulled beds leave the "Accepted, bed not pulled" group; its header and count describe only beds not yet pulled.
+  3. The coordinator hero's "Open next" opens the first Act now item before a bed pull, matching the list order.
+  4. A ward's "On your wait list" shows only offers referred to that ward.
+  5. Role audit: the weekly statistics report waits for its data instead of failing for the coordinator and bed manager; the sidebar "at or over 85%" pill and the Statistics hero count the same wards; Discharges is titled with the desk's own scope; the transport arrivals timeline shows fewer, readable time labels and the ETA wraps; the front-door check counts per account as well as per address, with a higher per-address ceiling for shared hospital addresses (the address is used only when a trusted proxy vouches for it; otherwise the check stays per account); a role is never shown in place of a name.
+  6. The "ward not set up" message, after a mock-up (approved 14 December 2026, 10:12 am AWST, "Approve with the polish"): when a desk's role names a ward that is not in the workspace, the page says "Your ward isn't set up" and "This account isn't linked to a ward yet. Ask your access admin to add you.", the header chip reads "No ward set", and no raw ward id is shown anywhere. A mistyped link still shows "Ward not found".
+- **Why:** each was the recommended reading; the audit found these on the live site.
+- **Boundary:** No clinical thresholds changed; sign-in brute-force protection on the demo code is unchanged; no database change.
+
+The next free number is D-447.

@@ -279,7 +279,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   // ROLE BRANCHES (approved 31 Oct 2026). Nurse in charge: the own ward's name replaces the statewide
   // wording, and the ward line under each person (always this ward) is left out. Site bed manager: the
   // site's name, and each row names the ward alone (one site, one service).
-  const { ownWard, siteName } = useDischargeDeskView(units);
+  const { ownWard, siteName, deskPlace } = useDischargeDeskView(units);
   // Site bed manager: only the ward or the coordinator can change an expected date, so an expected
   // release offers Open (on its milestones), not Confirm date (Josh, 30 Oct).
   const canChangeDate = siteName === undefined;
@@ -380,8 +380,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   });
   // The place the counts cover, for the hero's spoken heading in the old eyebrow's words.
   const heroPlace =
-    ownWard || siteName
-      ? `Discharges · ${ownWard ? ownWard.name : siteName}`
+    ownWard || siteName || deskPlace
+      ? `Discharges · ${ownWard ? ownWard.name : (siteName ?? deskPlace)}`
       : // One word on every width (Josh, 16 Nov 2026): "statewide", as the header's service chip says.
         `Discharges · ${service === "all" ? "statewide" : service}`;
   // Plan item 2i (proposal): the hero's next step, from the same status counts as the chips. Held up
@@ -665,7 +665,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         <p className={pageStyles.printScope}>
           {population === "records" ? "Admission records" : "Discharges by bed"} · Identifiers may be included
           {" · "}
-          {ownWard ? ownWard.name : (siteName ?? (service === "all" ? "Statewide" : service))}
+          {ownWard ? ownWard.name : (siteName ?? deskPlace ?? (service === "all" ? "Statewide" : service))}
           {" · "}
           {ownWard
             ? "Own ward only"

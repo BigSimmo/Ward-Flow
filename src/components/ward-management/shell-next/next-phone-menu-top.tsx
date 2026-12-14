@@ -3,6 +3,8 @@
 // shell-next (Josh, 31 Oct 2026): the top of the phone Menu, the rail's capacity card for the desk's
 // own place.
 
+import { deskWardsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
+import { ownUnits } from "@/components/ward-management/reports/use-own-units";
 import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
@@ -64,7 +66,11 @@ export function NextPhoneMenuTop({
     referrals,
   );
   const rows = deskCapacityRows(access, units, admissions ?? [], bedReleases, bedAlerts);
-  const overLine = overLineLabel(rows, bedAlerts.services);
+  const overLine = overLineLabel(
+    rows,
+    bedAlerts.services,
+    deskWardsAtBedAlertLine(ownUnits(access, units), admissions ?? [], bedReleases),
+  );
   const readyWords = readyBedsWords(counts.capacity, bedAlerts.totalFreeBeds);
   const note = cardScopeNote(rows, access, service);
   // Josh, 16 Nov 2026: with no clock in any header, the phone Menu opens on the time and the

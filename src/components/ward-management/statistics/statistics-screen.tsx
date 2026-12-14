@@ -1,5 +1,6 @@
 "use client";
 
+import { wardIsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { readDeclinesByReason } from "./statistics-decline-reporting";
 import { useMemo, useState } from "react";
@@ -627,8 +628,8 @@ function StatisticsSummaryView({
   // finds either by name.
   // D-91: the one unit finder, opened from "Open a unit" on the tab row.
   // The page top (Josh, 9 Nov 2026): the place, the wards at or over the line, and the export.
-  const overCount = allPressureWards.filter(
-    (ward) => Math.round(ward.occupancyRate * 100) >= BED_ALERT_THRESHOLD_PERCENT,
+  const overCount = allPressureWards.filter((ward) =>
+    wardIsAtBedAlertLine({ beds: ward.beds, inUse: Math.round(ward.occupancyRate * ward.beds) }),
   ).length;
   const heroTitle = (
     <>

@@ -2,6 +2,8 @@
 
 // Fork of src/components/ward-management/shell/ward-rail.tsx: the mock-ups' rail, with Josh's 30 Oct 2026 fixes.
 
+import { deskWardsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
+import { ownUnits } from "@/components/ward-management/reports/use-own-units";
 import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
 import { BrandMark } from "@/components/ward-management/brand-mark";
 import { WardRailFrame } from "@/components/ward-management/shell/ward-chrome-frame";
@@ -40,9 +42,8 @@ import { formatInstant, minuteOfDay } from "@/components/ward-management/ward-cl
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import {
   ACCESS_ADMIN_PERSONA,
-  DEMO_DESK_ROLE,
   DESK_PERSONAS,
-  SIGNED_IN_DESK_ROLE,
+  personaRoleLine,
   useDeskPersona,
 } from "@/components/ward-management/shell/ward-desk-personas";
 import { useDeskRoleLabel, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -353,15 +354,17 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
         personaRole,
         units,
         // U56: a desk with no drawn persona is viewed as its role ("as Site bed manager"), never "as Demo desk".
-        currentPersona.role === SIGNED_IN_DESK_ROLE || currentPersona.role === DEMO_DESK_ROLE
-          ? personaName
-          : currentPersona.role,
+        personaRoleLine(currentPersona) === null ? personaName : currentPersona.role,
       )
     : null;
   // shell-next: whose figures these are, the bed alert rows for the desk's own place, and pins.
   const countNote = countScopeNote(deskAccess, service);
   const capacityRows = deskCapacityRows(deskAccess, units, admissions ?? [], bedReleases, bedAlerts);
-  const overLine = overLineLabel(capacityRows, bedAlerts.services);
+  const overLine = overLineLabel(
+    capacityRows,
+    bedAlerts.services,
+    deskWardsAtBedAlertLine(ownUnits(deskAccess, units), admissions ?? [], bedReleases),
+  );
   const firstRow = capacityRows[0];
   const capacityRowsLabel = capacityRowsSpoken(capacityRows);
   const readyBeds = counts.capacity?.value ?? bedAlerts.totalFreeBeds;
@@ -823,7 +826,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               <RailLiveClock clock={boardClock} shift={shiftProgress.shiftName} classes={styles} />
               <span className={`${styles.shiftSub} ${railParts.shiftSubWrap}`}>
                 {/* U56: a desk with no drawn persona shows its role as its name alone, never "· Demo desk". */}
-                {currentPersona.role === DEMO_DESK_ROLE ? personaName : `${personaName} · ${currentPersona.role}`}
+                {personaRoleLine(currentPersona) === null ? personaName : `${personaName} · ${currentPersona.role}`}
               </span>
               {viewing ? (
                 <span className={styles.shiftViewing} data-testid="ward-rail-viewing-desk">

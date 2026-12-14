@@ -4,6 +4,7 @@ import {
   arrivedSinceStartOfDay,
   expectedArrival,
   pastWardEta,
+  thinAxisTicks,
 } from "@/components/ward-management/officer/officer-screen-helpers";
 import { createdEvent, historyLeadTitle } from "@/components/ward-management/patients/patient-history-tab";
 import { savedAtToast } from "@/components/ward-management/ward-saved-at-toast";
@@ -16,6 +17,17 @@ describe("WF-09 arrivals axis", () => {
     expect(axis.end).toBe(now + 30);
     expect(axis.ticks.length).toBeLessThanOrEqual(13);
     expect(axis.left(now - 100 * 1440)).toBe("0%");
+  });
+  // Role audit 14 Dec 2026 (D-446): labels that would collide are dropped; first, last and now stay.
+  it("thins labels that would collide and keeps the first, last and the one nearest now", () => {
+    const ticks = Array.from({ length: 13 }, (_, i) => i * 60);
+    const kept = thinAxisTicks(ticks, 355, 180);
+    expect(kept[0]).toBe(0);
+    expect(kept.at(-1)).toBe(720);
+    expect(kept).toContain(360);
+    for (let i = 1; i < kept.length; i += 1) expect(kept[i]! - kept[i - 1]!).toBeGreaterThanOrEqual(180);
+    expect(thinAxisTicks([600, 660], 600, 1000)).toEqual([600, 660]);
+    expect(arrivalsAxis(20_000, [20_000 - 2880, 20_030]).ticks.length).toBeLessThanOrEqual(6);
   });
   it("keeps hourly ticks for a short window", () => {
     const axis = arrivalsAxis(600, [660, 780]);

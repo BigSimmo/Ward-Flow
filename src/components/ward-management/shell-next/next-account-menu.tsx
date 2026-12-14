@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Menu, type MenuItem } from "@/components/wf";
 import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shell/leave-demo";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
-import { DEMO_DESK_ROLE } from "@/components/ward-management/shell/ward-desk-personas";
+import { personaRoleLine } from "@/components/ward-management/shell/ward-desk-personas";
 import { settingsHref } from "@/components/ward-management/shell/ward-facade";
 import {
   APPEARANCE_CHOICES,
@@ -57,9 +57,11 @@ export function RailAccountMenu({
   };
   const appearance = appearanceChoice(useWardDocumentPreferences());
   const roleLine = place ? `${persona.role} · ${place}` : persona.role;
+  // Role audit 14 Dec 2026 (D-446): a role that is also the name is said once, not under itself.
+  const menuRoleLine = persona.role === persona.name && !place ? null : roleLine;
   // U56 (30 Nov 2026): the rail card of a desk with no drawn persona shows its role as its name alone;
   // "Demo desk" stays in the opened account menu, so the demo is still said once.
-  const cardRole = persona.role === DEMO_DESK_ROLE ? null : persona.role;
+  const cardRole = personaRoleLine(persona);
   const items: MenuItem[] = [
     {
       kind: "heading",
@@ -67,7 +69,7 @@ export function RailAccountMenu({
       label: (
         <span className={parts.accountHead}>
           <span className={parts.accountName}>{persona.name}</span>
-          <span className={parts.accountRole}>{roleLine}</span>
+          {menuRoleLine ? <span className={parts.accountRole}>{menuRoleLine}</span> : null}
           {session?.accountEmail ? <span className={parts.accountRole}>{session.accountEmail}</span> : null}
         </span>
       ),

@@ -80,8 +80,9 @@ function answer(label: string, answer: string) {
 describe("approved four-tab referral drawer journey", () => {
   it("warns on an unconfirmed catchment and places the story in Referral, documents in Documentation", () => {
     setup();
-    // D-436 item 8 (V3-13): the address on the record gives the catchment, one confirmed line.
-    expect(screen.getByTestId("ward-referral-catchment-line")).toHaveTextContent("· confirmed");
+    // D-436 item 8 (V3-13): the address on the record gives the catchment on one line. D-446 (Josh,
+    // 14 Dec 2026): a suburb matched only through the unchecked clinic map is suggested, not confirmed.
+    expect(screen.getByTestId("ward-referral-catchment-line")).toHaveTextContent("· suggested");
     // Change opens the fields and leaves the catchment unconfirmed, which is the case pinned here.
     changeCatchment();
     // v6 (ReferralDrawer.webp): the footer always offers "Next"; it checks the patient step when pressed.

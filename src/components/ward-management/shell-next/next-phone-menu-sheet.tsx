@@ -355,7 +355,7 @@ function WhoLink() {
       </span>
       <span className={styles.whoText}>
         <span className={styles.whoName}>{persona.name}</span>
-        <span className={styles.whoMeta}>{persona.role}</span>
+        {persona.role !== persona.name ? <span className={styles.whoMeta}>{persona.role}</span> : null}
       </span>
     </div>
   );

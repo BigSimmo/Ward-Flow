@@ -20,7 +20,7 @@ import {
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { useAddressTab } from "@/components/ward-management/ward-url-state";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
-import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
+import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
@@ -984,13 +984,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     return (
       <div className={styles.screen} data-testid="ward-unit-screen">
         <main id="main-content" className={styles.main}>
-          <WardNotFoundBody
-            title="Ward not found"
-            testId="ward-unit-unresolved"
-            list={{ href: "/bedchart/wards", label: "All wards" }}
-          >
-            No ward matches this link.
-          </WardNotFoundBody>
+          <WardUnresolvedBody unitId={unitId} testId="ward-unit-unresolved" />
         </main>
       </div>
     );
