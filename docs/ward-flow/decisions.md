@@ -4101,4 +4101,17 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** the same people appear in several lists with different groupings; one question and one way to act on the next person makes the app easier to learn.
 - **Boundary:** Sets A to D are mock-ups only and are not built into main until Josh has the staff test results and approves. The build check (a guard) for shared parts needs his own yes. Referral to a full ward stays available everywhere, and no bed is chosen or request sent without a tap.
 
-The next free number is D-445.
+## D-445. Mock-up answers for the waiting-on lists, Open next and header (14 December 2026)
+
+- **Date:** 14 December 2026, 11:23 am AWST (03:23 UTC), in the thread "Mock up waiting-on lists and Open next run" ("ok I approve all of these"). **Decided by:** Josh, after the review page https://claude.ai/artifact/1Y1ML6jeT4uwyzezYR6o2f.
+- **Decision:**
+  1. Set A (keep the pages, same "Who is it waiting on?" grouping) is the chosen direction for now; the staff test decides whether Set B (merging Waiting and Movements) is worth it. D-359 stands.
+  2. If B is later picked, the merged page keeps the name "Movements", with the subtitle "everyone waiting or moving".
+  3. People with no suitable bed move into the "Waiting on you" group.
+  4. Counts carry scope words, so figures for different scopes (for example 29, 26 and 25) no longer read as contradicting each other.
+  5. In Open next's "Ask wards" step, the wards that fit are pre-ticked; staff still tap Send, and full wards stay askable.
+  6. Set D as mocked: a 56 px sticky line once the list scrolls under the header, the sidebar folds away off Home, and no condensed line on phone.
+- **Why:** these were the six recommendations on the review page; A is the smaller change and keeps the current pages.
+- **Boundary:** D-444's boundary stands: nothing from Sets A to D is built into main until Josh has the staff test results. Referral to a full ward stays available everywhere, and no request is sent without a tap.
+
+The next free number is D-446.
