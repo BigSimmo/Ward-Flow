@@ -8,7 +8,7 @@
  * booking says "CAD number changed from X to Y". Everything else stays cancel and rebook.
  */
 import { useState } from "react";
-import { Button, Field, StatusGlyph, TextInput } from "@/components/wf";
+import { Button, Field, StateLine, TextInput } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
@@ -122,11 +122,7 @@ export function TransportBookingAmend({
         </fieldset>
       ) : null}
       <p className={styles.note}>Each change is kept in this booking&apos;s history.</p>
-      {save.error ? (
-        <p className={styles.error} role="alert">
-          <StatusGlyph tone="danger" size={9} /> {save.error}
-        </p>
-      ) : null}
+      {save.error ? <StateLine kind="error" compact title={save.error} /> : null}
       <div className={styles.actions}>
         <Button size="sm" variant="ghost" data-testid={`${testId}-cancel`} onClick={() => setDraft(null)}>
           Cancel

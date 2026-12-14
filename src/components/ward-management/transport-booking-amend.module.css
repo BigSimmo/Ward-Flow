@@ -23,15 +23,6 @@
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
 
-.error {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wf-s-1);
-  margin: 0;
-  color: var(--wf-danger-ink);
-  font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
-}
-
 /* Cancel, then Save at the end (the app's dialog footer order, Josh 31 Oct 2026). */
 .actions {
   display: flex;
