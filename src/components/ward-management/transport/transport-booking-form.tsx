@@ -14,9 +14,10 @@
  * - Nothing starts chosen (Josh, 31 Oct 2026): neither Today nor Tomorrow, and neither legal answer.
  *   Item 44 (30 Nov 2026 rulings) amends the day only: a time still to come today is today, and
  *   Today or Tomorrow is asked only once the typed time has passed today.
- *   Legal now is shown under the legal question as plain text to check against
- *   (`LEGAL_STATUS_FROM_LEGAL_NOW` is off). An answer that differs from Legal now asks for a
- *   reason, recorded as the booking's exception.
+ *   D-436 item 4 (FLOW-14, Josh 13 Dec 2026) amends the legal answer only: it starts from Legal now
+ *   (`LEGAL_STATUS_FROM_LEGAL_NOW` is on) and shows as one line with Change. With no legal status
+ *   on record nothing is chosen. An answer that differs from Legal now asks for a reason, recorded
+ *   as the booking's exception.
  * - Fit to travel (D-187 item 10, D-189 item 9(e)): booking with no medical clearance recorded asks
  *   for a reason every time, from the same choices as at collection. Booking is never refused for it:
  *   Save stays available with no reason chosen, and then no reason is recorded. A status that
@@ -91,10 +92,10 @@ import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags"
 import styles from "./transport-booking-form.module.css";
 
 /**
- * Whether the legal status answer starts from Legal now. One switch for every screen, so Josh's
- * answer to the A34 question changes one line. `false` leaves both answers unticked.
+ * Whether the legal status answer starts from Legal now. One switch for every screen. D-436 item 4
+ * (Josh, 13 Dec 2026) turned it on; `false` leaves both answers unticked (the D-309 rule it replaces).
  */
-const LEGAL_STATUS_FROM_LEGAL_NOW = false;
+const LEGAL_STATUS_FROM_LEGAL_NOW = true;
 
 /** The top line once every answer is given but the person is not medically cleared (D-211). */
 const TRANSFER_PAUSED_LINE = "Transfer paused: not medically cleared. Booking waits for re-clearance.";
@@ -343,7 +344,7 @@ export type TransportBookingFormProps = {
 };
 
 export function TransportBookingForm({
-  answers,
+  answers: given,
   onAnswers,
   legalReason,
   onLegalReason,
@@ -369,19 +370,16 @@ export function TransportBookingForm({
   const did = (part: TransportBookingPart) => `${tid(part)}-field`;
   const legalNow = record ? legalNowTransportStatus(record) : undefined;
 
-  // Filled in once, when the form opens, and only when the person has not answered yet.
-  const filled = useRef(false);
-  useEffect(() => {
-    if (filled.current || !LEGAL_STATUS_FROM_LEGAL_NOW || legalNow === undefined) return;
-    filled.current = true;
-    onAnswers((current) =>
-      current.transportLegalStatus === undefined ? { ...current, transportLegalStatus: legalNow } : current,
-    );
-  }, [legalNow, onAnswers]);
+  // D-436 item 4: with no answer given, the legal answer is Legal now. It is worked out here, never
+  // written into the host's draft, so an untouched booking still closes without a discard question.
+  const answers =
+    LEGAL_STATUS_FROM_LEGAL_NOW && given.transportLegalStatus === undefined && legalNow !== undefined
+      ? { ...given, transportLegalStatus: legalNow }
+      : given;
 
   // Audit 4 A4-06 (13 Nov 2026): a half-filled booking is unsaved work, so a reload Ward Flow starts
   // itself (the new-version Reload, `unsavedWorkHoldsReload`) waits, as for every guarded form.
-  // The legal answer is left out: it may be filled in when the form opens.
+  // The legal answer is left out: it may be worked out from Legal now.
   const answered =
     answers.provider !== undefined ||
     answers.escortRequired !== undefined ||
@@ -422,6 +420,10 @@ export function TransportBookingForm({
   const timeProblem = estimatedTimeProblem(answers.estimatedTime);
   // Josh, 5 Dec 2026: a lapsed pull is bookable once a person confirms the bed is still held.
   const [heldConfirmed, setHeldConfirmed] = useState(false);
+  // D-436 item 4: an answer taken from Legal now reads as one line until Change opens the two choices.
+  const [changingLegal, setChangingLegal] = useState(false);
+  const legalFromRecord =
+    LEGAL_STATUS_FROM_LEGAL_NOW && !changingLegal && answers.transportLegalStatus === legalNow ? legalNow : undefined;
   const holdLapsed = record !== undefined && bedHoldLapsed(record.pullExpiresAt, now);
   const blocked =
     blockedReason ??
@@ -676,33 +678,50 @@ export function TransportBookingForm({
 
       <fieldset className={styles.question} data-testid={tid("legal")} disabled={pending}>
         <legend className={styles.legend}>Is the transport voluntary or involuntary?</legend>
-        {/* Item 43 (30 Nov 2026 rulings): no prefill and no chip (31 Oct rule, D-290); Legal now sits
-            beside the two choices as plain text to check against. */}
-        <div className={styles.choiceBeside}>
-          <span className={styles.choice}>
-            {TRANSPORT_LEGAL_STATUSES.map((status) => (
-              <label key={status} className={styles.choiceItem}>
-                <input
-                  type="radio"
-                  name={did("legal")}
-                  data-testid={tid("legal", status)}
-                  value={status}
-                  checked={answers.transportLegalStatus === status}
-                  onChange={() => set({ transportLegalStatus: status })}
-                />
-                <span>{LEGAL_LABELS[status]}</span>
-              </label>
-            ))}
-          </span>
-          {record ? (
-            // Legal now as plain text to check against (Josh, 31 Oct 2026), said once.
-            <p className={styles.note}>
-              {LEGAL_STATUS_FROM_LEGAL_NOW && legalNow !== undefined && answers.transportLegalStatus === legalNow
-                ? `From Legal now: ${legalNowText(record)} · change if the call differs.`
-                : `Legal now: ${legalNowText(record)}.`}
-            </p>
-          ) : null}
-        </div>
+        {/* D-436 item 4 (FLOW-14): the answer starts from Legal now, one line with Change. Unknown
+            status, or Change pressed: the two choices with Legal now beside them (item 43). */}
+        {legalFromRecord !== undefined && record ? (
+          <div className={styles.choiceBeside} data-testid={tid("legal", "from-record")}>
+            <strong className={styles.answered}>{LEGAL_LABELS[legalFromRecord]}</strong>
+            <p className={styles.note}>From Legal now: {legalNowText(record)}.</p>
+            <button
+              type="button"
+              className={styles.leftFix}
+              data-testid={tid("legal", "change")}
+              data-legal-change
+              onClick={() => {
+                setChangingLegal(true);
+                window.requestAnimationFrame(() =>
+                  document.querySelector<HTMLElement>(`[data-testid="${tid("legal", legalFromRecord)}"]`)?.focus(),
+                );
+              }}
+            >
+              Change
+            </button>
+          </div>
+        ) : (
+          <div className={styles.choiceBeside}>
+            <span className={styles.choice}>
+              {TRANSPORT_LEGAL_STATUSES.map((status) => (
+                <label key={status} className={styles.choiceItem}>
+                  <input
+                    type="radio"
+                    name={did("legal")}
+                    data-testid={tid("legal", status)}
+                    value={status}
+                    checked={answers.transportLegalStatus === status}
+                    onChange={() => set({ transportLegalStatus: status })}
+                  />
+                  <span>{LEGAL_LABELS[status]}</span>
+                </label>
+              ))}
+            </span>
+            {record ? (
+              // Legal now as plain text to check against (Josh, 31 Oct 2026), said once.
+              <p className={styles.note}>Legal now: {legalNowText(record)}.</p>
+            ) : null}
+          </div>
+        )}
       </fieldset>
 
       {gaps.length > 0 ? (

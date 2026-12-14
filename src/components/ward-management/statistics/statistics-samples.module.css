@@ -90,6 +90,38 @@
   color: var(--muted);
   font-size: var(--t-1);
 }
+/* V4-25: the phone's closed row; the header keeps its badge, a chevron turns when open. */
+.sampleFold > .sampleSummary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.sampleFold > .sampleSummary::-webkit-details-marker {
+  display: none;
+}
+.sampleFold > .sampleSummary .sectionHeader {
+  flex: 1;
+  margin-bottom: 0;
+}
+.sampleChevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 160ms ease;
+}
+.sampleFold[open] > .sampleSummary {
+  margin-bottom: 0.75rem;
+}
+.sampleFold[open] .sampleChevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sampleChevron {
+    transition: none;
+  }
+}
 @media (max-width: 760px) {
   .sampleFigures {
     margin: 0.75rem 0.875rem 0;

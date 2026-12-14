@@ -311,6 +311,12 @@
   text-overflow: ellipsis;
 }
 
+/* Visual review (13 Dec 2026): in the tools grid "Full bed list" took the stretching middle track and
+   read as an empty text box; it sizes to its words and sits by the view switch. */
+.headTools > .keyLink {
+  justify-self: end;
+}
+
 .highlightNote .keyLink {
   margin-left: auto;
 }
@@ -419,11 +425,15 @@
   color: var(--wf-ink-3);
 }
 
+/* Audit V5-3 (13 Dec 2026): the length of stay sits bottom-left on every tile, the note beside it.
+   Visual review: on a narrow tile the note ("Past date") wrapped under the stay, lifting the stay
+   above its neighbours'; wrap-reverse puts the note's line above, so every stay sits on the last line. */
 .bedTileState {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--wf-s-2);
+  align-items: center;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-start;
+  gap: var(--wf-s-1) var(--wf-s-2);
   min-width: 0;
   margin-top: auto;
   padding-top: var(--wf-s-1);
@@ -432,14 +442,30 @@
   white-space: nowrap;
 }
 
+.bedTileDays {
+  font-variant-numeric: tabular-nums;
+}
+
 .bedTileNote {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+/* A bed that needs a look ("Past date", "Held up", "At ED") carries its note as a small amber chip,
+   so the reason reads at a glance; the glyph top-right and the legend's "At risk" keep their place. */
 .bedTile[data-look="true"] .bedTileNote {
-  color: var(--wf-ink-1);
-  font-weight: 500;
+  padding: 0 var(--wf-s-2);
+  border: 1px solid color-mix(in srgb, var(--wf-warning) 45%, transparent);
+  border-radius: var(--wf-r-pill);
+  background: color-mix(in srgb, var(--wf-warning) 12%, transparent);
+  color: var(--wf-warning-ink);
+  font-weight: 600;
+}
+
+/* Audit V5-4: a Ready tile says what to do there, in the ready green (a dimmed tile keeps its dim ink). */
+.bedTile[data-status="ready"]:not([data-dim="true"]) .bedTileNote {
+  color: var(--wf-success-ink);
+  font-weight: 600;
 }
 
 /* List view: one row a bed. */
@@ -567,8 +593,10 @@
   white-space: nowrap;
 }
 
-.bedKey > .keyLink {
-  margin-left: auto;
+/* Audit V5-5 (13 Dec 2026): a figure with nothing in it recedes further, so the counts that matter lead. */
+.alsoBand [data-dim="true"] {
+  border-color: transparent;
+  background: transparent;
 }
 
 .keyLink {
@@ -803,15 +831,16 @@
 
 .awaitingTier {
   grid-row: span 2;
-  display: inline-grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 1px solid var(--wf-line-ctl);
-  border-radius: 50%;
-  font-family: var(--wf-mono);
-  font-size: var(--wf-fs-12);
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  height: 1.375rem;
+  padding: 0 var(--wf-s-2);
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-pill);
+  background: var(--wf-surface-2);
+  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
+  color: var(--wf-ink-2);
 }
 
 /* Josh, 22 Oct 2026: the patient's name opens the full referral. */

@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { WARD_HOME_HREF } from "@/components/ward-management/ward-nav";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { WARD_HOME_HREF } from "@/components/ward-management/ward-nav";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 
 import { workingDayOf } from "@/components/ward-management/ward-clock";
 import {
   acceptedNotPulled,
-  acceptedNotPulledLead,
   acceptedNotPulledNote,
   acceptedReferralsAwaitingPull,
 } from "@/components/ward-management/ward-accepted-awaiting-pull";
@@ -67,6 +66,7 @@ import {
   HeroFigures,
   HeroQuickChips,
   HeroTop,
+  InfoTip,
   LiveChip,
   Menu,
   PhoneFilterFold,
@@ -785,16 +785,18 @@ export function MovementsScreen() {
     ) : stageFilter !== null ? (
       `${stageMovements.length} open at this stage`
     ) : acceptedNotPulledCount > 0 ? (
-      canOpenHref(WARD_HOME_HREF) ? (
-        <>
-          {acceptedNotPulledLead(acceptedNotPulledCount)}{" "}
-          <Link href={WARD_HOME_HREF} className={styles.clearSearch}>
-            Pull the bed from Home
-          </Link>
-        </>
-      ) : (
-        acceptedNotPulledNote(acceptedNotPulledCount)
-      )
+      // V2-46 (13 Dec 2026 audit): the sentence moved off the toolbar into an ⓘ beside the title.
+      <>
+        <InfoTip about="accepted referrals in the count">{acceptedNotPulledNote(acceptedNotPulledCount)}</InfoTip>
+        {/* Review note (13 Dec 2026): the Home link sits beside the tip, not inside its portal, so it
+            stays in the page's tab order. */}
+        {canOpenHref(WARD_HOME_HREF) ? (
+          <>
+            {" "}
+            <Link href={WARD_HOME_HREF}>Pull the bed from Home</Link>
+          </>
+        ) : null}
+      </>
     ) : undefined;
   const renderRow = (movement: Movement) => (
     <StageRow
@@ -1129,6 +1131,9 @@ export function MovementsScreen() {
                     title="Stages"
                     aside="longest wait"
                     testId="movements-stage-band"
+                    // V2-49 (D-436): the six stages as a 3 x 2 grid, so the whole pipeline shows.
+                    fitPhone
+                    phoneColumns={3}
                     cells={openStages
                       .filter((stage) => stage.id !== "arrived")
                       .map((stage) => {

@@ -3,12 +3,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const current = vi.hoisted(() => ({
   pathname: "/bedchart/statistics",
+  search: "",
   role: "coordinator" as "coordinator" | "executive",
   operational: vi.fn(() => {
     throw new Error("Executive samples read operational rows");
   }),
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => current.pathname }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => current.pathname,
+  useSearchParams: () => new URLSearchParams(current.search),
+}));
 vi.mock("../src/components/ward-management/shell/ward-access-store", async (original) => ({
   ...(await original<typeof import("../src/components/ward-management/shell/ward-access-store")>()),
   useEffectiveWardAccess: () => ({ role: current.role, scope: { kind: "statewide" } }),
@@ -62,6 +66,7 @@ afterEach(() => {
   cleanup();
   setStatisticsSamples(false);
   current.pathname = "/bedchart/statistics";
+  current.search = "";
   current.role = "coordinator";
   vi.clearAllMocks();
 });
@@ -87,6 +92,16 @@ describe("executive sample chart data boundary", () => {
     expect(screen.queryByTestId("statistics-sample-figures")).toBeNull();
     expect(current.operational).not.toHaveBeenCalled();
   });
+  it.each(["ed:rgh-ed", "ward:scgh-older-adult"])(
+    "keeps the whole-network example trend off a place page chosen by scope (%s)",
+    (scope) => {
+      current.pathname = "/bedchart/statistics";
+      current.search = `scope=${encodeURIComponent(scope)}`;
+      setStatisticsSamples(true);
+      samples();
+      expect(screen.queryByTestId("statistics-sample-figures")).toBeNull();
+    },
+  );
   it("shows the example trend on the Network page, ending on today's live occupancy (V4-3)", () => {
     current.pathname = "/bedchart/statistics";
     setStatisticsSamples(true);
@@ -94,7 +109,11 @@ describe("executive sample chart data boundary", () => {
     const section = screen.getByTestId("statistics-sample-figures");
     expect(section).toHaveTextContent("Example trend");
     expect(section).toHaveTextContent("Invented data · 30 days");
-    expect(section.querySelectorAll('[data-figure-kind="sample"]')).toHaveLength(3);
+    // D-436 item 7: a trend ends on today's live figure, so a small or withheld count leaves its trend out.
+    const exact = [data.network.people.admissionsArrivedToday, data.network.people.admissionsEndedToday].filter(
+      (figure) => figure.kind === "exact",
+    ).length;
+    expect(section.querySelectorAll('[data-figure-kind="sample"]')).toHaveLength(1 + exact);
     for (const line of section.querySelectorAll("polyline"))
       expect(line.getAttribute("points")).not.toMatch(/NaN|Infinity/);
     const total = data.wards.reduce((n, row) => n + row.beds.total, 0);

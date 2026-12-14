@@ -113,3 +113,14 @@ button.row:focus-visible {
   color: var(--wf-ink-2);
   align-self: center;
 }
+
+/* V1-52 (13 Dec 2026 audit): a checklist not yet started, as quiet grey words rather than a pill. */
+.checklistPlain {
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  white-space: nowrap;
+}
+
+.checklistPlain[data-done="true"] {
+  color: var(--wf-success-ink);
+}

@@ -191,7 +191,11 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     );
     const rows = screen.getByTestId("home-accepted-to-pull");
     const row = rows.querySelector(`[data-referral-id="${first!.referral.id}"]`) as HTMLElement;
-    expect(row).toHaveTextContent("Accepted, bed not pulled");
+    // V1-1 (D-436 item 2): the group header carries the tag once; the row's open control still says it.
+    expect(within(screen.getByTestId("home-accepted-group")).getByRole("heading")).toHaveTextContent(
+      "Accepted, bed not pulled",
+    );
+    expect(within(row).getByRole("button", { name: /Accepted, bed not pulled/u })).toBeInTheDocument();
     // The site code may be spelt out on first use ("FSH (Fiona Stanley Hospital) Adult Secure").
     expect(row).toHaveTextContent(`${first!.unitName.split(" ").slice(1).join(" ")} · from`);
     // The row's title and its Pull the bed button both open the sheet.
@@ -362,10 +366,13 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     expect(toPull.length).toBeGreaterThan(0);
     const actNow = screen.getAllByRole("region", { name: "Act now" })[0]!;
     const rows = within(actNow).getByTestId("ward-alerts-accepted-to-pull");
+    // Visual review (13 Dec 2026): as on Home, the group's one header carries the tag and the count,
+    // and every accepted referral has its row under it.
+    expect(within(actNow).getByRole("heading", { name: /Accepted, bed not pulled/u })).toHaveTextContent(
+      String(toPull.length),
+    );
     for (const entry of toPull) {
-      expect(rows.querySelector(`[data-referral-id="${entry.referral.id}"]`)).toHaveTextContent(
-        "Accepted, bed not pulled",
-      );
+      expect(rows.querySelector(`[data-referral-id="${entry.referral.id}"]`)).not.toBeNull();
     }
     // Q1: a referral no journey can start from shows the ward link, never the sheet's button.
     for (const entry of toPull.filter((item) => !item.startsJourney)) {

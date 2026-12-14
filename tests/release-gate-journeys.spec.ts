@@ -308,6 +308,8 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   await page.getByTestId(`ward-ed-transport-provider-${movementId}`).selectOption("Patient transport service");
   await page.getByTestId(`ward-ed-transport-escort-no-${movementId}`).click();
   await page.getByTestId(`ward-ed-transport-cad-number-${movementId}`).fill(cadNumber);
+  // D-436 item 4: a legal answer taken from Legal now is folded behind Change.
+  if ((await page.locator("[data-legal-change]").count()) > 0) await page.locator("[data-legal-change]").click();
   await page.getByTestId(`ward-ed-transport-legal-status-voluntary-${movementId}`).click();
   await page.getByTestId(`ward-ed-transport-estimated-time-${movementId}`).fill("14:30");
   // Item 44 (30 Nov 2026 rulings): the day is asked only once the typed time has passed today.
@@ -355,12 +357,9 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
     await expect(button).not.toHaveAttribute("aria-disabled", "true");
     await clearToasts(page);
     await button.click();
-    // WF-22: arrival cannot be undone, so the officer confirms it first.
+    // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
     if (stage === "arrive")
-      await page
-        .getByRole("alertdialog", { name: "Record arrival at the ward?" })
-        .getByRole("button", { name: "Record arrival", exact: true })
-        .click();
+      await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
     // Collected warns and asks for a recorded reason when Form 4A or fit to travel is missing.
     if (stage === "collect") {
       const check = page.getByTestId("ward-officer-collect-check");

@@ -514,6 +514,8 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     // Owner's third ruling, 2026-09-17: the three facts logged from the phone call, required and
     // never defaulted — the popup's whole reason to exist.
     await page.getByTestId(`ward-ed-transport-cad-number-${movementId}`).fill("CAD-JOURNEY-0001");
+    // D-436 item 4: a legal answer taken from Legal now is folded behind Change.
+    if ((await page.locator("[data-legal-change]").count()) > 0) await page.locator("[data-legal-change]").click();
     await page.getByTestId(`ward-ed-transport-legal-status-voluntary-${movementId}`).click();
     // A34: a status that differs from Legal now asks why before it books.
     const legalReason = page.getByTestId(`ward-ed-transport-legal-reason-${movementId}`);
@@ -582,11 +584,11 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await expect(arrived).not.toHaveAttribute("aria-disabled", "true");
     await clearToasts(page);
     await arrived.click();
-    // WF-22: arrival cannot be undone, so the officer confirms it first.
-    await page
-      .getByRole("alertdialog", { name: "Record arrival at the ward?" })
-      .getByRole("button", { name: "Record arrival", exact: true })
-      .click();
+    // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
+    await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
+    // The arrival itself is the proof: its notice (with the Undo that replaces the confirm) appears.
+    await expect(page.getByText(/Arrival at ward recorded for/)).toBeVisible();
+    await expect(page.getByTestId("ward-officer-toast-undo")).toBeVisible();
     await expectNoReloadSince(page, "the officer's transport steps");
 
     // --- Step 7: the patient is admitted on the ward. `PATIENT_ARRIVED` closes the movement's

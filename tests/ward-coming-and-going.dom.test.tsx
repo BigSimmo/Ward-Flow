@@ -238,7 +238,7 @@ describe("bed squares on Every bed (wave 4, notes 2)", () => {
 });
 
 describe("Checking words in the ward's checks card (UX review, D-270)", () => {
-  it("lists held up, past date and Obs not recorded on the card that replaced the hero's Checking band", () => {
+  it("lists held up and Obs not recorded (not past date) on the card that replaced the hero's Checking band", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <ToastProvider>
@@ -248,9 +248,33 @@ describe("Checking words in the ward's checks card (UX review, D-270)", () => {
     );
     const text = (screen.getByTestId("ward-checks-foot").textContent ?? "").replace(/\s+/gu, " ");
     expect(text).toContain(BED_RELEASE_BLOCKED_FIGURE_LABEL);
-    expect(text).toContain("Past expected date");
+    // Audit V5-7 (13 Dec 2026): Past expected date left the counts; Needs a look names those beds.
+    expect(text).not.toContain("Past expected date");
     expect(text).toMatch(/Obs not recorded ?\d+/u);
     expect(screen.queryByTestId("ward-hero-checking")).toBeNull();
+  });
+});
+
+describe("Ward home on a phone (V5-9, D-436)", () => {
+  it("puts the bed picture and the round before Movements", async () => {
+    const { installMatchMediaStub } = await import("./setup/jsdom.setup");
+    installMatchMediaStub(true);
+    try {
+      render(
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <ToastProvider>
+            <WardScreen unitId="rph-adult-secure" />
+          </ToastProvider>
+        </WardFlowProvider>,
+      );
+      const movements = await screen.findByTestId("ward-coming-and-going", {}, { timeout: 15_000 });
+      const round = document.getElementById("ward-home-every-bed")!;
+      const squares = screen.getByRole("region", { name: /in squares/u });
+      expect(squares.compareDocumentPosition(round) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(round.compareDocumentPosition(movements) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } finally {
+      installMatchMediaStub(false);
+    }
   });
 });
 

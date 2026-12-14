@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { installMatchMediaStub } from "./setup/jsdom.setup";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -732,6 +733,25 @@ describe("WardGlobalSearch palette (option B)", () => {
 
     expect(input).not.toHaveFocus();
     expect(screen.queryByTestId("ward-global-search-popup")).not.toBeInTheDocument();
+  });
+
+  // V5-22 (D-436): on a phone the round X is the one dismiss control: it clears, then closes.
+  it("on a phone, draws no inline Clear and lets the X clear first, then close", () => {
+    installMatchMediaStub(true);
+    try {
+      const { input } = renderPalette();
+      fireEvent.change(input, { target: { value: "ward" } });
+      expect(screen.queryByTestId("ward-global-search-clear")).not.toBeInTheDocument();
+      const cancel = screen.getByTestId("ward-global-search-cancel");
+      expect(cancel).toHaveAccessibleName("Cancel, clear search");
+      fireEvent.click(cancel, { detail: 1 });
+      expect(input).toHaveValue("");
+      expect(screen.getByTestId("ward-global-search-popup")).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId("ward-global-search-cancel"), { detail: 1 });
+      expect(screen.queryByTestId("ward-global-search-popup")).not.toBeInTheDocument();
+    } finally {
+      installMatchMediaStub(false);
+    }
   });
 
   it("remembers an opened record for the session and offers it under Recent before typing", () => {

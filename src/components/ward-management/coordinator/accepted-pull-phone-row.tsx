@@ -1,8 +1,8 @@
 "use client";
 
 // Wave 4 H10 (notes item 5, A5-21(c)): the phone act-now row for an accepted referral. Tapping the
-// name opens the patient; Pull the bed is its own full 48 px placement button under the lines. Tags
-// and lines wrap, never "…"; the age sits top right.
+// name opens the patient; Pull the bed is a kit small button at the end of the name line (V3-42, 13 Dec
+// 2026). Tags and lines wrap, never "…"; the age follows the place line.
 
 import Link from "next/link";
 
@@ -10,6 +10,7 @@ import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { Badge, Button, StatusGlyph, buttonClass } from "@/components/wf";
 
+import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 import styles from "./accepted-pull-phone-row.module.css";
 
 export function AcceptedPullPhoneRow({
@@ -26,6 +27,7 @@ export function AcceptedPullPhoneRow({
   holdHref,
   holdTitle,
   filled = true,
+  tag = true,
 }: {
   data: Record<string, string | undefined>;
   selected: boolean;
@@ -43,13 +45,18 @@ export function AcceptedPullPhoneRow({
   holdTitle?: string;
   /** P22: filled only when the row is past a limit; an accepted row never is, so callers pass false. */
   filled?: boolean;
+  /** V1-1 (D-436 item 2): false under Home's group header, which carries the tag once. */
+  tag?: boolean;
 }) {
   return (
-    <li className={styles.row} data-act="true" data-selected={selected ? "true" : undefined} {...data}>
+    <li className={styles.row} data-selected={selected ? "true" : undefined} {...data}>
       <span className={styles.glyph}>
-        <StatusGlyph tone="danger" />
+        {/* D-437 (MIND-10): a routine accepted row is neutral; no pull limit runs before the pull. */}
+        <StatusGlyph tone={ACCEPTED_PULL_TONE} />
       </span>
       <span className={styles.main}>
+        {/* Visual review (13 Dec 2026): the Act now row's anatomy, so grouped rows match the rows above:
+            name and wait on the first line, then the ward line, then the one small button. */}
         <span className={styles.head}>
           <span className={styles.who}>
             {patientId === undefined ? (
@@ -65,24 +72,28 @@ export function AcceptedPullPhoneRow({
             {age === undefined ? null : <b className={styles.mono}>{age}</b>} {ageNote}
           </span>
         </span>
-        <Badge size="sm" className={styles.tag}>
-          Accepted, bed not pulled
-        </Badge>
+        {tag ? (
+          <Badge size="sm" className={styles.tag}>
+            Accepted, bed not pulled
+          </Badge>
+        ) : null}
         <span className={styles.line}>{line}</span>
         <span className={styles.action}>
           {holdHref ? (
             <Link
               href={holdHref}
-              className={buttonClass({ variant: filled ? "pri" : "sec", size: "md" })}
+              className={buttonClass({ variant: filled ? "pri" : "sec", size: "sm" })}
               title={holdTitle}
               data-placement-action
               // Label in name (WCAG 2.5.3): the spoken name starts with the visible words.
-              aria-label={holdTitle ? `Pull on bed board for ${name}` : openLabel}
+              aria-label={holdTitle ? `Pull the bed for ${name}` : openLabel}
             >
-              Pull on bed board
+              {/* Audit tidy (13 Dec 2026): one label for the pull step; the link still opens the bed board. */}
+              Pull the bed
             </Link>
           ) : (
             <Button
+              size="sm"
               variant={filled ? "pri" : "sec"}
               data-placement-action
               aria-current={selected ? "true" : undefined}

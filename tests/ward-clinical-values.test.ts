@@ -79,7 +79,9 @@ describe("clinical values file", () => {
       // Medical clearance tracker (Josh sign-off, 9 Nov 2026): amber after six hours with none recorded.
       edClearanceNotRecorded: 6,
       diversionReturnReview: 7,
-      bedAlertLine: 85,
+      // D-438 (Josh, 13 Dec 2026, MIND-11): bed pressure amber from 95%; 85% stays as a marker tick only.
+      bedAlertLine: 95,
+      bedMarkerTick: 85,
       occupancyAmber: 90,
       occupancySurge: 95,
       occupancyCritical: 98,

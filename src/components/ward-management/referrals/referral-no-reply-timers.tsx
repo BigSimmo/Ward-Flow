@@ -47,8 +47,14 @@ export function EscalateNoReply({
   wait,
   now,
   personName,
+  holdPlace = false,
 }: {
   movement: Movement;
+  /**
+   * V3-10 (D-436): keep Escalate's place in the card's button row while it is not yet allowed, as a
+   * quiet unavailable button that says why, so Chase and Escalate sit in the same spot on every card.
+   */
+  holdPlace?: boolean;
   /** The first overdue ward; absent once every ward has answered (the escalation still shows). */
   wait: NoReplyWait | undefined;
   now: Instant;
@@ -80,7 +86,19 @@ export function EscalateNoReply({
         Escalated · due {formatInstantWithDay(open.dueAt, now)}
       </span>
     );
-  if (!wait?.pastLimit || wait.unitId === undefined) return null;
+  if (!wait?.pastLimit || wait.unitId === undefined)
+    return holdPlace ? (
+      <Button
+        variant="sec"
+        size="sm"
+        // The reason shows in a tooltip with a pointer and as a drawn line on touch, and is read out.
+        disabledReason={`Opens once a ward's answer for ${personName} is late`}
+        reasonDisplay="tooltip"
+        data-testid={`ward-offer-escalate-later-${movement.id}`}
+      >
+        Escalate
+      </Button>
+    ) : null;
   const unitId = wait.unitId;
   return (
     <Button

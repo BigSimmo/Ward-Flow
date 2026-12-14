@@ -75,6 +75,7 @@ import { useAccessNavFilter, useCanOpenHref, useDeskHomeHref } from "@/component
 import { useWardFeatureFlagCheck } from "@/components/ward-management/shell/ward-feature-flag-store";
 import {
   BED_ALERT_THRESHOLD_PERCENT,
+  BED_MARKER_TICK_PERCENT,
   bedAlertSiteLabel,
   deriveServiceBedAlerts,
   formatOccupancyPercent,
@@ -215,7 +216,7 @@ function BedAlertMeter({ percent }: { percent: number }) {
         data-alert={isBedAlert(percent) ? "true" : undefined}
         style={{ width: `${width}%` }}
       />
-      <span className={styles.meterTick} style={{ left: `${BED_ALERT_THRESHOLD_PERCENT}%` }} />
+      <span className={styles.meterTick} style={{ left: `${BED_MARKER_TICK_PERCENT}%` }} />
     </span>
   );
 }
@@ -784,7 +785,6 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               className={styles.compactAlertPip}
               data-alert={alertCount > 0 ? "true" : undefined}
               data-testid="ward-rail-compact-alert-pip"
-              aria-label={`${metroLabel} occupied. Beds nearly full: ${alertCountLabel}. ${hottestLabel}`}
               aria-expanded={alertsOpen}
               aria-haspopup="dialog"
               onClick={(event) => {
@@ -795,8 +795,10 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                   announceToWardShell(`Beds nearly full: ${alertCountLabel}. ${metroLabel}. ${hottestLabel}.`);
               }}
             >
+              {/* The name is screen-reader text, not an aria-label, so it never disagrees with the visible figure. */}
+              <SrOnly>{`${metroLabel} occupied. Beds nearly full: ${alertCountLabel}. ${hottestLabel}`}</SrOnly>
               {alertCount > 0 ? <Dot tone="warning" /> : null}
-              <span className={styles.compactAlertVal}>
+              <span className={styles.compactAlertVal} aria-hidden="true">
                 {metroPercent === null ? "—" : `${Math.round(metroPercent)}%`}
               </span>
             </button>
@@ -811,7 +813,6 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
             data-open={alertsOpen ? "true" : undefined}
             data-alert={alertCount > 0 ? "true" : undefined}
             data-testid="ward-rail-capacity-alerts-trigger"
-            aria-label={`${metroLabel} ${SERVICE_SHORT_LABEL[hottest.shortName]} ${formatOccupancyPercent(hottest.occupancyPercent)}. Beds nearly full: ${alertCountLabel}. ${hottestLabel}.`}
             title={`Beds nearly full: ${alertCountLabel}. Occupancy against ${BED_ALERT_THRESHOLD_PERCENT}%.`}
             aria-expanded={alertsOpen}
             aria-haspopup="dialog"
@@ -820,14 +821,16 @@ export function PreviewRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               setOpenOverlay((prev) => (prev === "alerts" ? null : "alerts"));
             }}
           >
+            {/* The name is screen-reader text, not an aria-label, so it never disagrees with the visible card. */}
+            <SrOnly>{`${metroLabel} ${SERVICE_SHORT_LABEL[hottest.shortName]} ${formatOccupancyPercent(hottest.occupancyPercent)}. Beds nearly full: ${alertCountLabel}. ${hottestLabel}.`}</SrOnly>
             {alertCount > 0 ? <Dot tone="warning" className={styles.alertLineDot} /> : null}
-            <span className={styles.alertFigure}>
+            <span className={styles.alertFigure} aria-hidden="true">
               <span className={styles.alertFigureName}>Metro</span>{" "}
               <span className={styles.alertFigureValue}>
                 {metroPercent === null ? "—" : formatOccupancyPercent(metroPercent)}
               </span>
             </span>
-            <span className={styles.alertFigure} data-flex="true">
+            <span className={styles.alertFigure} data-flex="true" aria-hidden="true">
               <span className={styles.alertFigureName}>{SERVICE_SHORT_LABEL[hottest.shortName]}</span>{" "}
               <span className={styles.alertFigureValue}>{formatOccupancyPercent(hottest.occupancyPercent)}</span>
             </span>

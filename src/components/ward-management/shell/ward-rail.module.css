@@ -661,6 +661,16 @@
   color: var(--wf-ink-1);
 }
 
+/* Visual review (13 Dec 2026, D-438): with no place at or over 95% the chip only said "None", an
+   empty box on every page, so it hides; the card's name still says it ("Beds nearly full: None ..."). */
+.alertsChip:not([data-alert]) {
+  display: none;
+}
+
+.alertsChip:not([data-alert]) + .capacityChevron {
+  margin-left: auto;
+}
+
 .capacityChevron {
   display: grid;
   place-items: center;
@@ -741,12 +751,15 @@
 
 .meterTick {
   position: absolute;
-  top: -2px;
-  width: 2px;
-  height: 9px;
-  margin-left: -1px;
+  /* D-438: the 85% marker tick. Full ink and taller than the bar, so it reads in light and dark.
+     Third visual review (13 Dec 2026): thinner and reaching well above and below the bar, so at
+     85 to 87% it reads as a marker across the bar, not as the fill's end-cap. */
+  top: -5px;
+  width: 1.5px;
+  height: 15px;
+  margin-left: -0.75px;
   border-radius: 1px;
-  background: var(--wf-ink-2);
+  background: var(--wf-ink-1);
   box-shadow: 0 0 0 1.5px var(--wf-surface);
 }
 

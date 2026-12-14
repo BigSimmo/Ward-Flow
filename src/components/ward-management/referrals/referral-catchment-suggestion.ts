@@ -1,5 +1,5 @@
 import { mapClinicToServiceAndHospital, type HealthServiceCode } from "../tools/ward-catchment-mapping";
-import { lookupCatchment, type CatchmentDocumentId } from "../ward-catchment";
+import { catchmentRoutingDestinations, lookupCatchment, type CatchmentDocumentId } from "../ward-catchment";
 import type { HealthService } from "../ward-model-vocabulary";
 import type { HomeRegion } from "../ward-model-referral-parts";
 
@@ -12,6 +12,9 @@ import type { HomeRegion } from "../ward-model-referral-parts";
  * the catchment documents the suburb was found in and the unverified prototype clinic mapping in
  * `tools/ward-catchment-mapping.ts`, so the card says "Suggested" until a person presses the button.
  * Anything the sources cannot say is left blank for the referrer, never guessed.
+ *
+ * D-436 item 8 (V3-13, Josh 13 Dec 2026): once the address is known, a new referral collapses the
+ * catchment to one confirmed line with Change. `catchmentFromAddress` says when that applies.
  */
 export type CatchmentSuggestion = {
   readonly team: string;
@@ -59,4 +62,55 @@ export function catchmentForSuburb(suburb: string, team: string): CatchmentSugge
   // A country team spans several regions, so its region is left for the referrer to choose.
   const region: HomeRegion | undefined = metro && service !== "WACHS" ? "Perth Metropolitan" : undefined;
   return { team: trimmedTeam, ...(service ? { service } : {}), ...(region ? { region } : {}) };
+}
+
+/** One key for a team's spellings: the record's "Midland Community Team" is the lookup's "Midland". */
+function teamKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, " ")
+    .trim()
+    .replace(/ community team$/u, "");
+}
+
+/**
+ * D-436 item 8: the catchment the address on the record gives, taken as confirmed. Only when the
+ * suburb's reviewed lookup names exactly this one team and the sources give its home region; a
+ * contested, unreviewed or unknown suburb, a country team, or a record naming another team is left
+ * for the referrer to confirm.
+ */
+export function catchmentFromAddress(
+  suburb: string,
+  team: string,
+  recordedTeam?: string,
+): (CatchmentSuggestion & { readonly region: HomeRegion }) | null {
+  if (!suburb.trim() || !team.trim()) return null;
+  if (recordedTeam?.trim() && teamKey(recordedTeam) !== teamKey(team)) return null;
+  const lookup = lookupCatchment(suburb);
+  const teams = catchmentRoutingDestinations(lookup);
+  if (lookup.state !== "reviewed" || teams?.length !== 1 || teams[0] !== team.trim()) return null;
+  const suggestion = catchmentForSuburb(suburb, team);
+  return suggestion?.region ? { ...suggestion, region: suggestion.region } : null;
+}
+
+type CatchmentAnswerState = { readonly notKnown: boolean; readonly confirmed: boolean; readonly team: string };
+
+/** The catchment as the letter names it: not known, the confirmed team, or nothing yet. */
+export function catchmentLetterWords({ notKnown, confirmed, team }: CatchmentAnswerState): string | undefined {
+  if (notKnown) return "Catchment not known";
+  return confirmed && team.trim() ? team.trim() : undefined;
+}
+
+/** The Catchment row of Before you send. */
+export function catchmentReadyRow(answer: CatchmentAnswerState) {
+  const { notKnown, confirmed, team } = answer;
+  const answered = notKnown || (confirmed && !!team.trim());
+  const value = notKnown
+    ? "Catchment not known"
+    : confirmed
+      ? team
+      : team.trim()
+        ? `${team.trim()}, suggested`
+        : "To confirm";
+  return { label: "Catchment", value, state: answered ? ("done" as const) : ("follow" as const) };
 }

@@ -1687,6 +1687,11 @@ button.sinceLine:focus-visible {
   margin-top: var(--wf-s-3);
 }
 
+/* V2-24 (13 Dec 2026 audit): on desktop the review block leads the Patients tab. */
+.reviewBlockTop {
+  margin-bottom: var(--wf-s-3);
+}
+
 /* Audit four item 37: the Sign off dialog's body, the five checks and the signed line, no card. */
 .signDialogBody {
   display: flex;
@@ -1703,8 +1708,11 @@ button.sinceLine:focus-visible {
   display: block;
   overflow: visible;
   text-overflow: clip;
+  /* Visual review (13 Dec 2026): nowrap let the cell clip it ("since 10:32 pm yesterda"), so it
+     wraps between words; "yesterday" takes the second line. */
   white-space: normal;
   overflow-wrap: normal;
+  text-wrap: balance;
 }
 
 /* U26 (30 Nov 2026): an optional sign-off check says so quietly. */

@@ -120,6 +120,14 @@
   border-radius: var(--wf-r-tag);
 }
 
+/* Audit V5-12 (13 Dec 2026): Change observation level and the ward's diagnosis are quiet inline steps
+   at the start of their row, so the sheet's one action area stays the footer. */
+.inlineChange {
+  align-self: flex-start;
+  width: auto;
+  color: var(--wf-accent-ink);
+}
+
 /* Fact tiles: the phone sheet's four facts (`.phoneFacts`). The desktop drawer shows them in its hero. */
 .fact {
   flex: 1 1 auto;

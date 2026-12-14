@@ -15,6 +15,11 @@ export type MeterProps = {
   /** Current value, 0 to `max`. */
   value: number;
   max?: number;
+  /**
+   * Where the drawn track starts (V4-6): a window such as 60 to 100 so near-full rows differ in
+   * length. The accessible value stays the real one; say the window in visible text nearby.
+   */
+  min?: number;
   /** Threshold tick, same scale as `value` (an 85% line). */
   threshold?: number;
   /** Fill colour. Use a status tone only when the value crosses a threshold. */
@@ -32,6 +37,7 @@ export type MeterProps = {
 export function Meter({
   value,
   max = 1,
+  min = 0,
   threshold,
   fill = "neutral",
   label,
@@ -39,9 +45,10 @@ export function Meter({
   showLabel = false,
   className,
 }: MeterProps) {
-  const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  const span = max - min;
+  const ratio = span > 0 ? Math.min(1, Math.max(0, (value - min) / span)) : 0;
   // Whole percent, the one rule for every percentage (Josh, 5 Nov 2026, CL-9).
-  const pct = `${Math.round(ratio * 100)}%`;
+  const pct = `${Math.round((max > 0 ? Math.min(1, Math.max(0, value / max)) : 0) * 100)}%`;
   const text = valueText === undefined ? pct : valueText;
   return (
     <div className={cx(styles.meterWrap, className)}>
@@ -56,8 +63,11 @@ export function Meter({
         aria-valuetext={typeof text === "string" ? text : pct}
       >
         <span className={cx(styles.fill, fillClass(fill))} style={{ width: `${ratio * 100}%` }} />
-        {threshold != null && max > 0 ? (
-          <span className={styles.tick} style={{ left: `${Math.min(100, (threshold / max) * 100)}%` }} />
+        {threshold != null && span > 0 ? (
+          <span
+            className={styles.tick}
+            style={{ left: `${Math.min(100, Math.max(0, ((threshold - min) / span) * 100))}%` }}
+          />
         ) : null}
       </div>
       {text != null ? (
@@ -69,7 +79,15 @@ export function Meter({
   );
 }
 
-export type StackSegment = { id: string; value: number; fill?: WfFill; hatch?: boolean; label: string };
+export type StackSegment = {
+  id: string;
+  value: number;
+  fill?: WfFill;
+  hatch?: boolean;
+  label: string;
+  /** What the accessible summary reads in place of the bare number ("12 min"). */
+  valueText?: string;
+};
 
 /**
  * Stacked bar: segments with 2px gaps and rounded outer ends. Exposed as one image with a text
@@ -88,7 +106,7 @@ export function StackBar({
   className?: string;
 }) {
   const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
-  const summary = `${label}: ${segments.map((s) => `${s.label} ${s.value}`).join(", ")}`;
+  const summary = `${label}: ${segments.map((s) => `${s.label} ${s.valueText ?? s.value}`).join(", ")}`;
   return (
     <div className={cx(styles.stack, thin && styles.thin, className)} role="img" aria-label={summary}>
       {segments

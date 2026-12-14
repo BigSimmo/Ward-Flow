@@ -84,19 +84,19 @@ describe("About this demo (F-77)", () => {
     expect(
       kept.getByText(/This tab only\. Ends when the tab closes, after 15 minutes without use/),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("about-leave-demo")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("about-leave-demo-hero")).not.toBeInTheDocument();
   });
 
   it("offers Leave the demo only on a site with the demo code", () => {
     // The marker is remembered once seen (leave-demo.ts), so the "absent" case runs first.
     const { unmount } = render(<AboutDemoScreen />);
-    expect(screen.queryByTestId("about-leave-demo")).not.toBeInTheDocument();
     expect(screen.queryByTestId("about-leave-demo-hero")).not.toBeInTheDocument();
     unmount();
     document.cookie = "wf_door=1; Path=/";
     render(<AboutDemoScreen />);
-    expect(screen.getByTestId("about-leave-demo")).toHaveTextContent("Leave the demo");
-    expect(screen.getByTestId("about-leave-demo-hero")).toBeInTheDocument();
+    // V1-17: one Leave the demo button, in the hero; the Leaving card no longer repeats it.
+    expect(screen.getByTestId("about-leave-demo-hero")).toHaveTextContent("Leave the demo");
+    expect(screen.queryByTestId("about-leave-demo")).not.toBeInTheDocument();
   });
 
   it("is open to every desk, unlisted in the menus, and linked from Settings", () => {

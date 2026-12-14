@@ -387,6 +387,11 @@
   min-width: 0;
 }
 
+/* The legal chips sit in the legal cell's own column on a wide row; the phone row gives them a line. */
+.legalFlags {
+  display: contents;
+}
+
 .line {
   display: flex;
   align-items: center;
@@ -1354,11 +1359,13 @@
    * meter and the next-step action stay in the record pop-up the row opens. */
   .grid.row.row {
     grid-template-columns: auto minmax(0, 1fr) auto;
+    /* V2-50 (13 Dec 2026 audit): the legal status sits at the right of the ED line, so a row is
+       three lines (name, ED and legal, stage) rather than four. */
     grid-template-areas:
       "tier who wait"
-      "tier route route"
+      "tier route legal"
       "tier barrier barrier"
-      "tier legal legal";
+      "tier flags flags";
     align-items: start;
     row-gap: 2px;
     column-gap: var(--wf-s-3);
@@ -1370,8 +1377,29 @@
     padding-top: 2px;
   }
 
+  /* Third visual review (13 Dec 2026): the legal cell's parts take their own places, so a
+     "Statuses differ" chip sits on its own line under the stage, never stacked under the legal
+     status where it pushed the stage line down and left a gap. */
   .row > :nth-child(5) {
+    display: contents;
+  }
+
+  .row > :nth-child(5) > .legal {
     grid-area: legal;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .row .legalFlags {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: flags;
+    gap: var(--wf-s-1);
+    align-items: flex-start;
+  }
+
+  .row .legalFlags:empty {
+    display: none;
   }
 
   .row > :nth-child(6) {

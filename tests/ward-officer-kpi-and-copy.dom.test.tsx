@@ -6,8 +6,8 @@ import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
-// WF-22 (5 Nov 2026): Arrived at ward asks first; with no confirm host mounted it falls back to
-// window.confirm, answered yes here unless a test says otherwise.
+// FLOW-5 (13 Dec 2026): Arrived at ward no longer asks first (it was WF-22); window.confirm is spied
+// on so tests can assert it is never called.
 beforeEach(() => {
   vi.spyOn(window, "confirm").mockReturnValue(true);
 });
@@ -300,7 +300,8 @@ describe("the officer's last step reads Arrived at ward", () => {
     const button = within(card).getByRole("button", { name: "Mark arrived at ward" });
 
     await act(async () => fireEvent.click(button));
-    expect(window.confirm).toHaveBeenCalledTimes(1);
+    // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; no confirm step.
+    expect(window.confirm).not.toHaveBeenCalled();
 
     // A successful PATIENT_ARRIVED removes the job from the officer's own list — `isOfficerJob`
     // excludes an arrived movement — the same proof the empty-state test above uses to show a
@@ -308,7 +309,7 @@ describe("the officer's last step reads Arrived at ward", () => {
     expect(screen.queryByTestId("ward-officer-job-WF-006")).not.toBeInTheDocument();
   });
 
-  it("asks before recording the arrival, and records nothing when told not yet (WF-22)", async () => {
+  it("records the arrival straight away without asking first (FLOW-5, 13 Dec 2026)", async () => {
     vi.mocked(window.confirm).mockReturnValue(false);
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -319,8 +320,8 @@ describe("the officer's last step reads Arrived at ward", () => {
     if (selectButton) fireEvent.click(selectButton);
     const card = screen.getByTestId("ward-officer-detail");
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Mark arrived at ward" })));
-    expect(window.confirm).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("ward-officer-job-WF-006")).toBeInTheDocument();
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("ward-officer-job-WF-006")).not.toBeInTheDocument();
   });
 
   it("never renders 'Cannot confirm Arrived' on the screen", () => {

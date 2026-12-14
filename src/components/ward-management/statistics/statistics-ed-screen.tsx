@@ -8,11 +8,12 @@ import {
   type EdClearanceMedian,
 } from "@/components/ward-management/ed/ed-clearance-time";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
 import { Activity, Clock, Hospital, ListOrdered, Scale, Stethoscope, Users, X } from "lucide-react";
 
 import {
+  Button,
   Card,
   CardBody,
   CardFoot,
@@ -53,7 +54,7 @@ import type { EmergencyDepartment, Movement } from "@/components/ward-management
 import { LONG_WAIT_MINUTES, VERY_LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { allEmergencyDepartments, edById, siteByCode } from "@/components/ward-management/ward-sites";
 
-import { StatisticsEdSwarm } from "./statistics-ed-swarm";
+import { StatisticsEdSwarm, edSwarmShownRows } from "./statistics-ed-swarm";
 import {
   PeopleNotListed,
   withheldBar,
@@ -327,15 +328,7 @@ function OperationalStatisticsEdScreen({
             <PeopleNotListed testId="ward-statistics-ed-everyone-not-listed" />
           ) : (
             <>
-              <StatisticsEdSwarm
-                rows={swarmRows}
-                labelWidth={176}
-                label={`Each person waiting in ED, by time since opening, ${department.name} first`}
-              />
-              <p className={detail.note}>
-                {department.name} is the first row. {LONG_WAIT_MINUTES / 60}h and {VERY_LONG_WAIT_MINUTES / 60}h lines
-                are your defaults.
-              </p>
+              <EdSwarmFold rows={swarmRows} subjectId={department.id} subjectName={department.name} />
             </>
           )}
         </>
@@ -499,7 +492,9 @@ function EdPresentation({
       <CardBody className={styles.bodyStack}>
         <ColumnChart
           label="Waiting in ED by time since opening"
-          height={96}
+          // Second visual review (13 Dec 2026): a shorter chart, so the side column no longer sets a row
+          // taller than the Waiting in ED list and leaves empty space under its legend.
+          height={56}
           columns={bands.map((band, index) => ({
             id: band.label,
             label: bandShortLabel(index),
@@ -1261,5 +1256,43 @@ function Waits({
         </div>
       )}
     </StatCard>
+  );
+}
+
+/**
+ * V4-21: the one-ED page leads with its own row, tinted and named in the accent; the other
+ * departments open with Show all, so the page stays about this ED.
+ */
+function EdSwarmFold({
+  rows,
+  subjectId,
+  subjectName,
+}: {
+  rows: ComponentProps<typeof StatisticsEdSwarm>["rows"];
+  subjectId: string;
+  subjectName: string;
+}) {
+  const [all, setAll] = useState(false);
+  // Visual review (13 Dec 2026): folded, the page's ED and the next four, not one lonely row.
+  const shown = edSwarmShownRows(rows, subjectId, all);
+  const folded = shown.length < rows.length;
+  return (
+    <>
+      <StatisticsEdSwarm
+        rows={shown}
+        subjectId={subjectId}
+        labelWidth={176}
+        label={`Each person waiting in ED, by time since opening, ${subjectName} first`}
+      />
+      <p className={detail.note}>
+        {`${subjectName} is the first row, highlighted. `}
+        {LONG_WAIT_MINUTES / 60}h and {VERY_LONG_WAIT_MINUTES / 60}h lines are your defaults.
+      </p>
+      {folded || all ? (
+        <Button size="sm" variant="ghost" aria-expanded={all} onClick={() => setAll((open) => !open)}>
+          {all ? "Show fewer" : `Show all ${rows.length}`}
+        </Button>
+      ) : null}
+    </>
   );
 }

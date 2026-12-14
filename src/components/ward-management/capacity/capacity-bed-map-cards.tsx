@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { Button, Card, CardHead, FilterChip, Segmented, durMinutes, useIsPhone } from "@/components/wf";
 import {
@@ -14,7 +14,6 @@ import {
 } from "@/components/ward-management/bed-squares";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
-import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
 import { CapacityWardTable } from "./capacity-ward-table";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
@@ -61,7 +60,7 @@ const OPEN_FIRST = 2;
 
 /**
  * The bed map's highlight chips: each lights the wards it matches and dims the rest; none hides a
- * ward. Under the map's title on a phone; in the map's head beside Find a bed on wider screens.
+ * ward. Under the map's title on a phone; in the map's head on wider screens.
  */
 function BedMapHighlights({
   model,
@@ -179,7 +178,6 @@ export function BedMapCards({
   highlight,
   onHighlight,
   highlightsInCard = true,
-  findBed = true,
   foldLater = false,
 }: {
   model: CapacityModel;
@@ -190,8 +188,6 @@ export function BedMapCards({
   /** Owned by the page, so the hero's ready figures can light the same wards. */
   highlight: Highlight | null;
   onHighlight: (highlight: Highlight | null) => void;
-  /** Find a bed in the card head (wave 4: it left the hero). False for a desk that opens no finder. */
-  findBed?: boolean;
   /** Phone: only the first two services start open. A tablet or desktop opens every service. */
   foldLater?: boolean;
 }) {
@@ -256,28 +252,13 @@ export function BedMapCards({
 
   return (
     <Card aria-labelledby="capacity-map-title" className={styles.mapCard} id="capacity-bed-map">
-      {/* Wave 4 (D-191): Find a bed sits in the map's head (it left the hero); the Grid and Rows
+      {/* D-436 item 6: Find a bed went back to the hero as its one filled button. The Grid and Rows
           switch is gone: the Wards tab is the ward directory, with its own table (area 3 item 1). */}
       <CardHead
         id="capacity-map-title"
         className={styles.mapHead}
         title="Bed map"
         meta={`${bedMapFiltersOn(filters) ? `${wardCount} of ${totalWards}` : wardCount} ${(bedMapFiltersOn(filters) ? totalWards : wardCount) === 1 ? "ward" : "wards"} · as at ${formatInstant(now)}`}
-        action={
-          <>
-            {findBed ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                icon={Search}
-                onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
-                data-testid="capacity-map-find-bed"
-              >
-                Find a bed
-              </Button>
-            ) : null}
-          </>
-        }
       />
       {/* One compact line (B-4): the highlight chips and the Age, Bed and Gender filters share a
           wrapping row under the head, so the header is no heavier than the chips alone were. */}

@@ -254,13 +254,26 @@ test.describe("@mockup page-specific statistics insights", () => {
     await expect(detail.locator("summary")).toHaveCount(0);
     // v6 (7 Oct 2026): the comparison is a bar list whose team names link to each team's page.
     const comparison = page.getByTestId("ward-statistics-community-comparison");
-    await comparison.getByLabel("Search Team comparison").fill("Bentley");
     await comparison.getByRole("radio", { name: "With date" }).click();
-    const chart = page.getByTestId("statistics-community-comparison-chart");
-    await expect(chart.getByRole("link", { name: "Bentley" })).toHaveAttribute(
-      "href",
-      /statistics\/community\/bentley$/,
-    );
+    // V4-22 (13 Dec 2026 audit): with fewer than four teams on the measure, sort and search stay out;
+    // the Table view links every team instead.
+    const search = comparison.getByLabel("Search Team comparison");
+    if ((await search.count()) > 0) {
+      await search.fill("Bentley");
+      const chart = page.getByTestId("statistics-community-comparison-chart");
+      await expect(chart.getByRole("link", { name: "Bentley" })).toHaveAttribute(
+        "href",
+        /statistics\/community\/bentley$/,
+      );
+    } else {
+      // The open team's own row is named, not linked; every other team links to its page.
+      await comparison.getByRole("radio", { name: "Table" }).click();
+      await expect(comparison.getByRole("rowheader", { name: "Bentley", exact: true })).toBeVisible();
+      await expect(comparison.getByRole("link", { name: "Albany", exact: true })).toHaveAttribute(
+        "href",
+        /statistics\/community\/[^/]+$/,
+      );
+    }
     await expectNoPageOverflow(page, "community chart and comparison");
     await expect(page.getByRole("navigation", { name: "BedChart statistics sections" })).toHaveCount(1);
   });

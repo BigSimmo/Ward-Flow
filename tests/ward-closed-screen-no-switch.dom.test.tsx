@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe("the closed screen", () => {
-  it("offers Go to your home and no Switch desk", () => {
+  it("offers one button back to the desk's own place, named (ROLES-8), and no Switch desk", () => {
     act(() => {
       setWardFeatureFlagOnDevice("role-access", true);
       setWardAccess({ role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } });
@@ -56,7 +56,7 @@ describe("the closed screen", () => {
     );
     expect(screen.getByText("Not part of your role")).toBeInTheDocument();
     expect(screen.queryByText("Governance")).toBeNull();
-    expect(screen.getByTestId("ward-access-home")).toHaveTextContent("Go to your home");
+    expect(screen.getByTestId("ward-access-home")).toHaveTextContent("Back to My ward");
     expect(screen.queryByTestId("ward-access-switch")).toBeNull();
     expect(screen.queryByRole("button", { name: "Switch desk" })).toBeNull();
   });

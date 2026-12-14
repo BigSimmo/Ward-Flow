@@ -29,8 +29,10 @@
   gap: 4px;
 }
 
+/* The name line carries the wait at its end, as the Act now rows do; the button sits under the ward line. */
 .head {
   display: flex;
+  /* The wait sits on the name's first baseline (the 12px wait and the 14px name differ in line height). */
   align-items: baseline;
   justify-content: space-between;
   gap: var(--wf-s-2);
@@ -38,7 +40,9 @@
 }
 
 .who {
+  flex: 1 1 auto;
   min-width: 0;
+  padding-top: var(--wf-s-1);
   overflow-wrap: anywhere;
   color: var(--wf-ink-3);
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
@@ -50,6 +54,12 @@
   text-decoration: none;
 }
 
+/* Second visual review (13 Dec 2026): the UMRN takes its own line under the name on every row, as the
+   other Home rows do, never inline on one and wrapped on the next. */
+.who > :last-child {
+  display: block;
+}
+
 a.name:hover {
   text-decoration: underline;
 }
@@ -58,6 +68,11 @@ a.name:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: 2px;
   border-radius: var(--wf-r-xs);
+}
+
+.head > .age {
+  padding-top: var(--wf-s-1);
+  text-align: right;
 }
 
 .age {
@@ -91,5 +106,6 @@ a.name:focus-visible {
 
 .action {
   display: flex;
-  padding-top: var(--wf-s-1);
+  flex: none;
+  margin-top: var(--wf-s-1);
 }

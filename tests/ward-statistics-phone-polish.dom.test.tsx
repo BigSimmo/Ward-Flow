@@ -78,12 +78,22 @@ describe("Statistics hub on a phone", () => {
   it("opens the fullest-first list from Where the pressure is (stats-18)", () => {
     asPhone();
     renderInProvider(<StatisticsScreen />);
-    fireEvent.click(screen.getByTestId("ward-statistics-pressure-link"));
+    const link = screen.queryByTestId("ward-statistics-pressure-link");
+    // Third visual review (13 Dec 2026): with no ward at or over the line there is no "0 wards" row,
+    // and no amber-dot key while the list shows no amber dot.
+    if (!link) {
+      expect(screen.queryByText(new RegExp(`wards? at or over ${BED_ALERT_THRESHOLD_PERCENT}%`, "u"))).toBeNull();
+      expect(screen.queryByTestId("ward-statistics-summary-dot-key")).toBeNull();
+      return;
+    }
+    fireEvent.click(link);
     const dialog = screen.getByRole("dialog");
     const percents = within(dialog)
-      .getAllByRole("listitem")
+      .queryAllByRole("listitem")
       .map((row) => Number(/(\d+)% in use/u.exec(row.textContent ?? "")?.[1]));
-    expect(percents.length).toBeGreaterThan(0);
+    // D-438: the list starts at 95%, so a calm network shows the "No ward" line instead.
+    if (percents.length === 0)
+      expect(dialog).toHaveTextContent(`No ward is at or over ${BED_ALERT_THRESHOLD_PERCENT}%.`);
     for (const percent of percents) expect(percent).toBeGreaterThanOrEqual(BED_ALERT_THRESHOLD_PERCENT);
     expect(percents).toEqual([...percents].sort((a, b) => b - a));
   });

@@ -1,6 +1,5 @@
 "use client";
 
-import { UNDO_WINDOW_MINUTES } from "@/components/ward-management/ward-undo";
 import { plural } from "../ward-plural";
 import { confirmLeavingShell } from "../shell/ward-leave-guard";
 
@@ -43,7 +42,6 @@ import {
   TextInput,
   cx,
   durMinutes,
-  requestConfirm,
   tableClasses,
   useIsPhone,
 } from "@/components/wf";
@@ -556,15 +554,9 @@ export function OfficerScreen() {
       `Patient collected for ${officerPatientName(movement)}. In transit.`,
       "Collection",
     );
-  // WF-22 (live test, 4 Nov 2026): arrival is confirmed first; the message after it offers Undo.
+  // FLOW-5 (Josh, 13 Dec 2026): arrival is routine and undoable, so it records straight away and the
+  // message after it offers Undo (the earlier WF-22 confirm is gone).
   const runDelivered = async (movement: Movement) => {
-    const confirmed = await requestConfirm({
-      title: "Record arrival at the ward?",
-      message: `Record that ${officerPatientName(movement)} has arrived at the ward. You can undo it for ${UNDO_WINDOW_MINUTES} minutes after.`,
-      confirmLabel: "Record arrival",
-      cancelLabel: "Not yet",
-    });
-    if (!confirmed) return;
     return reportOutcome(
       movement.id,
       () => raise("PATIENT_ARRIVED", { movementId: movement.id }),
@@ -1252,7 +1244,11 @@ export function OfficerScreen() {
                                 ) : (
                                   // Redesign: from first, then the ward, as the job is driven. The route
                                   // wraps rather than ending in "…" when the job panel narrows the table.
-                                  <span className={cx(styles.jobRoute, styles.routeWraps)}>
+                                  // Second visual review (13 Dec 2026): the whole route wraps, never cut with "…".
+                                  <span
+                                    className={cx(styles.jobRoute, styles.routeWraps)}
+                                    title={`${originShortFor(movement)} to ${destinationLabelFor(movement)}`}
+                                  >
                                     <span className={styles.jobRouteFrom}>{originShortFor(movement)}</span>
                                     <span aria-hidden="true"> → </span>
                                     <SrOnly> to </SrOnly>
@@ -1302,8 +1298,18 @@ export function OfficerScreen() {
                                           : transportEtaRemainingLabel(expected.at, now)}
                                     </span>
                                   </span>
+                                ) : // V5-36: an empty ETA is a quiet dash in the desktop column, so "No ETA" does not
+                                // repeat down it. A phone card has no column heading, so it says "No ETA" only where
+                                // an ETA is due: a crew en route (second visual review, 13 Dec 2026).
+                                isPhone ? (
+                                  leg === "En route" ? (
+                                    <span className={styles.etaNote}>No ETA</span>
+                                  ) : null
                                 ) : (
-                                  <span className={styles.etaNote}>No ETA</span>
+                                  <span className={styles.etaNote}>
+                                    <span aria-hidden="true">–</span>
+                                    <SrOnly>No ETA</SrOnly>
+                                  </span>
                                 )}
                               </td>
                               <td className={tableClasses.num}>

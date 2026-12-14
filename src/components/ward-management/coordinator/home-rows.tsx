@@ -90,6 +90,7 @@ export function HomeRow({
   action,
   inlineTitle = false,
   nameSkipsTab = false,
+  hideTag = false,
 }: {
   data: Record<string, string | undefined>;
   tone: "danger" | "warning" | "info" | "neutral";
@@ -114,6 +115,8 @@ export function HomeRow({
    * suitable ward · from Royal Perth ED · …"), one line instead of a tag over two more lines.
    */
   inlineTitle?: boolean;
+  /** V1-1 (D-436 item 2): the group header above already carries the tag once, so the row leaves it out. */
+  hideTag?: boolean;
 }) {
   const linkRef = useRef<HTMLAnchorElement>(null);
   return (
@@ -149,7 +152,7 @@ export function HomeRow({
             skipTab={nameSkipsTab}
           />{" "}
           <span className={styles.hrowUmrn}>{umrn}</span>
-          {inlineTitle ? null : (
+          {inlineTitle || hideTag ? null : (
             <Badge size="sm" className={styles.hrowTag}>
               {title}
             </Badge>
@@ -196,7 +199,6 @@ function PhoneRow({
   note,
   owner,
   action,
-  endAction = false,
 }: {
   data: Record<string, string | undefined>;
   tone: "danger" | "warning" | "info" | "neutral";
@@ -220,8 +222,6 @@ function PhoneRow({
   owner: string | undefined;
   /** Phone-first proposal: the row's one next step, the same button the desktop row shows. */
   action?: ReactNode;
-  /** Notes item 5: a quiet end link (a referral's Decide) sits at the row's end, not under the lines. */
-  endAction?: boolean;
 }) {
   const linkRef = useRef<HTMLAnchorElement>(null);
   return (
@@ -230,7 +230,6 @@ function PhoneRow({
       className={`${alertStyles.phoneRow} ${styles.compactRow}`}
       data-act={act ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
-      data-end-action={endAction && action ? "true" : undefined}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest("a, button")) return;
         if (href) linkRef.current?.click();

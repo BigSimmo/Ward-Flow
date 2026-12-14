@@ -972,6 +972,19 @@ function ToolsSheetView({
     </section>
   ) : null;
 
+  // One door to Go to a desk (A27, 26 Nov 2026): the person button and the phone Menu hold it, so the
+  // Demo row no longer repeats it. V5-30 (D-436): Demo leads on desktop but closes the phone list.
+  const demoBlock =
+    !words && (isPhone || !executive) ? (
+      <section className={styles.group} aria-label="Demo">
+        <h3 className={styles.groupHeading}>Demo</h3>
+        <div className={styles.card}>
+          {/* The executive desktop keeps its own scenario controls, so the demo row shows there on phone only. */}
+          {renderRow(demoEntry, "share")}
+        </div>
+      </section>
+    ) : null;
+
   return (
     <WardDemoConfirmHold value={demoConfirm}>
       <div className={styles.sheet} data-two-pane={twoPane || undefined} data-testid="ward-tools-sheet-v3">
@@ -999,48 +1012,11 @@ function ToolsSheetView({
             }}
           />
 
-          {/* Shared design parts item 8 (13 Nov 2026): on a phone, Help is a row here too, so a page with
-            Back (no header Menu) still reaches it. It opens the header Menu's Help, this screen first. */}
-          {!words && isPhone ? (
-            <section className={styles.quick} aria-label="Help">
-              <div className={styles.card}>
-                <button
-                  type="button"
-                  className={styles.row}
-                  data-testid="ward-tools-help"
-                  onClick={() => {
-                    onNavigate();
-                    openWardHelp("tasks");
-                  }}
-                >
-                  <span className={styles.rowIcon} data-group="look" aria-hidden="true">
-                    <CircleHelp aria-hidden="true" strokeWidth={1.75} />
-                  </span>
-                  <span className={styles.rowText}>
-                    <strong>How this screen works</strong> <em>Help for this page</em>
-                  </span>{" "}
-                  <ChevronRight className={styles.rowEnd} aria-hidden="true" strokeWidth={1.75} />
-                </button>
-              </div>
-            </section>
-          ) : null}
+          {/* V5-30 (D-436): on a phone, Needs you and Most used lead; Help and Demo close the list. */}
+          {isPhone ? null : demoBlock}
 
-          {/* Needs you (Josh, 8 Nov 2026; words from shared design parts item 11, 13 Nov 2026, the same
-            as Home's Needs you tab): the coordinator's few things that need them, each one tap from
-            its tool. Only what is due shows; with nothing due, the section is gone. */}
-          {/* Q308: Viewing as joins the Demo controls at the head (R-STRUCT-23: Demo is the first row of Tools). */}
-          {/* One door to Go to a desk (A27, 26 Nov 2026): the person button on the rail and the phone
-              Menu hold it, so Tools no longer repeats "Viewing as" and its switcher. */}
-          {!words && (isPhone || !executive) ? (
-            <section className={styles.group} aria-label="Demo">
-              <h3 className={styles.groupHeading}>Demo</h3>
-              <div className={styles.card}>
-                {/* The executive desktop keeps its own scenario controls, so the demo row shows there on phone only. */}
-                {renderRow(demoEntry, "share")}
-              </div>
-            </section>
-          ) : null}
-
+          {/* Needs you (Josh, 8 Nov 2026; shared design parts item 11): the coordinator's few things that
+            need them, each one tap from its tool. With nothing due, the section is gone. */}
           {!words && role === "coordinator" && suggestions.length > 0 ? (
             <section className={styles.quick} aria-label="Needs you">
               <h3 className={styles.groupHeading}>Needs you</h3>
@@ -1191,6 +1167,36 @@ function ToolsSheetView({
               </section>
             ))
           )}
+          {isPhone ? (
+            <>
+              {demoBlock}
+              {/* Shared design parts item 8 (13 Nov 2026): on a phone, Help is a row here too, so a page with
+            Back (no header Menu) still reaches it. It opens the header Menu's Help, this screen first. */}
+              {!words ? (
+                <section className={styles.quick} aria-label="Help">
+                  <div className={styles.card}>
+                    <button
+                      type="button"
+                      className={styles.row}
+                      data-testid="ward-tools-help"
+                      onClick={() => {
+                        onNavigate();
+                        openWardHelp("tasks");
+                      }}
+                    >
+                      <span className={styles.rowIcon} data-group="look" aria-hidden="true">
+                        <CircleHelp aria-hidden="true" strokeWidth={1.75} />
+                      </span>
+                      <span className={styles.rowText}>
+                        <strong>How this screen works</strong> <em>Help for this page</em>
+                      </span>{" "}
+                      <ChevronRight className={styles.rowEnd} aria-hidden="true" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                </section>
+              ) : null}
+            </>
+          ) : null}
         </div>
 
         {twoPane ? (

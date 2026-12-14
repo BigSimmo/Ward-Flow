@@ -15,7 +15,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
-import { useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { arrivalGaps } from "@/components/ward-management/ward-arrival-gaps";
 import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import styles from "./ward-home-tab.module.css";
@@ -45,7 +45,7 @@ import { useAlsoOnWardFigures, type AlsoOnWardFigure } from "../board/ward-board
 import { waitingForTransport } from "@/components/ward-management/ward-left-ward";
 import { collectedStep } from "../board/ward-board-collected-step";
 import { WardPlaceOrMove } from "./ward-place-or-move";
-import { pulledTileNote, tileStateLine, WardHomeTileText } from "./ward-home-tab-today";
+import { pulledTileNote, tileShortNote, tileStateLine, WardHomeTileText } from "./ward-home-tab-today";
 import { WardComingAndGoing } from "./ward-coming-and-going";
 import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
 import {
@@ -86,7 +86,7 @@ import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
-import { observationRatio, observationSummary } from "@/components/ward-management/ward-observation";
+import { observationSummary } from "@/components/ward-management/ward-observation";
 import { declineTargetLeftNote } from "./decline-target-left";
 import { WardPhoneRoundList } from "./ward-phone-round-list";
 import { NOT_CONFIRMED_SINCE_OUTAGE, OutageMeta, useWardOutageCatchUp } from "./ward-outage-tags";
@@ -299,6 +299,8 @@ export function WardHomeTab({
   // Site bed manager (approved 31 Oct 2026): it looks after the site's beds, not the ward's own round
   // and reminder ticks, so those are left out for it and Morning bed numbers leads This shift.
   const isSiteBedManager = useEffectiveWardAccess().role === "bed_manager";
+  // Audit V5-4 (13 Dec 2026): a Ready tile invites a placement, for a desk that may ever place one (D-192).
+  const placeHint = useRoleGate()("PLACE_IN_BED").never ? "" : "Place someone";
 
   function focusAwaiting() {
     setFlowTab("referrals");
@@ -458,27 +460,7 @@ export function WardHomeTab({
     // FM-11 (Ward notes item 9): a pulled tile says "Pulled" and the journey's stage, then the hold.
     const pulledNote =
       bed.status === "incoming" && !delivered ? pulledTileNote(bed.pulledStage, hold?.short, bed.pulledDiverted) : null;
-    const tileNote = pulledNote
-      ? pulledNote
-      : hold
-        ? hold.short
-        : delivered
-          ? "Record arrival"
-          : awayAtEd
-            ? `At ED ${bed.awayAtEdHours} h`
-            : bed.blockReason
-              ? "Held up"
-              : bed.pastDate
-                ? "Past date"
-                : bed.dischargeBarrier
-                  ? "Held up"
-                  : leaving
-                    ? bed.dischargeConfirmed
-                      ? "Confirmed out"
-                      : "Discharge due"
-                    : bed.isSpecialling && bed.observation
-                      ? `Constant ${observationRatio(bed.observation.level)}`
-                      : note;
+    const tileNote = pulledNote ?? tileShortNote(bed, { hold, delivered, awayAtEd, leaving, note });
     const glyph = bedGlyphTone(bed);
     // C3 (phone simplification, 19 Oct 2026): one word for the phone bed strip, from the same state.
     const stripWord = bedStripWord(bed, { free, preparing, awayAtEd, leaving });
@@ -498,7 +480,15 @@ export function WardHomeTab({
       .filter(Boolean)
       .join(", ");
     // CB-3 (axe 4.14 label-content-name-mismatch): the tile's name reads its own words first, in order.
-    const shownNote = free ? (stateWord === name ? "" : stateWord) : note === name ? "" : tileNote;
+    const shownNote = free
+      ? stateWord !== name
+        ? stateWord
+        : bed.heldFor
+          ? ""
+          : placeHint
+      : note === name
+        ? ""
+        : tileNote;
     // FM-11: a pulled bed names who it is for ("For Marrowvale, Gianna"), shown and spoken.
     const pulledFor = bed.status === "incoming" && bed.patientAlias !== undefined;
     // Fable fix C: beside a status glyph a ready tag shows "CLD" alone, so the name reads that word in
@@ -1059,11 +1049,6 @@ export function WardHomeTab({
           Waiting
         </span>
       </span>
-      {onOpenBeds ? (
-        <button type="button" className={styles.keyLink} onClick={onOpenBeds}>
-          Full bed list
-        </button>
-      ) : null}
     </div>
   );
 
@@ -1421,8 +1406,7 @@ export function WardHomeTab({
       {/* Visual desk, 22 Oct 2026: an absence is silence, never "0 being made ready". */}
       {pendingPreparation > 0 ? <span className="sr-only">{pendingPreparation} being made ready</span> : null}
 
-      {/* Wave 4 (D-191): on a phone the squares, then Coming and going in place (no My list hop),
-          then the round. */}
+      {/* Wave 4 (D-191): on a phone the squares, then the round, then Movements (V5-9, D-436). */}
       {phoneSheets && !bedArea && !walkingOnPhone ? (
         <>
           {/* Final look (26 Nov 2026): Picture or Grid on a phone too, above the fold, and ?view=grid
@@ -1449,7 +1433,6 @@ export function WardHomeTab({
               {everySquares}
             </section>
           )}
-          {renderFlowCard()}
         </>
       ) : null}
 
@@ -1543,6 +1526,12 @@ export function WardHomeTab({
                       }}
                     />
                   )}
+                  {/* Audit V5-5 (13 Dec 2026): Full bed list sits with the other views, not in the key. */}
+                  {onOpenBeds && bedView !== "grid" ? (
+                    <button type="button" className={styles.keyLink} onClick={onOpenBeds}>
+                      Full bed list
+                    </button>
+                  ) : null}
                   <Segmented<BedView>
                     className={styles.viewSwitchSeg}
                     label="Bed view"
@@ -1691,6 +1680,8 @@ export function WardHomeTab({
             </ChipGroup>
           )}
         </Card>
+        {/* V5-9 (D-436): on a phone the beds come first; Movements follows the round. */}
+        {phoneSheets && !bedArea && !walkingOnPhone ? renderFlowCard() : null}
         {phoneBoardHint !== null && boardWaitingCount === 0 ? phoneBoardHint : null}
         {phoneSheets && !bedArea && !walkingOnPhone ? (
           <details className={styles.phoneFigures} data-testid="ward-phone-figures">

@@ -10,7 +10,7 @@ import { useState } from "react";
 import { ArrowLeftRight, List, Phone, Users } from "lucide-react";
 import { Button, Card, CardHead, Count, Segmented, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
 import home from "@/components/ward-management/ward/ward-home-tab.module.css";
-import { DEMO_FIGURES, SENT, staffName } from "./midland-demo";
+import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE, SENT, staffName } from "./midland-demo";
 import { useMidlandDay, useMidlandDemo } from "./use-midland-demo";
 import { formatInstant, perthClockTime } from "@/components/ward-management/ward-clock";
 import { openReferrals, recordMidlandContact, todaysMidlandContacts, useMidlandDecisions } from "./midland-decisions";
@@ -96,11 +96,11 @@ function ListGroup(props: {
 const clock = (hours: number, minutes = 0) => formatInstant(hours * 60 + minutes);
 
 const TODAY_LOG = [
-  [clock(10, 31), "Contact recorded", "Calderbrook, Jonah · clozapine bloods taken · Doyle, Marcus"],
-  [clock(10, 5), "Referral received", "Rendlesham, Otto · from Moodjar ward"],
-  [clock(9, 40), "Follow-up booked", `Yarrowdale, Ben · Tue 3 Nov ${clock(10)} · Nair, Priya`],
-  [clock(9, 12), "Admitted", "Brackwater, Meredith · RGH Adult Secure"],
-  [clock(8, 55), "Referral accepted", "Pembury, Ada · case manager Kuroki, Hana"],
+  [clock(10, 31), "Contact recorded", `${MIDLAND_SAMPLE_PEOPLE.calderbrook} · clozapine bloods taken · Doyle, Marcus`],
+  [clock(10, 5), "Referral received", `${MIDLAND_SAMPLE_PEOPLE.rendlesham} · from Moodjar ward`],
+  [clock(9, 40), "Follow-up booked", `${MIDLAND_SAMPLE_PEOPLE.yarrowdale} · Tue 3 Nov ${clock(10)} · Nair, Priya`],
+  [clock(9, 12), "Admitted", `${MIDLAND_SAMPLE_PEOPLE.brackwater} · RGH Adult Secure`],
+  [clock(8, 55), "Referral accepted", `${MIDLAND_SAMPLE_PEOPLE.pembury} · case manager Kuroki, Hana`],
   [clock(8, 40), "Depot fridge checked", "Doyle, Marcus"],
 ] as const;
 
@@ -137,11 +137,11 @@ function FlowGroup({ title, children }: { title: string; children: React.ReactNo
 }
 
 const ADMITTED_THIS_WEEK = [
-  "Marrowby, Ines",
-  "Castleburn, Thaddeus",
-  "Brackwater, Meredith",
-  "Foxglenn, Marguerite",
-  "Driftwood, Yolanda",
+  MIDLAND_SAMPLE_PEOPLE.marrowby,
+  MIDLAND_SAMPLE_PEOPLE.castleburn,
+  MIDLAND_SAMPLE_PEOPLE.brackwater,
+  MIDLAND_SAMPLE_PEOPLE.foxglenn,
+  MIDLAND_SAMPLE_PEOPLE.driftwood,
 ];
 
 export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
@@ -163,7 +163,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
         [
           perthClockTime(new Date(c.at)),
           "Contact recorded",
-          `${c.about === "a" ? "Thornbury, Cleo" : "Team contact"} · by Community`,
+          `${c.about === "a" ? MIDLAND_SAMPLE_PEOPLE.thornbury : "Team contact"} · by Community`,
         ] as const,
     ),
     ...TODAY_LOG,
@@ -205,7 +205,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                           ? `Contact recorded at ${perthClockTime(new Date(cleoContact.at))}`
                           : "7-day follow-up due today"
                       }
-                      name="Thornbury, Cleo"
+                      name={MIDLAND_SAMPLE_PEOPLE.thornbury}
                       umrn="UM200288"
                       detail="left RGH Adult Secure · Byrne, Tom"
                       when="Day 7"
@@ -222,7 +222,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                             key="b"
                             tone="warning"
                             title="Referral past its answer time"
-                            name="Sallowfield, June"
+                            name={MIDLAND_SAMPLE_PEOPLE.sallowfield}
                             umrn="UM200322"
                             detail="from GP · psychiatrist review"
                             when="3d 1h"
@@ -237,7 +237,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                       key="c"
                       tone="warning"
                       title="Leaving hospital, no follow-up booked"
-                      name="Greymantle, Ottoline"
+                      name={MIDLAND_SAMPLE_PEOPLE.greymantle}
                       umrn="UM100095"
                       detail="Moodjar · Mallard, Jodie"
                       when="Wed 4 Nov"
@@ -253,7 +253,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                       key="d"
                       tone="neutral"
                       title="Waiting for a case manager"
-                      name="Elmsworth, Kai"
+                      name={MIDLAND_SAMPLE_PEOPLE.elmsworth}
                       umrn="UM200152"
                       detail="+4 more · accepted Thu 29 Oct"
                       when="4d"
@@ -265,7 +265,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                       key="e"
                       tone="neutral"
                       title="CTO review due"
-                      name="Jessop, Rowan"
+                      name={MIDLAND_SAMPLE_PEOPLE.jessop}
                       umrn="UM200204"
                       detail="+2 more · Doyle, Marcus · ends 9 Nov"
                       when="Wed 4 Nov"
@@ -277,7 +277,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                       key="f"
                       tone="neutral"
                       title="Not seen in 4 weeks"
-                      name="Dunmore, Felicity"
+                      name={MIDLAND_SAMPLE_PEOPLE.dunmore}
                       umrn="UM200140"
                       detail="+1 more · Mallard, Jodie"
                       when="31d"
@@ -289,7 +289,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                       key="g"
                       tone="neutral"
                       title="Admitted with no case manager"
-                      name="Emberfall, Cassia"
+                      name={MIDLAND_SAMPLE_PEOPLE.emberfall}
                       umrn="UM100093"
                       detail="SJGM Adult Open · discharge date passed"
                       when="20d"
@@ -426,16 +426,28 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
               ) : (
                 <FlowGroup title="Leaving in the next 7 days">
                   {[
-                    ["Greymantle, Ottoline", "Moodjar · follow-up not booked", "Wed 4 Nov", "warning", "Book"],
-                    ["Marrowby, Ines", "Dabakarn · follow-up Thu 5 Nov", "Thu 5 Nov", "success", "Open"],
                     [
-                      "Castleburn, Thaddeus",
+                      MIDLAND_SAMPLE_PEOPLE.greymantle,
+                      "Moodjar · follow-up not booked",
+                      "Wed 4 Nov",
+                      "warning",
+                      "Book",
+                    ],
+                    [MIDLAND_SAMPLE_PEOPLE.marrowby, "Dabakarn · follow-up Thu 5 Nov", "Thu 5 Nov", "success", "Open"],
+                    [
+                      MIDLAND_SAMPLE_PEOPLE.castleburn,
                       "Mental Health Unit · follow-up not booked",
                       "Fri 6 Nov",
                       "neutral",
                       "Book",
                     ],
-                    ["Foxglenn, Marguerite", "BTY Older Adult · follow-up not booked", "Mon 9 Nov", "neutral", "Book"],
+                    [
+                      MIDLAND_SAMPLE_PEOPLE.foxglenn,
+                      "BTY Older Adult · follow-up not booked",
+                      "Mon 9 Nov",
+                      "neutral",
+                      "Book",
+                    ],
                   ].map(([title, detail, when, tone, action]) => (
                     <FlowRow
                       key={title}

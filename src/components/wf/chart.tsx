@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { cx } from "./cx";
 import { SrOnly } from "./primitives";
 import type { WfFill } from "./stat";
@@ -28,11 +28,13 @@ const pct = (value: number, max: number) => (max > 0 ? Math.min(100, Math.max(0,
  * auto-scaled axis never ends below the largest value (which would draw it at full width, level
  * with a smaller one). A fixed scale passes `cap` to drop ticks beyond it.
  */
-function niceTicks(max: number, count = 4, cap?: number): number[] {
+function niceTicks(max: number, count = 4, cap?: number, whole = false): number[] {
   if (max <= 0) return [0];
-  const rough = max / count;
+  // Visual review (13 Dec 2026): a count axis never ticks at 0.5 or 1.5, so whole data steps by 1 or more.
+  const rough = whole ? Math.max(1, max / count) : max / count;
   const mag = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= rough) ?? rough;
+  // A count axis steps by 1, 2, 5 or 10 only, so it never reads 2.5 or 7.5.
+  const step = (whole ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((m) => m * mag).find((s) => s >= rough) ?? rough;
   const ticks: number[] = [];
   for (let index = 0; index <= count; index += 1) {
     const tick = Number((index * step).toFixed(6));
@@ -84,6 +86,11 @@ export type BarListProps = {
   onPick?: (id: string) => void;
   /** With `onPick`, the highlighted row (`aria-pressed`); the others dim by colour. */
   picked?: string | null;
+  /**
+   * V4-7: fold rows whose value is zero (and not withheld) under one quiet foot line, "Other
+   * reasons: none recorded (7)", which opens them. Names the noun in the line ("reasons").
+   */
+  foldEmpty?: string;
 };
 
 /** Horizontal labelled bars with direct values, rounded ends and an optional dashed mean. */
@@ -99,8 +106,18 @@ export function BarList({
   className,
   onPick,
   picked = null,
+  foldEmpty,
 }: BarListProps) {
-  const ticks = axis ? niceTicks(maxProp ?? Math.max(1, ...rows.map((r) => r.value)), 4, maxProp) : [];
+  const [unfolded, setUnfolded] = useState(false);
+  const empty = (row: BarListRow) => row.value === 0 && row.valueText == null;
+  // A pickable list never hides a row (see `onPick`), so it does not fold.
+  const emptyCount = foldEmpty && !onPick ? rows.filter(empty).length : 0;
+  // Fold only when something stays open and at least two rows would fold.
+  const folding = emptyCount >= 2 && emptyCount < rows.length && !unfolded;
+  const allRows = rows;
+  rows = folding ? rows.filter((row) => !empty(row)) : rows;
+  const whole = rows.every((r) => Number.isInteger(r.value));
+  const ticks = axis ? niceTicks(maxProp ?? Math.max(1, ...rows.map((r) => r.value)), 4, maxProp, whole) : [];
   const max = maxProp ?? (axis ? ticks[ticks.length - 1]! : Math.max(1, ...rows.map((r) => r.value)));
   const showTop = axis || mean != null;
   const firstRow = showTop ? 2 : 1;
@@ -201,7 +218,26 @@ export function BarList({
             </div>
           );
         })}
+        {folding
+          ? allRows.filter(empty).map((row) => (
+              // Kept in the page, not drawn, so the row's own names and figures stay findable.
+              <div key={row.id} className={styles.rowFolded} hidden>
+                <span>{row.label}</span>
+                <span>{row.display ?? "none"}</span>
+              </div>
+            ))
+          : null}
       </div>
+      {foldEmpty && emptyCount >= 2 && emptyCount < allRows.length ? (
+        <button
+          type="button"
+          className={styles.foldFoot}
+          aria-expanded={!folding}
+          onClick={() => setUnfolded((open) => !open)}
+        >
+          {folding ? `Other ${foldEmpty}: none recorded (${emptyCount})` : `Hide the ${emptyCount} with none`}
+        </button>
+      ) : null}
       <figcaption>
         <SrOnly>{label}</SrOnly>
       </figcaption>
@@ -210,7 +246,7 @@ export function BarList({
           {/* With `onPick` each row is already a named button, so the list keeps only the mean. */}
           {onPick
             ? null
-            : rows.map((row) => (
+            : allRows.map((row) => (
                 <li key={row.id}>
                   {row.labelText ?? (typeof row.label === "string" ? row.label : row.id)}: {row.valueText ?? row.value}
                 </li>
@@ -261,7 +297,14 @@ export function ColumnChart({
   className,
 }: ColumnChartProps) {
   const dataMax = Math.max(1, ...columns.map((c) => c.value), target?.value ?? 0);
-  const ticks = gridlines ? niceTicks(maxProp ?? dataMax, 4, maxProp) : [];
+  const ticks = gridlines
+    ? niceTicks(
+        maxProp ?? dataMax,
+        4,
+        maxProp,
+        columns.every((c) => Number.isInteger(c.value)),
+      )
+    : [];
   const max = maxProp ?? (gridlines ? ticks[ticks.length - 1]! : dataMax * 1.12);
   return (
     <figure className={cx(styles.chart, styles.chartFlush, className)}>

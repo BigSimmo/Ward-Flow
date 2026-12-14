@@ -17,7 +17,10 @@ import { edWaitPast } from "@/components/ward-management/ward-shared-figures";
 import { allEmergencyDepartments, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { edStatisticsHref } from "@/components/ward-management/shell/ward-facade";
-import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
+import {
+  BED_ALERT_THRESHOLD_PERCENT,
+  BED_MARKER_TICK_PERCENT,
+} from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { OCCUPIED_CAPTION, ON_THE_WARD_NOUN } from "@/components/ward-management/ward-occupancy";
 
@@ -611,7 +614,7 @@ function JourneyPresentation({
               </span>
               <span className={styles.lineKey}>
                 <span className={styles.lineSwatch} aria-hidden="true" />
-                {BED_ALERT_THRESHOLD_PERCENT}%
+                {BED_MARKER_TICK_PERCENT}%
               </span>
             </div>
             {hospitals.length === 0 ? (
@@ -661,7 +664,7 @@ function JourneyPresentation({
                               ) : null}
                               <span className={styles.ready} style={{ width: share(row.ready) }} />
                             </span>
-                            <i className={styles.alertMark} style={{ left: `${BED_ALERT_THRESHOLD_PERCENT}%` }} />
+                            <i className={styles.alertMark} style={{ left: `${BED_MARKER_TICK_PERCENT}%` }} />
                           </span>
                           <span className={styles.readyCount}>
                             {over ? <StatusGlyph tone="warning" size={9} /> : null}

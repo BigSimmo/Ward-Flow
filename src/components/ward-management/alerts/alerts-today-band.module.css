@@ -1,5 +1,7 @@
 /* Alerts redesign, 1 Nov 2026: the Today track and at-a-glance line in the header band. Kit tokens only. */
 .band {
+  /* Width of the "Earlier" lane beside the Today track; the axis below indents by the same amount. */
+  --alerts-lane-w: 72px;
   display: flex;
   flex-direction: column;
   gap: var(--wf-s-1);
@@ -66,7 +68,8 @@
   border-radius: 999px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--wf-on-hero-line);
+  /* V1-25: a firmer outline so amber and red marks hold against the navy. */
+  border: 1px solid var(--wf-hero-ink-3);
   background: var(--wf-hero-2);
   color: var(--wf-hero-ink);
   cursor: pointer;
@@ -121,4 +124,45 @@
 }
 .mark[data-tone="info"] {
   color: var(--wf-hero-ink);
+}
+
+/* V1-25: the "Earlier" lane at the left, divided by a thin line, for marks from before the window
+   and the count of alerts with no time. The axis starts after it so the hours stay true. */
+.lanes {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.lanes > .track {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.earlier {
+  flex: 0 0 var(--alerts-lane-w);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: var(--wf-s-1);
+  margin-right: var(--wf-s-2);
+  padding-right: var(--wf-s-2);
+  border-right: 1px solid var(--wf-on-hero-line);
+}
+.earlierLabel {
+  color: var(--wf-hero-ink-3);
+  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  white-space: nowrap;
+}
+.earlierMarks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.earlierMarks .mark {
+  position: static;
+  transform: none;
+}
+.axis[data-lane="true"] {
+  /* The lane's width already holds its padding and border (border-box), so only its right margin adds. */
+  margin-left: calc(var(--alerts-lane-w) + var(--wf-s-2));
 }

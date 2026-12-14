@@ -189,7 +189,9 @@ function AgendaRun({ run, now }: { run: readonly PlannedRow[]; now: Instant }) {
     <li className={styles.run} data-kind={first.kind} data-testid="home-planned-run">
       <p className={styles.runLabel} id={labelId}>
         {first.kind === "target" ? <SrOnly>Your target, not a clinical standard: </SrOnly> : null}
-        {first.what} · {run.length}
+        {/* V1-10 (13 Dec 2026): the small-caps sub-header with a count pill, as "Referrals to decide". */}
+        <span>{first.what}</span>
+        <Count n={run.length} />
       </p>
       <ol className={styles.runRows} aria-labelledby={labelId}>
         {run.map((row) => (
@@ -276,6 +278,8 @@ function useAccessForecast(now: Instant): AccessForecast | undefined {
 /** The forecast as an agenda row, when its time falls today (otherwise it sits in Tomorrow). */
 function AccessForecastRow({ forecast, now }: { forecast: AccessForecast; now: Instant }) {
   return (
+    // V1-10: a heads-up, not a person's time. Visual review (13 Dec 2026): it takes its neighbours' look
+    // (the blue fill and info dash were loud in dark mode); its words and "From ward dates" say what it is.
     <li className={styles.row} data-kind="forecast" data-testid="home-planned-access-forecast">
       <time className={styles.time}>{formatInstantWithDay(forecast.at, now)}</time>
       <div className={styles.main}>

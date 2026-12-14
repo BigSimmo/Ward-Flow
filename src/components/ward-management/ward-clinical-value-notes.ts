@@ -83,15 +83,19 @@ const CLINICAL_VALUE_NOTES = {
     source: "Josh sign-off 9 Nov 2026, medical clearance tracker defaults",
   },
   bedAlertLine: {
-    source: "Josh, v6 shell boards 02 and 03b, 7 Oct 2026; D-24 had taken the eighty five line off until sourced",
+    source: "D-438 (Josh, 13 Dec 2026, MIND-11): amber from ninety five percent full",
     alternatives: [
+      { value: 85, where: "the bed alert line from 7 Oct to 13 Dec 2026, now the marker tick only" },
       { value: 90, where: "the occupancy colour band, and All wards before 11 Oct 2026" },
-      { value: 90, where: "the WEAT target line removed under D-24" },
     ],
+  },
+  bedMarkerTick: {
+    source:
+      "D-438 (Josh, 13 Dec 2026): the eighty five line stays as a thin marker tick only; first drawn on v6 shell boards 02 and 03b, 7 Oct 2026",
   },
   occupancyAmber: {
     source: "D-22 (26 Sep 2026), labelled default",
-    alternatives: [{ value: 85, where: "the bed alert line" }],
+    alternatives: [{ value: 95, where: "the bed pressure amber line (D-438)" }],
   },
   occupancySurge: {
     source: "D-22 (26 Sep 2026), labelled default",

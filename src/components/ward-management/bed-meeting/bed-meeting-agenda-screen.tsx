@@ -853,7 +853,7 @@ function BedMeetingAgenda() {
                     {canOpenHref(unitHref(item.unitId)) ? (
                       <Link
                         href={unitHref(item.unitId)}
-                        className={`${buttonClass({ variant: "ghost", size: "sm" })} ${styles.addAction}`}
+                        className={`${buttonClass({ variant: "ghost", size: "sm" })} ${styles.addAction} ${styles.addActionLink}`}
                         aria-label={`Open ward: ${item.wardName}, to review bed ${item.bedNumber}`}
                       >
                         Open ward
@@ -906,7 +906,7 @@ function BedMeetingAgenda() {
                       </div>
                       <Link
                         href={referralBoardHref(referral.id)}
-                        className={`${buttonClass({ variant: "ghost", size: "sm" })} ${styles.addAction}`}
+                        className={`${buttonClass({ variant: "ghost", size: "sm" })} ${styles.addAction} ${styles.addActionLink}`}
                         aria-label={`Decide the referral for ${patientOf(referral).formalName}`}
                       >
                         Decide
@@ -1086,6 +1086,8 @@ function AgendaRow({
             variant="ghost"
             ref={toggle}
             className={styles.addAction}
+            // V1-31 (13 Dec 2026 audit): quiet grey on every row; blue only where an action is open.
+            data-has-action={openActions.length > 0 ? "true" : undefined}
             aria-expanded={adding}
             aria-controls={formId}
             icon={Plus}

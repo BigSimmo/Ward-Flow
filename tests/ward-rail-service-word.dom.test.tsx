@@ -214,17 +214,24 @@ describe("rail bed alerts (live figures)", () => {
     // The new sidebar's capacity card (Josh, 30 Oct 2026): one row per place, its name, meter and
     // occupancy as a whole percent (CL-9), read aloud as "Metro 86% full".
     expect(trigger).toHaveTextContent(`Metro${Math.round(expected.metroOccupancyPercent!)}%`);
-    expect(trigger.getAttribute("aria-label")).toContain(`Metro ${Math.round(expected.metroOccupancyPercent!)}% full`);
+    expect(trigger.textContent).toContain(`Metro ${Math.round(expected.metroOccupancyPercent!)}% full`);
   });
 });
+
+/** The button's spoken name: its text without the aria-hidden visible parts (the name is screen-reader text, not an aria-label). */
+function spokenName(element: HTMLElement): string {
+  const copy = element.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return element.getAttribute("aria-label") ?? copy.textContent ?? "";
+}
 
 describe("rail bed alert count (#793)", () => {
   it("says it counts services over the bed alert line, never a bare 'N alerts' like the Alerts page", () => {
     setRailOpenPreference(true);
     renderRail();
     const trigger = screen.getByTestId("ward-rail-capacity-alerts-trigger");
-    const label = trigger.getAttribute("aria-label") ?? "";
-    expect(label).toMatch(/Beds nearly full: (None|\d+) at or over 85% full/u);
+    const label = spokenName(trigger);
+    expect(label).toMatch(/Beds nearly full: (None|\d+) at or over 95% full/u);
     expect(label).not.toMatch(/\b(No alerts|\d+ alerts?)\b/u);
   });
 });

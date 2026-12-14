@@ -2,7 +2,7 @@
 
 import { Check, Info, Lock, LogOut, Minus } from "lucide-react";
 
-import { Badge, Button, Card, CardHead, Hero, HeroAct, HeroFigures, HeroTop } from "@/components/wf";
+import { Badge, Card, CardHead, Hero, HeroAct, HeroFigures, HeroTop } from "@/components/wf";
 import { useContext } from "react";
 
 import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shell/leave-demo";
@@ -293,7 +293,7 @@ export function AboutDemoScreen() {
             <li>
               <span className={styles.stepNo}>1</span>
               <span className={styles.rowMain}>
-                <span className={styles.rowTitle}>{signedIn ? "Sign out" : "Leave the demo"}</span>
+                <span className={styles.rowTitle}>{signedIn ? "Sign out" : "What leaving clears"}</span>
                 <span className={styles.rowSub}>
                   {signedIn
                     ? "Ends your sign-in in this tab. Your saved changes stay on the shared workspace."
@@ -311,13 +311,8 @@ export function AboutDemoScreen() {
               </span>
             </li>
           </ol>
-          {canLeave ? (
-            <div className={styles.foot}>
-              <Button icon={LogOut} onClick={leave} data-testid="about-leave-demo">
-                Leave the demo
-              </Button>
-            </div>
-          ) : null}
+          {/* V1-17 (13 Dec 2026 audit): Leave the demo is the hero's one button; the card says what it
+              does and no longer repeats the button. */}
         </Card>
       </div>
 

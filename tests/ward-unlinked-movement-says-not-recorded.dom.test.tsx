@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -89,6 +89,11 @@ describe("a movement linked to nobody says so", () => {
 
   it("the handover row for that movement says the patient is unknown and the record number is not recorded", () => {
     const { container } = render(<HandoverPage />);
+    // V2-25 (13 Dec 2026 audit, D-441): every group folds behind "Show N more"; open them first.
+    for (const more of [...container.querySelectorAll("button")].filter((b) =>
+      /^Show \d+ more/.test(b.textContent ?? ""),
+    ))
+      fireEvent.click(more);
     const card = container.querySelector<HTMLElement>(`tr[data-row-id="${UNLINKED.id}"]`)!;
     expect(card.textContent).toContain("Name not recorded");
     expect(card.textContent).toContain("UMRN not recorded");

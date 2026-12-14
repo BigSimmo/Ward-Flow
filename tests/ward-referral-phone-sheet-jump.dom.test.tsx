@@ -77,4 +77,18 @@ describe("phone referral step sheet", () => {
     fireEvent.click(steps.getAllByRole("button")[1]!);
     expect(screen.queryByTestId("ward-referral-sheet-refer-to-community")).not.toBeInTheDocument();
   });
+
+  // V3-15 (D-436): the stepper's dots carry their step names.
+  it("names each step under its dot in the sheet head", () => {
+    const { container } = render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardReferralDrawer onClose={vi.fn()} initialCategory="ed" initialDestination="ward" />
+      </WardFlowProvider>,
+    );
+    const dots = container.querySelector("[data-labelled]");
+    expect(dots).not.toBeNull();
+    const names = [...dots!.children].map((step) => step.textContent);
+    expect(names).toHaveLength(4);
+    expect(names).toContain("Clearance");
+  });
 });

@@ -301,6 +301,13 @@ function StatisticsSummaryPhoneView({
     null,
   );
   const listLength = group === "hospital" ? hospitals.length : wards.length;
+  // Third visual review (13 Dec 2026): the amber-dot key shows only while the list carries a dot.
+  // It follows the rows drawn, so a dot hidden behind "Show all" does not raise the key.
+  const shownCount = showAll ? listLength : Math.min(listLength, LIST_SHOWN);
+  const anyAmberDot =
+    group === "hospital"
+      ? hospitals.slice(0, shownCount).some((hospital) => overLine(hospital.percent))
+      : byName.slice(0, shownCount).some((ward) => overLine(ward.percent));
   const samples = useStatisticsSamples();
   // Audit two (#97, #118): Export and Example history are items of the tabs row's Share menu, and
   // Open a unit went (Browse and the four lists under More find a unit). The "…" menu (D-265)
@@ -431,20 +438,13 @@ function StatisticsSummaryPhoneView({
               />
             }
             act={
-              siteDesk ? undefined : (
+              // Visual review (13 Dec 2026, D-438): no empty "No ward at or over 95%" box; it shows when one is.
+              siteDesk || overCount === 0 ? undefined : (
                 <HeroAct
                   tone="calm"
                   testId="ward-statistics-pressure-act"
-                  title={
-                    overCount === 0
-                      ? `No ward at or over ${BED_ALERT_THRESHOLD_PERCENT}%`
-                      : `${overCount} ${overCount === 1 ? "ward" : "wards"} at or over ${BED_ALERT_THRESHOLD_PERCENT}%`
-                  }
-                  action={
-                    overCount === 0
-                      ? undefined
-                      : { label: "Show wards", phoneLabel: "Show", onClick: () => setSheet({ kind: "pressure" }) }
-                  }
+                  title={`${overCount} ${overCount === 1 ? "ward" : "wards"} at or over ${BED_ALERT_THRESHOLD_PERCENT}%`}
+                  action={{ label: "Show wards", phoneLabel: "Show", onClick: () => setSheet({ kind: "pressure" }) }}
                 />
               )
             }
@@ -562,9 +562,11 @@ function StatisticsSummaryPhoneView({
               </li>
             ) : null}
           </ul>
-          <PhoneDotKey testId="ward-statistics-summary-dot-key">
-            {`Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use`}
-          </PhoneDotKey>
+          {anyAmberDot ? (
+            <PhoneDotKey testId="ward-statistics-summary-dot-key">
+              {`Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use`}
+            </PhoneDotKey>
+          ) : null}
         </div>
 
         <section className={styles.group} aria-label="Referrals today">
@@ -611,7 +613,8 @@ function StatisticsSummaryPhoneView({
               line, fullest first. */}
           {/* Role view (site bed manager): its few wards are listed above already, fullest marked, so
               no second list. */}
-          {siteDesk ? null : (
+          {/* Third visual review (13 Dec 2026, D-438): no "0 wards at or over 95%" row; it shows when one is. */}
+          {siteDesk || overCount === 0 ? null : (
             <button
               type="button"
               className={styles.navRow}

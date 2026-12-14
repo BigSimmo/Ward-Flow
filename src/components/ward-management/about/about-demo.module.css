@@ -191,15 +191,6 @@
   font-size: var(--wf-fs-12);
 }
 
-.foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--wf-s-3);
-  padding: var(--wf-s-3) var(--wf-s-4);
-  border-top: 1px solid var(--wf-line);
-}
-
 .footNote {
   margin: 0;
   color: var(--wf-ink-3);
@@ -222,12 +213,6 @@
   .steps li + li {
     border-top: 1px solid var(--wf-line);
     border-left: 0;
-  }
-
-  /* On a phone the button takes the full width under the line, as before. */
-  .foot {
-    flex-direction: column;
-    align-items: stretch;
   }
 
   .rowFigure {

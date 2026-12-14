@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown, Printer } from "lucide-react";
+import { ChevronDown, Printer, Search } from "lucide-react";
 
 import {
+  Button,
   folderTabClasses,
   Hero,
   HeroBand,
@@ -30,6 +31,7 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { PAGE_OWNERS } from "@/components/ward-management/ward-page-owners";
 import { BED_MEETING_AGENDA_HREF } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen-helpers";
+import { requestToolsTool } from "@/components/ward-management/shell/ward-tools-open";
 
 import type { BedKindGap } from "./capacity-derivations";
 import { isConfirmationFresh } from "./capacity-gap-words";
@@ -54,8 +56,9 @@ function gapShort(gap: number): string {
 /**
  * Wave 4 (D-191, ruling 8): four figures with their windows (Ready, Need a bed, Short, In use, each
  * "· now"), the counts pill that says since when, one on-hero action (Bed meeting sheet, a split
- * chip with the TV view and agenda under its caret) and the gap by bed type. Find a bed moved to the
- * bed map's head; the forecast and held-up chips went (both are rail cards now).
+ * chip with the TV view and agenda under its caret) and the gap by bed type. The forecast and
+ * held-up chips went (both are rail cards now). D-436 item 6 (13 Dec 2026): Find a bed is back as
+ * the hero's one filled button, before the outline bed meeting chips.
  *
  * Capacity's top (page tops, Josh 9 Nov 2026): three figures, the counts-confirmed pill with the
  * coordinator's Ask, the page's jobs as chips, and one slim band of the gap by bed type now (each
@@ -141,11 +144,31 @@ export function CapacityHero({
     ...(executive
       ? []
       : [
+          // D-436 item 6: the hero's one filled button is Find a bed (it came back from the bed map's
+          // head); the bed meeting sheet and agenda stay as outline chips beside it.
+          {
+            id: "find-bed",
+            label: "Find a bed",
+            node: (
+              <Button
+                variant="light"
+                size="sm"
+                icon={Search}
+                className={styles.heroFindBed}
+                onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
+                data-testid="capacity-hero-find-bed"
+              >
+                Find a bed
+              </Button>
+            ),
+          },
           {
             id: "meeting",
             label: "Bed meeting sheet",
+            // Visual review (13 Dec 2026): with Find a bed back, a separate Agenda chip fell to an orphan
+            // second row at 1280, so the agenda sits under the sheet's caret again (MU3, Josh 5 Nov 2026).
             node:
-              meetingMore.length === 1 ? (
+              meetingMore.length === 0 ? (
                 <button
                   type="button"
                   className={heroChipClassName}
@@ -168,7 +191,7 @@ export function CapacityHero({
                     <Printer {...ICON} />
                     <span>Bed meeting sheet</span>
                   </button>
-                  {meetingMore.length > 1 ? (
+                  {meetingMore.length > 0 ? (
                     <Menu
                       label="More bed meeting views"
                       items={meetingMore}
@@ -189,27 +212,6 @@ export function CapacityHero({
                 </span>
               ),
           },
-          // Simplification item 11: a menu that would hold one view is that view, a plain chip.
-          ...(meetingMore.length === 1
-            ? [
-                {
-                  id: "meeting-view",
-                  label: String(meetingMore[0].label),
-                  node: (
-                    // Review (1280, 390): the short word keeps the chips on one row; the name says it in full.
-                    <button
-                      type="button"
-                      className={heroChipClassName}
-                      onClick={meetingMore[0].onSelect}
-                      aria-label={String(meetingMore[0].label)}
-                      data-testid="capacity-bed-meeting-more"
-                    >
-                      <span>Agenda</span>
-                    </button>
-                  ),
-                },
-              ]
-            : []),
         ]),
     // Site bed manager: the site's ED, counts only, with the All EDs page's words (WF-FIG-016).
     ...(edWaiting && canOpen(PAGE_OWNERS.waiting.route)

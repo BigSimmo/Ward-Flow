@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TodayBand, markGapMinutes } from "@/components/ward-management/alerts/alerts-today-band";
@@ -20,8 +20,8 @@ describe("Today band rows", () => {
     expect(track.style.height).toBe(`${84 + 2 * 26}px`);
   });
 
-  it("stacks marks drawn at the left edge, even when their real times are far apart (review on #1238)", () => {
-    // Now 600 puts the window at 360 to 720, so marks at 100, 200 and 300 are all drawn at 360.
+  it("puts marks from before the window in the labelled Earlier lane, never at the first hour (V1-25)", () => {
+    // Now 600 puts the window at 420 to 660 (todayWindow), so marks at 100, 200 and 300 are before it.
     const raised = [100, 200, 300].map((at, index) => ({
       id: `E${index}`,
       at: at as Instant,
@@ -29,10 +29,15 @@ describe("Today band rows", () => {
       title: `Synthetic early alert ${index}`,
     }));
     render(
-      <TodayBand raised={raised} acted={[]} broadcasts={[]} now={600 as Instant} onPick={() => {}} noTimeCount={0} />,
+      <TodayBand raised={raised} acted={[]} broadcasts={[]} now={600 as Instant} onPick={() => {}} noTimeCount={5} />,
     );
-    const bottoms = raised.map((point) => screen.getByRole("button", { name: point.title }).style.bottom);
-    expect(new Set(bottoms).size).toBe(raised.length);
+    const lane = screen.getByRole("group", { name: "Earlier today, and alerts with no time" });
+    for (const point of raised) {
+      const mark = within(lane).getByRole("button", { name: point.title });
+      expect(mark.style.left).toBe("");
+    }
+    expect(lane).toHaveTextContent("5 no time");
+    expect(screen.queryByText(/with no time, not shown/u)).toBeNull();
   });
 
   describe("marks never overlap into small targets (A8, accessibility check 2 Nov 2026)", () => {

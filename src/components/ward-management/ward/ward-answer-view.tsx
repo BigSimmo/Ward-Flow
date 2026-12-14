@@ -99,6 +99,7 @@ import { wardRecentAnswers } from "./ward-recent-answers";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 
 const ANSWER_ALERT_LINE = CLINICAL_VALUES.bedAlertLine.value; // the hero ring's signed alert line
+const ANSWER_MARKER_TICK = CLINICAL_VALUES.bedMarkerTick.value; // D-438: the 85% marker tick only
 
 const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
   ACCEPT_IN_PRINCIPLE: "Accept",
@@ -767,6 +768,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                 <OccupancyRing
                   percent={occupancy.percent}
                   alertAt={ANSWER_ALERT_LINE}
+                  markerAt={ANSWER_MARKER_TICK}
                   scope={unit.name}
                   // Ruling 4 (D-191): the figure reads "In use", as Home and Capacity; at or over the alert
                   // line the amber dot stays, never the words "at risk".

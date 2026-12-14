@@ -23,7 +23,14 @@ export type ReviewEvent =
   | { kind: "decline"; id: string; at: Instant; unitId: string; members: DeclineEntry[] }
   | { kind: "override"; id: string; at: Instant; event: AuditEvent; reviewed: boolean; undone: boolean }
   | { kind: "stopped"; id: string; at: Instant; rejection: Rejection }
-  | { kind: "problem"; id: string; at: Instant | undefined; item: InboxItem };
+  | {
+      kind: "problem";
+      id: string;
+      at: Instant | undefined;
+      item: InboxItem;
+      /** V2-20 (13 Dec 2026 audit): the other open problems with the same title, shown on this one row. */
+      repeats: InboxItem[];
+    };
 
 export type ReviewTodo =
   | { kind: "override"; id: string; event: AuditEvent; done: boolean }
@@ -131,8 +138,19 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
   for (const rejection of stoppedToday) {
     events.push({ kind: "stopped", id: `stopped-${rejection.id}`, at: rejection.at, rejection });
   }
+  // V2-20 (13 Dec 2026 audit): open problems with the same title share one row ("Transport awaiting
+  // departure ×5"), led by the newest, so repeats do not hide the different items around them.
+  const problemsByTitle = new Map<string, InboxItem[]>();
   for (const item of input.problems) {
-    events.push({ kind: "problem", id: `problem-${item.id}`, at: item.since, item });
+    const same = problemsByTitle.get(item.title);
+    if (same) same.push(item);
+    else problemsByTitle.set(item.title, [item]);
+  }
+  for (const same of problemsByTitle.values()) {
+    const [lead, ...repeats] = [...same].sort(
+      (a, b) => (b.since ?? Number.NEGATIVE_INFINITY) - (a.since ?? Number.NEGATIVE_INFINITY),
+    );
+    events.push({ kind: "problem", id: `problem-${lead!.id}`, at: lead!.since, item: lead!, repeats });
   }
   // Newest first; an open problem with no recorded start sits after the timed lines, in list order.
   events.sort((a, b) => (b.at ?? Number.NEGATIVE_INFINITY) - (a.at ?? Number.NEGATIVE_INFINITY));
@@ -164,6 +182,7 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
   const counts: Record<ReviewFilter, number> = { all: events.length, decline: 0, override: 0, stopped: 0, problem: 0 };
   let declineCount = 0;
   for (const event of events) {
+    // Chips count rows: repeated problem titles already merge into one row (x N), so the chip agrees with the list.
     counts[event.kind] += 1;
     if (event.kind === "decline") declineCount += event.members.length;
   }

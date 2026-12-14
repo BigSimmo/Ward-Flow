@@ -36,16 +36,11 @@ import {
   OVERRIDE_REASONS,
   type OverrideReason,
   type ReleasePullReason,
-  wardIntakeConstraintLabels,
 } from "@/components/ward-management/ward-change-reasons";
 import { dayOf, formatInstant, formatInstantWithDay, minuteOfDay } from "@/components/ward-management/ward-clock";
 import { ageText } from "@/components/ward-management/ward-confirmation-age";
 import { CLINICAL_VALUES, isBedCountStale } from "@/components/ward-management/ward-clinical-values";
-import {
-  BED_RELEASE_BLOCKED_FIGURE_LABEL,
-  deriveAfternoonDischarges,
-  overridesAgainstUnit,
-} from "@/components/ward-management/ward-derivations";
+import { deriveAfternoonDischarges, overridesAgainstUnit } from "@/components/ward-management/ward-derivations";
 import {
   useDueSoonThresholds,
   useOptionalWardFlowSelect,
@@ -82,14 +77,7 @@ import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { stepToastTitle, undoneToastTitle } from "@/components/ward-management/use-undoable-step";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { plural } from "@/components/ward-management/ward-plural";
-import {
-  CheckingFoot,
-  DisabledReason,
-  StatusGlyph,
-  type MenuItem,
-  useIsPhone,
-  useOptionalToast,
-} from "@/components/wf";
+import { DisabledReason, StatusGlyph, type MenuItem, useIsPhone, useOptionalToast } from "@/components/wf";
 import { EarlyMenu } from "@/components/ward-management/menu-early";
 import { savedAtToast } from "@/components/ward-management/ward-saved-at-toast";
 import { useActionToast } from "@/components/ward-management/use-action-toast";
@@ -152,13 +140,13 @@ import { WardScreenHomeSection } from "./ward-screen-home-section";
 import { useWardPullThenArrive, WardPullBedChoice } from "./ward-pull-then-arrive";
 import { obsNotRecordedCount } from "./ward-screen-derivations";
 import { WardPackPrintedLine } from "./ward-pack-printed-line";
-import { SAMPLE_OBSERVATION_MIX_LABEL } from "@/components/ward-management/ward-sample-choices";
 import { arrivalsExpectedToday } from "./ward-coming-and-going-rows";
 import { WardAcceptDialog, WardScreenDecisionJobs } from "./ward-on-demand";
 import type { DecisionReport } from "./ward-decisions-cockpit";
 import { signOffUndo } from "./ward-sign-off-undo";
 import { formatDateOfBirth } from "@/components/ward-management/ward-patients";
 import { namedNotRecordedMessage, notRecordedMessage, wardLabels } from "./ward-screen-messages";
+import { WardChecksFoot } from "./ward-checks-foot";
 import { WardScreenTabSections } from "./ward-screen-tab-sections";
 import { boardWaitingReferrals } from "./ward-screen-board-waiting";
 import { WARD_FLOW_TABS, WARD_SHIFT_VIEWS, WARD_TABS, type WardScreenProps, type WardTab } from "./ward-screen-tabs";
@@ -1965,51 +1953,17 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     pickBedFilter,
     openShiftTodo,
   };
-  // Audit two #11 (P50, P51): the checks card's line starts after what the hero already says. The
-  // shift is the hero title, the bed count is the Occupied figure (its press opens the bed list),
-  // and the roster is said once, on the Not checked line (D-270).
-  const wardMeta = (
-    <>
-      {wardLabels(unit).authorisation}
-      {(unit.intakeConstraints ?? []).length > 0
-        ? ` · ${(unit.intakeConstraints ?? [])
-            .map((constraint) => wardIntakeConstraintLabels[constraint] ?? constraint)
-            .join(", ")}`
-        : ""}
-    </>
-  );
   // D-276: the checks card's counts on one line while it is folded (one-column layouts).
   const pastDateCount = bedsList.filter((bed) => bed.pastDate).length;
   const wardChecksSummary = `${bedCountsStale ? "Bed counts old · " : ""}Releases held up ${blockedReleases.length} · Past expected date ${pastDateCount} · Obs not recorded ${obsNotRecorded}`;
+  // Audit V5-7 (13 Dec 2026): the ward's facts as label and value rows (`ward-checks-foot.tsx`).
   const wardHeroFoot = (
-    <span className={styles.heroFootStack} data-testid="ward-checks-foot">
-      <span className={styles.heroMeta}>
-        {wardMeta} · {staffedSpecialling} staff on constant observation{" "}
-        {/* D-189 item 2: the sample day's observation levels are a sample mix until Josh sets one. */}
-        <span data-testid="ward-hero-obs-sample">({SAMPLE_OBSERVATION_MIX_LABEL})</span>
-      </span>
-      <CheckingFoot
-        items={[
-          // Audit two #11 (P52): count freshness is said once, by the confirmed time below.
-          {
-            id: "held",
-            label: BED_RELEASE_BLOCKED_FIGURE_LABEL,
-            value: blockedReleases.length,
-            tone: blockedReleases.length > 0 ? "danger" : undefined,
-          },
-          {
-            id: "past",
-            label: "Past expected date",
-            value: pastDateCount,
-          },
-          // Ruling 10 (D-191), moved from the hero band (D-270): so 0 staff is not read as "nobody needs obs".
-          { id: "obs-not-recorded", label: "Obs not recorded", value: obsNotRecorded },
-        ]}
-        notChecked={["roster, no feed"]}
-        // UX review (D-270): on every layout this line sits on the white checks card, not the dark hero.
-        surface="page"
-      />
-    </span>
+    <WardChecksFoot
+      unit={unit}
+      staffedSpecialling={staffedSpecialling}
+      heldUp={blockedReleases.length}
+      obsNotRecorded={obsNotRecorded}
+    />
   );
   const wardHeroFootAside = (
     <span data-tone={bedCountsStale ? "warning" : undefined}>

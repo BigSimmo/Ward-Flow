@@ -1,11 +1,58 @@
 /* Closing-the-loop (package E): alerts naming one record, shown as one item. */
+/* V1-11 (13 Dec 2026): a plain row in the list, not a bordered card inside it. */
 .item {
-  margin: var(--wf-s-2) 0;
-  /* No side edges (Josh, 31 Oct 2026): one neutral border all round. */
-  border: 1px solid var(--wf-line);
-  border-radius: var(--wf-r-md);
-  background: var(--wf-surface);
+  margin: 0;
   list-style: none;
+}
+
+/* No tint under the chip: a row past its limit is marked by its time and button (second visual
+   review, 13 Dec 2026), so row and chip stay one plain row. */
+
+/* The "+N more" chip sits under the row's text column; it opens the other alerts in place. */
+.more {
+  padding: 0 var(--wf-s-4) var(--wf-s-2) calc(var(--wf-s-4) + 1rem + var(--wf-s-3));
+}
+
+/* The summary is a real 40px control (the design sweep measures its box); the drawn pill keeps its
+   24px face and the negative margin keeps the row's spacing as it was. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin: -8px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.chipFace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-1);
+  min-height: 24px;
+  padding: 2px var(--wf-s-2);
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-pill);
+  background: var(--wf-surface);
+  color: var(--wf-ink-2);
+  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  box-sizing: border-box;
+}
+
+.chip::-webkit-details-marker {
+  display: none;
+}
+
+.chip:hover .chipFace {
+  background: var(--wf-hover);
+}
+
+.chip:focus-visible {
+  outline: none;
+}
+
+.chip:focus-visible .chipFace {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
 }
 
 .head {
@@ -14,7 +61,7 @@
   align-items: center;
   gap: 4px var(--wf-s-2);
   margin: 0;
-  padding: var(--wf-s-2) var(--wf-s-3);
+  padding: var(--wf-s-2) 0 0;
   font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
   color: var(--wf-ink-2);
 }

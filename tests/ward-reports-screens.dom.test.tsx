@@ -388,6 +388,20 @@ describe("read-only report screens", () => {
     expect(screen.getByTestId("ward-chronology-table")).toBeTruthy();
   });
 
+  it("draws each step's share of the summed typical times under Where the time goes (V4-12)", () => {
+    inProvider(<WeeklyReportScreen />);
+    const rows = screen.getByTestId("ward-pilot-steps").querySelectorAll("li");
+    const share = screen.queryByTestId("ward-pilot-step-share");
+    if (share) {
+      expect(share.querySelector('[role="img"]')?.getAttribute("aria-label")).toMatch(
+        /^Share of the summed typical step times: /u,
+      );
+      expect(share).toHaveTextContent(/^\d+% of the summed typical step times is /u);
+    } else {
+      expect(rows.length).toBeLessThan(2);
+    }
+  });
+
   it("opens the weekly report on this week so far, with a Weekly tab current", () => {
     inProvider(<WeeklyReportScreen />);
     expect(screen.getByTestId("ward-weekly-range").textContent).toMatch(/^Week: This week so far/u);

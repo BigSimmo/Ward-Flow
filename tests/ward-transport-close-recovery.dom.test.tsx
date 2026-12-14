@@ -15,6 +15,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
+import { openTransportLegalChoice } from "./helpers/transport-legal-choice";
 
 afterEach(() => {
   cleanup();
@@ -103,6 +104,7 @@ function answerBooking(prefix: "ed" | "community") {
   fireEvent.change(field(prefix, "transport-estimated-time"), { target: { value: "11:15" } });
   // Item 44 (30 Nov 2026 rulings): the time is still to come today, so the day is worked out.
   fireEvent.click(field(prefix, "transport-escort-no"));
+  openTransportLegalChoice();
   fireEvent.click(
     field(prefix, prefix === "ed" ? "transport-legal-status-involuntary" : "transport-legal-involuntary"),
   );

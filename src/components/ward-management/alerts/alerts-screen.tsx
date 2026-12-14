@@ -61,6 +61,7 @@ import {
   serialiseBroadcastDraft,
   type BroadcastDraft,
 } from "./broadcast-draft";
+import { ACT_NOW_ORDER_LINE, actNowOrder } from "@/components/ward-management/act-now-order";
 import {
   alertActionFor,
   alertGroupOf,
@@ -84,13 +85,14 @@ import { AlertDetail, type AlertDetailHandlers } from "./alert-detail";
 import { TodayChart } from "./alerts-visuals";
 import { TodayBand } from "./alerts-today-band";
 import { todayMarks } from "./alerts-today-marks";
-import { ArrangeSwitch, type ArrangeBy } from "./alerts-view-switch";
+import { arrangeMenuItems, type ArrangeBy } from "./alerts-view-switch";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 import { alertChecks } from "./alerts-checks";
 import { useAlertsHistory } from "./alerts-history";
 import { AlertsHero, AlertsToolsMenu, topFilters } from "./alerts-hero";
 import { AlertsDesksNoPhone } from "./alerts-desks-no-phone";
 import { AlertsPhoneOffLine } from "./alerts-phone-off-line";
+import { AcceptedPullGroup } from "@/components/ward-management/accepted-pull-group";
 import { AcceptedPullRows, useAcceptedPull } from "@/components/ward-management/coordinator/accepted-pull-rows";
 import { AlertPullPhoneRows } from "./alerts-pull-phone-rows";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
@@ -557,7 +559,9 @@ function AlertsWorkspace() {
         />
       </>
     ) : (
-      <AcceptedPullRows
+      // Visual review (13 Dec 2026): one "Accepted, bed not pulled" header for the group, as on Home.
+      <AcceptedPullGroup
+        capped={false}
         toPull={toPull}
         now={now}
         phone={false}
@@ -601,15 +605,9 @@ function AlertsWorkspace() {
   });
 
   // "Next alert": act now before waiting, yours first, unacknowledged only, oldest first. Act now is
-  // listed in this same order, so Next is always its top row.
-  const nextRule = useCallback(
-    (a: QueueEntry, b: QueueEntry) =>
-      (a.group === "act" ? 0 : 1) - (b.group === "act" ? 0 : 1) ||
-      (a.mine ? 0 : 1) - (b.mine ? 0 : 1) ||
-      (a.seen ? 1 : 0) - (b.seen ? 1 : 0) ||
-      byOldest({ at: a.raised }, { at: b.raised }),
-    [],
-  );
+  // listed in this same order, so Next is the top row not yet seen (a seen row stays listed, and is skipped).
+  // V1-3: the one Act now order, shared with Home (`act-now-order.ts`).
+  const nextRule = actNowOrder;
   const nextQueue = useMemo(() => {
     const open = countedActive.filter((entry) => !entry.seen);
     const ranked = [...open].sort(nextRule);
@@ -1105,7 +1103,7 @@ function AlertsWorkspace() {
               "act",
               "Act now",
               actListed,
-              <GroupHead tone="danger" label="Act now" count={actHead} aside="yours first, then oldest first" />,
+              <GroupHead tone="danger" label="Act now" count={actHead} aside={ACT_NOW_ORDER_LINE} />,
               "Nothing to act on now.",
               urgencyLink(0),
               pullRows,
@@ -1359,14 +1357,16 @@ function AlertsWorkspace() {
           lens={quietWard ? undefined : lens}
           end={
             <span className={parts.tabsEnd}>
-              {!isPhone && shownTab === "now" && wardName === undefined && namedOwners.length > 0 ? (
-                <ArrangeSwitch value={arrangeBy} onChange={setArrangeBy} withOwner={namedOwners.length > 0} />
-              ) : null}
               <AlertsToolsMenu
                 canCopy={access.role !== "officer"}
                 onCopy={handleCopy}
                 notifyOn={notifyOn}
                 onNotify={handleNotify}
+                arrange={
+                  !isPhone && shownTab === "now" && wardName === undefined && namedOwners.length > 0
+                    ? arrangeMenuItems(arrangeBy, setArrangeBy)
+                    : undefined
+                }
               />
             </span>
           }

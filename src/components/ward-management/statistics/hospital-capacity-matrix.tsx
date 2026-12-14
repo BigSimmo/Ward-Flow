@@ -17,7 +17,10 @@ import {
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { wardStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
-import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
+import {
+  BED_ALERT_THRESHOLD_PERCENT,
+  BED_MARKER_TICK_PERCENT,
+} from "@/components/ward-management/shell/ward-service-bed-alerts";
 import type { BedRelease, LeaveBed, Unit } from "@/components/ward-management/ward-model";
 
 import { occupancyPercent, occupancyText } from "./statistics-occupancy";
@@ -264,7 +267,7 @@ export function HospitalCapacityMatrix({
                     <span className={styles.occBar}>
                       <span className={styles.occTrack} aria-hidden="true">
                         <span className={styles.occFill} style={{ width: `${Math.min(100, r.occRate)}%` }} />
-                        <span className={styles.occTick} style={{ left: `${BED_ALERT_THRESHOLD_PERCENT}%` }} />
+                        <span className={styles.occTick} style={{ left: `${BED_MARKER_TICK_PERCENT}%` }} />
                       </span>
                       <span className={styles.occValue}>{occupancyText({ beds: r.beds, inUse: r.inUse })}</span>
                     </span>

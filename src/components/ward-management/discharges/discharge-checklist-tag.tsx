@@ -34,7 +34,10 @@ export function DischargeChecklistTag({
       {showChecklist ? (
         <>
           <SrOnly>, discharge checklist </SrOnly>
-          <Badge size="sm" tone={settled === total ? "success" : "neutral"}>
+          {/* V1-52 (13 Dec 2026 audit): the checklist count is quiet grey words, so the same pill does not
+              repeat down every row. Visual review: one style whether started or not ("0/7" and "1/7"
+              were plain and a pill); a finished checklist reads in the success ink. */}
+          <span className={styles.checklistPlain} data-done={settled === total ? "true" : undefined}>
             <span aria-hidden="true">Checklist </span>
             <span className={styles.figure}>
               {settled}/{total}
@@ -43,7 +46,7 @@ export function DischargeChecklistTag({
               {" "}
               ({settled} of {total} settled)
             </SrOnly>
-          </Badge>
+          </span>
         </>
       ) : null}
       {reply ? (

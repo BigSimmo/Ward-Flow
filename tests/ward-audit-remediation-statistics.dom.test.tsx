@@ -132,6 +132,24 @@ describe("audit remediation: live phone statistics sheets", () => {
     expect(within(screen.getByRole("dialog")).queryByText("1")).toBeNull();
   });
 
+  it("drops sort, search and the mean from a Graph of fewer than four teams (V4-22)", () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <StatisticsCommunityScreen teamId="midland" />
+      </WardFlowProvider>,
+    );
+    const chart = screen.getByTestId("statistics-community-comparison-chart");
+    const bars = chart.querySelectorAll("li").length;
+    const sort = screen.queryByRole("radiogroup", { name: "Sort teams" });
+    if (bars < 4) {
+      expect(sort).toBeNull();
+      expect(screen.queryByRole("searchbox", { name: "Search Team comparison" })).toBeNull();
+      expect(chart).not.toHaveTextContent("Mean per team");
+    } else {
+      expect(sort).not.toBeNull();
+    }
+  });
+
   it("applies the offered team sort to Table rows without dropping unavailable teams", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>

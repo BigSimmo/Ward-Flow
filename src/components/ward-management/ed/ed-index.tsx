@@ -514,20 +514,26 @@ export function EdIndex({
             <div className={styles.filterRow}>
               <span className={styles.filterLabel}>Sort</span>
               {orderControl}
-              {/* Audit three #53: the hero's two filters, beside the list they narrow. */}
-              {chips
-                .filter((chip) => chip.id === "form" || chip.id === "held")
-                .reverse()
-                .map((chip) => (
-                  <FilterChip
-                    key={chip.id}
-                    pressed={highlight === chip.id}
-                    onPressedChange={() => setHighlight((value) => (value === chip.id ? null : chip.id))}
-                    count={chip.value}
-                  >
-                    {chip.label}
-                  </FilterChip>
-                ))}
+              {/* Audit three #53: the hero's two filters, beside the list they narrow. V2-2 (13 Dec 2026
+                  audit): named as a group, "Show only", so they do not read as more sort choices. */}
+              <span className={styles.filterGroup} role="group" aria-labelledby="ed-index-show-only">
+                <span id="ed-index-show-only" className={styles.filterLabel}>
+                  Show only
+                </span>
+                {chips
+                  .filter((chip) => chip.id === "form" || chip.id === "held")
+                  .reverse()
+                  .map((chip) => (
+                    <FilterChip
+                      key={chip.id}
+                      pressed={highlight === chip.id}
+                      onPressedChange={() => setHighlight((value) => (value === chip.id ? null : chip.id))}
+                      count={chip.value}
+                    >
+                      {chip.label}
+                    </FilterChip>
+                  ))}
+              </span>
               {/* Audit two #21: the count says something only once a filter is on. */}
               {isFiltered ? (
                 <span className={styles.shownCount}>

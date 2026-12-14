@@ -679,7 +679,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     keywords:
       "hold-up held-up blocker delay discharge waiting barrier reason why not going delay reason record reason change reason",
     answer:
-      "Open the bed, go to the Leaving tab and press Record reason (or Change reason). Tap a word under Why are they not leaving?; one tap saves. A clinically ready patient is asked what is holding them up. Clear the reason removes it. The bed board has Record held-up reason.",
+      "Open the bed, go to the Leaving tab and press Record why not leaving (or Change why not leaving). Tap a word under Why are they not leaving?; one tap saves. A clinically ready patient is asked what is holding them up. Clear the reason removes it. The bed board has Record held-up reason.",
     desks: ["ward", "bed_manager", "coordinator"],
     acts: ["BLOCK_BED_RELEASE", "CLEAR_BED_RELEASE_BLOCK"],
     go: ["wards", "home"],
@@ -690,9 +690,9 @@ export const CRAWL_JOBS: readonly HowTo[] = [
         body: "Select the patient's bed, then go to the Leaving tab.",
       },
       {
-        target: [button("Record reason"), button("Change reason"), button("Record held-up reason")],
-        title: "Record reason",
-        body: "Change reason once one is set. On the bed board the button reads Record held-up reason.",
+        target: [button("Record why not leaving"), button("Change why not leaving"), button("Record held-up reason")],
+        title: "Record why not leaving",
+        body: "Change why not leaving once one is set. On the bed board the button reads Record held-up reason.",
       },
       {
         target: [

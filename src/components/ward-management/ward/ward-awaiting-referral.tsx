@@ -73,8 +73,9 @@ export function AwaitingIdentity({
   const originName = movementOriginName(movement);
   return (
     <div className={styles.awaitingIdentity}>
+      {/* Audit V1-38 (13 Dec 2026): the tier reads "T2", the pill Movements and the Agenda use. */}
       <span className={styles.awaitingTier} title={`Tier ${movement.urgency}`} aria-hidden="true">
-        {movement.urgency}
+        T{movement.urgency}
       </span>
       <button
         type="button"

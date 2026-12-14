@@ -212,35 +212,6 @@
   }
 }
 
-.credentials {
-  display: grid;
-  gap: 0.75rem;
-  width: min(100%, 24rem);
-  padding: 1rem;
-}
-
-.credentials label {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.credentials input,
-.credentials select {
-  min-height: 2.75rem;
-  padding: 0.5rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 0.5rem;
-  color: var(--ink);
-  background: var(--surface);
-  font: inherit;
-}
-
-.credentials input:focus-visible,
-.credentials select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 /* The roles an account may work as (role access plan, later pass). */
 .choices {
   display: grid;

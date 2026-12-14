@@ -20,7 +20,9 @@
 @media (min-width: 62.5625rem) {
   /* Two columns instead of three: the work list gets the width, Placement keeps a wide pane. */
   .grid[data-layout] {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    /* V1-9 (13 Dec 2026): the work list gets about 64%, the rail about 36% and never over 380px, so
+       list rows keep to one line at 1280 as they do at 1440. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(36%, 23.75rem));
     /* Tablet landscape scrolls once like desktop; the old fixed-height columns held State bedflow. */
     grid-template-rows: auto;
     align-items: start;
@@ -102,6 +104,44 @@
 
 .showMore:hover {
   background: var(--wf-surface-2);
+}
+
+/* V1-1 (D-436 item 2): the "Accepted, bed not pulled" group header. The tag and count sit once on the
+   same tinted bar as the Act now heading, with the glyph in the rows' glyph column. */
+.pullHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-1) var(--wf-s-2);
+  min-height: 40px;
+  margin: 0;
+  padding: var(--wf-s-2) var(--wf-s-4);
+  border-top: 1px solid var(--wf-line);
+  background: var(--wf-surface-2);
+  color: var(--wf-ink-2);
+  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
+.pullHead[data-phone] {
+  padding: var(--wf-s-2) var(--wf-s-3);
+}
+
+.pullHeadGlyph {
+  display: inline-flex;
+  flex: none;
+  width: 1rem;
+  margin-right: var(--wf-s-1);
+}
+
+.pullHead[data-phone] .pullHeadGlyph {
+  width: auto;
+  margin-right: 0;
+}
+
+.pullHeadAside {
+  margin-left: auto;
+  color: var(--wf-ink-3);
+  font-weight: 500;
 }
 
 .needsFoot {
@@ -322,8 +362,12 @@
   background: var(--wf-hover);
 }
 
-.hrow[data-act] {
-  background: var(--wf-act-tint);
+/* P22 (D-373): a row past its limit is marked by its filled button and a danger-ink time, not a rose
+   band (second visual review, 13 Dec 2026). */
+.hrow[data-act] .hrowAge > span,
+.compactRow.compactRow[data-act] > .compactEnd > span:first-child,
+.compactRow.compactRow[data-act] .phoneAgeNote {
+  color: var(--wf-danger-ink);
 }
 
 .hrow[data-selected] {
@@ -662,6 +706,12 @@
 .compactLine.compactLine {
   order: 3;
   flex: 1 0 100%;
+  /* Second visual review (13 Dec 2026): a long owner ("With Bed coordinator, accepting ward and
+     sending team") wraps in full, never "…". */
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  -webkit-line-clamp: none;
 }
 
 .compactEnd.compactEnd {
@@ -922,8 +972,11 @@
   text-decoration: underline;
 }
 
+/* Second visual review (13 Dec 2026): the UMRN takes its own line under the name on every row, so a
+   long name never pushes it down on one row while a short one keeps it inline on the next. */
 .compactWho .phoneUmrn.phoneUmrn {
-  margin-left: 2px;
+  display: block;
+  margin-left: 0;
   color: var(--wf-ink-3);
   font: 500 var(--wf-fs-12) / 20px var(--wf-mono);
 }
@@ -943,50 +996,6 @@
 .phoneTitleInline {
   color: var(--wf-ink-1);
   font-weight: 600;
-}
-
-/* Notes item 5: a referral's quiet "Decide ›" sits at the row's end, under the age, so the one plain
-   line keeps the text column's width. */
-.compactRow.compactRow[data-end-action] > .compactText {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-
-.compactRow.compactRow[data-end-action] .phoneRowAction {
-  grid-column: 3;
-  grid-row: 2;
-  align-self: end;
-  justify-self: end;
-  margin-top: 0;
-}
-
-/* Wave 4 (notes item 5): on a phone, Decide is a quiet end link drawn small with a 40 px cover. */
-.decideQuiet {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 40px;
-  color: var(--wf-accent-ink);
-  font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.decideQuiet::after {
-  content: "";
-  position: absolute;
-  inset: -4px -8px;
-}
-
-.decideQuiet:hover {
-  text-decoration: underline;
-}
-
-.decideQuiet:focus-visible {
-  outline: 2px solid var(--wf-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--wf-r-xs);
 }
 
 /* INV-PRINT-025: the alert's title is a button on screen, and the global print rule hides buttons. Paper keeps it as text. */

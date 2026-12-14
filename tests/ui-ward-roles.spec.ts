@@ -915,6 +915,8 @@ test.describe("@mockup Emergency department screen", () => {
     await page.getByTestId("ward-ed-transport-escort-no-WF-016").check();
     // Owner's third ruling, 2026-09-17: the three phone-logged facts, required and never defaulted.
     await page.getByTestId("ward-ed-transport-cad-number-WF-016").fill("CAD-ROLES-0016");
+    // D-436 item 4: a legal answer taken from Legal now is folded behind Change.
+    if ((await page.locator("[data-legal-change]").count()) > 0) await page.locator("[data-legal-change]").click();
     await page.getByTestId("ward-ed-transport-legal-status-voluntary-WF-016").check();
     // A34 and D-187 item 10: no medical clearance is recorded for WF-016, so the booking asks for a
     // reason every time (fit to travel not recorded), as a status differing from Legal now does.
@@ -1474,6 +1476,8 @@ test.describe("@mockup Role switcher — the loop", () => {
     await page.getByTestId("ward-ed-transport-escort-no-WF-315").check();
     // Owner's third ruling, 2026-09-17: the three phone-logged facts, required and never defaulted.
     await page.getByTestId("ward-ed-transport-cad-number-WF-315").fill("CAD-ROLES-0315");
+    // D-436 item 4: a legal answer taken from Legal now is folded behind Change.
+    if ((await page.locator("[data-legal-change]").count()) > 0) await page.locator("[data-legal-change]").click();
     await page.getByTestId("ward-ed-transport-legal-status-voluntary-WF-315").check();
     // A34 and D-187 item 10: no medical clearance is recorded for WF-315, so the booking asks for a
     // reason every time (fit to travel not recorded), as a status differing from Legal now does.
@@ -1537,12 +1541,9 @@ test.describe("@mockup Role switcher — the loop", () => {
       await expect(step).not.toHaveAttribute("aria-disabled", "true");
       await clearToasts(page);
       await step.click();
-      // WF-22: arrival cannot be undone, so the officer confirms it first.
+      // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
       if (stage === "arrive")
-        await page
-          .getByRole("alertdialog", { name: "Record arrival at the ward?" })
-          .getByRole("button", { name: "Record arrival", exact: true })
-          .click();
+        await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
       // Audit fix (13 Oct 2026): WF-315 has no Form 4A or fit to travel recorded, so Collected asks
       // for a coded reason before it records. The officer is warned, never blocked.
       if (stage === "collect") {

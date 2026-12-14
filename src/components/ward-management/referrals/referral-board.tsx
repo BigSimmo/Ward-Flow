@@ -990,7 +990,8 @@ export function ReferralBoard({
         {
           id: "queue",
           label: edDesk ? "Open" : coordinatorTop ? "To decide" : "Queue",
-          count: coordinatorTop ? queued.length : deskCount,
+          // ROLES-3 (13 Dec 2026 audit): the ward desk's tab counts what it can answer, as its rail and title do.
+          count: coordinatorTop ? queued.length : wardDesk ? wardAnswerCount : deskCount,
         },
         { id: "history", label: "History", count: decidedTotal },
       ]}

@@ -22,6 +22,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
+import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /**
  * Community transport booking and cancel on the admitted table — the control the engine already
@@ -179,7 +180,7 @@ function fillTransportBooking(movementId: string, fitReason: string | null) {
   fireEvent.change(within(dialog).getByTestId(`ward-community-transport-cad-${movementId}`), {
     target: { value: "CAD-7788" },
   });
-  fireEvent.click(within(dialog).getByTestId(`ward-community-transport-legal-involuntary-${movementId}`));
+  chooseTransportLegal(`ward-community-transport-legal-involuntary-${movementId}`, dialog);
   fireEvent.change(within(dialog).getByTestId(`ward-community-transport-estimated-time-${movementId}`), {
     target: { value: "14:30" },
   });
@@ -222,8 +223,8 @@ describe("community admitted table — transport booking and cancel", () => {
       fireEvent.click(trigger());
       const dialog = () => screen.getByTestId(`ward-community-book-transport-dialog-${movementId}`);
       const field = (part: string) => within(dialog()).getByTestId(`ward-community-${part}-${movementId}`);
-      expect(field("transport-legal-voluntary")).not.toBeChecked();
-      expect(field("transport-legal-involuntary")).not.toBeChecked();
+      // D-436 item 4 (FLOW-14): the legal answer starts from Legal now, one line with Change.
+      expect(field("transport-legal-from-record")).toHaveTextContent("From Legal now");
       expect(field("transport-escort-nurse")).not.toBeChecked();
       expect(field("transport-escort-no")).not.toBeChecked();
       const save = fillTransportBooking(movementId, "paper_sighted");

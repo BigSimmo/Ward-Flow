@@ -104,9 +104,13 @@ describe("Handover page", () => {
 
   it("groups every open patient in meeting order", () => {
     renderHandover();
-    // Approved redesign (31 Oct 2026): Due by shows its first 4 rows, the rest behind Show more.
-    fireEvent.click(screen.getByRole("button", { name: /^Show \d+ more/ }));
-    const ids = ["act", "due", "bed", "acc", "mov"].map((id) => screen.getByTestId(`ward-handover-group-${id}`));
+    // V2-24 (13 Dec 2026 audit): every group shows its first 5 rows, the rest behind Show more.
+    for (const more of screen.queryAllByRole("button", { name: /^Show \d+ more/ })) fireEvent.click(more);
+    // V2-25 (13 Dec 2026 audit): an empty group has no header row; it is named on the one empty-groups line.
+    const ids = ["act", "due", "bed", "acc", "mov"]
+      .map((id) => screen.queryByTestId(`ward-handover-group-${id}`))
+      .filter((group): group is HTMLElement => group !== null);
+    expect(ids.length).toBeGreaterThanOrEqual(3);
     for (let index = 1; index < ids.length; index += 1) {
       expect(ids[index - 1]!.compareDocumentPosition(ids[index]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
@@ -132,7 +136,7 @@ describe("Handover page", () => {
 
   it("names patients by name and UMRN and never shows a journey number", () => {
     renderHandover();
-    fireEvent.click(screen.getByRole("button", { name: /^Show \d+ more/ }));
+    for (const more of screen.queryAllByRole("button", { name: /^Show \d+ more/ })) fireEvent.click(more);
     const page = screen.getByTestId("ward-handover-page").textContent ?? "";
     expect(page).not.toMatch(/WF-\d/);
     const identity = resolveSubjectPatient(

@@ -284,7 +284,11 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
         <div className={styles.transportGrid} data-testid="ward-patient-transport-details">
           <div className={styles.transportFact}>
             <span className={styles.transportFactLabel}>CAD (dispatch) number</span>
-            <span className={styles.transportFactValue} data-testid="ward-patient-cad-number">
+            <span
+              className={styles.transportFactValue}
+              data-identifier={cadToFollow || !displayCadNumber ? undefined : true}
+              data-testid="ward-patient-cad-number"
+            >
               {cadToFollow ? (
                 <>
                   <StatusGlyph tone="warning" size={9} /> {CAD_TO_FOLLOW}

@@ -150,6 +150,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The button's spoken name: its text without the aria-hidden visible parts (the name is screen-reader text, not an aria-label). */
+function spokenName(element: HTMLElement): string {
+  const copy = element.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return element.getAttribute("aria-label") ?? copy.textContent ?? "";
+}
+
 describe("the executive chrome in the new frame", () => {
   it("labels partial archive coverage before the figures and on the print footer", () => {
     openChrome(true);
@@ -199,12 +206,12 @@ describe("the executive chrome in the new frame", () => {
     openChrome();
     const card = screen.getByTestId("ward-rail-capacity-alerts-trigger");
     expect(card).toHaveTextContent("Beds nearly full");
-    expect(card).toHaveTextContent(/over 85%/);
+    expect(card).toHaveTextContent(/over 95%/);
     expect(card).toHaveTextContent(`All wards ${report.network.beds.ready} ready`);
     expect(card).toHaveTextContent("Metro");
     // A9-26 (F-27): statewide, the rows are the three fullest services and Metro is the foot line,
     // as on every other network desk, so the count over the line counts services, never Metro.
-    expect(card.getAttribute("aria-label")).toMatch(/^Beds nearly full: (None|\d+) at or over 85% full\. \S.*, Metro /);
+    expect(spokenName(card)).toMatch(/^Beds nearly full: (None|\d+) at or over 95% full\. \S.*, Metro /);
     fireEvent.click(card);
     const rows = screen.getAllByTestId("ward-rail-bed-alert-row");
     expect(rows).toHaveLength(report.services.length);

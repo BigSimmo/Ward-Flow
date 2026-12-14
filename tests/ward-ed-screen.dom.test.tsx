@@ -36,6 +36,7 @@ import {
   markNotYetIdentified,
   openRaiseIntoMovementForm,
 } from "./helpers/ed-raise-into-movement";
+import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /**
  * The two surfaces the fix-wave-1 reviewer named as untested: that the intake picker's chosen
@@ -1295,7 +1296,7 @@ describe("emergency department — repeat examination (owner item 7)", () => {
     fireEvent.change(screen.getByTestId(`ward-ed-transport-cad-number-${revokedId}`), {
       target: { value: "CAD-REVOKED-0001" },
     });
-    fireEvent.click(screen.getByTestId(`ward-ed-transport-legal-status-voluntary-${revokedId}`));
+    chooseTransportLegal(`ward-ed-transport-legal-status-voluntary-${revokedId}`);
     fireEvent.change(screen.getByTestId(`ward-ed-transport-estimated-time-${revokedId}`), {
       target: { value: "14:30" },
     });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -53,5 +53,18 @@ describe("Tools sheet Help row and Needs you", () => {
     expect(screen.queryByText(/Suggested/u)).toBeNull();
     expect(screen.queryByRole("region", { name: "Suggested now" })).toBeNull();
     expect(screen.getByRole("region", { name: "Needs you" })).toHaveTextContent(/^Needs you/u);
+  });
+
+  // V5-30 (D-436): on a phone, Needs you and the tool list lead; Demo and Help close the list.
+  it("puts Demo after the tools on a phone and first on desktop", () => {
+    const names = () => screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"));
+    renderSheet(true);
+    const phone = names();
+    expect(phone.indexOf("Needs you")).toBeLessThan(phone.indexOf("Demo"));
+    expect(phone.indexOf("Demo")).toBe(phone.length - 2);
+    expect(phone.at(-1)).toBe("Help");
+    cleanup();
+    renderSheet(false);
+    expect(names()[0]).toBe("Demo");
   });
 });

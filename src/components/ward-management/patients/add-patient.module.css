@@ -909,7 +909,9 @@
     .submitActions
     > :is(
       [data-testid="ward-add-patient-register-and-refer"],
-      :has(> [data-testid="ward-add-patient-register-and-refer"])
+      [data-testid="ward-add-patient-register-and-triage"],
+      :has(> [data-testid="ward-add-patient-register-and-refer"]),
+      :has(> [data-testid="ward-add-patient-register-and-triage"])
     ) {
     flex: 1 1 0;
     min-width: 0;

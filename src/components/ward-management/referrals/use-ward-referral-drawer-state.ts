@@ -73,6 +73,7 @@ import { useReferralSectionNavigation } from "./use-referral-section-navigation"
 import { drawerFootStatus } from "./referral-drawer-foot-status";
 import { focusFirstInvalidField, referralInboxSummary } from "./referral-drawer-helpers";
 import * as fromRecord from "./referral-record-prefill";
+import { catchmentFromAddress, catchmentLetterWords, catchmentReadyRow } from "./referral-catchment-suggestion";
 import { useReferralCarryOver } from "./use-referral-carry-over";
 import { useReferralAlternatives } from "./use-referral-alternatives";
 import { type ReferralTextInput } from "./referral-letter";
@@ -311,23 +312,35 @@ export function useWardReferralDrawerState({
   const [catchmentTeam, setCatchmentTeam] = useState(
     kept?.catchmentTeam ?? (initialTeams?.length === 1 ? initialTeams[0] : defaultPatient.catchment),
   );
+  // D-436 item 8 (V3-13): an address that gives one reviewed catchment is the confirmed catchment.
+  const [initialFromAddress] = useState(() =>
+    catchmentFromAddress(defaultPatient.suburb, catchmentTeam ?? "", patientRecord?.catchmentCommunityTeam),
+  );
   const [catchmentService, setCatchmentService] = useState<HealthService | "">(
-    kept?.catchmentService ?? HEALTH_SERVICES.find((service) => service === urlPrefill?.service) ?? "",
+    kept?.catchmentService ??
+      HEALTH_SERVICES.find((service) => service === urlPrefill?.service) ??
+      initialFromAddress?.service ??
+      "",
   );
   const [recordedRegion] = useState(() => fromRecord.recordedHomeRegion(patientRecord?.id, liveMovement, recordState));
-  const [catchmentConfirmed, setCatchmentConfirmed] = useState(
+  // The step the sheet opens on reads this, as before D-436 item 8: an address alone skips no step.
+  const confirmedOnOpen =
     kept?.catchmentConfirmed ??
-      ((fromEntryPoint && !!(initialTeams?.length === 1 ? initialTeams[0] : defaultPatient.catchment)?.trim()) ||
-        fromRecord.catchmentFromRecord(patientRecord, catchmentTeam, recordedRegion)),
+    ((fromEntryPoint && !!(initialTeams?.length === 1 ? initialTeams[0] : defaultPatient.catchment)?.trim()) ||
+      fromRecord.catchmentFromRecord(patientRecord, catchmentTeam, recordedRegion));
+  const [catchmentConfirmed, setCatchmentConfirmed] = useState(
+    confirmedOnOpen || (kept?.catchmentConfirmed === undefined && !!initialFromAddress),
   );
   const [catchmentEditing, setCatchmentEditing] = useState(false);
   // Finding 40 (Josh, 27 Oct 2026): "Catchment not known" answers it for ward/ED; community still needs it.
   const [catchmentNotKnown, setCatchmentNotKnown] = useState(kept?.catchmentNotKnown ?? false);
   const catchmentAnswered = catchmentNotKnown || (catchmentConfirmed && !!catchmentTeam.trim());
-  const [homeRegion, setHomeRegion] = useState<HomeRegion | "">(kept?.homeRegion ?? recordedRegion ?? "");
+  const [homeRegion, setHomeRegion] = useState<HomeRegion | "">(
+    kept?.homeRegion ?? recordedRegion ?? initialFromAddress?.region ?? "",
+  );
   const [activeSection, setActiveSection] = useState<DrawerSection>(
     (kept?.destType === "community" && kept.activeSection === "documentation" ? "referral" : kept?.activeSection) ??
-      (catchmentConfirmed && !!homeRegion && !!liveMovement?.cohort ? "referral" : "patient"),
+      (confirmedOnOpen && !!(kept?.homeRegion ?? recordedRegion) && !!liveMovement?.cohort ? "referral" : "patient"),
   );
   const [unidentified, setUnidentified] = useState<string | null>(kept?.unidentified ?? null);
   const liveOriginSite = liveMovement ? edById(liveMovement.originEdId)?.siteCode : undefined;
@@ -684,8 +697,10 @@ export function useWardReferralDrawerState({
     setAgeBand(band?.band ?? nextCarry.ageBand ?? "");
     setAgeBandNote(band?.note ?? null);
     const region = fromRecord.recordedHomeRegion(record?.id, matchedMovement, recordState);
-    setHomeRegion(region ?? "");
-    setCatchmentConfirmed(fromRecord.catchmentFromRecord(record, team, region));
+    const fromAddress = catchmentFromAddress(p.suburb, team, record?.catchmentCommunityTeam);
+    setHomeRegion(region ?? fromAddress?.region ?? "");
+    setCatchmentService(fromAddress?.service ?? "");
+    setCatchmentConfirmed(fromRecord.catchmentFromRecord(record, team, region) || !!fromAddress);
     const identity = recordedSexAndGender(record, matchedMovement);
     setReferralSex(identity.sex);
     setReferralGender(identity.gender);
@@ -1145,6 +1160,7 @@ export function useWardReferralDrawerState({
       : undefined;
   const docsLeft = community ? clearanceNeeded(documentation) : needed.documentation;
   const tierState = tier === undefined ? "needed" : "done";
+  const catchmentAnswer = { notKnown: catchmentNotKnown, confirmed: catchmentConfirmed, team: catchmentTeam };
   const readyRows: { label: string; value: string; state: "done" | "follow" | "needed" }[] = [
     { label: "Refer to", value: destination.label, state: "done" },
     {
@@ -1152,17 +1168,7 @@ export function useWardReferralDrawerState({
       value: patientRecord ? currentPatient.name : unidentifiedName || "Needed",
       state: patientRecord || unidentifiedName ? "done" : "needed",
     },
-    {
-      label: "Catchment",
-      value: catchmentNotKnown
-        ? "Catchment not known"
-        : catchmentConfirmed
-          ? catchmentTeam
-          : catchmentTeam.trim()
-            ? `${catchmentTeam.trim()}, suggested`
-            : "To confirm",
-      state: catchmentAnswered ? "done" : "follow",
-    },
+    catchmentReadyRow(catchmentAnswer),
     { label: "From", value: originLabel || "Needed", state: originValid ? "done" : "needed" },
     ...(community ? [communityPurposeRow(communityPurpose)] : []),
     {
@@ -1199,11 +1205,7 @@ export function useWardReferralDrawerState({
     umrn: patientRecord ? currentPatient.umrn : "",
     ageSex: patientRecord ? ageSexLabel(currentPatient) : "",
     suburb: catchmentSuburb,
-    catchment: catchmentNotKnown
-      ? "Catchment not known"
-      : catchmentConfirmed && catchmentTeam.trim()
-        ? catchmentTeam.trim()
-        : undefined,
+    catchment: catchmentLetterWords(catchmentAnswer),
     from: originLabel,
     recipients: recipientLabels,
     urgency: tier === undefined ? "" : tierLabel,

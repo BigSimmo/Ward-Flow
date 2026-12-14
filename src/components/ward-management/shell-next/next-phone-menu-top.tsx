@@ -18,7 +18,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import {
-  BED_ALERT_THRESHOLD_PERCENT,
+  BED_MARKER_TICK_PERCENT,
   deriveServiceBedAlerts,
   formatOccupancyPercent,
   isBedAlert,
@@ -126,7 +126,7 @@ export function NextPhoneMenuTop({
                   data-alert={isBedAlert(row.percent) ? "true" : undefined}
                   style={{ width: `${Math.max(0, Math.min(100, row.percent))}%` }}
                 />
-                <span className={railStyles.meterTick} style={{ left: `${BED_ALERT_THRESHOLD_PERCENT}%` }} />
+                <span className={railStyles.meterTick} style={{ left: `${BED_MARKER_TICK_PERCENT}%` }} />
               </>
             )}
           </span>

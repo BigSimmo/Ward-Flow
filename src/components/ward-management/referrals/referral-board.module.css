@@ -681,10 +681,22 @@ button.runwayCardRow:focus-visible {
     width: 7rem;
   }
 
+  /* Fit steps out here; Decide (seventh) steps out below 56rem (rule after this one). */
   .colNeeds,
   .colFit,
-  .table thead th:nth-child(n + 6),
-  .table tbody td:nth-child(n + 6) {
+  .table thead th:nth-child(6),
+  .table tbody td:nth-child(6) {
+    display: none;
+  }
+}
+
+/* Visual review (13 Dec 2026): on a tablet (820) the Decide column squeezed Patient until names broke
+   mid-word and the asks stacked. Below a desktop-wide queue the column steps out, as before V3-2: the
+   patient's name is the row's button and opens the referral, so nothing is lost. */
+@container referral-queue (max-width: 56rem) {
+  .table colgroup col:nth-child(7),
+  .table thead th:nth-child(7),
+  .table tbody td:nth-child(7) {
     display: none;
   }
 }
@@ -852,11 +864,14 @@ button.runwayCardRow:focus-visible {
   color: var(--wf-danger);
 }
 
+/* V3-1 (13 Dec 2026 audit): the asks sit on one wrapping line, the needs after them as grey words,
+   so a row keeps its 56px height instead of stacking chips to 100px. */
 .arms {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px var(--wf-s-1);
   min-width: 0;
 }
 
@@ -882,6 +897,20 @@ button.runwayCardRow:focus-visible {
   border-radius: 6px;
   background: var(--wf-accent-tint);
   color: var(--wf-accent-ink);
+}
+
+/* Note 11 (Josh, 9 Nov 2026): a need ("Transport", "Locked") is a small outlined tag, inline after
+   the asks (second visual review, 13 Dec 2026). */
+.needTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid var(--wf-line);
+  border-radius: 6px;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+  white-space: nowrap;
 }
 
 .armNo {

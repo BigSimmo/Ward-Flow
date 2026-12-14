@@ -9,17 +9,45 @@
  * server checks it on every request. An account with no role can ask an access admin for one.
  * Nothing typed here is stored: the role and place are picked from lists.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { ChevronDown, MapPin, RefreshCw, Shield, UserRound } from "lucide-react";
 
 import { ACCESS_ROLE_LABELS, WARD_ACCESS_ROLES, type WardAccess, type WardAccessRole } from "./ward-role-access";
 import type { SharedAccessRequest, SharedChangeResult, SharedRoleChoice } from "./ward-shared-client";
 import { parseStoredAccess } from "./shell/ward-access-store";
 import { SEED_UNITS, placeOptions, sharedDeskLabel } from "./shell/ward-access-labels";
 import styles from "./ward-shared-access.module.css";
+import { Arrow, DoorBanner, DoorScreen, Spinner } from "./front-door/front-door-parts";
+import door from "./front-door/front-door.module.css";
+import gate from "./ward-shared-role-gate.module.css";
 
 /** #791: which account this is, so a person with several accounts can tell them apart. */
 function SignedInAs({ email }: { email?: string | null }) {
   return email ? <p data-testid="ward-signed-in-as">Signed in as {email}.</p> : null;
+}
+
+/** A picked list in the front door's field style: label, leading icon, the browser's own list. */
+function GateSelect({
+  id,
+  label,
+  icon,
+  children,
+}: {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className={door.field}>
+      <label htmlFor={id}>{label}</label>
+      <div className={door.inwrap}>
+        <span className={door.lead}>{icon}</span>
+        {children}
+        <ChevronDown className={gate.chevron} aria-hidden="true" />
+      </div>
+    </div>
+  );
 }
 
 export function WardRolePicker({
@@ -116,89 +144,136 @@ export function WardAskForAccess({
     };
   }, [live, api]);
 
+  const roleId = useId();
+  const placeId = useId();
+  const banner = asked !== null || message !== null;
+
+  // Gate restyle (Josh's card, 13 Dec 2026): the same navy entrance, brand band and card as the
+  // sign-in page, so a person with no role yet stays at the front door rather than a bare page.
   return (
-    <main id="main-content" className={styles.notice} aria-label="Ask for access" data-testid="ward-ask-for-access">
-      {reason === ROLE_NEEDS_SERVICE ? (
-        <>
-          <h1>Your role needs a health service</h1>
-          <p>Your transport officer role names no health service. Ask your access admin to give it again with one.</p>
-        </>
-      ) : (
-        <>
-          <h1>No BedChart role yet</h1>
-          <p>An access admin gives roles.</p>
-        </>
-      )}
-      {asked ? (
-        <p role="status">
-          You have asked for {asked.access ? sharedDeskLabel(asked.access) : "a role"}. An access admin will answer it.
-        </p>
-      ) : live ? (
-        <form
-          className={styles.credentials}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!place || busy) return;
-            const access: WardAccess = { role, scope: place.scope };
-            setBusy(true);
-            setMessage(null);
-            api.requestAccess(role, place.scope).then(
-              (refusal) => {
-                setBusy(false);
-                if (refusal === null) setAsked({ access });
-                else setMessage(refusal);
-              },
-              () => {
-                setBusy(false);
-                setMessage("The request could not be confirmed. Reload to check its status before trying again.");
-              },
-            );
-          }}
-        >
-          <h2>Ask for access</h2>
-          <p>Bed coordinator and Access admin roles are given by an access admin. Ask yours if you need one.</p>
-          <label>
-            Role
-            <select
-              value={role}
-              onChange={(event) => {
-                setRole(event.target.value as WardAccessRole);
-                setPlaceKey("");
+    <DoorScreen label="Ask for access" note={banner}>
+      <div className={door.card} data-testid="ward-ask-for-access">
+        <div className={door.stack}>
+          <header className={door.cardHead}>
+            {reason === ROLE_NEEDS_SERVICE ? (
+              <>
+                <h1>Your role needs a health service</h1>
+                <p>
+                  Your transport officer role names no health service. Ask your access admin to give it again with one.
+                </p>
+              </>
+            ) : (
+              <>
+                <h1>No BedChart role yet</h1>
+                {/* Third visual review (13 Dec 2026): who gives roles is said once, here, and the form
+                    below has no heading of its own, so "Ask for access" names only the button. */}
+                <p>
+                  An access admin gives roles.
+                  {live && !asked ? " Bed coordinator and Access admin are given, not asked for." : null}
+                </p>
+              </>
+            )}
+          </header>
+          {asked ? (
+            <DoorBanner
+              tone="info"
+              icon="clock"
+              title={`You have asked for ${asked.access ? sharedDeskLabel(asked.access) : "a role"}.`}
+              body=" An access admin will answer it."
+            />
+          ) : live ? (
+            <form
+              className={`${door.form} ${gate.ask}`}
+              aria-busy={busy || undefined}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!place || busy) return;
+                const access: WardAccess = { role, scope: place.scope };
+                setBusy(true);
+                setMessage(null);
+                api.requestAccess(role, place.scope).then(
+                  (refusal) => {
+                    setBusy(false);
+                    if (refusal === null) setAsked({ access });
+                    else setMessage(refusal);
+                  },
+                  () => {
+                    setBusy(false);
+                    setMessage("The request could not be confirmed. Reload to check its status before trying again.");
+                  },
+                );
               }}
-              disabled={busy}
             >
-              {ASKABLE.map((option) => (
-                <option key={option} value={option}>
-                  {ACCESS_ROLE_LABELS[option]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Place
-            <select value={place?.key ?? ""} onChange={(event) => setPlaceKey(event.target.value)} disabled={busy}>
-              {options.map((option) => (
-                <option key={option.key} value={option.key}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {message && <p role="alert">{message}</p>}
-          <button type="submit" disabled={busy || !place}>
-            {busy ? "Please wait…" : "Ask for access"}
+              <GateSelect id={roleId} label="Role" icon={<Shield aria-hidden="true" />}>
+                <select
+                  id={roleId}
+                  className={gate.select}
+                  value={role}
+                  onChange={(event) => {
+                    setRole(event.target.value as WardAccessRole);
+                    setPlaceKey("");
+                  }}
+                  disabled={busy}
+                >
+                  {ASKABLE.map((option) => (
+                    <option key={option} value={option}>
+                      {ACCESS_ROLE_LABELS[option]}
+                    </option>
+                  ))}
+                </select>
+              </GateSelect>
+              <GateSelect id={placeId} label="Place" icon={<MapPin aria-hidden="true" />}>
+                <select
+                  id={placeId}
+                  className={gate.select}
+                  value={place?.key ?? ""}
+                  onChange={(event) => setPlaceKey(event.target.value)}
+                  disabled={busy}
+                >
+                  {options.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </GateSelect>
+              {message && <DoorBanner tone="danger" icon="alert" title={message} />}
+              <button type="submit" className={`${door.btn} ${door.btnPrimary}`} disabled={busy || !place}>
+                {busy ? (
+                  <>
+                    <Spinner />
+                    Please wait…
+                  </>
+                ) : (
+                  <>
+                    Ask for access
+                    <Arrow />
+                  </>
+                )}
+              </button>
+            </form>
+          ) : (
+            <p className={gate.direct}>
+              <UserRound aria-hidden="true" />
+              <span>Ask your access admin directly.</span>
+            </p>
+          )}
+          <button
+            type="button"
+            className={`${door.btn} ${live && !asked ? door.btnSecondary : door.btnPrimary}`}
+            onClick={onRetry}
+          >
+            <RefreshCw aria-hidden="true" />
+            Check again
           </button>
-        </form>
-      ) : (
-        <p>Ask your access admin directly.</p>
-      )}
-      <button type="button" onClick={onRetry}>
-        Check again
-      </button>
-      <SignedInAs email={accountEmail} />
-      <button type="button" onClick={onSignOut}>
-        Sign out
-      </button>
-    </main>
+          <div className={`${door.cardFoot} ${gate.foot}`}>
+            <SignedInAs email={accountEmail} />
+            <button type="button" className={door.link} onClick={onSignOut}>
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    </DoorScreen>
   );
 }

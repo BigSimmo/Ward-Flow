@@ -112,10 +112,20 @@
   padding-inline: 8px 10px;
   border-radius: 999px;
   font-weight: 500;
-  color: var(--wf-accent-strong);
+  /* V1-31: about thirty of these on one screen; grey until a row already holds an open action. */
+  color: var(--wf-ink-3);
   transition:
     background-color 160ms ease,
     color 160ms ease;
+}
+.addAction[data-has-action="true"],
+.addAction:hover,
+.addAction:focus-visible {
+  color: var(--wf-accent-strong);
+}
+/* The Decide and Open ward links are not the chair's add button, so they keep their accent ink. */
+.addAction.addActionLink {
+  color: var(--wf-accent-strong);
 }
 /* The 40px house touch target, without a bigger-looking button. */
 .addAction::after {

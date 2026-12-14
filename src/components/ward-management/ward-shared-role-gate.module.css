@@ -1,0 +1,107 @@
+/*
+ * The no-role gate's own pieces (Josh's card, 13 Dec 2026). Everything else comes from the front
+ * door's stylesheet, so this screen and the sign-in page share one entrance. Tokens only.
+ */
+
+/* The ask sits below the headline as its own part of the card. Third visual review (13 Dec 2026):
+   no heading of its own and tighter spacing, so at 390 by 844 the card fits as sign-in does. */
+form.ask {
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--wf-line);
+}
+
+/* The browser's own list, drawn like the sign-in fields: lead icon left, chevron right. */
+.select {
+  width: 100%;
+  height: var(--door-tap);
+  padding: 0 40px 0 43px;
+  border: 1px solid var(--wf-line-ctl);
+  border-radius: 12px;
+  appearance: none;
+  background: var(--wf-surface);
+  color: var(--wf-ink-1);
+  font: 400 16px/1 var(--wf-font);
+  text-overflow: ellipsis;
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--wf-ink-1) 5%, transparent);
+  cursor: pointer;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--wf-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--wf-accent) 20%, transparent);
+}
+
+.select:disabled {
+  background: var(--wf-surface-2);
+  color: var(--wf-ink-3);
+  cursor: default;
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 16px;
+  height: 16px;
+  color: var(--wf-ink-3);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.direct {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--wf-line);
+  border-radius: 12px;
+  background: var(--wf-surface-2);
+  color: var(--wf-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.direct svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--wf-accent);
+}
+
+/* Which account this is, with Sign out beside it. */
+.foot {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.foot p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.foot button {
+  min-height: var(--door-tap);
+  font-size: 14px;
+}
+
+@media (forced-colors: active) {
+  .select {
+    border-color: ButtonText;
+  }
+
+  /* The ring above is a shadow and the border colour is forced, so draw focus as a real outline. */
+  .select:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

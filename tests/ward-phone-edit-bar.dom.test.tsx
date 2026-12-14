@@ -5,8 +5,10 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { createRef, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const nav = vi.hoisted(() => ({ pathname: "/bedchart" }));
+
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/bedchart",
+  usePathname: () => nav.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -36,6 +38,7 @@ import { installMatchMediaStub } from "./setup/jsdom.setup";
 
 afterEach(() => {
   cleanup();
+  nav.pathname = "/bedchart";
   resetWardAccessStoreForTests();
   resetDockChoicesForTests();
   setWardFeatureFlagOnDevice("role-access", null);
@@ -129,6 +132,31 @@ describe("Edit bottom bar", () => {
     ]);
     fireEvent.click(within(bar).getByTestId("ward-phone-edit-bar-reset"));
     expect(window.localStorage.getItem(DOCK_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe("the standard bar (D-436 item 5)", () => {
+  it("draws a bar saved before the Menu slot existed as saved", async () => {
+    window.localStorage.setItem(
+      DOCK_STORAGE_KEY,
+      JSON.stringify({ coordinator: ["page:command", "page:capacity", "queue", "tools"] }),
+    );
+    renderPhoneMenu();
+    await screen.findByTestId("ward-phone-dock", {}, { timeout: 15_000 });
+    const names = dockNames();
+    expect(names.some((name) => name.includes("Capacity"))).toBe(true);
+    expect(names.some((name) => name.includes("Tools"))).toBe(true);
+    expect(screen.queryByTestId("ward-phone-dock-menu")).toBeNull();
+  });
+
+  it("lights the bar's Menu slot on a page no other tab owns, and not on Home", async () => {
+    renderPhoneMenu();
+    const menu = await screen.findByTestId("ward-phone-dock-menu", {}, { timeout: 15_000 });
+    expect(menu).not.toHaveAttribute("data-here");
+    cleanup();
+    nav.pathname = "/bedchart/capacity";
+    renderPhoneMenu();
+    expect(await screen.findByTestId("ward-phone-dock-menu", {}, { timeout: 15_000 })).toHaveAttribute("data-here");
   });
 });
 

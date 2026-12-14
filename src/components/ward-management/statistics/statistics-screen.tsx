@@ -807,6 +807,8 @@ function StatisticsSummaryView({
           <BarList
             label="Discharges held up, by reason"
             track
+            axis
+            foldEmpty="reasons"
             max={axisMax(blocked.tallies.map((tally) => barValue(tally.count).value))}
             rows={blocked.tallies.map((tally) => ({
               id: tally.reason,
@@ -882,6 +884,8 @@ function StatisticsSummaryView({
             <BarList
               label="Declines by reason"
               track
+              axis
+              foldEmpty="reasons"
               max={axisMax(declinesReadout.value.tallies.map((tally) => barValue(tally.count).value))}
               rows={declinesReadout.value.tallies.map((tally) => ({
                 id: tally.reason,
@@ -1052,34 +1056,28 @@ function StatisticsSummaryView({
                     ]}
                   />
                 }
+                // Visual review (13 Dec 2026, D-438): with no ward at 95% the box said only that, an empty
+                // box in the hero, so it shows only when a ward is at or over the line.
                 act={
-                  <HeroAct
-                    tone="calm"
-                    testId="ward-statistics-pressure-act"
-                    title={
-                      overCount === 0
-                        ? `No ward at or over ${BED_ALERT_THRESHOLD_PERCENT}%`
-                        : `${overCount} ${overCount === 1 ? "ward" : "wards"} at or over ${BED_ALERT_THRESHOLD_PERCENT}%`
-                    }
-                    action={
-                      overCount === 0
-                        ? undefined
-                        : {
-                            label: "Show wards",
-                            // Audit three #6: Show wards opens Browse on Wards with the "At or over"
-                            // chip on, so the count is said once here and filtered there.
-                            onClick: () => {
-                              wardTable.setWardOverLine(true);
-                              window.dispatchEvent(new Event(SHOW_WARDS_EVENT));
-                              (
-                                document.getElementById("browse") ?? document.getElementById("pressure")
-                              )?.scrollIntoView?.({
-                                block: "start",
-                              });
-                            },
-                          }
-                    }
-                  />
+                  overCount === 0 ? undefined : (
+                    <HeroAct
+                      tone="calm"
+                      testId="ward-statistics-pressure-act"
+                      title={`${overCount} ${overCount === 1 ? "ward" : "wards"} at or over ${BED_ALERT_THRESHOLD_PERCENT}%`}
+                      action={{
+                        label: "Show wards",
+                        // Audit three #6: Show wards opens Browse on Wards with the "At or over"
+                        // chip on, so the count is said once here and filtered there.
+                        onClick: () => {
+                          wardTable.setWardOverLine(true);
+                          window.dispatchEvent(new Event(SHOW_WARDS_EVENT));
+                          (document.getElementById("browse") ?? document.getElementById("pressure"))?.scrollIntoView?.({
+                            block: "start",
+                          });
+                        },
+                      }}
+                    />
+                  )
                 }
                 // Audit two: Open a unit and its finder went (#118, Browse lists every unit) and
                 // Example history is a ticked item of the Share menu (#97), so the chip row holds

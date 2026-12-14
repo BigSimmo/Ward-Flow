@@ -9,7 +9,7 @@
 import { ClipboardList } from "lucide-react";
 import Link from "next/link";
 
-import { Icon, buttonClass } from "@/components/wf";
+import { Icon, InfoTip, buttonClass } from "@/components/wf";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { calendarDateOf, perthCalendarDay, perthClockTime } from "@/components/ward-management/ward-clock";
 import { MONTH_SHORT } from "@/components/ward-management/ward-month-names";
@@ -17,7 +17,7 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import { WARD_TRIAGE_NEW_HREF } from "@/components/ward-management/ward-nav";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 
-import { triageHrefFor } from "./triage-href";
+import { triageHrefFor } from "@/components/ward-management/triage-href";
 import { LEGAL, REVIEW, TIER_LONG, triagesFor, type TriageSignedRecord } from "./triage-record";
 import { signerName } from "./triage-signer";
 import styles from "./patient-triage-card.module.css";
@@ -86,7 +86,11 @@ export function PatientTriageCard({ patientId }: { patientId: string | undefined
             </ul>
           </>
         ) : (
-          <p className={styles.quiet}>No triage on record. Triage opens a blank form, with nothing pre-selected.</p>
+          // V3-22 (13 Dec 2026 audit): the short fact on the card; how the form opens is in the ⓘ.
+          <p className={styles.quiet}>
+            No triage yet{" "}
+            <InfoTip about="the triage form">Triage opens a blank form, with nothing pre-selected.</InfoTip>
+          </p>
         )}
       </div>
       {canTriage ? (

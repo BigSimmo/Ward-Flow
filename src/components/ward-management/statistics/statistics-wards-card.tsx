@@ -16,7 +16,7 @@ import {
   redesignStyles as redesign,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
 import { useCanOpenHref } from "../shell/ward-access";
-import { BED_ALERT_THRESHOLD_PERCENT } from "../shell/ward-service-bed-alerts";
+import { BED_ALERT_THRESHOLD_PERCENT, BED_MARKER_TICK_PERCENT } from "../shell/ward-service-bed-alerts";
 import { STATISTICS_COMPARE_HREF } from "./statistics-sections";
 import type { SummaryWard } from "./statistics-network-cards";
 import { exactStatisticsCount, type StatisticsCount } from "./statistics-small-numbers";
@@ -143,7 +143,12 @@ export function StatisticsWardsCard({
           </span>
         </th>
         <td className={cx(redesign.r, tableClasses.num)}>
-          <Occ pct={percent} threshold={BED_ALERT_THRESHOLD_PERCENT} label={`${w.name} occupancy`} />
+          <Occ
+            pct={percent}
+            threshold={BED_ALERT_THRESHOLD_PERCENT}
+            marker={BED_MARKER_TICK_PERCENT}
+            label={`${w.name} occupancy`}
+          />
         </td>
         <td className={cx(redesign.r, tableClasses.num)}>
           <Z v={w.ready} />
@@ -197,9 +202,13 @@ export function StatisticsWardsCard({
         is read, so the toolbar goes. */}
       {siteName && allPressureWards.length <= 3 ? null : (
         <div className={styles.toolbar}>
-          <FilterChip pressed={wardOverLine} onPressedChange={setWardOverLine} tone="warning" count={overLineCount}>
-            {`At or over ${BED_ALERT_THRESHOLD_PERCENT}%`}
-          </FilterChip>
+          {/* Visual review (13 Dec 2026, D-438): with no ward at or over 95% the amber chip only said 0,
+              so it shows when a ward is there (or while it is on). */}
+          {overLineCount > 0 || wardOverLine ? (
+            <FilterChip pressed={wardOverLine} onPressedChange={setWardOverLine} tone="warning" count={overLineCount}>
+              {`At or over ${BED_ALERT_THRESHOLD_PERCENT}%`}
+            </FilterChip>
+          ) : null}
           {/* In the Browse card the Wards and Hospitals switch is the table's own group control. */}
           {browse ? groupSwitch : null}
           <span className={styles.toolbarEnd} id="wardFilterCount" role="status">

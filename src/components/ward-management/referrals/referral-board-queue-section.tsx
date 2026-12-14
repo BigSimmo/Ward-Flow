@@ -20,7 +20,7 @@ import {
 } from "@/components/ward-management/ward-referrals";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { Count, StatusGlyph, TierTile, Timer, cx } from "@/components/wf";
+import { Button, Count, RowChevron, StatusGlyph, TierTile, Timer, cx, listRowClasses } from "@/components/wf";
 import { useMemo } from "react";
 import {
   ALL_ASKED_DECLINED_TAG,
@@ -108,6 +108,8 @@ export function QueuedSection({
     () => ({ patients, referrals: allReferrals, movements }),
     [patients, allReferrals, movements],
   );
+  // V3-2: the first overdue referral, found once rather than rescanned for every row.
+  const firstOverdueId = queued.find((other) => isOverdue(other, now))?.id;
   // Audit PS-07: each card's open bed request, looked up once rather than scanned per card.
   const openMovementByReferral = useMemo(() => {
     const byReferral = new Map<string, Movement>();
@@ -145,6 +147,8 @@ export function QueuedSection({
               {/* Audit three #58: Needs sits inside Asking for as quiet tags, so one column fewer. */}
               <col className={cx(a.colAsk, redesign.colAskNeeds)} />
               <col className={a.colFit} />
+              {/* V3-2 (13 Dec 2026 audit): the row's one action, as Home's Needs you list has it. */}
+              <col className={listRowClasses.colAction} />
             </colgroup>
             <thead>
               <tr>
@@ -157,6 +161,9 @@ export function QueuedSection({
                 <th scope="col">Asking for</th>
                 <th scope="col" className={a.numHead}>
                   Wards that fit
+                </th>
+                <th scope="col">
+                  <span className="sr-only">Action</span>
                 </th>
               </tr>
             </thead>
@@ -181,6 +188,9 @@ export function QueuedSection({
                     : undefined,
                   referral.transportNeeded ? { word: "Transport", label: "Transport requested" } : undefined,
                 ].filter((need): need is { word: string; label: string } => need !== undefined);
+                // V3-2: only the first overdue row's Decide is filled; every other row is outline.
+                const firstOverdue = referral.id === firstOverdueId;
+                const shownName = nameFor(patientInfo.formalName, patientInfo.umrn);
 
                 return (
                   <tr
@@ -296,17 +306,17 @@ export function QueuedSection({
                             {words}
                           </span>
                         ))}
+                        {/* V3-1 (13 Dec 2026 audit): the needs follow the asks on the same wrapping line, so
+                            the row never stacks to 100 px. Each keeps its outlined tag (Note 11, Josh 9 Nov
+                            2026; second visual review, 13 Dec 2026). */}
+                        {needs.map((need) => (
+                          <span key={need.label} className={a.needTag} title={need.label}>
+                            <span aria-hidden="true">{need.word}</span>
+                            <span className="sr-only">{need.label}</span>
+                          </span>
+                        ))}
                       </span>
-                      {needs.length > 0 ? (
-                        <span className={cx(a.needs, redesign.needWords, redesign.askNeeds)}>
-                          {needs.map((need) => (
-                            <span key={need.label} title={need.label}>
-                              <span aria-hidden="true">{need.word}</span>
-                              <span className="sr-only">{need.label}</span>
-                            </span>
-                          ))}
-                        </span>
-                      ) : null}
+
                       {refusals.length > 0 ? (
                         <span className="sr-only" data-testid={`ward-referral-board-refusals-${referral.id}`}>
                           {`${QUEUED_REFUSED_LEAD} — ${refusals.join(" · ")}`}
@@ -346,6 +356,24 @@ export function QueuedSection({
                           ) : null}
                         </span>
                       )}
+                    </td>
+                    <td>
+                      <span className={listRowClasses.actionCell}>
+                        <Button
+                          size="sm"
+                          variant={firstOverdue ? "pri" : "sec"}
+                          data-testid={`ward-referral-board-decide-${referral.id}`}
+                          aria-label={`Decide for ${shownName}`}
+                          onPointerDown={holdLiveRowPress}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onSelect(referral.id);
+                          }}
+                        >
+                          Decide
+                        </Button>
+                        <RowChevron />
+                      </span>
                     </td>
                   </tr>
                 );

@@ -59,9 +59,12 @@ import { fieldsMatchEveryWord } from "@/components/ward-management/search/search
  */
 export const SECLUSION_GOVERNANCE_HREF = "/bedchart/governance?tab=registers";
 
-/** The ward desk that marked the room: the role label "Nurse in charge" names its ward. */
-function markedBy(by: string, ward: string): string {
-  return /^nurse in charge$/i.test(by) ? `${ward} nurse in charge` : by;
+/**
+ * Who marked the room. V4-32: the row's title already names the ward, so the role label "Nurse in
+ * charge" reads as "the nurse in charge" rather than repeating the ward's name.
+ */
+function markedBy(by: string): string {
+  return /^nurse in charge$/i.test(by) ? "the nurse in charge" : by;
 }
 
 const ROOM_STATE: Record<SeclusionRoomState, { label: string; tone: WfTone }> = {
@@ -256,6 +259,42 @@ export function SeclusionFormsView({
       )}
 
       <div className={styles.pair}>
+        {/* V4-32 (13 Dec 2026 audit): Ward incidents runs full width first, and the rooms follow as a
+            two-column grid, so neither leaves half the page empty. */}
+        <Card data-testid="seclusion-incidents-card">
+          {/* Record incident is the page top's chip. */}
+          <CardHead title="Ward incidents" meta={`${lastDay.length} in the last day`} level={2} />
+          {lastDay.length > 0 ? (
+            <ul className={styles.rows} data-testid="seclusion-incidents">
+              {lastDay.map(({ unit, incident }) => (
+                <li key={incident.id} className={styles.row}>
+                  <span className={styles.rowMain}>
+                    <span className={styles.name}>{wardIncidentLabel(incident.category)}</span>
+                    <span className={styles.detail}>
+                      {unit.name} · Recorded by {incident.recordedBy}
+                    </span>
+                  </span>
+                  <span className={styles.detail}>{formatInstantWithDay(incident.at, now)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <CardBody>
+            <p className={styles.note}>
+              {seesGovernance
+                ? "Finished episodes and older incidents are kept in Governance, for review after the event."
+                : "Incidents from the last day show here. Older ones are kept for review after the event."}
+            </p>
+            {seesGovernance ? (
+              <Link
+                href={SECLUSION_GOVERNANCE_HREF}
+                className={cx(buttonClass({ variant: "ghost", size: "sm" }), styles.link)}
+              >
+                Open the record in Governance
+              </Link>
+            ) : null}
+          </CardBody>
+        </Card>
         {/* The available count is the page top's figure ("6 / 7 rooms available"). */}
         <Card data-testid="seclusion-rooms" ref={roomsRef}>
           <CardHead title="Seclusion rooms" level={2} />
@@ -271,7 +310,7 @@ export function SeclusionFormsView({
                     <span className={styles.name}>{row.unit.name}</span>
                     <span className={styles.detail}>
                       {row.recorded
-                        ? `Marked by ${markedBy(row.recorded.by, row.unit.name)}, ${formatInstantWithDay(row.recorded.at, now)} · ${splitDuration(Math.max(0, now - row.recorded.at))} ago`
+                        ? `Marked ${formatInstantWithDay(row.recorded.at, now)} · ${splitDuration(Math.max(0, now - row.recorded.at))} ago, by ${markedBy(row.recorded.by)}`
                         : "Nobody has marked it yet"}
                     </span>
                   </span>
@@ -308,41 +347,6 @@ export function SeclusionFormsView({
               ))}
             </ul>
           )}
-        </Card>
-
-        <Card data-testid="seclusion-incidents-card">
-          {/* Record incident is the page top's chip. */}
-          <CardHead title="Ward incidents" meta={`${lastDay.length} in the last day`} level={2} />
-          {lastDay.length > 0 ? (
-            <ul className={styles.rows} data-testid="seclusion-incidents">
-              {lastDay.map(({ unit, incident }) => (
-                <li key={incident.id} className={styles.row}>
-                  <span className={styles.rowMain}>
-                    <span className={styles.name}>{wardIncidentLabel(incident.category)}</span>
-                    <span className={styles.detail}>
-                      {unit.name} · Recorded by {incident.recordedBy}
-                    </span>
-                  </span>
-                  <span className={styles.detail}>{formatInstantWithDay(incident.at, now)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <CardBody>
-            <p className={styles.note}>
-              {seesGovernance
-                ? "Finished episodes and older incidents are kept in Governance, for review after the event."
-                : "Incidents from the last day show here. Older ones are kept for review after the event."}
-            </p>
-            {seesGovernance ? (
-              <Link
-                href={SECLUSION_GOVERNANCE_HREF}
-                className={cx(buttonClass({ variant: "ghost", size: "sm" }), styles.link)}
-              >
-                Open the record in Governance
-              </Link>
-            ) : null}
-          </CardBody>
         </Card>
       </div>
 

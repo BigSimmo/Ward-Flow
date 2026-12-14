@@ -144,3 +144,20 @@ describe("todaysReview", () => {
     expect(overridesToReview(result.todos)).toBe(1);
   });
 });
+
+// V2-20 (13 Dec 2026 audit): open problems with the same title share one row, newest first, and
+// the chips count rows (the "N problems still open" to-do still counts each problem).
+describe("todaysReview groups repeated open problems", () => {
+  it("puts problems with one title on one row, led by the newest, and counts rows", () => {
+    const older = { ...problem, id: "p2", since: NOW - 40 };
+    const newer = { ...problem, id: "p3", since: NOW - 10 };
+    const other = { ...problem, id: "p4", title: "Late arrival", since: NOW - 20 };
+    const result = todaysReview(input({ problems: [older, newer, other] }));
+    const rows = result.events.filter((event) => event.kind === "problem");
+    expect(rows.map((event) => event.id)).toEqual(["problem-p3", "problem-p4"]);
+    const grouped = rows[0]!;
+    expect(grouped.kind === "problem" ? grouped.repeats.map((item) => item.id) : []).toEqual(["p2"]);
+    expect(result.counts.problem).toBe(2);
+    expect(result.counts.all).toBe(2);
+  });
+});

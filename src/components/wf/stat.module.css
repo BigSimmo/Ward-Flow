@@ -26,15 +26,18 @@
   background: var(--wf-data-1);
 }
 
+/* D-438: a thin marker tick (the 85% line), never a colour change on its own. */
 .tick {
   position: absolute;
   top: -3px;
+  /* Visual review (13 Dec 2026, D-438): the 85% marker tick is the only cue under 95%, so it is 2px of
+     full ink with a thinner halo; at 1px of ink 2 it all but vanished, most of all in dark mode. */
   width: 2px;
   height: 12px;
   margin-left: -1px;
   border-radius: 1px;
   background: var(--wf-ink-1);
-  box-shadow: 0 0 0 2px var(--wf-surface);
+  box-shadow: 0 0 0 1.5px var(--wf-surface);
 }
 
 .meterValue {

@@ -38,6 +38,7 @@ import { communityScopedReferrals } from "@/components/ward-management/ward-refe
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 import { pickObservationInterval, pickObservationLevel } from "./helpers/ward-choice-chips";
+import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /*
  * Audit 24-3 (saves and shared mode, 24 Oct 2026), SV-1 to SV-4: a form keeps what was typed until
@@ -374,7 +375,7 @@ describe("SV-2 community transport dialogs (shared mode)", () => {
     fireEvent.change(within(dialog).getByTestId(`ward-community-transport-cad-${id}`), {
       target: { value: "CAD-7788" },
     });
-    fireEvent.click(within(dialog).getByTestId(`ward-community-transport-legal-involuntary-${id}`));
+    chooseTransportLegal(`ward-community-transport-legal-involuntary-${id}`, dialog);
     fireEvent.change(within(dialog).getByTestId(`ward-community-transport-estimated-time-${id}`), {
       target: { value: "14:30" },
     });

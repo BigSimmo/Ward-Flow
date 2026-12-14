@@ -317,21 +317,19 @@ describe("Discharges board: a live re-sort under the finger", () => {
     expect(selected()).toEqual([id]);
   });
 
-  it("confirms the right release from a row's own action pressed through a re-sort", () => {
+  it("opens the right release from a row's own action pressed through a re-sort", () => {
     const { update } = renderLive(<DischargeBoard />);
     const id = target();
-    const action = within(rowOf(id)).getByRole("button", { name: "Confirm date" });
+    const action = within(rowOf(id)).getByRole("button", { name: "Set new date" });
 
     pressThrough(action, () => {
       update(resort);
       expect(rows()[0]).toBe(INSERTED);
     });
 
-    // Item 10 (1 Dec 2026): Confirm date confirms; the pressed row's person, not the one now in its place.
-    const confirmedRow = document.querySelector(`tr[data-release-id="${id}"]`);
-    // The confirmed release leaves the Expected group (or keeps its row with no Confirm date).
-    if (confirmedRow)
-      expect(within(confirmedRow as HTMLElement).queryByRole("button", { name: "Confirm date" })).toBeNull();
-    expect(within(rowOf(INSERTED)).queryByRole("button", { name: "Confirm date" })).not.toBeNull();
+    // FLOW-19 (13 Dec 2026 audit): a row past its date offers Set new date, which opens the date
+    // control for the pressed row's person, not the one now in its place.
+    expect(selected()).toEqual([id]);
+    expect(within(rowOf(INSERTED)).queryByRole("button", { name: "Set new date" })).not.toBeNull();
   });
 });

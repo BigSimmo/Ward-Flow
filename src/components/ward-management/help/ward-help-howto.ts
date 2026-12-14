@@ -879,24 +879,30 @@ const JOBS: readonly HowTo[] = [
     title: "Put the ward or bed meeting on a TV",
     keywords: "tv television screen display wall big screen meeting",
     answer:
-      "For the bed meeting, open Capacity, open the Bed meeting sheet and choose Open on TV in its footer. For one ward, use On TV on the ward's home. Open the same link on the TV's browser. The TV view is read only and shows names in full, so check who can see the screen.",
+      "For the bed meeting, open Capacity, open the Bed meeting sheet and choose Open on TV in its footer. For one ward, choose More then Open on TV on the ward's home. Open the same link on the TV's browser. The TV view is read only and shows names in full, so check who can see the screen.",
     desks: ["coordinator", "ward", "bed_manager"],
     // Capacity's Bed meeting menu (it holds Open on TV) for the desks that open Capacity; a ward's own page has its own.
     go: ["capacity", "home"],
     computerOnly: true,
     showMe: [
       {
-        target: { sel: '[data-testid="capacity-bed-meeting"], [data-testid="ward-open-tv"]' },
+        target: {
+          sel: '[data-testid="capacity-bed-meeting"], [data-testid="ward-open-tv"], [data-testid="ward-hero-more"]',
+        },
         title: "Bed meeting sheet",
-        body: "On Capacity, the Bed meeting sheet opens the printable sheet, with Open on TV in its footer. On a ward's home, On TV opens the ward's own TV view.",
+        body: "On Capacity, the Bed meeting sheet opens the printable sheet, with Open on TV in its footer. On a ward's home, More holds Open on TV, the ward's own TV view.",
       },
       {
-        target: [tid("capacity-bed-meeting-more"), tid("ward-open-tv")],
+        target: [tid("capacity-bed-meeting-more"), tid("ward-open-tv"), tid("ward-hero-more")],
         title: "More bed meeting views",
         body: "The arrow beside Bed meeting sheet holds the meeting agenda, for some desks.",
       },
       {
-        target: [{ sel: '[data-testid="bed-meeting-sheet-dialog"] button', text: "Open on TV" }, tid("ward-open-tv")],
+        target: [
+          { sel: '[data-testid="bed-meeting-sheet-dialog"] button', text: "Open on TV" },
+          tid("ward-open-tv"),
+          tid("ward-hero-more"),
+        ],
         title: "Open on TV",
         body: "Opens the large-type view. Open the same link on the TV's browser; it is read only and shows names in full.",
       },

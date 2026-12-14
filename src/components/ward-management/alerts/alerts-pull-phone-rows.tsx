@@ -11,8 +11,12 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
-import { Badge, Button, StatusGlyph, buttonClass } from "@/components/wf";
+import { Badge, Button, Count, StatusGlyph, buttonClass } from "@/components/wf";
 import Link from "next/link";
+import { useId } from "react";
+
+import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
+import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 
 import { minutesText } from "./alerts-model";
 import { AlertPhoneRowLayout } from "./alerts-queue";
@@ -43,82 +47,95 @@ export function AlertPullPhoneRows({
 }) {
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
+  const headId = useId();
+  // Second visual review (13 Dec 2026): one "Accepted, bed not pulled" header carries the tag and the
+  // count once, as on the desk and on Home; the rows below leave the tag out.
   return (
-    <ul className={styles.phoneRows} data-testid={testId}>
-      {toPull.map((entry) => {
-        const { referral } = entry;
-        const who = patientOf(referral);
-        const name = nameFor(who.formalName, who.umrn);
-        const decidedAt = acceptedAt(entry);
-        const openLabel = `Pull the bed for ${name} at ${entry.unitName}`;
-        // Mechanism review Q1: no journey can start from this referral, so the action is the ward link.
-        const holdHref = entry.startsJourney ? undefined : `${unitHref(entry.unitId)}?tab=board`;
-        // FS-7: the place in words, as Home says it.
-        const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
-        return (
-          <AlertPhoneRowLayout
-            key={referral.id}
-            data={{
-              "data-referral-id": referral.id,
-              "data-pull-unit-id": entry.unitId,
-              "data-act": "true",
-              "data-selected": pulling?.referral.id === referral.id ? "true" : undefined,
-            }}
-            glyph={<StatusGlyph tone="danger" />}
-            open={
-              holdHref ? (
-                <Link href={holdHref} className={styles.rowOpen} aria-label={`${openLabel}: Accepted, bed not pulled`}>
-                  <span className={styles.rowOpenText}>{name}</span>
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.rowOpen}
-                  aria-current={pulling?.referral.id === referral.id ? "true" : undefined}
-                  aria-label={`${openLabel}: Accepted, bed not pulled`}
-                  onClick={() => setPulling(entry)}
-                >
-                  <span className={styles.rowOpenText}>{name}</span>
-                </button>
-              )
-            }
-            // Gate r10 F8: name first, as every other alert row; the alert is the tag on line two.
-            who={
-              <span className={styles.phoneRowTagLine}>
-                {who.umrn ? <span className={styles.umrn}>{who.umrn}</span> : null}
-                <Badge size="sm">Accepted, bed not pulled</Badge>
-              </span>
-            }
-            line={`${entry.unitName} accepted · ${from}`}
-            action={
-              holdHref ? (
-                <Link
-                  href={holdHref}
-                  className={`${buttonClass({ variant: "sec", size: "sm" })} ${styles.btn}`}
-                  title={`Open ${entry.unitName} bed board`}
-                  data-placement-action
-                  aria-label={`Open bed board for ${name} at ${entry.unitName}`}
-                >
-                  Open bed board
-                </Link>
-              ) : (
-                <Button
-                  size="sm"
-                  // P22: never past a limit, so never the filled button (as the desk's rows).
-                  variant="sec"
-                  className={styles.btn}
-                  data-placement-action
-                  aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
-                  onClick={() => setPulling(entry)}
-                >
-                  Pull the bed
-                </Button>
-              )
-            }
-            age={decidedAt === undefined ? "" : minutesText(Math.max(0, now - decidedAt))}
-          />
-        );
-      })}
-    </ul>
+    <div role="group" aria-labelledby={headId} data-testid={`${testId}-group`}>
+      <h3 className={homeStyles.pullHead} id={headId} data-phone="true">
+        <span className={homeStyles.pullHeadGlyph}>
+          <StatusGlyph tone={ACCEPTED_PULL_TONE} />
+        </span>
+        <Badge size="sm">Accepted, bed not pulled</Badge>
+        <Count n={toPull.length} />
+        <span className={homeStyles.pullHeadAside}>oldest first</span>
+      </h3>
+      <ul className={styles.phoneRows} data-testid={testId}>
+        {toPull.map((entry) => {
+          const { referral } = entry;
+          const who = patientOf(referral);
+          const name = nameFor(who.formalName, who.umrn);
+          const decidedAt = acceptedAt(entry);
+          const openLabel = `Pull the bed for ${name} at ${entry.unitName}`;
+          // Mechanism review Q1: no journey can start from this referral, so the action is the ward link.
+          const holdHref = entry.startsJourney ? undefined : `${unitHref(entry.unitId)}?tab=board`;
+          // FS-7: the place in words, as Home says it.
+          const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
+          return (
+            <AlertPhoneRowLayout
+              key={referral.id}
+              data={{
+                "data-referral-id": referral.id,
+                "data-pull-unit-id": entry.unitId,
+                "data-selected": pulling?.referral.id === referral.id ? "true" : undefined,
+              }}
+              // D-437 (MIND-10): a routine accepted row is neutral, as on Home.
+              glyph={<StatusGlyph tone={ACCEPTED_PULL_TONE} />}
+              open={
+                holdHref ? (
+                  <Link
+                    href={holdHref}
+                    className={styles.rowOpen}
+                    aria-label={`${openLabel}: Accepted, bed not pulled`}
+                  >
+                    <span className={styles.rowOpenText}>{name}</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.rowOpen}
+                    aria-current={pulling?.referral.id === referral.id ? "true" : undefined}
+                    aria-label={`${openLabel}: Accepted, bed not pulled`}
+                    onClick={() => setPulling(entry)}
+                  >
+                    <span className={styles.rowOpenText}>{name}</span>
+                  </button>
+                )
+              }
+              // Gate r10 F8: name first, as every other alert row; the tag is in the group header above.
+              who={who.umrn ? <span className={styles.umrn}>{who.umrn}</span> : undefined}
+              line={`${entry.unitName} accepted · ${from}`}
+              action={
+                holdHref ? (
+                  <Link
+                    href={holdHref}
+                    className={`${buttonClass({ variant: "sec", size: "sm" })} ${styles.btn}`}
+                    title={`Open ${entry.unitName} bed board`}
+                    data-placement-action
+                    aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
+                  >
+                    {/* Audit tidy (13 Dec 2026): one label for this step, "Pull the bed" as the rest of the app; the link still opens the bed board. */}
+                    Pull the bed
+                  </Link>
+                ) : (
+                  <Button
+                    size="sm"
+                    // P22: never past a limit, so never the filled button (as the desk's rows).
+                    variant="sec"
+                    className={styles.btn}
+                    data-placement-action
+                    aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
+                    onClick={() => setPulling(entry)}
+                  >
+                    Pull the bed
+                  </Button>
+                )
+              }
+              age={decidedAt === undefined ? "" : minutesText(Math.max(0, now - decidedAt))}
+            />
+          );
+        })}
+      </ul>
+    </div>
   );
 }

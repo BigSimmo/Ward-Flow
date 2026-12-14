@@ -16,6 +16,10 @@ import type { HowTo, ShowMeStep } from "./ward-help-howto";
 import { type Around, HERO, id, MORE_PAGES, named, starts } from "./ward-help-screen-tours-pages";
 
 const PHONE_FIGURES = starts("wf-phone-hero-figure-");
+/** V3-47: Out of area with nobody away shows its empty card in place of the figures and rows. */
+const AWAY_EMPTY = {
+  sel: '[data-testid="ward-out-of-area-empty-state"], [data-testid="ward-out-of-area-phone-needs-empty"]',
+};
 /** The folded checks card's title: the phone card, or the desk card in one column (D-276). */
 const FOLDED_CHECKS = {
   sel: '[data-testid="ward-phone-figures"] > summary, [data-testid="ward-desk-checks"]:not([open]) > summary',
@@ -333,7 +337,7 @@ const AROUND: readonly Around[] = [
         title: "Filter and switch view",
         body: "Age, Bed and Gender narrow the map; Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
       }),
-      step(id("capacity-map-find-bed"), {
+      step(id("capacity-hero-find-bed"), {
         device: "desk",
         title: "Find a bed",
         body: "Opens the bed finder to see which wards have a bed ready of the kind needed. A person always chooses.",
@@ -735,9 +739,10 @@ const AROUND: readonly Around[] = [
         title: "Away from home",
         body: "How many people are in a bed outside their home health service, split by days away. Checking counts discharge dates passed and missing return plans.",
       }),
-      step([starts("ward-out-of-area-highlight-"), starts("ward-out-of-area-figure-")], {
+      // V3-47: with nobody away the quick views are left out, so the page's own empty line stands in.
+      step([starts("ward-out-of-area-highlight-"), starts("ward-out-of-area-figure-"), AWAY_EMPTY], {
         title: "Quick views",
-        body: "Discharge date passed, no plan and the long trips home. Each narrows the list.",
+        body: "Discharge date passed, no plan and the long trips home. Each narrows the list. With nobody away, they are left out.",
       }),
       step([id("ward-out-of-area-tabs"), id("ward-out-of-area-phone-tabs")], {
         title: "Views",
@@ -866,9 +871,10 @@ const AROUND: readonly Around[] = [
         title: "Network at a glance",
         body: "Beds in use, open ED movements, discharges today and those expected to leave today.",
       }),
-      step(id("ward-statistics-pressure-act"), {
+      // D-438: the box shows only when a ward is at or over the line; otherwise the page's top stands in.
+      step([id("ward-statistics-pressure-act"), HERO], {
         title: "Wards at the line",
-        body: "How many wards are at or over the bed alert line. Show wards takes you to them.",
+        body: "How many wards are at or over the bed alert line. Show wards takes you to them. With none at the line, the box is left out.",
       }),
       step(id("ward-statistics-browse"), {
         device: "desk",
@@ -1042,10 +1048,10 @@ const AROUND: readonly Around[] = [
         title: "Show open alerts",
         body: "Act now, Waiting, Notices or Yours. All shows every one again.",
       }),
-      step(named("Group by", '[role="radiogroup"]'), {
+      step(named("More alert tools", "button"), {
         device: "desk",
         title: "Group by",
-        body: "Urgency lists act now first. Owner groups the alerts by who has them.",
+        body: "More holds Group by: Urgency lists act now first. Owner groups the alerts by who has them.",
       }),
       step(id("ward-alerts-open"), { title: "Open an alert", body: "Each alert opens the record it is about." }),
       // With no forecast line today the group is not drawn, so the open alerts list it joins stands in.
@@ -1109,10 +1115,10 @@ const AROUND: readonly Around[] = [
         title: "Find on this ward",
         body: "Find a bed or a person on this ward.",
       }),
-      step(id("ward-open-tv"), {
+      step([id("ward-open-tv"), id("ward-hero-more")], {
         device: "desk",
-        title: "The toolbar",
-        body: "Open on TV opens a read only screen for the ward's TV. More, beside it, holds Notices, Shift brief and Ward handover.",
+        title: "More ward actions",
+        body: "More, on the ward's top card, holds Open on TV (a read only screen for the ward's TV), Staff needed and Switch ward.",
       }),
       step(id("ward-open-bed-board"), {
         title: "Place or move",
@@ -1337,10 +1343,17 @@ export const MORE_JOBS: readonly HowTo[] = [
     acts: ["RECORD_REPATRIATION"],
     go: "out-of-area",
     showMe: [
-      step([{ sel: '[data-testid^="ward-out-of-area-row-"]' }, { sel: '[data-testid^="ward-out-of-area-figure-"]' }], {
-        title: "Choose the person",
-        body: "Everyone in a bed outside their home health service, with days away.",
-      }),
+      step(
+        [
+          { sel: '[data-testid^="ward-out-of-area-row-"]' },
+          { sel: '[data-testid^="ward-out-of-area-figure-"]' },
+          AWAY_EMPTY,
+        ],
+        {
+          title: "Choose the person",
+          body: "Everyone in a bed outside their home health service, with days away. With nobody away, the page says so.",
+        },
+      ),
       step([{ sel: '[data-testid="ward-out-of-area-subject"]' }], {
         title: "Their return plan",
         body: "Three steps: receiving bed, transport, dispatch. Each says how many answers it still needs.",

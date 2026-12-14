@@ -325,7 +325,10 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
 
   // Every figure below comes from the derivation. Over-the-line words count places, never Alerts (#793).
   const servicesByOccupancy = bedAlerts.services.toSorted((a, b) => b.occupancyPercent - a.occupancyPercent);
-  const hottest: ServiceBedAlert | null = servicesByOccupancy[0] ?? null;
+  // ROLES-6 (13 Dec 2026 audit): the transport officer and the access admin cannot act on beds, so
+  // their rail has no Beds nearly full card (the executive keeps it).
+  const bedCardDesk = deskAccess.role !== "officer" && deskAccess.role !== "admin";
+  const hottest: ServiceBedAlert | null = bedCardDesk ? (servicesByOccupancy[0] ?? null) : null;
   // R-HOME-2: the rail names the shift and the handover time, with the time left; the one clock is the bar's Board time pill.
   const handoverText = shiftProgress.handoverDue
     ? null
@@ -795,7 +798,6 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
               className={styles.compactAlertPip}
               data-alert={overLine.over > 0 ? "true" : undefined}
               data-testid="ward-rail-compact-alert-pip"
-              aria-label={`Beds nearly full: ${overLine.label}. ${capacityRowsLabel}. ${readyLabel}, ${cardScopeNote(capacityRows, deskAccess, service)}.`}
               aria-expanded={alertsOpen}
               aria-haspopup="dialog"
               onClick={(event) => {
@@ -805,8 +807,10 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
                 if (nextOpen) announceToWardShell(`Beds nearly full: ${overLine.label}.`);
               }}
             >
+              {/* The name is screen-reader text, not an aria-label, so it never disagrees with the visible figure. */}
+              <SrOnly>{`Beds nearly full: ${overLine.label}. ${capacityRowsLabel}. ${readyLabel}, ${cardScopeNote(capacityRows, deskAccess, service)}.`}</SrOnly>
               {overLine.over > 0 ? <Dot tone="warning" /> : null}
-              <span className={styles.compactAlertVal}>
+              <span className={styles.compactAlertVal} aria-hidden="true">
                 {/* WF-44: short place + percent so a closed rail never shows a bare "74%". */}
                 {firstRow?.percent == null
                   ? "—"
@@ -825,7 +829,6 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
             data-open={alertsOpen ? "true" : undefined}
             data-alert={overLine.over > 0 ? "true" : undefined}
             data-testid="ward-rail-capacity-alerts-trigger"
-            aria-label={`Beds nearly full: ${overLine.label}. ${capacityRowsLabel}. ${readyLabel}, ${cardScopeNote(capacityRows, deskAccess, service)}.`}
             aria-expanded={alertsOpen}
             aria-haspopup="dialog"
             onClick={(event) => {
@@ -833,6 +836,8 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
               setOpenOverlay((prev) => (prev === "alerts" ? null : "alerts"));
             }}
           >
+            {/* The name is screen-reader text, not an aria-label, so it never disagrees with the visible card. */}
+            <SrOnly>{`Beds nearly full: ${overLine.label}. ${capacityRowsLabel}. ${readyLabel}, ${cardScopeNote(capacityRows, deskAccess, service)}.`}</SrOnly>
             <span className={styles.capacityHead} aria-hidden="true">
               <span className={styles.alertsEyebrow}>Beds nearly full</span>
               <span className={styles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>

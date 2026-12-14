@@ -1,0 +1,54 @@
+/* Audit V5-7 (13 Dec 2026): the ward's facts as aligned label and value rows on the checks card. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wf-s-3);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--wf-s-2) var(--wf-s-4);
+  margin: 0;
+  font-size: var(--wf-fs-13);
+  line-height: var(--wf-lh-13, 1.4);
+}
+
+/* Each row joins the grid's two columns, so every label and every value lines up. */
+.row {
+  display: contents;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+  color: var(--wf-ink-3);
+  white-space: nowrap;
+}
+
+.value {
+  min-width: 0;
+  margin: 0;
+  color: var(--wf-ink-1);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+}
+
+/* A narrow card stacks each label over its value. */
+@container (max-width: 360px) {
+  .rows {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .value {
+    margin-bottom: var(--wf-s-2);
+  }
+}

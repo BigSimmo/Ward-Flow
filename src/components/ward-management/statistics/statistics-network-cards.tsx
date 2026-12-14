@@ -286,12 +286,18 @@ export function ServiceOccupancyCard({
                 />
                 <Facts
                   items={[
-                    {
-                      value: entry.over,
-                      label: `${wardsWord(entry.over)} at ${BED_ALERT_THRESHOLD_PERCENT}%+`,
-                      tone: hot ? "warning" : undefined,
-                      warn: hot,
-                    },
+                    // Second visual review (13 Dec 2026): shown only when a ward is at or over the line,
+                    // so the five cards never repeat "0 wards at 95%+".
+                    ...(entry.over > 0
+                      ? [
+                          {
+                            value: entry.over,
+                            label: `${wardsWord(entry.over)} at ${BED_ALERT_THRESHOLD_PERCENT}%+`,
+                            tone: hot ? ("warning" as const) : undefined,
+                            warn: hot,
+                          },
+                        ]
+                      : []),
                     { value: entry.ready, label: BED_STATE_LABELS.ready.toLowerCase() },
                     { value: entry.pulled, label: BED_STATE_LABELS.pulled.toLowerCase() },
                     { value: entry.closed, label: BED_STATE_LABELS.closed.toLowerCase() },

@@ -71,6 +71,7 @@ import styles from "./add-patient.module.css";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
+import { triageHrefFor } from "@/components/ward-management/triage-href";
 import {
   SHARED_REFRESH_MS,
   SLOW_SAVE_NOTE_MS,
@@ -211,7 +212,19 @@ function longTextWarning(value: string, what: "name" | "suburb") {
 
 const RECENT_RECORDS_SHOWN = 7;
 
-export function AddPatientForm() {
+/** What the add buttons go on to: the record, a referral, or (from Start a triage) a triage. */
+type AddIntent = "profile" | "refer" | "triage";
+
+const NEXT_STEP_WORDS = {
+  refer: { label: "Add and start referral", pending: "Starting referral..." },
+  triage: { label: "Add and start triage", pending: "Starting triage..." },
+} as const;
+
+/**
+ * 13 Dec 2026 audit: opened from Start a triage (`?then=triage`), the filled button adds
+ * the person and opens their triage, in place of starting a referral.
+ */
+export function AddPatientForm({ startTriage = false }: { startTriage?: boolean } = {}) {
   const { patients, worldGeneration, dayZero } = useWardFlowSelect("patients", "worldGeneration", "dayZero");
   const now = useWardFlowClock();
   // TC2-10: a birth date is checked against the demo's own day, not the computer's date.
@@ -321,7 +334,7 @@ export function AddPatientForm() {
     /** The form as submitted; edits made while waiting are kept when the save finishes. */
     form: ReturnType<typeof formSnapshot>;
     generation: number;
-    intent: "profile" | "refer";
+    intent: AddIntent;
     /** The desk's own ED, so a referral started here comes from that ED. */
     edSiteCode: string;
   } | null>(null);
@@ -347,8 +360,9 @@ export function AddPatientForm() {
     );
     setIsSubmitting(false);
   }, [worldGeneration]);
-  const submitIntentRef = useRef<"profile" | "refer">("profile");
-  const [submitIntent, setSubmitIntent] = useState<"profile" | "refer">("profile");
+  const submitIntentRef = useRef<AddIntent>("profile");
+  const [submitIntent, setSubmitIntent] = useState<AddIntent>("profile");
+  const nextIntent: Exclude<AddIntent, "profile"> = startTriage ? "triage" : "refer";
 
   const identityChanged =
     draft.umrn.trim().length > 0 ||
@@ -495,7 +509,7 @@ export function AddPatientForm() {
             tone: "success",
             title: `${added.familyName}, ${added.givenName} added, ${added.umrn}`,
             // P143 (Josh, 8:57 PM): refer path only; in-app move, as a reload drops a demo-mode record.
-            ...(prior.intent === "refer"
+            ...(prior.intent !== "profile"
               ? { nextStep: { label: "Patient page", onNextStep: () => router.push(patientHref(added.id)) } }
               : {
                   // a new record is on no board until something brings them in; say so and
@@ -511,6 +525,11 @@ export function AddPatientForm() {
                 }),
           },
     );
+    if (prior.intent === "triage") {
+      submitIntentRef.current = "profile";
+      router.push(triageHrefFor(added.id));
+      return;
+    }
     if (prior.intent === "refer") {
       submitIntentRef.current = "profile";
       const params = new URLSearchParams();
@@ -1171,7 +1190,9 @@ export function AddPatientForm() {
                   variant="pri"
                   icon={FilePlusCorner}
                   className={answered && !isSubmitting ? undefined : styles.submitOff}
-                  data-testid="ward-add-patient-register-and-refer"
+                  data-testid={
+                    startTriage ? "ward-add-patient-register-and-triage" : "ward-add-patient-register-and-refer"
+                  }
                   disabledReason={registrationUnavailable}
                   aria-disabled={answered && !isSubmitting ? undefined : "true"}
                   aria-describedby={answered ? undefined : UNAVAILABLE_REASON_ID}
@@ -1180,11 +1201,13 @@ export function AddPatientForm() {
                       ignoreUnavailableActivation(event);
                       return;
                     }
-                    submitIntentRef.current = "refer";
-                    setSubmitIntent("refer");
+                    submitIntentRef.current = nextIntent;
+                    setSubmitIntent(nextIntent);
                   }}
                 >
-                  {isSubmitting && submitIntent === "refer" ? "Starting referral..." : "Add and start referral"}
+                  {isSubmitting && submitIntent === nextIntent
+                    ? NEXT_STEP_WORDS[nextIntent].pending
+                    : NEXT_STEP_WORDS[nextIntent].label}
                 </Button>
                 <Button
                   type="submit"

@@ -7,7 +7,7 @@ Patients in a bed outside their home health service, with days away and any retu
 ## What is on the screen
 
 1. Away from home. How many people are in a bed outside their home health service, split by days away. Checking counts discharge dates passed and missing return plans.
-2. Quick views. Discharge date passed, no plan and the long trips home. Each narrows the list.
+2. Quick views. Discharge date passed, no plan and the long trips home. Each narrows the list. With nobody away, they are left out.
 3. Views. Away now and History, on a computer and on a phone.
 4. The list. Each person's home region, placement and discharge date. When nobody is listed, one line says why.
 5. Return plan. Choose a person and their return plan opens in a side panel: receiving bed, transport and dispatch. With nobody away, this says why.

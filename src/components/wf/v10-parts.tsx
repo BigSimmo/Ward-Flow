@@ -145,6 +145,8 @@ export type OccupancyRingProps = {
   percent: number | null;
   /** The alert line on the same scale (85 or 90, whichever the page uses). */
   alertAt: number;
+  /** Where the dashed marker is drawn, when it differs from `alertAt` (D-438: an 85% tick, amber from 95%). */
+  markerAt?: number;
   /** Whose beds ("Statewide", "East Metro"). */
   scope: string;
   /** Override the glyph and word under the figure. Words stay neutral. */
@@ -163,11 +165,11 @@ function ringStatus(percent: number, alertAt: number): { tone: WfTone; word: str
  * The one occupancy gauge on a page, and only in its hero (v10 section 10, "A ring appears only in
  * a hero"). A neutral half ring with the dashed alert line; the glyph and word carry the tone.
  */
-export function OccupancyRing({ percent, alertAt, scope, status, className }: OccupancyRingProps) {
+export function OccupancyRing({ percent, alertAt, markerAt, scope, status, className }: OccupancyRingProps) {
   const known = percent !== null && Number.isFinite(percent);
   const value = known ? Math.min(100, Math.max(0, percent)) : 0;
   const shown = known ? (status ?? ringStatus(value, alertAt)) : { tone: "neutral" as WfTone, word: "Not recorded" };
-  const theta = Math.PI - Math.PI * (Math.min(100, Math.max(0, alertAt)) / 100);
+  const theta = Math.PI - Math.PI * (Math.min(100, Math.max(0, markerAt ?? alertAt)) / 100);
   const point = (r: number) => [74 + r * Math.cos(theta), 76 - r * Math.sin(theta)].map((n) => n.toFixed(1));
   const [ax, ay] = point(54);
   const [bx, by] = point(74);
@@ -223,6 +225,8 @@ export type WardCapacityRowProps = {
   percent: number | null;
   /** The movable alert line, same scale. Drawn as one dashed line through the bar. */
   alertAt: number;
+  /** Where the dashed line is drawn, when it differs from `alertAt` (D-438: an 85% tick, amber from 95%). */
+  markerAt?: number;
   /** Glyph after the figure. Defaults to the amber circle at or over the alert line. */
   tone?: WfTone;
   /** A free or fit place: the one allowed tint. A dimmed row drops it, so only matches stand out. */
@@ -247,6 +251,7 @@ export function WardCapacityRow({
   segments,
   percent,
   alertAt,
+  markerAt,
   tone,
   fit = false,
   dim = false,
@@ -269,7 +274,7 @@ export function WardCapacityRow({
       </span>{" "}
       <span
         className={styles.capBar}
-        style={{ "--wf-cap-alert": `${Math.min(100, Math.max(0, alertAt))}%` } as CSSProperties}
+        style={{ "--wf-cap-alert": `${Math.min(100, Math.max(0, markerAt ?? alertAt))}%` } as CSSProperties}
       >
         <StackBar segments={segments} label="Beds" thin />
       </span>{" "}

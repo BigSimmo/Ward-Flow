@@ -2085,27 +2085,34 @@ button.check[aria-pressed="true"] {
   white-space: normal;
 }
 
-/* Gate r10 (1b upgrade 3): on desktop the time sits left of the row's one button, on one line, so
-   each row is back to about 54px and more Act now rows fit above the fold. */
-@media (min-width: 46.5rem) {
-  .queueRow .queueEnd {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--wf-s-3);
-  }
+/* V1-24 (13 Dec 2026 audit): the kit row end (`RowEnd`) on one line, time then Seen then the one
+   button in fixed columns. Alerts' longest button ("Release pulled bed") sets a 9rem action column. */
+.queueRow .queueEnd {
+  --wf-list-action: 9rem;
+  /* The status column fits the whole "Seen" tick (it read "Se…" at 72px), so it never truncates. */
+  --wf-list-status: 5.75rem;
 }
 
-/* Psychology audit P22 (D-373): an act-now row not yet past its limit takes the plain surface; the tint
-   is only for rows past their limit, so those stand out. Selected and hover keep their own looks. */
-.queueRow[data-act]:not([data-past-limit], [data-selected], :hover),
-.phoneRow[data-act="true"]:not([data-past-limit], [data-selected], :hover) {
+/* Psychology audit P22 (D-373): a row past its limit still stands out, now more quietly (second visual
+   review, 13 Dec 2026: the rose band read as accidental). Every act-now row takes the plain surface;
+   a row past its limit keeps its filled button and its time turns the danger ink. Selected and hover
+   keep their own looks. */
+.queueRow[data-act]:not([data-selected], :hover),
+.phoneRow[data-act="true"]:not([data-selected], :hover) {
   background: var(--wf-surface);
+}
+
+.queueRow[data-past-limit] .queueEnd > span:first-child > span,
+.phoneRow[data-past-limit] .phoneRowAge {
+  color: var(--wf-danger-ink);
 }
 
 /* P39: the quiet "seen" tick on a desktop alert row, left of the row's action. Ink 2 until the
    pointer or focus is on it, then the accent, so the row stays clean at rest. */
 .seenTick {
-  margin-right: var(--wf-s-1);
+  flex: none;
+  min-width: max-content;
+  white-space: nowrap;
   color: var(--wf-ink-2);
 }
 

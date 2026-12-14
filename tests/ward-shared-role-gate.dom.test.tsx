@@ -46,7 +46,9 @@ describe("shared workspace role gate (role access plan, later pass)", () => {
     expect(roles).not.toContain("coordinator");
     expect(roles).not.toContain("admin");
     // The form says why, so a person who needs one is not left guessing (#812).
-    expect(screen.getByText(/Bed coordinator and Access admin roles are given by an access admin/)).toBeInTheDocument();
+    expect(screen.getByText(/Bed coordinator and Access admin are given, not asked for/)).toBeInTheDocument();
+    // Third visual review (13 Dec 2026): "Ask for access" names only the button, never a heading too.
+    expect(screen.queryByRole("heading", { name: "Ask for access" })).toBeNull();
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ward" } });
     fireEvent.change(screen.getByLabelText("Place"), {
       target: { value: JSON.stringify({ kind: "ward", unitIds: [unit.id] }) },

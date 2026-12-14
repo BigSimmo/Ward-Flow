@@ -122,13 +122,14 @@ describe("list order lines", () => {
 
   it("Alerts says the desktop Now order for each arrangement (Urgency, Owner)", () => {
     inProvider(<AlertsScreen />);
-    const arrange = screen.getByRole("radiogroup", { name: "Group by" });
     expect(screen.getByTestId("ward-alerts-order-note")).toHaveTextContent(
       "Act now first, then waiting. Oldest first in each.",
     );
     // The Lanes arrangement went (Urgency and Owner remain).
-    expect(within(arrange).queryByRole("radio", { name: /Lanes/u })).toBeNull();
-    fireEvent.click(within(arrange).getByRole("radio", { name: /Owner/u }));
+    // V1-23: Group by sits in the More menu.
+    fireEvent.click(screen.getByRole("button", { name: "More alert tools" }));
+    expect(screen.queryByRole("menuitemradio", { name: /Lanes/u })).toBeNull();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Owner/u }));
     expect(screen.getByTestId("ward-alerts-order-note")).toHaveTextContent(
       "You first, then A to Z by owner. Oldest first in each, snoozed last.",
     );

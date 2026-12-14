@@ -90,6 +90,8 @@ type CommunityModel = {
   scopeLabel?: string;
 };
 type CommunitySlots = { phone: ReactNode; followUp: ReactNode; dueOut: ReactNode };
+/** V4-22: under this many teams with a value, the comparison drops its sort, search and mean. */
+const FEW_TEAMS = 4;
 const small = (count: StatisticsCount) => statisticsCountText(count);
 const figureText = (figure: CountFigure) =>
   figure.kind === "measured" ? String(small(figure.value)) : operationalFigureText(figure);
@@ -812,15 +814,7 @@ function CommunityView({ model, slots }: { model: CommunityModel; slots: Communi
                       {small(unseenCount)} of {small(admissionCount)} admissions without a community team
                     </span>
                   ) : null}
-                  {executive ? null : (
-                    <Link
-                      href={communityTeamHref(team)}
-                      className={styles.footLink}
-                      data-testid="ward-statistics-community-coverage-link"
-                    >
-                      Open {team.name}
-                    </Link>
-                  )}
+                  {/* V4-22: "Open {team}" went to the same caseload as Open caseload beside it; one stays. */}
                 </CardFoot>
               </StatCard>
             </FlushStack>
@@ -1078,8 +1072,16 @@ function TeamComparison({
   const sortValue = (row: { figures: CountFigures }) =>
     row.figures[measure].kind === "measured" ? exactStatisticsCount(valueOf(row)) : null;
   const cellText = (figure: CountFigure) => (figure.kind === "measured" ? small(figure.value) : figureText(figure));
+  // V4-22: with fewer than four teams on the measure, the Graph hides its sort, search and mean, so it
+  // also ignores a sort picked earlier (a hidden control must not keep reordering the bars). A
+  // reader still sees a different order for two or three teams, which is why the sort is held back.
+  const few =
+    view === "chart" &&
+    !needle &&
+    !showAll &&
+    matching.filter((row) => row.figures[measure].kind === "measured" && positive(valueOf(row))).length < FEW_TEAMS;
   const ordered = [...matching].sort((a, b) =>
-    sort === "name"
+    sort === "name" && !few
       ? a.team.name.localeCompare(b.team.name)
       : (() => {
           const x = sortValue(a),
@@ -1106,6 +1108,7 @@ function TeamComparison({
       ? undefined
       : measured.reduce((sum, row) => sum + (exactStatisticsCount(valueOf(row)) ?? 0), 0) / measured.length;
   const chart = MEASURES.find((entry) => entry.id === measure)!;
+  // V4-22: `few` (above) keeps sort, search and the mean out until Show all or a search widens the list.
 
   function exportCsv() {
     const lines = [
@@ -1155,25 +1158,29 @@ function TeamComparison({
           onChange={setMeasure}
           items={MEASURES.map((entry) => ({ id: entry.id, label: entry.label }))}
         />
-        <Segmented
-          label="Sort teams"
-          value={sort}
-          onChange={setSort}
-          items={[
-            { id: "highest", label: "Highest" },
-            { id: "name", label: "A to Z" },
-          ]}
-        />
-        <TextInput
-          type="search"
-          icon={Search}
-          boxClassName={styles.search}
-          aria-label="Search Team comparison"
-          placeholder="Find a team"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onClear={() => setQuery("")}
-        />
+        {few ? null : (
+          <>
+            <Segmented
+              label="Sort teams"
+              value={sort}
+              onChange={setSort}
+              items={[
+                { id: "highest", label: "Highest" },
+                { id: "name", label: "A to Z" },
+              ]}
+            />
+            <TextInput
+              type="search"
+              icon={Search}
+              boxClassName={styles.search}
+              aria-label="Search Team comparison"
+              placeholder="Find a team"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onClear={() => setQuery("")}
+            />
+          </>
+        )}
       </div>
       {view === "chart" ? (
         <CardBody
@@ -1190,7 +1197,7 @@ function TeamComparison({
               label={chart.chart}
               axis
               max={countAxisMax(shown.map((row) => sortValue(row) ?? 0))}
-              mean={mean}
+              mean={few ? undefined : mean}
               meanLabel="Mean per team"
               labelWidth="12rem"
               rows={shown.map((row) => ({

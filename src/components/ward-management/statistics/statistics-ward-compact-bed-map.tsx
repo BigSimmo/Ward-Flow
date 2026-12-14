@@ -82,6 +82,10 @@ export function CompactBedMap({ map, wardName }: { map: BedMap; wardName: string
             title={titleOf(entry)}
             data-bed-kind={entry.kind}
             data-admission-id={entry.admissionId ?? undefined}
+            // V4-23: a bed someone is in is shaded by the roster's stay band, so the map shows a pattern.
+            data-stay-band={
+              entry.kind === "occupied" && entry.stayDays !== null ? bandIndexOf(entry.stayDays) : undefined
+            }
           >
             <SrOnly>{titleOf(entry)}</SrOnly>
             {entry.stayDays !== null ? (
@@ -118,6 +122,7 @@ export function CompactBedMap({ map, wardName }: { map: BedMap; wardName: string
             </li>
           )}
         </ul>
+        {countsOnly ? null : <StayKey strong />}
         <p className={base.note}>
           Grouped by state. Bed numbers are not recorded.
           {map.unplacedRecords > 0
@@ -129,10 +134,11 @@ export function CompactBedMap({ map, wardName }: { map: BedMap; wardName: string
   );
 }
 
-/** The four stay shades, lightest to darkest, with the roster's own band words, for the phone strip. */
-export function StayKey() {
+/** The four stay shades, lightest to darkest, with the roster's own band words (phone strip and laptop map). */
+export function StayKey({ strong = false }: { strong?: boolean }) {
+  // `strong`: the laptop tiles' deeper shades (V4-23), so the key matches the tiles it sits under.
   return (
-    <ul className={styles.stayKey} aria-hidden="true">
+    <ul className={styles.stayKey} aria-hidden="true" data-strong={strong || undefined}>
       <li className={styles.stayKeyLabel}>Stay</li>
       {STAY_BANDS.map((band, index) => (
         <li key={band.id} className={styles.stayKeyItem}>

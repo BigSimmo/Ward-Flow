@@ -19,7 +19,7 @@ import {
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 import { EarlyMenu } from "@/components/ward-management/menu-early";
-import { BED_ALERT_THRESHOLD_PERCENT } from "../shell/ward-service-bed-alerts";
+import { BED_ALERT_THRESHOLD_PERCENT, BED_MARKER_TICK_PERCENT } from "../shell/ward-service-bed-alerts";
 import { bedsPendingPreparation } from "../ward-bed-availability";
 import { BED_STATE_LABELS, bedStates, readyBedsNow, type ReservationReferral } from "../ward-bed-states";
 import type { Admission } from "../ward-admissions";
@@ -428,8 +428,8 @@ function CapacityChartView({
         {scale === "share" ? (
           <span className={styles.alertLine}>
             <span className={styles.alertKey} aria-hidden="true" />
-            <span>Alert line</span>
-            <output className={styles.alertValue}>{alertLine}%</output>
+            <span>Marker</span>
+            <output className={styles.alertValue}>{BED_MARKER_TICK_PERCENT}%</output>
           </span>
         ) : null}
       </div>
@@ -511,7 +511,9 @@ function CapacityChartView({
                       {ticks.map((tick) => (
                         <i className={styles.guide} key={tick} style={{ left: `${(tick / maximum) * 100}%` }} />
                       ))}
-                      {scale === "share" ? <i className={styles.alertMark} style={{ left: `${alertLine}%` }} /> : null}
+                      {scale === "share" ? (
+                        <i className={styles.alertMark} style={{ left: `${BED_MARKER_TICK_PERCENT}%` }} />
+                      ) : null}
                       <span className={styles.bar} style={{ width: `${(row.beds / denominator) * 100}%` }}>
                         {/* C3 mock-up (5 Nov 2026): in use first from the left (occupied, then pulled), so the 85% alert
                             line marks where in-use beds cross it; closed and ready sit at the right end. */}
@@ -571,7 +573,9 @@ function CapacityChartView({
                 ) : null}
               </>
             )}
-            {scale === "share" ? (
+            {/* Third visual review (13 Dec 2026): no "at or over the alert line 0" chip; it shows while a row
+                is over the line, or while it is pressed so it can be turned off. */}
+            {scale === "share" && (overLine > 0 || overOnly) ? (
               <FilterChip
                 className={styles.footOver}
                 pressed={overOnly}
