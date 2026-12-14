@@ -141,7 +141,7 @@ function deskPlaceLabel(access: WardAccess, units: readonly Unit[]): string | un
     case "team":
       return `${scope.teamName} team`;
     case "ward":
-      // A ward the workspace does not hold is the account's gap, never a raw id (D-444).
+      // A ward the workspace does not hold is the account's gap, never a raw id (D-445).
       return scope.unitIds.some((id) => !units.some((unit) => unit.id === id))
         ? "No ward set"
         : accessPlaceLabel(access, units);

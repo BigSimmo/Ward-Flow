@@ -705,7 +705,7 @@ export function CoordinatorScreen() {
   const firstPull = toPull[0];
   const firstPullBoard = firstPull && acceptedPullWardBoardHref(firstPull);
   // Open the same action as the first row in Act now, including its alternate ward-board route.
-  // D-444 (Josh, 14 Dec 2026): Act now items come before a bed pull, as the pager and Alerts' Next order them.
+  // D-445 (Josh, 14 Dec 2026): Act now items come before a bed pull, as the pager and Alerts' Next order them.
   const firstAct = actEntries[0];
   const openFirstActNow = () => {
     if (firstAct) {

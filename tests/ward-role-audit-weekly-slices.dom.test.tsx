@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 
 /**
- * Role audit 14 Dec 2026 (D-444): the weekly report replays example journeys through the reducer,
+ * Role audit 14 Dec 2026 (D-445): the weekly report replays example journeys through the reducer,
  * whose slices load lazily in the browser. It crashed with "reducer slices are not loaded yet" for
  * the East Metro coordinator and the RPH bed manager. Each test starts from a fresh registry with
  * no slices, as a phone has just after the page starts.

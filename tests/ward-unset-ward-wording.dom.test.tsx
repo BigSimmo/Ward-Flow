@@ -14,7 +14,7 @@ vi.mock("@/components/ward-management/shell/ward-access-store", () => ({
   useEffectiveWardAccess: () => access,
 }));
 
-describe("a nurse-in-charge whose ward is not in the workspace (D-444)", () => {
+describe("a nurse-in-charge whose ward is not in the workspace (D-445)", () => {
   it("shows the not-set-up page with the approved body and no raw id", async () => {
     const { WardUnresolvedBody } = await import("@/components/ward-management/shell/ward-unresolved-body");
     const { container } = render(<WardUnresolvedBody unitId={MISSING_ID} />);

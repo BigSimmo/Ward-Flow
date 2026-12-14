@@ -232,7 +232,7 @@ export function executiveCapacity(report: ExecutiveReportingFoundation) {
     services,
     hottest,
     rows,
-    // Role audit 14 Dec 2026 (D-444): the pill counts the wards at or over the line, as the Statistics
+    // Role audit 14 Dec 2026 (D-445): the pill counts the wards at or over the line, as the Statistics
     // hero does; a report with no ward rows keeps the service count (F-27).
     overLine: overLineLabel(rows, wardsOver),
     metroFoot,

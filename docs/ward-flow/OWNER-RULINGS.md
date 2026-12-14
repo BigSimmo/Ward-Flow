@@ -563,7 +563,7 @@ safe global key across 30 files.
 | `D-441` | `decisions.md`:4075 | D-441. Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up (14 December 2026) |
 | `D-442` | `decisions.md`:4087 | D-442. Design skills for BedChart (13 December 2026) |
 | `D-443` | `decisions.md`:4094 | D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026) |
-| `D-444` | `decisions.md`:4109 | D-444. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026) |
+| `D-445` | `decisions.md`:4109 | D-445. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1266,7 +1266,7 @@ safe global key across 30 files.
 - `D-441` — line 4075, heading: "D-441. Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up (14 December 2026)"
 - `D-442` — line 4087, heading: "D-442. Design skills for BedChart (13 December 2026)"
 - `D-443` — line 4094, heading: "D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026)"
-- `D-444` — line 4109, heading: "D-444. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)"
+- `D-445` — line 4109, heading: "D-445. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 

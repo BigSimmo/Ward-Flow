@@ -57,7 +57,7 @@ export function RailAccountMenu({
   };
   const appearance = appearanceChoice(useWardDocumentPreferences());
   const roleLine = place ? `${persona.role} · ${place}` : persona.role;
-  // Role audit 14 Dec 2026 (D-444): a role that is also the name is said once, not under itself.
+  // Role audit 14 Dec 2026 (D-445): a role that is also the name is said once, not under itself.
   const menuRoleLine = persona.role === persona.name && !place ? null : roleLine;
   // U56 (30 Nov 2026): the rail card of a desk with no drawn persona shows its role as its name alone;
   // "Demo desk" stays in the opened account menu, so the demo is still said once.

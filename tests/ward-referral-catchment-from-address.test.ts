@@ -12,7 +12,7 @@ import {
  * counts; everything else stays for the referrer to confirm. Synthetic suburbs and teams.
  */
 describe("catchment from the address on the record (D-436 item 8)", () => {
-  // D-444 (Josh, 14 Dec 2026): a region that comes only from the unverified prototype clinic mapping
+  // D-445 (Josh, 14 Dec 2026): a region that comes only from the unverified prototype clinic mapping
   // is suggested, never confirmed by itself. The reviewed S2015 list gives no region fact, so Midland
   // still gets a suggestion but is not auto-confirmed.
   it("does not auto-confirm a region that comes only from the unverified clinic mapping", () => {

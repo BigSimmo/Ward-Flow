@@ -19,7 +19,7 @@ import { WardFlowProvider } from "@/components/ward-management/ward-flow-provide
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
-// Role audit 14 Dec 2026 (D-444): a screen's title names the signed-in desk's own scope.
+// Role audit 14 Dec 2026 (D-445): a screen's title names the signed-in desk's own scope.
 function renderAs(access: WardAccess, screenNode: ReactNode) {
   act(() => {
     setWardFeatureFlagOnDevice("role-access", true);

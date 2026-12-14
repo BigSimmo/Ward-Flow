@@ -7,7 +7,7 @@ import {
   personaRoleLine,
 } from "@/components/ward-management/shell/ward-desk-personas";
 
-// Role audit 14 Dec 2026 (D-444): a role is never shown in place of a name, and never twice.
+// Role audit 14 Dec 2026 (D-445): a role is never shown in place of a name, and never twice.
 describe("desk persona names and roles", () => {
   it("shows the role once when it is the name", () => {
     expect(personaRoleLine({ name: "Bed coordinator", role: "Bed coordinator" })).toBeNull();

@@ -2152,7 +2152,7 @@
     white-space: normal;
   }
 
-  /* Role audit 14 Dec 2026 (D-444): a long moment ("10:13 pm, 48 days ago") was cut off at the
+  /* Role audit 14 Dec 2026 (D-445): a long moment ("10:13 pm, 48 days ago") was cut off at the
      cell edge. It may now wrap at its spaces. */
   .jobsTable .etaCell b {
     min-width: 0;

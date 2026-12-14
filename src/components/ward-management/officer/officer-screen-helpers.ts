@@ -275,7 +275,7 @@ export function deliveredSinceStartOfDay(movements: readonly Movement[], now: In
  * Keep only the axis labels that fit: the first, the last and the one nearest now are kept (when
  * they clear each other), then any other label at least `minGap` minutes from every kept one. The
  * labels read like "10:13 pm, 48 days ago", so a full dozen overlapped into unreadable text
- * (role audit 14 Dec 2026, D-444).
+ * (role audit 14 Dec 2026, D-445).
  */
 export function thinAxisTicks(ticks: readonly Instant[], now: Instant, minGap: number): Instant[] {
   if (ticks.length <= 2) return [...ticks];

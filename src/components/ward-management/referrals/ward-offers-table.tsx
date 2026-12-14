@@ -284,7 +284,7 @@ export function WardOffersTable({
   // first under "To answer", and the ones the ward already put on its wait list follow under a
   // quieter "On your wait list", so the tab, the rail and the rows all count the same 1.
   const toAnswerRows = ownWardId ? offers.filter((movement) => awaitingAnswerIds.has(movement.id)) : [];
-  // D-444 (Josh, 14 Dec 2026): "On your wait list" holds only offers actually referred to one of this
+  // D-445 (Josh, 14 Dec 2026): "On your wait list" holds only offers actually referred to one of this
   // desk's wards, not every offer that is not awaiting this ward's answer.
   const waitListRows = ownWardId
     ? offers.filter(

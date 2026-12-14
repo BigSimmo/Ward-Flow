@@ -5,7 +5,7 @@ import { occupancyPercent } from "./statistics/statistics-occupancy";
 import { wardBedsInUse } from "./ward-occupancy";
 
 /**
- * Role audit 14 Dec 2026 (D-444): the one count of wards at or over the bed alert line. The
+ * Role audit 14 Dec 2026 (D-445): the one count of wards at or over the bed alert line. The
  * Statistics hero ("1 ward at or over 95%") and the sidebar pill ("None at or over 95% full") each
  * counted their own way (wards against places) and disagreed on the same data. Both now read this.
  * A ward with no beds is never over the line.

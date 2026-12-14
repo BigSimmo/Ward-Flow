@@ -18,7 +18,7 @@ describe("WF-09 arrivals axis", () => {
     expect(axis.ticks.length).toBeLessThanOrEqual(13);
     expect(axis.left(now - 100 * 1440)).toBe("0%");
   });
-  // Role audit 14 Dec 2026 (D-444): labels that would collide are dropped; first, last and now stay.
+  // Role audit 14 Dec 2026 (D-445): labels that would collide are dropped; first, last and now stay.
   it("thins labels that would collide and keeps the first, last and the one nearest now", () => {
     const ticks = Array.from({ length: 13 }, (_, i) => i * 60);
     const kept = thinAxisTicks(ticks, 355, 180);

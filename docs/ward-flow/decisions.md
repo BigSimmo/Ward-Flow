@@ -415,7 +415,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-441](#d-441-audit-layout-mock-ups-approved-arrival-confirm-dropped-cadeta-edit-and-umrn-later-to-mock-up-14-december-2026)                                                  | Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up               | Active                                           |
 | [D-442](#d-442-design-skills-for-bedchart-13-december-2026)                                                                                                                    | Design skills for BedChart                                                                                    | Active                                           |
 | [D-443](#d-443-eight-held-audit-items-owner-says-yes-to-every-recommendation-14-december-2026)                                                                                 | Eight held audit items: owner says yes to every recommendation                                                | Active                                           |
-| [D-444](#d-444-four-held-behaviours-fixed-and-the-per-role-audits-code-fixes-built-14-december-2026)                                                                           | Four held behaviours fixed; per-role audit code fixes built                                                   | Active                                           |
+| [D-445](#d-445-four-held-behaviours-fixed-and-the-per-role-audits-code-fixes-built-14-december-2026)                                                                           | Four held behaviours fixed; per-role audit code fixes built                                                   | Active                                           |
 
 ---
 
@@ -4106,7 +4106,7 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** each was the recommended option on its card; Josh also asked that FLOW-15 and FLOW-17 (D-441) go ahead without waiting for him at a computer.
 - **Boundary:** No clinical thresholds added; no change to permissions or the database.
 
-## D-444. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)
+## D-445. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)
 
 - **Date:** 14 December 2026, about 9:12 am AWST (01:12 UTC). **Decided by:** Josh, on two decision cards in the project chat: "Fix all four now" (the four behaviours left unchanged in PR #1828), and yes to building the per-role audit's code fixes in one PR (question 3 in the thread "Audit BedChart per account role").
 - **Decision:**
@@ -4118,5 +4118,6 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
   6. The "ward not set up" message, after a mock-up (approved 14 December 2026, 10:12 am AWST, "Approve with the polish"): when a desk's role names a ward that is not in the workspace, the page says "Your ward isn't set up" and "This account isn't linked to a ward yet. Ask your access admin to add you.", the header chip reads "No ward set", and no raw ward id is shown anywhere. A mistyped link still shows "Ward not found".
 - **Why:** each was the recommended reading; the audit found these on the live site.
 - **Boundary:** No clinical thresholds changed; sign-in brute-force protection on the demo code is unchanged; no database change.
+- **Numbering:** D-444 is reserved for other threads, noted in PR #1831.
 
-The next free number is D-445.
+The next free number is D-446.
