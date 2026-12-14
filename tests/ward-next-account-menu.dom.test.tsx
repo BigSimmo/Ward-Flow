@@ -294,7 +294,7 @@ function deskAsBedManager() {
 }
 
 describe("Demo desk wording only in the public demo", () => {
-  it("the account menu says Demo desk in the local demo and the rail says Signed in on the shared signed-in site", () => {
+  it("the account menu says Demo desk in the local demo and the rail says the role once on the shared signed-in site", () => {
     deskAsBedManager();
     const demo = renderRail();
     let trigger = screen.getByTestId("ward-rail-persona-trigger");
@@ -308,18 +308,20 @@ describe("Demo desk wording only in the public demo", () => {
     renderRail(session());
     trigger = screen.getByTestId("ward-rail-persona-trigger");
     expect(trigger).toHaveTextContent(/bed manager/iu);
-    expect(trigger).toHaveTextContent("Signed in");
-    expect(trigger.getAttribute("aria-label")).toMatch(/^Site bed manager, Signed in\./u);
+    expect(trigger).not.toHaveTextContent("Signed in");
+    // The account's own name leads, the role follows once; the label carries the visible text.
+    expect(trigger).toHaveTextContent("synthetic-coordinator");
+    expect(trigger.getAttribute("aria-label")).toMatch(/^synthetic-coordinator, Site bed manager\./u);
     expect(screen.getByTestId("ward-rail")).not.toHaveTextContent(/Demo desk/u);
     expect(openAccountMenu()).not.toHaveTextContent(/Demo desk/u);
   });
 
-  it("the phone Menu's who row says Signed in, not Demo desk, when signed in", async () => {
+  it("the phone Menu's who row shows the role once, not Demo desk, when signed in", async () => {
     deskAsBedManager();
     renderPhoneMenu(session());
     const who = await screen.findByTestId("ward-phone-menu-who", {}, { timeout: 15_000 });
     expect(who).toHaveTextContent(/bed manager/iu);
-    expect(who).toHaveTextContent("Signed in");
+    expect(who).not.toHaveTextContent("Signed in");
     expect(who).not.toHaveTextContent("Demo desk");
   });
 
