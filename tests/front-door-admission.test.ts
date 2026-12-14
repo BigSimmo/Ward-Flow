@@ -124,6 +124,22 @@ describe("front-door admission", () => {
     expect(await verify(forSubjectToken("synthetic-staff"), "shared-hospital")).toEqual({ id: "synthetic-staff" });
   });
 
+  it("does not let a forged token with a real staff id skip another address's ceiling or spend that person's budget", async () => {
+    const send = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+      String((init?.headers as Record<string, string>).authorization).includes(part({ sub: "synthetic-staff" }))
+        ? Response.json({ id: "synthetic-staff" })
+        : new Response(null, { status: 401 }),
+    );
+    const verify = createFrontDoorVerifier({ fetch: send, now: () => 10_000 });
+    expect(await verify(forSubjectToken("synthetic-staff"), "hospital")).toEqual({ id: "synthetic-staff" });
+    // Elsewhere, the address ceiling applies to that id like any other until it is accepted there.
+    for (let attempt = 0; attempt < 150; attempt += 1)
+      expect(await verify(forSubjectToken(`synthetic-fake-${attempt % 5}-${attempt}`), "elsewhere")).toBe("refused");
+    expect(await verify(forSubjectToken("synthetic-staff"), "elsewhere")).toBe("rate-limited");
+    // And the staff member's own budget at the hospital is untouched by those attempts.
+    expect(await verify(forSubjectToken("synthetic-staff"), "hospital")).toEqual({ id: "synthetic-staff" });
+  });
+
   it("refuses concurrency pressure immediately, without queuing, and releases settled permits", async () => {
     const finish: Array<(response: Response) => void> = [];
     const send = vi.fn(() => new Promise<Response>((resolve) => finish.push(resolve)));
