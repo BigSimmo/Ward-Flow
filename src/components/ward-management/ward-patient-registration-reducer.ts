@@ -1,6 +1,15 @@
 import type { WardFlowState } from "./ward-flow-reducer";
+import type { AuditDecision } from "./ward-audit";
 import type { WardFlowEvent } from "./ward-flow-events";
-import { ADMIN_DETAIL_FIELDS, GENDERS, sameRecordNumber, type AdminDetailField, type Patient } from "./ward-patients";
+import type { RecordPatientUmrnEvent } from "./ward-patient-umrn-events";
+import {
+  ADMIN_DETAIL_FIELDS,
+  GENDERS,
+  sameRecordNumber,
+  umrnIsPlaceholder,
+  type AdminDetailField,
+  type Patient,
+} from "./ward-patients";
 import { isCalendarDay, isPatientRegistrationScope, latestDateOfBirth } from "./ward-patient-registration";
 import { RECORDED_SEXES } from "./ward-model-vocabulary";
 import { ABORIGINAL_OR_TORRES_STRAIT_ISLANDER_STATUSES } from "./ward-patient-aboriginal-status";
@@ -62,7 +71,13 @@ export function reducePatientRegistration(
   const umrn = text(event.umrn);
   const givenName = text(event.givenName);
   const familyName = text(event.familyName);
-  if (umrn === "") return reject(state, event, "ADD_PATIENT needs a UMRN");
+  // FLOW-17 (D-441 item 5): "to allocate later" is a stated choice, never a blank UMRN by accident.
+  const toAllocate = event.umrnToAllocate === true;
+  if (event.umrnToAllocate !== undefined && !toAllocate) {
+    return reject(state, event, "ADD_PATIENT umrnToAllocate must be true when it is given");
+  }
+  if (toAllocate && umrn !== "") return reject(state, event, "ADD_PATIENT has a UMRN and UMRN to allocate later");
+  if (umrn === "" && !toAllocate) return reject(state, event, "ADD_PATIENT needs a UMRN");
   if (givenName === "" || familyName === "") return reject(state, event, "ADD_PATIENT needs a given and a family name");
   // The reducer holds no calendar day of its own, so the upper bound is the real date, tightened to
   // the caller's demo day when one is sent (H-0372, TC2-10: a loaded scenario can set the demo day
@@ -70,7 +85,8 @@ export function reducePatientRegistration(
   const dateProblem = dateOfBirthProblem(event.dateOfBirth, new Date(), event.demoToday);
   if (dateProblem !== undefined) return reject(state, event, dateProblem);
   // Defensive uniqueness check: Reject duplicate UMRNs to prevent split clinical records
-  const existingPatient = state.patients.find((p) => sameRecordNumber(p.umrn, umrn));
+  // A UMRN to allocate is no record number: it never matches another blank one (FLOW-17).
+  const existingPatient = umrn === "" ? undefined : state.patients.find((p) => sameRecordNumber(p.umrn, umrn));
   if (existingPatient) {
     return reject(state, event, `ADD_PATIENT UMRN collision: ${umrn} already belongs to patient ${existingPatient.id}`);
   }
@@ -116,4 +132,31 @@ export function reducePatientRegistration(
     ...(event.registrationScope === undefined ? {} : { registrationScope: event.registrationScope }),
   };
   return { ...state, patients: [...state.patients, patient], patientSequence: state.patientSequence + 1 };
+}
+
+/**
+ * FLOW-17 (D-441 item 5, Josh, 14 Dec 2026, mock-up first): fill a UMRN that was "to allocate later".
+ * Only a blank UMRN is filled, once; a recorded UMRN is never changed here. The same uniqueness rule
+ * as `ADD_PATIENT`: a UMRN already on another record is refused, so records are never split.
+ */
+export function reducePatientUmrn(
+  state: WardFlowState,
+  event: RecordPatientUmrnEvent,
+  reject: (state: WardFlowState, event: WardFlowEvent, reason: string) => WardFlowState,
+  decision: AuditDecision,
+): WardFlowState {
+  const patient = state.patients.find((candidate) => candidate.id === event.patientId);
+  if (!patient) return reject(state, event, `no patient found for id ${String(event.patientId)}`);
+  if (patient.umrn.trim() !== "") return reject(state, event, "This person already has a UMRN");
+  const umrn = typeof event.umrn === "string" ? event.umrn.trim() : "";
+  if (umrn === "") return reject(state, event, "RECORD_PATIENT_UMRN needs a UMRN");
+  if (umrnIsPlaceholder(umrn)) return reject(state, event, "Type the real UMRN, not a placeholder.");
+  const owner = state.patients.find((other) => other.id !== patient.id && sameRecordNumber(other.umrn, umrn));
+  if (owner) return reject(state, event, "This UMRN is already on file.");
+  decision.outcome = "accepted";
+  decision.reasonCode = "none";
+  return {
+    ...state,
+    patients: state.patients.map((candidate) => (candidate.id === patient.id ? { ...candidate, umrn } : candidate)),
+  };
 }

@@ -11,6 +11,7 @@ import { ArrowLeftRight, List, Phone, Users } from "lucide-react";
 import { Button, Card, CardHead, Count, Segmented, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
 import home from "@/components/ward-management/ward/ward-home-tab.module.css";
 import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE, SENT, staffName } from "./midland-demo";
+import { useMidlandLiveFigures } from "./midland-live-figures";
 import { useMidlandDay, useMidlandDemo } from "./use-midland-demo";
 import { formatInstant, perthClockTime } from "@/components/ward-management/ward-clock";
 import { openReferrals, recordMidlandContact, todaysMidlandContacts, useMidlandDecisions } from "./midland-decisions";
@@ -147,6 +148,7 @@ const ADMITTED_THIS_WEEK = [
 export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
   const { CLIENTS, REFERRALS, STAFF } = useMidlandDemo();
   const day = useMidlandDay();
+  const live = useMidlandLiveFigures();
   const decisions = useMidlandDecisions();
   // Today's recorded contacts lead Today's log, with time and desk role; the Act-now row shows it is
   // done. A contact from an earlier day is not today's, so the follow-up comes back the next day.
@@ -463,7 +465,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
               )}
             </div>
             <div className={home.flowFoot}>
-              <span>{f.datesPassed} discharge dates passed</span>
+              <span>{live.datesPassed} discharge dates passed</span>
               <button type="button" className={home.keyLink} onClick={() => go("hospital")}>
                 All in hospital
               </button>

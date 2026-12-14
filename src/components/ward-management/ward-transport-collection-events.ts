@@ -43,6 +43,25 @@ export type RecordTransportCadEvent = {
 };
 
 /**
+ * FLOW-15 (D-441 item 4, Josh, 14 Dec 2026, mock-up first): a booked transport's CAD number and ETA
+ * are corrected in place, before collection, in place of cancel and rebook. Either or both may be
+ * sent; each accepted change is kept on the job (`TransportJob.amendments`) with what it replaced,
+ * so the record shows "CAD number changed from X to Y". Everything else stays cancel and rebook.
+ */
+export type AmendTransportBookingEvent = {
+  type: "AMEND_TRANSPORT_BOOKING";
+  role: WardFlowRole;
+  now: Instant;
+  movementId: string;
+  /** The corrected CAD number, typed. Only on a job that already has one (a "to follow" job uses `RECORD_TRANSPORT_CAD`). */
+  cadNumber?: string;
+  /** The corrected estimated time, resolved from the typed HH:MM by the form, as the booking does. */
+  estimatedAt?: Instant;
+  /** Same claim as `BOOK_TRANSPORT.actingUnitId`: a ward names itself as the sending ward. */
+  actingUnitId?: string;
+};
+
+/**
  * H-31 (Josh, 5 Dec 2026: "Yes, mock-up first"): a person records that they sighted an uploaded
  * transport or transfer order. The engine keeps the caller's role, the name or initials typed and the
  * time on that uploaded order, and the order check then reads "Sighted by <name> at <time>". The

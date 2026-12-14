@@ -2280,14 +2280,21 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   ],
   [
     0.5,
-    (_state, random) => ({
-      type: "ADD_PATIENT",
-      umrn: `SYN-FUZZ-${int(random, 1, 99_999)}`,
-      givenName: "Demo",
-      familyName: "Fuzz",
-      dateOfBirth: "1980-01-01",
-      ...(chance(random, 0.5) ? { gender: pick(random, GENDERS) } : {}),
-    }),
+    (_state, random) => {
+      const number = int(random, 1, 99_999);
+      // FLOW-17 (D-441 item 5): one add in eight leaves the UMRN to allocate later. Read off the same
+      // draw, so the random stream is unchanged.
+      const toAllocate = number % 8 === 0;
+      return {
+        type: "ADD_PATIENT",
+        umrn: toAllocate ? "" : `SYN-FUZZ-${number}`,
+        ...(toAllocate ? { umrnToAllocate: true } : {}),
+        givenName: "Demo",
+        familyName: "Fuzz",
+        dateOfBirth: "1980-01-01",
+        ...(chance(random, 0.5) ? { gender: pick(random, GENDERS) } : {}),
+      };
+    },
   ],
   // Notices and the action inbox.
   [
@@ -3071,6 +3078,41 @@ export function nextEvent(
       movementId: unsightedOrder.id,
       formId: orderToSight.id,
       name: "J. Citizen",
+    } as unknown as WardFlowEvent;
+  }
+  // FLOW-15 (D-441 item 4): a CAD number just booked or added is sometimes corrected, with a new ETA.
+  // Drawn only while such a job exists, so runs that never reach one keep their random streams.
+  const justAddedCad = state.movements.find(
+    (candidate) =>
+      !candidate.closure &&
+      candidate.transport !== undefined &&
+      (candidate.transport.cadAdded !== undefined ||
+        (candidate.transport.cadNumber !== undefined &&
+          currentNow - (candidate.transport.bookedAt ?? -Infinity) <= 5)) &&
+      candidate.transport.amendments === undefined &&
+      candidate.transport.collectedAt === undefined,
+  );
+  if (!sweep && justAddedCad && chance(random, 0.5)) {
+    FUZZED_EVENT_TYPES.add("AMEND_TRANSPORT_BOOKING");
+    return {
+      type: "AMEND_TRANSPORT_BOOKING",
+      role: "coordinator",
+      now: currentNow,
+      movementId: justAddedCad.id,
+      cadNumber: `CAD${int(random, 1000, 9999)}`,
+      estimatedAt: currentNow + 30,
+    } as unknown as WardFlowEvent;
+  }
+  // FLOW-17 (D-441 item 5): a UMRN to allocate later is sometimes filled, drawn only while one exists.
+  const toAllocate = state.patients.find((candidate) => candidate.umrn === "");
+  if (!sweep && toAllocate && chance(random, 0.5)) {
+    FUZZED_EVENT_TYPES.add("RECORD_PATIENT_UMRN");
+    return {
+      type: "RECORD_PATIENT_UMRN",
+      role: "coordinator",
+      now: currentNow,
+      patientId: toAllocate.id,
+      umrn: `SYN-LATE-${int(random, 1, 99_999)}`,
     } as unknown as WardFlowEvent;
   }
   // The same for a site's handover sign-off (Q61): its Undo is only within the undo window, so

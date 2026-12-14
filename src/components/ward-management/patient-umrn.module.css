@@ -1,0 +1,10 @@
+/* FLOW-17 (D-441 item 5): the gap a UMRN to allocate later leaves. Muted, never a number. */
+.toAllocate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-1);
+  /* The colour of the line it sits in, so it reads on the dark record header and on a card alike. */
+  color: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}

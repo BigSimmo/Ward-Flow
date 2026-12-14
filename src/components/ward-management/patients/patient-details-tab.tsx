@@ -32,6 +32,7 @@ import { communityTeamById, communityTeamSlug } from "../community/community-der
 import { isOwnStay } from "./patient-now-adapter";
 import { recordExtrasFor, type PastEpisode } from "./patient-record-extras";
 import styles from "./patient-details-tab.module.css";
+import { PatientUmrnAdd } from "./patient-umrn-add";
 
 /**
  * Details: the person's record on one card (patient overhaul round 2, 1 Nov 2026). Small uppercase
@@ -239,7 +240,10 @@ export function PatientDetailsTab({
   const identity: Fact[] = [
     { label: "Name", value: displayName },
     ...(preferredName ? [{ label: "Preferred name", value: preferredName }] : []),
-    { label: "UMRN", value: patient?.umrn, mono: true },
+    // FLOW-17 (D-441 item 5): a UMRN to allocate later shows as the gap, with Add UMRN beside it.
+    patient && !patient.umrn.trim()
+      ? { label: "UMRN", value: <PatientUmrnAdd patientId={patient.id} />, wide: true }
+      : { label: "UMRN", value: patient?.umrn, mono: true },
     {
       label: "Date of birth",
       value: patient?.dateOfBirth ? formatDateOfBirth(patient.dateOfBirth) : undefined,

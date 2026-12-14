@@ -19,6 +19,7 @@ import ward from "@/components/ward-management/ward/ward.module.css";
 import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
 import { communityRosterCounts } from "./community-screen-panels";
 import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE } from "./team-2026/midland-demo";
+import { useMidlandLiveFigures } from "./team-2026/midland-live-figures";
 import { useMidlandDay } from "./team-2026/use-midland-demo";
 import { nextHomeWhen, type ActiveTabType } from "./community-screen-helpers";
 import v6 from "./community-team-v6.module.css";
@@ -91,6 +92,7 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
   // Midland carries the locked mock-up's demo team (Q126, Q132); its figures are stated, not derived.
   const midland = view.midlandDemo;
   const f = DEMO_FIGURES;
+  const liveFigures = useMidlandLiveFigures();
   const caseloadShown = midland ? f.caseload : caseloadCount;
   return (
     <div className={v6.standing}>
@@ -153,7 +155,7 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
             <HeroStat
               inline
               command
-              value={midland ? f.homeIn7Days : leavingSoon.length}
+              value={midland ? liveFigures.homeIn7Days : leavingSoon.length}
               label="Leaving hospital in 7 days"
               onToggle={() => openTeamSection("hospital")}
             />

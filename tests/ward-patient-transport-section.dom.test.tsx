@@ -238,7 +238,7 @@ describe("Patient Transport & Transfer Coordination section", () => {
     expect(provider).toHaveTextContent(movement.transport!.provider);
   });
 
-  it("explains the supported cancel and rebook path instead of offering an edit on an active job", () => {
+  it("offers the CAD number and ETA change in place, and names cancel and rebook for the rest (FLOW-15, D-441)", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <CurrentBookingPull movementId={"WF-004"} />
@@ -251,10 +251,35 @@ describe("Patient Transport & Transfer Coordination section", () => {
     const section = screen.getByTestId("ward-patient-transport-section");
     expect(within(section).queryByRole("button", { name: "Update Booking Details" })).not.toBeInTheDocument();
     expect(within(section).queryByTestId("ward-patient-book-transport-btn")).not.toBeInTheDocument();
-    expect(section).toHaveTextContent("Booking details cannot be edited");
+    // FLOW-15 (D-441 item 4): the CAD number and ETA change here; the rest stays cancel and rebook.
+    expect(section).toHaveTextContent("The CAD number and ETA can be changed here.");
     // A9-12 (Audit 9, 13 Nov 2026): the coordinator's page names its own Cancel transport control.
-    expect(section).toHaveTextContent("To change them, cancel transport under Destination, then book again.");
+    expect(section).toHaveTextContent("For anything else, cancel transport under Destination, then book again.");
     expect(within(section).getByTestId("ward-patient-cad-number")).toHaveTextContent("CAD-84920");
+  });
+
+  it("changes the booked CAD number in place and lists the change on the record (FLOW-15, D-441)", async () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <CurrentBookingPull movementId={"WF-004"} />
+        <RecordTransportFixture />
+        <PatientNowScreen initialExampleId="WF-004" />
+      </WardFlowProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Record synthetic transport booking" }));
+    openTransportSheet();
+    const section = screen.getByTestId("ward-patient-transport-section");
+    fireEvent.click(await within(section).findByTestId("ward-patient-transport-amend-open"));
+    const cad = within(section).getByTestId("ward-patient-transport-amend-cad");
+    expect(cad).toHaveValue("CAD-84920");
+    fireEvent.change(cad, { target: { value: "CAD-84921" } });
+    await act(async () => {
+      fireEvent.click(within(section).getByTestId("ward-patient-transport-amend-save"));
+    });
+    expect(within(section).getByTestId("ward-patient-cad-number")).toHaveTextContent("CAD-84921");
+    expect(within(section).getByTestId("ward-patient-transport-changes")).toHaveTextContent(
+      "CAD number changed from CAD-84920 to CAD-84921",
+    );
   });
 
   it("requires explicit provider and escort answers for a new booking", () => {

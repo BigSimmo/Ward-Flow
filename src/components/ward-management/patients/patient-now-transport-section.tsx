@@ -23,6 +23,7 @@ import {
 } from "@/components/ward-management/ward-transport-paperwork";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { clockOn } from "./patient-now-records";
+import { amendmentLines, bookingCanBeAmended } from "@/components/ward-management/transport-booking-amend-model";
 import styles from "./patient-now.module.css";
 import { Ambulance } from "lucide-react";
 import { Button, StatusGlyph } from "@/components/wf";
@@ -43,9 +44,12 @@ const loadBookingForm = () => import("@/components/ward-management/transport/tra
 const loadCadToFollow = () => import("@/components/ward-management/transport/transport-cad-to-follow");
 const TransportBookingForm = dynamic(withLoadRetry(() => loadBookingForm().then((m) => m.TransportBookingForm)));
 const TransportCadToFollow = dynamic(withLoadRetry(() => loadCadToFollow().then((m) => m.TransportCadToFollow)));
+// FLOW-15 (D-441 item 4): the in-place CAD number and ETA change loads only when a booking shows.
+const loadBookingAmend = () => import("@/components/ward-management/transport-booking-amend");
+const TransportBookingAmend = dynamic(withLoadRetry(() => loadBookingAmend().then((m) => m.TransportBookingAmend)));
 const loadOrderSighted = () => import("@/components/ward-management/transport-order-sighted");
 const TransportOrderSighted = dynamic(withLoadRetry(() => loadOrderSighted().then((m) => m.TransportOrderSighted)));
-preloadWhenIdle(loadBookingForm, loadCadToFollow, loadOrderSighted);
+preloadWhenIdle(loadBookingForm, loadCadToFollow, loadOrderSighted, loadBookingAmend);
 
 /** Keeps "10:07 am" together: a line never breaks between the time and am or pm. */
 const keepTimes = (text: string) => text.replace(/(\d) (am|pm)\b/gu, "$1\u00a0$2");
@@ -180,14 +184,20 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
   } = ctx;
   const bookGate = gate("BOOK_TRANSPORT");
   const cadGate = gate("RECORD_TRANSPORT_CAD");
+  const amendGate = gate("AMEND_TRANSPORT_BOOKING");
   const cadToFollow = cadNumberToFollow(liveMovement?.transport);
   // Desks-R3-10: a ward books only as the sending ward; for a person sent from ED the server
   // always refuses it, so the ward is not offered the form.
   const canBook = !(routeRole === "ward" && transportActingUnitId === undefined);
+  // FLOW-15: the in-place CAD/ETA change shows for a desk that books; the note says so only when it is allowed.
+  const amendOffered =
+    canBook && liveMovement !== undefined && bookingCanBeAmended(liveMovement.transport, Boolean(liveMovement.closure));
+  const amendShown = amendOffered && amendGate.allowed;
   // H-31 (D-392): the sending ED, or the sending ward, records that it sighted the uploaded order.
   const order = liveMovement ? uploadedTransportOrder(liveMovement) : undefined;
   const sightedWords = order && liveMovement ? transportOrderSightedWords(liveMovement, now) : undefined;
   const canSight = canBook && (routeRole === "ed" || routeRole === "ward") && gate("RECORD_ORDER_SIGHTED").allowed;
+  const amendments = amendmentLines(liveMovement?.transport?.amendments, now);
   return (mode === "held" || mode === "transit") && liveMovement ? (
     <section
       className={`${styles.sec} ${styles.transportSec}`}
@@ -243,13 +253,17 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
       ) : null}
 
       {isTransportBooked && (
-        <p className={styles.transportEmptyText}>
+        <p className={styles.transportEmptyText} data-testid="ward-patient-transport-edit-note">
           {liveMovement.transport?.collectedAt !== undefined
             ? "Booking details cannot be edited after collection. Ask the bed coordinator."
-            : // A9-12 (Audit 9, 13 Nov 2026): name the control that is really there.
-              routeRole === "coordinator" || routeRole === "ed"
-              ? "Booking details cannot be edited here. To change them, cancel transport under Destination, then book again."
-              : "Booking details cannot be edited here. Ask the bed coordinator or the team that booked it to cancel it first."}
+            : // FLOW-15 (D-441 item 4): the CAD number and ETA change here; the rest is cancel and rebook.
+              // A9-12 (Audit 9, 13 Nov 2026): name the control that is really there.
+              // The first sentence only when the change control is really on this screen.
+              `${amendShown ? "The CAD number and ETA can be changed here. For anything else, " : "To change the booking, "}${
+                routeRole === "coordinator" || routeRole === "ed"
+                  ? "cancel transport under Destination, then book again."
+                  : "ask the bed coordinator or the team that booked it."
+              }`}
         </p>
       )}
       {/* A34: the one transport booking form every screen uses. */}
@@ -333,6 +347,40 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
                 <StatusGlyph tone="warning" size={9} />
                 Ends {clockOn(liveMovement.pullExpiresAt!, now)}, before the ETA. Extend the pull or rebook.
               </span>
+            </div>
+          ) : null}
+          {/* FLOW-15 (D-441 item 4): the record's own changes, newest first, then the in-place change. */}
+          {amendments.length > 0 ? (
+            <div
+              className={`${styles.transportFact} ${styles.transportFactWide}`}
+              data-testid="ward-patient-transport-changes"
+            >
+              <span className={styles.transportFactLabel}>Changes</span>
+              <ul className={styles.transportChanges}>
+                {amendments.map((line) => (
+                  <li key={line.key}>
+                    <span>{line.what}</span>
+                    <span className={styles.transportChangeWhen}>{line.when}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {amendOffered ? (
+            <div className={styles.transportFact}>
+              <TransportBookingAmend
+                movementId={liveMovement.id}
+                job={liveMovement.transport!}
+                now={now}
+                role={routeRole}
+                actingUnitId={transportActingUnitId}
+                unavailable={
+                  amendGate.allowed
+                    ? undefined
+                    : (amendGate.reason ?? "You cannot change the booking here. Ask the bed coordinator.")
+                }
+                testId="ward-patient-transport-amend"
+              />
             </div>
           ) : null}
           {/* CAD to follow (Josh, 27 Oct 2026): the number is added here once the provider gives it. */}

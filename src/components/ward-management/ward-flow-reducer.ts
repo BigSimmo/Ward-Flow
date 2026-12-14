@@ -1748,6 +1748,9 @@ export function reduceClinicalEvent(
 
     case "ADD_PATIENT":
       return reducerSlices().reducePatientRegistration(state, event, reject);
+    // FLOW-17 (D-441 item 5): a UMRN "to allocate later" filled in from the person's record.
+    case "RECORD_PATIENT_UMRN":
+      return reducerSlices().reducePatientUmrn(state, event, reject, decision);
     case "ARCHIVE_PATIENT":
       return reducerSlices().reducePatientArchive(state, event, reject, decision);
     // A reset re-anchors onto the demo's current now rather than handing back a fixture authored at
@@ -1974,6 +1977,8 @@ export function reduceClinicalEvent(
     case "SET_ARRIVAL_DETAILS":
     case "EVALUATE_ARRIVAL_LATENESS":
     case "RECORD_TRANSPORT_CAD":
+    // FLOW-15 (D-441 item 4): a booked transport's CAD number and ETA corrected in place.
+    case "AMEND_TRANSPORT_BOOKING":
       return reducerSlices().reduceTransportEvent(state, event, decision, TRANSPORT_EVENT_HELPERS);
     // H-31 (Josh, 5 Dec 2026): who sighted the uploaded transport order, and when.
     case "RECORD_ORDER_SIGHTED":

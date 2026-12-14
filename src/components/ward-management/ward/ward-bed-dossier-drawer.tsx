@@ -1011,10 +1011,12 @@ export function WardBedDossierDrawer({
               WT-15: it does not close the drawer first; closing steps history back and cancelled the navigation. */}
           <BedActions
             band
+            compact={isPhone}
+            linkItem={personHref ? { label: "Patient page", href: personHref } : undefined}
             actions={bedActions}
             mainId={mainId}
             link={
-              personHref ? (
+              personHref && !isPhone ? (
                 // Gate r10 (2 FIX 8): the kit secondary button with the person glyph, as the referral
                 // drawer foot draws the same destination, one size with its neighbours.
                 <Link className={buttonClass({ variant: "sec", size: "md", className: styles.pill })} href={personHref}>

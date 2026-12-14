@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import styles from "./ward-rail.module.css";
+import { WardRailPlaceholderBody } from "./ward-loading-chrome";
 import { readWardRailEarlyShape } from "./ward-rail-early";
 
 /**
@@ -21,6 +22,9 @@ export function WardRailPlaceholder() {
       data-tablet={early?.tablet ?? undefined}
       data-wf-rail-placeholder=""
       aria-hidden="true"
-    />
+    >
+      {/* D-443 (SPEED-2): the sidebar's frame, with no counts or desk labels (D-137). */}
+      <WardRailPlaceholderBody />
+    </aside>
   );
 }

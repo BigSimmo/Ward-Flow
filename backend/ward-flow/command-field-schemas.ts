@@ -73,6 +73,13 @@ export const commandFieldSchemas = {
     actingPlaceId: text.optional(),
     note: text,
   }),
+  // FLOW-15 (D-441 item 4): either or both; the reducer refuses a change that changes nothing.
+  AMEND_TRANSPORT_BOOKING: z.looseObject({
+    movementId: text,
+    cadNumber: text.optional(),
+    estimatedAt: number.optional(),
+    actingUnitId: text.optional(),
+  }),
   ASSIGN_REFERRAL: z.looseObject({
     referralId: text,
     owner: text,
@@ -565,6 +572,11 @@ export const commandFieldSchemas = {
     awaitingTransport: flag.optional(),
     bedReadyNow: flag.optional(),
     happenedAt: number.optional(),
+  }),
+  // FLOW-17 (D-441 item 5): a UMRN that was to allocate later.
+  RECORD_PATIENT_UMRN: z.looseObject({
+    patientId: text,
+    umrn: text,
   }),
   RECORD_PSYCH_REVIEW_SEEN: z.looseObject({
     movementId: text,

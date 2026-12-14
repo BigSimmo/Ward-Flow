@@ -58,6 +58,7 @@ import {
   WardPrintFooter,
 } from "@/components/ward-management/shell/ward-access";
 import { WardRowDensity } from "@/components/ward-management/settings/row-density";
+import { WardBarPlaceholder } from "@/components/ward-management/shell/ward-loading-chrome";
 import { WardRailPlaceholder } from "@/components/ward-management/shell/ward-rail-placeholder";
 import { WardGround } from "@/components/ward-management/ward-shell";
 import { WardDeskHold, WardDeskPendingClear } from "@/components/ward-management/shell/ward-access-hold";
@@ -271,7 +272,7 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
                   />
                 </WardFirstDocumentOnly>
                 <div className={styles.shellContent} data-wf-scroller="">
-                  <WardDeskHold held={deskHeld} placeholder={null}>
+                  <WardDeskHold held={deskHeld} placeholder={<WardBarPlaceholder />}>
                     <NextShellBoundary label="The top bar">
                       <WardBarMount />
                     </NextShellBoundary>

@@ -984,3 +984,11 @@
     font-size: var(--wf-fs-13);
   }
 }
+
+/* FLOW-17 (D-441 item 5): the UMRN box with its "add it later" choice under it, in one grid cell. */
+.umrnCell {
+  display: grid;
+  align-content: start;
+  gap: var(--wf-s-1);
+  min-width: 0;
+}

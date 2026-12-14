@@ -142,7 +142,10 @@ function action(message: FeedMessage): string {
  */
 export function previewFeedMessage(message: FeedMessage, patients: readonly Patient[]): FeedPreview {
   // Audit F-06: trimmed and case-insensitive, as ADD_PATIENT's uniqueness check matches.
-  const patient = patients.find((candidate) => sameRecordNumber(candidate.umrn, message.umrn));
+  const patient =
+    message.umrn.trim() === ""
+      ? undefined
+      : patients.find((candidate) => candidate.umrn.trim() !== "" && sameRecordNumber(candidate.umrn, message.umrn));
   if (!patient) {
     return { kind: "new_person", action: `No person holds ${message.umrn}. ${action(message)}` };
   }

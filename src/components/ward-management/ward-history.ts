@@ -94,6 +94,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
 
   // 2.2 Front-door referrals
   ADD_PATIENT: { category: "patient", plainWording: "Patient registered in system" },
+  RECORD_PATIENT_UMRN: { category: "patient", plainWording: "UMRN added to the record" },
   ARCHIVE_PATIENT: { category: "patient", plainWording: "Patient record archived, added in error" },
   RECEIVE_REFERRAL: { category: "patient", plainWording: "New referral received" },
   ACCEPT_REFERRAL: { category: "patient", plainWording: "Referral accepted by destination service" },
@@ -194,6 +195,8 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   CANCEL_TRANSPORT: { category: "patient", plainWording: "Patient transport booking cancelled" },
   STOP_TRANSPORT: { category: "patient", plainWording: "Patient transport stopped in transit" },
   RECORD_TRANSPORT_CAD: { category: "patient", plainWording: "Transport CAD number added" },
+  // FLOW-15 (D-441 item 4): the from and to values are typed, so they stay on the record, not here.
+  AMEND_TRANSPORT_BOOKING: { category: "patient", plainWording: "Transport CAD number or ETA changed" },
   RELEASE_HELD_BED: { category: "both", plainWording: "Pulled bed released after stopped transport" },
   RECORD_DIVERSION: { category: "patient", plainWording: "Transport diverted to alternative location" },
   RELEASE_DIVERTED_BED: { category: "both", plainWording: "Pulled bed released after transport diversion" },
