@@ -17,7 +17,9 @@ import styles from "./patient-umrn-add.module.css";
 export function PatientUmrnAdd({ patientId }: { patientId: string }) {
   const role = useRouteRole();
   const gate = useRoleGate({ patientId })("RECORD_PATIENT_UMRN");
-  const unavailable = gate.allowed ? undefined : (gate.reason ?? "You cannot add the UMRN here.");
+  const unavailable = gate.allowed
+    ? undefined
+    : (gate.reason ?? "You cannot add the UMRN here. Ask the bed coordinator.");
   const raise = useWardRaise(role);
   const lifetime = useWardShellPublic()?.accessLifetime;
   const scope = JSON.stringify([lifetime, patientId, role]);
