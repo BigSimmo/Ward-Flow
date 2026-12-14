@@ -66,7 +66,7 @@ CREATE FUNCTION pg_temp.wf_instant_fields() RETURNS text[] LANGUAGE sql IMMUTABL
     'extendedHoldAt', 'firstExpectedAt', 'flaggedAt', 'formWrittenAt', 'formedAt', 'from',
     'handedAt', 'happenedAt', 'inDepartmentAt', 'lapsesAt', 'leftAt', 'leftDepartmentAt', 'legalFormReceivedAt',
     'madeAt', 'metAt', 'nextCallbackAt', 'nextReviewAt', 'notifiedAt', 'openWarningAt', 'openedAt',
-    'plannedMoveAt', 'previousDueAt', 'previousExpectedAt', 'promisedFor', 'pullExpiresAt',
+    'plannedMoveAt', 'previousDueAt', 'previousEstimatedAt', 'previousExpectedAt', 'promisedFor', 'pullExpiresAt',
     'pulledAt', 'raisedAt', 'readAt', 'readmissionDischargedAt', 'readyAt', 'readyForNextAt',
     'receivedAt', 'recordedAt', 'referralDecisionOpenedAt', 'referredAt', 'registrarSeenAt',
     'reopenedAt', 'requestedAt', 'resumedAt', 'reviewAt', 'reviewBy', 'setAt', 'shiftStartAt',
