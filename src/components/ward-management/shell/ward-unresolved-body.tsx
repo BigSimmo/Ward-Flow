@@ -6,12 +6,12 @@ import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import styles from "./ward-not-found.module.css";
 
 /** True when the desk's own role names this ward, so a missing ward is the account's gap, not a bad link. */
-export function deskNamesWard(access: WardAccess, unitId: string): boolean {
+function deskNamesWard(access: WardAccess, unitId: string): boolean {
   return access.scope.kind === "ward" && access.scope.unitIds.includes(unitId);
 }
 
 /**
- * MOCK-UP (not for merging): a ward the page cannot resolve. For a link someone mistyped it is the
+ * A ward the page cannot resolve. For a link someone mistyped it is the
  * usual "Ward not found". For a desk whose own role names this ward, the ward is missing from the
  * workspace, which only an access admin can fix, so it says that and never echoes the ward id.
  */
@@ -22,7 +22,7 @@ export function WardUnresolvedBody({ unitId, testId }: { unitId: string; testId?
       <div className={styles.body} data-testid="ward-not-set-up">
         <h1 className={styles.title}>Your ward isn&apos;t set up</h1>
         <p className={styles.sentence} data-testid={testId}>
-          Your ward isn&apos;t set up for this account. Ask your access admin.
+          This account isn&apos;t linked to a ward yet. Ask your access admin to add you.
         </p>
       </div>
     );

@@ -140,6 +140,11 @@ function deskPlaceLabel(access: WardAccess, units: readonly Unit[]): string | un
       return edShortName(edById(scope.edId) ?? { id: scope.edId }) || accessPlaceLabel(access, units);
     case "team":
       return `${scope.teamName} team`;
+    case "ward":
+      // A ward the workspace does not hold is the account's gap, never a raw id (D-444).
+      return scope.unitIds.some((id) => !units.some((unit) => unit.id === id))
+        ? "No ward set"
+        : accessPlaceLabel(access, units);
     case "jobs":
       return scope.service === undefined ? "Transport desk" : `${scope.service} transport`;
     default:
