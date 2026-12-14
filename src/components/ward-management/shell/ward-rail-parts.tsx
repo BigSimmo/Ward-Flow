@@ -133,7 +133,7 @@ export function BedAlertMeter({ percent }: { percent: number }) {
  */
 export function overLineLabel(
   rows: readonly CapacityRow[],
-  /** Role audit 14 Dec 2026 (D-445): wards at or over the line, the count the Statistics hero shares. */
+  /** Role audit 14 Dec 2026 (D-446): wards at or over the line, the count the Statistics hero shares. */
   wardsOver?: number,
 ): { label: string; over: number } {
   const over = wardsOver ?? rows.filter((row) => row.percent !== null && isBedAlert(row.percent)).length;

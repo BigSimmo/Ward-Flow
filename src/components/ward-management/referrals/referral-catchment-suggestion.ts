@@ -94,7 +94,7 @@ export function catchmentFromAddress(
   const lookup = lookupCatchment(suburb);
   const teams = catchmentRoutingDestinations(lookup);
   if (lookup.state !== "reviewed" || teams?.length !== 1 || teams[0] !== team.trim()) return null;
-  // D-445 (Josh, 14 Dec 2026): a region that comes only from the unverified prototype clinic mapping
+  // D-446 (Josh, 14 Dec 2026): a region that comes only from the unverified prototype clinic mapping
   // (`serviceFromTeam`) never confirms by itself; it stays "Suggested" until a person presses the
   // button. Only a region the reviewed documents themselves give (a metro document) may confirm.
   if (!documentFactsFor(suburb).some((fact) => fact.metro)) return null;

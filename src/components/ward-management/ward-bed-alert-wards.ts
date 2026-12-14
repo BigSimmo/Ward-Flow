@@ -5,7 +5,7 @@ import { occupancyPercent } from "./statistics/statistics-occupancy";
 import { wardBedsInUse } from "./ward-occupancy";
 
 /**
- * Role audit 14 Dec 2026 (D-445): the one count of wards at or over the bed alert line. The
+ * Role audit 14 Dec 2026 (D-446): the one count of wards at or over the bed alert line. The
  * Statistics hero ("1 ward at or over 95%") and the sidebar pill ("None at or over 95% full") each
  * counted their own way (wards against places) and disagreed on the same data. Both now read this.
  * A ward with no beds is never over the line.
@@ -33,7 +33,7 @@ export function wardsAtBedAlertLineIn(
 /**
  * The sidebar's count for a desk's own wards, or `undefined` when the desk holds no wards (ED, team
  * and jobs desks), so the chip keeps counting the health service rows that the card shows instead of
- * reading "None" beside a service at or over the line (review of D-445).
+ * reading "None" beside a service at or over the line (review of D-446).
  */
 export function deskWardsAtBedAlertLine(
   deskUnits: readonly Unit[],

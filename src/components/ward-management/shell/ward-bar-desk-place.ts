@@ -20,7 +20,7 @@ export function deskPlaceLabel(access: WardAccess, units: readonly Unit[]): stri
     case "team":
       return `${scope.teamName} team`;
     case "ward":
-      // A ward the workspace does not hold is the account's gap: "No ward set", never its id (D-445).
+      // A ward the workspace does not hold is the account's gap: "No ward set", never its id (D-446).
       return scope.unitIds.some((id) => !units.some((unit) => unit.id === id))
         ? "No ward set"
         : accessPlaceLabel(access, units);

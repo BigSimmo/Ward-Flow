@@ -47,7 +47,7 @@ export const OCCUPANCY_FIGURE = defineFigure({
 export const AT_OR_OVER_LINE_FIGURE = defineFigure({
   id: "at-or-over-line",
   name: `At or over ${BED_ALERT_THRESHOLD_PERCENT}% full`,
-  rule: `Wards whose rounded occupancy is at or over ${BED_ALERT_THRESHOLD_PERCENT}%, counted over every ward on the desk, not only the rows shown (role audit 14 Dec 2026, D-445).`,
+  rule: `Wards whose rounded occupancy is at or over ${BED_ALERT_THRESHOLD_PERCENT}%, counted over every ward on the desk, not only the rows shown (role audit 14 Dec 2026, D-446).`,
   window: "now",
   windowId: "now",
   population: "Every ward on the desk",

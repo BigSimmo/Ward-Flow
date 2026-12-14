@@ -29,7 +29,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { ToastProvider } from "@/components/wf";
 
-/** D-445 (Josh, 14 Dec 2026): a ward desk's "On your wait list" holds only offers referred to its wards. */
+/** D-446 (Josh, 14 Dec 2026): a ward desk's "On your wait list" holds only offers referred to its wards. */
 describe("Offers table: On your wait list on a ward desk", () => {
   it("leaves out an offer that was never referred to this desk's wards", () => {
     const state = seedWardFlowState("standard");

@@ -443,7 +443,7 @@ describe("Home keeps the pulled row (ruling item 3)", () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId("ward-pull-accepted-confirm"));
     });
-    // The list stays even when this was the last row to pull. D-445 (Josh, 14 Dec 2026): with other
+    // The list stays even when this was the last row to pull. D-446 (Josh, 14 Dec 2026): with other
     // rows still to pull, the kept row is drawn after the "Accepted, bed not pulled" group, not in it.
     const kept = await screen.findByTestId("pulled-row-undo");
     expect(screen.getByTestId("home-accepted-group")).not.toContainElement(kept);

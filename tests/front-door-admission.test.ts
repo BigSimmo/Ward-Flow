@@ -98,7 +98,7 @@ describe("front-door admission", () => {
     expect(send).toHaveBeenCalledTimes(301);
   });
 
-  // Role audit 14 Dec 2026 (D-445): accounts sharing one hospital address do not share one budget.
+  // Role audit 14 Dec 2026 (D-446): accounts sharing one hospital address do not share one budget.
   it("gives each account its own budget behind one shared address", async () => {
     const send = vi.fn(async () => new Response(null, { status: 401 }));
     const verify = createFrontDoorVerifier({ fetch: send, now: () => 10_000 });

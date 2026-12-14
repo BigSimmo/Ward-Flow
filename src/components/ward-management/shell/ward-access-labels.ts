@@ -31,7 +31,7 @@ export function accessPlaceLabel(access: WardAccess, units: readonly Unit[]): st
     case "site":
       return siteByCode(scope.siteCode)?.name ?? scope.siteCode;
     case "ward":
-      // A ward the workspace does not hold reads "your ward", never its raw id (D-445); the bar chip says "No ward set".
+      // A ward the workspace does not hold reads "your ward", never its raw id (D-446); the bar chip says "No ward set".
       return [...new Set(scope.unitIds.map((id) => units.find((unit) => unit.id === id)?.name ?? "your ward"))].join(
         ", ",
       );

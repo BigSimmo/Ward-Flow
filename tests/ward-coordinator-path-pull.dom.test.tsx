@@ -275,7 +275,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     });
 
     const deadline = NOW_ANCHOR + 6;
-    // D-445 (Josh, 14 Dec 2026): the kept row leaves the "Accepted, bed not pulled" group, drawn after it.
+    // D-446 (Josh, 14 Dec 2026): the kept row leaves the "Accepted, bed not pulled" group, drawn after it.
     const kept = () => document.querySelector(`[data-pulled-referral-id="${entry.referral.id}"]`);
     expect(screen.getByTestId("home-accepted-group")).not.toContainElement(kept() as HTMLElement);
     expect(kept()).toHaveTextContent(formatInstant(deadline));
@@ -300,7 +300,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     const item = next();
     expect(item.startsJourney).toBe(true);
     expect(item.movementId).toBeUndefined();
-    // D-445 (Josh, 14 Dec 2026): the hero's Open next opens Act now items before a bed pull, so the
+    // D-446 (Josh, 14 Dec 2026): the hero's Open next opens Act now items before a bed pull, so the
     // seed's Act now alerts come first; the pull sheet opens from the accepted row's own button.
     const clickHero = () => {
       const row = screen.getByTestId("home-accepted-to-pull").querySelector(`[data-referral-id="${item.referral.id}"]`);
@@ -350,7 +350,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
         </WardFlowProvider>
       </ToastProvider>,
     );
-    // D-445 (Josh, 14 Dec 2026): the hero names the first Act now row, not the first bed to pull.
+    // D-446 (Josh, 14 Dec 2026): the hero names the first Act now row, not the first bed to pull.
     const button = screen.getByTestId("home-next-action");
     expect(button).not.toHaveAccessibleName("Open next: Open bed board");
     fireEvent.click(button);

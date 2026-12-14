@@ -79,7 +79,7 @@ function emailLocalPart(email: string | undefined): string | null {
 
 /**
  * The shared signed-in site (a session in `SharedSessionContext`) is not the public demo, so a desk
- * with no drawn persona never reads "Demo desk" there. Role audit 14 Dec 2026 (D-445): it never reads
+ * with no drawn persona never reads "Demo desk" there. Role audit 14 Dec 2026 (D-446): it never reads
  * a generic "Signed in" as if it were a name either. The account's name (its email's local part)
  * leads and the role follows; with no email the role stands alone (name and role are the same words,
  * which `personaRoleLine` shows once). The public demo, with no session, is unchanged.

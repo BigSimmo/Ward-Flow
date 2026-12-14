@@ -217,7 +217,7 @@ export function useOperationalPilot(
   // counted against this week moved back to the day they were walked.
   const samples = useStatisticsSamples();
   const today = Math.floor(now / MINUTES_PER_DAY);
-  // Role audit 14 Dec 2026 (D-445): the replay runs the reducer, whose slices load lazily in the
+  // Role audit 14 Dec 2026 (D-446): the replay runs the reducer, whose slices load lazily in the
   // browser. Wait for them (plain figures meanwhile) instead of throwing at render.
   const [slicesReady, setSlicesReady] = useState(reducerSlicesLoaded);
   useEffect(() => {

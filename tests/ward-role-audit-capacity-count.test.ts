@@ -12,7 +12,7 @@ import {
 } from "@/components/ward-management/ward-bed-alert-wards";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 
-// Role audit 14 Dec 2026 (D-445): the sidebar pill and the Statistics hero count the same wards.
+// Role audit 14 Dec 2026 (D-446): the sidebar pill and the Statistics hero count the same wards.
 describe("wards at or over the bed alert line", () => {
   it("counts a ward from its whole percent, and never a ward with no beds", () => {
     expect(wardIsAtBedAlertLine({ beds: 100, inUse: BED_ALERT_THRESHOLD_PERCENT })).toBe(true);

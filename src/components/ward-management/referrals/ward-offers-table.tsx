@@ -77,7 +77,7 @@ export function WardOffersTable({
   const access = useEffectiveWardAccess();
   const role = access.role;
   const wardDesk = role === "ward";
-  // D-445 (Josh, 14 Dec 2026): a ward desk sees only offers actually referred to one of its wards,
+  // D-446 (Josh, 14 Dec 2026): a ward desk sees only offers actually referred to one of its wards,
   // in its rows, its count, its summary and whether the section shows at all.
   const scopeUnitIds = wardDesk && access.scope.kind === "ward" ? access.scope.unitIds : null;
   const offers = useMemo(
@@ -294,7 +294,7 @@ export function WardOffersTable({
   // first under "To answer", and the ones the ward already put on its wait list follow under a
   // quieter "On your wait list", so the tab, the rail and the rows all count the same 1.
   const toAnswerRows = ownWardId ? offers.filter((movement) => awaitingAnswerIds.has(movement.id)) : [];
-  // D-445: `offers` already holds only this desk's wards' offers, so the rest are its wait list.
+  // D-446: `offers` already holds only this desk's wards' offers, so the rest are its wait list.
   const waitListRows = ownWardId ? offers.filter((movement) => !awaitingAnswerIds.has(movement.id)) : [];
   const grouped = ownWardId !== undefined && toAnswerRows.length > 0 && waitListRows.length > 0;
   const columnCount = coordinatorDesk || ownWardId ? 6 : 5;

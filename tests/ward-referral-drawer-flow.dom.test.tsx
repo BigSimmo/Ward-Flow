@@ -80,7 +80,7 @@ function answer(label: string, answer: string) {
 describe("approved four-tab referral drawer journey", () => {
   it("warns on an unconfirmed catchment and places the story in Referral, documents in Documentation", () => {
     setup();
-    // D-436 item 8 (V3-13): the address on the record gives the catchment on one line. D-445 (Josh,
+    // D-436 item 8 (V3-13): the address on the record gives the catchment on one line. D-446 (Josh,
     // 14 Dec 2026): a suburb matched only through the unchecked clinic map is suggested, not confirmed.
     expect(screen.getByTestId("ward-referral-catchment-line")).toHaveTextContent("· suggested");
     // Change opens the fields and leaves the catchment unconfirmed, which is the case pinned here.

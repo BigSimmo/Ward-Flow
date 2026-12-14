@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (typeof body.token !== "string" || body.token.length > 8_192) return answer(400, "Sign in again.");
-  // Only a proxy-verified address keys the account check (D-445). With no trusted proxy listed the
+  // Only a proxy-verified address keys the account check (D-446). With no trusted proxy listed the
   // address is caller-written, so the check stays keyed on the claimed subject alone.
   const trustedProxies = trustedProxyAddressesFromEnv();
   const verifiedAddress = trustedProxies.length > 0 ? edgeAddress(request.headers, trustedProxies) : "unknown";

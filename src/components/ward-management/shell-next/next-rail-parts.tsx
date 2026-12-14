@@ -174,7 +174,7 @@ export function RailOccupancyRing({ percent }: { percent: number | null }) {
 export function overLineLabel(
   rows: readonly CapacityRow[],
   services?: readonly { occupancyPercent: number }[],
-  /** Role audit 14 Dec 2026 (D-445): wards at or over the line, the count the Statistics hero shares. */
+  /** Role audit 14 Dec 2026 (D-446): wards at or over the line, the count the Statistics hero shares. */
   wardsOver?: number,
 ): { label: string; over: number } {
   // A network desk shows only the three fullest services, but the chip counts every service over the line.

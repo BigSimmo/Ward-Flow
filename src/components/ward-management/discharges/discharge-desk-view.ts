@@ -18,7 +18,7 @@ export type DischargeDeskView = {
   ownWard: Unit | undefined;
   siteName: string | undefined;
   /**
-   * Role audit 14 Dec 2026 (D-445): the place a nurse in charge of several wards reads under, for
+   * Role audit 14 Dec 2026 (D-446): the place a nurse in charge of several wards reads under, for
    * titles. One site names that site; wards across sites read "your wards". Never "statewide".
    */
   deskPlace: string | undefined;

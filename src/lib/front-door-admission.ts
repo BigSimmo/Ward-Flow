@@ -6,7 +6,7 @@
  * and eight pending checks. Restarts reset them; multiple processes have independent budgets. No
  * requests wait in a queue.
  *
- * Role audit 14 Dec 2026 (D-445): hospitals share one address, so two accounts browsing normally were
+ * Role audit 14 Dec 2026 (D-446): hospitals share one address, so two accounts browsing normally were
  * throttled by a single per-address budget. Each account now has its own budget, the address has a
  * higher ceiling against abuse, and an account the provider accepted recently skips that ceiling
  * (it keeps its own budget), so a fake-token flood from a shared address cannot lock staff out.
@@ -108,7 +108,7 @@ export function createFrontDoorVerifier(dependencies: { fetch?: typeof fetch; no
     const address = verifiedClientAddress && verifiedClientAddress.length <= 64 ? verifiedClientAddress : null;
     const addressKey = address ? `address:${address}` : null;
     // The claimed subject is unverified, so with a verified address both the account budget and
-    // "accepted recently" are per subject AND address (review of D-445): a forged token carrying a
+    // "accepted recently" are per subject AND address (review of D-446): a forged token carrying a
     // real staff id from elsewhere neither uses that person's budget nor skips this address's ceiling.
     const scoped = (key: string) => (address ? `${key}@${address}` : key);
     const accountKey = scoped(subject ? `subject:${subject}` : "unknown");

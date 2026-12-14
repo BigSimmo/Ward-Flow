@@ -31,7 +31,7 @@ export function AcceptedPullGroup({
   capped?: boolean;
 }) {
   const { toPull, phone, kept = [], testId } = props;
-  // D-445 (Josh, 14 Dec 2026): a bed just pulled is no longer "Accepted, bed not pulled", so with
+  // D-446 (Josh, 14 Dec 2026): a bed just pulled is no longer "Accepted, bed not pulled", so with
   // unpulled rows present its kept row (with Undo) is drawn after the group, not inside it. With no
   // unpulled rows it renders as before, in the group's body, where there is no header to mislead.
   const keptAfter = toPull.length > 0 && kept.length > 0;
