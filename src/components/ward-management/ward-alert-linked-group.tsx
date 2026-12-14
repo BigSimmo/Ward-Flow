@@ -48,8 +48,10 @@ export function LinkedAlertItem({
           and the counting note sit inside it, so the row keeps the list's rhythm and never orphans a line. */}
       <details className={styles.more}>
         <summary className={styles.chip}>
-          <Link2 size={14} aria-hidden="true" className={styles.icon} />
-          <span>+{others.length} more on this record</span>
+          <span className={styles.chipFace}>
+            <Link2 size={14} aria-hidden="true" className={styles.icon} />
+            <span>+{others.length} more on this record</span>
+          </span>
         </summary>
         <p className={styles.head} data-testid="ward-alerts-linked-also">
           {others.map((entry) => (

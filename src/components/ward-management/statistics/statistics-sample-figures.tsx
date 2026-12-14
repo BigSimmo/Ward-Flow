@@ -107,7 +107,8 @@ function SampleFiguresView({
   const isPhone = useIsPhone();
   const occupancy = capacity.beds ? (capacity.inUse / capacity.beds) * 100 : 0;
   // D-436 item 7: the last point of each trend is today's live figure, so the chart agrees with the
-  // page above it. The walk's level comes from the bed count; only the end point is pinned.
+  // page above it. The bed count sets the walk's shape; the whole walk is then shifted so it ends on
+  // that live figure (`generateDemonstrationSeries` `endValue`).
   const metrics = [
     { label: "Occupancy", baseline: occupancy, end: occupancy, unit: "%" },
     {

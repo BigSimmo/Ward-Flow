@@ -2291,6 +2291,7 @@ html .drawerFootRow > :has(> [data-wf-reason]) {
 @media (min-width: 46.5rem) and (pointer: coarse) {
   .filterTab.filterTab {
     height: 36px;
+    min-height: 36px;
   }
 }
 

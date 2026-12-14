@@ -138,6 +138,15 @@ export function usePilotFigures(measures: WeeklyPilot) {
   const longest = timed.length
     ? timed.reduce((best, step) => (step.minutes! > best.minutes! ? step : best))
     : undefined;
+  // V4-12: the longest step's share of the summed typical step times, for the stacked bar's note.
+  // Only with two or more measured steps, as the bar itself.
+  const measuredSteps = timed.filter((step) => step.minutes! > 0);
+  const longestMeasured = measuredSteps.find((step) => step.id === longest?.id);
+  // The share's parts; the screen turns them into a percent with the shared occupancyPercent helper.
+  const longestStepShare =
+    measuredSteps.length >= 2 && longestMeasured
+      ? { beds: measuredSteps.reduce((total, step) => total + step.minutes!, 0), inUse: longestMeasured.minutes! }
+      : undefined;
   return {
     arrival: {
       ...durationFigure(measures.requestToArrival, "arrivals"),
@@ -153,6 +162,7 @@ export function usePilotFigures(measures: WeeklyPilot) {
     held: durationFigure(measures.requestToBedHeld, "beds pulled"),
     steps,
     longestStepId: longest?.id,
+    longestStepShare,
     replayedSampleJourneys: "replayedSampleJourneys" in measures ? measures.replayedSampleJourneys : undefined,
     requests: {
       raised: person(requests.raised),

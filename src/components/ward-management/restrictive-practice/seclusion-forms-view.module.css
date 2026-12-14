@@ -22,6 +22,10 @@
   [data-testid="seclusion-rooms"] .rows > .row:nth-child(even) {
     border-left: 1px solid var(--wf-line);
   }
+  /* The second room starts the right column, so it has no divider above it, as the first has none. */
+  [data-testid="seclusion-rooms"] .rows > .row:nth-child(2) {
+    border-top: 0;
+  }
 }
 
 .rows {

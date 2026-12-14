@@ -32,7 +32,8 @@
 /* The name line carries the wait at its end, as the Act now rows do; the button sits under the ward line. */
 .head {
   display: flex;
-  align-items: flex-start;
+  /* The wait sits on the name's first baseline (the 12px wait and the 14px name differ in line height). */
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--wf-s-2);
   width: 100%;

@@ -12,10 +12,10 @@ import { ClipboardList, Printer, ShieldAlert } from "lucide-react";
 import { Badge, Button, Meter, Segmented, InfoTip, StackBar } from "@/components/wf";
 import type { PilotFigures } from "@/components/ward-management/reports/pilot-measures-section";
 import { countInSentence, PeopleNotListed } from "@/components/ward-management/statistics/statistics-small-numbers";
+import { occupancyPercent } from "@/components/ward-management/statistics/statistics-occupancy";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { READMISSION_WINDOW_DAYS } from "@/components/ward-management/ward-readmission";
 import { splitDuration } from "@/components/ward-management/ward-clock";
-import { occupancyPercent } from "@/components/ward-management/statistics/statistics-occupancy";
 
 import {
   Bars,
@@ -131,10 +131,18 @@ function ReasonBars({ decisions, label, testId }: { decisions: Decisions; label:
  * in the strong navy, so the card says where the time goes at a glance. Drawn only with two or more
  * measured steps; the figures are the rows above.
  */
-function StepShare({ steps, longestId }: { steps: PilotFigures["steps"]; longestId: PilotFigures["longestStepId"] }) {
+function StepShare({
+  steps,
+  longestId,
+  longestShare,
+}: {
+  steps: PilotFigures["steps"];
+  longestId: PilotFigures["longestStepId"];
+  /** The longest step's minutes and the summed typical minutes, worked out with the figures. */
+  longestShare: PilotFigures["longestStepShare"];
+}) {
   const measured = steps.filter((step) => (step.minutes ?? 0) > 0);
   if (measured.length < 2) return null;
-  const sum = measured.reduce((total, step) => total + (step.minutes ?? 0), 0);
   const longest = measured.find((step) => step.id === longestId);
   return (
     <div className={s.stepShare} data-testid="ward-pilot-step-share">
@@ -144,12 +152,13 @@ function StepShare({ steps, longestId }: { steps: PilotFigures["steps"]; longest
           id: step.id,
           label: step.label,
           value: step.minutes ?? 0,
+          valueText: step.typical,
           fill: step.id === longestId ? "data-1" : index % 2 === 0 ? "data-2" : "data-3",
         }))}
       />
-      {longest ? (
+      {longest && longestShare ? (
         <p className={s.stepShareNote}>
-          <b>{`${occupancyPercent({ beds: sum, inUse: longest.minutes ?? 0 })}%`}</b>
+          <b>{`${occupancyPercent(longestShare)}%`}</b>
           {` of the summed typical step times is ${longest.label.toLowerCase()}`}
         </p>
       ) : null}
@@ -397,7 +406,7 @@ export function WeeklyBody(props: WeeklyBodyProps) {
               </li>
             ))}
           </ol>
-          <StepShare steps={pilot.steps} longestId={pilot.longestStepId} />
+          <StepShare steps={pilot.steps} longestId={pilot.longestStepId} longestShare={pilot.longestStepShare} />
         </StatCardR>
         <StatCardR
           id="rd-support"

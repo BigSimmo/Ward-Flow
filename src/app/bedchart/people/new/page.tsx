@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 type AddPatientPageProps = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
-/** FLOW-17: Start a triage opens this page with `?then=triage`, so adding the person opens their triage. */
+/** Start a triage opens this page with `?then=triage`, so adding the person opens their triage. */
 export default async function AddPatientPage({ searchParams }: AddPatientPageProps) {
   const params = (await searchParams) ?? {};
   return <AddPatientForm startTriage={params.then === "triage"} />;

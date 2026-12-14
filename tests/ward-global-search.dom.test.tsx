@@ -743,7 +743,7 @@ describe("WardGlobalSearch palette (option B)", () => {
       fireEvent.change(input, { target: { value: "ward" } });
       expect(screen.queryByTestId("ward-global-search-clear")).not.toBeInTheDocument();
       const cancel = screen.getByTestId("ward-global-search-cancel");
-      expect(cancel).toHaveAccessibleName("Clear search");
+      expect(cancel).toHaveAccessibleName("Cancel, clear search");
       fireEvent.click(cancel, { detail: 1 });
       expect(input).toHaveValue("");
       expect(screen.getByTestId("ward-global-search-popup")).toBeInTheDocument();

@@ -21,7 +21,7 @@ describe("Today band rows", () => {
   });
 
   it("puts marks from before the window in the labelled Earlier lane, never at the first hour (V1-25)", () => {
-    // Now 600 puts the window at 360 to 720, so marks at 100, 200 and 300 are before it.
+    // Now 600 puts the window at 420 to 660 (todayWindow), so marks at 100, 200 and 300 are before it.
     const raised = [100, 200, 300].map((at, index) => ({
       id: `E${index}`,
       at: at as Instant,

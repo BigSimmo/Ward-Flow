@@ -13,7 +13,18 @@
   padding: 0 var(--wf-s-4) var(--wf-s-2) calc(var(--wf-s-4) + 1rem + var(--wf-s-3));
 }
 
+/* The summary is a real 40px control (the design sweep measures its box); the drawn pill keeps its
+   24px face and the negative margin keeps the row's spacing as it was. */
 .chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin: -8px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.chipFace {
   display: inline-flex;
   align-items: center;
   gap: var(--wf-s-1);
@@ -24,29 +35,24 @@
   background: var(--wf-surface);
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  list-style: none;
-  cursor: pointer;
-  position: relative;
+  box-sizing: border-box;
 }
 
 .chip::-webkit-details-marker {
   display: none;
 }
 
-.chip:hover {
+.chip:hover .chipFace {
   background: var(--wf-hover);
 }
 
 .chip:focus-visible {
-  outline: 2px solid var(--wf-focus-ring);
-  outline-offset: 2px;
+  outline: none;
 }
 
-/* A 44px tap target without making the chip itself bigger (A11Y-1 pattern). */
-.chip::after {
-  content: "";
-  position: absolute;
-  inset: -10px -4px;
+.chip:focus-visible .chipFace {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
 }
 
 .head {

@@ -413,7 +413,8 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-439](#d-439-sample-data-shows-a-realistic-voluntary-and-involuntary-mix-13-december-2026)                                                                                   | Sample data shows a realistic voluntary and involuntary mix                                                   | Active                                           |
 | [D-440](#d-440-demo-bundle-stays-loadable-before-sign-in-with-a-real-data-build-guard-13-december-2026)                                                                        | Demo bundle stays loadable before sign-in, with a real-data build guard                                       | Active                                           |
 | [D-441](#d-441-audit-layout-mock-ups-approved-arrival-confirm-dropped-cadeta-edit-and-umrn-later-to-mock-up-14-december-2026)                                                  | Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up               | Active                                           |
-| [D-442](#d-442-eight-held-audit-items-owner-says-yes-to-every-recommendation-14-december-2026)                                                                                 | Eight held audit items: owner says yes to every recommendation                                                | Active                                           |
+| [D-442](#d-442-design-skills-for-bedchart-13-december-2026)                                                                                                                    | Design skills for BedChart                                                                                    | Active                                           |
+| [D-443](#d-443-eight-held-audit-items-owner-says-yes-to-every-recommendation-14-december-2026)                                                                                 | Eight held audit items: owner says yes to every recommendation                                                | Active                                           |
 
 ---
 
@@ -4082,7 +4083,13 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** fewer taps on routine, undoable steps; corrections without re-booking; admission is not held up by a missing record number.
 - **Boundary:** The "0 refused" footer chip keeps showing at zero, as it was deliberately built to (a tested design choice); the audit's tidy item to hide it was not built and can be raised with Josh separately.
 
-## D-442. Eight held audit items: owner says yes to every recommendation (14 December 2026)
+## D-442. Design skills for BedChart (13 December 2026)
+
+- **Date:** 13 December 2026, 12:39 pm AWST (04:39 UTC); confirmed 14 December 2026, 3:52 am AWST ("Yes to all recommendations ... carry out autonomously"). **Decided by:** Josh, on a decision card in the thread "Run extra audits and find design skills", after the review page https://claude.ai/artifact/F8ccK8SEX2i1rLns9fkyYq.
+- **Decision:** Use Anthropic's Design plugin and the UXKIN UI Design Review plugin (its optional outside server left off), plus a BedChart design skill. The skill lives in the repository at `.claude/skills/bedchart-design/SKILL.md`, so every Claude Code session in Ward Flow loads it without an install. Codex and other agents do not load `.claude/skills`; they reach the same rules through `docs/design/DESIGN-SYSTEM.md`, which stays the single source. Anthropic's frontend-design skill is not used, because it pushes new looks against the locked design.
+- **Why:** these review against a design system; the repository skill keeps the house rules in front of every build.
+- **Boundary:** The skill restates `docs/design/DESIGN-SYSTEM.md` and the master design; it never overrides them or this file.
+## D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026)
 
 - **Date:** 14 December 2026, 3:51 am AWST (13 December 19:51 UTC). **Decided by:** Josh, in the project chat: "Yes to all recommendations. I give full approval. Carry out autonomously", answering the eight held-item cards in the thread "Build the full audit's fixes" with the recommended option each.
 - **Decision:**
@@ -4097,4 +4104,4 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** each was the recommended option on its card; Josh also asked that FLOW-15 and FLOW-17 (D-441) go ahead without waiting for him at a computer.
 - **Boundary:** No clinical thresholds added; no change to permissions or the database.
 
-The next free number is D-443.
+The next free number is D-444.

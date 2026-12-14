@@ -404,7 +404,7 @@ export function TriageStart({ onChoose }: { onChoose: (person: TriagePerson) => 
             />
             {/* Search comes first; Add patient sits beside it (an icon on a phone). */}
             <Link
-              // FLOW-17: adding from here goes on to the new person's triage.
+              // Adding from here goes on to the new person's triage.
               href={`${WARD_ADD_PERSON_HREF}?then=triage`}
               className={cx(buttonClass({ variant: "onHero" }), styles.add)}
               aria-label="Not found? Add patient"

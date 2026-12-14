@@ -140,6 +140,12 @@ describe("Alerts redesign: the coordinator's page", () => {
   });
 });
 
+/** The Owner item sits in the closed More menu, so open it (when offered) before asserting it is absent. */
+function openMoreAlertToolsIfOffered() {
+  const more = screen.queryByRole("button", { name: "More alert tools" });
+  if (more) fireEvent.click(more);
+}
+
 describe("Alerts redesign: nurse in charge (ROLE BRANCH ward)", () => {
   const ward = allUnits()[0]!;
 
@@ -162,6 +168,7 @@ describe("Alerts redesign: nurse in charge (ROLE BRANCH ward)", () => {
     expect(screen.queryByRole("button", { name: /^Checking \d+ flagged/u })).not.toBeInTheDocument();
     expect(screen.queryByText("Pick an alert to see it here")).not.toBeInTheDocument();
     // One ward needs no arrange-by or owner lens, and a quiet ward has no Today to chart.
+    openMoreAlertToolsIfOffered();
     expect(screen.queryByRole("menuitemradio", { name: /Owner/u })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Highlight by owner" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Today" })).not.toBeInTheDocument();
@@ -171,6 +178,7 @@ describe("Alerts redesign: nurse in charge (ROLE BRANCH ward)", () => {
   it("keeps the queue and Today for a ward with alerts, without the arrange-by lens", () => {
     renderAs({ role: "ward", scope: { kind: "ward", unitIds: [ward.id] } });
     expect(screen.queryByTestId("ward-alerts-calm")).not.toBeInTheDocument();
+    openMoreAlertToolsIfOffered();
     expect(screen.queryByRole("menuitemradio", { name: /Owner/u })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Today" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Checking \d+ flagged/u })).toBeInTheDocument();

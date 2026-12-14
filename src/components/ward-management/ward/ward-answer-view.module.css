@@ -485,8 +485,13 @@
     align-items: center;
   }
 
-  .decisionArea > button:first-child {
+  .decisionArea > button:first-child:not(:last-child) {
     grid-column: 2;
+  }
+
+  /* A lone Decline or Accept still ends in the last column, level with the two-button layout. */
+  .decisionArea > button:last-child {
+    grid-column: 3;
   }
 
   .decisionArea .holdInline {

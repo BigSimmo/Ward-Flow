@@ -33,7 +33,8 @@ function niceTicks(max: number, count = 4, cap?: number, whole = false): number[
   // Visual review (13 Dec 2026): a count axis never ticks at 0.5 or 1.5, so whole data steps by 1 or more.
   const rough = whole ? Math.max(1, max / count) : max / count;
   const mag = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= rough) ?? rough;
+  // A count axis steps by 1, 2, 5 or 10 only, so it never reads 2.5 or 7.5.
+  const step = (whole ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((m) => m * mag).find((s) => s >= rough) ?? rough;
   const ticks: number[] = [];
   for (let index = 0; index <= count; index += 1) {
     const tick = Number((index * step).toFixed(6));
@@ -109,7 +110,8 @@ export function BarList({
 }: BarListProps) {
   const [unfolded, setUnfolded] = useState(false);
   const empty = (row: BarListRow) => row.value === 0 && row.valueText == null;
-  const emptyCount = foldEmpty ? rows.filter(empty).length : 0;
+  // A pickable list never hides a row (see `onPick`), so it does not fold.
+  const emptyCount = foldEmpty && !onPick ? rows.filter(empty).length : 0;
   // Fold only when something stays open and at least two rows would fold.
   const folding = emptyCount >= 2 && emptyCount < rows.length && !unfolded;
   const allRows = rows;
@@ -295,7 +297,14 @@ export function ColumnChart({
   className,
 }: ColumnChartProps) {
   const dataMax = Math.max(1, ...columns.map((c) => c.value), target?.value ?? 0);
-  const ticks = gridlines ? niceTicks(maxProp ?? dataMax, 4, maxProp) : [];
+  const ticks = gridlines
+    ? niceTicks(
+        maxProp ?? dataMax,
+        4,
+        maxProp,
+        columns.every((c) => Number.isInteger(c.value)),
+      )
+    : [];
   const max = maxProp ?? (gridlines ? ticks[ticks.length - 1]! : dataMax * 1.12);
   return (
     <figure className={cx(styles.chart, styles.chartFlush, className)}>

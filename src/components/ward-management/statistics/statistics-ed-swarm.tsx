@@ -95,12 +95,6 @@ function hoursLabel(minutes: number): string {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
-/**
- * Open ED movements, one row per department and one mark per person along a 0 to 72 hour line,
- * with the 24 and 48 hour lines drawn. Shape carries the state: a filled dot has a ward, a ring has
- * none yet, an amber dot is past the long wait line and a triangle past the very long one. A row grows to fit its marks, so
- * they never overlap. Sized to its card, so the marks keep their size at every width.
- */
 /** How many ED rows a one-ED page draws before "Show all" (visual review, 13 Dec 2026). */
 const ED_SWARM_FOLDED_ROWS = 5;
 
@@ -114,6 +108,12 @@ export function edSwarmShownRows<T extends { id: string }>(rows: readonly T[], s
   return all ? ordered : ordered.slice(0, ED_SWARM_FOLDED_ROWS);
 }
 
+/**
+ * Open ED movements, one row per department and one mark per person along a 0 to 72 hour line,
+ * with the 24 and 48 hour lines drawn. Shape carries the state: a filled dot has a ward, a ring has
+ * none yet, an amber dot is past the long wait line and a triangle past the very long one. A row grows to fit its marks, so
+ * they never overlap. Sized to its card, so the marks keep their size at every width.
+ */
 export function StatisticsEdSwarm({
   rows,
   labelWidth = 168,

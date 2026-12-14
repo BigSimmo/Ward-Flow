@@ -1472,7 +1472,7 @@ export function WardGlobalSearch({
             type="button"
             className={styles.cancel}
             data-testid="ward-global-search-cancel"
-            aria-label={isPhone && query.length > 0 ? "Clear search" : undefined}
+            aria-label={isPhone && query.length > 0 ? "Cancel, clear search" : undefined}
             onClick={(event) => {
               if (isPhone && query.length > 0) {
                 setQuery("");

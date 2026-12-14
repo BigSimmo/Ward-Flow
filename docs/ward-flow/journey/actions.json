@@ -205,7 +205,7 @@
         {
           "path": "src/components/ward-management/patients/add-patient.tsx",
           "line": 608,
-          "sha256": "630e1399aa1c237304d705b6c0c9477d4b5adf19c33709c0567f9ca91a31af0c"
+          "sha256": "3fe440d9c977715de4112b754f93c733c0add6bbd08877d7b14c02abdaf959b0"
         },
         {
           "path": "src/components/ward-management/referrals/use-referral-command-completion.ts",
@@ -1760,7 +1760,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 770,
-          "sha256": "938ad10b914207d59ab11f402ae052695544d172d6b668865dadaa9657ac1410"
+          "sha256": "1f1098bd576573b02c24a0311ec4debaaefbcccc922ca99e35965ae8669d7afe"
         },
         {
           "path": "src/components/ward-management/delays/delays-screen.tsx",
@@ -2049,7 +2049,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 748,
-          "sha256": "938ad10b914207d59ab11f402ae052695544d172d6b668865dadaa9657ac1410"
+          "sha256": "1f1098bd576573b02c24a0311ec4debaaefbcccc922ca99e35965ae8669d7afe"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -5059,7 +5059,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 704,
-          "sha256": "938ad10b914207d59ab11f402ae052695544d172d6b668865dadaa9657ac1410"
+          "sha256": "1f1098bd576573b02c24a0311ec4debaaefbcccc922ca99e35965ae8669d7afe"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -5266,7 +5266,7 @@
         {
           "path": "src/components/ward-management/ward-global-search.tsx",
           "line": 816,
-          "sha256": "777512613ff73e187e3e616056d7545210944968d68c3863c9fdba71079ddb1a"
+          "sha256": "2c88e3bca5ded4da9b31faabca95634fec7b4465502db515bbf8eea91ce10e38"
         },
         {
           "path": "src/components/ward-management/tools/ward-demo-panel.tsx",
@@ -7523,7 +7523,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 879,
-          "sha256": "938ad10b914207d59ab11f402ae052695544d172d6b668865dadaa9657ac1410"
+          "sha256": "1f1098bd576573b02c24a0311ec4debaaefbcccc922ca99e35965ae8669d7afe"
         },
         {
           "path": "src/components/ward-management/alerts/ward-broadcast-reducer.ts",
@@ -7651,7 +7651,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 889,
-          "sha256": "938ad10b914207d59ab11f402ae052695544d172d6b668865dadaa9657ac1410"
+          "sha256": "1f1098bd576573b02c24a0311ec4debaaefbcccc922ca99e35965ae8669d7afe"
         },
         {
           "path": "src/components/ward-management/shell/ward-broadcast-banner.tsx",

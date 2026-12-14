@@ -586,6 +586,9 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await arrived.click();
     // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
     await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
+    // The arrival itself is the proof: its notice (with the Undo that replaces the confirm) appears.
+    await expect(page.getByText(/Arrival at ward recorded for/)).toBeVisible();
+    await expect(page.getByTestId("ward-officer-toast-undo")).toBeVisible();
     await expectNoReloadSince(page, "the officer's transport steps");
 
     // --- Step 7: the patient is admitted on the ward. `PATIENT_ARRIVED` closes the movement's

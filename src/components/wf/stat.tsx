@@ -57,7 +57,7 @@ export function Meter({
         className={styles.meter}
         role="meter"
         aria-label={label}
-        aria-valuemin={min}
+        aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={Math.min(max, Math.max(0, value))}
         aria-valuetext={typeof text === "string" ? text : pct}
@@ -79,7 +79,15 @@ export function Meter({
   );
 }
 
-export type StackSegment = { id: string; value: number; fill?: WfFill; hatch?: boolean; label: string };
+export type StackSegment = {
+  id: string;
+  value: number;
+  fill?: WfFill;
+  hatch?: boolean;
+  label: string;
+  /** What the accessible summary reads in place of the bare number ("12 min"). */
+  valueText?: string;
+};
 
 /**
  * Stacked bar: segments with 2px gaps and rounded outer ends. Exposed as one image with a text
@@ -98,7 +106,7 @@ export function StackBar({
   className?: string;
 }) {
   const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
-  const summary = `${label}: ${segments.map((s) => `${s.label} ${s.value}`).join(", ")}`;
+  const summary = `${label}: ${segments.map((s) => `${s.label} ${s.valueText ?? s.value}`).join(", ")}`;
   return (
     <div className={cx(styles.stack, thin && styles.thin, className)} role="img" aria-label={summary}>
       {segments

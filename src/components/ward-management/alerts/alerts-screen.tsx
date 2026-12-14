@@ -605,7 +605,7 @@ function AlertsWorkspace() {
   });
 
   // "Next alert": act now before waiting, yours first, unacknowledged only, oldest first. Act now is
-  // listed in this same order, so Next is always its top row.
+  // listed in this same order, so Next is the top row not yet seen (a seen row stays listed, and is skipped).
   // V1-3: the one Act now order, shared with Home (`act-now-order.ts`).
   const nextRule = actNowOrder;
   const nextQueue = useMemo(() => {

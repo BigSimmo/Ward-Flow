@@ -72,7 +72,7 @@ describe("Add patient toast, Open patient link (audit P143)", () => {
     expect(screen.queryByRole("button", { name: "Patient page" })).toBeNull();
   });
 
-  it("from Start a triage, adds the person and opens their triage (FLOW-17)", async () => {
+  it("from Start a triage, adds the person and opens their triage", async () => {
     renderForm({ startTriage: true });
     expect(screen.queryByRole("button", { name: /Add and start referral/ })).toBeNull();
     fireEvent.click(screen.getByTestId("ward-add-patient-register-and-triage"));

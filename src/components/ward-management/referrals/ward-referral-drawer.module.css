@@ -3590,6 +3590,14 @@ details.refCard > summary {
     white-space: nowrap;
   }
 
+  /* The label is its own box so a long step name ends in an ellipsis rather than being cut mid-word. */
+  .phSheetStepLabel {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .phSheetStep[data-on="true"] {
     color: var(--wf-ink-1);
     font-weight: 600;
