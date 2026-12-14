@@ -12,6 +12,7 @@ import { ClipboardList, Printer, ShieldAlert } from "lucide-react";
 import { Badge, Button, Meter, Segmented, InfoTip, StackBar } from "@/components/wf";
 import type { PilotFigures } from "@/components/ward-management/reports/pilot-measures-section";
 import { countInSentence, PeopleNotListed } from "@/components/ward-management/statistics/statistics-small-numbers";
+import { occupancyPercent } from "@/components/ward-management/statistics/statistics-occupancy";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { READMISSION_WINDOW_DAYS } from "@/components/ward-management/ward-readmission";
 import { splitDuration } from "@/components/ward-management/ward-clock";
@@ -133,12 +134,12 @@ function ReasonBars({ decisions, label, testId }: { decisions: Decisions; label:
 function StepShare({
   steps,
   longestId,
-  longestPercent,
+  longestShare,
 }: {
   steps: PilotFigures["steps"];
   longestId: PilotFigures["longestStepId"];
-  /** The longest step's whole percent of the summed typical times, worked out with the figures. */
-  longestPercent: PilotFigures["longestStepPercent"];
+  /** The longest step's minutes and the summed typical minutes, worked out with the figures. */
+  longestShare: PilotFigures["longestStepShare"];
 }) {
   const measured = steps.filter((step) => (step.minutes ?? 0) > 0);
   if (measured.length < 2) return null;
@@ -155,9 +156,9 @@ function StepShare({
           fill: step.id === longestId ? "data-1" : index % 2 === 0 ? "data-2" : "data-3",
         }))}
       />
-      {longest && longestPercent !== undefined ? (
+      {longest && longestShare ? (
         <p className={s.stepShareNote}>
-          <b>{`${longestPercent}%`}</b>
+          <b>{`${occupancyPercent(longestShare)}%`}</b>
           {` of the summed typical step times is ${longest.label.toLowerCase()}`}
         </p>
       ) : null}
@@ -405,7 +406,7 @@ export function WeeklyBody(props: WeeklyBodyProps) {
               </li>
             ))}
           </ol>
-          <StepShare steps={pilot.steps} longestId={pilot.longestStepId} longestPercent={pilot.longestStepPercent} />
+          <StepShare steps={pilot.steps} longestId={pilot.longestStepId} longestShare={pilot.longestStepShare} />
         </StatCardR>
         <StatCardR
           id="rd-support"
