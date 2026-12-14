@@ -4089,7 +4089,7 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** these review against a design system; the repository skill keeps the house rules in front of every build.
 - **Boundary:** The skill restates `docs/design/DESIGN-SYSTEM.md` and the master design; it never overrides them or this file.
 
-## D-443. High-yield review: staff test this week; waiting-on grouping, Open next run and condensing header to mock up; shared parts (14 December 2026)
+## D-444. High-yield review: staff test this week; waiting-on grouping, Open next run and condensing header to mock up; shared parts (14 December 2026)
 
 - **Date:** 14 December 2026, about 9:09 am AWST (01:09 UTC), on decision cards in the thread "Recommend highest-yield ease and design changes"; card 1 answered 13 December 23:57 UTC. **Decided by:** Josh, after the review page https://claude.ai/artifact/KEMubKM2ndKLJ5UZvVWysB.
 - **Decision:**
@@ -4101,4 +4101,4 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** the same people appear in several lists with different groupings; one question and one way to act on the next person makes the app easier to learn.
 - **Boundary:** Sets A to D are mock-ups only and are not built into main until Josh has the staff test results and approves. The build check (a guard) for shared parts needs his own yes. Referral to a full ward stays available everywhere, and no bed is chosen or request sent without a tap.
 
-The next free number is D-444.
+The next free number is D-445.
