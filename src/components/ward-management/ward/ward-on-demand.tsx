@@ -32,14 +32,3 @@ export const WardDeclineReasons = dynamic(
   { ssr: false },
 );
 preloadWhenIdle(loadDeclineReasons);
-
-// Ward page trim (14 Dec 2026): one more part that draws nothing until a person asks for it, fetched
-// when the browser is idle so the first press normally finds the code already there: the bed-move
-// reason form, which opens when a stay is moved to an open bed. (The Referrals tab body is lazy in
-// ward-screen-lazy.tsx.)
-const loadBedMoveReasonForm = () => import("./ward-bed-move-reason-form");
-export const WardBedMoveReasonForm = dynamic(
-  withLoadRetry(() => loadBedMoveReasonForm().then((m) => m.WardBedMoveReasonForm)),
-  { ssr: false },
-);
-preloadWhenIdle(loadBedMoveReasonForm);

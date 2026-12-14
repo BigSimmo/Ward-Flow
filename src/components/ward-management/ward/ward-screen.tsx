@@ -106,7 +106,7 @@ import {
   wardActNowCount,
 } from "./ward-home-tab";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
-import type { OpenBedAsk } from "./ward-bed-move-reason-form";
+import { type OpenBedAsk, WardBedMoveReasonForm } from "./ward-bed-move-reason-form";
 import { OPEN_BED_MOVE_REASON_REQUIRED } from "@/components/ward-management/ward-bed-move-reason";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
 import {
@@ -141,7 +141,7 @@ import { useWardPullThenArrive, WardPullBedChoice } from "./ward-pull-then-arriv
 import { obsNotRecordedCount } from "./ward-screen-derivations";
 import { WardPackPrintedLine } from "./ward-pack-printed-line";
 import { arrivalsExpectedToday } from "./ward-coming-and-going-rows";
-import { WardAcceptDialog, WardBedMoveReasonForm, WardScreenDecisionJobs } from "./ward-on-demand";
+import { WardAcceptDialog, WardScreenDecisionJobs } from "./ward-on-demand";
 import type { DecisionReport } from "./ward-decisions-cockpit";
 import { signOffUndo } from "./ward-sign-off-undo";
 import { formatDateOfBirth } from "@/components/ward-management/ward-patients";
