@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**953 rulings/items extracted, across 43 of 44 files.**
+**954 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 703 distinct IDs
+## ID index — 704 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -562,6 +562,7 @@ safe global key across 30 files.
 | `D-440` | `decisions.md`:4066 | D-440. Demo bundle stays loadable before sign-in, with a real-data build guard (13 December 2026) |
 | `D-441` | `decisions.md`:4073 | D-441. Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up (14 December 2026) |
 | `D-442` | `decisions.md`:4085 | D-442. Design skills for BedChart (13 December 2026) |
+| `D-443` | `decisions.md`:4092 | D-443. High-yield review: staff test this week; waiting-on grouping, Open next run and condensing header to mock up; shared parts (14 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -870,7 +871,7 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-391 item(s):
+392 item(s):
 
 - `D-1` — line 420, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
 - `D-2` — line 424, heading: "D-2. Railway is disconnected"
@@ -1263,6 +1264,7 @@ safe global key across 30 files.
 - `D-440` — line 4066, heading: "D-440. Demo bundle stays loadable before sign-in, with a real-data build guard (13 December 2026)"
 - `D-441` — line 4073, heading: "D-441. Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up (14 December 2026)"
 - `D-442` — line 4085, heading: "D-442. Design skills for BedChart (13 December 2026)"
+- `D-443` — line 4092, heading: "D-443. High-yield review: staff test this week; waiting-on grouping, Open next run and condensing header to mock up; shared parts (14 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
