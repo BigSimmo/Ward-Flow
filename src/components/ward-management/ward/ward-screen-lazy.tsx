@@ -68,6 +68,17 @@ export const WardDecisionsCockpit = dynamic(
     loading: () => <WardTabBodyPlaceholder />,
   },
 );
+// Ward page trim (14 Dec 2026): the Referrals tab's contents, like the tab bodies above. Fetched when
+// the browser is idle, so choosing the tab normally finds the code already there.
+const loadReferralsTabBody = () => import("./ward-referrals-tab-body");
+export const WardReferralsTabBody = dynamic(
+  withLoadRetry(() => loadReferralsTabBody().then((m) => m.WardReferralsTabBody)),
+  {
+    ssr: false,
+    loading: () => <WardTabBodyPlaceholder />,
+  },
+);
+preloadWhenIdle(loadReferralsTabBody);
 export const WardArrivalsCorridor = dynamic(
   withLoadRetry(() => import("./ward-arrivals-corridor").then((m) => m.WardArrivalsCorridor)),
   {
