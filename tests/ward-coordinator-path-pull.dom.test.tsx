@@ -275,7 +275,9 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     });
 
     const deadline = NOW_ANCHOR + 6;
-    const kept = () => list.querySelector(`[data-pulled-referral-id="${entry.referral.id}"]`);
+    // D-444 (Josh, 14 Dec 2026): the kept row leaves the "Accepted, bed not pulled" group, drawn after it.
+    const kept = () => document.querySelector(`[data-pulled-referral-id="${entry.referral.id}"]`);
+    expect(screen.getByTestId("home-accepted-group")).not.toContainElement(kept() as HTMLElement);
     expect(kept()).toHaveTextContent(formatInstant(deadline));
     act(() => setClock(deadline));
     expect(kept()).toBeInTheDocument();
@@ -283,7 +285,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     expect(kept()).not.toBeInTheDocument();
   });
 
-  it("opens the pull sheet from the hero for both a fresh acceptance and a released pull", async () => {
+  it("opens the pull sheet from the row for both a fresh acceptance and a released pull", async () => {
     // Isolate the one-step entries so this exercises the hero when it starts with that route.
     accepted.mockImplementation((...args) => readAccepted(...args).filter((entry) => entry.startsJourney));
     render(
@@ -298,10 +300,15 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     const item = next();
     expect(item.startsJourney).toBe(true);
     expect(item.movementId).toBeUndefined();
+    // D-444 (Josh, 14 Dec 2026): the hero's Open next opens Act now items before a bed pull, so the
+    // seed's Act now alerts come first; the pull sheet opens from the accepted row's own button.
     const clickHero = () => {
-      const button = screen.getByTestId("home-next-action");
-      expect(button).toHaveAccessibleName("Open next: Pull the bed");
-      fireEvent.click(button);
+      const row = screen.getByTestId("home-accepted-to-pull").querySelector(`[data-referral-id="${item.referral.id}"]`);
+      fireEvent.click(
+        within(row as HTMLElement)
+          .getAllByRole("button", { name: /^Pull the bed for / })
+          .at(-1)!,
+      );
     };
     clickHero();
     await screen.findByTestId(`ward-pull-accepted-${item.referral.id}`);
@@ -333,7 +340,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     expect(within(reopened).queryByTestId("ward-pull-accepted-legal-status")).toBeNull();
   });
 
-  it("routes the hero to the same ward board as a referral that cannot start a journey here", () => {
+  it("keeps a referral that cannot start a journey here routed to its ward board, and the hero opens Act now first", () => {
     push.mockClear();
     render(
       <ToastProvider>
@@ -343,13 +350,22 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
         </WardFlowProvider>
       </ToastProvider>,
     );
+    // D-444 (Josh, 14 Dec 2026): the hero names the first Act now row, not the first bed to pull.
     const button = screen.getByTestId("home-next-action");
-    expect(button).toHaveAccessibleName("Open next: Open bed board");
+    expect(button).not.toHaveAccessibleName("Open next: Open bed board");
     fireEvent.click(button);
-    const entry = readAccepted(current!.referrals, current!.units, current!.movements)[0]!;
-    expect(entry.startsJourney).toBe(false);
-    expect(push).toHaveBeenCalledWith(`${unitHref(entry.unitId)}?tab=board`);
+    expect(push).not.toHaveBeenCalled();
     expect(screen.queryByTestId("home-pull-accepted-sheet")).toBeNull();
+    // The accepted row of a referral that cannot start a journey still links to its ward board.
+    const entry = readAccepted(current!.referrals, current!.units, current!.movements).find(
+      (candidate) => !candidate.startsJourney,
+    )!;
+    const row = screen.getByTestId("home-accepted-to-pull").querySelector(`[data-referral-id="${entry.referral.id}"]`);
+    expect(
+      within(row as HTMLElement)
+        .getAllByRole("link", { name: /^Pull the bed for / })
+        .at(-1),
+    ).toHaveAttribute("href", `${unitHref(entry.unitId)}?tab=board`);
   });
 
   // Q111 (Josh, 1 Nov 2026): Alerts lists the same rows in Act now, so Alerts and Home agree.

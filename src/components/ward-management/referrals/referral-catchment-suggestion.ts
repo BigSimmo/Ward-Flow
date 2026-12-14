@@ -46,14 +46,19 @@ function serviceFromTeam(team: string): HealthService | undefined {
   return SERVICE_BY_CODE[mapping.code];
 }
 
+/** The facts the catchment documents that list the suburb give. */
+function documentFactsFor(suburb: string) {
+  const lookup = suburb.trim() ? lookupCatchment(suburb) : null;
+  const documents =
+    lookup && "answers" in lookup ? [...new Set(lookup.answers.map((answer) => answer.document.id))] : [];
+  return documents.map((id) => DOCUMENT_FACTS[id]).filter((fact) => fact !== undefined);
+}
+
 /** The service area and region that go with a suburb and its community team, when the sources say. */
 export function catchmentForSuburb(suburb: string, team: string): CatchmentSuggestion | null {
   const trimmedTeam = team.trim();
   if (!trimmedTeam) return null;
-  const lookup = suburb.trim() ? lookupCatchment(suburb) : null;
-  const documents =
-    lookup && "answers" in lookup ? [...new Set(lookup.answers.map((answer) => answer.document.id))] : [];
-  const facts = documents.map((id) => DOCUMENT_FACTS[id]).filter((fact) => fact !== undefined);
+  const facts = documentFactsFor(suburb);
   const documentServices = [...new Set(facts.map((fact) => fact.service).filter((s) => s !== undefined))];
   // Two documents naming two different services is a disagreement, so neither is suggested.
   const service = documentServices.length === 1 ? documentServices[0] : serviceFromTeam(trimmedTeam);
@@ -89,6 +94,10 @@ export function catchmentFromAddress(
   const lookup = lookupCatchment(suburb);
   const teams = catchmentRoutingDestinations(lookup);
   if (lookup.state !== "reviewed" || teams?.length !== 1 || teams[0] !== team.trim()) return null;
+  // D-444 (Josh, 14 Dec 2026): a region that comes only from the unverified prototype clinic mapping
+  // (`serviceFromTeam`) never confirms by itself; it stays "Suggested" until a person presses the
+  // button. Only a region the reviewed documents themselves give (a metro document) may confirm.
+  if (!documentFactsFor(suburb).some((fact) => fact.metro)) return null;
   const suggestion = catchmentForSuburb(suburb, team);
   return suggestion?.region ? { ...suggestion, region: suggestion.region } : null;
 }
