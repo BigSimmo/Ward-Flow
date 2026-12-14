@@ -31,7 +31,10 @@ export function accessPlaceLabel(access: WardAccess, units: readonly Unit[]): st
     case "site":
       return siteByCode(scope.siteCode)?.name ?? scope.siteCode;
     case "ward":
-      return scope.unitIds.map((id) => units.find((unit) => unit.id === id)?.name ?? id).join(", ");
+      // MOCK-UP: a ward the workspace does not hold is "your ward", never its raw id.
+      return [...new Set(scope.unitIds.map((id) => units.find((unit) => unit.id === id)?.name ?? "your ward"))].join(
+        ", ",
+      );
     case "ed":
       return edById(scope.edId)?.name ?? scope.edId;
     case "team":
