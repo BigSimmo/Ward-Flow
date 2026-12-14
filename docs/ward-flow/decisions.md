@@ -4115,7 +4115,7 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
   3. The coordinator hero's "Open next" opens the first Act now item before a bed pull, matching the list order.
   4. A ward's "On your wait list" shows only offers referred to that ward.
   5. Role audit: the weekly statistics report waits for its data instead of failing for the coordinator and bed manager; the sidebar "at or over 85%" pill and the Statistics hero count the same wards; Discharges is titled with the desk's own scope; the transport arrivals timeline shows fewer, readable time labels and the ETA wraps; the front-door check counts per account as well as per address, with a higher per-address ceiling for shared hospital addresses; a role is never shown in place of a name.
-  6. The "ward not set up" message is mocked up before it is built.
+  6. The "ward not set up" message, after a mock-up (approved 14 December 2026, 10:12 am AWST, "Approve with the polish"): when a desk's role names a ward that is not in the workspace, the page says "Your ward isn't set up" and "This account isn't linked to a ward yet. Ask your access admin to add you.", the header chip reads "No ward set", and no raw ward id is shown anywhere. A mistyped link still shows "Ward not found".
 - **Why:** each was the recommended reading; the audit found these on the live site.
 - **Boundary:** No clinical thresholds changed; sign-in brute-force protection on the demo code is unchanged; no database change.
 
