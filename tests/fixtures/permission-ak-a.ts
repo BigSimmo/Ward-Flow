@@ -307,7 +307,8 @@ export const AK_A_ROWS: readonly AkARow[] = [
         answer: "allow",
         cells: ["TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED", "PATIENT_ARRIVED"],
       },
-      { phrase: "CAD number", answer: "allow", cells: ["RECORD_TRANSPORT_CAD"] },
+      // FLOW-15 (D-441 item 4): and correct the CAD number and ETA before collection.
+      { phrase: "CAD number", answer: "allow", cells: ["RECORD_TRANSPORT_CAD", "AMEND_TRANSPORT_BOOKING"] },
       { phrase: "movement blockers", answer: "allow", cells: ["RECORD_MOVEMENT_BLOCKER", "CLEAR_MOVEMENT_BLOCKER"] },
       { phrase: "diversion", answer: "allow", cells: ["RECORD_DIVERSION"] },
       { phrase: "upload a form", answer: "allow", cells: ["UPLOAD_PATIENT_FORM"] },

@@ -190,6 +190,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   // CAD to follow (Josh, 27 Oct 2026): whoever may book adds the number later, and the transport
   // officer, who often hears it first from the provider. A ward only for a journey it sent.
   RECORD_TRANSPORT_CAD: ["ed", "ward", "community", "coordinator", "officer"],
+  // FLOW-15 (D-441 item 4): the desks that add a CAD number correct it, and the ETA, before collection.
+  AMEND_TRANSPORT_BOOKING: ["ed", "ward", "community", "coordinator", "officer"],
   // Owner answer 8 (second round, 2026-09-17): the coordinator, the ward, or the referrer.
   RELEASE_HELD_BED: ["coordinator", "ward", "ed"],
   // Build plan item 29 (T4a) / R2-7: the transport officer or the coordinator.
@@ -405,6 +407,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   // A ward adds one in its own name from Add patient and its New referral sheet (role access plan
   // v2, D-80), registered to its own ward, rather than borrowing the ED or community role.
   ADD_PATIENT: ["ed", "community", "ward", "coordinator"],
+  // FLOW-17 (D-441 item 5): whoever may add a person fills a UMRN that was to allocate later.
+  RECORD_PATIENT_UMRN: ["ed", "community", "ward", "coordinator"],
   // #816 (Josh, 26 Oct 2026): archive only, and only the coordinator.
   ARCHIVE_PATIENT: ["coordinator"],
   /**

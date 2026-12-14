@@ -1020,3 +1020,23 @@ describe("AddPatientForm — errors mark and move to the field at fault (DA-12)"
     expect(umrn).not.toHaveAttribute("aria-invalid");
   });
 });
+
+describe("AddPatientForm — UMRN to allocate later (FLOW-17, D-441 item 5)", () => {
+  it("adds a person with the UMRN left to allocate only when that is ticked", async () => {
+    router.push.mockClear();
+    renderForm();
+    const before = Number(screen.getByTestId("patient-count").textContent);
+    fireEvent.change(screen.getByLabelText("Given name"), { target: { value: "Testable" } });
+    fireEvent.change(screen.getByLabelText("Family name"), { target: { value: "Later" } });
+    fireEvent.change(screen.getByLabelText("Date of birth"), { target: { value: "01/01/1990" } });
+    // Blank and not ticked: still needed.
+    expect(screen.getByTestId("ward-add-patient-submit")).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(screen.getByTestId("ward-add-patient-umrn-later"));
+    expect(screen.getByTestId("ward-add-patient-umrn")).toBeDisabled();
+    const submit = screen.getByTestId("ward-add-patient-submit");
+    expect(submit).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(submit);
+    await waitFor(() => expect(Number(screen.getByTestId("patient-count").textContent)).toBe(before + 1));
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+  });
+});

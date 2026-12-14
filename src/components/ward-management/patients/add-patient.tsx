@@ -25,6 +25,7 @@ import {
   orderedDuplicateMatches,
   GENDERS,
   type Gender,
+  UMRN_TO_ALLOCATE,
 } from "@/components/ward-management/ward-patients";
 import { genderLabel } from "@/components/ward-management/ward-model-vocabulary";
 import {
@@ -35,6 +36,7 @@ import {
   Card,
   CardBody,
   CardHead,
+  Checkbox,
   type ChoiceItem,
   cx,
   DateField,
@@ -68,6 +70,7 @@ import {
 } from "./add-patient-sections";
 
 import styles from "./add-patient.module.css";
+import { UmrnOrGap } from "@/components/ward-management/patient-umrn";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
@@ -135,6 +138,24 @@ const REQUIRED_CONTROLS: readonly {
   { key: "umrn", id: "ward-add-patient-umrn", missing: "Enter the UMRN." },
 ];
 
+/** The UMRN as the saved line reads it: the number, or the gap a UMRN to allocate leaves (FLOW-17). */
+function formatUmrnShort(umrn: string): string {
+  return umrn.trim() ? umrn : UMRN_TO_ALLOCATE;
+}
+
+/**
+ * The record a save added: its UMRN, or (FLOW-17) for a UMRN to allocate, a blank one with the
+ * names typed, since a blank UMRN matches nothing on its own.
+ */
+function isSubmittedRecord(
+  patient: { umrn: string; givenName: string; familyName: string },
+  prior: { umrn: string; givenName: string; familyName: string },
+): boolean {
+  const umrn = prior.umrn.trim().toLowerCase();
+  if (patient.umrn.trim().toLowerCase() !== umrn) return false;
+  return umrn !== "" || (patient.givenName === prior.givenName && patient.familyName === prior.familyName);
+}
+
 /** The refusal for a record number that is already on file, naming the existing record's UMRN. */
 function duplicateUmrnRefusal(umrn: string): string {
   return `Patient could not be added. UMRN ${umrn} already belongs to an existing record. Open that record instead of adding a second one.`;
@@ -149,16 +170,24 @@ function initialDraft(prefillGivenName = ""): PatientDraft {
   };
 }
 
-function unansweredFieldNames(draft: PatientDraft): string[] {
-  return REQUIRED_FIELDS.filter((field) => draft[field.key].trim() === "").map((field) => field.name);
+/**
+ * FLOW-17 (D-441 item 5, Josh, 14 Dec 2026, mock-up first): with "Allocate UMRN later" ticked the
+ * UMRN is not asked for, and the person is added with it blank, to be filled from their record.
+ */
+function isBlank(draft: PatientDraft, key: keyof PatientDraft, umrnLater: boolean): boolean {
+  return !(key === "umrn" && umrnLater) && draft[key].trim() === "";
 }
 
-function answeredDraft(draft: PatientDraft): PatientDraft | undefined {
-  const umrn = draft.umrn.trim();
+function unansweredFieldNames(draft: PatientDraft, umrnLater = false): string[] {
+  return REQUIRED_FIELDS.filter((field) => isBlank(draft, field.key, umrnLater)).map((field) => field.name);
+}
+
+function answeredDraft(draft: PatientDraft, umrnLater = false): PatientDraft | undefined {
+  const umrn = umrnLater ? "" : draft.umrn.trim();
   const givenName = draft.givenName.trim();
   const familyName = draft.familyName.trim();
   const dateOfBirth = draft.dateOfBirth.trim();
-  if (umrn === "" || givenName === "" || familyName === "" || dateOfBirth === "") return undefined;
+  if ((umrn === "" && !umrnLater) || givenName === "" || familyName === "" || dateOfBirth === "") return undefined;
   return { umrn, givenName, familyName, dateOfBirth };
 }
 
@@ -173,8 +202,10 @@ const NEEDED_WORDS: Record<keyof PatientDraft, string> = {
 };
 
 /** "Family and given name, date of birth, UMRN": what is still blank, in field order. */
-function neededLine(draft: PatientDraft): string {
-  const blank = REQUIRED_CONTROLS.filter((control) => draft[control.key].trim() === "").map((control) => control.key);
+function neededLine(draft: PatientDraft, umrnLater = false): string {
+  const blank = REQUIRED_CONTROLS.filter((control) => isBlank(draft, control.key, umrnLater)).map(
+    (control) => control.key,
+  );
   const bothNames = blank.includes("givenName") && blank.includes("familyName");
   return blank
     .filter((key) => !(bothNames && key === "givenName"))
@@ -256,6 +287,8 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   );
   // Keep unfinished typing in memory too: the normalised date is empty until it is a real day.
   const [dateOfBirthText, setDateOfBirthText] = useState("");
+  // FLOW-17 (D-441 item 5): the UMRN is to be allocated later.
+  const [umrnLater, setUmrnLater] = useState(false);
 
   const [genderChoice, setGenderChoice] = useState<GenderChoice>(GENDER_NOT_RECORDED);
   const [indigenousStatus, setIndigenousStatus] = useState<IndigenousStatusChoice>(INDIGENOUS_STATUS_UNANSWERED);
@@ -370,6 +403,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     draft.familyName.trim().length > 0 ||
     draft.dateOfBirth.trim().length > 0 ||
     dateOfBirthText.length > 0 ||
+    umrnLater ||
     genderChoice !== GENDER_NOT_RECORDED ||
     sexChoice !== SEX_UNCHOSEN ||
     extras.suburb.trim().length > 0;
@@ -379,6 +413,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   /** Everything Reset clears, so Undo can put every field back (v10 acceptance check). */
   const formSnapshot = () => ({
     draft,
+    umrnLater,
     dateOfBirthText,
     genderChoice,
     sexChoice,
@@ -394,6 +429,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   });
   const restoreSnapshot = (snap: ReturnType<typeof formSnapshot>) => {
     setDraft(snap.draft);
+    setUmrnLater(snap.umrnLater);
     setDateOfBirthText(snap.dateOfBirthText);
     setGenderChoice(snap.genderChoice);
     setSexChoice(snap.sexChoice);
@@ -439,6 +475,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     setSavedOutsideView(null);
     lateSubmissionRef.current = null;
     setDraft(initialDraft());
+    setUmrnLater(false);
     setDateOfBirthText("");
     setGenderChoice(GENDER_NOT_RECORDED);
     setSexChoice(SEX_UNCHOSEN);
@@ -449,8 +486,8 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     finishSubmission();
   }
 
-  const answered = answeredDraft(draft);
-  const outstanding = unansweredFieldNames(draft);
+  const answered = answeredDraft(draft, umrnLater);
+  const outstanding = unansweredFieldNames(draft, umrnLater);
   const answeredCount = REQUIRED_FIELDS.length - outstanding.length;
 
   const candidates = useMemo(() => duplicateCandidates(patients, draft), [patients, draft]);
@@ -475,8 +512,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   /** The new record from an accepted save, once a snapshot brings it. */
   const findAdded = (prior: NonNullable<typeof priorSubmissionRef.current>) => {
     const priorIds = new Set(prior.patients.map((patient) => patient.id));
-    const umrn = prior.umrn.toLowerCase();
-    return patients.find((patient) => !priorIds.has(patient.id) && patient.umrn.trim().toLowerCase() === umrn);
+    return patients.find((patient) => !priorIds.has(patient.id) && isSubmittedRecord(patient, prior));
   };
 
   useEffect(() => {
@@ -496,7 +532,9 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     if (late ? isDirty : JSON.stringify(formSnapshot()) !== JSON.stringify(prior.form)) {
       // New typing is outside the accepted command, including edits made before its record arrived.
       finishSubmission();
-      setSavedOutsideView(`${added.familyName}, ${added.givenName} added, ${added.umrn}. It is now in Recent records.`);
+      setSavedOutsideView(
+        `${added.familyName}, ${added.givenName} added, ${formatUmrnShort(added.umrn)}. It is now in Recent records.`,
+      );
       return;
     }
     setSavedOutsideView(null);
@@ -504,10 +542,13 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     // record already had its "added" toast when the wait ended, so it only says it is opening.
     toast?.push(
       late
-        ? { tone: "info", title: `${added.familyName}, ${added.givenName}, ${added.umrn}: record now available` }
+        ? {
+            tone: "info",
+            title: `${added.familyName}, ${added.givenName}, ${formatUmrnShort(added.umrn)}: record now available`,
+          }
         : {
             tone: "success",
-            title: `${added.familyName}, ${added.givenName} added, ${added.umrn}`,
+            title: `${added.familyName}, ${added.givenName} added, ${formatUmrnShort(added.umrn)}`,
             // P143 (Josh, 8:57 PM): refer path only; in-app move, as a reload drops a demo-mode record.
             ...(prior.intent !== "profile"
               ? { nextStep: { label: "Patient page", onNextStep: () => router.push(patientHref(added.id)) } }
@@ -565,12 +606,11 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     const timer = window.setTimeout(() => {
       if (priorSubmissionRef.current !== prior) return;
       const priorIds = new Set(prior.patients.map((patient) => patient.id));
-      const umrn = prior.umrn.toLowerCase();
       const arrived = latestRef.current.patients.some(
-        (patient) => !priorIds.has(patient.id) && patient.umrn.trim().toLowerCase() === umrn,
+        (patient) => !priorIds.has(patient.id) && isSubmittedRecord(patient, prior),
       );
       if (arrived) return;
-      const saved = `${prior.familyName}, ${prior.givenName} added, ${prior.umrn}`;
+      const saved = `${prior.familyName}, ${prior.givenName} added, ${formatUmrnShort(prior.umrn)}`;
       const note = "Saved. The record is outside this desk's view, so it does not open here.";
       // Clear only the submitted draft; anything typed during the wait is kept.
       if (JSON.stringify(latestRef.current.form) === JSON.stringify(prior.form)) clearForm();
@@ -621,9 +661,13 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
       // DA-12: a refusal for a record number already on file names that record's UMRN, but only a
       // record this desk can already see; anything else keeps the general refusal.
       const umrnKey = submission.umrn.trim().toLowerCase();
-      const existing = [...latestRef.current.patients, ...submission.patients].find(
-        (patient) => patient.umrn.trim().toLowerCase() === umrnKey,
-      );
+      // FLOW-17: a UMRN to allocate is no record number, so it never names another record.
+      const existing =
+        umrnKey === ""
+          ? undefined
+          : [...latestRef.current.patients, ...submission.patients].find(
+              (patient) => patient.umrn.trim().toLowerCase() === umrnKey,
+            );
       if (existing) {
         setDuplicateUmrn(existing.umrn.trim());
         setLastRejection(duplicateUmrnRefusal(existing.umrn.trim()));
@@ -644,6 +688,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
       const completion = raise("ADD_PATIENT", {
         registrationScope,
         umrn: answered.umrn,
+        ...(umrnLater ? { umrnToAllocate: true as const } : {}),
         givenName: answered.givenName,
         familyName: answered.familyName,
         dateOfBirth: answered.dateOfBirth,
@@ -723,12 +768,13 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   /** Marks every blank required field and moves focus to the first one (DA-12). */
   function showMissingFields() {
     setAttemptedSubmit(true);
-    const first = REQUIRED_CONTROLS.find((control) => draft[control.key].trim() === "");
+    const first = REQUIRED_CONTROLS.find((control) => isBlank(draft, control.key, umrnLater));
     if (first) document.getElementById(first.id)?.focus();
   }
 
   /** The line under a required field: blank after a submit, or a record number already on file. */
   function fieldError(key: keyof PatientDraft): string | undefined {
+    if (key === "umrn" && umrnLater) return undefined;
     const value = draft[key].trim();
     if (key === "umrn" && duplicateUmrn !== null && value.toLowerCase() === duplicateUmrn.toLowerCase())
       return "This UMRN is already on file.";
@@ -828,7 +874,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
                       </span>
                     </span>
                     <span className={styles.dupMeta}>
-                      <span className={styles.mono}>{patient.umrn}</span>
+                      <UmrnOrGap umrn={patient.umrn} className={styles.mono} />
                       <span> · born </span>
                       {/* F-119 (Audit 9 walk 2): the date as every other screen prints it, never ISO. */}
                       <span className={styles.mono}>{formatDateOfBirth(patient.dateOfBirth)}</span>
@@ -1040,24 +1086,42 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
                     onValueChange={setDraftField("dateOfBirth")}
                   />
                 </Field>
-                <Field label={<Required>UMRN</Required>} id="ward-add-patient-umrn" error={fieldError("umrn")}>
-                  <TextInput
-                    data-testid="ward-add-patient-umrn"
-                    aria-label="UMRN (Unit Medical Record Number)"
-                    aria-required="true"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    enterKeyHint="done"
-                    placeholder="UMRN"
-                    className={styles.mono}
-                    value={draft.umrn}
-                    // A UMRN is one word in capitals ("UM100001"): spaces typed or pasted in go, and
-                    // letters are capitalised as typed, so "um 100001" is saved as the record reads.
-                    onChange={(event) => setDraftField("umrn")(event.target.value.replace(/\s+/g, "").toUpperCase())}
+                {/* FLOW-17 (D-441 item 5): a clear choice under the box, so a blank UMRN is never an accident. */}
+                <div className={styles.umrnCell}>
+                  <Field
+                    label={umrnLater ? "UMRN" : <Required>UMRN</Required>}
+                    id="ward-add-patient-umrn"
+                    error={fieldError("umrn")}
+                  >
+                    <TextInput
+                      data-testid="ward-add-patient-umrn"
+                      aria-label="UMRN (Unit Medical Record Number)"
+                      aria-required={umrnLater ? undefined : "true"}
+                      disabled={umrnLater}
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      enterKeyHint="done"
+                      placeholder={umrnLater ? UMRN_TO_ALLOCATE : "UMRN"}
+                      className={styles.mono}
+                      value={draft.umrn}
+                      // A UMRN is one word in capitals ("UM100001"): spaces typed or pasted in go, and
+                      // letters are capitalised as typed, so "um 100001" is saved as the record reads.
+                      onChange={(event) => setDraftField("umrn")(event.target.value.replace(/\s+/g, "").toUpperCase())}
+                    />
+                  </Field>
+                  <Checkbox
+                    data-testid="ward-add-patient-umrn-later"
+                    checked={umrnLater}
+                    disabled={isSubmitting}
+                    onChange={(event) => {
+                      setUmrnLater(event.target.checked);
+                      if (event.target.checked) setDraftField("umrn")("");
+                    }}
+                    label="Not allocated yet, add it later"
                   />
-                </Field>
+                </div>
                 {/* D-341 (3 Dec 2026): Sex and Gender stay two questions, side by side on a desktop
                     and one under the other on a phone. Fable SF2: bed matching reads gender and
                     never falls back to sex, so each hint says what the answer is for. */}
@@ -1167,7 +1231,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
                     role={attemptedSubmit ? "alert" : undefined}
                   >
                     <Icon icon={Lock} size={14} />
-                    <span>Needed: {neededLine(draft)}</span>
+                    <span>Needed: {neededLine(draft, umrnLater)}</span>
                   </p>
                 )}
               </div>
@@ -1248,7 +1312,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
                             </b>
                             {p.suburb ? <span className={styles.muted}> {p.suburb}</span> : null}
                           </span>
-                          <span className={styles.mono}>{p.umrn}</span>
+                          <UmrnOrGap umrn={p.umrn} className={styles.mono} />
                         </Link>
                       </li>
                     ))}

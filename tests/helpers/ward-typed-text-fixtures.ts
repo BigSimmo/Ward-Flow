@@ -87,6 +87,10 @@ const openMovements = (state: WardFlowState) => state.movements.filter((movement
 
 const M = {
   orderSightedName: "Sighted-marker-5e2a",
+  // FLOW-15 / FLOW-17 (D-441): a corrected CAD number and a UMRN allocated later. Real shapes, as
+  // the CAD placeholder rule refuses words alone.
+  amendedCadNumber: "CAD-77310-4D",
+  allocatedUmrn: "UMRN-marker-7d20e4",
   addPatientUmrn: "UMRN-marker-4b7e19",
   addPatientGivenName: "Givenname-marker-0c3d",
   addPatientFamilyName: "Familyname-marker-9a51",
@@ -413,6 +417,66 @@ export const TYPED_TEXT_FIXTURES: readonly TypedTextFixture[] = [
       ),
     ),
     markers: [M.transportCadNumber],
+  },
+  {
+    label: "AMEND_TRANSPORT_BOOKING",
+    type: "AMEND_TRANSPORT_BOOKING",
+    // FLOW-15 (D-441 item 4): a booking with a CAD number, then that number corrected in place.
+    build: (seed) => {
+      const now = typedTextFixtureClock(seed);
+      const movement = openMovements(seed).find((candidate) => candidate.stage === "pulled" && !candidate.transport);
+      if (!movement) throw new Error("AMEND_TRANSPORT_BOOKING: the seed has no pulled journey to book");
+      const before = wardFlowReducer(currentBookingPull(seed, movement.id, now), {
+        type: "BOOK_TRANSPORT",
+        role: "coordinator",
+        now,
+        movementId: movement.id,
+        provider: TRANSPORT_PROVIDERS[0],
+        escortRequired: true,
+        cadNumber: "CAD-55120",
+        transportLegalStatus: "voluntary",
+        estimatedAt: now + 30,
+      });
+      if (before.rejections.length !== seed.rejections.length)
+        throw new Error("AMEND_TRANSPORT_BOOKING: the booking was refused");
+      return {
+        before,
+        event: {
+          type: "AMEND_TRANSPORT_BOOKING",
+          role: "coordinator",
+          now,
+          movementId: movement.id,
+          cadNumber: M.amendedCadNumber,
+        },
+      };
+    },
+    markers: [M.amendedCadNumber],
+  },
+  {
+    label: "RECORD_PATIENT_UMRN",
+    type: "RECORD_PATIENT_UMRN",
+    // FLOW-17 (D-441 item 5): a person added with the UMRN to allocate later, then given it.
+    build: (seed) => {
+      const now = typedTextFixtureClock(seed);
+      const before = wardFlowReducer(seed, {
+        type: "ADD_PATIENT",
+        role: "coordinator",
+        now,
+        umrn: "",
+        umrnToAllocate: true,
+        givenName: "Ari",
+        familyName: "Example",
+        dateOfBirth: "1990-01-01",
+      });
+      const added = before.patients.at(-1);
+      if (before.rejections.length !== seed.rejections.length || !added || added.umrn !== "")
+        throw new Error("RECORD_PATIENT_UMRN: the UMRN to allocate registration was refused");
+      return {
+        before,
+        event: { type: "RECORD_PATIENT_UMRN", role: "coordinator", now, patientId: added.id, umrn: M.allocatedUmrn },
+      };
+    },
+    markers: [M.allocatedUmrn],
   },
   {
     label: "RECORD_TRANSPORT_CAD",

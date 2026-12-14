@@ -14,6 +14,7 @@ import { fieldsMatchEveryWord } from "@/components/ward-management/search/search
 import phone from "../community-team-phone.module.css";
 import type { CommunityTeamSection } from "../community-screen-hero";
 import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE, SENT, TODAY, staffName } from "./midland-demo";
+import { useMidlandLiveFigures } from "./midland-live-figures";
 import { useMidlandDay, useMidlandDemo } from "./use-midland-demo";
 import { ReferralPage, useAnswer } from "./team-referrals";
 import { openReferrals, useMidlandDecisions } from "./midland-decisions";
@@ -357,9 +358,10 @@ function CaseloadSection() {
 
 function HospitalSection({ note, onRecord }: { note: (t: string) => void; onRecord: () => void }) {
   const { INPATIENTS, IN_BED, DISCHARGED } = useMidlandDemo();
+  const live = useMidlandLiveFigures();
   return (
     <>
-      <Card title="In hospital now" aside={<span className={p.small}>{f.datesPassed} dates passed</span>}>
+      <Card title="In hospital now" aside={<span className={p.small}>{live.datesPassed} dates passed</span>}>
         <ul className={p.rows}>
           {INPATIENTS.map((c) => {
             const b = IN_BED[c.n]!;

@@ -111,13 +111,14 @@ describe("ward-patient-resolver", () => {
     expect(patientIdentityLine(resolveSubjectPatient(null, { patients }))).toBe(
       "Name not recorded · UMRN not recorded",
     );
-    expect(patientIdentityLine({ formalName: ", ", umrn: "" })).toBe("Name not recorded · UMRN not recorded");
+    expect(patientIdentityLine({ formalName: ", ", umrn: "" })).toBe("Name not recorded · UMRN to allocate");
   });
 
   it("labels a UMRN once, and says when none is recorded", () => {
     expect(formatUmrn("UM100047")).toBe("UMRN UM100047");
     expect(formatUmrn("UMRN UM100047")).toBe("UMRN UM100047");
-    expect(formatUmrn("")).toBe("UMRN not recorded");
+    // FLOW-17 (D-441 item 5): a person's blank UMRN is one to allocate later.
+    expect(formatUmrn("")).toBe("UMRN to allocate");
     expect(formatUmrn("UMRN not recorded")).toBe("UMRN not recorded");
   });
 });

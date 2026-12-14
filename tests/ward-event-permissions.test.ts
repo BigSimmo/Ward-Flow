@@ -59,6 +59,8 @@ describe("who may raise which event", () => {
     HOLD_REFERRAL_BED: ["ward", "coordinator"],
     RELEASE_REFERRAL_BED: ["ward", "coordinator"],
     ADD_PATIENT: ["ed", "community", "ward", "coordinator"],
+    // FLOW-17 (D-441 item 5): the same desks fill a UMRN that was to allocate later.
+    RECORD_PATIENT_UMRN: ["ed", "community", "ward", "coordinator"],
     ARCHIVE_PATIENT: ["coordinator"],
     // RB7, build plan item 27 (2026-09-17): the referrer's own team and the coordinator, never a
     // ward — see EVENT_ROLE's own comment on this entry.
@@ -373,6 +375,8 @@ describe("who may raise which event", () => {
     STOP_TRANSPORT: ["coordinator", "ed"],
     // CAD to follow (Josh, 27 Oct 2026): the booking roles and the transport officer.
     RECORD_TRANSPORT_CAD: ["ed", "ward", "community", "coordinator", "officer"],
+    // FLOW-15 (D-441 item 4): the same desks correct the CAD number and ETA before collection.
+    AMEND_TRANSPORT_BOOKING: ["ed", "ward", "community", "coordinator", "officer"],
     // Build plan item 29 (T4a) / R2-7: the transport officer or the coordinator.
     RECORD_DIVERSION: ["officer", "coordinator"],
     /* ADDED 2026-09-04, Task 5 (ward-flow movement step-track plan), owner ruling F1: only the

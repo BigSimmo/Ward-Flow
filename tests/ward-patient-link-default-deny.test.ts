@@ -103,6 +103,19 @@ const PATIENT_LINK_READ =
  * the two pre-existing entries; the other four are the plumbing this task adds, not a screen.
  */
 const ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
+  // FLOW-17 (D-441 item 5): "UMRN to allocate later". Josh's yes to widen this guard: decision card,
+  // 14 Dec 2026 03:00 UTC. RECORD_PATIENT_UMRN names the person whose own record gets the UMRN; it
+  // reads no Referral or Admission link.
+  {
+    file: "ward-patient-registration-reducer.ts",
+    reason:
+      "FLOW-17: RECORD_PATIENT_UMRN finds the person's own record by the event's patientId to fill a blank UMRN once; no referral or stay link is read, so no ward learns where else the person has been.",
+  },
+  {
+    file: "ward-flow-typed-text-ledger.ts",
+    reason:
+      "FLOW-17: the typed-text ledger names RECORD_PATIENT_UMRN's patientId field as not typed text, so the scrub never treats the record id as free text; it reads no patient link.",
+  },
   // Role access plan, D-59 (Josh, 15 Oct 2026). These read the link to keep patients OUT of a desk's
   // view: the scope narrows what a ward, ED or team learns and never adds a history it lacked.
   {
@@ -540,7 +553,7 @@ describe("D-14 default-deny: the patient link is read only where explicitly perm
     // withdrawn referrals from an archived record (PR #1626).
     // 61 → 62 on 2026-11-11: D-133, the home team heads-up (open episodes only, ED name and time only).
     // 62 → 61 on 2026-12-06: search/patient-typeahead.tsx deleted as unused (D-395); a removal only narrows reads.
-    expect(ALLOWLIST.length, "the allowlist changed size — re-read this file's own header").toBe(61);
+    expect(ALLOWLIST.length, "the allowlist changed size — re-read this file's own header").toBe(63);
     for (const { file, reason } of ALLOWLIST) {
       expect(existsSync(file), `${shortPath(file)} is allow-listed but does not exist`).toBe(true);
       expect(reason.length, `${shortPath(file)} is allow-listed with no real reason beside it`).toBeGreaterThan(30);

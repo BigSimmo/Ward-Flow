@@ -70,6 +70,11 @@ describe("previewFeedMessage", () => {
     return result.message;
   };
 
+  it("never matches a blank record number to a person whose UMRN is still to allocate", () => {
+    const blank = { ...wardPatients[0], umrn: "" };
+    expect(previewFeedMessage({ ...read(message()), umrn: "" }, [blank]).kind).toBe("new_person");
+  });
+
   it("matches a person by record number and reports no differences when the details agree", () => {
     expect(previewFeedMessage(read(message()), wardPatients)).toMatchObject({
       kind: "known_person",

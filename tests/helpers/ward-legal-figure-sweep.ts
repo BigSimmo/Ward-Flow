@@ -3330,6 +3330,46 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
     ).toEqual([]);
     accepted.add("RECORD_ORDER_SIGHTED");
     offenders.push(...offendingFormsIn(orderSighted, `RECORD_ORDER_SIGHTED(${code})`));
+    // FLOW-15 (D-441 item 4): the booked CAD number and ETA corrected in place, which the sweep must
+    // see accepted. Branches off the booked state so the chain below is unchanged.
+    const bookingAmended = wardFlowReducer(cadAdded, {
+      type: "AMEND_TRANSPORT_BOOKING",
+      role: EVENT_ROLE.AMEND_TRANSPORT_BOOKING[0],
+      now: NOW_ANCHOR,
+      movementId: forCancel.movementId,
+      cadNumber: "CAD-STUB-0002",
+      estimatedAt: 1,
+    });
+    expect(
+      bookingAmended.rejections,
+      `AMEND_TRANSPORT_BOOKING for Form ${code} was refused: ${bookingAmended.rejections.at(-1)?.reason}`,
+    ).toEqual([]);
+    accepted.add("AMEND_TRANSPORT_BOOKING");
+    offenders.push(...offendingFormsIn(bookingAmended, `AMEND_TRANSPORT_BOOKING(${code})`));
+    // FLOW-17 (D-441 item 5): a person added with the UMRN to allocate later, then given it.
+    const toAllocate = wardFlowReducer(cadAdded, {
+      type: "ADD_PATIENT",
+      role: EVENT_ROLE.ADD_PATIENT[0],
+      now: NOW_ANCHOR,
+      umrn: "",
+      umrnToAllocate: true,
+      givenName: "Sweep",
+      familyName: "Allocate",
+      dateOfBirth: "1980-01-01",
+    });
+    const umrnAdded = wardFlowReducer(toAllocate, {
+      type: "RECORD_PATIENT_UMRN",
+      role: EVENT_ROLE.RECORD_PATIENT_UMRN[0],
+      now: NOW_ANCHOR,
+      patientId: toAllocate.patients.at(-1)?.id ?? "",
+      umrn: "UM900002",
+    });
+    expect(
+      umrnAdded.rejections,
+      `RECORD_PATIENT_UMRN for Form ${code} was refused: ${umrnAdded.rejections.at(-1)?.reason}`,
+    ).toEqual([]);
+    accepted.add("RECORD_PATIENT_UMRN");
+    offenders.push(...offendingFormsIn(umrnAdded, `RECORD_PATIENT_UMRN(${code})`));
     const readyForHandover = wardFlowReducer(cadAdded, {
       type: "HANDOVER_READY",
       role: EVENT_ROLE.HANDOVER_READY[0],

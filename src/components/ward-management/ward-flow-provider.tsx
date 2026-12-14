@@ -1650,6 +1650,15 @@ export function useCommunityScopedReferrals(): CommunityScopedReferral[] {
   return useMemo(() => communityScopedReferrals(referrals), [referrals]);
 }
 
+/**
+ * FD-23, as above, for a surface that may also draw outside the provider (a mock-up or a single
+ * component test): the projected community referrals, or an empty list with no provider.
+ */
+export function useOptionalCommunityScopedReferrals(): CommunityScopedReferral[] {
+  const referrals = useOptionalWardFlowSelect("referrals")?.referrals;
+  return useMemo(() => (referrals ? communityScopedReferrals(referrals) : []), [referrals]);
+}
+
 /** Batch 3 item 28 (D-136): a team's "returned to ED" prompts, from the full record here (FD-23). */
 export function useDiversionReturnPrompts(matchesTeam: TeamMatch, windowMinutes: number): DiversionReturnPrompt[] {
   // Shared mode (D-152): `diversionReturns` are the server's returns for this desk's own referrals.

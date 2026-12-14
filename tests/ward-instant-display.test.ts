@@ -130,6 +130,18 @@ const MAY_ASSERT_TODAY = new Map([
     "Legal times as typed (time audit D1, 13 Nov 2026): typedClockParts returns this clock face with its day (yesterday, tomorrow or the Perth date) whenever it is not today, and every caller shows both.",
   ],
   [
+    "base.estimatedAt",
+    'FLOW-15 (D-441 item 4, 14 Dec 2026): the CAD/ETA change box is prefilled with the booked clock time as editable text and compared with what is typed; the field\'s help line names the day ("Reads as Mon 2:40 pm") and a time already passed asks Today or tomorrow, so the form still says which day.',
+  ],
+  [
+    "draft.base.estimatedAt",
+    'FLOW-15 (D-441 item 4, 14 Dec 2026): the CAD/ETA change box is prefilled with the booked clock time as editable text and compared with what is typed; the field\'s help line names the day ("Reads as Mon 2:40 pm") and a time already passed asks Today or tomorrow, so the form still says which day.',
+  ],
+  [
+    "job.estimatedAt",
+    'FLOW-15 (D-441 item 4, 14 Dec 2026): the CAD/ETA change box is prefilled with the booked clock time as editable text and compared with what is typed; the field\'s help line names the day ("Reads as Mon 2:40 pm") and a time already passed asks Today or tomorrow, so the form still says which day.',
+  ],
+  [
     "record.estimatedAt",
     "Out of area This shift: the clock sits above departureDayLabel, which names the departure's day (Yesterday, Today, Tomorrow or a day count), so the row still names the day.",
   ],

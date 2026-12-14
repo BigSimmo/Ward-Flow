@@ -880,8 +880,6 @@ export const DEMO_FIGURES = {
   psychiatristOnly: 37,
   unallocated: 5,
   inHospital: 9,
-  homeIn7Days: 4,
-  datesPassed: 2,
   longestInBed: "122d",
   referrals: 3,
   oldestReferral: "3d 1h",

@@ -122,6 +122,8 @@ export const HUMAN_ONLY_TEXT_FIELDS: readonly string[] = [
   "escalation.contact",
   "escalations[].contact",
   "cadNumber",
+  // FLOW-15 (D-441 item 4): the CAD number a correction replaced.
+  "previousCadNumber",
   "trackingNumber",
   "uploadedForms[].formName",
   "uploadedForms[].fileName",

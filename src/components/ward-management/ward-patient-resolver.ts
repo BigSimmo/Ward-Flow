@@ -1,4 +1,4 @@
-import { patientDisplayName, type Patient, type PatientId } from "./ward-patients";
+import { patientDisplayName, UMRN_TO_ALLOCATE, type Patient, type PatientId } from "./ward-patients";
 import type { Movement, Referral } from "./ward-model";
 import type { Admission, PlannedAdmission } from "./ward-admissions";
 import { plannedInitialsLabel, TYPED_TEXT_NOT_KEPT } from "./ward-flow-demo-storage-constants";
@@ -246,7 +246,7 @@ const WITHHELD_PATIENT: ResolvedPatientInfo = Object.freeze({
 export function patientIdentityLine(info: Pick<ResolvedPatientInfo, "formalName" | "umrn">): string {
   if (info.formalName === NAME_NOT_SHOWN) return NAME_NOT_SHOWN;
   const name = info.formalName.replace(/[\s,]+/gu, "") === "" ? NAME_NOT_RECORDED : info.formalName.trim();
-  const umrn = info.umrn.trim() === "" ? UMRN_NOT_RECORDED : info.umrn.trim();
+  const umrn = info.umrn.trim() === "" ? UMRN_TO_ALLOCATE : info.umrn.trim();
   return `${name} · ${umrn}`;
 }
 
