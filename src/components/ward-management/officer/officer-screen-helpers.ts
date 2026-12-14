@@ -271,6 +271,22 @@ export function deliveredSinceStartOfDay(movements: readonly Movement[], now: In
     .sort((a, b) => b.transport!.arrivedAt! - a.transport!.arrivedAt!);
 }
 
+/**
+ * Keep only the axis labels that fit: the first, the last and the one nearest now are kept (when
+ * they clear each other), then any other label at least `minGap` minutes from every kept one. The
+ * labels read like "10:13 pm, 48 days ago", so a full dozen overlapped into unreadable text
+ * (role audit 14 Dec 2026, D-444).
+ */
+export function thinAxisTicks(ticks: readonly Instant[], now: Instant, minGap: number): Instant[] {
+  if (ticks.length <= 2) return [...ticks];
+  const nearestNow = ticks.reduce((best, tick) => (Math.abs(tick - now) < Math.abs(best - now) ? tick : best));
+  const kept: Instant[] = [];
+  const room = (tick: Instant) => kept.every((other) => Math.abs(other - tick) >= minGap);
+  for (const tick of [ticks[0]!, ticks[ticks.length - 1]!, nearestNow]) if (room(tick)) kept.push(tick);
+  for (const tick of ticks) if (!kept.includes(tick) && room(tick)) kept.push(tick);
+  return kept.sort((a, b) => a - b);
+}
+
 /** the Arrivals card's time axis, clamped to now +/-48h, with a bounded number of hour ticks. */
 export function arrivalsAxis(now: Instant, etas: readonly Instant[], reachHours = 48, maxTicks = 12) {
   const reach = reachHours * 60;
@@ -283,8 +299,9 @@ export function arrivalsAxis(now: Instant, etas: readonly Instant[], reachHours 
   const step = Math.max(1, Math.ceil(span / 60 / maxTicks)) * 60;
   const ticks: Instant[] = [];
   for (let tick = Math.ceil(start / step) * step; tick <= end; tick += step) ticks.push(tick);
+  const labelled = thinAxisTicks(ticks, now, span * 0.2);
   const left = (at: Instant) => `${((clamp(at) - start) / span) * 100}%`;
-  return { start, end, span, ticks, left };
+  return { start, end, span, ticks: labelled, left };
 }
 
 export type HistoryTab = "delivered" | "refused" | "cancelled";

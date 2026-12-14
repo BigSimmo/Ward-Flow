@@ -2,8 +2,14 @@
  * Local admission for the public front-door account check. A pass does not grant a workspace role;
  * Supabase still decides whether the account token is accepted. No membership lookup belongs here.
  *
- * These bounds are per process: 30 checks/client/minute, 300 total/minute and eight pending checks.
- * Restarts reset them; multiple processes have independent budgets. No requests wait in a queue.
+ * These bounds are per process: 30 checks/account/minute, 150 checks/address/minute, 300 total/minute
+ * and eight pending checks. Restarts reset them; multiple processes have independent budgets. No
+ * requests wait in a queue.
+ *
+ * Role audit 14 Dec 2026 (D-444): hospitals share one address, so two accounts browsing normally were
+ * throttled by a single per-address budget. Each account now has its own budget, the address has a
+ * higher ceiling against abuse, and an account the provider accepted recently skips that ceiling
+ * (it keeps its own budget), so a fake-token flood from a shared address cannot lock staff out.
  *
  * Without a server-verified client address, the budget is keyed on the token's claimed subject, not
  * one shared bucket, so a script sending fake tokens cannot spend every real user's allowance
@@ -11,7 +17,8 @@
  * An account the provider accepted recently skips the all-clients cap and has a small reserve of
  * pending checks, so a flood of fake tokens cannot lock out staff who already signed in.
  */
-const CHECKS_PER_CLIENT = 30;
+const CHECKS_PER_ACCOUNT = 30;
+const CHECKS_PER_ADDRESS = 150;
 const CHECKS_TOTAL = 300;
 const CHECKS_IN_FLIGHT = 8;
 const KNOWN_ACCOUNT_IN_FLIGHT_RESERVE = 4;
@@ -98,22 +105,22 @@ export function createFrontDoorVerifier(dependencies: { fetch?: typeof fetch; no
       clients.clear();
     }
     const subject = claimedSubject(token);
-    const client =
-      verifiedClientAddress && verifiedClientAddress.length <= 64
-        ? verifiedClientAddress
-        : subject
-          ? `subject:${subject}`
-          : "unknown";
+    const accountKey = subject ? `subject:${subject}` : "unknown";
+    const addressKey =
+      verifiedClientAddress && verifiedClientAddress.length <= 64 ? `address:${verifiedClientAddress}` : null;
     const known = subject !== null && (knownAccounts.get(subject) ?? -Infinity) > at;
-    const used = clients.get(client) ?? 0;
-    if (used >= CHECKS_PER_CLIENT) return "rate-limited";
+    const accountUsed = clients.get(accountKey) ?? 0;
+    const addressUsed = addressKey ? (clients.get(addressKey) ?? 0) : 0;
+    if (accountUsed >= CHECKS_PER_ACCOUNT) return "rate-limited";
+    if (addressKey && !known && addressUsed >= CHECKS_PER_ADDRESS) return "rate-limited";
     if (
       known
         ? inFlight >= CHECKS_IN_FLIGHT + KNOWN_ACCOUNT_IN_FLIGHT_RESERVE
         : total >= CHECKS_TOTAL || inFlight >= CHECKS_IN_FLIGHT
     )
       return "rate-limited";
-    clients.set(client, used + 1);
+    clients.set(accountKey, accountUsed + 1);
+    if (addressKey) clients.set(addressKey, addressUsed + 1);
     if (!known) total += 1;
     inFlight += 1;
 

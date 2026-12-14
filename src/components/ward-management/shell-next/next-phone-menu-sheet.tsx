@@ -61,6 +61,7 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import {
   ACCESS_ADMIN_PERSONA,
   DESK_PERSONAS,
+  personaRoleLine,
   useDeskPersona,
 } from "@/components/ward-management/shell/ward-desk-personas";
 import { useShellPersonaRole } from "@/components/ward-management/settings/persona-sync";
@@ -355,7 +356,7 @@ function WhoLink() {
       </span>
       <span className={styles.whoText}>
         <span className={styles.whoName}>{persona.name}</span>
-        <span className={styles.whoMeta}>{persona.role}</span>
+        {personaRoleLine(persona) ? <span className={styles.whoMeta}>{persona.role}</span> : null}
       </span>
     </div>
   );

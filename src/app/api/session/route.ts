@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (typeof body.token !== "string" || body.token.length > 8_192) return answer(400, "Sign in again.");
-  const account = await checkFrontDoorAccount(body.token);
+  const account = await checkFrontDoorAccount(body.token, edgeAddress(request.headers));
   if (account === "malformed") return answer(400, "Sign in again.");
   if (account === "rate-limited") {
     const response = answer(429, "Too many sign-in checks. Wait a minute, then try again.");

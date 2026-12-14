@@ -42,9 +42,8 @@ import { formatInstant, minuteOfDay } from "@/components/ward-management/ward-cl
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import {
   ACCESS_ADMIN_PERSONA,
-  DEMO_DESK_ROLE,
   DESK_PERSONAS,
-  SIGNED_IN_DESK_ROLE,
+  personaRoleLine,
   useDeskPersona,
 } from "@/components/ward-management/shell/ward-desk-personas";
 import { useDeskRoleLabel, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -355,9 +354,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
         personaRole,
         units,
         // U56: a desk with no drawn persona is viewed as its role ("as Site bed manager"), never "as Demo desk".
-        currentPersona.role === SIGNED_IN_DESK_ROLE || currentPersona.role === DEMO_DESK_ROLE
-          ? personaName
-          : currentPersona.role,
+        personaRoleLine(currentPersona) === null ? personaName : currentPersona.role,
       )
     : null;
   // shell-next: whose figures these are, the bed alert rows for the desk's own place, and pins.
@@ -829,7 +826,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               <RailLiveClock clock={boardClock} shift={shiftProgress.shiftName} classes={styles} />
               <span className={`${styles.shiftSub} ${railParts.shiftSubWrap}`}>
                 {/* U56: a desk with no drawn persona shows its role as its name alone, never "· Demo desk". */}
-                {currentPersona.role === DEMO_DESK_ROLE ? personaName : `${personaName} · ${currentPersona.role}`}
+                {personaRoleLine(currentPersona) === null ? personaName : `${personaName} · ${currentPersona.role}`}
               </span>
               {viewing ? (
                 <span className={styles.shiftViewing} data-testid="ward-rail-viewing-desk">

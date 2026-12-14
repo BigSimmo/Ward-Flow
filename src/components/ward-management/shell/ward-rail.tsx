@@ -35,7 +35,11 @@ import { useWardNavCounts } from "@/components/ward-management/use-ward-nav-coun
 import { minuteOfDay } from "@/components/ward-management/ward-clock";
 import { formatClockAmPm } from "@/components/ward-management/ward-clock-am-pm";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
-import { ACCESS_ADMIN_PERSONA, DESK_PERSONAS } from "@/components/ward-management/shell/ward-desk-personas";
+import {
+  ACCESS_ADMIN_PERSONA,
+  DESK_PERSONAS,
+  personaRoleLine,
+} from "@/components/ward-management/shell/ward-desk-personas";
 import { useDeskRoleLabel, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useWardFlowClock, useWardFlowSelect, useWardNetwork } from "@/components/ward-management/ward-flow-provider";
 import type { HealthService } from "@/components/ward-management/ward-model";
@@ -740,7 +744,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
                 <span className={styles.shiftHours}>{shiftProgress.shiftHours}</span>
               </span>
               <span className={styles.shiftSub}>
-                {personaName} · {currentPersona.role}
+                {personaRoleLine(currentPersona) === null ? personaName : `${personaName} · ${currentPersona.role}`}
               </span>
               {/* P32: one fixed slot, so the rail rows below never move between pages. It names the desk
                   being viewed, or else how far through the shift it is. */}
