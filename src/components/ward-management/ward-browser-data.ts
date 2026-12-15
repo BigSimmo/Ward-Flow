@@ -1,4 +1,5 @@
 import { endFrontDoorPass } from "@/components/ward-management/front-door/front-door-pass-client";
+import { hashAccountId } from "./ward-account-hash";
 import { clearSessionDrafts } from "./ward-session-drafts";
 import { syncWardDeskHeldCookie } from "./shell/ward-desk-early";
 
@@ -299,16 +300,6 @@ export function endWardFlowBrowserSessionAndPass(): Promise<boolean> {
  */
 export const WARD_DEVICE_ACCOUNT_KEY = "ward-flow-device-account";
 
-/** FNV-1a over the account id: enough to tell two accounts apart, and not the id itself. */
-function deviceAccountMark(accountId: string): string {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < accountId.length; index++) {
-    hash ^= accountId.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
-}
-
 /** The sign-in's own keys, which the new session is using while it connects. */
 const SIGN_IN_KEY_PREFIX = "ward-flow:auth:";
 
@@ -325,7 +316,7 @@ export function beginWardDeviceAccount(
   storage: (SweepableStorage & Pick<Storage, "getItem" | "setItem">) | null = deviceLocalStorage(),
 ): string[] {
   if (storage === null) return [];
-  const mark = deviceAccountMark(accountId);
+  const mark = hashAccountId(accountId);
   try {
     if (storage.getItem(WARD_DEVICE_ACCOUNT_KEY) === mark) return [];
     const doomed: string[] = [];

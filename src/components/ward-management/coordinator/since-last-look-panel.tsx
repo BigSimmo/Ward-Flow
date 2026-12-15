@@ -4,6 +4,7 @@ import { readWardAccessSnapshot, useWardAccessSnapshot } from "@/components/ward
 import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import type { Instant } from "@/components/ward-management/ward-clock";
+import { hashAccountId } from "@/components/ward-management/ward-account-hash";
 
 import {
   noteWardSessionAccount,
@@ -127,12 +128,14 @@ export function useSinceLastLook(
   const generation = useOptionalWardFlowSelect("worldGeneration")?.worldGeneration ?? world.worldGeneration ?? 0;
   const account = useContext(SharedAccessContext);
   const userId = account?.actorId ?? "local-demo";
+  // Storage keys and the picture name the account only by its hash (`since-last-look.ts`).
+  const viewer = hashAccountId(userId);
   noteWardSessionAccount(account);
   const baseStorageKey = scopeKey
-    ? `${LAST_LOOK_STORAGE_KEY}:${scopeKey}:${encodeURIComponent(userId)}:${encodeURIComponent(world.scenario)}:${generation}`
+    ? `${LAST_LOOK_STORAGE_KEY}:${scopeKey}:${viewer}:${encodeURIComponent(world.scenario)}:${generation}`
     : LAST_LOOK_STORAGE_KEY;
   const storageKey = account?.scopeKey
-    ? `${baseStorageKey}:desk:${account.scopeKey}:${encodeURIComponent(userId)}:${encodeURIComponent(world.scenario)}:${generation}`
+    ? `${baseStorageKey}:desk:${account.scopeKey}:${viewer}:${encodeURIComponent(world.scenario)}:${generation}`
     : baseStorageKey;
 
   const current = useMemo(
@@ -164,7 +167,7 @@ export function useSinceLastLook(
       const snapshot = latest.current;
       if (
         wardLeaveSaveAllowed(ticket) &&
-        snapshot.userId === userId &&
+        snapshot.viewer === viewer &&
         snapshot.worldGeneration === generation &&
         snapshot.scopeKey === scopeKey
       )
@@ -181,7 +184,7 @@ export function useSinceLastLook(
         }, 0),
       );
     };
-  }, [storageKey, userId, generation, scopeKey, account, explicit, preview]);
+  }, [storageKey, viewer, generation, scopeKey, account, explicit, preview]);
 
   // Before any usable look, count what the record says happened in the shift window, so "N new
   // since 07:00" is true rather than a 0 (L1, site review, 12 Oct 2026). Audit L4, D-210 (Josh,

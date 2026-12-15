@@ -1,3 +1,4 @@
+import { hashAccountId } from "@/components/ward-management/ward-account-hash";
 import { describe, expect, it } from "vitest";
 import { networkWardRows } from "@/components/ward-management/capacity/capacity-derivations";
 import {
@@ -56,7 +57,7 @@ describe("PR265 derivation reconciliation preserves newer main facts", () => {
   const snapshot: LastLookSnapshot = {
     version: 2,
     worldGeneration: 1,
-    userId: "synthetic-pr265-coordinator",
+    viewer: hashAccountId("synthetic-pr265-coordinator"),
     at: NOW_ANCHOR,
     scenario: "synthetic-pr265",
     referralIds: [],
@@ -71,7 +72,7 @@ describe("PR265 derivation reconciliation preserves newer main facts", () => {
     for (const invalid of [
       { ...snapshot, version: 1 },
       { ...snapshot, worldGeneration: undefined },
-      { ...snapshot, userId: undefined },
+      { ...snapshot, viewer: undefined },
       { ...snapshot, scenario: 7 },
       { ...snapshot, at: "unknown" },
       { ...snapshot, movementIds: [7] },
