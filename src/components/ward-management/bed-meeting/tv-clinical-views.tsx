@@ -444,7 +444,12 @@ export function EdClinicalTvView({
         </td>
         {/* Item 2c (D-296): time in ED from the recorded arrival, never from when the request was raised. */}
         <td className={styles.wait}>
-          {row.waitMinutes === null ? ED_ARRIVAL_NOT_RECORDED : splitDuration(row.waitMinutes)}
+          {row.waitMinutes === null ? (
+            // The time column is narrow and does not wrap, so the missing-arrival note wraps on its own line.
+            <span className={styles.waitUnrecorded}>{ED_ARRIVAL_NOT_RECORDED}</span>
+          ) : (
+            splitDuration(row.waitMinutes)
+          )}
         </td>
         <td className={styles.bed}>{row.bay || "Not recorded"}</td>
         <td>

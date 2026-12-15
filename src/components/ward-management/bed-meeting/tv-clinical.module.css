@@ -168,6 +168,17 @@
   white-space: nowrap;
 }
 
+/* With no ED arrival recorded the note is words, not a time, so it wraps inside the narrow In ED column. */
+.waitUnrecorded {
+  display: block;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: var(--tv-least);
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .name {
   display: block;
   font-weight: 700;

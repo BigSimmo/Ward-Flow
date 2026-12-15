@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -24,6 +27,7 @@ import { DEFAULT_DUE_SOON_THRESHOLDS, splitDuration } from "@/components/ward-ma
 import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
+import tvClinicalStyles from "@/components/ward-management/bed-meeting/tv-clinical.module.css";
 import { seedWardFlowStateAt } from "@/components/ward-management/ward-flow-reducer";
 import { WARD_BED_MEETING_TV_HREF, bedMeetingTvHref } from "@/components/ward-management/ward-nav";
 import { NOW_ANCHOR, allEmergencyDepartments } from "@/components/ward-management/ward-sites";
@@ -351,6 +355,14 @@ describe("TV time in ED counts from ED arrival (item 2c)", () => {
         .map((row) => row.querySelectorAll("td")[1]?.textContent);
     expect(inEdTimes("eight")).toContain(splitDuration(ARRIVED_MINUTES_AGO));
     expect(inEdTimes("unrecorded")).toEqual([ED_ARRIVAL_NOT_RECORDED]);
+    // The note sits in its own wrapping span, so it never spills over the Bay and Legal columns (PR #1834 review).
+    const unrecordedCell = screen
+      .getAllByTestId("ed-clinical-row")
+      .find((row) => row.getAttribute("data-band") === "unrecorded")
+      ?.querySelectorAll("td")[1];
+    expect(unrecordedCell?.querySelector(`span.${tvClinicalStyles.waitUnrecorded}`)).toHaveTextContent(
+      ED_ARRIVAL_NOT_RECORDED,
+    );
     expect(board).not.toHaveTextContent(raisedText);
     expect(board.querySelector('tr[data-band="unrecorded"] th')).toHaveTextContent(ED_ARRIVAL_NOT_RECORDED);
     clinical.unmount();
@@ -541,5 +553,17 @@ describe("clinical TV paging can be stopped (WCAG 2.2.2)", () => {
       document.documentElement.removeAttribute("data-reduced-motion");
       vi.useRealTimers();
     }
+  });
+});
+
+describe("TV clinical board CSS", () => {
+  it("lets the missing ED arrival note wrap inside the narrow In ED column", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/components/ward-management/bed-meeting/tv-clinical.module.css"),
+      "utf8",
+    );
+    const rule = css.match(/\.waitUnrecorded\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(/white-space:\s*normal/);
+    expect(rule).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });
