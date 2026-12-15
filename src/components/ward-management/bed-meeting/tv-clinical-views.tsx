@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { Button, StatusGlyph } from "@/components/wf";
 import { splitDuration } from "@/components/ward-management/ward-clock";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 
 import {
   HANDOVER_GROUPS,
@@ -418,6 +419,7 @@ export function EdClinicalTvView({
     over: `Over ${targetHours} hours, past the access target`,
     eight: `${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} to ${targetHours} hours`,
     under: `Under ${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} hours`,
+    unrecorded: ED_ARRIVAL_NOT_RECORDED,
   };
   const body: ReactNode[] = [];
   shown.forEach((row, index) => {
@@ -426,7 +428,9 @@ export function EdClinicalTvView({
       body.push(
         <tr key={`band-${row.band}`} className={styles.band} data-band={row.band}>
           <th colSpan={7} scope="rowgroup">
-            {row.band === "under" ? null : <StatusGlyph tone={row.band === "over" ? "danger" : "warning"} size={12} />}
+            {row.band === "under" || row.band === "unrecorded" ? null : (
+              <StatusGlyph tone={row.band === "over" ? "danger" : "warning"} size={12} />
+            )}
             {bandTitle[row.band]} <span className={styles.groupCount}>{inBand}</span>
           </th>
         </tr>,
@@ -438,7 +442,10 @@ export function EdClinicalTvView({
           <span className={styles.name}>{row.name}</span>
           <span className={styles.meta}>Urgency {row.urgency}</span>
         </td>
-        <td className={styles.wait}>{splitDuration(row.waitMinutes)}</td>
+        {/* Item 2c (D-296): time in ED from the recorded arrival, never from when the request was raised. */}
+        <td className={styles.wait}>
+          {row.waitMinutes === null ? ED_ARRIVAL_NOT_RECORDED : splitDuration(row.waitMinutes)}
+        </td>
         <td className={styles.bed}>{row.bay || "Not recorded"}</td>
         <td>
           <Fact fact={row.legal} empty="Not recorded" />
