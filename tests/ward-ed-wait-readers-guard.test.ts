@@ -89,15 +89,9 @@ const KEEPS_TIME_SINCE_REQUEST = new Map<string, { count: number; reason: string
   [
     "src/components/ward-management/bed-meeting/tv-derivations.ts",
     {
-      count: 2,
-      reason: "TV journey rows say time since the journey opened (20 Oct review); kept by owner ruling 1 Dec 2026.",
-    },
-  ],
-  [
-    "src/components/ward-management/bed-meeting/tv-clinical-derivations.ts",
-    {
       count: 1,
-      reason: "Clinical table time since the request; its over-24h band reads edArrivalElapsedMinutes separately.",
+      reason:
+        "Ward TV journey rows say time since the journey opened (20 Oct review); kept by owner ruling 1 Dec 2026. The ED TV list reads edArrivalElapsedMinutes (item 2c).",
     },
   ],
   [
