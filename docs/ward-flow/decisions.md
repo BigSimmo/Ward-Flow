@@ -367,7 +367,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-351](#d-351-triage-form-suggestions-removed-for-the-tga-exclusions-5-december-2026)                                                                                         | Triage form suggestions removed for the TGA exclusions                                                                     | Active                                           |
 | [D-352](#d-352-twelve-screen-changes-approved-and-handover-ready-renamed-ready-to-move-4-december-2026)                                                                        | Twelve screen changes approved, and "Handover ready" renamed "Ready to move"                                               | Active                                           |
 | [D-353](#d-353-escort-type-everywhere-start-leave-link-opens-once-28-day-triage-value-retired-5-december-2026)                                                                 | Escort type everywhere, Start leave link opens once, 28-day triage value retired                                           | Active                                           |
-| [D-354](#d-354-legal-form-bug-fixes-from-the-13-november-trace-4-december-2026)                                                                                                | Legal-form bug fixes from the 13 November trace                                                                            | Active                                           |
+| [D-354](#d-354-legal-form-bug-fixes-from-the-13-november-trace-4-december-2026)                                                                                                | Legal-form bug fixes from the 13 November trace                                                                            | Partly replaced by D-447                         |
 | [D-355](#d-355-rulings-from-the-audit-of-recent-changes-4-and-5-december-2026)                                                                                                 | Rulings from the audit of recent changes                                                                                   | Active                                           |
 | [D-356](#d-356-approved-build-queue-items-built-5-december-2026)                                                                                                               | Approved build queue items built                                                                                           | Active                                           |
 | [D-357](#d-357-duration-columns-right-align-and-the-archive-plan-grows-5-december-2026)                                                                                        | Duration columns right-align, and the archive plan grows                                                                   | Active                                           |
@@ -418,6 +418,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-444](#d-444-high-yield-review-staff-test-this-week-waiting-on-grouping-open-next-run-and-condensing-header-to-mock-up-shared-parts-14-december-2026)                        | High-yield review: staff test this week; waiting-on grouping, Open next run and condensing header to mock up; shared parts | Active                                           |
 | [D-445](#d-445-mock-up-answers-for-the-waiting-on-lists-open-next-and-header-14-december-2026)                                                                                 | Mock-up answers for the waiting-on lists, Open next and header                                                             | Active                                           |
 | [D-446](#d-446-four-held-behaviours-fixed-and-the-per-role-audits-code-fixes-built-14-december-2026)                                                                           | Four held behaviours fixed; per-role audit code fixes built                                                                | Active                                           |
+| [D-447](#d-447-ward-flow-pr-audit-fixes-merged-demo-code-limit-tightened-and-gate-limits-set-16-december-2026)                                                                 | Ward Flow PR audit fixes merged; demo code limit tightened; gate limits set                                                | Active                                           |
 
 ---
 
@@ -4146,4 +4147,16 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** each was the recommended reading; the audit found these on the live site.
 - **Boundary:** No clinical thresholds changed; sign-in brute-force protection on the demo code is unchanged; no database change.
 
-The next free number is D-447.
+## D-447. Ward Flow PR audit fixes merged, demo code limit tightened and gate limits set (16 December 2026)
+
+- **Date:** 16 December 2026, 12:47 am AWST (15 December, 16:47 UTC), in the task "Fix the Ward Flow PR audit issues" ("Merge both", answering whether to merge PRs #1835 and #1836 as well as #1834). **Decided by:** Josh, after the catches on each PR were set out in that thread.
+- **Decision:**
+  1. Demo code (audit M1): an address past its own limit, or a new address while the address table is full, gets the same "too many tries" answer before the code is checked, right code or wrong. This replaces D-354 L1 ("the right code still opens after ten wrong tries from one address") and closes the yes or no oracle that L1 left open. The cap across all addresses (SEC-1) is unchanged.
+  2. The deployed backend refuses to start below schema version 11, the migration that switches on record-access logging (audit L5a). Local and test runs keep the older floor.
+  3. Phone script limits have a hard ceiling per screen, set at the limits on main on 15 December 2026. No typed approval raises a limit past its ceiling. Raising a ceiling is a guard change for the owner. Raises under the ceiling keep their current rules, including D-82.
+  4. A "Ward Flow PR size" check flags a PR whose code change passes 1,500 lines or 50 files. A large-pr label lets it pass with a warning. It is not a required check.
+  5. CODEOWNERS names the guard files and the protected safety tests. It has no effect until "Require review from Code Owners" is turned on.
+- **Why:** these were the audit's fixes for findings M1, L5a, M4, M5 and H2, with the trade-offs shown before the yes.
+- **Boundary:** No repository, branch protection, Supabase or Railway setting was changed. The seven setting changes listed in the task still wait on Josh's yes.
+
+The next free number is D-448.
