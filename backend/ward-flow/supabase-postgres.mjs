@@ -42,5 +42,6 @@ export async function verifySupabaseRuntimeRole(pool, config = {}) {
     config.pushEnabled,
     "Supabase database runtime verification unavailable",
     "Unsafe or unprepared Supabase database runtime",
+    config.minimumMigration,
   );
 }

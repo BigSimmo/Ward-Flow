@@ -16,6 +16,7 @@ import {
   wardLeaveSaveTicket,
 } from "@/components/ward-management/ward-browser-data";
 import { demoDayZero, type Instant } from "@/components/ward-management/ward-clock";
+import { hashAccountId } from "@/components/ward-management/ward-account-hash";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { edAccessRisk } from "./ed-access-risk";
@@ -223,11 +224,13 @@ export function useForecastChange(model: ForecastModel, now: Instant, { remember
   const account = useContext(SharedAccessContext);
   const localAllowed = !account || Boolean(account.workspaceId);
   const userId = account?.actorId ?? "local-demo";
+  const viewer = hashAccountId(userId);
   const access = useEffectiveWardAccess();
   const deskIdentity = JSON.stringify([account?.workspaceId ?? "local-demo", access.role, access.scope]);
   // Keyed by the demo's day 0 as the track record is (time audit C3/G7): a look from an earlier demo
   // day is from another demonstration, never "since you looked".
-  const key = `${FORECAST_LAST_LOOK_STORAGE_KEY}:${encodeURIComponent(userId)}:${encodeURIComponent(deskIdentity)}:${dayZero?.getTime() ?? "undated"}`;
+  // The key names the account only by its hash, as the picture does (`forecast-last-look.ts`).
+  const key = `${FORECAST_LAST_LOOK_STORAGE_KEY}:${viewer}:${encodeURIComponent(deskIdentity)}:${dayZero?.getTime() ?? "undated"}`;
   noteWardSessionAccount(account);
   const current = useMemo(
     () => takeForecastLook({ scenario, worldGeneration, userId }, model.tomorrow, now),
@@ -249,7 +252,7 @@ export function useForecastChange(model: ForecastModel, now: Instant, { remember
     const save = () => {
       // Audit 4 A4-07: never write after the session that owned this picture ended, including a
       // save scheduled by the signed-out re-render just before the screen closes.
-      if (!wardLeaveSaveAllowed(ticket) || latest.current.current.userId !== userId || latest.current.key !== key)
+      if (!wardLeaveSaveAllowed(ticket) || latest.current.current.viewer !== viewer || latest.current.key !== key)
         return;
       writeForecastLook(latest.current.current, key);
       window.dispatchEvent(new Event(CHANGE_EVENT));
@@ -267,7 +270,7 @@ export function useForecastChange(model: ForecastModel, now: Instant, { remember
         }, 0),
       );
     };
-  }, [key, remember, account, userId, localAllowed]);
+  }, [key, remember, account, viewer, localAllowed]);
 
   return useMemo(() => forecastChangeSinceLook(previous, current), [previous, current]);
 }

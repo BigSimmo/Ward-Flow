@@ -17,9 +17,9 @@ _Reviewed 4 December 2026 against the migration registry and the D-324 hosted mi
 - Migration 11 adds append-only record access history and break glass protection, plus
   server-side session sign-outs. The backend accepts schema versions 5 through
   <!-- fact:latest-migration -->020-archive-admissions<!-- /fact -->; these
-  capabilities require 11 and its runtime grants. Migration 12 adds foreign-key indexes without
+  capabilities require 11 and its runtime grants, so a deployed backend refuses anything below 11. Migration 12 adds foreign-key indexes without
   changing runtime behaviour. Migration 13 lets the record access log name a referral's full
-  detail (D-80); before it, opening that detail is not logged. The supported bounds come from `MINIMUM_RUNTIME_MIGRATION` and
+  detail (D-80); before it, opening that detail is not logged. The supported bounds come from `MINIMUM_RUNTIME_MIGRATION`, `DEPLOYED_MINIMUM_MIGRATION` and
   `LATEST_MIGRATION` in the migration registry below. See the backend setup guides for rollback limits.
 - Plain PostgreSQL (`postgres`) is kept behind the same seam as a fallback. It shares the SQL,
   migrations and runtime-role checks that the Supabase adapter builds on. It is not in use.
@@ -82,16 +82,16 @@ guidance. Fresh tool metadata and the verified project take precedence over a re
 
 ## Migrations the app expects
 
-The backend accepts a database at migration 5 through <!-- fact:latest-migration -->020-archive-admissions<!-- /fact -->, but each screen's behaviour depends on how far the live database has got. Pending migrations are applied with the authorised migration runner, separately from a deploy, so the hosted schema can sit behind the code. Check `ward_flow.migrations` (read only) before assuming a feature works live.
+The backend accepts a database at migration 5 through <!-- fact:latest-migration -->020-archive-admissions<!-- /fact -->, except that a deployed backend (on Railway, or with `NODE_ENV=production`) refuses anything below 11 so record access is always logged (`DEPLOYED_MINIMUM_MIGRATION`). Each screen's behaviour depends on how far the live database has got. Pending migrations are applied with the authorised migration runner, separately from a deploy, so the hosted schema can sit behind the code. Check `ward_flow.migrations` (read only) before assuming a feature works live.
 
 | Migration | What the app needs it for                                     | If it is missing                                                                 |
 | --------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| 5         | Minimum the backend accepts                                   | Backend refuses to start                                                         |
+| 5         | Minimum the backend accepts locally                           | Backend refuses to start                                                         |
 | 6 to 7    | Row-level security; synthetic data only                       | Safety checks only; no screen changes                                            |
 | 8         | Roles and places in `ward_flow.memberships`, break glass      | Only `WARD_COORDINATOR_USER_IDS` accounts can sign in                            |
 | 9         | Cover, access requests, phone alerts by role                  | No cover, no access requests, no alerts by role                                  |
 | 10        | Each record saved as its own row                              | Any change refuses every older save, so more save conflicts                      |
-| 11        | Record access history, server-side sign-outs                  | Opening a record is not logged; sign-out does not end the token on the server    |
+| 11        | Record access history, server-side sign-outs; deployed floor  | A deployed backend refuses the schema; locally, opening a record is not logged   |
 | 12        | Foreign-key indexes                                           | Nothing behaves differently                                                      |
 | 13        | Referral full detail is logged as a record view               | Opening that detail is not logged                                                |
 | 14        | Closed records older than 30 days move to an archive          | Live workspace keeps growing toward its 8 MB limit, so loads and saves slow down |

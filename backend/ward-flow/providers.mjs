@@ -44,7 +44,11 @@ export async function createBackend(config, dependencies = {}) {
       const database = await loadDatabase();
       pool = database.createPool ? await database.createPool(config.postgres) : null;
       if (database.verifyPool) {
-        await database.verifyPool(pool, { ...config.postgres, pushEnabled: !!config.push });
+        await database.verifyPool(pool, {
+          ...config.postgres,
+          pushEnabled: !!config.push,
+          minimumMigration: config.minimumMigration,
+        });
       }
       const [workspaceModule, engine] = await Promise.all([
         database.createWorkspaceStore
@@ -58,6 +62,8 @@ export async function createBackend(config, dependencies = {}) {
         push: await createPush(config),
         demoEvents: config.sharedDemoEvents === true,
         bootstrapCoordinatorIds: (atMs) => bootstrapCoordinators(config, atMs),
+        // Audit L5a: config.mjs sets 11 on a deployed backend; a custom config may leave it out.
+        ...(config.minimumMigration === undefined ? {} : { minimumMigration: config.minimumMigration }),
       });
     }
     return { config, authenticate, sharedStore, pool };

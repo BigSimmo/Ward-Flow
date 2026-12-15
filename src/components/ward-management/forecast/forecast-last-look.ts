@@ -6,7 +6,9 @@
 //
 // 🔒 **THE REMEMBERED PICTURE HOLDS COUNTS AND ONE DEMO INSTANT. NEVER A NAME, AN ID OR ANY TYPED
 // TEXT.** Same rules and lifetime as `coordinator/since-last-look.ts` (sessionStorage), under its
-// own key so the two never read each other's picture.
+// own key so the two never read each other's picture. Whose picture it is travels only as
+// `viewer`, the one-way hash of the account id (`hashAccountId`), never the id itself.
+import { hashAccountId } from "@/components/ward-management/ward-account-hash";
 import type { BedKindId } from "@/components/ward-management/capacity/capacity-derivations";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { kindRangeWord, type ForecastByKind } from "./forecast-by-kind";
@@ -20,7 +22,8 @@ export type ForecastLookSnapshot = {
   version: 1;
   scenario: string;
   worldGeneration: number;
-  userId: string;
+  /** `hashAccountId` of whoever took the picture: compared for equality, never read back. */
+  viewer: string;
   at: Instant;
   likely: number;
   kinds: Record<BedKindId, number>;
@@ -40,7 +43,7 @@ export function takeForecastLook(
     version: 1,
     scenario: world.scenario,
     worldGeneration: world.worldGeneration ?? 0,
-    userId: world.userId ?? "local-demo",
+    viewer: hashAccountId(world.userId ?? "local-demo"),
     at: now,
     likely: tomorrow.total.likely,
     kinds,
@@ -68,7 +71,7 @@ export function forecastChangeSinceLook(
     !previous ||
     previous.scenario !== current.scenario ||
     previous.worldGeneration !== current.worldGeneration ||
-    previous.userId !== current.userId ||
+    previous.viewer !== current.viewer ||
     previous.at > current.at
   )
     return undefined;
@@ -131,7 +134,7 @@ export function parseForecastLook(raw: string | null): ForecastLookSnapshot | un
       value.version !== 1 ||
       typeof value.scenario !== "string" ||
       !whole(value.worldGeneration) ||
-      typeof value.userId !== "string" ||
+      typeof value.viewer !== "string" ||
       typeof value.at !== "number" ||
       !Number.isFinite(value.at) ||
       !whole(value.likely) ||

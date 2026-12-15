@@ -12,6 +12,7 @@ import { readyBedsNow } from "../ward-bed-states";
 import { currentShiftStartInstant } from "@/components/ward-management/ward-board-time-features";
 import { shiftLookWindowStart } from "@/components/ward-management/shift-first-look";
 import type { Admission } from "@/components/ward-management/ward-admissions";
+import { hashAccountId } from "@/components/ward-management/ward-account-hash";
 
 /**
  * Smart feature 9, "What changed since you last looked" (owner request, 4 Oct 2026).
@@ -28,7 +29,8 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
  *
  * 🔒 **THE REMEMBERED PICTURE HOLDS RECORD IDS, WARD IDS, COUNTS AND ONE DEMO INSTANT. NEVER A
  * NAME, A NOTE OR ANY TYPED TEXT.** It is kept in `sessionStorage`, the same place and lifetime as
- * the demo state it describes, so it ends when the state does.
+ * the demo state it describes, so it ends when the state does. Whose picture it is travels only as
+ * `viewer`, the one-way hash of the account id (`hashAccountId`), never the id itself.
  */
 
 export const LAST_LOOK_STORAGE_KEY = "ward-flow-coordinator-last-look";
@@ -38,7 +40,8 @@ export type LastLookSnapshot = {
   scopeKey?: string;
   records?: ScopedLookRecord[];
   worldGeneration: number;
-  userId: string;
+  /** `hashAccountId` of whoever took the picture: compared for equality, never read back. */
+  viewer: string;
   /** The demo clock when this picture was taken. */
   at: Instant;
   /** A picture taken in another synthetic scenario is never compared with this one. */
@@ -176,7 +179,7 @@ export function takeLastLookSnapshot(
     version: scopeKey ? 3 : 2,
     ...(scopeKey ? { scopeKey, records: scopedLookRecords(world, scopeKey) } : {}),
     worldGeneration: world.worldGeneration ?? 0,
-    userId: world.userId ?? "local-demo",
+    viewer: hashAccountId(world.userId ?? "local-demo"),
     at: now,
     scenario: world.scenario,
     referralIds: world.referrals.map((referral) => referral.id),
@@ -205,14 +208,14 @@ export function takeLastLookSnapshot(
  */
 export function lookIsUsable(
   basis: LastLookSnapshot | undefined,
-  current: Pick<LastLookSnapshot, "userId" | "scenario" | "worldGeneration">,
+  current: Pick<LastLookSnapshot, "viewer" | "scenario" | "worldGeneration">,
   now: Instant,
 ): basis is LastLookSnapshot {
   return (
     basis !== undefined &&
     basis.at >= currentShiftStartInstant(now) &&
     basis.at <= now &&
-    basis.userId === current.userId &&
+    basis.viewer === current.viewer &&
     basis.scenario === current.scenario &&
     basis.worldGeneration === current.worldGeneration
   );
@@ -243,7 +246,7 @@ export function changesSinceLastLook(
     !previous ||
     previous.scenario !== current.scenario ||
     previous.worldGeneration !== current.worldGeneration ||
-    previous.userId !== current.userId ||
+    previous.viewer !== current.viewer ||
     previous.at > current.at
   )
     return undefined;
@@ -409,7 +412,7 @@ function snapshotHeaderInvalid(v: Record<string, unknown>): boolean {
   return (
     (v.version !== 2 && v.version !== 3) ||
     !Number.isSafeInteger(v.worldGeneration) ||
-    typeof v.userId !== "string" ||
+    typeof v.viewer !== "string" ||
     typeof v.at !== "number" ||
     !Number.isFinite(v.at) ||
     typeof v.scenario !== "string"
@@ -593,7 +596,7 @@ export function scopedChangesSinceLastLook(
     previous.scopeKey === current.scopeKey &&
     previous.scenario === current.scenario &&
     previous.worldGeneration === current.worldGeneration &&
-    previous.userId === current.userId &&
+    previous.viewer === current.viewer &&
     previous.at <= current.at;
   const since = Math.max(valid ? previous.at : -Infinity, current.at - windowMinutes);
   const before = new Map((valid ? (previous.records ?? []) : []).map((r) => [`${r.kind}:${r.id}`, r]));

@@ -22,6 +22,7 @@ import {
   parseForecastLook,
   takeForecastLook,
 } from "@/components/ward-management/forecast/forecast-last-look";
+import { hashAccountId } from "@/components/ward-management/ward-account-hash";
 import {
   blockerGroups,
   forecastLevers,
@@ -284,6 +285,19 @@ describe("since you looked", () => {
     expect(parseForecastLook(JSON.stringify(snapshot))).toEqual(snapshot);
     expect(parseForecastLook(JSON.stringify({ ...snapshot, likely: "four" }))).toBeUndefined();
     expect(parseForecastLook("{")).toBeUndefined();
+  });
+
+  it("keeps only a hash of the account in the stored picture, and refuses another account's", () => {
+    const account = { ...world, userId: "synthetic-account-forecast" };
+    const snapshot = takeForecastLook(account, tomorrow, now - 30);
+    const stored = JSON.stringify(snapshot);
+    expect(stored).not.toContain("synthetic-account-forecast");
+    expect(snapshot.viewer).toBe(hashAccountId("synthetic-account-forecast"));
+    expect(parseForecastLook(JSON.stringify({ ...snapshot, viewer: undefined }))).toBeUndefined();
+    const later = takeForecastLook(account, tomorrow, now);
+    expect(forecastChangeSinceLook(snapshot, later)).toBeDefined();
+    const someoneElse = takeForecastLook({ ...world, userId: "synthetic-account-other" }, tomorrow, now);
+    expect(forecastChangeSinceLook(snapshot, someoneElse)).toBeUndefined();
   });
 });
 

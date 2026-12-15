@@ -1,3 +1,4 @@
+import { hashAccountId } from "@/components/ward-management/ward-account-hash";
 import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,7 +33,7 @@ import { WorkedExamplesOn, workedExamplesWorld } from "./helpers/ward-worked-exa
 const NOW = NOW_ANCHOR;
 
 function scopedStorageKey(scopeKey: string, userId: string, scenario: string, generation: number) {
-  return `${LAST_LOOK_STORAGE_KEY}:${scopeKey}:${encodeURIComponent(userId)}:${encodeURIComponent(scenario)}:${generation}`;
+  return `${LAST_LOOK_STORAGE_KEY}:${scopeKey}:${hashAccountId(userId)}:${encodeURIComponent(scenario)}:${generation}`;
 }
 
 /** Q99 (1 Nov 2026): the review lives in the app bar's Activity panel, so the bar is drawn too. */
@@ -127,8 +128,8 @@ describe("the Command screen's changes since the last review (Activity panel)", 
     fireEvent.click(
       within(activityPanel()).getByRole("button", { name: /^Mark these \d+ seen(, including \d+ escalations?)?$/u }),
     );
-    expect(parseLastLookSnapshot(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY))?.userId).toBe(
-      "synthetic-account-one",
+    expect(parseLastLookSnapshot(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY))?.viewer).toBe(
+      hashAccountId("synthetic-account-one"),
     );
     endWardFlowBrowserSession();
     expect(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY)).toBeNull();
@@ -149,8 +150,8 @@ describe("the Command screen's changes since the last review (Activity panel)", 
     fireEvent.click(
       within(activityPanel()).getByRole("button", { name: /^Mark these \d+ seen(, including \d+ escalations?)?$/u }),
     );
-    expect(parseLastLookSnapshot(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY))?.userId).toBe(
-      "synthetic-account-one",
+    expect(parseLastLookSnapshot(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY))?.viewer).toBe(
+      hashAccountId("synthetic-account-one"),
     );
   });
 
@@ -216,7 +217,7 @@ describe("actual last-look provider fences", () => {
   it("starts fresh after a same-scenario reset or account change", () => {
     window.sessionStorage.setItem(
       LAST_LOOK_STORAGE_KEY,
-      JSON.stringify({ ...seededSnapshot(), userId: "account-one", at: NOW - 5 }),
+      JSON.stringify({ ...seededSnapshot(), viewer: hashAccountId("account-one"), at: NOW - 5 }),
     );
     const view = render(<Look userId="account-one" />);
     expect(screen.getByTestId("look-basis").textContent).toBe("look");

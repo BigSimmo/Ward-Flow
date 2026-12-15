@@ -1,3 +1,4 @@
+import { hashAccountId } from "@/components/ward-management/ward-account-hash";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -120,7 +121,7 @@ describe("what changed since you last looked", () => {
         "scenario",
         "version",
         "worldGeneration",
-        "userId",
+        "viewer",
       ].sort(),
     );
     expect(parseLastLookSnapshot(JSON.stringify(snapshot))).toEqual(snapshot);
@@ -222,6 +223,15 @@ describe("closing-the-loop additions: acceptance withdrawn and discharge date mo
 });
 
 describe("last-look world and account fences", () => {
+  it("keeps only a hash of the account in the stored picture", () => {
+    const world = { ...seededWorld(), worldGeneration: 1, userId: "synthetic-account-look" };
+    const snapshot = takeLastLookSnapshot(world, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
+    expect(JSON.stringify(snapshot)).not.toContain("synthetic-account-look");
+    expect(snapshot.viewer).toBe(hashAccountId("synthetic-account-look"));
+    expect(hashAccountId("synthetic-account-look")).toMatch(/^[0-9a-f]{8}$/u);
+    expect(hashAccountId("synthetic-account-look")).not.toBe(hashAccountId("synthetic-account-other"));
+  });
+
   it.each([
     { worldGeneration: 2, userId: "account-one", at: NOW },
     { worldGeneration: 1, userId: "account-two", at: NOW },
@@ -330,7 +340,7 @@ describe("scoped fifteen-minute deltas", () => {
     expect(
       parseLastLookSnapshot(JSON.stringify({ ...before, records: [{ kind: "note", values: ["typed"] }] })),
     ).toBeUndefined();
-    const after = { ...before, userId: "another-account", at: NOW };
+    const after = { ...before, viewer: hashAccountId("another-account"), at: NOW };
     expect(scopedChangesSinceLastLook(before, after, 15).since).toBe(NOW - 15);
     expect(scopedChangesSinceLastLook({ ...before, worldGeneration: 99 }, after, 15).since).toBe(NOW - 15);
   });
