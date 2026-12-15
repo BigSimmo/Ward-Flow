@@ -419,6 +419,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-445](#d-445-mock-up-answers-for-the-waiting-on-lists-open-next-and-header-14-december-2026)                                                                                 | Mock-up answers for the waiting-on lists, Open next and header                                                             | Active                                           |
 | [D-446](#d-446-four-held-behaviours-fixed-and-the-per-role-audits-code-fixes-built-14-december-2026)                                                                           | Four held behaviours fixed; per-role audit code fixes built                                                                | Active                                           |
 | [D-447](#d-447-ward-flow-pr-audit-fixes-merged-demo-code-limit-tightened-and-gate-limits-set-16-december-2026)                                                                 | Ward Flow PR audit fixes merged; demo code limit tightened; gate limits set                                                | Active                                           |
+| [D-448](#d-448-one-admin-can-still-grant-roles-after-the-pr-audit-16-december-2026)                                                                                            | One admin can still grant roles after the PR audit                                                                         | Active                                           |
 
 ---
 
@@ -4159,4 +4160,11 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** these were the audit's fixes for findings M1, L5a, M4, M5 and H2, with the trade-offs shown before the yes.
 - **Boundary:** No repository, branch protection, Supabase or Railway setting was changed. The seven setting changes listed in the task still wait on Josh's yes.
 
-The next free number is D-448.
+## D-448. One admin can still grant roles after the PR audit (16 December 2026)
+
+- **Date:** 16 December 2026, 7:00 am AWST (15 December, 23:00 UTC), in the task "Fix the Ward Flow PR audit issues". **Decided by:** Josh, answering whether to keep the one-admin rule while Ward Flow holds synthetic data only: "Keep it for now", and on the timeline "Yes, keep one admin".
+- **Decision:** the PR audit's finding L3 (one admin can grant admin or coordinator to another account) is accepted as it stands. D-66 and D-86 are unchanged, so an authorised role grant still works at once with no second approver.
+- **Why:** Ward Flow holds synthetic data only, and D-66 and D-86 already record that Josh does not want a second approver.
+- **Boundary:** no code, migration or setting changes. The audit advised bringing back a second approval before any real data. Josh said "for now", so that question stays open for the real-data gate and is not decided here. Synthetic data only.
+
+The next free number is D-449.
