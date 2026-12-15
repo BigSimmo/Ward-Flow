@@ -1,0 +1,50 @@
+name: Ward Flow PR size
+
+# Fails a pull request whose code change passes 1,500 changed lines or 50 changed files, unless it is
+# labelled `large-pr` (audit M5, scripts/ward-ci-public/pr-size.mjs). Documentation, lockfiles,
+# generated files and test snapshots do not count. Whoever adds the label says why in one PR comment,
+# as with `hold`. It is NOT a required check: it blocks a merge only once the owner adds
+# "Ward Flow PR size" to the required checks. It runs main's copy of the script from the base commit,
+# never the PR's own code, and reads the PR's file list through the GitHub API with a read-only token.
+# It uses pull_request, not pull_request_target, because the repository Actions policy allows
+# pull_request_target only for three named workflows (decisions.md, 13 November 2026).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ward-pr-size-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  size:
+    name: Ward Flow PR size
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      # Base commit only (main's copy of the script), never the PR head or merge ref.
+      - name: Check out the base revision's size script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ward-ci-public/pr-size.mjs
+          sparse-checkout-cone-mode: false
+      - name: Check the PR size
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WARD_PR_NUMBER: ${{ github.event.pull_request.number }}
+          WARD_PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          WARD_PR_CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          if [ ! -f scripts/ward-ci-public/pr-size.mjs ]; then
+            echo "::notice::The PR size script is not on main yet, so there is nothing to run."
+            exit 0
+          fi
+          node scripts/ward-ci-public/pr-size.mjs

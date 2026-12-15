@@ -233,7 +233,12 @@ doc checks report their advisory/strict mode, so a warning or skipped check is n
   The phone first-load script limits (nine screens on 10 November 2026) live in `script-budget.json` and are checked by
   `scripts/check-script-budget.mjs`. A PR may raise a screen's limit by up to **5 KB in total per
   screen** (added up across the whole PR) without asking Josh. Above 5 KB on any screen, ask first,
-  as before. There is no once-per-PR restriction.
+  as before. There is no once-per-PR restriction. Each screen also has a hard ceiling in
+  `script-budget-ceiling.json` (audit M4, 15 December 2026), checked by
+  `scripts/ward-ci-public/budget-raise-cap.mjs` on every run. A limit above its ceiling, or a budgeted
+  screen with no ceiling, fails CI, and no approval line overrides it: raising a ceiling is a change to
+  that guard file, so it is Josh's decision. The ceilings started at the limits on that day, so the
+  5 KB allowance applies only under a ceiling, which is the room a trim and a lowered limit leave.
   1. Diagnose first. Find out why the page grew. Never raise a limit to hide a jump you have not
      explained, such as a regression.
   2. Try an easy, safe trim first (load the code lazily, move a helper out of the shared shell).

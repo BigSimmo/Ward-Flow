@@ -1,6 +1,6 @@
 # Public Ward Flow PR checks
 
-_Updated 2026-11-11 - the inherited-overage ceiling and report-only sizes (performance audit); 2026-11-09 - no merge queue is in use; the merge_group triggers are dormant (D-107); Documentation owns._
+_Updated 2026-12-15 - hard phone budget ceilings (audit M4); 2026-11-11 - the inherited-overage ceiling and report-only sizes (performance audit); 2026-11-09 - no merge queue is in use; the merge_group triggers are dormant (D-107); Documentation owns._
 
 The `Ward Flow CI` workflow in `.github/workflows/ward-flow.yml` checks the public
 `BigSimmo/Ward-Flow` repository with pinned actions, locked dependencies, a read-only token and
@@ -229,6 +229,12 @@ required production build red until someone raised the limit by hand. Three part
   grows more than 1.5 KB past the last report. It has issue permission only and never edits
   `script-budget.json`: a person decides any raise in a PR with its own history file (Josh,
   5 November 2026; until then the bot opened a PR raising the limit, a one-way ratchet).
+- **Hard ceilings.** `script-budget-ceiling.json` holds a ceiling for each budgeted screen (audit M4,
+  15 December 2026). The static job's raise cap step (`budget-raise-cap.mjs`) fails any limit above its
+  ceiling, and any budgeted screen with no ceiling, on every run including main. No approval line in a
+  PR or history file overrides it. A PR that raises or adds a ceiling passes but gets a "Phone budget
+  ceiling raised" warning, because that is a guard change for Josh to review. No automation edits the
+  ceiling file.
 - **Finding what to trim.** Build with `ANALYZE=true` and the usual production build command, then
   open `.next/analyze/client.html`. Look first at what every Ward Flow page loads (the root and
   `ward-flow` layouts and their shared chunks), then at the route's own page chunk. Lazy-load

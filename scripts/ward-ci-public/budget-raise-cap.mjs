@@ -8,6 +8,12 @@
 // 5 KB unless a history file the PR adds or changes records that approval. It reads local git objects
 // only: the full-history checkout already holds the base commit, so it needs no network.
 //
+// It also enforces the hard ceilings in script-budget-ceiling.json (audit M4, 15 December 2026) on
+// every run, PR or not: a limit above its screen's ceiling, or a budgeted screen with no ceiling,
+// fails, and no approval line overrides it. Raising past a ceiling needs the ceiling itself raised,
+// which is a change to that guard file and so the owner's decision (.github/CODEOWNERS). A PR that
+// raises or adds a ceiling gets a warning annotation naming each one, so a reviewer cannot miss it.
+//
 //   WARD_BASE_SHA=<pr base> node scripts/ward-ci-public/budget-raise-cap.mjs
 //   node scripts/ward-ci-public/budget-raise-cap.mjs --base origin/main   (locally)
 import { execFileSync } from "node:child_process";
@@ -17,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const RAISE_CAP_KB = 5;
+export const CEILING_FILE = "script-budget-ceiling.json";
 const HISTORY_DIR = "docs/script-budget-history/";
 // Only an explicit affirmative counts: "Josh approved", "Josh has approved", "approved by Josh",
 // "Josh's yes" or "Josh's explicit yes". A nearby negation or pending word ("Josh has not approved",
@@ -64,6 +71,43 @@ export function judgeRaiseCap({ baseBudgets, headBudgets, historyTexts }) {
 }
 
 /**
+ * The ceilings in a script-budget-ceiling.json text. A file without a `ceilings` object throws, so
+ * the check fails closed; a non-numeric ceiling is left out and so counts as missing.
+ */
+export function parseCeilings(text) {
+  const ceilings = JSON.parse(text)?.ceilings;
+  if (!ceilings || typeof ceilings !== "object" || Array.isArray(ceilings))
+    throw new Error(`${CEILING_FILE} has no ceilings object`);
+  return Object.fromEntries(Object.entries(ceilings).filter(([, kb]) => typeof kb === "number" && Number.isFinite(kb)));
+}
+
+/**
+ * Budgeted screens whose limit is above their hard ceiling, as { route, limit, ceiling }, and those
+ * with no ceiling at all (ceiling null). There is no approval override (audit M4).
+ */
+export function budgetsOverCeiling(budgets, ceilings) {
+  const over = [];
+  for (const [route, limit] of Object.entries(budgets ?? {})) {
+    if (typeof limit !== "number") continue;
+    const ceiling = ceilings?.[route];
+    if (typeof ceiling !== "number") over.push({ route, limit, ceiling: null });
+    else if (limit > ceiling + 1e-9) over.push({ route, limit, ceiling });
+  }
+  return over;
+}
+
+/** Ceilings the PR raised or added against the judge base, as { route, from, to } (from null if new). */
+export function raisedCeilings(baseCeilings, headCeilings) {
+  const raised = [];
+  for (const [route, to] of Object.entries(headCeilings ?? {})) {
+    const from = baseCeilings?.[route];
+    if (typeof from !== "number") raised.push({ route, from: null, to });
+    else if (to > from + 1e-9) raised.push({ route, from, to });
+  }
+  return raised;
+}
+
+/**
  * The commit to judge against (A5-02). A pull_request run checks out GitHub's test merge of the PR
  * into the current main, so that merge's first parent is main as it is now, which can be newer than
  * the event's base SHA. Judging against it means a raise another PR already merged is not counted
@@ -93,28 +137,87 @@ function judgeBase(base) {
 }
 
 function git(args) {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8", timeout: 30_000 });
+  // stderr is captured, not printed: a missing file at the base is an expected case, and a real
+  // failure still throws with git's message.
+  return execFileSync("git", args, { cwd: root, encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "pipe"] });
+}
+
+/**
+ * Fails a limit above its hard ceiling (audit M4). Runs on every event, so main and manual runs are
+ * held to the ceilings too. Returns true when every budgeted screen is within its ceiling.
+ */
+function checkCeilings(headBudgets) {
+  let ceilings;
+  try {
+    ceilings = parseCeilings(readFileSync(path.join(root, CEILING_FILE), "utf8"));
+  } catch (error) {
+    console.error(`::error title=Phone budget ceiling unreadable::${CEILING_FILE}: ${error.message}. Failing closed.`);
+    return false;
+  }
+  const over = budgetsOverCeiling(headBudgets, ceilings);
+  for (const { route, limit, ceiling } of over)
+    console.error(
+      ceiling === null
+        ? `::error title=Phone budget ceiling missing::${route} has a ${limit} KB limit but no ceiling in ${CEILING_FILE}.`
+        : `::error title=Phone budget ceiling exceeded::${route}: limit ${limit} KB is above its ${ceiling} KB ceiling in ${CEILING_FILE}.`,
+    );
+  if (over.length > 0) {
+    console.error(
+      `A phone size limit is above its hard ceiling (audit M4). Trim the screen instead. No approval line ` +
+        `overrides a ceiling: only a change to ${CEILING_FILE}, which is Josh's to approve, can raise one.`,
+    );
+    return false;
+  }
+  console.log(`Every phone size limit is within its ceiling in ${CEILING_FILE}.`);
+  return true;
+}
+
+/** Warns, never fails, for each ceiling this PR raised or added, so the guard change is visible. */
+function reportRaisedCeilings(mergeBase) {
+  let baseText;
+  try {
+    baseText = git(["show", `${mergeBase}:${CEILING_FILE}`]);
+  } catch {
+    console.log(`The base has no ${CEILING_FILE}: no ceiling change to report.`);
+    return;
+  }
+  let raised;
+  try {
+    raised = raisedCeilings(
+      parseCeilings(baseText),
+      parseCeilings(readFileSync(path.join(root, CEILING_FILE), "utf8")),
+    );
+  } catch {
+    return; // checkCeilings already failed an unreadable head file.
+  }
+  for (const { route, from, to } of raised)
+    console.log(
+      `::warning title=Phone budget ceiling raised::${route}: ceiling ${from === null ? "added" : `${from} KB`} to ${to} KB. ` +
+        `This changes a guard file; it needs Josh's own review before merge.`,
+    );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const argBase = process.argv.includes("--base") ? process.argv[process.argv.indexOf("--base") + 1] : undefined;
   const base = argBase ?? process.env.WARD_BASE_SHA;
+  const headBudgets = JSON.parse(readFileSync(path.join(root, "script-budget.json"), "utf8")).budgets ?? {};
+  const withinCeilings = checkCeilings(headBudgets);
   if (!base) {
     console.log("No PR base (manual or main run): no raise to judge.");
-    process.exit(0);
+    process.exit(withinCeilings ? 0 : 1);
   }
   const mergeBase = judgeBase(base);
+  reportRaisedCeilings(mergeBase);
   let baseBudgets = {};
   try {
     baseBudgets = JSON.parse(git(["show", `${mergeBase}:script-budget.json`])).budgets ?? {};
   } catch {
     console.log("The base has no script-budget.json: no raise to judge.");
-    process.exit(0);
+    process.exit(withinCeilings ? 0 : 1);
   }
   // On a merge_group run the base is the queue base, so this diff holds every queued PR's history
   // files and one PR's approval could cover another's raise. Ward Flow uses no merge queue (AGENTS.md
   // rule 6), so the workflow's merge_group trigger is dormant here; revisit this before enabling one.
-  const headBudgets = JSON.parse(readFileSync(path.join(root, "script-budget.json"), "utf8")).budgets ?? {};
   const historyTexts = git(["diff", "--name-only", "--diff-filter=AM", `${mergeBase}...HEAD`, "--", HISTORY_DIR])
     .split(/\r?\n/u)
     .filter((file) => file.endsWith(".md") && !file.endsWith("README.md"))
@@ -134,4 +237,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
       ? "Raises above the cap are recorded as approved by Josh in this PR's budget history file."
       : `No phone size limit rose by more than ${RAISE_CAP_KB} KB.`,
   );
+  if (!withinCeilings) process.exit(1);
 }

@@ -176,6 +176,15 @@ describe("budget over issue: the bot asks for a trim and never raises a budget",
     const code = readFileSync(new URL("../scripts/ward-ci-public/budget-heal.mjs", import.meta.url), "utf8");
     expect(code).not.toMatch(/writeFileSync|child_process|\/pulls|\/git\/|dispatches|enablePullRequestAutoMerge/);
   });
+
+  it("cannot raise a hard ceiling: it never names the ceiling file and its workflow reads contents only (audit M4)", () => {
+    const code = readFileSync(new URL("../scripts/ward-ci-public/budget-heal.mjs", import.meta.url), "utf8");
+    expect(code).not.toContain("script-budget-ceiling");
+    expect(code).not.toMatch(/\/contents\//);
+    const workflow = readFileSync(new URL("../.github/workflows/ward-flow-budget-heal.yml", import.meta.url), "utf8");
+    expect(workflow).toMatch(/^ {2}contents: read$/mu);
+    expect(workflow).not.toMatch(/contents: write|pull-requests: write/u);
+  });
 });
 
 describe("budget over issue: the real script against a synthetic GitHub", () => {
