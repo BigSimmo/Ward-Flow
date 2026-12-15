@@ -72,9 +72,9 @@ describe("PR size check (audit M5)", () => {
   });
 
   it("lets a big documentation or lockfile change through without a label", () => {
-    expect(judgeSize({ entries: [code("docs/ward-flow/plan.md", 9000), code("package-lock.json", 20000)] }).ok).toBe(
-      true,
-    );
+    expect(
+      judgeSize({ entries: [code("docs/ward-flow/decisions.md", 9000), code("package-lock.json", 20000)] }).ok,
+    ).toBe(true);
   });
 
   it("passes an oversize PR only with the large-pr label, and still reports it", () => {
