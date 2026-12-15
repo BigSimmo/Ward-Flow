@@ -11,3 +11,7 @@ nearly every open PR conflict whenever another one merged.
 - Never edit another PR's file.
 
 Entries up to 4 November 2026 stay in [`../script-budget-history.md`](../script-budget-history.md).
+
+A limit can never go above its screen's hard ceiling in `../../script-budget-ceiling.json` (audit M4,
+15 December 2026). A history file does not override a ceiling: raising one is a change to that guard
+file, which is Josh's decision.

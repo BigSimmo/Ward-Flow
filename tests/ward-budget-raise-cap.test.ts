@@ -2,8 +2,12 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  budgetsOverCeiling,
+  CEILING_FILE,
   judgeRaiseCap,
+  parseCeilings,
   pickJudgeBase,
+  raisedCeilings,
   raisesOverCap,
   RAISE_CAP_KB,
 } from "../scripts/ward-ci-public/budget-raise-cap.mjs";
@@ -95,5 +99,51 @@ describe("phone limit raise cap (D-82, D-121 item 5)", () => {
     expect(pickJudgeBase({ base: "old", parents: ["branch", "main"], isAncestor: () => false, mergeBase })).toBe(
       "merge-base-of-old",
     );
+  });
+});
+
+describe("phone limit hard ceilings (audit M4)", () => {
+  const ceilings = { "/bedchart": 565.0, "/bedchart/ed": 520.0 };
+
+  it("passes limits at or below their ceiling", () => {
+    expect(budgetsOverCeiling({ "/bedchart": 565.0, "/bedchart/ed": 510.0 }, ceilings)).toEqual([]);
+  });
+
+  it("fails a limit above its ceiling, however small the excess", () => {
+    expect(budgetsOverCeiling({ "/bedchart": 565.01 }, ceilings)).toEqual([
+      { route: "/bedchart", limit: 565.01, ceiling: 565.0 },
+    ]);
+  });
+
+  it("fails a budgeted screen with no ceiling, so a new or renamed screen cannot slip past", () => {
+    expect(budgetsOverCeiling({ "/bedchart/new": 400 }, ceilings)).toEqual([
+      { route: "/bedchart/new", limit: 400, ceiling: null },
+    ]);
+  });
+
+  it("has no approval override: a recorded yes lets the 5 KB cap pass but not the ceiling", () => {
+    const headBudgets = { "/bedchart": 567.0 };
+    const historyTexts = ["Josh approved the 7 KB raise (decision card, 9 Nov 2026)."];
+    expect(judgeRaiseCap({ baseBudgets: base, headBudgets, historyTexts }).ok).toBe(true);
+    expect(budgetsOverCeiling(headBudgets, ceilings)).toHaveLength(1);
+  });
+
+  it("reads ceilings fail-closed and drops non-numeric entries", () => {
+    expect(parseCeilings(JSON.stringify({ ceilings: { "/a": 1.5, "/b": "2", "/c": null } }))).toEqual({ "/a": 1.5 });
+    expect(() => parseCeilings(JSON.stringify({ budgets: {} }))).toThrow(/no ceilings object/u);
+    expect(() => parseCeilings("not json")).toThrow();
+  });
+
+  it("names each ceiling a PR raised or added, and ignores a lowered one", () => {
+    expect(raisedCeilings(ceilings, { "/bedchart": 570.0, "/bedchart/ed": 515.0, "/bedchart/new": 400 })).toEqual([
+      { route: "/bedchart", from: 565.0, to: 570.0 },
+      { route: "/bedchart/new", from: null, to: 400 },
+    ]);
+  });
+
+  it("covers every budgeted screen on this branch, with the limits within their ceilings", () => {
+    const budgets = JSON.parse(readFileSync(path.join(root, "script-budget.json"), "utf8")).budgets;
+    const onDisk = parseCeilings(readFileSync(path.join(root, CEILING_FILE), "utf8"));
+    expect(budgetsOverCeiling(budgets, onDisk)).toEqual([]);
   });
 });
