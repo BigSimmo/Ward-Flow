@@ -32,6 +32,8 @@ const NO_STORE = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosni
 const answer = (status: number, error?: string) =>
   error ? Response.json({ error }, { status, headers: NO_STORE }) : new Response(null, { status, headers: NO_STORE });
 
+const tooManyTries = () => answer(429, "Too many tries. Wait 10 minutes, then try again.");
+
 /** When the sign-in's 12-hour limit ends, from the token's first sign-in time, as the backend counts it. */
 function signInEndsAt(token: string): number | null {
   const startedAt = signInStartedAt(token);
@@ -103,9 +105,13 @@ export async function POST(request: NextRequest) {
     if (process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true") return answer(400, "Sign in with your account.");
     const address = edgeAddress(request.headers);
     const reserved = reserveDemoTry(address, now);
-    // The code is checked before any limit applies, so the right code still opens the door (L1).
+    // Past this address's limit the code is never looked at, so a right and a wrong guess get the
+    // same pause and the answer says nothing about the code (M1).
+    if (reserved.refused) return tooManyTries();
+    // Under its own limit the code is checked first, so the cap across all addresses pauses only
+    // wrong codes and the right code still opens the door (SEC-1).
     if (!(await demoCodeMatches(body.demoCode))) {
-      if (reserved.overCap) return answer(429, "Too many tries. Wait 10 minutes, then try again.");
+      if (reserved.overCap) return tooManyTries();
       return answer(401, "That demo code is not right. Check it and try again.");
     }
     reserved.release();

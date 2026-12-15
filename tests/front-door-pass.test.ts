@@ -461,7 +461,7 @@ describe("POST /api/session", () => {
     expect((await POST(post({ token: token(Math.floor(Date.now() / 1000)) }))).status).toBe(503);
   });
 
-  it("opens the public demo with the right code, pauses wrong ones after ten, and still opens with the right one (L1)", async () => {
+  it("opens the public demo with the right code, and after ten wrong tries pauses the right code too (M1)", async () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("WARD_DEMO_CODE", "WARD-7Q4K-SYNTH");
@@ -474,8 +474,14 @@ describe("POST /api/session", () => {
     );
     for (let attempt = 0; attempt < 10; attempt += 1)
       expect((await POST(post({ demoCode: "WRONG" }, "192.0.2.30"))).status).toBe(401);
-    expect((await POST(post({ demoCode: "WRONG" }, "192.0.2.30"))).status).toBe(429);
-    expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.30"))).status).toBe(204);
+    const wrong = await POST(post({ demoCode: "WRONG" }, "192.0.2.30"));
+    const rightAfter = await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.30"));
+    // The limit holds for the right code too, with the same answer, so it cannot be told apart.
+    expect(rightAfter.status).toBe(429);
+    expect([...rightAfter.headers.entries()]).toEqual([...wrong.headers.entries()]);
+    expect(await rightAfter.text()).toBe(await wrong.text());
+    // Another address keeps its own budget.
+    expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.31"))).status).toBe(204);
   });
 
   it("counts wrong tries by a trusted hop's address, not a caller-written forwarded-for (A4-02)", async () => {
@@ -551,13 +557,14 @@ describe("POST /api/session", () => {
       expect((await POST(post({ demoCode: "WRONG" }, `10.0.${attempt >> 8}.${attempt & 255}`))).status).toBe(401);
     expect((await POST(post({ demoCode: "WRONG" }, "192.0.2.61"))).status).toBe(429);
     expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.60"))).status).toBe(204);
-    // L1: the per-address limit also pauses only wrong codes; the right one still opens.
+    // Each try past the cap still counts against its own address. After ten, that address is
+    // refused before its code is checked, so the right code is paused there too (M1).
     for (let attempt = 0; attempt < 9; attempt += 1)
       expect((await POST(post({ demoCode: "WRONG" }, "192.0.2.61"))).status).toBe(429);
-    expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.61"))).status).toBe(204);
+    expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.61"))).status).toBe(429);
   });
 
-  it("checks the code before a full address table refuses, so the right code from a new address opens (M53)", async () => {
+  it("refuses a new address while the address table is full, whatever its code, without forgetting anyone (M1)", async () => {
     vi.stubEnv("WARD_FRONT_DOOR", "required");
     vi.stubEnv("WARD_PASS_SECRET", SECRET);
     vi.stubEnv("WARD_DEMO_CODE", "WARD-7Q4K-SYNTH");
@@ -572,10 +579,14 @@ describe("POST /api/session", () => {
       expect(reserveDemoTry(address(index), opened + 60_000)).not.toBeNull();
     first?.release();
     expect(reserveDemoTry(address(4_999), opened + 60_000)).not.toBeNull();
-    expect((await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.70"))).status).toBe(204);
-    // The table being full still pauses a wrong code from a new address, without forgetting anyone.
-    expect((await POST(post({ demoCode: "WRONG" }, "192.0.2.71"))).status).toBe(429);
-    expect(reserveDemoTry(address(0), Date.now())).toMatchObject({ overCap: false });
+    // A new address cannot be counted, so it is refused before its code is checked: the right code
+    // gets the same pause as a wrong one, and no guess goes uncounted.
+    const right = await POST(post({ demoCode: "ward 7q4k synth" }, "192.0.2.70"));
+    const wrong = await POST(post({ demoCode: "WRONG" }, "192.0.2.71"));
+    expect(right.status).toBe(429);
+    expect(await right.text()).toBe(await wrong.text());
+    expect(wrong.status).toBe(429);
+    expect(reserveDemoTry(address(0), Date.now())).toMatchObject({ refused: false, overCap: false });
   });
 
   it("never opens the signed-in site with a demo code", async () => {

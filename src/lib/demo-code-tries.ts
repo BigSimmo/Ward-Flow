@@ -12,8 +12,13 @@ import { logger } from "@/lib/logger";
  * address comes from a trusted hop only (A4-02), the same rule as the backend's `clientAddress`. A
  * cap across all addresses slows a guesser who rotates addresses: once it is reached, a wrong code
  * is refused with a pause, but the right code still opens the door, so one caller cannot lock every
- * presenter out (SEC-1, 5 November 2026). The same holds for one address past its own limit (L1). A full table refuses new addresses instead of forgetting
- * everyone's count.
+ * presenter out (SEC-1, 5 November 2026). Every such try still counts against its own address, so
+ * each address keeps its ten guesses.
+ *
+ * An address past its own limit, or a new address when the table is full, is refused before the
+ * code is looked at (M1, 15 December 2026). Checking the code there, as L1 and M53 did, answered
+ * every further guess with "right" or "wrong" and never counted it, so one address could guess
+ * without end. A full table refuses new addresses instead of forgetting everyone's count.
  */
 const WRONG_TRY_LIMIT = 10;
 const WRONG_TRY_WINDOW_MS = 10 * 60_000;
@@ -117,22 +122,22 @@ export function resetWrongTriesForTests() {
 }
 
 /**
- * A reserved try. `overCap`: refuse a wrong code with a pause, because wrong tries across all
- * addresses hit the cap, or the address table is full so this new address cannot be counted.
+ * A reserved try. `refused`: refuse with a pause before the code is checked, because this address
+ * has had too many wrong tries, or the address table is full so this new address cannot be
+ * counted. `overCap`: refuse a wrong code with a pause, because wrong tries across all addresses
+ * hit the cap, while the right code still opens (SEC-1).
  */
-export type DemoTry = { release: () => void; overCap: boolean };
+export type DemoTry = { release: () => void; refused: boolean; overCap: boolean };
 
 /**
- * Reserve before awaiting verification; only a confirmed correct code releases the slot. Never null:
- * neither this address's limit, the cap across all addresses nor a full address table refuses here
- * (M53, 10 November 2026; L1, Josh 4 December 2026). Only wrong codes are rate-limited, so the caller
- * still checks the code, the right code opens the door even after ten wrong tries from this address,
- * and a wrong one is refused with a pause. A limited address adds no further count.
+ * Reserve before awaiting verification; only a confirmed correct code releases the slot. A refused
+ * try must be answered without checking the code, the same whether it was right or wrong (M1, 15
+ * December 2026), and adds no further count. Otherwise the try is counted, the caller checks the
+ * code, and the right code releases the slot again (M53, 10 November 2026).
  */
 export function reserveDemoTry(address: string, now: number): DemoTry {
-  const limit = tryLimit(address, now);
-  if (limit === "limited") return { release: () => undefined, overCap: true };
-  const overCap = limit === "full" || overAllAddressCap(now);
+  if (tryLimit(address, now) !== null) return { release: () => undefined, refused: true, overCap: true };
+  const overCap = overAllAddressCap(now);
   countWrongTry(address, now);
   const entry = wrongTries.get(address);
   const total = allWrongTries;
@@ -150,5 +155,5 @@ export function reserveDemoTry(address: string, now: number): DemoTry {
       if (total.count === 0) allWrongTries = { count: 0, since: 0 };
     }
   };
-  return { release, overCap };
+  return { release, refused: false, overCap };
 }
