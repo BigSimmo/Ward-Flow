@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 
 /**
  * The one list of shared-schema migrations, in order. migrate.mjs applies them, postgres.mjs
- * `ready()` accepts MINIMUM_RUNTIME_MIGRATION through the latest. postgres-preflight.mjs bounds
+ * `ready()` accepts MINIMUM_RUNTIME_MIGRATION (DEPLOYED_MINIMUM_MIGRATION when deployed) through the
+ * latest. postgres-preflight.mjs bounds
  * the ledger by the latest. Adding a migration means one entry here plus its SQL file; nothing
  * else hard-codes the version.
  *
@@ -132,7 +133,8 @@ export const LATEST_MIGRATION = MIGRATIONS[MIGRATIONS.length - 1].version;
  * Help is remembered by each browser only, not by the account. Migration 18 adds read-path indexes
  * only, so nothing behaves differently before it. Before 19 a list read is logged once a window
  * with no board revision, and prints, copies and downloads are not logged. Before 20 departed
- * admissions are never archived, so the live board keeps them.
+ * admissions are never archived, so the live board keeps them. A deployed backend accepts 11 onwards
+ * only (DEPLOYED_MINIMUM_MIGRATION, audit L5a).
  */
 export const MINIMUM_RUNTIME_MIGRATION = 5;
 
@@ -147,6 +149,14 @@ export const RECORDS_MIGRATION = 10;
 
 /** The first schema with the record access log and server-side sign-outs (migration 11). */
 export const RECORD_ACCESS_MIGRATION = 11;
+
+/**
+ * The oldest schema a deployed backend accepts (audit L5a). Below 11 opening a record is not logged
+ * and a sign-out does not end the token on this server, so a deployed backend refuses to run there
+ * rather than switch the record access log off. Rolling back 12 to 20 keeps working. Local runs and
+ * the store's own tests keep MINIMUM_RUNTIME_MIGRATION, so rollback drills can still go below it.
+ */
+export const DEPLOYED_MINIMUM_MIGRATION = RECORD_ACCESS_MIGRATION;
 
 /** The first schema whose record access log takes a referral opening (migration 13). */
 export const REFERRAL_VIEW_MIGRATION = 13;

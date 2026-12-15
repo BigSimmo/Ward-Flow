@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { readPushConfig } from "./push.mjs";
 import { readSupabaseIdentityConfig, readSupabaseDatabaseConfig } from "./supabase-config.mjs";
 import { readPortablePostgresConfig } from "./postgres-config.mjs";
+import { DEPLOYED_MINIMUM_MIGRATION, MINIMUM_RUNTIME_MIGRATION } from "./migrations.mjs";
 
 /**
  * Database and sign-in providers. Supabase is the current provider for both (decision D-55).
@@ -50,6 +51,20 @@ function zoneMidnight(year, monthIndex, day) {
   return asUtc - zoneOffsetMs(asUtc - zoneOffsetMs(asUtc));
 }
 const COORDINATOR_UNTIL_MAX_MS = 366 * 24 * 60 * 60_000;
+
+/**
+ * Audit L5a: whether this process is a deployed backend. Railway gives every running replica its
+ * own RAILWAY_REPLICA_ID (server.mjs `processCacheNotice` reads the same setting), and any other
+ * production host is expected to set NODE_ENV=production. Local runs and tests set neither.
+ */
+export function deployedBackend(env = process.env) {
+  return Boolean(env.RAILWAY_REPLICA_ID?.trim()) || env.NODE_ENV === "production";
+}
+
+/** The oldest shared schema this process accepts: 11 when deployed, so record access stays logged. */
+export function minimumMigrationFor(env = process.env) {
+  return deployedBackend(env) ? DEPLOYED_MINIMUM_MIGRATION : MINIMUM_RUNTIME_MIGRATION;
+}
 
 export function readConfig(env = process.env, dependencies = {}) {
   const log = dependencies.log ?? ((event) => console.error(JSON.stringify(event)));
@@ -132,6 +147,7 @@ export function readConfig(env = process.env, dependencies = {}) {
     workspaceId: env.WARD_WORKSPACE_ID?.toLowerCase(),
     restoreMarker,
     postgres,
+    minimumMigration: minimumMigrationFor(env),
     // Sign-in settings sit under the provider's own name, for example `config.supabase`.
     [authProvider]: AUTH_PROVIDERS[authProvider](env),
     // Phone push needs the shared workspace (subscriptions and act-now state live in PostgreSQL).

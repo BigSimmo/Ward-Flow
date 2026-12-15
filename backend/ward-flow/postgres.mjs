@@ -161,8 +161,17 @@ export function createWorkspaceStore(
     // bootstrap account's archive and audit reads are re-checked under the lock as a membership
     // is. The HTTP server always passes it; the store's own tests may leave it out.
     bootstrapCoordinatorIds = /** @type {((atMs: number) => string[]) | null} */ (null),
+    // Audit L5a: the oldest schema this store accepts. config.mjs raises it to 11 on a deployed
+    // backend; the store's own tests and local runs keep 5 so rollback drills still work.
+    minimumMigration = MINIMUM_RUNTIME_MIGRATION,
   },
 ) {
+  if (
+    !Number.isInteger(minimumMigration) ||
+    minimumMigration < MINIMUM_RUNTIME_MIGRATION ||
+    minimumMigration > LATEST_MIGRATION
+  )
+    throw new Error("Invalid minimum schema configuration");
   /**
    * `view` is the signed-in desk from `viewer()`: its role, place and break glass records. The
    * HTTP layer always passes it, so every reply carries only that desk's part of the workspace.
@@ -541,7 +550,7 @@ export function createWorkspaceStore(
     if (known.until > now) return known.version;
     const { rows } = await pool.query("SELECT max(version) AS version FROM ward_flow.migrations");
     const version = rows[0]?.version;
-    if (!Number.isInteger(version) || version < MINIMUM_RUNTIME_MIGRATION || version > LATEST_MIGRATION)
+    if (!Number.isInteger(version) || version < minimumMigration || version > LATEST_MIGRATION)
       throw new Error("Shared schema unavailable");
     known = { version, until: now + VERSION_TRUSTED_MS };
     return version;
@@ -1178,7 +1187,7 @@ export function createWorkspaceStore(
     async ready() {
       const { rows } = await pool.query("SELECT max(version) AS version FROM ward_flow.migrations");
       const version = rows[0]?.version;
-      if (!Number.isInteger(version) || version < MINIMUM_RUNTIME_MIGRATION || version > LATEST_MIGRATION)
+      if (!Number.isInteger(version) || version < minimumMigration || version > LATEST_MIGRATION)
         throw new Error("Shared schema unavailable");
     },
     /**

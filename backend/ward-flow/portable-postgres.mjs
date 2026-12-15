@@ -317,7 +317,14 @@ SELECT current_user AS role,
   ) AS guards_valid
 FROM runtime r`;
 
-export async function verifyRuntimeRole(pool, expectedRole, pushEnabled, unavailableMessage, unsafeMessage) {
+export async function verifyRuntimeRole(
+  pool,
+  expectedRole,
+  pushEnabled,
+  unavailableMessage,
+  unsafeMessage,
+  minimumMigration = MINIMUM_RUNTIME_MIGRATION,
+) {
   let row;
   try {
     const { rows } = await pool.query(RUNTIME_SUMMARY, [pushEnabled === true]);
@@ -349,7 +356,9 @@ export async function verifyRuntimeRole(pool, expectedRole, pushEnabled, unavail
       "rls_valid",
     ].every((field) => row[field] === true) ||
     !Array.isArray(row.versions) ||
-    row.versions.length < MINIMUM_RUNTIME_MIGRATION ||
+    !Number.isInteger(minimumMigration) ||
+    minimumMigration < MINIMUM_RUNTIME_MIGRATION ||
+    row.versions.length < minimumMigration ||
     row.versions.length > LATEST_MIGRATION ||
     !row.versions.every((version, index) => version === index + 1)
   )
@@ -365,5 +374,6 @@ export async function verifyPortableRuntimeRole(pool, config) {
     config.pushEnabled,
     "Portable database runtime verification unavailable",
     "Unsafe or unprepared portable database runtime",
+    config.minimumMigration,
   );
 }
