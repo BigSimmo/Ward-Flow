@@ -1,3 +1,27 @@
 # Code owners (H-0373). Ward Flow is a one-owner synthetic-data prototype, so one owner reviews
 # everything. Name a second owner per path here once governance names one (Part B).
 * @BigSimmo
+
+# Guard files (audit H2, 15 December 2026). The line above already makes Josh the owner of these; they
+# are named here so they stay his when a second owner is added for other paths. A change to any of
+# them is a change to a guard and needs the owner's own review. This file has no effect until
+# "Require review from Code Owners" is turned on for main, which is a setting only Josh changes.
+# The last matching line wins, so keep these after the catch-all.
+/.github/ @BigSimmo
+/scripts/ward-ci-public/ @BigSimmo
+/script-budget.json @BigSimmo
+/script-budget-ceiling.json @BigSimmo
+/scripts/ward-flow/check-protected-safety-tests.mjs @BigSimmo
+/scripts/ward-flow/protected-safety-tests.json @BigSimmo
+/tests/ward-ruling-guardrails.test.ts @BigSimmo
+/tests/ward-wrong-patient-binding.dom.test.tsx @BigSimmo
+/tests/ward-live-resort-target.dom.test.tsx @BigSimmo
+/tests/ward-permission-matrix.test.ts @BigSimmo
+/tests/ward-permission-drift.dom.test.tsx @BigSimmo
+/tests/ward-one-number-across-screens.test.ts @BigSimmo
+/tests/ward-one-number-across-screens.dom.test.tsx @BigSimmo
+/tests/ward-clinical-values.test.ts @BigSimmo
+/tests/ward-engine-safety.test.ts @BigSimmo
+/tests/ward-legal-as-typed-guard.test.ts @BigSimmo
+/tests/ward-downtime-pack-device-storage.dom.test.tsx @BigSimmo
+/tests/ward-silent-connection-stale.dom.test.tsx @BigSimmo
