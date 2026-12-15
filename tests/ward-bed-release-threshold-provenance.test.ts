@@ -123,13 +123,13 @@ function wardSourceFiles(): string[] {
   return found;
 }
 
-/** Every numeric literal in a file, with its line — via the AST, so comments and strings are out. */
-function numericLiterals(file: string, source: string): { line: number; text: string }[] {
-  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-  const found: { line: number; text: string }[] = [];
+/** Lines containing the threshold as a numeric literal, excluding comments and strings. */
+function thresholdLiteralLines(file: string, source: string): number[] {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
+  const found: number[] = [];
   const visit = (node: ts.Node) => {
-    if (ts.isNumericLiteral(node)) {
-      found.push({ line: tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1, text: node.text });
+    if (ts.isNumericLiteral(node) && node.text === THRESHOLD_LITERAL) {
+      found.push(tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1);
     }
     ts.forEachChild(node, visit);
   };
@@ -162,9 +162,11 @@ describe("the bed-release threshold is the owner's operational figure, and is pi
     const offenders: string[] = [];
     for (const file of files) {
       if (file === DECLARATION_FILE) continue;
-      const lines = (sources.get(file) ?? "").split("\n");
-      for (const literal of numericLiterals(file, sources.get(file) ?? "")) {
-        if (literal.text !== THRESHOLD_LITERAL) continue;
+      const source = sources.get(file) ?? "";
+      // An offending literal must have this vocabulary nearby, so files without it need no AST.
+      if (!BED_RELEASE_VOCABULARY.test(source)) continue;
+      const lines = source.split("\n");
+      for (const line of thresholdLiteralLines(file, source)) {
         /*
          * ⚠️ NARROWED, AND THE FIRST VERSION'S BREADTH IS THE REASON. Flagging EVERY 48 in ward
          * source went red on `ward-admissions-seed.ts:525` — a seeded occupant's day count that
@@ -174,8 +176,8 @@ describe("the bed-release threshold is the owner's operational figure, and is pi
          * appears"; it is "48 is used AS this threshold without its provenance", so the literal
          * only counts when it sits among bed-release vocabulary.
          */
-        const near = lines.slice(Math.max(literal.line - 4, 0), literal.line + 3).join("\n");
-        if (BED_RELEASE_VOCABULARY.test(near)) offenders.push(`${file}:${literal.line}`);
+        const near = lines.slice(Math.max(line - 4, 0), line + 3).join("\n");
+        if (BED_RELEASE_VOCABULARY.test(near)) offenders.push(`${file}:${line}`);
       }
     }
     expect(

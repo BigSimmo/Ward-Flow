@@ -33,8 +33,14 @@ import { TYPED_TEXT_FIXTURES } from "./helpers/ward-typed-text-fixtures";
  * old algorithm made (frozen below), and that the events read no longer grow with each save.
  */
 
-const worlds: FixtureWorlds = (offsetMinutes = 0) =>
-  WARD_SCENARIOS.map((scenario) => seedWardFlowStateAt(offsetMinutes, scenario));
+const seededWorlds = new Map<number, readonly WardFlowState[]>();
+const worlds: FixtureWorlds = (offsetMinutes = 0) => {
+  const cached = seededWorlds.get(offsetMinutes);
+  if (cached) return cached;
+  const seeded = WARD_SCENARIOS.map((scenario) => seedWardFlowStateAt(offsetMinutes, scenario));
+  seededWorlds.set(offsetMinutes, seeded);
+  return seeded;
+};
 
 // The zero-offset seeds and their normalized strings are immutable inputs. Prepare this oracle's
 // own string set once; keep its behavioral algorithm independent of production's cached matcher.
@@ -49,7 +55,7 @@ const oracleFixtureStrings: ReadonlySet<string> = (() => {
   return fixture;
 })();
 
-/** Frozen pre-P-1 behavior: replay every event, then a linear ledger scan for each string. */
+/** Frozen pre-P-1 behavior: replay every event, then a linear ledger scan for each distinct string. */
 function oldDeviceCopy(
   state: WardFlowState,
   events: readonly WardFlowEvent[],
@@ -64,11 +70,17 @@ function oldDeviceCopy(
   const typed = [...new Set(ledger.map(normaliseTypedText))].filter(
     (value) => value !== "" && !oracleFixtureStrings.has(value),
   );
+  // A copy has one fixed ledger. Reuse the oracle verdict for repeated object keys and values.
+  const matchesByValue = new Map<string, boolean>();
   const matches = (value: string) => {
+    const cached = matchesByValue.get(value);
+    if (cached !== undefined) return cached;
     const normalised = normaliseTypedText(value);
-    return typed.some(
+    const matched = typed.some(
       (entry) => normalised === entry || (entry.length >= MIN_CONTAINED_LENGTH && normalised.includes(entry)),
     );
+    matchesByValue.set(value, matched);
+    return matched;
   };
   let keyLeak = false;
   const replaceValues = (value: unknown): unknown => {
@@ -144,26 +156,38 @@ describe("incremental typed-text device copy (fresh audit P-1)", () => {
     expect(new Set(steps.map((step) => step.events.length)).size).toBeGreaterThan(4);
   });
 
-  it.each([false, true])("is byte-identical to the old algorithm at every step (loaded world: %s)", (loaded) => {
-    let copies = 0;
-    for (const { state, events } of steps) {
-      const fresh = deviceCopyFromEvents(state, events, worlds, loaded);
-      expect(JSON.stringify(fresh)).toBe(JSON.stringify(oldDeviceCopy(state, events, loaded)));
-      if (fresh) copies += 1;
-    }
-    // Most steps make a copy, so the comparison is not just null against null.
-    expect(copies).toBeGreaterThan(steps.length / 2);
+  describe.each([false, true])("loaded world: %s", (loaded) => {
+    // Each half uses the original event prefixes, so even a half run in isolation replays the session.
+    const midpoint = Math.ceil(steps.length / 2);
+    it.each([
+      { phase: "first half", snapshots: steps.slice(0, midpoint) },
+      { phase: "second half", snapshots: steps.slice(midpoint) },
+    ])("is byte-identical to the old algorithm in the $phase", ({ snapshots }) => {
+      let copies = 0;
+      for (const { state, events } of snapshots) {
+        const fresh = deviceCopyFromEvents(state, events, worlds, loaded);
+        expect(JSON.stringify(fresh)).toBe(JSON.stringify(oldDeviceCopy(state, events, loaded)));
+        if (fresh) copies += 1;
+      }
+      expect(copies).toBeGreaterThan(snapshots.length / 2);
+    });
   });
 
-  it("reads each typed event once, however many saves follow", () => {
+  it("reads each typed event once as the log grows", () => {
+    // Clock moves and refusals reuse the same event list; equivalence covers those snapshots.
+    const prefixes = steps.filter((step, index) => step.events !== steps[index - 1]?.events);
     const readBefore = typedTextEventsReadSoFar();
-    for (const { state, events } of steps) deviceCopyFromEvents(state, events, worlds);
-    for (const { state, events } of steps) deviceCopyFromEvents(state, events, worlds);
-    const last = steps.at(-1)!;
+    for (const { state, events } of prefixes) deviceCopyFromEvents(state, events, worlds);
+    for (const { state, events } of prefixes) deviceCopyFromEvents(state, events, worlds);
     // The second pass starts with a shorter list, so it reads from the start once more: no replay per save.
-    expect(typedTextEventsReadSoFar() - readBefore).toBeLessThanOrEqual(2 * last.events.length);
+    expect(typedTextEventsReadSoFar() - readBefore).toBeLessThanOrEqual(2 * prefixes.at(-1)!.events.length);
+  });
+
+  it("reads no more events across repeated successful saves", () => {
+    const { state, events } = steps[0];
+    expect(deviceCopyFromEvents(state, events, worlds)).not.toBeNull();
     const settled = typedTextEventsReadSoFar();
-    for (let save = 0; save < 20; save += 1) deviceCopyFromEvents(last.state, last.events, worlds);
+    for (let save = 0; save < 20; save += 1) deviceCopyFromEvents(state, events, worlds);
     expect(typedTextEventsReadSoFar()).toBe(settled);
   });
 
